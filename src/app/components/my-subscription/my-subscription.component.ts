@@ -16,6 +16,7 @@ import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
 import { ReferralCreditCardComponent } from 'app/components/referral/referral-credit-card/referral-credit-card.component';
+import { incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
 
 /** Invoices the coach can still pay. */
 const PAYABLE = ['UNPAID', 'OVERDUE', 'PENDING'];
@@ -62,6 +63,8 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   private resolveCancelDialog?: (confirmed: boolean) => void;
   payingInvoiceId: number | null = null;
   actionError = '';
+  /** Audit 2026-11-27: payment down (payment incident): the coach was let in without paying. */
+  actionNotice = '';
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -294,6 +297,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     if (this.payingInvoiceId != null || !this.isPayable(invoice)) return;
     this.payingInvoiceId = invoice.id;
     this.actionError = '';
+    this.actionNotice = '';
     // The system chooses the method (Flouci, ClicToPay, Stripe; SUB-20).
     this.billing.initiateInvoicePayment(invoice.id).subscribe({
       next: (response) => {
@@ -308,6 +312,12 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
           return;
         }
         this.payingInvoiceId = null;
+        const incident = incidentAccessMessage(response?.status);
+        if (incident) {
+          this.actionNotice = incident;
+          this.load(); // the access is back: state, banner, invoices
+          return;
+        }
         this.actionError = 'CHECKOUT_PAYMENT_PAGE_ERROR';
       },
       error: () => {

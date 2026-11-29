@@ -45,6 +45,7 @@
         <button *ngIf="canCancel" type="button" class="btn-danger-link" [disabled]="busy" (click)="cancel()">{{ 'MY_SUB_CANCEL' | translate }}</button>
       </div>
       <p *ngIf="actionError" class="action-error" role="alert">{{ actionError | translate }}</p>
+      <p *ngIf="actionNotice" class="action-notice" role="status">{{ actionNotice | translate }}</p>
     </div>
 
     <!-- AFF-28: referral credit -->

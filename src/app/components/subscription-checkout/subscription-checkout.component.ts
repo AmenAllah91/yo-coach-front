@@ -28,7 +28,7 @@ const PAYABLE_STATUSES = ['TRIAL', 'EXPIRED', 'CANCELLED', 'PENDING'];
  * the active clients are greyed, and "Pay with Flouci" creates the invoice (checkout) then opens the Flouci page.
  * SUB-45: the amount shown is the one YoSales will bill (promo codes included), and the coach can enter a promo code.
  */
-import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-notice/payment-incident-notice.component';
+import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
 
 @Component({
   selector: 'app-subscription-checkout',
@@ -42,6 +42,8 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
   loadError = false;
   paying = false;
   payError = '';
+  /** Audit 2026-11-27: payment down (payment incident): the coach was let in without paying. */
+  payNotice = '';
   state: CoachSubscriptionState | null = null;
   plans: SubscriptionPlanDto[] = [];
   cycle: SalesBillingCycle = 'MONTHLY';
@@ -258,9 +260,11 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
 
   pay(): void {
     const plan = this.selectedPlan;
-    if (!plan || this.paying || !this.canPay || this.stateService.paymentsPaused) return;
+    // Audit 2026-11-27: allowed during a payment incident too: the coach goes through without paying until it works again.
+    if (!plan || this.paying || !this.canPay) return;
     this.paying = true;
     this.payError = '';
+    this.payNotice = '';
     this.billingService
       .checkout(plan.id)
       .pipe(
@@ -282,6 +286,12 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
             return;
           }
           this.paying = false;
+          const incident = incidentAccessMessage(response?.status);
+          if (incident) {
+            this.payNotice = incident;
+            this.stateService.refresh().subscribe(); // the access is back: banner, read-only mode, limits
+            return;
+          }
           this.payError = 'CHECKOUT_PAYMENT_PAGE_ERROR';
         },
         error: (error: HttpErrorResponse) => {

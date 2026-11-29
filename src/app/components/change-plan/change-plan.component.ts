@@ -37,7 +37,7 @@ const BLOCKED_TEXTS = ['PAY_FIRST', 'UPGRADE_USE_CHECKOUT', 'PLAN_CHANGE_NOT_ALL
  * start of the current period), yearly -> monthly (at the end of the year). The coach confirms before any payment.
  * {@code ?planId=} preselects a plan (suggested plan of the client-limit notice, SUB-29).
  */
-import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-notice/payment-incident-notice.component';
+import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
 
 @Component({
   selector: 'app-change-plan',
@@ -206,7 +206,8 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
 
   confirm(): void {
     const plan = this.selected;
-    if (!plan || !plan.allowed || this.busy || this.stateService.paymentsPaused) return;
+    // Audit 2026-11-27: allowed during a payment incident too: the change is given without payment until it works again.
+    if (!plan || !plan.allowed || this.busy) return;
     this.busy = true;
     this.error = '';
     this.success = null;
@@ -231,7 +232,7 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
   /** Pays the change waiting for payment (Flouci, ClicToPay or Stripe, chosen by the system). */
   payPending(): void {
     const pending = this.options?.pendingRequest;
-    if (!pending || this.busy || pending.paymentInProgress || this.stateService.paymentsPaused) return;
+    if (!pending || this.busy || pending.paymentInProgress) return;
     this.busy = true;
     this.error = '';
     this.pay(pending.invoiceId);
@@ -309,6 +310,12 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
         if (response?.status === 'PAID') {
           // SUB-49: nothing to pay (100% promo code): already paid, no Flouci page.
           void this.router.navigate(['/payment/success'], { queryParams: { invoiceId } });
+          return;
+        }
+        const incident = incidentAccessMessage(response?.status);
+        if (incident) {
+          // Audit 2026-11-27: payment down: the bigger plan is given now, the request waits to be paid.
+          this.done({ key: incident, params: {} });
           return;
         }
         this.busy = false;

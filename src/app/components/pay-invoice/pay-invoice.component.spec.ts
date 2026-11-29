@@ -93,4 +93,18 @@ describe('PayInvoiceComponent (SUB-36, payment audit CE-M6)', () => {
     expect(other.error).toBe('PAY_INVOICE_NOT_FOUND');
     expect(billing.initiateInvoicePayment).not.toHaveBeenCalled();
   });
+
+  it('payment incident: the button lets the coach in without paying and says so (audit 2026-11-27)', () => {
+    const billing = billingWith([invoice]);
+    billing.initiateInvoicePayment.and.returnValue(of({ status: 'ACCESS_GRANTED', redirectUrl: null }));
+    const c = create('90', billing, { paymentGateway: 'CLICTOPAY', paymentIncident: true });
+    c.ngOnInit();
+
+    c.pay();
+
+    expect(billing.initiateInvoicePayment).toHaveBeenCalledWith(90);
+    expect(c.notice).toBe('PAYMENT_INCIDENT_ACCESS_GRANTED');
+    expect(c.error).toBe('');
+    expect(c.paying).toBeFalse();
+  });
 });

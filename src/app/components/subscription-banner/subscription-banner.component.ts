@@ -90,6 +90,18 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
     if (state.paymentIncident && state.status && (state.status !== 'ACTIVE' || state.openInvoiceId)) {
       return { tone: 'info', icon: 'info', textKey: 'BANNER_PAYMENT_INCIDENT' };
     }
+    // Audit 2026-11-27: let in without paying during a payment incident, now over: access until the end of its extra
+    // days, then read only again unless the open invoice is paid.
+    if (!state.readOnly && state.cutoffDeferredUntil && state.status && ['EXPIRED', 'CANCELLED', 'PENDING'].includes(state.status)) {
+      return {
+        tone: 'warning',
+        icon: 'clock',
+        textKey: 'BANNER_INCIDENT_ACCESS_UNTIL',
+        textParams: { date: SubscriptionBannerComponent.lastDayOf(state.cutoffDeferredUntil, state.timeZone) },
+        actionKey: 'BANNER_PAY',
+        action: state.openInvoiceId ? 'pay' : 'checkout',
+      };
+    }
     switch (state.status) {
       case 'TRIAL': {
         // YoSales counts today: 1 = today is the last day (the "Last day" email goes out at 1), 0 = the trial is over.

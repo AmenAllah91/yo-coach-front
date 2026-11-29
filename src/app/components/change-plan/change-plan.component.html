@@ -36,7 +36,7 @@
       <p *ngIf="p.paymentInProgress" class="muted">{{ 'CHANGE_PLAN_PENDING_IN_PROGRESS' | translate }}</p>
       <div class="actions">
         <app-payment-incident-notice></app-payment-incident-notice>
-        <button type="button" class="btn-primary" [disabled]="busy || p.paymentInProgress || stateService.paymentsPaused" (click)="payPending()">
+        <button type="button" class="btn-primary" [disabled]="busy || p.paymentInProgress" (click)="payPending()">
           {{ 'CHANGE_PLAN_PAY_AMOUNT' | translate: { amount: amount(p.amount) } }}
         </button>
         <button type="button" class="btn-danger-link" [disabled]="busy || p.paymentInProgress" (click)="cancelPending()">
@@ -104,7 +104,7 @@
       </p>
       <p *ngFor="let code of plan.couponsNotKept" class="hint">{{ 'CHANGE_PLAN_COUPON_NOT_KEPT' | translate: { code: code } }}</p>
       <app-payment-incident-notice></app-payment-incident-notice>
-      <button type="button" class="btn-pay" [disabled]="busy || stateService.paymentsPaused" (click)="confirm()">
+      <button type="button" class="btn-pay" [disabled]="busy" (click)="confirm()">
         <span *ngIf="busy" class="spinner small"></span>
         {{ paysNow(plan)
             ? ('CHANGE_PLAN_CONFIRM_AND_PAY' | translate: { amount: amount(plan.amountNow) })
