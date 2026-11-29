@@ -29,6 +29,8 @@ import {takeUntil} from "rxjs/operators";
 import {ThemeMode, ThemeModeService} from "../../../core/service/theme-mode.service";
 import {CoachSubscriptionStateService} from "../../../service/coach-subscription-state.service";
 import {formatMoney} from "../../../service/referral.service";
+import { currentLang, isRtlLang } from '@shared/i18n/app-lang';
+import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 
 @Component({
   selector: 'app-header',
@@ -118,7 +120,8 @@ this.translate.use(lang);}
 
   listLang = [
     { text: 'English', flag: 'assets/images/flags/us.jpg', lang: 'en' },
-    { text: 'french', flag: 'assets/images/flags/french.jpg', lang: 'fr' },
+    { text: 'Français', flag: 'assets/images/flags/french.jpg', lang: 'fr' },
+    { text: 'العربية', flag: 'assets/images/flags/arabic.svg', lang: 'ar' },
   ];
 
 
@@ -142,7 +145,7 @@ this.translate.use(lang);}
     });
 
     const savedLang = localStorage.getItem('lang')?localStorage.getItem('lang'):'fr';
-    const langItem = this.listLang.find(item => item.lang===savedLang)
+    const langItem = this.listLang.find(item => item.lang===savedLang) ?? this.listLang[1];
     this.setLanguage(langItem.text,langItem.lang,langItem.flag)
     this.langStoreValue = localStorage.getItem('lang') as string;
     const val = this.listLang.filter((x) => x.lang === this.langStoreValue);
@@ -169,8 +172,8 @@ this.translate.use(lang);}
         const notif = new Notification(data);
         this.notifications = [notif, ...this.notifications.filter(item => item.id !== notif.id)];
         if (typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
-          const browserNotification = new window.Notification(notif.title || 'Yo Coach', {
-            body: notif.message || '',
+          const browserNotification = new window.Notification(this.notificationTitle(notif) || 'Yo Coach', {
+            body: this.notificationMessage(notif) || '',
           });
           browserNotification.onclick = () => {
             window.focus();
@@ -223,6 +226,16 @@ this.translate.use(lang);}
       .pipe(takeUntil(this.destroy$))
       .subscribe(clientId => this.openClientConversation(clientId));
 
+  }
+
+  /**
+   * Language picked in the menu. Going to or from Arabic reloads the page: the date pipes (LOCALE_ID) and the
+   * Material components read the direction once, when the app starts.
+   */
+  chooseLanguage(item: { text: string; lang: string; flag: string }): void {
+    const wasRtl = isRtlLang(this.langStoreValue);
+    this.setLanguage(item.text, item.lang, item.flag);
+    if (wasRtl !== isRtlLang(item.lang)) window.location.reload();
   }
 
   setLanguage(text: string, lang: string, flag: string) {
@@ -386,9 +399,26 @@ this.translate.use(lang);}
 
   notificationTime(item: Notification): string {
     const elapsedSeconds = Math.floor((Date.now() - item.createdAt.getTime()) / 1000);
+    if (currentLang() === 'ar') {
+      // « الآن », « قبل 5 دقائق », « أمس », « قبل 3 أيام »: Arabic words, digits 0-9.
+      if (elapsedSeconds < 60) return 'الآن';
+      const format = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto', style: 'short' });
+      if (elapsedSeconds < 3600) return format.format(-Math.floor(elapsedSeconds / 60), 'minute');
+      if (elapsedSeconds < 86400) return format.format(-Math.floor(elapsedSeconds / 3600), 'hour');
+      return format.format(-Math.floor(elapsedSeconds / 86400), 'day');
+    }
     if (elapsedSeconds < 60) return "à l'instant";
     return getTimeAgo(item.createdAt)
       .replace('minutes ago', 'min').replace('hours ago', 'h').replace('days ago', 'j');
+  }
+
+  /** The server writes notifications in French: in Arabic, shown in Arabic (notification-ar.ts). */
+  notificationTitle(item: Notification): string {
+    return currentLang() === 'ar' ? arabicNotificationTitle(item.title) : item.title;
+  }
+
+  notificationMessage(item: Notification): string {
+    return currentLang() === 'ar' ? arabicNotificationMessage(item.message) : item.message;
   }
 
   notificationIcon(type: string): string {
@@ -412,8 +442,8 @@ this.translate.use(lang);}
 
   notificationSourceLabel(source?: string): string {
     const labels: Record<string, string> = {
-      FORMULAIRE_CONTACT: 'Depuis le formulaire de contact',
-      SITE_WEB: 'Depuis le site web'
+      FORMULAIRE_CONTACT: currentLang() === 'ar' ? 'من نموذج التواصل' : 'Depuis le formulaire de contact',
+      SITE_WEB: currentLang() === 'ar' ? 'من الموقع الإلكتروني' : 'Depuis le site web'
     };
     return source ? labels[source] || '' : '';
   }

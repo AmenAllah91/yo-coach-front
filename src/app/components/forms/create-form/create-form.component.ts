@@ -25,6 +25,7 @@ import {
   validateCheckInForm,
   validateCheckInParts,
 } from './check-in-form-validation';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 export type QuestionType =
   | 'scale'
@@ -956,7 +957,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
   usageDate(iso: string | null | undefined): string {
     if (!iso) return '';
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    return new Intl.DateTimeFormat(intlLocale(lang, 'en', 'fr'), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
       .format(new Date(iso));
   }
 

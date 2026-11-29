@@ -30,7 +30,7 @@
   &.show-connection::after {
     content: '';
     position: absolute;
-    right: -20px;
+    inset-inline-end: -20px;
     top: -50px;
     bottom: -50px;
     width: 3px;

@@ -68,12 +68,12 @@
   font-size: 10px !important;
   font-weight: 400 !important;
   line-height: 15px !important;
-  text-align: left
+  text-align: start
 }
 .np-aside.psr.np-aside {
   width: 256px;
   background: var(--np-white);
-  border-right: 1px solid var(--np-border)
+  border-inline-end: 1px solid var(--np-border)
 }
 .psr .np-aside__head.np-aside__head {
   padding: 16px;
@@ -213,12 +213,12 @@
 @media (max-width: 767px) {
   .np-aside.psr.np-aside {
     width: 100%;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid var(--np-border)
   }
 }
 .np-aside.psr.np-aside {
-  border-right: 1px solid var(--np-border)
+  border-inline-end: 1px solid var(--np-border)
 }
 .psr .np-day.np-day {
   background: light-dark(#fff, #1d2125);
@@ -359,13 +359,13 @@
 .np-aside.psr.np-aside {
   position: relative;
   background: light-dark(#fff, #1d2125);
-  border-right: 1px solid light-dark(#dfe5ee, #353940)
+  border-inline-end: 1px solid light-dark(#dfe5ee, #353940)
 }
 .np-aside.psr.np-aside::after {
   content: "";
   position: absolute;
   top: 0;
-  right: -1px;
+  inset-inline-end: -1px;
   width: 1px;
   height: 100%;
   background: light-dark(#f1f4f8, #15181c);
@@ -406,7 +406,7 @@
 @media (max-width: 767px) {
   .np-aside.psr.np-aside {
     width: 100%;
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--np-border);
     position: relative
   }
@@ -494,7 +494,7 @@
   .psr .np-aside__head.np-aside__head > .np-link.np-link {
     position: absolute;
     top: 23px;
-    right: 20px;
+    inset-inline-end: 20px;
     margin: 0 !important;
     font-size: 14px !important
   }
@@ -534,7 +534,7 @@
     line-height: 22px !important
   }
   .psr .np-week-card__count.np-week-card__count {
-    margin-left: auto;
+    margin-inline-start: auto;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -544,10 +544,10 @@
   }
   .psr .np-dayrow.np-dayrow {
     min-height: 45px !important;
-    padding: 0 0 0 20px !important
+    padding-block: 0 0 !important; padding-inline: 20px 0 !important
   }
   .psr .np-dayrow.np-dayrow::before {
-    left: 1px !important;
+    inset-inline-start: 1px !important;
     top: -1px !important;
     bottom: -1px !important;
     background: light-dark(#dbe5ef, #253545) !important
@@ -559,9 +559,9 @@
     width: 100% !important;
     min-height: 45px !important;
     margin: 0 !important;
-    padding: 8px 12px 8px 14px !important;
+    padding-block: 8px 8px !important; padding-inline: 14px 12px !important;
     border: 0 !important;
-    border-radius: 0 9px 9px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 9px !important; border-end-end-radius: 9px !important; border-end-start-radius: 0 !important;
     box-shadow: none !important
   }
   .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
@@ -600,11 +600,11 @@
   }
   .psr .np-day__meta.np-day__meta {
     width: auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     color: light-dark(#72839d, #999ea7) !important;
     font-size: 14px !important;
     line-height: 20px !important;
-    text-align: right !important
+    text-align: end !important
   }
   .psr .np-day.np-day.is-active .np-day__meta.np-day__meta {
     color: light-dark(#079bd4, #39b5ef) !important;
@@ -682,8 +682,8 @@
   .psr .np-dayrow.np-dayrow .np-day.np-day {
     background: transparent !important;
     border: 0 !important;
-    padding-left: 4px;
-    padding-right: 4px
+    padding-inline-start: 4px;
+    padding-inline-end: 4px
   }
   .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
     background: transparent !important;
@@ -702,7 +702,7 @@
 .np-aside.psr.np-aside {
   width: 300px !important;
   min-width: 300px;
-  margin: 16px 16px 16px 0;
+  margin-block: 16px 16px; margin-inline: 0 16px;
   border: 1px solid light-dark(#d8e3ef, #323b44) !important;
   border-radius: 8px;
   background: light-dark(#fff, #1d2125);
@@ -787,7 +787,7 @@
   .psr .np-dayrow.np-dayrow {
     position: relative;
     min-height: 56px;
-    padding: 0 0 0 18px !important;
+    padding-block: 0 0 !important; padding-inline: 18px 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important
@@ -795,7 +795,7 @@
   .psr .np-dayrow.np-dayrow::before {
     content: "";
     position: absolute;
-    left: 5px;
+    inset-inline-start: 5px;
     top: -8px;
     bottom: -8px;
     width: 1px;
@@ -804,7 +804,7 @@
   .psr .np-dayrow.np-dayrow::after {
     content: "";
     position: absolute;
-    left: 2px;
+    inset-inline-start: 2px;
     top: 26px;
     width: 7px;
     height: 7px;
@@ -819,7 +819,7 @@
     bottom: 28px
   }
   .psr .np-dayrow.np-dayrow.is-active {
-    padding-left: 18px !important
+    padding-inline-start: 18px !important
   }
   .psr .np-dayrow.np-dayrow.is-active::after {
     background: #44b4df
@@ -832,7 +832,7 @@
     border: 0 !important;
     border-radius: 7px !important;
     background: transparent !important;
-    text-align: left
+    text-align: start
   }
   .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
     background: light-dark(#eaf7fd, #1c323b) !important;
@@ -861,7 +861,7 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
-  text-align: left
+  text-align: start
 }
 .psr .np-week-card__chevron.np-week-card__chevron {
   width: 16px;
@@ -927,7 +927,7 @@
   font-size: 10px !important;
   font-weight: 400 !important;
   line-height: 15px !important;
-  text-align: left
+  text-align: start
 }
 .np-root.np-root .np-aside.psr.np-aside {
   position: sticky;
@@ -1032,11 +1032,11 @@
   white-space: nowrap
 }
 .np-root.np-root .psr .np-dayrow.np-dayrow {
-  margin: 0 0 0 20px !important;
+  margin-block: 0 0 !important; margin-inline: 20px 0 !important;
   min-height: 44px !important;
   padding: 0 !important;
   border: 0 !important;
-  border-left: 1px solid light-dark(#e2e8f0, #34393f) !important;
+  border-inline-start: 1px solid light-dark(#e2e8f0, #34393f) !important;
   border-radius: 0 !important
 }
 .np-root.np-root .psr .np-dayrow.np-dayrow::before, .np-root.np-root .psr .np-dayrow.np-dayrow::after {
@@ -1050,7 +1050,7 @@
   gap: 9px !important;
   padding: 10px 12px !important;
   border: 0 !important;
-  border-radius: 0 6px 6px 0 !important;
+  border-start-start-radius: 0 !important; border-start-end-radius: 6px !important; border-end-end-radius: 6px !important; border-end-start-radius: 0 !important;
   min-height: 44px !important;
   height: auto !important;
   width: 100% !important;
@@ -1081,7 +1081,7 @@
   width: auto !important;
   font-size: 12px !important;
   white-space: nowrap !important;
-  margin: 0 0 0 auto !important;
+  margin-block: 0 0 !important; margin-inline: auto 0 !important;
   color: light-dark(#718096, #9ca1aa)
 }
 .np-root.np-root .psr .np-day-state.np-day-state {
@@ -1125,7 +1125,7 @@
     min-width: 414px !important;
     max-width: 414px !important;
     height: calc(100vh - var(--builder-header-height) - 40px) !important;
-    margin: calc(var(--builder-header-height) + 20px) 0 20px 24px !important;
+    margin-block: calc(var(--builder-header-height) + 20px) 20px !important; margin-inline: 24px 0 !important;
     flex: none !important;
     flex-direction: column !important;
     overflow: hidden !important;
@@ -1158,7 +1158,7 @@
   .np-root.np-root .psr .np-aside__head.np-aside__head > .np-link.np-link {
     position: absolute !important;
     top: 25px !important;
-    right: 20px !important;
+    inset-inline-end: 20px !important;
     width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -1221,7 +1221,7 @@
   }
   .psr .np-week-card__count.np-week-card__count {
     min-height: 0 !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -1233,10 +1233,10 @@
   .psr .np-dayrow.np-dayrow, .psr .np-dayrow.np-dayrow.is-active {
     position: relative !important;
     min-height: 45px !important;
-    margin: 0 0 0 20px !important;
+    margin-block: 0 0 !important; margin-inline: 20px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#dbe5ef, #323a42) !important;
+    border-inline-start: 1px solid light-dark(#dbe5ef, #323a42) !important;
     border-radius: 0 !important;
     background: transparent !important
   }
@@ -1248,12 +1248,12 @@
     width: 100% !important;
     min-height: 45px !important;
     margin: 0 !important;
-    padding: 8px 12px 8px 14px !important;
+    padding-block: 8px 8px !important; padding-inline: 14px 12px !important;
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 10px !important;
     border: 0 !important;
-    border-radius: 0 9px 9px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 9px !important; border-end-end-radius: 9px !important; border-end-start-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important
   }
@@ -1310,11 +1310,11 @@
   .np-root.np-root .psr .np-day__meta.np-day__meta {
     display: block !important;
     width: auto !important;
-    margin: 0 0 0 auto !important;
+    margin-block: 0 0 !important; margin-inline: auto 0 !important;
     color: light-dark(#72839d, #999ea7) !important;
     font-size: 14px !important;
     font-weight: 400 !important;
-    text-align: right !important;
+    text-align: end !important;
     white-space: nowrap !important
   }
   .psr .np-day.np-day.is-active .np-day__meta.np-day__meta {
@@ -1337,16 +1337,16 @@
     position: fixed !important;
     z-index: 120 !important;
     top: 0 !important;
-    right: 0 !important;
+    inset-inline-end: 0 !important;
     bottom: 0 !important;
-    left: auto !important;
+    inset-inline-start: auto !important;
     display: block !important;
     width: min(92vw, 390px) !important;
     min-width: 0 !important;
     height: 100dvh !important;
     margin: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#dce4ec, #343a40) !important;
+    border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
     border-radius: 0 !important;
     background: light-dark(#fff, #1d2125) !important;
     box-shadow: -14px 0 36px rgba(15, 23, 42, 0.16) !important;
@@ -1361,7 +1361,7 @@
   }
   .np-root.np-root .psr .np-aside__head.np-aside__head {
     position: relative !important;
-    padding: 22px 52px 16px 18px !important
+    padding-block: 22px 16px !important; padding-inline: 18px 52px !important
   }
   .np-root.np-root .psr .np-aside__body.np-aside__body {
     height: calc(100dvh - 98px) !important;
@@ -1371,7 +1371,7 @@
   .psr .np-mobile-structure-close.np-mobile-structure-close {
     position: absolute !important;
     top: 18px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     display: inline-flex !important;
     width: 32px !important;
     height: 32px !important;
@@ -1393,12 +1393,12 @@
   .np-root.np-root .np-aside.psr.np-aside {
     width: min(88vw, 360px) !important;
     max-width: 360px !important;
-    border-left: 1px solid light-dark(#dce4ec, #343a40) !important;
+    border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
     background: light-dark(#fff, #1d2125) !important
   }
   .np-root.np-root .psr .np-aside__head.np-aside__head {
     min-height: 88px !important;
-    padding: 18px 52px 14px 18px !important;
+    padding-block: 18px 14px !important; padding-inline: 18px 52px !important;
     border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important
   }
   .np-root.np-root .psr .np-aside__head.np-aside__head .np-h6.np-h6 {
@@ -1416,7 +1416,7 @@
   .np-root.np-root .psr .np-aside__head.np-aside__head > .np-link.np-link {
     position: absolute !important;
     top: 50px !important;
-    right: 52px !important;
+    inset-inline-end: 52px !important;
     margin: 0 !important;
     padding: 0 !important;
     font-size: 11px !important;
@@ -1427,7 +1427,7 @@
   }
   .psr .np-mobile-structure-close.np-mobile-structure-close {
     top: 16px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     width: 32px !important;
     height: 32px !important
   }
@@ -1493,10 +1493,10 @@
     display: block !important;
     width: calc(100% - 18px) !important;
     min-height: 42px !important;
-    margin: 0 0 0 18px !important;
+    margin-block: 0 0 !important; margin-inline: 18px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#dbe5ef, #323a42) !important;
+    border-inline-start: 1px solid light-dark(#dbe5ef, #323a42) !important;
     background: transparent !important
   }
   .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day, .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
@@ -1506,9 +1506,9 @@
     min-height: 42px !important;
     align-items: center !important;
     gap: 8px !important;
-    padding: 7px 10px 7px 12px !important;
+    padding-block: 7px 7px !important; padding-inline: 12px 10px !important;
     border: 0 !important;
-    border-radius: 0 8px 8px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 8px !important; border-end-end-radius: 8px !important; border-end-start-radius: 0 !important;
     background: transparent !important
   }
   .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
@@ -1547,7 +1547,7 @@
   }
   .np-root.np-root .psr .np-day__meta.np-day__meta {
     flex: 0 0 auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     font-size: 11px !important;
     line-height: 16px !important;
     white-space: nowrap !important
@@ -1609,7 +1609,7 @@
   .np-root.np-root .psr .np-aside__head.np-aside__head > .np-link.np-link {
     position: absolute !important;
     top: 16px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
@@ -1689,7 +1689,7 @@
     white-space: nowrap !important
   }
   .np-root.np-root .psr .np-week-card__count.np-week-card__count {
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     color: light-dark(#667892, #a2a8b0) !important;
     font-size: 9px !important;
     line-height: 14px !important;
@@ -1699,10 +1699,10 @@
     display: block !important;
     width: calc(100% - 10px) !important;
     min-height: 34px !important;
-    margin: 0 0 0 10px !important;
+    margin-block: 0 0 !important; margin-inline: 10px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#e1e8ef, #34393e) !important;
+    border-inline-start: 1px solid light-dark(#e1e8ef, #34393e) !important;
     background: transparent !important
   }
   .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day, .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
@@ -1711,13 +1711,13 @@
     min-height: 34px !important;
     align-items: center !important;
     gap: 5px !important;
-    padding: 5px 6px 5px 8px !important;
+    padding-block: 5px 5px !important; padding-inline: 8px 6px !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important
   }
   .np-root.np-root .psr .np-dayrow.np-dayrow .np-day.np-day.is-active {
-    border-radius: 0 6px 6px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 6px !important; border-end-end-radius: 6px !important; border-end-start-radius: 0 !important;
     background: light-dark(#dff3fa, #103540) !important
   }
   .np-root.np-root .psr .np-day-state.np-day-state, .np-root.np-root .psr .np-day-state.np-day-state.ready, .np-root.np-root .psr .np-day-state.np-day-state.rest {
@@ -1755,7 +1755,7 @@
   }
   .np-root.np-root .psr .np-day__meta.np-day__meta {
     flex: 0 0 auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     color: light-dark(#667892, #a2a8b0) !important;
     font-size: 8px !important;
     line-height: 14px !important;
@@ -1847,7 +1847,7 @@
   flex-wrap: nowrap !important
 }
 .np-root.np-root.np-layout .psr .np-week-card__count.np-week-card__count {
-  margin-left: auto !important;
+  margin-inline-start: auto !important;
   white-space: nowrap !important
 }
 .np-root.np-root.np-layout .psr .np-day.np-day, .np-root.np-root.np-layout .psr .np-dayrow.np-dayrow {
@@ -1877,13 +1877,13 @@
   .np-root.np-root.np-layout .np-aside.psr.np-aside {
     position: fixed !important;
     top: var(--wb-app-header) !important;
-    right: auto !important;
+    inset-inline-end: auto !important;
     bottom: 0 !important;
-    left: 0 !important;
+    inset-inline-start: 0 !important;
     z-index: 1045 !important;
     width: min(86vw, 320px) !important;
     max-height: none !important;
-    border-radius: 0 12px 12px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 12px !important; border-end-end-radius: 12px !important; border-end-start-radius: 0 !important;
     box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2) !important;
     transform: translateX(-105%) !important;
     transition: transform 0.2s ease !important;
@@ -1894,12 +1894,12 @@
     pointer-events: auto !important
   }
   .np-root.np-root.np-layout .psr .np-aside__head.np-aside__head {
-    padding-right: 52px !important
+    padding-inline-end: 52px !important
   }
   .np-root.np-root.np-layout .psr .np-mobile-structure-close.np-mobile-structure-close {
     position: absolute !important;
     top: 12px !important;
-    right: 12px !important;
+    inset-inline-end: 12px !important;
     display: inline-flex !important;
     width: 32px !important;
     height: 32px !important;
@@ -1937,7 +1937,7 @@
   height: auto !important;
   min-height: 50px !important;
   padding: 7px 10px !important;
-  text-align: left !important
+  text-align: start !important
 }
 .np-root.np-root.np-layout .np-shell.np-shell .np-aside.psr.np-aside .np-dayrow.np-dayrow .np-day.np-day.np-day .np-day-state.np-day-state {
   grid-area: state !important;
@@ -1977,7 +1977,7 @@
   overflow: hidden !important;
   font-size: 11.5px !important;
   line-height: 16px !important;
-  text-align: left !important;
+  text-align: start !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important
 }
@@ -2002,19 +2002,19 @@
 }
 .np-root.np-root.np-layout .np-shell.np-shell .np-aside.psr.np-aside .np-week-card.np-week-card .np-week-card__head-top.np-week-card__head-top .np-week-card__count.np-week-card__count {
   flex: 0 0 auto !important;
-  margin-left: auto !important;
+  margin-inline-start: auto !important;
   white-space: nowrap !important
 }
 .np-root.np-root .psr .np-week-card.np-week-card {
   position: relative
 }
 .np-root.np-root .psr .np-week-card__head.np-week-card__head {
-  padding-right: 40px !important
+  padding-inline-end: 40px !important
 }
 .np-root.np-root .psr .np-week-card__dup.np-week-card__dup {
   position: absolute;
   top: 7px;
-  right: 6px;
+  inset-inline-end: 6px;
   width: 28px;
   height: 28px;
   display: inline-flex;

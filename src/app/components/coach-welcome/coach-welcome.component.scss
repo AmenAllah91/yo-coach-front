@@ -8,15 +8,15 @@ button { font:inherit; }
 .welcome-icon { font-size:40px; line-height:1; margin-bottom:14px; }
 h1 { margin:0 0 10px; font-size:28px; line-height:1.2; letter-spacing:-.03em; }
 .lead { margin:0 auto 30px; max-width:520px; color:light-dark(#667085, #a9adb6); line-height:1.55; font-size:15px; }
-.choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; text-align:left; }
-.choice { display:flex; flex-direction:column; align-items:stretch; gap:8px; text-align:left; padding:18px; background:light-dark(#fff, #1d2125); border:1px solid light-dark(#d9e0e7, #353b40); border-radius:14px; cursor:pointer; color:light-dark(#344054, #d2d7e0); transition:border-color .15s ease,box-shadow .15s ease; }
+.choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; text-align:start; }
+.choice { display:flex; flex-direction:column; align-items:stretch; gap:8px; text-align:start; padding:18px; background:light-dark(#fff, #1d2125); border:1px solid light-dark(#d9e0e7, #353b40); border-radius:14px; cursor:pointer; color:light-dark(#344054, #d2d7e0); transition:border-color .15s ease,box-shadow .15s ease; }
 .choice:hover { border-color:light-dark(#93a4b7, #424a54); }
 .choice.selected { border-color:#44b4df; box-shadow:0 0 0 1px #44b4df inset; }
 .choice:focus-visible { outline:3px solid rgba(68,180,223,.35); outline-offset:2px; }
 .choice-head { display:flex; align-items:center; gap:10px; }
 .choice-icon { font-size:24px; line-height:1; }
 .badge { padding:3px 9px; border-radius:999px; border:1px solid #44b4df; color:light-dark(#1d7fa6, #61b9e3); font-size:12px; font-weight:600; }
-.radio { width:18px; height:18px; margin-left:auto; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:50%; flex:0 0 18px; }
+.radio { width:18px; height:18px; margin-inline-start:auto; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:50%; flex:0 0 18px; }
 .selected .radio { border:5px solid #44b4df; }
 .choice strong { font-size:16px; color:light-dark(#101828, #e7ecf6); }
 .choice-text { font-size:14px; line-height:1.5; color:light-dark(#667085, #a9adb6); }

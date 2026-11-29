@@ -11,6 +11,7 @@ import {
   ReferralService, ReferralState, ReferralStatus, TimelineItem, errorCode, formatMoney,
 } from '../../service/referral.service';
 import { CoachSubscriptionStateService } from '../../service/coach-subscription-state.service';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 registerLocaleData(localeFr);
 
@@ -141,7 +142,7 @@ export class ReferralComponent implements OnInit {
 
   /** Month names in the language of the coach ("octobre 2026"). */
   get locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang) === 'en' ? 'en-US' : 'fr';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang, 'en-US', 'fr');
   }
 
   get isCash(): boolean {

@@ -95,7 +95,7 @@
         <i-feather name="arrow-left"></i-feather>
       </button>
 
-      <button type="button" class="client-hero__avatar" [attr.data-status]="headerStatus" [title]="heroFr ? 'Voir le profil' : 'View profile'" (click)="openProfilePanel()">
+      <button type="button" class="client-hero__avatar" [attr.data-status]="headerStatus" [title]="heroFr ? 'Voir le profil' : enOrAr('View profile')" (click)="openProfilePanel()">
         <img *ngIf="profilePhotoUrl && !heroPhotoFailed; else heroInitials" [src]="profilePhotoUrl" [alt]="fullName" (error)="heroPhotoFailed = true; onProfilePhotoError()" />
         <ng-template #heroInitials>{{ clientInitials }}</ng-template>
         <i class="client-hero__dot" aria-hidden="true"></i>
@@ -110,10 +110,10 @@
           <span *ngIf="heroProgram as program; else heroNoProgram" class="hero-fact">
             <i-feather name="activity"></i-feather>
             <strong>{{ program.name }}</strong>
-            <span *ngIf="program.weeks > 0" class="hero-fact__week">{{ heroFr ? 'Semaine' : 'Week' }} {{ program.week }} / {{ program.weeks }}</span>
+            <span *ngIf="program.weeks > 0" class="hero-fact__week">{{ heroFr ? 'Semaine' : enOrAr('Week') }} {{ program.week }} / {{ program.weeks }}</span>
           </span>
           <ng-template #heroNoProgram>
-            <span class="hero-fact hero-fact--muted"><i-feather name="activity"></i-feather>{{ heroFr ? 'Aucun programme en cours' : 'No current program' }}</span>
+            <span class="hero-fact hero-fact--muted"><i-feather name="activity"></i-feather>{{ heroFr ? 'Aucun programme en cours' : enOrAr('No current program') }}</span>
           </ng-template>
         </div>
         <!-- The coach's labels on this client (private, the client list filters on them). -->
@@ -127,7 +127,7 @@
           <i-feather name="calendar"></i-feather>
         </button>
         <button class="hero-btn" type="button" (click)="openProfilePanel()">
-          <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : 'Profile' }}</span>
+          <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : enOrAr('Profile') }}</span>
         </button>
         <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
@@ -324,7 +324,7 @@
         <!-- What the client did (same feed as the coach dashboard, this client only)... -->
         <!-- Same bottom as the right column: the list scrolls inside the card, « Charger plus » at its end. -->
         <div class="dashboard-overview__feed" *ngIf="clientId">
-          <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [lang]="heroFr ? 'fr' : 'en'"></app-recent-activities>
+          <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
         </div>
       </div>
 

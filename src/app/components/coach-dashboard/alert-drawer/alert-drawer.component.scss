@@ -9,7 +9,7 @@
 }
 
 .drawer {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 1041;
+  position: fixed; top: 0; inset-inline-end: 0; bottom: 0; z-index: 1041;
   width: min(460px, 100vw);
   display: flex; flex-direction: column;
   background: light-dark(#fff, #1d2125); box-shadow: -12px 0 32px rgba(15, 23, 42, .14);
@@ -71,7 +71,7 @@
 .row-main { min-width: 0; }
 
 .name {
-  display: block; max-width: 100%; padding: 0; text-align: left;
+  display: block; max-width: 100%; padding: 0; text-align: start;
   font-size: 13.5px; font-weight: 600; color: $ink; cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   &:hover { color: $brand-strong; }

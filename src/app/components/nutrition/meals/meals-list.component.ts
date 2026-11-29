@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { intlLocale } from '@shared/i18n/app-lang';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -277,7 +278,7 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
 
   formatDate(date: string): string {
     if (!date) return '';
-    return new Date(date).toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Date(date).toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',

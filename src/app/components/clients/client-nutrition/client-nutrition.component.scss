@@ -232,10 +232,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 12px 13px 14px;
+    padding-block: 13px 13px; padding-inline: 14px 12px;
     border: 0;
     background: none;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
 
@@ -379,7 +379,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 12px 12px 14px;
+  padding-block: 12px 12px; padding-inline: 14px 12px;
   border-top: 1px solid light-dark(#eff1f4, #32363c);
 
   &__image {
@@ -583,7 +583,7 @@
   border: 0;
   border-radius: 12px;
   background: light-dark(#f6f8fa, #161a1e);
-  text-align: left;
+  text-align: start;
   font-size: 13.5px;
   cursor: pointer;
 
@@ -779,7 +779,7 @@
   border-radius: 14px;
   border: 1px solid var(--yc-border);
   background: var(--yc-surface);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &.selected {
@@ -858,7 +858,7 @@
   border-radius: 14px;
   border: 1px solid var(--yc-border);
   background: var(--yc-surface);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &.original {
@@ -964,7 +964,7 @@
   &__close {
     position: absolute;
     top: 16px;
-    right: 16px;
+    inset-inline-end: 16px;
     width: 40px;
     height: 40px;
     border: 0;
@@ -1030,7 +1030,7 @@
       display: table-cell;
       padding: 5px 12px;
       border-top: 1px solid light-dark(#eef1f4, #32373c);
-      text-align: left;
+      text-align: start;
       background: none !important;
     }
 

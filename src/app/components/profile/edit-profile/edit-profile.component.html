@@ -203,7 +203,7 @@
             <label class="field-label-dark">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE' | translate }}</label>
             <select class="form-input" [(ngModel)]="editData.mainObjective" name="mainObjective">
               <option value="" disabled>{{ objectiveLabel(editData.mainObjective) || ('NOT_PROVIDED' | translate) }}</option>
-              <option *ngFor="let objective of objectives" [value]="objective.code">{{ frLabels ? objective.fr : objective.en }}</option>
+              <option *ngFor="let objective of objectives" [value]="objective.code">{{ objectiveLabel(objective.code) }}</option>
             </select>
           </div>
 
@@ -331,7 +331,7 @@
                 </span>
               </td>
               <td [attr.data-label]="'INVOICE_TAB_COL_DETAILS' | translate">
-                <span class="invoice-view-link">{{ 'INVOICE_TAB_VIEW_DETAILS' | translate }} <span aria-hidden="true">→</span></span>
+                <span class="invoice-view-link">{{ 'INVOICE_TAB_VIEW_DETAILS' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></span>
               </td>
             </tr>
           </tbody>

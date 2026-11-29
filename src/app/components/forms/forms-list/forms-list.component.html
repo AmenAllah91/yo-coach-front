@@ -246,7 +246,7 @@
           (click)="goToPrev()"
           [disabled]="pageIndex() === 0 || loading()"
         >
-          ← {{ 'PREVIOUS' | translate }}
+          <span class="dir-arrow" aria-hidden="true">←</span> {{ 'PREVIOUS' | translate }}
         </button>
 
         <div class="pager__info">
@@ -271,7 +271,7 @@
           (click)="goToNext()"
           [disabled]="pageIndex() >= totalPages() - 1 || loading()"
         >
-          {{ 'NEXT' | translate }} →
+          {{ 'NEXT' | translate }} <span class="dir-arrow" aria-hidden="true">→</span>
         </button>
       </div>
     </div>

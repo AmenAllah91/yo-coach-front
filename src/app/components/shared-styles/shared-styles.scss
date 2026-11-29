@@ -108,8 +108,8 @@
 .modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1000;
@@ -130,11 +130,11 @@
 .modal-content {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: 400px;
   height: 100vh;
   background: light-dark(white, #1d2125);
-  transform: translateX(100%);
+  transform: translateX(calc(100% * var(--yc-dir, 1)));
   transition: transform 0.3s ease;
   display: flex;
   flex-direction: column;
@@ -149,7 +149,7 @@
     height: auto;
     top: 50%;
     left: 50%;
-    right: auto;
+    inset-inline-end: auto;
     transform: translate(-50%, -50%) scale(0.9);
     border-radius: 8px;
 
@@ -352,7 +352,7 @@
   }
 
   .upload-text {
-    margin-left: 0.5rem;
+    margin-inline-start: 0.5rem;
 
     p {
       margin: 0 0 0.25rem 0;
@@ -378,8 +378,8 @@
     content: '';
     position: absolute;
     top: 50%;
-    left: 0;
-    right: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
     height: 1px;
     background: light-dark(#e5e7eb, #2c3035);
     z-index: -1;

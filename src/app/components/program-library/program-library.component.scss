@@ -55,7 +55,7 @@
 
     .search-icon {
       position: absolute;
-      left: 16px;
+      inset-inline-start: 16px;
       top: 50%;
       transform: translateY(-50%);
       color: light-dark(#94a3b8, #8c919a);
@@ -65,7 +65,7 @@
 
     input {
       width: 100%;
-      padding: 12px 16px 12px 48px;
+      padding-block: 12px 12px; padding-inline: 48px 16px;
       border: 1px solid light-dark(#e2e8f0, #34393f);
       border-radius: 8px;
       font-size: 14px;
@@ -93,13 +93,13 @@
   /* Keep the card rounded without `overflow: hidden`, which clips the
      fixed-position Actions dropdown behind the following rows. */
   > :first-child {
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
+    border-start-start-radius: 12px;
+    border-start-end-radius: 12px;
   }
 
   > :last-child {
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
+    border-end-start-radius: 12px;
+    border-end-end-radius: 12px;
   }
 
   .table-header {
@@ -127,8 +127,8 @@
 
       &:last-child {
         border-bottom: none;
-        border-bottom-left-radius: 12px;
-        border-bottom-right-radius: 12px;
+        border-end-start-radius: 12px;
+        border-end-end-radius: 12px;
       }
 
       &:hover {
@@ -216,7 +216,7 @@
         padding: 10px 16px;
         background: none;
         border: none;
-        text-align: left;
+        text-align: start;
         font-size: 14px;
         color: light-dark(#374151, #d1d6df);
         cursor: pointer;
@@ -323,8 +323,8 @@
 .create-program-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 2000; // above the app sidebar (1040) and header (1100)
@@ -341,8 +341,8 @@
 .create-program-container {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: light-dark(#f0f9ff, #1f303b);
   display: flex;
@@ -352,7 +352,7 @@
 .sidebar {
   width: 240px;
   background: light-dark(#f9fafb, #171b1f);
-  border-right: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
   padding: 1.5rem;
   overflow-y: auto;
 
@@ -961,8 +961,8 @@
 .exercise-modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1001;
@@ -979,7 +979,7 @@
 .exercise-modal-content {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: 400px;
   height: 100vh;
   background: light-dark(white, #1d2125);
@@ -1066,7 +1066,7 @@
 
         .search-icon {
           position: absolute;
-          left: 1rem;
+          inset-inline-start: 1rem;
           top: 50%;
           transform: translateY(-50%);
           color: light-dark(#9ca3af, #8c9199);
@@ -1076,7 +1076,7 @@
 
         input {
           width: 100%;
-          padding: 0.75rem 1rem 0.75rem 2.5rem;
+          padding-block: 0.75rem 0.75rem; padding-inline: 2.5rem 1rem;
           border: 1px solid light-dark(#d1d5db, #3a3d42);
           border-radius: 8px;
           font-size: 0.875rem;
@@ -1160,7 +1160,7 @@
           align-items: center;
           justify-content: center;
           font-size: 1.2rem;
-          margin-right: 1rem;
+          margin-inline-end: 1rem;
         }
 
         .exercise-details {
@@ -1574,7 +1574,7 @@
 
   i-feather {
     position: absolute;
-    left: 12px;
+    inset-inline-start: 12px;
     top: 50%;
     transform: translateY(-50%);
     color: light-dark(#94a3b8, #8c919a);
@@ -1586,7 +1586,7 @@
     width: 100%;
     border: 1px solid light-dark(#d8e2ec, #333b43);
     border-radius: 8px;
-    padding: 10px 12px 10px 36px;
+    padding-block: 10px 10px; padding-inline: 36px 12px;
     font-size: 13px;
     outline: none;
   }
@@ -1620,7 +1620,7 @@
   gap: 10px;
   align-items: center;
   padding: 11px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   & + & {
@@ -1911,7 +1911,7 @@
 
 .program-toolbar .search-box .search-icon {
   position: absolute;
-  left: 16px;
+  inset-inline-start: 16px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#94a3b8, #8c919a);
@@ -1922,7 +1922,7 @@
 .program-toolbar .search-box input {
   width: 100%;
   height: 48px;
-  padding: 0 16px 0 48px;
+  padding-block: 0 0; padding-inline: 48px 16px;
   border: 1px solid light-dark(#dfe7ef, #333940);
   border-radius: 10px;
   background: light-dark(#fff, #1d2125);
@@ -2165,7 +2165,7 @@
       font-size: 14px;
       font-weight: 600;
       color: light-dark(#334155, #d1d7e0);
-      text-align: left;
+      text-align: start;
       cursor: pointer;
 
       &:hover {
@@ -2655,8 +2655,8 @@
 }
 
 .assign-section-body {
-  border-left: 3px solid light-dark(#dbeafe, #313943) !important;
-  padding-left: 20px !important;
+  border-inline-start: 3px solid light-dark(#dbeafe, #313943) !important;
+  padding-inline-start: 20px !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 18px !important;
@@ -2733,7 +2733,7 @@
     content: "" !important;
     position: absolute !important;
     top: 4px !important;
-    left: 4px !important;
+    inset-inline-start: 4px !important;
     width: 30px !important;
     height: 30px !important;
     background: light-dark(#ffffff, #1d2125) !important;
@@ -2747,7 +2747,7 @@
   }
 
   input:checked + span::after {
-    transform: translateX(26px) !important;
+    transform: translateX(calc(26px * var(--yc-dir, 1))) !important;
   }
 }
 
@@ -3032,7 +3032,7 @@
   /* Carte téléphone : texte à gauche, bouton Actions à droite, badge de type sous le texte (rien ne se chevauche). */
   .programs-table--cap .program-row { column-gap: 8px; row-gap: 0 !important; align-items: center !important; }
   .programs-table--cap .col-program { grid-column: 1 !important; grid-row: 1 !important; min-width: 0; }
-  .programs-table--cap .col-type { display: flex !important; position: static !important; grid-column: 1 !important; grid-row: 2 !important; margin-top: 8px; padding-left: 54px; min-width: 0; }
+  .programs-table--cap .col-type { display: flex !important; position: static !important; grid-column: 1 !important; grid-row: 2 !important; margin-top: 8px; padding-inline-start: 54px; min-width: 0; }
   .programs-table--cap .type-badge { min-height: 22px !important; height: 22px !important; padding: 0 7px !important; border-radius: 5px !important; font-size: 11px !important; }
   .programs-table--cap .type-badge i-feather { width: 10px !important; height: 10px !important; }
   .programs-table--cap .col-actions { position: static !important; grid-column: 2 !important; grid-row: 1 / span 2 !important; align-self: center; margin: 0 !important; }

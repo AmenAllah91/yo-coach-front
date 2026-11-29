@@ -1,4 +1,5 @@
 import { allExercises, isRestDay } from './client-plan-utils';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * What the workout program PDF shows (audit PDF/Excel 2026-11-23, lot 4), worked out once, in plain data:
@@ -79,7 +80,7 @@ function pdfExercise(exercise: any, label: string, options: WorkoutPdfOptions, o
     const warmup = onlyWarmup || isWarmupSet(set);
     const weightKg = Number(set?.weight);
     return {
-      label: warmup ? (options.fr ? `É${++warm}` : `W${++warm}`) : `${++work}`,
+      label: warmup ? (options.fr ? `É${++warm}` : enOrAr(`W${++warm}`)) : `${++work}`,
       value: valueOf(exercise, set, measure, options.fr),
       weight: options.showWeight && measure === 'REPS' && weightKg > 0 ? options.weight(weightKg) : '',
       rest: restOf(set, options.fr),
@@ -93,7 +94,7 @@ function pdfExercise(exercise: any, label: string, options: WorkoutPdfOptions, o
 }
 
 export function workoutPdfDays(plan: any, options: WorkoutPdfOptions): PdfDay[] {
-  const t = (en: string, fr: string) => (options.fr ? fr : en);
+  const t = (en: string, fr: string) => (options.fr ? fr : enOrAr(en));
   return (plan?.workoutDays || [])
     .map((day: any) => {
       const exercises = allExercises(day);
@@ -128,7 +129,7 @@ export function workoutPdfDays(plan: any, options: WorkoutPdfOptions): PdfDay[] 
           const rounds = Math.max(0, ...members.map((m: any) => (m?.sets || []).filter((s: any) => !isWarmupSet(s)).length));
           const between = formatSeconds(int(members[0]?.groupRestSec), options.fr);
           title = [t('Circuit', 'Circuit'),
-            rounds ? (options.fr ? `${rounds} tour${rounds > 1 ? 's' : ''}` : `${rounds} round${rounds > 1 ? 's' : ''}`) : '',
+            rounds ? (options.fr ? `${rounds} tour${rounds > 1 ? 's' : ''}` : enOrAr(`${rounds} round${rounds > 1 ? 's' : ''}`)) : '',
             between ? t(`${between} between rounds`, `${between} entre les tours`) : ''].filter(Boolean).join(' · ');
         } else if (grouped) {
           title = t('Superset', 'Superset');

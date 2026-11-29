@@ -143,7 +143,7 @@
 }
 
 .file-card__undo {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 4px 8px;
   border: 0;
   background: none;
@@ -331,7 +331,7 @@
     background: light-dark(#f4f6f9, #15191d);
     color: var(--yc-text-primary);
     font-size: 13.5px;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 
     i-feather {
@@ -400,7 +400,7 @@
 
 
 .more-link {
-  margin: 8px 0 0 2px !important;
+  margin-block: 8px 0 !important; margin-inline: 2px 0 !important;
   font-size: 13px;
   font-weight: 600;
   color: var(--yc-primary);
@@ -554,7 +554,7 @@
     padding: 6px 10px;
     border: 1px solid light-dark(#eef1f4, #32373c);
     white-space: nowrap;
-    text-align: left;
+    text-align: start;
   }
 
   th {

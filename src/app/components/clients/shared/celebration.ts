@@ -1,3 +1,4 @@
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 /**
  * What the « Workout complete! » / « Day complete! » celebration shows (same texts and figures as the mobile app:
  * workout_celebration_screen.dart, nutrition_celebration_screen.dart). Only facts the day already has.
@@ -104,21 +105,21 @@ export function workoutCelebration(input: {
 }, fr: boolean): CelebrationView {
   const duration = celebrationDuration(input.durationSeconds);
   const stats: CelebrationStat[] = [];
-  if (duration) stats.push({ icon: 'timer', value: duration, label: fr ? 'Durée' : 'Duration' });
-  if (input.totalSets > 0) stats.push({ icon: 'list-checks', value: `${input.doneSets}/${input.totalSets}`, label: fr ? 'Séries' : 'Sets' });
+  if (duration) stats.push({ icon: 'timer', value: duration, label: fr ? 'Durée' : enOrAr('Duration') });
+  if (input.totalSets > 0) stats.push({ icon: 'list-checks', value: `${input.doneSets}/${input.totalSets}`, label: fr ? 'Séries' : enOrAr('Sets') });
   if (input.totalExercises > 0) {
-    stats.push({ icon: 'dumbbell', value: `${input.doneExercises}/${input.totalExercises}`, label: fr ? 'Exercices' : 'Exercises' });
+    stats.push({ icon: 'dumbbell', value: `${input.doneExercises}/${input.totalExercises}`, label: fr ? 'Exercices' : enOrAr('Exercises') });
   }
   return {
     kind: 'workout',
-    title: fr ? 'Séance terminée !' : 'Workout Complete!',
+    title: fr ? 'Séance terminée !' : enOrAr('Workout Complete!'),
     message: workoutCelebrationMessage(input.seed, fr),
     summaryTitle: input.title,
     summaryIcon: 'dumbbell',
     stats,
     ring: [],
     legend: [],
-    doneLabel: fr ? 'Terminé' : 'Done',
+    doneLabel: fr ? 'Terminé' : enOrAr('Done'),
     seed: input.seed,
   };
 }
@@ -149,16 +150,16 @@ export interface CheckinInsights { streak: number; late: boolean; deltas: Checki
 
 /** « Poids : 78,4 (−0,8 depuis le 16 oct.) », as on mobile (check_in_celebration_screen.dart). */
 export function checkinDeltaLine(delta: CheckinDelta, fr: boolean): string {
-  const locale = fr ? 'fr-FR' : 'en-GB';
+  const locale = fr ? 'fr-FR' : arLocaleOr('en-GB');
   const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
   const change = delta.current - delta.previous;
   const sign = change > 0 ? '+' : change < 0 ? '−' : '';
   const value = delta.kind === 'RATING' ? `${number(delta.current)}/${delta.maxStars || 5}` : number(delta.current);
   const at = delta.previousAt ? new Date(delta.previousAt) : null;
   const when = at && !isNaN(at.getTime())
-    ? ` ${fr ? 'depuis le' : 'since'} ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(at)}`
+    ? ` ${fr ? 'depuis le' : enOrAr('since')} ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(at)}`
     : '';
-  const diff = Math.abs(change) < 1e-9 ? `${fr ? 'stable' : 'unchanged'}${when}` : `${sign}${number(Math.abs(change))}${when}`;
+  const diff = Math.abs(change) < 1e-9 ? `${fr ? 'stable' : enOrAr('unchanged')}${when}` : `${sign}${number(Math.abs(change))}${when}`;
   return `${String(delta.label || '').trim()} : ${value} (${diff})`;
 }
 
@@ -166,8 +167,8 @@ export function checkinDeltaLine(delta: CheckinDelta, fr: boolean): string {
 export function checkinInsightLines(insights: CheckinInsights | null | undefined, fr: boolean): string[] {
   if (!insights) return [];
   const lines = (insights.deltas || []).slice(0, 3).map(delta => checkinDeltaLine(delta, fr));
-  if (insights.late) lines.push(fr ? 'Merci de l’avoir envoyé, même après l’échéance.' : 'Thanks for sending it, even after the due date.');
-  else if (insights.streak >= 2) lines.push(fr ? `${insights.streak} check-ins d’affilée` : `${insights.streak} check-ins in a row`);
+  if (insights.late) lines.push(fr ? 'Merci de l’avoir envoyé, même après l’échéance.' : enOrAr('Thanks for sending it, even after the due date.'));
+  else if (insights.streak >= 2) lines.push(fr ? `${insights.streak} check-ins d’affilée` : enOrAr(`${insights.streak} check-ins in a row`));
   return lines;
 }
 
@@ -176,13 +177,13 @@ export function checkinCelebration(input: {
   title: string; answered: number; parts: number; durationSeconds: number | null; seed: string;
   insights?: CheckinInsights | null;
 }, fr: boolean): CelebrationView {
-  const stats: CelebrationStat[] = [{ icon: 'list-checks', value: String(input.answered), label: fr ? 'Réponses' : 'Answers' }];
-  if (input.parts > 1) stats.push({ icon: 'layers', value: String(input.parts), label: fr ? 'Parties' : 'Parts' });
+  const stats: CelebrationStat[] = [{ icon: 'list-checks', value: String(input.answered), label: fr ? 'Réponses' : enOrAr('Answers') }];
+  if (input.parts > 1) stats.push({ icon: 'layers', value: String(input.parts), label: fr ? 'Parties' : enOrAr('Parts') });
   const duration = celebrationDuration(input.durationSeconds);
-  if (duration) stats.push({ icon: 'timer', value: duration, label: fr ? 'Durée' : 'Time' });
+  if (duration) stats.push({ icon: 'timer', value: duration, label: fr ? 'Durée' : enOrAr('Time') });
   return {
     kind: 'checkin',
-    title: fr ? 'Check-in envoyé !' : 'Check-in sent!',
+    title: fr ? 'Check-in envoyé !' : enOrAr('Check-in sent!'),
     message: pick(input.seed, fr ? CHECKIN_FR : CHECKIN_EN),
     summaryTitle: input.title,
     summaryIcon: 'clipboard-check',
@@ -190,7 +191,7 @@ export function checkinCelebration(input: {
     ring: [],
     legend: [],
     insights: checkinInsightLines(input.insights, fr),
-    doneLabel: fr ? 'Terminé' : 'Done',
+    doneLabel: fr ? 'Terminé' : enOrAr('Done'),
     seed: input.seed,
   };
 }
@@ -202,7 +203,7 @@ export function nutritionCelebration(input: {
   title: string; date: Date; meals: string[]; calories: number; protein: number;
   targetCalories: number; targetProtein: number; seed: string;
 }, fr: boolean): CelebrationView {
-  const locale = fr ? 'fr-FR' : 'en-US';
+  const locale = fr ? 'fr-FR' : arLocaleOr('en-US');
   const number = (value: number) => new Intl.NumberFormat(locale).format(Math.round(value));
   const count = (status: string) => input.meals.filter(meal => meal === status).length;
   const asPlanned = count('AS_PLANNED'); const modified = count('MODIFIED'); const skipped = count('SKIPPED');
@@ -210,19 +211,19 @@ export function nutritionCelebration(input: {
   const stats: CelebrationStat[] = [];
   if (input.calories > 0 || input.targetCalories > 0) stats.push({ icon: 'flame', value: number(input.calories), label: 'kcal' });
   if (input.protein > 0 || input.targetProtein > 0) {
-    stats.push({ icon: 'drumstick', value: `${number(input.protein)} g`, label: fr ? 'Protéines' : 'Protein' });
+    stats.push({ icon: 'drumstick', value: `${number(input.protein)} g`, label: fr ? 'Protéines' : enOrAr('Protein') });
   }
-  if (total > 0) stats.push({ icon: 'circle-check', value: `${asPlanned}/${total}`, label: fr ? 'Comme prévu' : 'As planned' });
+  if (total > 0) stats.push({ icon: 'circle-check', value: `${asPlanned}/${total}`, label: fr ? 'Comme prévu' : enOrAr('As planned') });
   const legend: { color: string; label: string }[] = [];
   if (modified + skipped > 0) {
-    if (asPlanned > 0) legend.push({ color: MEAL_COLORS['AS_PLANNED'], label: fr ? `${asPlanned} comme prévu` : `${asPlanned} as planned` });
-    if (modified > 0) legend.push({ color: MEAL_COLORS['MODIFIED'], label: fr ? `${modified} modifié${modified > 1 ? 's' : ''}` : `${modified} modified` });
-    if (skipped > 0) legend.push({ color: MEAL_COLORS['SKIPPED'], label: fr ? `${skipped} sauté${skipped > 1 ? 's' : ''}` : `${skipped} skipped` });
+    if (asPlanned > 0) legend.push({ color: MEAL_COLORS['AS_PLANNED'], label: fr ? `${asPlanned} comme prévu` : enOrAr(`${asPlanned} as planned`) });
+    if (modified > 0) legend.push({ color: MEAL_COLORS['MODIFIED'], label: fr ? `${modified} modifié${modified > 1 ? 's' : ''}` : enOrAr(`${modified} modified`) });
+    if (skipped > 0) legend.push({ color: MEAL_COLORS['SKIPPED'], label: fr ? `${skipped} sauté${skipped > 1 ? 's' : ''}` : enOrAr(`${skipped} skipped`) });
   }
   const date = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(input.date);
   return {
     kind: 'nutrition',
-    title: fr ? 'Journée terminée !' : 'Day Complete!',
+    title: fr ? 'Journée terminée !' : enOrAr('Day Complete!'),
     message: nutritionCelebrationMessage(input.seed, fr),
     summaryTitle: input.title,
     summarySubtitle: date ? date[0].toUpperCase() + date.slice(1) : '',
@@ -230,7 +231,7 @@ export function nutritionCelebration(input: {
     stats,
     ring: input.meals.map(meal => MEAL_COLORS[meal] || MEAL_COLORS['AS_PLANNED']),
     legend,
-    doneLabel: fr ? 'Terminé' : 'Done',
+    doneLabel: fr ? 'Terminé' : enOrAr('Done'),
     seed: input.seed,
   };
 }

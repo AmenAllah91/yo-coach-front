@@ -190,7 +190,7 @@
 .coach-comment {
   margin-bottom: 12px;
   padding: 14px;
-  border-left: 3px solid var(--yc-primary);
+  border-inline-start: 3px solid var(--yc-primary);
 
   &__head {
     display: flex;
@@ -233,7 +233,7 @@
 
 .new-badge {
   display: inline-block;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--yc-primary);
@@ -554,7 +554,7 @@
   transition: transform 0.15s ease, filter 0.15s ease;
 
   i-feather { width: 20px; height: 20px; transition: transform 0.2s ease; }
-  &:hover { filter: brightness(1.05); i-feather { transform: translateX(3px); } }
+  &:hover { filter: brightness(1.05); i-feather { transform: translateX(calc(3px * var(--yc-dir, 1))); } }
   &:active { transform: scale(0.985); }
 }
 
@@ -573,7 +573,7 @@
   }
   &__wave {
     position: absolute;
-    right: -10px;
+    inset-inline-end: -10px;
     bottom: -4px;
     font-size: 28px;
     transform-origin: 70% 70%;
@@ -640,7 +640,7 @@
     font-size: 12px;
     font-weight: 700;
   }
-  &__more { margin: 8px 0 0 32px !important; font-size: 13px; color: var(--yc-text-secondary); }
+  &__more { margin-block: 8px 0 !important; margin-inline: 32px 0 !important; font-size: 13px; color: var(--yc-text-secondary); }
   &__note { margin: 10px 0 0 !important; font-size: 12.5px; color: var(--yc-text-secondary); }
 }
 
@@ -664,7 +664,7 @@
   margin: 22px 0 0 !important;
   padding: 0 !important;
   list-style: none;
-  text-align: left;
+  text-align: start;
 
   li {
     display: flex;
@@ -751,7 +751,7 @@
       place-items: center;
       width: 18px;
       height: 18px;
-      margin-left: 8px;
+      margin-inline-start: 8px;
       border-radius: 50%;
       background: var(--ck-accent);
       color: #fff;
@@ -826,7 +826,7 @@
   &__burst {
     position: absolute;
     top: 74px;
-    left: 50%;
+    inset-inline-start: 50%;
     width: 0;
     height: 0;
 
@@ -895,11 +895,11 @@
 }
 
 @keyframes ck-rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes ck-slide-in { from { opacity: 0; transform: translateX(28px); } }
-@keyframes ck-slide-back { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes ck-slide-in { from { opacity: 0; transform: translateX(calc(28px * var(--yc-dir, 1))); } }
+@keyframes ck-slide-back { from { opacity: 0; transform: translateX(calc(-28px * var(--yc-dir, 1))); } }
 @keyframes ck-pop { from { transform: scale(0); } }
 @keyframes ck-tap { 40% { transform: scale(0.94); } 70% { transform: scale(1.04); } }
-@keyframes ck-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes ck-shake { 20%, 60% { transform: translateX(calc(-6px * var(--yc-dir, 1))); } 40%, 80% { transform: translateX(calc(6px * var(--yc-dir, 1))); } }
 @keyframes ck-wave { 0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(18deg); } 30%, 60% { transform: rotate(-10deg); } }
 @keyframes ck-emoji { 0% { transform: scale(0) rotate(-25deg); } 70% { transform: scale(1.15) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes ck-shine { from { filter: brightness(1.5); } }

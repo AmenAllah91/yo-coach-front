@@ -22,7 +22,7 @@ button:disabled { cursor: not-allowed; }
 .active-clients { margin-bottom: 10px; color: light-dark(#6b7280, #a7abb4); font-size: 13px; }
 
 .plan-list { display: flex; flex-direction: column; gap: 10px; }
-.plan-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid light-dark(#e5e7eb, #34393f); border-radius: 14px; background: light-dark(#ffffff, #1d2125); color: inherit; text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.plan-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid light-dark(#e5e7eb, #34393f); border-radius: 14px; background: light-dark(#ffffff, #1d2125); color: inherit; text-align: start; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .plan-card:hover:not(:disabled) { border-color: light-dark(#9fd8ef, #144f63); }
 .plan-card.selected { border-color: #38ace0; box-shadow: 0 0 0 3px rgba(56, 172, 224, 0.15); }
 .plan-card.too-small { background: light-dark(#f3f4f6, #15181c); color: light-dark(#9ca3af, #8c9199); }
@@ -50,7 +50,7 @@ button:disabled { cursor: not-allowed; }
 .promo-row input:focus-visible { outline: 2px solid #39aeef; outline-offset: 1px; }
 .promo-applied { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: light-dark(#15803d, #68c780); font-size: 13px; }
 .promo-applied i-feather { width: 14px; height: 14px; }
-.promo-applied .link { margin-left: auto; padding: 0; border: 0; background: none; color: light-dark(#b91c1c, #ff8a7d); font-size: 13px; text-decoration: underline; }
+.promo-applied .link { margin-inline-start: auto; padding: 0; border: 0; background: none; color: light-dark(#b91c1c, #ff8a7d); font-size: 13px; text-decoration: underline; }
 
 .pay-error { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: light-dark(#fef2f2, #3c2829); color: light-dark(#b91c1c, #ff8a7d); font-size: 14px; }
 

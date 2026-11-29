@@ -12,6 +12,7 @@ import { ClientProfileCacheService } from 'app/service/client-profile-cache.serv
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-body-measurements',
@@ -449,7 +450,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   formatDate(value: string): string {
-    return new Date(value).toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Date(value).toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'short',
       month: 'short',
       day: '2-digit',

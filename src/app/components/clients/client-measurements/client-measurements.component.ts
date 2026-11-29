@@ -10,6 +10,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { MANUAL_MEASUREMENT_TYPES, MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
 import { dateKey, planDate } from '../shared/client-plan-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 const KG_TO_LBS = 2.2046226218;
 const HISTORY_PAGE = 5;
@@ -72,8 +73,8 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   readonly types = MEASUREMENT_TYPES;
 
@@ -277,14 +278,14 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get addTitle(): string {
     if (this.showTypeSelector) return this.t('Add Measurement', 'Ajouter une mesure');
     const name = this.typeName(this.addType);
-    return this.fr ? `Ajouter : ${name}` : `Add ${name.toLowerCase()}`;
+    return this.fr ? `Ajouter : ${name}` : enOrAr(`Add ${name.toLowerCase()}`);
   }
   get addSubtitle(): string {
     const last = this.latestOf(this.addType);
     if (!last) return this.t('No record yet', 'Aucun enregistrement pour le moment');
     const value = `${this.format(this.displayValue(last))} ${this.unitFor(this.addType)}`;
     const date = this.monthDay(this.dateOf(last));
-    return this.fr ? `Dernier : ${value} le ${date}` : `Last record: ${value} on ${date}`;
+    return this.fr ? `Dernier : ${value} le ${date}` : enOrAr(`Last record: ${value} on ${date}`);
   }
   get addPlaceholder(): string { const last = this.latestOf(this.addType); return last ? this.format(this.displayValue(last)) : '0'; }
   get today(): string { return dateKey(new Date()); }

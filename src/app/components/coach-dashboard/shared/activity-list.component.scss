@@ -23,7 +23,7 @@
 .avatar { @include avatar; position: relative; overflow: visible; img { border-radius: 50%; } }
 
 .category {
-  position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+  position: absolute; inset-inline-end: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
   border: 2px solid light-dark(#fff, #2f3339); background: #64748b; color: #fff;
   i-feather { width: 8px; height: 8px; }
   &[data-category='WORKOUT'] { background: #2b9fcf; }
@@ -45,7 +45,7 @@
 
 /* What the client wrote with the meal photo: their words, set apart from the app's own text. */
 .note {
-  margin-top: 3px; padding-left: 8px; border-left: 2px solid light-dark(#cfe9d8, #2c4a37);
+  margin-top: 3px; padding-inline-start: 8px; border-inline-start: 2px solid light-dark(#cfe9d8, #2c4a37);
   font-size: 12px; line-height: 1.4; color: $ink-soft; font-style: italic;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }

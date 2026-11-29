@@ -30,6 +30,7 @@ import { MAX_PROGRAM_WEEKS, WorkoutAiDraft, workoutDraftWeeks } from 'app/servic
 import { programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
+import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
 @Component({
   selector: 'app-program-library',
   standalone: true,
@@ -964,7 +965,7 @@ export class ProgramLibraryComponent implements OnInit {
   getFileDateLabel(program: WorkoutPlan): string {
     const source = program.startDate || (program as any).fileUploadedAt || '';
     if (!source) return '';
-    return new Date(source).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(source).toLocaleDateString(arLocaleOr('fr-FR'), { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   getSelectedFileSafeUrl(): string {
@@ -1254,7 +1255,7 @@ export class ProgramLibraryComponent implements OnInit {
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return '';
 
-    return date.toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-GB', {
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

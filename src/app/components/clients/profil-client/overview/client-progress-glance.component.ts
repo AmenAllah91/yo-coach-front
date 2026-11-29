@@ -7,6 +7,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { DocumentService } from 'app/service/document.service';
 import { ProgressPicture, ProgressPicturesService } from 'app/service/progress-pictures.service';
 import { cachedClientPictures, loadClientPictures } from 'app/components/progress-pictures-module/progress-pictures/client-pictures-loader';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 registerLocaleData(localeFr);
 
@@ -223,7 +224,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
   }
 
   get locale(): string {
-    return this.fr ? 'fr' : 'en';
+    return this.fr ? 'fr' : arLocaleOr('en');
   }
 
   get unit(): string {
@@ -253,7 +254,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
   }
 
   t(en: string, fr: string): string {
-    return this.fr ? fr : en;
+    return this.fr ? fr : enOrAr(en);
   }
 
   /** A weight in the coach's unit, without the unit (« 65,3 »). */

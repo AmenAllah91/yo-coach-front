@@ -117,13 +117,13 @@
 
 .left-panel {
   width: 400px;
-  border-right: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
   padding: 1.5rem;
   overflow-y: auto;
 
   @media (max-width: 768px) {
     width: 100%;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
     padding: 1rem;
     max-height: 50vh;
@@ -207,7 +207,7 @@
 
   .search-icon {
     position: absolute;
-    left: 0.75rem;
+    inset-inline-start: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
     color: light-dark(#9ca3af, #8c9199);
@@ -217,13 +217,13 @@
 
   input {
     width: 100%;
-    padding: 0.75rem 0.75rem 0.75rem 2.5rem;
+    padding-block: 0.75rem 0.75rem; padding-inline: 2.5rem 0.75rem;
     border: 1px solid light-dark(#d1d5db, #3a3d42);
     border-radius: 6px;
     font-size: 0.875rem;
 
     @media (max-width: 768px) {
-      padding: 0.625rem 0.625rem 0.625rem 2.25rem;
+      padding-block: 0.625rem 0.625rem; padding-inline: 2.25rem 0.625rem;
     }
 
     &::placeholder {
@@ -312,7 +312,7 @@
       .item-actions {
         display: flex;
         gap: 0.25rem;
-        margin-left: auto;
+        margin-inline-start: auto;
 
         .edit-btn, .delete-btn {
           background: none;

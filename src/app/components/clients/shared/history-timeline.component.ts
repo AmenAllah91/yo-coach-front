@@ -4,6 +4,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { dateKey } from './client-plan-utils';
 import { WeekMark, WeekStripComponent, addDays, mondayOf } from './week-strip.component';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 interface HistoryDay { date: Date; key: string; label: string; today: boolean; }
 
@@ -46,7 +47,7 @@ const PAGE_DAYS = 30;
     .ht__list { list-style: none; margin: 0; padding: 4px 0 55vh; }
     .ht__day { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
     .ht__day::before {
-      content: ''; position: absolute; left: 5px; top: 18px; bottom: 0; width: 1.5px;
+      content: ''; position: absolute; inset-inline-start: 5px; top: 18px; bottom: 0; width: 1.5px;
       background: light-dark(#dde2ea, #33373e);
     }
     .ht__list--whole .ht__day:last-child::before { display: none; }
@@ -158,8 +159,8 @@ export class HistoryTimelineComponent implements OnChanges, AfterViewInit, OnDes
 
   /** « Aujourd’hui », « dim. 15 nov. ». */
   private labelOf(day: Date): string {
-    if (day.getTime() === this.today.getTime()) return this.fr ? 'Aujourd’hui' : 'Today';
-    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(day).replace(/\./g, '');
+    if (day.getTime() === this.today.getTime()) return this.fr ? 'Aujourd’hui' : enOrAr('Today');
+    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { weekday: 'short', day: 'numeric', month: 'short' }).format(day).replace(/\./g, '');
   }
 
   private get stripBottom(): number { return this.strip?.nativeElement.getBoundingClientRect().bottom ?? 0; }

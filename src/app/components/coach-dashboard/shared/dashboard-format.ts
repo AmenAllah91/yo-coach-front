@@ -1,5 +1,6 @@
 import { ClientActivity, ClientActivityCategory, DashboardAlertType } from '../../../models/coach-dashboard.model';
 
+import { currentLang, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 /** Display helpers shared by the dashboard widgets and the "All activities" page. */
 
 export function initials(name: string | null | undefined): string {
@@ -12,8 +13,13 @@ export function initials(name: string | null | undefined): string {
     .toUpperCase() || '?';
 }
 
+/**
+ * Locale of the dates of a widget. `lang` may be a language ('ar') or already a locale ('ar-u-nu-latn', given by
+ * `arLocaleOr('en')`); without it (a widget used without its `lang` input), the language shown.
+ */
 export function localeOf(lang: string | undefined): string {
-  return lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const shown = lang ? normalizeLang(lang) : currentLang();
+  return shown === 'en' ? 'en-GB' : intlLocale(shown);
 }
 
 /** yyyy-MM-dd of a local date. */

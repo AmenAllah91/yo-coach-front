@@ -10,8 +10,8 @@
 .header {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   background: light-dark(rgba(255, 255, 255, 0.95), rgba(29, 33, 37, 0.95));
   backdrop-filter: blur(8px);
   z-index: 50;
@@ -117,7 +117,7 @@
   width: 384px;
   height: 384px;
   top: -128px;
-  left: -128px;
+  inset-inline-start: -128px;
   background-color: light-dark(#ffffff, #1d2125);
   opacity: 0.15;
 }
@@ -126,7 +126,7 @@
   width: 600px;
   height: 600px;
   top: 25%;
-  right: -192px;
+  inset-inline-end: -192px;
   background-color: light-dark(#ffffff, #1d2125);
   opacity: 0.1;
 }
@@ -135,7 +135,7 @@
   width: 320px;
   height: 320px;
   bottom: -128px;
-  left: 25%;
+  inset-inline-start: 25%;
   background-color: #000000;
   opacity: 0.12;
 }
@@ -194,7 +194,7 @@
   width: 130px;
   height: 130px;
   top: 55%;
-  left: 18%;
+  inset-inline-start: 18%;
   background-color: rgba(147, 51, 234, 0.4); /* purple */
 }
 
@@ -202,7 +202,7 @@
   width: 160px;
   height: 160px;
   top: 30%;
-  right: 20%;
+  inset-inline-end: 20%;
   background-color: rgba(75, 85, 99, 0.3); /* gray */
 }
 
@@ -210,7 +210,7 @@
   width: 110px;
   height: 110px;
   bottom: 20%;
-  right: 35%;
+  inset-inline-end: 35%;
   background-color: rgba(249, 115, 22, 0.25); /* orange */
 }
 

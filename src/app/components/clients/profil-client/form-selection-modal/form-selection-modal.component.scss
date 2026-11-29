@@ -178,7 +178,7 @@
 }
 
 .select-program-meta span i {
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
 }
 
 .select-program-empty {
@@ -392,12 +392,12 @@
 .am-date-wrap {
   position: relative;
   max-width: 230px;
-  margin-left: 24px;
+  margin-inline-start: 24px;
 }
 
 .am-date-icon {
   position: absolute;
-  left: 10px;
+  inset-inline-start: 10px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#94a3b8, #8c919a);
@@ -408,7 +408,7 @@
 
 .am-date-input {
   width: 100%;
-  padding: 8px 12px 8px 32px;
+  padding-block: 8px 8px; padding-inline: 32px 12px;
   font-size: 0.85rem;
   border: 1px solid light-dark(#e2e8f0, #34393f);
   border-radius: 8px;

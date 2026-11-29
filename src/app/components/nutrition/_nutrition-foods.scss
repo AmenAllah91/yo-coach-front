@@ -42,7 +42,7 @@
 }
 
 .np-foods__head-kcal {
-  text-align: right;
+  text-align: end;
 }
 
 .np-foods__row {
@@ -154,7 +154,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  text-align: right;
+  text-align: end;
   appearance: textfield;
   -moz-appearance: textfield;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -165,8 +165,8 @@
   width: auto;
   min-width: 0;
   max-width: 150px;
-  padding: 0 26px 0 10px;
-  text-align: left;
+  padding-block: 0 0; padding-inline: 10px 26px;
+  text-align: start;
   font-weight: 600;
   appearance: none;
   -moz-appearance: none;
@@ -206,7 +206,7 @@
 }
 
 .np-foods__macro b {
-  margin-right: 2px;
+  margin-inline-end: 2px;
   color: light-dark(#0f172a, #e8ecf6);
   font-size: 14px;
   font-weight: 600;
@@ -220,12 +220,12 @@
 .np-foods__kcal {
   color: light-dark(#64748b, #a5abb4);
   font-size: 12px;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 
 .np-foods__kcal b {
-  margin-right: 2px;
+  margin-inline-end: 2px;
   color: light-dark(#0f172a, #e8ecf6);
   font-size: 14px;
   font-weight: 800;
@@ -284,7 +284,7 @@
       'thumb meta meta meta';
     column-gap: 10px;
     row-gap: 6px;
-    padding: 10px 10px 10px 12px;
+    padding-block: 10px 10px; padding-inline: 12px 10px;
   }
 
   .np-foods__thumb {
@@ -339,7 +339,7 @@
   }
 
   .np-foods__macro b {
-    margin-right: 0;
+    margin-inline-end: 0;
     font-size: 12px;
   }
 
@@ -359,7 +359,7 @@
   .np-foods__row {
     grid-template-columns: 34px minmax(0, 1fr) auto 28px;
     column-gap: 8px;
-    padding: 10px 8px 10px 10px;
+    padding-block: 10px 10px; padding-inline: 10px 8px;
   }
 
   .np-foods__thumb {
@@ -379,7 +379,7 @@
 
   .np-foods__qty {
     gap: 4px;
-    margin-right: 2px;
+    margin-inline-end: 2px;
   }
 
   .np-foods__qty input {

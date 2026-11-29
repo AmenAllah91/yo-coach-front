@@ -1,6 +1,7 @@
 import { Router } from '@angular/router';
 import { TaskCalendarItem } from 'app/service/client-tasks.service';
 import { capitalizeFirst } from './client-plan-utils';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * Labels, colors and navigation of the client tasks, as in the mobile app
@@ -32,12 +33,12 @@ function underscoreTitle(value: string): string {
 }
 
 export function taskTypeLabel(task: TaskCalendarItem, fr: boolean): string {
-  if (isHabit(task)) return fr ? 'Habitude' : 'Habit';
+  if (isHabit(task)) return fr ? 'Habitude' : enOrAr('Habit');
   switch (task.taskType) {
-    case 'FORM': return fr ? 'Formulaire de check-in' : 'Check-in form';
+    case 'FORM': return fr ? 'Formulaire de check-in' : enOrAr('Check-in form');
     case 'CLIENT_PROGRESS': return 'Photos';
-    case 'BODY_METRICS': return fr ? 'Mensurations' : 'Measurements';
-    default: return fr ? 'Tâche' : 'Task';
+    case 'BODY_METRICS': return fr ? 'Mensurations' : enOrAr('Measurements');
+    default: return fr ? 'Tâche' : enOrAr('Task');
   }
 }
 
@@ -69,9 +70,9 @@ export function taskSubtitle(task: TaskCalendarItem, fr: boolean): string {
 export function taskActionLabel(task: TaskCalendarItem, fr: boolean): string | null {
   if (isHabit(task)) return null;
   switch (task.taskType) {
-    case 'FORM': return fr ? 'Remplir' : 'Fill in';
-    case 'BODY_METRICS': return fr ? 'Saisir' : 'Log';
-    case 'CLIENT_PROGRESS': return fr ? 'Ajouter' : 'Add';
+    case 'FORM': return fr ? 'Remplir' : enOrAr('Fill in');
+    case 'BODY_METRICS': return fr ? 'Saisir' : enOrAr('Log');
+    case 'CLIENT_PROGRESS': return fr ? 'Ajouter' : enOrAr('Add');
     default: return null;
   }
 }

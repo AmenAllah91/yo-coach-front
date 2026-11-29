@@ -96,7 +96,7 @@
   min-height: 0;
   padding: 18px 20px;
   overflow-y: auto;
-  border-right: 1px solid light-dark(#e6e9ee, #34383e);
+  border-inline-end: 1px solid light-dark(#e6e9ee, #34383e);
 }
 
 .rg-search {
@@ -165,7 +165,7 @@
   color: inherit;
   background: light-dark(#fff, #1d2125);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -259,7 +259,7 @@
 
 .rg-badge {
   display: inline-block;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 2px 7px;
   border-radius: 999px;
   color: light-dark(#1f8fbb, #52b7e5);
@@ -486,7 +486,7 @@
 }
 
 .rg-field select {
-  padding-right: 30px;
+  padding-inline-end: 30px;
   appearance: none;
   -moz-appearance: none;
   background: light-dark(#fff, #1d2125) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 11px center;
@@ -564,7 +564,7 @@
   display: flex;
   flex: 0 0 auto;
   gap: 10px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .rg-btn {
@@ -616,7 +616,7 @@
   }
 
   .rg-picker {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid light-dark(#e6e9ee, #34383e);
   }
 }

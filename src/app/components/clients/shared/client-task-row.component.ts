@@ -40,7 +40,7 @@ import { isHabit, isTaskDone, taskActionLabel, taskColors, taskIcon, taskSubtitl
     :host { display: block; }
     .task-row {
       width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-      border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit;
+      border: 0; background: transparent; text-align: start; cursor: pointer; color: inherit;
     }
     .task-row:hover { background: light-dark(#fafbfc, #181b1f); }
     .task-row__tile {
@@ -67,7 +67,7 @@ import { isHabit, isTaskDone, taskActionLabel, taskColors, taskIcon, taskSubtitl
     .task-row__spinner { flex: none; width: 28px; height: 28px; padding: 5px; color: var(--yc-primary); }
     .task-row__spinner .yc-spinner { width: 18px; height: 18px; border-width: 2px; }
     .task-row__action {
-      flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 7px 7px 7px 11px; border-radius: 9px;
+      flex: none; display: inline-flex; align-items: center; gap: 2px; padding-block: 7px 7px; padding-inline: 11px 7px; border-radius: 9px;
       font-size: 12.5px; font-weight: 600; color: var(--yc-primary);
       background: color-mix(in srgb, var(--yc-primary) 9%, transparent);
     }

@@ -43,9 +43,9 @@ article {
 }
 .payments-table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 580px; table-layout: fixed; }
-th, td { padding: 20px 24px; text-align: left; border-bottom: 1px solid light-dark(#edf1f6, #32373c); color: light-dark(#334155, #d1d7e0); font-size: 14px; }
+th, td { padding: 20px 24px; text-align: start; border-bottom: 1px solid light-dark(#edf1f6, #32373c); color: light-dark(#334155, #d1d7e0); font-size: 14px; }
 th { background: light-dark(#f8fafc, #171a1f); border-top: 1px solid light-dark(#e2e8f0, #34393f); border-bottom: 1px solid light-dark(#e2e8f0, #34393f); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .4px; color: light-dark(#64748b, #a5abb4); overflow-wrap: anywhere; }
-td:not(:first-child), th:not(:first-child) { text-align: right; }
+td:not(:first-child), th:not(:first-child) { text-align: end; }
 th:first-child { width: 16%; }
 td.amount { font-weight: 600; color: light-dark(#020c20, #e9eff9); font-variant-numeric: tabular-nums; }
 .currency-badge { display: inline-flex; padding: 5px 9px; background: light-dark(#f1f5f9, #15181d); border-radius: 5px; color: light-dark(#475569, #bfc5ce); font-size: 12px; font-weight: 600; }
@@ -74,5 +74,5 @@ button:focus-visible, a:focus-visible { outline: 2px solid #0ea5e9; outline-offs
 .header-actions { flex-wrap: wrap; gap: 8px; }
 article h2, article p, article strong, nav a { overflow-wrap: anywhere; }
 .payments-table-wrap { max-width: 100%; overscroll-behavior-inline: contain; }
-.payments-table-wrap td:not(:first-child) { text-align: right; }
+.payments-table-wrap td:not(:first-child) { text-align: end; }
 @media (max-width: 768px) { .secondary-btn { min-height: 44px; } nav a { max-width: 100%; min-height: 44px; } }

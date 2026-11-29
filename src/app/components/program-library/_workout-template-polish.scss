@@ -18,7 +18,7 @@
   /* Day card */
   .np-root .builder-rail {
     border-radius: 12px !important;
-    border-left-width: 3px !important;
+    border-inline-start-width: 3px !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, .055) !important;
   }
 
@@ -372,7 +372,7 @@
   .np-root .wkex-sets__cell--idx {
     position: absolute !important;
     top: 10px !important;
-    left: 10px !important;
+    inset-inline-start: 10px !important;
     width: 32px !important;
     height: 30px !important;
   }
@@ -380,7 +380,7 @@
   .np-root .wkex-sets__cell--action {
     position: absolute !important;
     top: 10px !important;
-    right: 8px !important;
+    inset-inline-end: 8px !important;
     width: 28px !important;
     height: 28px !important;
   }
@@ -450,13 +450,13 @@
   .np-root .np-aside {
     width: min(88vw, 360px) !important;
     max-width: 360px !important;
-    border-left: 1px solid light-dark(#dce4ec, #343a40) !important;
+    border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
     background: light-dark(#fff, #1d2125) !important;
   }
 
   .np-root .np-aside__head {
     min-height: 88px !important;
-    padding: 18px 52px 14px 18px !important;
+    padding-block: 18px 14px !important; padding-inline: 18px 52px !important;
     border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
   }
 
@@ -477,7 +477,7 @@
   .np-root .np-aside__head > .np-link {
     position: absolute !important;
     top: 50px !important;
-    right: 52px !important;
+    inset-inline-end: 52px !important;
     margin: 0 !important;
     padding: 0 !important;
     font-size: 11px !important;
@@ -490,7 +490,7 @@
 
   .np-mobile-structure-close {
     top: 16px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     width: 32px !important;
     height: 32px !important;
   }
@@ -567,10 +567,10 @@
     display: block !important;
     width: calc(100% - 18px) !important;
     min-height: 42px !important;
-    margin: 0 0 0 18px !important;
+    margin-block: 0 0 !important; margin-inline: 18px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#dbe5ef, #323a42) !important;
+    border-inline-start: 1px solid light-dark(#dbe5ef, #323a42) !important;
     background: transparent !important;
   }
 
@@ -582,9 +582,9 @@
     min-height: 42px !important;
     align-items: center !important;
     gap: 8px !important;
-    padding: 7px 10px 7px 12px !important;
+    padding-block: 7px 7px !important; padding-inline: 12px 10px !important;
     border: 0 !important;
-    border-radius: 0 8px 8px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 8px !important; border-end-end-radius: 8px !important; border-end-start-radius: 0 !important;
     background: transparent !important;
   }
 
@@ -633,7 +633,7 @@
 
   .np-root .np-day__meta {
     flex: 0 0 auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     font-size: 11px !important;
     line-height: 16px !important;
     white-space: nowrap !important;
@@ -643,7 +643,7 @@
 /* The accent belongs to the selected day's header, not the whole editor. */
 .np-root .builder-rail {
   border: 1px solid light-dark(#dce3eb, #353a40) !important;
-  border-left: 1px solid light-dark(#dce3eb, #353a40) !important;
+  border-inline-start: 1px solid light-dark(#dce3eb, #353a40) !important;
 }
 
 .np-root .builder-rail > .wk-day-editor {
@@ -658,7 +658,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 4px;
   background: #1b9bd0;
   content: '';
@@ -693,8 +693,8 @@
     position: static !important;
     display: block !important;
     width: 100% !important;
-    margin-right: 0 !important;
-    margin-left: 0 !important;
+    margin-inline-end: 0 !important;
+    margin-inline-start: 0 !important;
     float: none !important;
   }
 
@@ -778,7 +778,7 @@
   .np-root .wkex-sets__row > .wkex-sets__cell.wkex-sets__cell--action {
     position: absolute !important;
     top: 10px !important;
-    right: 10px !important;
+    inset-inline-end: 10px !important;
     width: 28px !important;
     height: 30px !important;
     display: flex !important;
@@ -883,7 +883,7 @@
   .np-root .np-aside__head > .np-link {
     position: absolute !important;
     top: 16px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
@@ -975,7 +975,7 @@
   }
 
   .np-root .np-week-card__count {
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     color: light-dark(#667892, #a2a8b0) !important;
     font-size: 9px !important;
     line-height: 14px !important;
@@ -987,10 +987,10 @@
     display: block !important;
     width: calc(100% - 10px) !important;
     min-height: 34px !important;
-    margin: 0 0 0 10px !important;
+    margin-block: 0 0 !important; margin-inline: 10px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-left: 1px solid light-dark(#e1e8ef, #34393e) !important;
+    border-inline-start: 1px solid light-dark(#e1e8ef, #34393e) !important;
     background: transparent !important;
   }
 
@@ -1001,14 +1001,14 @@
     min-height: 34px !important;
     align-items: center !important;
     gap: 5px !important;
-    padding: 5px 6px 5px 8px !important;
+    padding-block: 5px 5px !important; padding-inline: 8px 6px !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
   }
 
   .np-root .np-dayrow .np-day.is-active {
-    border-radius: 0 6px 6px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 6px !important; border-end-end-radius: 6px !important; border-end-start-radius: 0 !important;
     background: light-dark(#dff3fa, #103540) !important;
   }
 
@@ -1055,7 +1055,7 @@
 
   .np-root .np-day__meta {
     flex: 0 0 auto !important;
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
     color: light-dark(#667892, #a2a8b0) !important;
     font-size: 8px !important;
     line-height: 14px !important;

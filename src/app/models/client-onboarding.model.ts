@@ -11,7 +11,7 @@ export interface ClientOnboardingState {
   /** Onboarding finished before these profile fields existed: only the profile step is left. */
   profileUpdate?: boolean;
   coachName?: string;
-  language: 'English' | 'French';
+  language: 'English' | 'French' | 'Arabic';
   birthDate?: string;
   gender?: 'MALE' | 'FEMALE';
   phoneNumber?: string;

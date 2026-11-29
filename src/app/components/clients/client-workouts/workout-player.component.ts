@@ -7,6 +7,7 @@ import { PlayerGroup, PlayerStep, buildPlayerSteps, nextPendingStep, pendingWarm
 import { isWarmupSetType } from 'app/shared/models/exercise-groups';
 import { NumberOnlyDirective } from 'app/shared/number-only.directive';
 import { capitalizeFirst, exerciseCardImage } from '../shared/client-plan-utils';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 type SetStatus = 'PENDING' | 'COMPLETED' | 'MISSED';
 
@@ -106,7 +107,7 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
 
   constructor(private coachSettings: CoachSettingsService) {}
 
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.steps = buildPlayerSteps(this.groups);
@@ -210,7 +211,7 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
     const sets = this.steps.filter(step => this.setOf(step).status === 'PENDING').length;
     return this.fr
       ? `${exercises} exercice${exercises > 1 ? 's' : ''} · ${sets} série${sets > 1 ? 's' : ''}`
-      : `${exercises} exercise${exercises > 1 ? 's' : ''} · ${sets} set${sets > 1 ? 's' : ''}`;
+      : enOrAr(`${exercises} exercise${exercises > 1 ? 's' : ''} · ${sets} set${sets > 1 ? 's' : ''}`);
   }
 
   /** Série validée : elle est marquée faite, puis le repos (s'il y en a un) et la série suivante. */

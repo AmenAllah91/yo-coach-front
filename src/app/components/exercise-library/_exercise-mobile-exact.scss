@@ -143,10 +143,10 @@
 
   .mobile-exercise-picker__search { position: relative; margin: 0 12px 10px; }
   .mobile-exercise-picker__search i-feather {
-    position: absolute; left: 11px; top: 10px; width: 14px; height: 14px; color: light-dark(#94a3b8, #8c919a);
+    position: absolute; inset-inline-start: 11px; top: 10px; width: 14px; height: 14px; color: light-dark(#94a3b8, #8c919a);
   }
   .mobile-exercise-picker__search input {
-    width: 100%; height: 34px; padding: 0 10px 0 34px; border: 0; border-radius: 5px;
+    width: 100%; height: 34px; padding-block: 0 0; padding-inline: 34px 10px; border: 0; border-radius: 5px;
     outline: 0; background: light-dark(#f1f3f6, #14181c); font-size: 10px;
   }
   .mobile-exercise-picker__label { padding: 5px 16px 8px; color: light-dark(#64748b, #a5abb4); font-size: 10px; }
@@ -154,7 +154,7 @@
 
   .mobile-exercise-option {
     width: 100%; min-height: 45px; padding: 5px 8px; border: 0; border-radius: 6px;
-    background: light-dark(#fff, #1d2125); color: light-dark(#111827, #e8ecf6); display: flex; align-items: center; gap: 8px; text-align: left;
+    background: light-dark(#fff, #1d2125); color: light-dark(#111827, #e8ecf6); display: flex; align-items: center; gap: 8px; text-align: start;
   }
   .mobile-exercise-option.selected,
   .mobile-exercise-option:hover { background: light-dark(#f0f2f5, #14171b); }

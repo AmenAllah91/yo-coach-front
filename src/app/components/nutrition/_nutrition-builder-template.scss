@@ -17,10 +17,10 @@
     justify-items: start !important;
     gap: 8px !important;
     width: 100% !important;
-    text-align: left !important;
+    text-align: start !important;
   }
   .np-root .np-shell > .np-aside .np-week-card__chevron { grid-column: 1 !important; }
-  .np-root .np-shell > .np-aside .np-week-card__head strong { grid-column: 2 !important; margin: 0 !important; text-align: left !important; }
+  .np-root .np-shell > .np-aside .np-week-card__head strong { grid-column: 2 !important; margin: 0 !important; text-align: start !important; }
   .np-root .np-shell > .np-aside .np-week-card__status { grid-column: 3 !important; margin: 0 !important; }
   .np-root .np-shell > .np-aside .np-week-card__range { grid-column: 4 !important; margin: 0 !important; }
   .np-root .np-shell > .np-aside .np-week-card__count { grid-column: 5 !important; justify-self: end !important; margin: 0 !important; }
@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  .np-link { margin-left: auto; text-transform: none; letter-spacing: normal; }
+  .np-link { margin-inline-start: auto; text-transform: none; letter-spacing: normal; }
 }
 
 .np-week-actions {
@@ -70,14 +70,14 @@
   .np-aside__head {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 16px;
     .np-h6, .np-aside__sub { grid-column: 1; }
-    .np-link { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 12px; text-transform: none; letter-spacing: normal; }
+    .np-link { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 12px; font-size: 12px; text-transform: none; letter-spacing: normal; }
     .np-ico { width: 14px; height: 14px; }
   }
   .np-aside__body { flex: 1; min-height: 0; overflow-y: auto !important; padding: 10px; }
   .np-week-card { margin: 0 0 8px; padding: 0; overflow: hidden; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 8px; }
   .np-week-card__head {
     width: 100%; display: flex; flex-direction: column; align-items: stretch;
-    text-align: left; gap: 0; padding: 10px; border: 0; background: light-dark(#f6f8fb, #161a1e); font-size: 12px;
+    text-align: start; gap: 0; padding: 10px; border: 0; background: light-dark(#f6f8fb, #161a1e); font-size: 12px;
     .np-week-card__head-top { display: flex; align-items: center; gap: 8px; }
     small { display: block; margin-top: 3px; color: light-dark(#65758a, #a4abb3); }
     i-feather { width: 14px; height: 14px; flex-shrink: 0; }
@@ -85,7 +85,7 @@
   .np-day {
     width: 100%; margin: 0 !important; padding: 9px 10px !important; min-height: 36px !important;
     display: flex !important; justify-content: space-between; align-items: center; gap: 6px;
-    border: 0 !important; border-radius: 0 !important; background: light-dark(white, #1d2125); font-size: 11px; text-align: left;
+    border: 0 !important; border-radius: 0 !important; background: light-dark(white, #1d2125); font-size: 11px; text-align: start;
     small { white-space: nowrap; color: light-dark(#65758a, #a4abb3); font-size: 10px; }
     &.is-active { background: light-dark(#eaf8fd, #1b323a) !important; color: light-dark(#087ca8, #5cbae9) !important; }
   }
@@ -130,7 +130,7 @@
   .np-rowbtn {
     display: flex; align-items: center; gap: 8px; width: 100%;
     padding: 9px 10px; border: 0; border-radius: 6px; background: transparent;
-    color: light-dark(#65758a, #a4abb3); font-size: 12px; text-align: left; cursor: pointer;
+    color: light-dark(#65758a, #a4abb3); font-size: 12px; text-align: start; cursor: pointer;
     &:hover { background: light-dark(#f1f5f9, #15181d); }
   }
   .np-btn--dash { display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -189,8 +189,8 @@
   .np-week-card__status.is-published { border: 1px solid #82e3bd; background: light-dark(#ecfdf5, #173429); color: light-dark(#07875f, #5dc599); }
   .np-week-card__range { grid-column: 4; color: light-dark(#718096, #9ca1aa); font-size: 11px; white-space: nowrap; }
   .np-week-card__count { grid-column: 5; grid-row: 1; justify-self: end; font-size: 11px !important; white-space: nowrap; }
-  .np-dayrow { margin-left: 18px !important; border-left: 1px solid light-dark(#e2e8f0, #34393f) !important; border-radius: 0 !important; }
-  .np-dayrow .np-day { min-height: 36px !important; padding: 7px 9px !important; border-radius: 0 6px 6px 0 !important; }
+  .np-dayrow { margin-inline-start: 18px !important; border-inline-start: 1px solid light-dark(#e2e8f0, #34393f) !important; border-radius: 0 !important; }
+  .np-dayrow .np-day { min-height: 36px !important; padding: 7px 9px !important; border-start-start-radius: 0 !important; border-start-end-radius: 6px !important; border-end-end-radius: 6px !important; border-end-start-radius: 0 !important; }
 }
 
 .np-main > .np-card,
@@ -204,7 +204,7 @@
 
 .np-card--settings {
   border: 1px solid light-dark(#dce3ea, #353a40) !important;
-  border-left: 3px solid light-dark(#d8e1e9, #343b41) !important;
+  border-inline-start: 3px solid light-dark(#d8e1e9, #343b41) !important;
   border-radius: 12px !important;
   background: light-dark(#fff, #1d2125) !important;
   box-shadow: 0 2px 4px rgba(15, 23, 42, .08) !important;
@@ -281,8 +281,8 @@
 .np-sticky {
   display: flex !important;
   align-items: center !important;
-  padding-right: 0 !important;
-  padding-left: 0 !important;
+  padding-inline-end: 0 !important;
+  padding-inline-start: 0 !important;
   background: light-dark(rgba(255, 255, 255, .96), rgba(29, 33, 37, 0.96)) !important;
 }
 
@@ -380,8 +380,8 @@
   .np-root > .np-shell {
     width: 100% !important;
     max-width: none !important;
-    margin-right: 0 !important;
-    margin-left: 0 !important;
+    margin-inline-end: 0 !important;
+    margin-inline-start: 0 !important;
   }
 
   .np-root > .np-shell {
@@ -400,8 +400,8 @@
   .np-root .np-main > .np-card.np-card--settings:first-of-type {
     width: calc(100% - 32px) !important;
     max-width: none !important;
-    margin-right: 16px !important;
-    margin-left: 16px !important;
+    margin-inline-end: 16px !important;
+    margin-inline-start: 16px !important;
     box-sizing: border-box !important;
   }
 
@@ -434,7 +434,7 @@
 
     .np-aside__head .np-h6 { margin: 0 0 2px !important; font-size: 18px !important; font-weight: 600 !important; line-height: 24px !important; }
     .np-aside__sub { margin: 0 !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; }
-    .np-aside__head > .np-link { position: absolute !important; top: 22px !important; right: 20px !important; display: block !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 20px !important; white-space: nowrap !important; }
+    .np-aside__head > .np-link { position: absolute !important; top: 22px !important; inset-inline-end: 20px !important; display: block !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 20px !important; white-space: nowrap !important; }
     .np-aside__head > .np-link .np-ico { display: none !important; }
     .np-aside__body { padding: 15px 20px 28px !important; }
     .np-btn--full, .np-stack { display: none !important; }
@@ -456,23 +456,23 @@
     .np-week-card__status { padding: 3px 7px !important; border: 0 !important; border-radius: 5px !important; background: light-dark(#eef2f6, #14171b) !important; color: light-dark(#4d6077, #b5bcc5) !important; font-size: 12px !important; font-weight: 400 !important; line-height: 18px !important; white-space: nowrap !important; }
     .np-week-card__status.is-published { border: 0 !important; background: light-dark(#eef2f6, #14171b) !important; color: light-dark(#4d6077, #b5bcc5) !important; }
     .np-week-card__range { min-width: 0 !important; overflow: hidden !important; color: light-dark(#71829a, #999fa7) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-    .np-week-card__count { margin-left: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: light-dark(#6d7f99, #9da2ab) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; white-space: nowrap !important; }
+    .np-week-card__count { margin-inline-start: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: light-dark(#6d7f99, #9da2ab) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; white-space: nowrap !important; }
 
     .np-dayrow, .np-dayrow.is-active { position: relative !important; min-height: 45px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
-    .np-dayrow::before { display: block !important; content: "" !important; position: absolute !important; left: 1px !important; top: -1px !important; bottom: -1px !important; width: 1px !important; background: light-dark(#dbe5ef, #253545) !important; }
+    .np-dayrow::before { display: block !important; content: "" !important; position: absolute !important; inset-inline-start: 1px !important; top: -1px !important; bottom: -1px !important; width: 1px !important; background: light-dark(#dbe5ef, #253545) !important; }
     .np-dayrow::after { display: none !important; }
     .np-dayrow .np-day, .np-dayrow .np-day.is-active {
       display: flex !important;
       width: calc(100% + 20px) !important;
       min-height: 45px !important;
       margin: 0 !important;
-      padding: 8px 12px 8px 14px !important;
+      padding-block: 8px 8px !important; padding-inline: 14px 12px !important;
       flex-direction: row !important;
       align-items: center !important;
       justify-content: flex-start !important;
       gap: 10px !important;
       border: 0 !important;
-      border-radius: 0 9px 9px 0 !important;
+      border-start-start-radius: 0 !important; border-start-end-radius: 9px !important; border-end-end-radius: 9px !important; border-end-start-radius: 0 !important;
       background: transparent !important;
       box-shadow: none !important;
       color: light-dark(#35445b, #ced4dd) !important;
@@ -485,7 +485,7 @@
     .np-day__topline { display: flex !important; flex: 0 1 auto !important; width: auto !important; min-width: 0 !important; align-items: baseline !important; gap: 8px !important; white-space: nowrap !important; }
     .np-day__title, .np-day.is-active .np-day__title { flex: 0 0 auto !important; color: light-dark(#35445b, #ced4dd) !important; font-size: 16px !important; font-weight: 600 !important; line-height: 22px !important; }
     .np-day__dateLine, .np-root .np-day__dateLine { display: inline !important; min-width: 0 !important; overflow: hidden !important; color: light-dark(#71829a, #999fa7) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; text-overflow: ellipsis !important; }
-    .np-day__meta { display: block !important; flex: 0 0 auto !important; width: auto !important; margin: 0 0 0 auto !important; color: light-dark(#72839d, #999ea7) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; text-align: right !important; white-space: nowrap !important; }
+    .np-day__meta { display: block !important; flex: 0 0 auto !important; width: auto !important; margin-block: 0 0 !important; margin-inline: auto 0 !important; color: light-dark(#72839d, #999ea7) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; text-align: end !important; white-space: nowrap !important; }
     .np-day.is-active .np-day__meta { color: light-dark(#079bd4, #39b5ef) !important; font-weight: 600 !important; }
   }
 }
@@ -499,10 +499,10 @@
     justify-items: start !important;
     gap: 8px !important;
     width: 100% !important;
-    text-align: left !important;
+    text-align: start !important;
   }
   .np-root .np-shell > .np-aside .np-week-card__chevron { grid-column: 1 !important; }
-  .np-root .np-shell > .np-aside .np-week-card__head strong { grid-column: 2 !important; margin: 0 !important; text-align: left !important; }
+  .np-root .np-shell > .np-aside .np-week-card__head strong { grid-column: 2 !important; margin: 0 !important; text-align: start !important; }
   .np-root .np-shell > .np-aside .np-week-card__status { grid-column: 3 !important; margin: 0 !important; }
   .np-root .np-shell > .np-aside .np-week-card__range { grid-column: 4 !important; margin: 0 !important; }
   .np-root .np-shell > .np-aside .np-week-card__count { grid-column: 5 !important; justify-self: end !important; margin: 0 !important; }
@@ -558,7 +558,7 @@
 }
 
 .np-settings-kicker .np-link {
-  margin: 0 0 0 auto !important;
+  margin-block: 0 0 !important; margin-inline: auto 0 !important;
   color: light-dark(#079bd4, #39b5ef) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
@@ -591,7 +591,7 @@
 }
 
 .np-searchwrap .np-searchwrap__input {
-  padding-left: 38px !important;
+  padding-inline-start: 38px !important;
 }
 
 textarea.np-input,
@@ -688,7 +688,7 @@ textarea.np-input,
     width: 372px !important;
     min-width: 372px !important;
     flex-basis: 372px !important;
-    margin: 20px 16px 20px 20px !important;
+    margin-block: 20px 20px !important; margin-inline: 20px 16px !important;
     height: calc(100vh - 40px) !important;
   }
 
@@ -751,7 +751,7 @@ textarea.np-input,
   }
 
   .np-card--settings {
-    border-left-width: 1px !important;
+    border-inline-start-width: 1px !important;
   }
 
   .np-settings-kicker {
@@ -927,8 +927,8 @@ textarea.np-input,
   .np-main > .np-card.np-card--settings:first-of-type,
   .np-main > app-workout-week-panel {
     width: calc(100% - 16px) !important;
-    margin-left: 8px !important;
-    margin-right: 8px !important;
+    margin-inline-start: 8px !important;
+    margin-inline-end: 8px !important;
   }
 
   .np-badges {
@@ -1038,7 +1038,7 @@ textarea.np-input,
   .np-root > .np-mobile-structure-toggle:checked ~ .np-shell > .np-aside .np-aside__head > .np-link {
     position: absolute !important;
     top: 14px !important;
-    right: 14px !important;
+    inset-inline-end: 14px !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;

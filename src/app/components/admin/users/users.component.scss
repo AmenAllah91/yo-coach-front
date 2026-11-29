@@ -172,7 +172,7 @@
   &.active::after {
     content: '';
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     bottom: -1px;
     width: 100%;
     height: 2px;
@@ -197,7 +197,7 @@
 
   .input-icon {
     position: absolute;
-    left: 12px;
+    inset-inline-start: 12px;
     top: 50%;
     transform: translateY(-50%);
     pointer-events: none;
@@ -214,7 +214,7 @@
   input {
     width: 100%;
     height: 40px;
-    padding: 0 14px 0 38px;
+    padding-block: 0 0; padding-inline: 38px 14px;
     border: 1px solid light-dark(#dde3ee, #353a42);
     border-radius: 10px;
     background: light-dark(#fff, #1d2125);
@@ -241,7 +241,7 @@
   select {
     width: 100%;
     height: 40px;
-    padding: 0 14px 0 38px;
+    padding-block: 0 0; padding-inline: 38px 14px;
     border: 1px solid light-dark(#dde3ee, #353a42);
     border-radius: 10px;
     background: light-dark(#fff, #1d2125);
@@ -285,7 +285,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
   }
 
@@ -308,7 +308,7 @@
 }
 
 .actions-head {
-  text-align: right !important;
+  text-align: end !important;
 }
 
 // ─── User Cell ────────────────────────────────────────────────────────────────
@@ -831,6 +831,6 @@
 .tab-btn { flex-shrink: 0; }
 .modal-close-btn { flex-shrink: 0; }
 @media (max-width: 640px) {
-  .toolbar, .table-wrapper { padding-left: 14px; padding-right: 14px; }
+  .toolbar, .table-wrapper { padding-inline-start: 14px; padding-inline-end: 14px; }
   .add-user-btn, .tab-btn, .modal-secondary-btn, .modal-primary-btn { min-height: 44px; height: auto; }
 }

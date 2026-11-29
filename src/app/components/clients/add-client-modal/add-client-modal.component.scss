@@ -265,7 +265,7 @@
 .acm-resend-btn--muted { color: light-dark(#6b7280, #a7abb4); }
 
 /* Plan features (2026-11-11): the plan does not include the sign-up link */
-.acm-mode-lock { width: 14px; height: 14px; margin-left: 4px; opacity: .7; }
+.acm-mode-lock { width: 14px; height: 14px; margin-inline-start: 4px; opacity: .7; }
 .acm-plan-lock {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 12px; margin: 8px 0 12px; border-radius: 10px;

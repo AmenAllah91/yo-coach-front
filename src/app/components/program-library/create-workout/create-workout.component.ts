@@ -50,6 +50,7 @@ import { closeDayOutlet, inDayOutlet, openFullEditor, requestedDayNumber, starti
 import { dayWindowPlan, forgetDayWindowPlan } from '@shared/program-calendar/day-window-prefetch';
 import { CALENDAR_PREFS, DayWindowFootComponent, DayWindowHeadComponent, ViewSwitchComponent } from '@shared/program-calendar/day-window-bars.component';
 import { CalendarDayAction, ProgramCalendarComponent } from '@shared/program-calendar/program-calendar.component';
+import { arLocaleOr, intlLocale, normalizeLang, pickText } from '@shared/i18n/app-lang';
 
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
@@ -199,7 +200,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   private describe(kind: 'DAY' | 'LAST', session: HistorySession, metric: ExerciseMetric): LastTime {
-    const fr = this.translate.currentLang !== 'en';
+    const fr = normalizeLang(this.translate.currentLang) === 'fr';
     const words = {
       fr,
       weight: (kg: number) => {
@@ -211,7 +212,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const below = sessionBelowPlan(session, metric);
     return {
       kind,
-      date: new Date(`${session.date}T00:00:00`).toLocaleDateString(fr ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'short' }),
+      date: new Date(`${session.date}T00:00:00`).toLocaleDateString(fr ? 'fr-FR' : arLocaleOr('en-US'), { day: 'numeric', month: 'short' }),
       done: sessionDoneLine(session, metric, words),
       // Le prévu n'est utile que si le client a fait moins : sinon « Comme prévu ».
       planned: below ? sessionPlannedLine(session, metric, words) : null,
@@ -249,7 +250,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const date = String(day?.date || todayIso()).slice(0, 10);
     const empty = (state: LastTime['state']): LastTime => ({
       kind: 'DAY', state, done: '', planned: null, below: false, difficulty: null,
-      date: new Date(`${date}T00:00:00`).toLocaleDateString(this.translate.currentLang !== 'en' ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'short' }),
+      date: new Date(`${date}T00:00:00`).toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), { day: 'numeric', month: 'short' }),
     });
     if (log?.skipped) return empty('SKIPPED');
     const session = log ? sessionFromDayLog(log, exercise?.sets || [], date) : null;
@@ -293,7 +294,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   /** Petit texte de l'éditeur dans la langue du coach (sans passer par les fichiers de traduction). */
-  ht(en: string, fr: string): string { return this.translate.currentLang === 'en' ? en : fr; }
+  ht(en: string, fr: string): string { return pickText(this.translate.currentLang, en, fr); }
 
   difficultyText(value: ExerciseDifficulty | null): string {
     return value === 'EASY' ? this.ht('Easy', 'Facile') : value === 'HARD' ? this.ht('Hard', 'Dur') : value === 'GOOD' ? this.ht('Just right', 'Bien') : '';
@@ -883,7 +884,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   private dateLocale(): string {
-    return this.translate.currentLang?.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   /** Short date of a day in the structure rail (client programs). */
@@ -1049,7 +1050,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (!day.date) return '';
     const date = new Date(`${day.date}T00:00:00`);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString(this.translate.currentLang?.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US', {
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'long',
       month: 'short',
       day: 'numeric',
@@ -1091,7 +1092,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       .sort((a, b) => a.getTime() - b.getTime());
     if (!dates.length) return '';
     const fmt = (d: Date) =>
-      d.toLocaleDateString(this.translate.currentLang?.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US', { month: 'short', day: 'numeric' });
+      d.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), { month: 'short', day: 'numeric' });
     return `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}`;
   }
 
@@ -1120,7 +1121,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const date = new Date(`${this.selectedDay.date}T00:00:00`);
     if (Number.isNaN(date.getTime())) return '';
 
-    return date.toLocaleDateString(this.translate.currentLang?.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US', {
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'long',
       month: 'short',
       day: 'numeric',
@@ -2068,6 +2069,14 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       if (rest) parts.push(`${this.ht('rest', 'repos')} ${rest} s`);
     }
     return parts.join(' · ');
+  }
+
+  /** « Force », « Cardio »… (the raw type when it has no label). */
+  exerciseTypeLabel(type: string | null | undefined): string {
+    if (!type) return '';
+    const key = `EXERCISE_TYPE_${type}`;
+    const label = this.translate.instant(key);
+    return label === key ? type : label;
   }
 
   /** « 6 exercices · 18 séries · ~50 min » : durée = travail (≈ 3 s par rep, temps, minutes de cardio) + repos. */

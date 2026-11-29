@@ -1,3 +1,4 @@
+import { enOrAr } from '@shared/i18n/app-lang';
 /**
  * Ce qu'un client a vraiment fait, exercice par exercice, au fil du temps (CE ExerciseHistoryService) :
  * la progression pour le coach, et « la dernière fois » dans l'éditeur de séance.
@@ -104,7 +105,7 @@ function amount(metric: ExerciseMetric, reps: number | null, duration: number | 
 }
 
 function unit(metric: ExerciseMetric, fr: boolean): string {
-  return metric === 'SEC' ? ' s' : metric === 'MIN' ? ' min' : fr ? ' rép.' : ' reps';
+  return metric === 'SEC' ? ' s' : metric === 'MIN' ? ' min' : fr ? ' rép.' : enOrAr(' reps');
 }
 
 /** « 60 kg × 12, 10 · 62,5 kg × 9 », ou « 12, 10, 9 rép. » sans poids. */
@@ -137,10 +138,10 @@ export function sessionDoneLine(session: HistorySession, metric: ExerciseMetric,
   const parts: string[] = [];
   if (rows.length) {
     parts.push(noNumber
-      ? (words.fr ? `${rows.length} série${rows.length > 1 ? 's' : ''} faite${rows.length > 1 ? 's' : ''}` : `${rows.length} set${rows.length > 1 ? 's' : ''} done`)
+      ? (words.fr ? `${rows.length} série${rows.length > 1 ? 's' : ''} faite${rows.length > 1 ? 's' : ''}` : enOrAr(`${rows.length} set${rows.length > 1 ? 's' : ''} done`))
       : line(metric, rows, words));
   }
-  if (missed) parts.push(words.fr ? `${missed} manquée${missed > 1 ? 's' : ''}` : `${missed} missed`);
+  if (missed) parts.push(words.fr ? `${missed} manquée${missed > 1 ? 's' : ''}` : enOrAr(`${missed} missed`));
   return parts.join(' · ');
 }
 

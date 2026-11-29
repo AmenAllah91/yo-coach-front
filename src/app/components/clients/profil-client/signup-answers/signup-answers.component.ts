@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { SignupAnswers, SignupAnswerRow, SubmissionsApiService } from '../../../forms/services/submissions-api.service';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /**
  * Client profile › Check-ins: the client's answers to the coach's signup form (filled during the onboarding, so never
@@ -39,7 +40,7 @@ import { SignupAnswers, SignupAnswerRow, SubmissionsApiService } from '../../../
     .signup-answers { margin: 0 0 16px; border: 1px solid light-dark(#dbeaf5, #2f3a44); border-radius: 12px;
       background: light-dark(#fff, #1f2327); overflow: hidden; }
     .signup-answers__head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0;
-      background: transparent; color: inherit; text-align: left; cursor: pointer; }
+      background: transparent; color: inherit; text-align: start; cursor: pointer; }
     .signup-answers__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
       background: light-dark(#eef9ff, #1e313a); color: light-dark(#0a8fcc, #4cc3f7); }
     .signup-answers__icon i-feather { width: 18px; height: 18px; }
@@ -99,7 +100,7 @@ export class SignupAnswersComponent implements OnChanges {
   }
 
   date(value: string): string {
-    const lang = this.translate.currentLang === 'en' ? 'en-GB' : 'fr-FR';
+    const lang = intlLocale(this.translate.currentLang, 'en-GB');
     const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
     return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
   }

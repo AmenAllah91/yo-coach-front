@@ -18,6 +18,7 @@ import {SubmissionsApiService} from "../services/submissions-api.service";
 import {Answer, QuestionType, Submission} from "../../../models/forms.model";
 import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
+import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 
 export interface OptionItem {
   id: string;
@@ -678,7 +679,7 @@ export class ManageCheckinsComponent implements OnInit {
   }
 
   private get locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang) === 'en' ? 'en-US' : 'fr-FR';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang, 'en-US');
   }
 
   /** What the coach reads first on a row: how long it waits, how late it is, when it is due. */
@@ -979,14 +980,14 @@ export class ManageCheckinsComponent implements OnInit {
   /** « Lu le 30 oct., 14:05 » under the comment, or « Pas encore lu ». */
   feedbackReadLabel(row: CheckinRow): string {
     const date = row.feedbackSeenAt ? new Date(row.feedbackSeenAt) : null;
-    if (!date || isNaN(date.getTime())) return this.isFrench ? 'Pas encore lu par le client' : 'Not read by the client yet';
-    const when = new Intl.DateTimeFormat(this.isFrench ? 'fr-FR' : 'en-US', {
+    if (!date || isNaN(date.getTime())) return this.isFrench ? 'Pas encore lu par le client' : enOrAr('Not read by the client yet');
+    const when = new Intl.DateTimeFormat(this.isFrench ? 'fr-FR' : arLocaleOr('en-US'), {
       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     }).format(date);
-    return this.isFrench ? `Lu par le client le ${when}` : `Read by the client on ${when}`;
+    return this.isFrench ? `Lu par le client le ${when}` : enOrAr(`Read by the client on ${when}`);
   }
 
-  private get isFrench(): boolean { return (this.translate.currentLang || this.translate.defaultLang) !== 'en'; }
+  private get isFrench(): boolean { return normalizeLang(this.translate.currentLang || this.translate.defaultLang) === 'fr'; }
 
   onFeedbackKeydown(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
