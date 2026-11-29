@@ -24,6 +24,7 @@ import { DocumentService } from '../../../service/document.service';
 import { VideoCallService } from '../../../service/video-call.service';
 import { CallKind, CallManagerService } from '../../../service/call-manager.service';
 
+import { displayFullName } from '@shared/models/display-name';
 export interface Client { id: string; name: string; avatar: string; }
 export interface Member { id: string; name: string; avatar: string; }
 type AutoMessageSequence = AutoMessageSequenceDto;
@@ -619,7 +620,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       coachPhoto: coachPhoto$,
     }).pipe(
       map(({ user, coachPhoto }) => {
-        conv.name = user.firstName + " " + user.lastName;
+        conv.name = displayFullName(user.firstName, user.lastName);
         if (otherUserId === conv.coachId) {
           // Never fall back to a folder/user avatar for a coach: it may point
           // to a different object. Use the exact configured public photo only.
@@ -681,7 +682,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       tap((res) => {
         this.allClients = (res.content || []).map((user: any) => ({
           id: user.id,
-          name: user.firstName + " " + user.lastName,
+          name: displayFullName(user.firstName, user.lastName),
           avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : ''
         }));
       }),
@@ -925,7 +926,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
    private resolveGroupMembers(memberIds: string[]): void {
      const requests = memberIds.map(id =>
        this.userService.getUserById(id, true, true).pipe(
-         map(user => ({ id, name: user.firstName + ' ' + user.lastName, avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
+         map(user => ({ id, name: displayFullName(user.firstName, user.lastName), avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
          catchError(() => of({ id, name: 'Unknown', avatar: '' }))
        )
      );

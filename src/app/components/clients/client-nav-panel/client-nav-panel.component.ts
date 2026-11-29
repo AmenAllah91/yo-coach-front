@@ -13,6 +13,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { Client } from 'app/service/client.service';
 
+import { displayFullName } from '@shared/models/display-name';
 /**
  * Compact client list shown beside a client profile so the coach can jump from
  * one client to another. Purely presentational: the host provides the clients
@@ -80,7 +81,7 @@ export class ClientNavPanelComponent implements AfterViewInit, OnDestroy {
   }
 
   fullName(client: Client): string {
-    return `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.email || '';
+    return displayFullName(client.firstName, client.lastName) || client.email || '';
   }
 
   initials(client: Client): string {

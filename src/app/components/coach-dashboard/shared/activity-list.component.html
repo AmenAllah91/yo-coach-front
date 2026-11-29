@@ -10,7 +10,7 @@
           <span class="category" [attr.data-category]="row.activity.category"><i-feather [name]="row.icon"></i-feather></span>
         </span>
         <span class="text">
-          <span class="sentence"><strong>{{ row.activity.clientName }}</strong> {{ row.sentence.key | translate: row.sentence.params }}</span>
+          <span class="sentence"><strong>{{ row.activity.clientName | displayName }}</strong> {{ row.sentence.key | translate: row.sentence.params }}</span>
           <span class="detail" *ngIf="row.detail">{{ row.detail.key | translate: row.detail.params }}</span>
           <span class="note" *ngIf="row.activity.note">{{ row.activity.note }}</span>
         </span>
@@ -30,7 +30,7 @@
   *ngIf="detail"
   [workout]="detail.workout"
   [nutrition]="detail.nutrition"
-  [clientName]="detail.activity.clientName"
+  [clientName]="detail.activity.clientName | displayName"
   [loading]="detail.loading"
   [notice]="detail.notice"
   [showProfileLink]="true"

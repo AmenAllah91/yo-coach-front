@@ -14,6 +14,7 @@ import { CoachLandingPreviewComponent } from "../coach-landing-preview/coach-lan
     <app-coach-landing-preview
       [themeKey]="data.themeKey"
       [themeName]="data.themeName"
+      [language]="data.language"
       [profile]="data.profile"
       [videoEmbedUrl]="videoEmbedUrl"
       [announcement]="data.announcement"

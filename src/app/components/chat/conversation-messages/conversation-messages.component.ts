@@ -17,6 +17,7 @@ import {TranslateModule, TranslateService} from "@ngx-translate/core";
 import {CoachSettingsService} from "../../../service/coach-settings.service";
 import {DocumentService} from "../../../service/document.service";
 
+import { displayFullName } from '@shared/models/display-name';
 export interface Member { id: string; name: string; avatar: string; }
 
 @Component({
@@ -185,7 +186,7 @@ export class ConversationMessagesComponent implements OnInit, OnDestroy{
   private resolveGroupMembers(memberIds: string[]): void {
     const requests = memberIds.map(id =>
       this.userService.getUserById(id, true, true).pipe(
-        map(user => ({ id, name: user.firstName + ' ' + user.lastName, avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
+        map(user => ({ id, name: displayFullName(user.firstName, user.lastName), avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
         catchError(() => of({ id, name: 'Unknown', avatar: '' }))
       )
     );

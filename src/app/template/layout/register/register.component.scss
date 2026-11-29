@@ -1,188 +1,589 @@
-.form-group {
+/* ══════════════════════════════════════════════════════════
+   SIGN-UP — same look as the sign-in page (login.yo-coach.app) and the app:
+   soft grey page, white card (20px), labelled fields with an icon, navy button.
+══════════════════════════════════════════════════════════ */
+
+:host {
+  --su-text: light-dark(#111827, #e7ecf6);
+  --su-muted: light-dark(#64748b, #a4abb3);
+  --su-label: light-dark(#374151, #cfd5dd);
+  --su-icon: light-dark(#9ca3af, #8c9199);
+  --su-field-bg: light-dark(#f9fafb, #23282d);
+  --su-field-border: light-dark(#e5e7eb, #373c42);
+  --su-accent: light-dark(#0891b2, #22b8d8);
+  --su-accent-ring: light-dark(rgba(8, 145, 178, 0.16), rgba(34, 184, 216, 0.22));
+  --su-danger: light-dark(#dc2626, #f87171);
+  --su-danger-ring: light-dark(rgba(220, 38, 38, 0.12), rgba(248, 113, 113, 0.2));
+  --su-success: light-dark(#059669, #34d399);
+  --su-button: light-dark(#111827, #e7ecf6);
+  --su-button-hover: light-dark(#1f2937, #ffffff);
+  --su-button-text: light-dark(#ffffff, #111827);
+
+  display: block;
+  color: var(--su-text);
+}
+
+.su-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  background: light-dark(#f1f5f9, #14181c);
+}
+
+.su-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 40px 40px 28px;
+  border: 1px solid light-dark(transparent, #2c3136);
+  border-radius: 20px;
+  background: light-dark(#ffffff, #1d2125);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+}
+
+/* ── Head ─────────────────────────────────────────────────── */
+.su-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.su-logo {
+  height: 40px;
+  width: auto;
+  margin-bottom: 22px;
+  border: 0;
+}
+
+.su-heading {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--su-text);
+}
+
+.su-lead {
+  margin: 8px 0 0;
+  max-width: 340px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--su-muted);
+}
+
+/* ── Chosen plan ──────────────────────────────────────────── */
+.su-plan {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border: 1px solid light-dark(#fed7aa, #6b4423);
+  border-radius: 14px;
+  background: light-dark(#fff7ed, #2a2019);
+}
+
+.su-plan__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.su-plan__id {
+  min-width: 0;
+}
+
+.su-plan__eyebrow {
+  margin: 0 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: light-dark(#c2410c, #fb923c);
+}
+
+.su-plan__name {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--su-text);
+  overflow-wrap: anywhere;
+}
+
+.su-plan__change {
+  flex: none;
+  padding: 2px 0;
+  font-size: 14px;
+  color: var(--su-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.su-plan__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.su-plan__price {
+  margin: 0;
+  font-size: 14px;
+  color: var(--su-muted);
+
+  strong {
+    font-size: 16px;
+    color: var(--su-text);
+  }
+}
+
+.su-plan__trial {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: light-dark(#dcfce7, #163323);
+  color: light-dark(#15803d, #4ade80);
+}
+
+.su-plan__details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid light-dark(#fde4c8, #4a3322);
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 14px;
+    color: var(--su-label);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] .su-plan__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.su-plan__chevron {
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.su-plan__features {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--su-label);
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .bi {
+    flex: none;
+    margin-top: 1px;
+    color: var(--su-success);
+  }
+
+  .is-locked {
+    color: var(--su-muted);
+
+    .bi {
+      color: var(--su-muted);
+    }
+  }
+
+  em {
+    font-style: normal;
+    font-size: 12px;
+  }
+}
+
+/* ── Form ─────────────────────────────────────────────────── */
+.su-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.su-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 12px;
+}
+
+.su-field {
+  min-width: 0;
+}
+
+.su-label {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--su-label);
+}
+
+.su-control {
+  position: relative;
+}
+
+.su-control__icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 14px;
+  transform: translateY(-50%);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--su-icon);
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.su-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 42px 14px;
+  border: 1.5px solid var(--su-field-border);
+  border-radius: 12px;
+  background: var(--su-field-bg);
+  color: var(--su-text);
+  /* 16px: iOS Safari does not zoom into the field on focus. */
+  font-size: 16px;
+  line-height: 1.3;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  -webkit-appearance: none;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--su-icon);
+    opacity: 1;
+  }
+
+  &:hover {
+    border-color: light-dark(#d1d5db, #4a5057);
+  }
+
+  &:focus {
+    border-color: var(--su-accent);
+    background: light-dark(#ffffff, #1d2125);
+    box-shadow: 0 0 0 4px var(--su-accent-ring);
+  }
+
+  &:-webkit-autofill {
+    -webkit-text-fill-color: var(--su-text);
+    box-shadow: 0 0 0 1000px var(--su-field-bg) inset;
+  }
+}
+
+.su-control:focus-within .su-control__icon {
+  color: var(--su-accent);
+}
+
+.su-input--toggle {
+  padding-inline-end: 48px;
+}
+
+.su-input--code:not(:placeholder-shown) {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.su-toggle {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--su-icon);
+  font-size: 17px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    color: var(--su-label);
+    background: light-dark(#f1f5f9, #2c3136);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--su-accent);
+    outline-offset: 0;
+  }
+}
+
+.has-error {
+  .su-input,
+  .su-input:hover {
+    border-color: var(--su-danger);
+  }
+
+  .su-input:focus {
+    box-shadow: 0 0 0 4px var(--su-danger-ring);
+  }
+
+  .su-control__icon,
+  .su-control:focus-within .su-control__icon {
+    color: var(--su-danger);
+  }
+}
+
+/* Messages under a field: error, hint, live rule. */
+.su-error,
+.su-hint,
+.su-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+
+  .bi {
+    flex: none;
+    margin-top: 1px;
+    font-size: 13px;
+  }
+}
+
+.su-error {
+  color: var(--su-danger);
+}
+
+.su-hint {
+  color: var(--su-muted);
+}
+
+.su-rule {
+  color: var(--su-muted);
+  transition: color 0.15s ease;
+
+  &.is-met {
+    color: var(--su-success);
+  }
+}
+
+/* ── Alerts (server answers) ──────────────────────────────── */
+.su-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+
+  > .bi {
+    flex: none;
+    margin-top: 1px;
+    font-size: 16px;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+/* The plan alert sits above the form, the others inside it (gap). */
+.su-card > .su-alert {
   margin-bottom: 20px;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  color: light-dark(#333, #e0e3e7);
+.su-alert--info {
+  border-color: light-dark(#a5f3fc, #155e75);
+  background: light-dark(#ecfeff, #0f2a31);
+  color: light-dark(#155e75, #a5f3fc);
 }
 
-.form-group label input[type="checkbox"] {
-  margin-right: 8px;
-  transform: scale(1.1);
+.su-alert--danger {
+  border-color: light-dark(#fecaca, #7f1d1d);
+  background: light-dark(#fef2f2, #341a1a);
+  color: light-dark(#b91c1c, #fca5a5);
 }
 
-.form-group input,
-.form-group select {
-  padding: 10px;
-  border: 1px solid light-dark(#ddd, #373b41);
-  border-radius: 4px;
-  font-size: 1.1rem;
-}
-
-.password-field {
-  position: relative;
-
-  input {
-    padding-right: 3rem;
-  }
-}
-
-.password-toggle {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+/* ── Submit ───────────────────────────────────────────────── */
+.su-submit {
   display: flex;
-  font-size: 1.1rem;
-  height: 100%;
-  justify-content: center;
-  padding: 0 0.75rem;
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-
-.text-danger {
-  display: block;
-  font-size: 0.875rem;
-  margin-top: 0.35rem;
-}
-
-button:disabled {
-  cursor: not-allowed !important;
-  opacity: 0.65;
-}
-.page-wrapper {
-  display: flex;
-  justify-content: center;
   align-items: center;
-  padding: 1rem;
-}
-
-.container-signup {
+  justify-content: center;
+  gap: 10px;
   width: 100%;
-  max-width: 650px;
-  padding: 2rem;
-  border: 1px solid light-dark(#e1e4e8, #353a3f);
-  border-radius: 12px;
-  background-color: light-dark(#ffffff, #1d2125);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease-in-out;
-  font-size: 1.2rem;
-}
-
-.selected-plan {
-  background: light-dark(#fff3e9, #3c2a1a);
-  border: 1px solid #fdb982;
-  border-radius: 8px;
-  display: grid;
-  gap: 0.25rem;
-  margin-bottom: 1.25rem;
-  padding: 1rem;
-
-  span {
-    color: light-dark(#b54708, #ff8a58);
-    font-size: 0.8rem;
-    font-weight: 800;
-    text-transform: uppercase;
-  }
-
-  strong {
-    color: light-dark(#101828, #e7ecf6);
-    font-size: 1.2rem;
-  }
-
-  small {
-    color: light-dark(#667085, #a9adb6);
-  }
-}
-
-@media (max-width: 768px) {
-  .container-signup {
-    padding: 1.5rem;
-    max-width: 400px;
-  }
-}
-
-@media (max-width: 480px) {
-  .container-signup {
-    padding: 1rem;
-    max-width: 100%;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  }
-}
-
-.selected-plan .plan-features {
-  list-style: none;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  text-align: start;
-
-  li {
-    padding: 0.2rem 0;
-    color: light-dark(#344054, #d2d7e0);
-    font-size: 0.9rem;
-
-    &.locked {
-      color: light-dark(#667085, #a9adb6);
-    }
-
-    em {
-      font-style: normal;
-      font-size: 0.8rem;
-    }
-  }
-}
-
-/* AFF-10: referral code of a coach sign-up (optional) */
-.referral-field {
-  text-align: left;
-}
-
-.referral-label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.95rem;
-  color: light-dark(#495057, #c4cad0);
-}
-
-.referral-input {
-  position: relative;
-
-  input {
-    padding-right: 40px;
-  }
-
-  input:not(:placeholder-shown) {
-    text-transform: uppercase;
-  }
-}
-
-.referral-remove {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  border: 0;
-  background: transparent;
-  font-size: 1.3rem;
-  line-height: 1;
-  color: light-dark(#6c757d, #a3abb2);
-  cursor: pointer;
-}
-
-.referral-status,
-.referral-help {
-  display: block;
+  height: 50px;
   margin-top: 4px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--su-button);
+  color: var(--su-button-text);
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px light-dark(rgba(17, 24, 39, 0.18), rgba(0, 0, 0, 0.3));
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--su-button-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 3px 8px light-dark(rgba(17, 24, 39, 0.18), rgba(0, 0, 0, 0.3));
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--su-accent-ring);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    box-shadow: none;
+  }
 }
 
-.referral-valid {
-  color: light-dark(#198754, #4ade80);
+.su-spinner {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: su-spin 0.7s linear infinite;
 }
 
-.referral-help {
-  color: light-dark(#6c757d, #a3abb2);
+.su-hint .su-spinner--dark {
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+}
+
+@keyframes su-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.su-terms {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--su-muted);
+
+  a {
+    color: var(--su-label);
+    text-decoration: underline;
+    text-decoration-color: light-dark(#cbd5e1, #4a5057);
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: var(--su-accent);
+    }
+  }
+}
+
+/* ── Switch to the sign-in ────────────────────────────────── */
+.su-switch {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid light-dark(#eef1f5, #2c3136);
+  font-size: 15px;
+  text-align: center;
+  color: var(--su-muted);
+
+  a {
+    margin-inline-start: 4px;
+    color: var(--su-accent);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* ── Phone ────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .su-page {
+    align-items: flex-start;
+    padding: 20px 12px 32px;
+  }
+
+  .su-card {
+    padding: 28px 20px 22px;
+    border-radius: 18px;
+  }
+
+  .su-head {
+    margin-bottom: 22px;
+  }
+
+  .su-logo {
+    height: 34px;
+    margin-bottom: 18px;
+  }
+
+  .su-heading {
+    font-size: 22px;
+  }
+
+  .su-plan {
+    padding: 14px 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .su-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .su-input,
+  .su-submit,
+  .su-toggle,
+  .su-plan__chevron {
+    transition: none;
+  }
+
+  .su-spinner {
+    animation-duration: 1.6s;
+  }
 }

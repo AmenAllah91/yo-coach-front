@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { ProgramOverview } from '@shared/models/program-schedule';
 import { clientObjectiveLabel } from '../../../models/client-objective';
+import { displayFullName } from '@shared/models/display-name';
 
 export type ClientHeaderStatus = 'ACTIVE' | 'ARCHIVED';
 
@@ -194,7 +195,7 @@ export class ClientProfilePanelComponent {
   }
 
   get name(): string {
-    return `${this.client?.firstName || ''} ${this.client?.lastName || ''}`.trim() || this.email;
+    return displayFullName(this.client?.firstName, this.client?.lastName) || this.email;
   }
 
   get initials(): string {

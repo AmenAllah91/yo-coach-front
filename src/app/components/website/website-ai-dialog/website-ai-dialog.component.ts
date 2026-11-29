@@ -8,6 +8,7 @@ import { Subscription } from 'rxjs';
 import { WebsiteAiDraft, WebsiteAiDraftRequest, WebsiteService } from 'app/service/website.service';
 import { AiQuotaStatus, aiErrorKey, quotaExhausted } from 'app/service/ai-quota.service';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
+import { PAGE_LANGUAGES, PageLanguage } from '../models/page-language';
 
 type Step = 'form' | 'confirm' | 'loading';
 
@@ -28,20 +29,23 @@ export class WebsiteAiDialogComponent implements OnDestroy {
   @Input() hasTexts = false;
   /** ai.website counter (null = not read yet: the server still checks). */
   @Input() quota: AiQuotaStatus | null = null;
-  @Input() language: 'fr' | 'en' | 'ar' = 'fr';
+  /** Language of the page (chosen in the builder): the texts are written in it unless the coach picks another. */
+  @Input() language: PageLanguage = 'fr';
   @Output() drafted = new EventEmitter<WebsiteAiDraft>();
 
   readonly specialties = ['WEIGHT_LOSS', 'MUSCLE', 'FITNESS', 'SPORT', 'NUTRITION', 'YOGA_PILATES', 'OTHER'] as const;
   readonly audiences = ['WOMEN', 'MEN', 'EVERYONE', 'BEGINNERS', 'ATHLETES'] as const;
   readonly locations = ['ONLINE', 'GYM', 'BOTH'] as const;
   readonly styles = ['SERIOUS', 'FRIENDLY', 'MOTIVATING', 'PREMIUM'] as const;
-  readonly languages = ['fr', 'en', 'ar'] as const;
+  /** The page labels exist in these languages only: texts in another one would sit next to French buttons. */
+  readonly languages = PAGE_LANGUAGES;
 
   step: Step = 'form';
   error = '';
   answers: WebsiteAiDraftRequest = this.emptyAnswers();
   private request?: Subscription;
   private opened = false;
+  private openedWithLanguage?: PageLanguage;
 
   constructor(private websites: WebsiteService) {}
 
@@ -50,9 +54,11 @@ export class WebsiteAiDialogComponent implements OnDestroy {
   open(): void {
     this.step = 'form';
     this.error = '';
-    // The answers stay as the coach left them (they often generate twice); the language follows the page at first.
-    if (!this.opened) this.answers.language = this.language;
+    // The answers stay as the coach left them (they often generate twice); the language follows the page at first,
+    // and again when the coach changed the page's language since.
+    if (!this.opened || this.language !== this.openedWithLanguage) this.answers.language = this.language;
     this.opened = true;
+    this.openedWithLanguage = this.language;
     this.dialog?.nativeElement.showModal();
   }
 

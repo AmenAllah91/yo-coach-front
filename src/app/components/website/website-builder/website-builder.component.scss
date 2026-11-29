@@ -1047,6 +1047,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 }
 
 .wb-segmented--wide button { min-height: 56px; }
+.wb-segmented--language { max-width: 380px; }
 
 .wb-segmented__shape { width: 16px; height: 16px; border: 2px solid currentColor; &.is-sharp { border-radius: 2px; } &.is-soft { border-radius: 5px; } &.is-round { border-radius: 8px; } }
 .wb-segmented__btn { width: 26px; height: 12px; &.is-square { border-radius: 2px; } &.is-rounded { border-radius: 4px; } &.is-pill { border-radius: 999px; } }

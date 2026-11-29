@@ -304,6 +304,7 @@ type CalendarType = 'workout' | 'nutrition';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
 import { isFilePlan } from '@shared/models/program-file-check';
+import { displayFullName, displayName } from '@shared/models/display-name';
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
@@ -865,7 +866,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   clientName(client: Client): string {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return `${client?.firstName || ''} ${client?.lastName || ''}`.trim() || (client as any)?.name || client?.email || '';
+    return displayFullName(client?.firstName, client?.lastName) || displayName((client as any)?.name) || client?.email || '';
   }
 
   /** A client's photo, '' when none or broken (the initials show instead). */
@@ -3018,8 +3019,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   getSelectedClientName(): string {
     const client = this.clients.find((item) => item.id === this.selectedClient);
     const name = client
-      ? `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.name
-      : this.embeddedClientName.trim();
+      ? displayFullName(client.firstName, client.lastName) || displayName(client.name)
+      : displayName(this.embeddedClientName.trim());
     return name || this.translate.instant('CLIENT');
   }
 

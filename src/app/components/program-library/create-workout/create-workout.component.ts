@@ -51,6 +51,7 @@ import { dayWindowPlan, forgetDayWindowPlan } from '@shared/program-calendar/day
 import { CALENDAR_PREFS, DayWindowFootComponent, DayWindowHeadComponent, ViewSwitchComponent } from '@shared/program-calendar/day-window-bars.component';
 import { CalendarDayAction, ProgramCalendarComponent } from '@shared/program-calendar/program-calendar.component';
 
+import { displayFullName } from '@shared/models/display-name';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -327,7 +328,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   get clientName(): string {
-    return this.client ? `${this.client.firstName || ''} ${this.client.lastName || ''}`.trim() : '';
+    return this.client ? displayFullName(this.client.firstName, this.client.lastName) : '';
   }
 
   /** Days the client sees once saved (the filled and rest days up to the last filled one). */

@@ -73,13 +73,13 @@
                 <img
                   *ngIf="getClientPickerPhoto(profileClient) as photoUrl; else clientPickerAvatarFallback"
                   [src]="photoUrl"
-                  [alt]="profileClient.firstName + ' ' + profileClient.lastName"
+                  [alt]="profileClient.firstName + ' ' + profileClient.lastName | displayName"
                   (error)="onClientPickerPhotoError(profileClient)"
                 />
                 <ng-template #clientPickerAvatarFallback><i class="far fa-user"></i></ng-template>
               </span>
               <span class="client-picker__option-copy">
-                <strong>{{ profileClient.firstName }} {{ profileClient.lastName }}</strong>
+                <strong>{{ profileClient.firstName | displayName }} {{ profileClient.lastName | displayName }}</strong>
                 <small>{{ profileClient.email || ('NOT_PROVIDED' | translate) }}</small>
               </span>
               <i *ngIf="isSelectedClient(profileClient)" class="fas fa-check client-picker__check"></i>

@@ -95,6 +95,7 @@ import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { PdfDay, workoutPdfDays } from '../shared/workout-pdf';
+import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-client-workouts',
   standalone: true,
@@ -1943,7 +1944,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
   get pdfClientName(): string {
     const client = this.item?.plan?.client || {};
-    return `${client.firstName || client.firstname || ''} ${client.lastName || client.lastname || ''}`.trim() || this.t('Client', 'Client');
+    return displayFullName(client.firstName || client.firstname, client.lastName || client.lastname) || this.t('Client', 'Client');
   }
 
   downloadPdf(): void {

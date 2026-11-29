@@ -12,6 +12,8 @@ import { ClientProfileCacheService } from 'app/service/client-profile-cache.serv
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
 
 @Component({
   selector: 'app-body-measurements',
@@ -71,6 +73,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     private translate: TranslateService,
     private location: Location,
     private profileCache: ClientProfileCacheService,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   ngOnInit(): void {
@@ -184,7 +187,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     this.showAddModal = false;
   }
 
-  saveMeasurement(): void {
+  async saveMeasurement(): Promise<void> {
     this.valueTouched = true;
     this.dateTouched = true;
     this.noteTouched = true;
@@ -203,6 +206,8 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
       note: this.addForm.note || '',
     };
 
+    if (!(await this.confirmUnusualWeighIn(payload)) || this.saving) return;
+
     this.saving = true;
 
     this.bodyMeasurementsService.create(payload).subscribe({
@@ -217,6 +222,24 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
         this.error = this.translate.instant('SAVE_MEASUREMENT_ERROR');
         this.saving = false;
       },
+    });
+  }
+
+  /**
+   * A weigh-in more than 20 % away from the closest one asks first (2026-11-26, as on the mobile: a 20 kg typo broke a
+   * client's curve). « Corriger » goes back to the form, the value kept.
+   */
+  private confirmUnusualWeighIn(payload: BodyMeasurement): Promise<boolean> {
+    if (payload.measurementType !== 'BODYWEIGHT') return Promise.resolve(true);
+    const unusual = unusualWeighIn(Number(payload.value), payload.date, this.measurements);
+    if (!unusual) return Promise.resolve(true);
+    const locale = this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return this.confirmDialog.ask({
+      title: 'MEASUREMENT_UNUSUAL_TITLE',
+      text: 'MEASUREMENT_UNUSUAL_TEXT',
+      params: { percent: signedPercent(unusual.percent), date: weighInDateLabel(unusual.closest, locale) },
+      confirm: 'MEASUREMENT_UNUSUAL_SAVE',
+      cancel: 'MEASUREMENT_UNUSUAL_FIX',
     });
   }
 
