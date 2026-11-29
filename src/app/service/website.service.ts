@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {environment} from "@env/environment";
 import { SocialLinks, StatItem, WebsiteDesign } from 'app/components/website/models/website-design';
+import { PageLanguage } from 'app/components/website/models/page-language';
 
 export interface CoachWebsiteLead {
   id: string;
@@ -74,6 +75,8 @@ export interface CoachWebsitePayload {
   customDomain: string;
   /** Meta (Facebook) Pixel id, digits only; empty when the coach does not use one. */
   metaPixelId?: string;
+  /** Language of the page's fixed labels (buttons, form fields), chosen by the coach. */
+  language: PageLanguage;
 
   descriptionBlocks: Array<{
     id: string;
@@ -160,7 +163,7 @@ export interface WebsiteAiDraftRequest {
   location: 'ONLINE' | 'GYM' | 'BOTH';
   city?: string | null;
   style: 'SERIOUS' | 'FRIENDLY' | 'MOTIVATING' | 'PREMIUM';
-  language: 'fr' | 'en' | 'ar';
+  language: PageLanguage;
   yearsExperience?: number | null;
   clientsCoached?: number | null;
   prices?: string | null;

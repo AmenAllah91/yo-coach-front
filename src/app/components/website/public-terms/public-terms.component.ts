@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from 'app/service/language.service';
 
@@ -20,9 +21,11 @@ export class PublicTermsComponent {
   readonly updated = '2026-10-27';
   lang: 'fr' | 'en';
 
-  constructor(private translate: TranslateService, private languageService: LanguageService, title: Title) {
-    this.translate.use(this.languageService.getCurrentLanguage());
-    this.lang = this.languageService.getCurrentLanguage() === 'en' ? 'en' : 'fr';
+  constructor(private translate: TranslateService, private languageService: LanguageService, title: Title, route: ActivatedRoute) {
+    // Opened from a coach's page (?lang=): the language of the page whose terms the visitor is asked to accept.
+    const asked = route.snapshot.queryParamMap.get('lang');
+    this.lang = asked === 'en' || asked === 'fr' ? asked : (this.languageService.getCurrentLanguage() === 'en' ? 'en' : 'fr');
+    this.translate.use(this.lang);
     title.setTitle(this.lang === 'en' ? 'Terms of use · YoCoach' : 'Conditions d’utilisation · YoCoach');
   }
 

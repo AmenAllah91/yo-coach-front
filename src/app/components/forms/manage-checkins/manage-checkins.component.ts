@@ -19,6 +19,7 @@ import {Answer, QuestionType, Submission} from "../../../models/forms.model";
 import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
 
+import { displayFullName } from '@shared/models/display-name';
 export interface OptionItem {
   id: string;
   label: string;
@@ -235,7 +236,7 @@ export class ManageCheckinsComponent implements OnInit {
     return forkJoin([clients$, forms$]).pipe(map(([clients, forms]: any[]) => {
       (clients ?? []).forEach((c: any) => {
         if (!c?.id) return;
-        const name = `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
+        const name = displayFullName(c.firstName, c.lastName);
         const avatar = String(c.avatarUrl || c.avatar || c.image || '').trim();
         this.clientNames.set(String(c.id), { name, avatar: avatar && avatar.toLowerCase() !== 'not found' ? avatar : undefined });
       });

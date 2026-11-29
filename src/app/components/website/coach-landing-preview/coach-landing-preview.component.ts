@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SafeResourceUrl } from '@angular/platform-browser';
 import { WebsiteService } from '../../../service/website.service';
@@ -10,17 +10,21 @@ import {
   ensureWebsiteFontsLoaded, initialsOf, normalizeDesign, readableTextOn, whatsappLink,
 } from '../models/website-design';
 import { trackMetaPixelEvent } from '../models/meta-pixel';
+import { PageLanguage, pageDirection, pageLanguage, pageTranslateProviders, usePageLanguage } from '../models/page-language';
 
 interface SocialEntry { key: keyof SocialLinks; url: string; label: string; }
 
 /**
  * The coach's public page, rendered from the saved content and design. One template: the hero layout, fonts,
  * corners, colors and the order of the sections are CSS variables and class names, so every combination works.
+ * Its labels are in the page's language (chosen by the coach), through a TranslateService of its own; the preview
+ * bar around it stays in the coach's language.
  */
 @Component({
   selector: 'app-coach-landing-preview',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule],
+  providers: [pageTranslateProviders()],
   templateUrl: './coach-landing-preview.component.html',
   styleUrls: ['./coach-landing-preview.component.scss']
 })
@@ -46,6 +50,9 @@ export class CoachLandingPreviewComponent implements OnChanges {
 
   @Input() publicMode = false;
 
+  /** Language of the page's labels (fr, en or ar); French when missing, as the sites saved before the choice. */
+  @Input() language: string | null | undefined = null;
+
   /** Preview only: the page shown at phone width. */
   mobileView = false;
   /** The profile photo could not be loaded (expired link, deleted file): the avatar takes its place. */
@@ -57,6 +64,8 @@ export class CoachLandingPreviewComponent implements OnChanges {
   leadError = '';
 
   private resolvedDesign: WebsiteDesign = normalizeDesign(null);
+  /** The app's service: the preview bar speaks the coach's language, and its language files are reused. */
+  private readonly appTranslate = inject(TranslateService, { skipSelf: true });
 
   constructor(
     private location: Location,
@@ -64,10 +73,11 @@ export class CoachLandingPreviewComponent implements OnChanges {
     private translate: TranslateService,
     private languageService: LanguageService
   ) {
-    this.translate.use(this.languageService.getCurrentLanguage());
+    usePageLanguage(this.translate, this.appTranslate, pageLanguage(this.languageService.getCurrentLanguage()));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['language']) usePageLanguage(this.translate, this.appTranslate, this.pageLang);
     if (changes['design'] || changes['themeKey']) {
       this.resolvedDesign = normalizeDesign(this.design, this.themeKey);
       ensureWebsiteFontsLoaded(this.resolvedDesign.font);
@@ -76,6 +86,12 @@ export class CoachLandingPreviewComponent implements OnChanges {
   }
 
   get d(): WebsiteDesign { return this.resolvedDesign; }
+
+  get pageLang(): PageLanguage { return pageLanguage(this.language); }
+  get pageDir(): 'rtl' | 'ltr' { return pageDirection(this.pageLang); }
+
+  /** Text of the preview bar, in the coach's language (not the page's). */
+  appText(key: string): string { return this.appTranslate.instant(key); }
 
   get rootClasses(): string[] {
     const d = this.d;

@@ -89,7 +89,7 @@
           </div>
         </section>
 
-        <!-- 2. Optional look: two settings, each with a small sketch showing where it lands on the page. -->
+        <!-- 2. Optional look: a few settings, each with a small sketch showing where it lands on the page. -->
         <section class="cf-card">
           <div class="cf-card__title">
             <h2>{{ 'CONTACT_LOOK_TITLE' | translate }} <span class="cf-badge">{{ 'CONTACT_OPTIONAL' | translate }}</span></h2>
@@ -142,6 +142,19 @@
                 <span class="field-count" [class.is-limit]="draft.message.length >= messageMax">{{ draft.message.length }}/{{ messageMax }}</span>
               </div>
               <div class="field-error" *ngIf="messageError">{{ messageError }}</div>
+            </div>
+          </div>
+
+          <div class="look-item">
+            <span class="look-where look-where--fields" aria-hidden="true">
+              <i class="look-where__cover"></i><i class="look-where__avatar"></i><i class="look-where__title"></i><i class="look-where__field"></i><i class="look-where__field"></i>
+            </span>
+            <div class="look-item__body">
+              <span class="cf-label" id="contactLanguageLabel">{{ 'PAGE_LANGUAGE' | translate }}</span>
+              <p class="look-item__hint">{{ 'PAGE_LANGUAGE_HINT' | translate }}</p>
+              <div class="lang-switch" role="group" aria-labelledby="contactLanguageLabel">
+                <button type="button" *ngFor="let l of pageLanguages" [class.is-active]="draft.language === l" [attr.aria-pressed]="draft.language === l" [attr.lang]="l" [disabled]="saving" (click)="setLanguage(l)">{{ pageLanguageNames[l] }}</button>
+              </div>
             </div>
           </div>
 

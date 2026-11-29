@@ -10,6 +10,7 @@ import { addDaysIso, daysBetween, todayIso } from '@shared/models/program-schedu
 import { mealDayActive } from '@shared/models/client-day-activity';
 import { NutritionDraftState } from './nutrition-draft-state';
 
+import { displayFullName } from '@shared/models/display-name';
 /**
  * A client's nutrition plan opened in a library builder (backlog-programmes.md ED-02..04), when the route has the
  * client (`clients/create-…/:idClient`): each day has its date, the plan is saved with its client and its dates, the
@@ -40,7 +41,7 @@ export class NutritionClientMode {
   }
 
   get clientName(): string {
-    return this.client ? `${this.client.firstName || ''} ${this.client.lastName || ''}`.trim() : '';
+    return this.client ? displayFullName(this.client.firstName, this.client.lastName) : '';
   }
 
   /** The client's name, the start chosen in the creation window (A2), and what the draft says after a save. */

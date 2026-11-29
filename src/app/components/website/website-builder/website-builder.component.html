@@ -49,7 +49,7 @@
     <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="aiApplied = false"><i-feather name="x"></i-feather></button>
   </div>
 
-  <app-website-ai-dialog [hasTexts]="aiHasTexts" [quota]="aiQuota" [language]="siteLanguage" (drafted)="applyAiDraft($event)"></app-website-ai-dialog>
+  <app-website-ai-dialog [hasTexts]="aiHasTexts" [quota]="aiQuota" [language]="language" (drafted)="applyAiDraft($event)"></app-website-ai-dialog>
 
   <div class="wb-alert wb-alert--error" *ngIf="saveError" role="alert">
     <i-feather name="alert-circle"></i-feather><span>{{ saveError }}</span>
@@ -107,6 +107,14 @@
             </div>
             <div class="wb-error" *ngIf="slugError">{{ slugError | translate }}</div>
             <div class="wb-hint" *ngIf="!slugError">{{ 'WB_ADDRESS_RESULT' | translate }} <strong>{{ slugSiteUrl }}</strong></div>
+          </div>
+
+          <div class="wb-field">
+            <div class="wb-label" id="siteLanguageLabel">{{ 'PAGE_LANGUAGE' | translate }}</div>
+            <div class="wb-segmented wb-segmented--language" role="group" aria-labelledby="siteLanguageLabel">
+              <button type="button" *ngFor="let l of pageLanguages" [class.is-active]="language === l" [attr.aria-pressed]="language === l" [attr.lang]="l" (click)="language = l">{{ pageLanguageNames[l] }}</button>
+            </div>
+            <div class="wb-hint">{{ 'PAGE_LANGUAGE_HINT' | translate }}</div>
           </div>
 
           <div class="wb-toggle-row">

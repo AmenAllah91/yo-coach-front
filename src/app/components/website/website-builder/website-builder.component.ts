@@ -15,6 +15,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { toWebsiteVideoEmbedUrl } from '../models/website-video';
 import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog.component';
 import { hasWebsiteTexts, mergeWebsiteAiDraft } from '../models/website-ai';
+import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 import { WebsiteAiDraft } from '../../../service/website.service';
 import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.service';
 import {
@@ -144,10 +145,10 @@ export class WebsiteBuilderComponent implements OnInit {
     return hasWebsiteTexts({ profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks });
   }
 
-  get siteLanguage(): 'fr' | 'en' | 'ar' {
-    const lang = (this.translate.currentLang || 'fr').slice(0, 2);
-    return lang === 'en' || lang === 'ar' ? lang : 'fr';
-  }
+  /** Language of the page's fixed labels, chosen by the coach. A new site starts in the coach's app language. */
+  language: PageLanguage = 'fr';
+  readonly pageLanguages = PAGE_LANGUAGES;
+  readonly pageLanguageNames = PAGE_LANGUAGE_NAMES;
 
   openAi(): void { this.aiDialog?.open(); }
 
@@ -383,6 +384,7 @@ export class WebsiteBuilderComponent implements OnInit {
     this.stats = Array.isArray(data.stats) ? data.stats.map((s: any) => ({ value: s?.value || '', label: s?.label || '' })) : [];
     this.customDomain = data.customDomain || '';
     this.metaPixelId = data.metaPixelId || '';
+    this.language = pageLanguage(data.language);
     this.services = data.services || [];
     this.results = data.results || [];
     this.certificates = data.certificates || [];
@@ -390,6 +392,7 @@ export class WebsiteBuilderComponent implements OnInit {
   }
 
   loadUserProfile(): void {
+    this.language = pageLanguage(this.translate.currentLang);
     this.userService.getUserById(sessionStorage.getItem('userId')).subscribe({
       next: (user) => {
         const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
@@ -812,6 +815,7 @@ export class WebsiteBuilderComponent implements OnInit {
       stats: this.filledStats(),
       customDomain: this.normalizedDomain,
       metaPixelId: this.normalizedPixelId,
+      language: this.language,
       descriptionBlocks: this.filledBlocks(),
       profile: this.profile,
       video: { url: this.video.url.trim() },

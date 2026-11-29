@@ -15,6 +15,7 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Subject } from 'rxjs';
 import { catchError, exhaustMap, finalize, switchMap, takeUntil, tap } from 'rxjs/operators';
 
+import { displayFullName } from '@shared/models/display-name';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -434,7 +435,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
   }
 
   userLabel(user: UserDto): string {
-    const full = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+    const full = displayFullName(user.firstName, user.lastName);
     return full || user.login || user.email || this.translate.instant('UNNAMED');
   }
 

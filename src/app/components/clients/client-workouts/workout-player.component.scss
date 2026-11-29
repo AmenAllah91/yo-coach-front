@@ -32,7 +32,16 @@
   padding: 10px 16px 16px;
 }
 
-.wp__bar { display: flex; align-items: center; justify-content: space-between; }
+.wp__bar {
+  // Grid: the time stays centred with two buttons on the right (sound and pause).
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+
+  > :first-child { justify-self: start; }
+}
+
+.wp__actions { grid-column: 3; justify-self: end; display: inline-flex; gap: 8px; }
 
 .wp-round {
   display: grid;
@@ -683,3 +692,4 @@
   white-space: pre-line;
   i-feather { flex: none; width: 16px; height: 16px; color: currentColor; margin-top: 2px; }
 }
+

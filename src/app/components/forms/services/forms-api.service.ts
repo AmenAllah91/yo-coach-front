@@ -217,9 +217,9 @@ export class FormsApiService {
       }
     }
 
+    // No frequency means automatic sending is off: the editor sends `schedule: {}` for that, so there is nothing to check.
     const schedule = payload.schedule;
-    if (!schedule) return null;
-    if (!schedule.frequency) return 'An automatic check-in schedule requires a reminder frequency.';
+    if (!schedule?.frequency) return null;
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.time ?? '')) return 'An automatic check-in schedule requires a valid send time.';
 
     if (schedule.frequency === 'WEEKLY' && !(schedule.daysOfWeek?.length)) {

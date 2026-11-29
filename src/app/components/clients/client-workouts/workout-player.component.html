@@ -15,9 +15,17 @@
           <i-feather name="chevron-down"></i-feather>
         </button>
         <span class="wp__time"><i-feather name="clock"></i-feather>{{ time }}</span>
-        <button type="button" class="wp-round" aria-label="Pause" title="Pause" [disabled]="phase === 'done'" (click)="togglePause()">
-          <i-feather name="pause"></i-feather>
-        </button>
+        <span class="wp__actions">
+          <!-- Bell at the end of the rest: the client mutes it in a quiet gym (kept in this browser). -->
+          <button type="button" class="wp-round wp-sound" [attr.aria-pressed]="!bell.soundOn" [disabled]="phase === 'done'" (click)="toggleSound()"
+                  [attr.aria-label]="bell.soundOn ? t('Mute sound', 'Couper le son') : t('Turn sound on', 'Activer le son')"
+                  [title]="bell.soundOn ? t('Mute sound', 'Couper le son') : t('Turn sound on', 'Activer le son')">
+            <i-feather [name]="bell.soundOn ? 'volume-2' : 'volume-x'"></i-feather>
+          </button>
+          <button type="button" class="wp-round" aria-label="Pause" title="Pause" [disabled]="phase === 'done'" (click)="togglePause()">
+            <i-feather name="pause"></i-feather>
+          </button>
+        </span>
       </div>
       <div class="wp__segments">
         <span *ngFor="let segment of segments" [style.flex-grow]="segment.weight"><i [style.width.%]="segment.fill * 100"></i></span>
@@ -226,6 +234,9 @@
       <button type="button" class="wp-text" (click)="close()">{{ t('Review my sets', 'Revoir mes séries') }}</button>
     </main>
   </div>
+
+  <!-- Fin du repos : alerte rouge plein écran, visible de loin, jusqu'à ce que le client la touche (n'importe où). -->
+  <app-rest-alarm *ngIf="restOver" [fr]="fr" [next]="stepLine(step)" (dismiss)="closeRestOver()"></app-rest-alarm>
 
   <div *ngIf="paused" class="wp-paused">
     <i-feather name="pause"></i-feather>

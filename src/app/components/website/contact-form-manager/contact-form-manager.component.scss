@@ -334,6 +334,32 @@ $sketch: light-dark(#dbe3eb, #3a424b);
 .look-where--cover .look-where__cover,
 .look-where--title .look-where__title { background: $brand; }
 .look-where--title .look-where__title { height: 5px; box-shadow: 0 0 0 3px light-dark(rgba(68, 180, 223, .2), rgba(68, 180, 223, .3)); }
+.look-where--fields .look-where__field { background: $brand; }
+
+/* Language of the form: two choices side by side, the chosen one raised. */
+.lang-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: light-dark(#eaf0f5, #272b2f);
+
+  button {
+    min-width: 108px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $muted;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &.is-active { background: light-dark(#fff, #1d2125); color: $ink; box-shadow: 0 1px 3px rgba(18, 33, 61, .12); }
+    &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
+    &:disabled { cursor: default; }
+  }
+}
 
 /* Cover thumbnail, the preview shows it full size. */
 .cover-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }

@@ -20,6 +20,8 @@ import { CoachJoinRequest, CoachJoinRequests, JoinRequestService } from '../serv
 import { CoachDashboardService } from '../service/coach-dashboard.service';
 import { ClientNotesService } from '../service/client-notes.service';
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
+import { displayFullName, displayName } from '@shared/models/display-name';
 import { DashboardClientStats } from '../models/coach-dashboard.model';
 
 interface StatusCountResponse {
@@ -43,6 +45,7 @@ interface StatusCountResponse {
     ScrollLoaderComponent,
     TranslateModule,
     RouterLink,
+    DisplayNamePipe,
   ],
 })
 export class ClientsComponent implements OnInit, OnDestroy {
@@ -573,7 +576,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.clientService.deleteClient(client.id).subscribe({
       next: () => {
         this.isRemoving = false;
-        this.toastService.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name: client.firstName || '' }));
+        this.toastService.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name: displayName(client.firstName) }));
         this.closeDeleteModal();
         this.loadClients();
       },
@@ -775,7 +778,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
       next: (plan) => {
         console.log('Workout plan created:', plan);
         alert(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
-          name: `${client.firstName} ${client.lastName}`.trim(),
+          name: displayFullName(client.firstName, client.lastName),
         }));
       },
       error: (error) => {

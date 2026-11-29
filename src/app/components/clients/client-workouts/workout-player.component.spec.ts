@@ -4,12 +4,26 @@ import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 
 import { PlayerRun, PlayerRunGroup, WorkoutPlayerComponent } from './workout-player.component';
+import { RestBell } from './rest-bell';
+
+/** Silent bell: the tests count what the player asks for. */
+class FakeBell {
+  soundOn = true;
+  rings = 0;
+  unlocks = 0;
+  unlock(): void { this.unlocks++; }
+  ring(): void { this.rings++; }
+  setSoundOn(on: boolean): void { this.soundOn = on; }
+  stop(): void {}
+  dispose(): void {}
+}
 
 /** Guided workout: one set at a time, validated by sliding, then the rest. */
 describe('WorkoutPlayerComponent', () => {
   let fixture: ComponentFixture<WorkoutPlayerComponent>;
   let player: WorkoutPlayerComponent;
   let log: string[];
+  let bell: FakeBell;
 
   const run = (name: string, key: string, shown: string, reps: number[], weight: number | null, rest: number, extra: Partial<PlayerRun> = {}): PlayerRun => ({
     key, displayLabel: shown, exercise: { id: key, name }, cardio: false, timed: false, hasVideo: false,
@@ -28,7 +42,8 @@ describe('WorkoutPlayerComponent', () => {
   const create = (groups: PlayerRunGroup[], startGroup: number | null = null, getReady = false) => {
     fixture = TestBed.createComponent(WorkoutPlayerComponent);
     player = fixture.componentInstance;
-    Object.assign(player, { groups, startGroup, fr: true, time: '12:34', getReady });
+    bell = new FakeBell();
+    Object.assign(player, { groups, startGroup, fr: true, time: '12:34', getReady, bell: bell as unknown as RestBell });
     log = [];
     player.statusChange.subscribe(event => log.push(`${event.run.key}#${event.index}=${event.status}`));
     fixture.detectChanges();
@@ -87,10 +102,71 @@ describe('WorkoutPlayerComponent', () => {
     expect(text()).toContain('01:00');
 
     player.skipRest();
+    // The client skipped the rest: nothing to announce.
+    expect(player.restOver).toBeFalse();
+    expect(bell.rings).toBe(0);
     player.skip();
     fixture.detectChanges();
     expect(log[1]).toBe('1#1=MISSED');
     expect(text()).toContain('Série 3 sur 3');
+  });
+
+  it('rest over by itself: the bell rings, a red alert stays over the next set until a tap', () => {
+    jasmine.clock().install();
+    try {
+      create(workout());
+      player.complete();
+      expect(player.phase).toBe('rest');
+      player.left = 0.001;
+      (player as unknown as { tick(): void }).tick();
+      fixture.detectChanges();
+      expect(player.restOver).toBeTrue();
+      expect(bell.rings).toBe(1);
+      expect(text()).toContain('REPOS TERMINÉ !');
+      expect(text()).toContain('C’est reparti !');
+      expect(text()).toContain('Série 2 sur 3 · Squat');
+
+      // Nobody touched the screen: the alert stays and the bell rings a second time (once).
+      jasmine.clock().tick(6100);
+      expect(player.restOver).toBeTrue();
+      expect(bell.rings).toBe(2);
+      jasmine.clock().tick(10000);
+      expect(bell.rings).toBe(2);
+
+      (fixture.nativeElement.querySelector('.wp-alarm') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(player.restOver).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.wp-alarm')).toBeNull();
+      expect(text()).toContain('Série 2 sur 3');
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('keys on the red alert close the alert, never the workout nor the set behind it', () => {
+    create(workout());
+    let closed: boolean | null = null;
+    player.closed.subscribe(value => (closed = value));
+    player.complete();
+    player.left = 0.001;
+    (player as unknown as { tick(): void }).tick();
+    fixture.detectChanges();
+
+    player.complete();
+    expect(log).toEqual(['1#0=COMPLETED']); // the slide behind the alert does nothing
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(player.restOver).toBeFalse();
+    expect(closed).toBeNull();
+  });
+
+  it('the bell can be muted from the player', () => {
+    create(workout());
+    const button = () => fixture.nativeElement.querySelector('.wp-sound') as HTMLButtonElement;
+    expect(button().getAttribute('aria-label')).toBe('Couper le son');
+    button().click();
+    fixture.detectChanges();
+    expect(bell.soundOn).toBeFalse();
+    expect(button().getAttribute('aria-label')).toBe('Activer le son');
   });
 
   it('superset: A then B without rest, rest after the pair', () => {

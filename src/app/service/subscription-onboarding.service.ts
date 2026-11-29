@@ -17,10 +17,11 @@ export class SubscriptionOnboardingService {
 
   constructor(private http: HttpClient) {}
 
-  getPlans(): Observable<SubscriptionPlanDto[]> {
-    return this.http.get<SubscriptionPlanDto[]>(`${this.publicUrl}/subscription-plans`, {
-      headers: { 'X-Skip-Toast': 'true' }
-    });
+  /** skipLoader: the plans page shows its own loading line (as on yo-coach.app), not the app's full-screen loader. */
+  getPlans(skipLoader = false): Observable<SubscriptionPlanDto[]> {
+    const headers: Record<string, string> = { 'X-Skip-Toast': 'true' };
+    if (skipLoader) headers['X-Skip-Loader'] = 'true';
+    return this.http.get<SubscriptionPlanDto[]>(`${this.publicUrl}/subscription-plans`, { headers });
   }
 
   onboard(request: OnboardingRequest): Observable<OnboardingResponse> {

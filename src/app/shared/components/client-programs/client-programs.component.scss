@@ -101,6 +101,15 @@
   &:hover { text-decoration: underline; }
 }
 
+/* Further than 7 days (2026-11-26, as on the mobile): under the programs, a white card, grey text. */
+.cp-alerts--later {
+  background: light-dark(#fff, #1d2125);
+  border-color: var(--cp-border);
+  color: var(--cp-muted);
+  .cp-alert + .cp-alert { border-top-color: var(--cp-border); }
+  .cp-alert-btn { color: var(--cp-brand-text); }
+}
+
 /* ---------- empty ---------- */
 .cp-empty {
   display: grid; justify-items: center; gap: 8px;
@@ -637,3 +646,31 @@
   }
 }
 
+/* Files turned off (2026-11-26): back to the programs, and the quiet line that leads to the files given. */
+.cp-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.cp-filesline {
+  justify-self: start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--cp-muted);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .cp-filesline-link { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--cp-brand); outline-offset: 2px; border-radius: 6px; }
+}
+.cp-filesline-link { font-weight: 600; color: var(--cp-brand-text); }

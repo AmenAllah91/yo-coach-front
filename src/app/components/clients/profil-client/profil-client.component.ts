@@ -57,6 +57,9 @@ import { ClientNotesComponent } from './overview/client-notes.component';
 import { ClientTagsComponent } from './overview/client-tags.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
+import { yearIfOther } from '@shared/models/date-year';
+import { displayFullName } from '@shared/models/display-name';
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { plannedMeals } from '@shared/models/calendar-day';
 import {
   NutritionActivity,
@@ -151,6 +154,7 @@ import { isFilePlan } from '@shared/models/program-file-check';
     ClientNotesComponent,
     ClientTagsComponent,
     BodyMeasurementsComponent,
+    DisplayNamePipe,
     forwardRef(() => ChatComponent), // ChatComponent also imports this component: lazy reference breaks the cycle
     ClientWorkoutsComponent,
     ClientNutritionComponent,
@@ -385,8 +389,9 @@ export class ProfilClientComponent {
   client!: Client;
   private chatService = inject(ChatService);
 
+  /** The name as shown (« khalil arfaoui » → « Khalil Arfaoui »): display only, the client's data stays as typed. */
   get fullName(): string {
-    return `${this.client?.firstName} ${this.client?.lastName}`;
+    return displayFullName(this.client?.firstName, this.client?.lastName);
   }
 
   get filteredCoachClients(): Client[] {
@@ -2248,7 +2253,8 @@ export class ProfilClientComponent {
     const date = new Date(first.dueAt);
     if (Number.isNaN(date.getTime())) return '';
     const locale = this.currentLang === 'fr' ? 'fr-FR' : 'en-GB';
-    const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+    // Another year shows it: « mar. 20 juil. » alone read as a past date for a send in July 2027.
+    const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...yearIfOther(date) });
     const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     return `${day}, ${time}`;
   }

@@ -24,6 +24,7 @@ import {
   initials,
 } from './dashboard-format';
 
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 interface ActivityRow {
   activity: ClientActivity;
   link: ReturnType<typeof activityLink>;
@@ -57,7 +58,7 @@ interface ActivityDay {
 @Component({
   selector: 'app-activity-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslateModule, FeatherModule, ClientActivityDetailComponent],
+  imports: [DisplayNamePipe, CommonModule, RouterLink, TranslateModule, FeatherModule, ClientActivityDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-list.component.html',
   styleUrl: './activity-list.component.scss',

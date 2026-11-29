@@ -1,4 +1,4 @@
-<main class="public-page" [class.public-page--preview]="preview">
+<main class="public-page" [class.public-page--preview]="preview" [attr.dir]="direction" [attr.lang]="language">
   <div class="state-message" *ngIf="loading"><span class="spinner"></span></div>
 
   <section class="state-card" *ngIf="!loading && !form">
@@ -16,7 +16,7 @@
       <div class="card-body">
         <h1 *ngIf="form.message">{{ form.message }}</h1>
         <h1 *ngIf="!form.message">{{ 'CONTACT_DEFAULT_MESSAGE' | translate }}</h1>
-        <div class="coach-name">{{ form.coachName }}</div>
+        <div class="coach-name"><bdi>{{ form.coachName }}</bdi></div>
 
         <form *ngIf="!submitted" (ngSubmit)="submit()" novalidate>
           <div class="field" [class.has-error]="touched.fullName && fullNameError">
@@ -62,7 +62,7 @@
 
           <label class="terms-row" [class.has-error]="touched.terms && termsError">
             <input name="terms" type="checkbox" [(ngModel)]="lead.termsAccepted" (change)="touched.terms = true" />
-            <span>{{ 'ACCEPT_TERMS_PREFIX' | translate }} <a href="/terms" target="_blank" rel="noopener noreferrer">{{ 'TERMS_OF_USE' | translate }}</a>.</span>
+            <span>{{ 'ACCEPT_TERMS_PREFIX' | translate }} <a [attr.href]="'/terms?lang=' + language" target="_blank" rel="noopener noreferrer">{{ 'TERMS_OF_USE' | translate }}</a>.</span>
           </label>
           <div class="field-error field-error--terms" *ngIf="touched.terms && termsError"><i-feather name="alert-circle"></i-feather>{{ termsError | translate }}</div>
 
@@ -86,6 +86,6 @@
         </div>
       </div>
     </section>
-    <footer>{{ 'CREATED_WITH' | translate }} <strong>YoCoach</strong> · <a href="/terms" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a></footer>
+    <footer>{{ 'CREATED_WITH' | translate }} <strong>YoCoach</strong> · <a [attr.href]="'/terms?lang=' + language" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a></footer>
   </ng-container>
 </main>
