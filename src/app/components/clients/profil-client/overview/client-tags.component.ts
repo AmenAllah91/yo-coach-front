@@ -36,7 +36,7 @@ import { ToastService } from 'app/service/toast.service';
     :host { display: block; }
     .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .tag {
-      display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px 0 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; height: 24px; padding-block: 0 0; padding-inline: 9px 4px; border-radius: 999px;
       background: light-dark(#e8f5fb, #1d323c); color: light-dark(#1f6f93, #9fd6ee); font-size: 12px; font-weight: 600;
     }
     .tag button {

@@ -2,8 +2,8 @@
 .create-program-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 2000; // above the app sidebar (1040) and header (1100)
@@ -20,8 +20,8 @@
 .create-program-container {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: light-dark(#f8fafc, #171a1f);
   display: flex;
@@ -31,7 +31,7 @@
 .sidebar {
   width: 240px;
   background: light-dark(#f1f5f9, #15181d);
-  border-right: 1px solid light-dark(#e2e8f0, #34393f);
+  border-inline-end: 1px solid light-dark(#e2e8f0, #34393f);
   padding: 1.5rem;
   overflow-y: auto;
 
@@ -603,8 +603,8 @@
 .exercise-modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1001;
@@ -621,7 +621,7 @@
 .exercise-modal-content {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: 400px;
   height: 100vh;
   background: light-dark(white, #1d2125);
@@ -681,7 +681,7 @@
 
         .search-icon {
           position: absolute;
-          left: 1rem;
+          inset-inline-start: 1rem;
           top: 50%;
           transform: translateY(-50%);
           color: light-dark(#9ca3af, #8c9199);
@@ -691,7 +691,7 @@
 
         input {
           width: 100%;
-          padding: 0.75rem 1rem 0.75rem 2.5rem;
+          padding-block: 0.75rem 0.75rem; padding-inline: 2.5rem 1rem;
           border: 1px solid light-dark(#d1d5db, #3a3d42);
           border-radius: 8px;
           font-size: 0.875rem;

@@ -23,6 +23,7 @@ import { SectionLoaderComponent } from '@shared/components/section-loader/sectio
 import { NutritionService } from 'app/service/nutrition.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type NutritionStatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'OVERLAP';
 type NutritionSortMode = 'RECOMMENDED' | 'START_ASC' | 'START_DESC' | 'END_ASC' | 'END_DESC';
@@ -627,7 +628,7 @@ export class NutritionClientTabComponent implements OnInit {
     const [year, month, day] = dateOnly.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     // In the coach's language ("18 oct. 2026" / "18 Oct 2026").
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 

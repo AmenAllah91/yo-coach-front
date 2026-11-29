@@ -353,15 +353,15 @@
 
                   <span class="np-foods__macro" [title]="'PROTEIN' | translate">
                     <i class="np-foods__word">{{ 'PROTEIN' | translate }}</i><i class="np-foods__abbr">{{ 'PROTEIN_ABBR' | translate }}</i>
-                    <b>{{ ingredientTotal(ingredient, 'protein') | number:'1.0-1' }}</b>g
+                    <bdi><b>{{ ingredientTotal(ingredient, 'protein') | number:'1.0-1' }}</b>g</bdi>
                   </span>
                   <span class="np-foods__macro" [title]="'CARBS' | translate">
                     <i class="np-foods__word">{{ 'CARBS' | translate }}</i><i class="np-foods__abbr">{{ 'CARBS_ABBR' | translate }}</i>
-                    <b>{{ ingredientTotal(ingredient, 'carbs') | number:'1.0-1' }}</b>g
+                    <bdi><b>{{ ingredientTotal(ingredient, 'carbs') | number:'1.0-1' }}</b>g</bdi>
                   </span>
                   <span class="np-foods__macro" [title]="'FAT' | translate">
                     <i class="np-foods__word">{{ 'FAT' | translate }}</i><i class="np-foods__abbr">{{ 'FAT_ABBR' | translate }}</i>
-                    <b>{{ ingredientTotal(ingredient, 'fat') | number:'1.0-1' }}</b>g
+                    <bdi><b>{{ ingredientTotal(ingredient, 'fat') | number:'1.0-1' }}</b>g</bdi>
                   </span>
                 </div>
 

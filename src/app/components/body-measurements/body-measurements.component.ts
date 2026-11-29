@@ -14,6 +14,7 @@ import { MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-t
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-body-measurements',
@@ -472,7 +473,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   formatDate(value: string): string {
-    return new Date(value).toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Date(value).toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'short',
       month: 'short',
       day: '2-digit',

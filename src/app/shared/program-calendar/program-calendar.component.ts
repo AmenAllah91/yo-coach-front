@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CalendarCell, CalendarKind, CalendarMenuItem, CalendarWeek } from './program-calendar.model';
+import { pickText } from '@shared/i18n/app-lang';
 
 export type CalendarDayAction = 'copy' | 'rest' | 'clear' | string;
 
@@ -77,7 +78,7 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked {
   private scrolled = false;
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   get isWorkout(): boolean {

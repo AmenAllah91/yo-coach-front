@@ -1,0 +1,296 @@
+// 2026-11-28: Arabic is read right to left. dir="rtl" and lang="ar" are put on <html> by app-lang.ts.
+// The app's own rules use logical properties (margin-inline-start, inset-inline-end, text-align: start…) and follow
+// the direction by themselves; this file covers what they cannot:
+// - icons and arrows that point a way (back, next, send, « start → end »),
+// - third-party CSS written left to right only (Bootstrap utilities, ngx-datatable),
+// - Arabic text (no letter spacing: it breaks the joined letters; an Arabic face before the system fallback).
+
+// Latin letters and digits in Inter (the app's face), Arabic letters in IBM Plex Sans Arabic (index.html).
+$rtl-font-stack: 'Inter', 'IBM Plex Sans Arabic', 'Segoe UI', 'Geeza Pro', Tahoma, sans-serif;
+
+// Icons that point a way. `scale` (not `transform`) so that a rotation set elsewhere still applies.
+$mirrored-icons: (
+  '.dir-arrow',
+  '.rtl-mirror',
+  '.feather-chevron-left',
+  '.feather-chevron-right',
+  '.feather-chevrons-left',
+  '.feather-chevrons-right',
+  '.feather-arrow-left',
+  '.feather-arrow-right',
+  '.feather-arrow-left-circle',
+  '.feather-arrow-right-circle',
+  '.feather-corner-down-left',
+  '.feather-corner-down-right',
+  '.feather-corner-up-left',
+  '.feather-corner-up-right',
+  '.feather-send',
+  '.feather-log-in',
+  '.feather-log-out',
+  '.fa-chevron-left',
+  '.fa-chevron-right',
+  '.fa-angle-left',
+  '.fa-angle-right',
+  '.fa-angles-left',
+  '.fa-angles-right',
+  '.fa-angle-double-left',
+  '.fa-angle-double-right',
+  '.fa-arrow-left',
+  '.fa-arrow-right',
+  '.fa-arrow-left-long',
+  '.fa-arrow-right-long',
+  '.fa-long-arrow-alt-left',
+  '.fa-long-arrow-alt-right',
+  '.fa-caret-left',
+  '.fa-caret-right',
+  '.fa-circle-chevron-left',
+  '.fa-circle-chevron-right',
+  '.fa-chevron-circle-left',
+  '.fa-chevron-circle-right',
+  '.fa-circle-arrow-left',
+  '.fa-circle-arrow-right',
+  '.fa-arrow-circle-left',
+  '.fa-arrow-circle-right',
+  '.fa-paper-plane',
+  '.fa-reply',
+  '.fa-share',
+  '.fa-sign-out-alt',
+  '.fa-sign-in-alt',
+  '.fa-right-from-bracket',
+  '.fa-right-to-bracket',
+  '.fa-arrow-right-from-bracket',
+  '.fa-arrow-right-to-bracket',
+  '.bi-chevron-left',
+  '.bi-chevron-right',
+  '.bi-chevron-double-left',
+  '.bi-chevron-double-right',
+  '.bi-arrow-left',
+  '.bi-arrow-right',
+  '.bi-arrow-left-short',
+  '.bi-arrow-right-short',
+  '.bi-send',
+  '.bi-reply',
+  '.bi-box-arrow-right',
+  '.bi-box-arrow-in-right',
+  '.mdi-chevron-left',
+  '.mdi-chevron-right',
+  '.mdi-arrow-left',
+  '.mdi-arrow-right',
+  '.mdi-send'
+);
+
+// Panels that slide in from a side (translateX(calc(100% * var(--yc-dir, 1)))) slide from the other side.
+:root {
+  --yc-dir: 1;
+}
+
+[dir='rtl'] {
+  --yc-dir: -1;
+
+  @each $icon in $mirrored-icons {
+    #{$icon} {
+      scale: -1 1;
+    }
+  }
+
+  .dir-arrow,
+  .rtl-mirror {
+    display: inline-block;
+  }
+
+  // The « back » button of the pages draws its arrow in CSS (styles.scss).
+  body .app-page-back::before {
+    scale: -1 1;
+  }
+
+  // Arabic letters are joined: any letter spacing cuts them apart.
+  &,
+  *,
+  *::before,
+  *::after {
+    letter-spacing: normal !important;
+  }
+
+  body {
+    font-family: $rtl-font-stack;
+  }
+
+  // What stays left to right inside Arabic text: e-mails, phone numbers, links, codes.
+  input[type='email'],
+  input[type='tel'],
+  input[type='url'],
+  input[type='number'],
+  .ltr,
+  code,
+  pre,
+  kbd {
+    direction: ltr;
+  }
+
+  input[type='email'],
+  input[type='tel'],
+  input[type='url'] {
+    text-align: end;
+  }
+
+  // Bootstrap 5 is loaded left to right (bootstrap.min.css): its few side utilities used here, swapped.
+  .me-1 { margin-right: 0 !important; margin-left: 0.25rem !important; }
+  .me-2 { margin-right: 0 !important; margin-left: 0.5rem !important; }
+  .me-3 { margin-right: 0 !important; margin-left: 1rem !important; }
+  .me-4 { margin-right: 0 !important; margin-left: 1.5rem !important; }
+  .ms-1 { margin-left: 0 !important; margin-right: 0.25rem !important; }
+  .ms-2 { margin-left: 0 !important; margin-right: 0.5rem !important; }
+  .ms-3 { margin-left: 0 !important; margin-right: 1rem !important; }
+  .ms-auto { margin-left: 0 !important; margin-right: auto !important; }
+  .me-auto { margin-right: 0 !important; margin-left: auto !important; }
+  .text-start { text-align: right !important; }
+  .text-end { text-align: left !important; }
+  .text-right { text-align: left !important; }
+  .text-left { text-align: right !important; }
+  .float-start { float: right !important; }
+  .float-end { float: left !important; }
+
+  .form-check {
+    padding-left: 0;
+    padding-right: 1.5em;
+
+    .form-check-input {
+      float: right;
+      margin-left: 0;
+      margin-right: -1.5em;
+    }
+  }
+
+  .form-switch {
+    padding-left: 0;
+    padding-right: 2.5em;
+
+    .form-check-input {
+      margin-left: 0;
+      margin-right: -2.5em;
+    }
+  }
+
+  .form-select {
+    padding-left: 2.25rem;
+    padding-right: 0.75rem;
+    background-position: left 0.75rem center;
+  }
+
+  .input-group > :not(:first-child):not(.dropdown-menu):not(.valid-tooltip):not(.valid-feedback):not(.invalid-tooltip):not(.invalid-feedback) {
+    margin-left: 0;
+    margin-right: calc(var(--bs-border-width) * -1);
+    border-top-left-radius: var(--bs-border-radius);
+    border-bottom-left-radius: var(--bs-border-radius);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .input-group:not(.has-validation) > :not(:last-child):not(.dropdown-toggle):not(.dropdown-menu):not(.form-floating) {
+    border-top-right-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .modal-header .btn-close {
+    margin: calc(-0.5 * var(--bs-modal-header-padding-y)) auto calc(-0.5 * var(--bs-modal-header-padding-y))
+      calc(-0.5 * var(--bs-modal-header-padding-x));
+  }
+
+  .breadcrumb-item + .breadcrumb-item {
+    padding-left: 0;
+    padding-right: var(--bs-breadcrumb-item-padding-x);
+
+    &::before {
+      float: right;
+      padding-right: 0;
+      padding-left: var(--bs-breadcrumb-item-padding-x);
+    }
+  }
+
+  .dropdown-menu {
+    text-align: right;
+  }
+
+  // Bootstrap's static dropdowns (in a navbar, data-bs-popper) are placed with left / right: mirrored.
+  .dropdown-menu[data-bs-popper],
+  .dropdown-menu-start[data-bs-popper] {
+    right: 0;
+    left: auto;
+  }
+
+  .dropdown-menu-end[data-bs-popper] {
+    right: auto;
+    left: 0;
+  }
+
+  // ngx-datatable has no right-to-left rules.
+  .ngx-datatable .datatable-body-cell,
+  .ngx-datatable .datatable-header-cell {
+    text-align: right;
+  }
+}
+
+// One Arabic face on every screen. Many components set their own stack (system-ui, Roboto, Arial…, some with
+// !important): Arabic text then fell back to the system face (Geeza Pro on a Mac, Segoe UI on Windows), which
+// changed from one block to the next. In Arabic every element takes Inter for Latin letters and digits and
+// IBM Plex Sans Arabic for the Arabic letters. `:not(#\#)` lifts the rule above the component rules.
+// Left alone: icon fonts (Material Icons, Font Awesome), code, and the preview of the coach's website (its fonts
+// are the coach's choice).
+html[dir='rtl'] body :not(#\#):not(
+    mat-icon,
+    .material-icons,
+    [class*='material-icons'],
+    [class*='material-symbols'],
+    .fa,
+    .fas,
+    .far,
+    .fab,
+    .fa-solid,
+    .fa-regular,
+    .fa-brands,
+    code,
+    pre,
+    kbd,
+    samp,
+    app-coach-landing-preview,
+    app-coach-landing-preview *
+  ) {
+  font-family: $rtl-font-stack !important;
+}
+
+// Latin text and numbers inside Arabic (marked by latin-runs.ts): their own left-to-right order ("Karim K.",
+// "−8.6 kg", "Photo_2026….png" cut at its end), aligned like the Arabic around them. Zero specificity for the
+// alignment, so that a centred block stays centred; an own `start` / `end` is pinned to the Arabic side.
+html[dir='rtl'] [data-yc-ltr] {
+  unicode-bidi: plaintext;
+}
+
+:where(html[dir='rtl'] [data-yc-ltr]) {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
+html[dir='rtl'] [data-yc-ltr='start'] {
+  text-align: right !important;
+}
+
+html[dir='rtl'] [data-yc-ltr='end'] {
+  text-align: left !important;
+}
+
+// What the coach types: each line takes the direction of its first letter (a French name stays "Karim K."),
+// aligned on the Arabic side. E-mails, phones, links and numbers stay left to right (above).
+// Zero specificity: an input centred by its component stays centred.
+:where(html[dir='rtl'] input:not([type='email'], [type='tel'], [type='url'], [type='number']), html[dir='rtl'] textarea) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
+// Arabic has no capital letters: an uppercase style only turned the Latin units of a label into « (KG) », « (S) ».
+// Latin text on its own (a badge, a name: data-yc-ltr) keeps the style of its component.
+html[dir='rtl'] body :not(#\#):not([data-yc-ltr]) {
+  text-transform: none !important;
+}

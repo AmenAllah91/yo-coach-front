@@ -9,6 +9,7 @@ import { ExerciseProgressDetailComponent } from '@shared/components/exercise-pro
 import {
   ExerciseFlag, ExerciseSummary, HistoryWords, exerciseHistoryKey, historyChartPoints, metricText,
 } from '@shared/models/exercise-history';
+import { arLocaleOr, enOrAr, normalizeLang } from '@shared/i18n/app-lang';
 
 type Period = 'ALL' | '4W' | '3M';
 type Sort = 'RECENT' | 'PROGRESS' | 'DOWN' | 'COUNT';
@@ -64,8 +65,8 @@ export class ExerciseProgressComponent implements OnChanges {
     private translate: TranslateService,
   ) {}
 
-  get fr(): boolean { return this.translate.currentLang !== 'en'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  get fr(): boolean { return normalizeLang(this.translate.currentLang) === 'fr'; }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['clientId']) this.load();
@@ -235,7 +236,7 @@ export class ExerciseProgressComponent implements OnChanges {
   }
 
   date(day: string): string {
-    return new Date(`${day}T00:00:00`).toLocaleDateString(this.fr ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'short' });
+    return new Date(`${day}T00:00:00`).toLocaleDateString(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { day: 'numeric', month: 'short' });
   }
 
   meta(item: ExerciseSummary): string {

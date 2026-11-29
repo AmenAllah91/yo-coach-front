@@ -24,6 +24,7 @@ import {
   LocalWorkoutDraft, clearLocalDraft, elapsedSince, isNetworkError, localDraftNeeded, readLocalDraft, workoutDayKey,
   writeLocalDraft,
 } from './workout-local-draft';
+import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
 
 /** One request of the day's save queue (M15): sent one after the other, in the order they were asked. */
 interface DaySave {
@@ -194,8 +195,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -783,7 +784,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   fileDates(file: FileProgram): string {
     const start = planDate(file.plan.startDate); const end = planDate(file.plan.endDate);
     const format = (date: Date) => new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
-    return `${start ? format(start) : ''}${end ? ` → ${format(end)}` : ''}`;
+    return `${start ? format(start) : ''}${end ? ` ${rangeArrow()} ${format(end)}` : ''}`;
   }
 
   /** A client with only PDF / Excel programs lands on « Fichiers ». */
@@ -1496,7 +1497,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const n = this.pendingSets;
     const pending = this.fr
       ? `${n} série${n > 1 ? 's sont encore en attente et seront marquées' : ' est encore en attente et sera marquée'} comme manquée${n > 1 ? 's' : ''}.`
-      : `${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`;
+      : enOrAr(`${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`);
     if (!this.nothingDone) return pending;
     return `${pending} ${this.t('No set was done: the workout will be saved as missed.', 'Aucune série faite : la séance sera enregistrée comme manquée.')}`;
   }
@@ -1953,7 +1954,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const win = window.open('', '_blank', 'width=960,height=800');
     if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED')); return; }
     const title = (this.item?.plan?.name || 'workout-program').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
+    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
     win.document.close();
     win.focus();
     // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
@@ -2024,13 +2025,13 @@ const PDF_PRINT_STYLES = `
   .cw-pdf-day{margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;break-inside:avoid}
   .cw-pdf-day h2{margin:0;padding:9px 12px;background:#0c86c8;color:#fff;font-size:12px}.cw-pdf-day.rest h2{background:#f4f6f9;color:#0f1b2d}
   .cw-pdf-rest{padding:14px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:left}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
   .cw-pdf-note{margin:0;padding:8px 12px 0;color:#546175;font-size:10.5px;line-height:1.45;white-space:pre-line}
-  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-left:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
-  .cw-pdf-block--warmup{margin:8px 10px;border-left:3px solid #d97706;border-radius:4px;background:#fffbeb}
+  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-inline-start:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
+  .cw-pdf-block--warmup{margin:8px 10px;border-inline-start:3px solid #d97706;border-radius:4px;background:#fffbeb}
   .cw-pdf-block__title{margin:0;padding:7px 12px 0;color:#0c86c8;font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
   .cw-pdf-block--warmup .cw-pdf-block__title{color:#b45309}
   .cw-pdf-ex-note{margin:2px 12px 0;color:#546175;font-size:10px;font-style:italic}
   tr.cw-pdf-warm td{color:#b45309}
-  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-right:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
+  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-inline-end:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
 `;

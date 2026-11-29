@@ -161,7 +161,7 @@ svg {
   color: inherit;
   background: light-dark(#fff, #1d2125);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -232,7 +232,7 @@ svg {
 
 .afm__badge {
   display: inline-block;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 2px 7px;
   border-radius: 999px;
   color: light-dark(#1f8fbb, #52b7e5);
@@ -407,7 +407,7 @@ svg {
 }
 
 .afm__field select {
-  padding-right: 34px;
+  padding-inline-end: 34px;
   appearance: none;
   -moz-appearance: none;
   background: light-dark(#fff, #1d2125) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230f172a%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;
@@ -644,7 +644,7 @@ svg {
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

@@ -192,10 +192,10 @@
 .field small { color: light-dark(#d92d20, #ff8271); font-size: 11px; }
 .field small.field-help,
 .field-help { color: light-dark(#64748b, #a5abb4); font-size: 12px; font-weight: 500; }
-.field-optional { margin-left: 4px; color: light-dark(#98a2b3, #7f868f); font-style: normal; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.field-optional { margin-inline-start: 4px; color: light-dark(#98a2b3, #7f868f); font-style: normal; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .field-with-suffix { position: relative; display: block; }
-.field-with-suffix input { padding-right: 48px; }
-.field-with-suffix em { position: absolute; top: 50%; right: 13px; transform: translateY(-50%); color: light-dark(#7b8798, #979ca5); font-style: normal; font-size: 13px; pointer-events: none; }
+.field-with-suffix input { padding-inline-end: 48px; }
+.field-with-suffix em { position: absolute; top: 50%; inset-inline-end: 13px; transform: translateY(-50%); color: light-dark(#7b8798, #979ca5); font-style: normal; font-size: 13px; pointer-events: none; }
 .field-control--invalid { border-color: #f04438 !important; }
 .required-mark { color: light-dark(#ef4444, #ff7a72); font-weight: 800; }
 
@@ -276,11 +276,11 @@
   color: light-dark(#344054, #d2d7e0);
   cursor: pointer;
 }
-.stepper button:first-child { border-radius: 10px 0 0 10px; }
-.stepper button:last-child { border-radius: 0 10px 10px 0; }
+.stepper button:first-child { border-start-start-radius: 10px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 10px; }
+.stepper button:last-child { border-start-start-radius: 0; border-start-end-radius: 10px; border-end-end-radius: 10px; border-end-start-radius: 0; }
 .stepper button:disabled { opacity: .45; cursor: not-allowed; }
 .stepper button i-feather { width: 16px; height: 16px; }
-.field .stepper input { border-radius: 0; border-left: 0; border-right: 0; text-align: center; font-weight: 700; -moz-appearance: textfield; }
+.field .stepper input { border-radius: 0; border-inline-start: 0; border-inline-end: 0; text-align: center; font-weight: 700; -moz-appearance: textfield; }
 .stepper input::-webkit-outer-spin-button,
 .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
@@ -328,7 +328,7 @@
 .qm__kcal-label { color: rgba(255, 255, 255, .7); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .qm__kcal strong { font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
 .qm__kcal strong em,
-.qm__kcal-input em { margin-left: 5px; color: rgba(255, 255, 255, .7); font-size: 15px; font-style: normal; font-weight: 600; }
+.qm__kcal-input em { margin-inline-start: 5px; color: rgba(255, 255, 255, .7); font-size: 15px; font-style: normal; font-weight: 600; }
 .qm__kcal small { color: rgba(255, 255, 255, .72); font-size: 12px; line-height: 1.4; }
 .qm__kcal-input { display: flex; align-items: baseline; width: 100%; }
 .qm__kcal-input input {
@@ -376,7 +376,7 @@
 .qm__input input {
   width: 100%;
   height: 46px;
-  padding: 0 34px 0 14px;
+  padding-block: 0 0; padding-inline: 14px 34px;
   border: 1px solid light-dark(#d8e0e9, #353b42);
   border-radius: 10px;
   background: light-dark(#fff, #1d2125);
@@ -384,7 +384,7 @@
   font: inherit;
   font-size: 18px;
   font-weight: 700;
-  text-align: right;
+  text-align: end;
   outline: none;
   -moz-appearance: textfield;
 }
@@ -394,8 +394,8 @@
 .qm__kcal-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .qm__kcal-input input { -moz-appearance: textfield; }
 .qm__input input:focus { border-color: #69c6f2; box-shadow: 0 0 0 3px rgba(45, 168, 232, .12); }
-.qm__input em { position: absolute; top: 50%; right: 13px; transform: translateY(-50%); color: light-dark(#7b8798, #979ca5); font-style: normal; font-size: 14px; pointer-events: none; }
-.qm__share { color: light-dark(#667085, #a9adb6); font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.qm__input em { position: absolute; top: 50%; inset-inline-end: 13px; transform: translateY(-50%); color: light-dark(#7b8798, #979ca5); font-style: normal; font-size: 14px; pointer-events: none; }
+.qm__share { color: light-dark(#667085, #a9adb6); font-size: 13px; font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
 .qm__chart { width: max-content; margin: 6px auto 0; }
 .qm__whole { margin: 10px 2px 0; color: var(--meal-muted); font-size: 13px; }
 .qm__whole b { color: light-dark(#101828, #e7ecf6); }
@@ -437,8 +437,8 @@
 .save-error,
 .ingredient-validation { margin: 8px 0 0; color: light-dark(#d92d20, #ff8271); font-size: 12px; }
 .ingredients-note { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: light-dark(#7b8797, #969da5); font-size: 11px; }
-.ingredients-note span { position: relative; padding-left: 12px; }
-.ingredients-note span::before { content: ""; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: light-dark(#b8c4d1, #39414b); transform: translateY(-50%); }
+.ingredients-note span { position: relative; padding-inline-start: 12px; }
+.ingredients-note span::before { content: ""; position: absolute; inset-inline-start: 0; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: light-dark(#b8c4d1, #39414b); transform: translateY(-50%); }
 .ingredients-note small { color: light-dark(#98a2b3, #8c919a); font-size: 11px; }
 
 .recipe-foods { margin-top: 16px; }
@@ -523,7 +523,7 @@
   .qm__kcal strong { font-size: 32px; }
   .qm__kcal-input { width: auto; flex: 1 1 140px; }
   .qm__kcal small { flex: 1 1 100%; order: 3; }
-  .qm__kcal-action { margin-top: 0; margin-left: auto; }
+  .qm__kcal-action { margin-top: 0; margin-inline-start: auto; }
 }
 
 @media (max-width: 480px) {

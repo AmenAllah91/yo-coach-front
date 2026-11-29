@@ -17,6 +17,7 @@ import { HistoryTimelineComponent } from 'app/components/clients/shared/history-
 import { CompletionCelebrationComponent } from 'app/components/clients/shared/completion-celebration.component';
 import { CelebrationView, celebrationHash, checkinCelebration } from 'app/components/clients/shared/celebration';
 import { PagePart, orderedQuestions, pageOf, pagesOf, visibleQuestionIds } from '../checkin-pages';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /** Answer being filled (mobile SubmissionAnswer): every field is sent, like the mobile app. */
 interface DraftAnswer {
@@ -138,8 +139,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -478,10 +479,10 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (days == null) return null;
     if (days < 0) {
       const n = -days;
-      return { label: this.fr ? `En retard de ${n} jour${n > 1 ? 's' : ''}` : `${n} day${n > 1 ? 's' : ''} overdue`, color: 'var(--yc-error)' };
+      return { label: this.fr ? `En retard de ${n} jour${n > 1 ? 's' : ''}` : enOrAr(`${n} day${n > 1 ? 's' : ''} overdue`), color: 'var(--yc-error)' };
     }
     if (days === 0) return { label: this.t('Due today', "Pour aujourd'hui"), color: '#D97706' };
-    return { label: this.fr ? `Dans ${days} jour${days > 1 ? 's' : ''}` : `Due in ${days} day${days > 1 ? 's' : ''}`, color: 'var(--yc-text-secondary)' };
+    return { label: this.fr ? `Dans ${days} jour${days > 1 ? 's' : ''}` : enOrAr(`Due in ${days} day${days > 1 ? 's' : ''}`), color: 'var(--yc-text-secondary)' };
   }
 
   meta(item: FormAssignment, submitted: boolean): string {
@@ -797,7 +798,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     const total = this.shownQuestions.length;
     return this.fr
       ? `${this.answeredCount} sur ${total} répondue${this.answeredCount > 1 ? 's' : ''}`
-      : `${this.answeredCount} of ${total} answered`;
+      : enOrAr(`${this.answeredCount} of ${total} answered`);
   }
 
   get description(): string { return capitalizeSentences(this.form?.description); }
@@ -832,10 +833,10 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** « 1 question » / « 5 questions », « 1 partie » / « 3 parties ». */
   questionsLabel(count: number): string {
-    return this.fr ? `${count} question${count > 1 ? 's' : ''}` : `${count} question${count > 1 ? 's' : ''}`;
+    return this.fr ? `${count} question${count > 1 ? 's' : ''}` : enOrAr(`${count} question${count > 1 ? 's' : ''}`);
   }
   partsLabel(count: number): string {
-    return this.fr ? `${count} partie${count > 1 ? 's' : ''}` : `${count} part${count > 1 ? 's' : ''}`;
+    return this.fr ? `${count} partie${count > 1 ? 's' : ''}` : enOrAr(`${count} part${count > 1 ? 's' : ''}`);
   }
 
   /** Number of a question in the whole check-in (« Question 2 sur 5 »). */
@@ -874,7 +875,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     const name = this.title(this.selected);
     const draft = this.fr
       ? `À propos de mon check-in « ${name} »${when ? ' du ' + when : ''} : `
-      : `About my check-in "${name}"${when ? ' of ' + when : ''}: `;
+      : enOrAr(`About my check-in "${name}"${when ? ' of ' + when : ''}: `);
     this.closeSheet();
     void this.router.navigate(['/chat'], { queryParams: { coach: 1, draft } });
   }

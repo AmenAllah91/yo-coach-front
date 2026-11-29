@@ -4,6 +4,7 @@ import { FeatherModule } from 'angular-feather';
 import { ProgramOverview } from '@shared/models/program-schedule';
 import { clientObjectiveLabel } from '../../../models/client-objective';
 import { displayFullName } from '@shared/models/display-name';
+import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
 
 export type ClientHeaderStatus = 'ACTIVE' | 'ARCHIVED';
 
@@ -105,7 +106,7 @@ interface ProfileRow {
     :host { --ink: light-dark(#07152f, #e8edf7); --muted: light-dark(#66768d, #a4a9b2); --line: light-dark(#e6edf4, #32383d); --brand: #0c86c8; }
     .cpp-backdrop { position: fixed; inset: 0; z-index: 2300; display: flex; justify-content: flex-end; background: rgba(7, 21, 47, .38); backdrop-filter: blur(2px); animation: cpp-fade .18s ease; }
     .cpp { width: min(440px, 100vw); height: 100%; display: flex; flex-direction: column; background: light-dark(#f7f9fc, #171a1e); box-shadow: -24px 0 60px rgba(7, 21, 47, .18); animation: cpp-in .24s cubic-bezier(.2, .8, .2, 1); font-family: inherit; color: var(--ink); }
-    .cpp__bar { height: 56px; flex: 0 0 56px; padding: 0 12px 0 22px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: light-dark(#fff, #1d2125); font-size: 14px; font-weight: 700; }
+    .cpp__bar { height: 56px; flex: 0 0 56px; padding-block: 0 0; padding-inline: 22px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: light-dark(#fff, #1d2125); font-size: 14px; font-weight: 700; }
     .cpp__close { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
     .cpp__close:hover { background: light-dark(#f1f5f9, #15181d); color: var(--ink); }
     .cpp__close i-feather, .cpp-btn i-feather { width: 17px; height: 17px; }
@@ -122,21 +123,21 @@ interface ProfileRow {
     .cpp-btn--dark { border-color: #07142b; background: #07142b; color: #fff; }
     .cpp-btn--dark:hover { border-color: #0c86c8; background: #0c86c8; }
 
-    .cpp-status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; background: light-dark(#e8f8f1, #1a352b); color: light-dark(#0b8a5f, #5cc596); }
+    .cpp-status { display: inline-flex; align-items: center; gap: 6px; padding-block: 3px 3px; padding-inline: 8px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: light-dark(#e8f8f1, #1a352b); color: light-dark(#0b8a5f, #5cc596); }
     .cpp-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .cpp-status[data-status='ARCHIVED'] { background: light-dark(#eef2f6, #14171b); color: light-dark(#5b6b80, #acb3bb); }
 
     .cpp__weights { margin: 16px 18px 0; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fff, #1d2125); }
     .cpp__weights div { padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .cpp__weights div + div { border-left: 1px solid var(--line); }
+    .cpp__weights div + div { border-inline-start: 1px solid var(--line); }
     .cpp__weights small { color: var(--muted); font-size: 11.5px; }
     .cpp__weights strong { font-size: 15px; font-weight: 700; }
     .cpp__weights .is-now strong { color: var(--brand); }
 
     .cpp-group { margin: 20px 18px 0; }
-    .cpp-group h3 { margin: 0 0 8px 4px; color: light-dark(#8a99ad, #8f959e); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+    .cpp-group h3 { margin-block: 0 8px; margin-inline: 4px 0; color: light-dark(#8a99ad, #8f959e); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
     .cpp-card { margin: 0; border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fff, #1d2125); overflow: hidden; }
-    .cpp-row { min-height: 52px; padding: 9px 10px 9px 12px; display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; gap: 10px; }
+    .cpp-row { min-height: 52px; padding-block: 9px 9px; padding-inline: 12px 10px; display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; gap: 10px; }
     .cpp-row + .cpp-row { border-top: 1px solid light-dark(#eef2f6, #32363c); }
     .cpp-row__icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: light-dark(#eef7fd, #1f313b); color: var(--brand); }
     .cpp-row__icon i-feather { width: 15px; height: 15px; }
@@ -154,7 +155,7 @@ interface ProfileRow {
     .cpp-row__copy i-feather { width: 15px; height: 15px; }
     .cpp-bio { padding: 14px 16px; color: light-dark(#33445c, #ced4dd); font-size: 13.5px; line-height: 1.55; white-space: pre-line; }
 
-    @keyframes cpp-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes cpp-in { from { transform: translateX(calc(32px * var(--yc-dir, 1))); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes cpp-fade { from { opacity: 0; } to { opacity: 1; } }
 
     @media (max-width: 620px) {
@@ -191,7 +192,7 @@ export class ClientProfilePanelComponent {
   }
 
   t(fr: string, en: string): string {
-    return this.fr ? fr : en;
+    return this.fr ? fr : enOrAr(en);
   }
 
   get name(): string {
@@ -295,7 +296,7 @@ export class ClientProfilePanelComponent {
     if (!program || !start) return undefined;
     const end = this.date(program.endDate);
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
-    return end ? `${this.format(start, options)} → ${this.format(end, options)}` : this.format(start, options);
+    return end ? `${this.format(start, options)} ${rangeArrow()} ${this.format(end, options)}` : this.format(start, options);
   }
 
   private date(value: unknown): Date | null {
@@ -314,6 +315,6 @@ export class ClientProfilePanelComponent {
   }
 
   private format(date: Date, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', options).format(date);
+    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), options).format(date);
   }
 }

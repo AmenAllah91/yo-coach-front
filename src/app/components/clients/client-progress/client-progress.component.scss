@@ -39,7 +39,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  padding: 8px 8px 8px 14px;
+  padding-block: 8px 8px; padding-inline: 14px 8px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--yc-primary) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--yc-primary) 25%, transparent);
@@ -149,7 +149,7 @@
   background: var(--yc-surface);
   box-shadow: var(--yc-shadow-card);
   overflow: hidden;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &.selected {
@@ -171,7 +171,7 @@
   &__pose {
     position: absolute;
     top: 8px;
-    left: 8px;
+    inset-inline-start: 8px;
     padding: 3px 7px;
     border-radius: 6px;
     background: rgba(15, 27, 45, 0.85);
@@ -185,7 +185,7 @@
   &__check {
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -309,7 +309,7 @@
     b {
       position: absolute;
       top: 8px;
-      left: 8px;
+      inset-inline-start: 8px;
       padding: 3px 7px;
       border-radius: 6px;
       background: rgba(15, 27, 45, 0.8);
@@ -517,7 +517,7 @@
 
   &__change {
     position: absolute;
-    right: 10px;
+    inset-inline-end: 10px;
     bottom: 10px;
     padding: 6px 10px;
     border-radius: 8px;

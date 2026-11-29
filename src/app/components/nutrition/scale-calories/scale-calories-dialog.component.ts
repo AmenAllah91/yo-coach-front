@@ -16,6 +16,7 @@ import {
   scaleFactor,
   scaleFactorAllowed,
 } from '../nutrition-scale';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /**
  * « Adapter les calories » of the 3 nutrition editors: the coach types the kcal per day wanted, every day still
@@ -85,10 +86,10 @@ import {
     .scd__field { display: grid; gap: 8px; margin: 0; }
     .scd__field > span:first-child { color: light-dark(#0f172a, #e8ecf6); font-size: 14px; font-weight: 700; }
     .scd__input { position: relative; display: block; }
-    .scd__input input { width: 100%; height: 46px; padding: 0 56px 0 14px; border: 1px solid light-dark(#d8dde6, #373b42); border-radius: 10px;
+    .scd__input input { width: 100%; height: 46px; padding-block: 0 0; padding-inline: 14px 56px; border: 1px solid light-dark(#d8dde6, #373b42); border-radius: 10px;
       color: light-dark(#0f172a, #e8ecf6); background: light-dark(#fff, #1d2125); font: inherit; font-size: 16px; }
     .scd__input input:focus { border-color: #44b4df; outline: none; box-shadow: 0 0 0 3px rgba(68, 180, 223, 0.18); }
-    .scd__input em { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); color: light-dark(#64748b, #a5abb4);
+    .scd__input em { position: absolute; top: 50%; inset-inline-end: 14px; transform: translateY(-50%); color: light-dark(#64748b, #a5abb4);
       font-size: 13px; font-style: normal; font-weight: 600; }
     .scd__change { margin: 0; color: light-dark(#0f766e, #5eead4); font-size: 14px; font-weight: 700; }
     .scd__error { margin: 0; color: light-dark(#ef4444, #ff7a72); font-size: 13px; font-weight: 600; }
@@ -158,7 +159,7 @@ export class ScaleCaloriesDialogComponent implements OnInit, AfterViewInit {
 
   format(value: number): string {
     const lang = String(this.translate.currentLang || '').toLowerCase();
-    return new Intl.NumberFormat(lang.startsWith('fr') ? 'fr-FR' : 'en-US', { maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(intlLocale(lang, 'en-US'), { maximumFractionDigits: 0 }).format(value);
   }
 
   onEscape(event: Event): void {

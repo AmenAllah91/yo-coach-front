@@ -214,7 +214,7 @@
   background: light-dark(#fff, #1d2125);
   color: var(--cp-text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 
@@ -233,7 +233,7 @@
   &--add:hover:not(:disabled) .cp-day-plus { background: var(--cp-brand); color: #fff; }
 
   /* the ⋯ sits at the bottom right: the status leaves it room */
-  &--has-menu .cp-day-status { padding-right: 22px; }
+  &--has-menu .cp-day-status { padding-inline-end: 22px; }
 
   /* choosing a day */
   &--target { cursor: pointer; border: 1.5px dashed var(--cp-brand); background: light-dark(#f3fafe, #161b1d); }
@@ -255,7 +255,7 @@
 
 /* the ⋯ of a day: shown on hover (always on touch screens) */
 .cp-day-more {
-  position: absolute; right: 6px; bottom: 6px;
+  position: absolute; inset-inline-end: 6px; bottom: 6px;
   display: grid; place-items: center;
   width: 24px; height: 24px; padding: 0;
   border: 1px solid var(--cp-border); border-radius: 6px;
@@ -287,7 +287,7 @@
 .cp-emptyline-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cp-emptyline .cp-btn--outline { color: var(--cp-text); }
 .cp-day-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
-.cp-day-date { font-size: 12px; color: var(--cp-muted); white-space: nowrap; strong { margin-left: 4px; color: var(--cp-text); font-weight: 700; } }
+.cp-day-date { font-size: 12px; color: var(--cp-muted); white-space: nowrap; strong { margin-inline-start: 4px; color: var(--cp-text); font-weight: 700; } }
 .cp-day-wd { text-transform: capitalize; }
 .cp-day-mark {
   display: grid; place-items: center; flex-shrink: 0;
@@ -419,7 +419,7 @@
 /* ---------- menu ---------- */
 .cp-menu-wrap { position: relative; }
 .cp-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30;
   min-width: 220px; padding: 6px;
   border-radius: 10px;
   background: light-dark(#fff, #1d2125);
@@ -429,7 +429,7 @@
   button {
     display: flex; align-items: center; gap: 10px; width: 100%;
     padding: 8px 10px; border: none; border-radius: 7px;
-    background: none; text-align: left;
+    background: none; text-align: start;
     font: inherit; font-size: 13px; color: var(--cp-text);
     cursor: pointer;
     &:hover { background: var(--cp-soft); }
@@ -438,7 +438,7 @@
   }
 
   /* a day's menu: fixed on the screen, under the card (the week scrolls sideways) */
-  &--day { position: fixed; right: auto; width: 240px; min-width: 0; }
+  &--day { position: fixed; inset-inline-end: auto; width: 240px; min-width: 0; }
 }
 
 /* ---------- smaller screens ---------- */
@@ -467,7 +467,7 @@
 .cp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- « Répéter la semaine » ---------- */
-.cp-weeknav-repeat { margin-left: auto; }
+.cp-weeknav-repeat { margin-inline-start: auto; }
 
 .cp-modal-backdrop {
   position: fixed; inset: 0; z-index: 1100;
@@ -518,7 +518,7 @@
   display: flex; align-items: center; gap: 12px;
   width: 100%; padding: 12px 14px; border-radius: 12px;
   border: 1.5px solid var(--cp-border); background: transparent; color: inherit;
-  font: inherit; text-align: left; cursor: pointer;
+  font: inherit; text-align: start; cursor: pointer;
   transition: border-color .15s, background .15s;
   &:hover:not(:disabled) { border-color: var(--cp-brand); }
   &:focus-visible { outline: 2px solid var(--cp-brand); outline-offset: 2px; }
@@ -542,7 +542,7 @@
 .cp-repeat-weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
   li { display: grid; grid-template-columns: 88px 1fr 64px; align-items: center; gap: 10px; font-size: 12.5px; }
   li.is-zero { color: var(--cp-faint); }
-  strong { text-align: right; font-weight: 700; }
+  strong { text-align: end; font-weight: 700; }
 }
 .cp-repeat-bar { height: 6px; border-radius: 99px; background: var(--cp-border); overflow: hidden;
   span { display: block; height: 100%; border-radius: inherit; background: var(--cp-brand); transition: width .25s ease-out; }
@@ -561,7 +561,7 @@
   .cp-modal { width: 100%; max-height: 90vh; border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
   .cp-repeat-week { gap: 4px; }
   .cp-repeat-day strong { font-size: 10.5px; }
-  .cp-weeknav-repeat { margin-left: 0; }
+  .cp-weeknav-repeat { margin-inline-start: 0; }
   .cp-modal-foot .cp-btn { flex: 1; }
 }
 

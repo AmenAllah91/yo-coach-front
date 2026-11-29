@@ -16,6 +16,7 @@ import {
   ProgressPictureRequest
 } from '../add-progress-picture-modal/add-progress-picture-modal.component';
 import localeFr from '@angular/common/locales/fr';
+import { intlLocale } from '@shared/i18n/app-lang';
 registerLocaleData(localeFr);
 
 import { CoachSettingsService } from 'app/service/coach-settings.service';
@@ -341,7 +342,7 @@ export class ProgressPicturesComponent implements OnInit {
   failedImages = new Set<string>();
 
   get dateLocale(): string {
-    return this.translateService.currentLang?.startsWith("fr") ? "fr" : "en";
+    return intlLocale(this.translateService.currentLang, 'en', 'fr');
   }
 
   collapsedMonths = new Set<string>();

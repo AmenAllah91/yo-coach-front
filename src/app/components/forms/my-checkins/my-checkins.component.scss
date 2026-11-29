@@ -126,8 +126,8 @@
 .tab-underline {
   position: absolute;
   bottom: -1px;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: 2px;
   background-color: #44b4df;
 }
@@ -158,7 +158,7 @@
   padding: 0;
   cursor: pointer;
   transition: all 0.2s;
-  text-align: left;
+  text-align: start;
 
   &:hover {
     border-color: #44b4df;
@@ -212,7 +212,7 @@
   transition: transform 0.2s;
 
   .card:hover & {
-    transform: translateX(2px);
+    transform: translateX(calc(2px * var(--yc-dir, 1)));
   }
 
   &--gray {
@@ -442,7 +442,7 @@
 
 .required-mark {
   color: light-dark(#ef4444, #ff7a72);
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
 }
 
 .help-text {
@@ -486,7 +486,7 @@
   color: light-dark(#374151, #d1d6df);
   cursor: pointer;
   transition: all 0.2s;
-  text-align: left;
+  text-align: start;
 
   &:hover {
     border-color: #44b4df;

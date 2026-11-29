@@ -22,6 +22,7 @@ import { PROGRAM_FILE_ACCEPT, programFileKind, programFileOpenErrorKey, programF
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type ProgramStatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'OVERLAP';
 type ProgramSortMode = 'RECOMMENDED' | 'START_ASC' | 'START_DESC' | 'END_ASC' | 'END_DESC';
@@ -698,7 +699,7 @@ export class WorkoutsClientTabComponent implements OnInit {
     const [year, month, day] = dateOnly.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     // In the coach's language ("18 oct. 2026" / "18 Oct 2026").
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 

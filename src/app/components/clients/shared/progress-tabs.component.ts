@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * Client « Progress » page (menu 2026-11-17): the measurements and the progress pictures are one menu entry,
@@ -13,12 +14,12 @@ import { FeatherModule } from 'angular-feather';
   standalone: true,
   imports: [CommonModule, RouterModule, FeatherModule],
   template: `
-    <nav class="yc-segmented progress-tabs" role="tablist" [attr.aria-label]="fr ? 'Progression' : 'Progress'">
+    <nav class="yc-segmented progress-tabs" role="tablist" [attr.aria-label]="fr ? 'Progression' : enOrAr('Progress')">
       <a role="tab" routerLink="/body-measurements" [class.active]="active === 'measurements'" [attr.aria-selected]="active === 'measurements'">
-        <i-feather name="activity"></i-feather>{{ fr ? 'Mesures' : 'Measurements' }}
+        <i-feather name="activity"></i-feather>{{ fr ? 'Mesures' : enOrAr('Measurements') }}
       </a>
       <a role="tab" routerLink="/progress-pictures" [class.active]="active === 'pictures'" [attr.aria-selected]="active === 'pictures'">
-        <i-feather name="camera"></i-feather>{{ fr ? 'Photos' : 'Photos' }}
+        <i-feather name="camera"></i-feather>{{ fr ? 'Photos' : enOrAr('Photos') }}
       </a>
     </nav>
   `,
@@ -36,6 +37,8 @@ import { FeatherModule } from 'angular-feather';
   `],
 })
 export class ProgressTabsComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
   @Input() active: 'measurements' | 'pictures' = 'measurements';
   @Input() fr = false;
 }

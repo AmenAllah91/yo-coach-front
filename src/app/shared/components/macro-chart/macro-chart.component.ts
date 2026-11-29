@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, I
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 export type MacroKey = 'protein' | 'carbs' | 'fat';
 
@@ -101,7 +102,7 @@ export class MacroChartComponent implements AfterViewInit, OnDestroy {
     let formatter = this.formatters.get(key);
     if (!formatter) {
       try {
-        formatter = new Intl.NumberFormat(lang, { maximumFractionDigits: maxDigits });
+        formatter = new Intl.NumberFormat(intlLocale(lang, 'en', 'fr'), { maximumFractionDigits: maxDigits });
       } catch {
         formatter = new Intl.NumberFormat('fr', { maximumFractionDigits: maxDigits });
       }

@@ -77,7 +77,7 @@
     text-transform: uppercase;
     color: var(--xp-soft);
 
-    small { margin-left: 4px; font-weight: 600; }
+    small { margin-inline-start: 4px; font-weight: 600; }
   }
 }
 
@@ -105,7 +105,7 @@
   border-radius: 10px;
   background: none;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:hover { background: light-dark(#f4f8fb, #22282d); }

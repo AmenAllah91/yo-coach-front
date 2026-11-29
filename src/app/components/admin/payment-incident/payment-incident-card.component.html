@@ -52,7 +52,7 @@
     <ul *ngIf="showHistory" class="incident-history">
       <li *ngFor="let i of state?.history">
         <strong>{{ i.startedAt | date: 'dd/MM/yyyy HH:mm' }}</strong>
-        → {{ i.endedAt ? (i.endedAt | date: 'dd/MM/yyyy HH:mm') : ('PAYMENT_INCIDENT_ON' | translate) }}
+        <span class="dir-arrow" aria-hidden="true">→</span> {{ i.endedAt ? (i.endedAt | date: 'dd/MM/yyyy HH:mm') : ('PAYMENT_INCIDENT_ON' | translate) }}
         <span *ngIf="i.extraDays !== null"> · +{{ i.extraDays }} {{ 'BILLING_DAYS' | translate }}</span>
         <small>{{ i.reason }}</small>
       </li>

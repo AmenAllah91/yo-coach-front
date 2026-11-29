@@ -43,6 +43,7 @@ import { MealDay, MealPlan } from '@shared/models/MealPlan';
 import { lineMacros } from '@shared/models/nutrition-math';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 interface ExerciseSet {
   id: string;
@@ -1583,7 +1584,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   private get calendarLocale(): string {
-    return this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   getWeekDates(): Date[] {
@@ -1967,7 +1968,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   /** yyyy-MM-dd of today (past days drawn paler). */
@@ -2040,7 +2041,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private weekdayText(date: string): string {
     const day = new Date(`${date}T12:00:00`);
     if (isNaN(day.getTime())) return date;
-    return day.toLocaleDateString(this.translate.currentLang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric' });
+    return day.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), { weekday: 'long', day: 'numeric' });
   }
 
   /** « Salut Sami »: the client's first name. */

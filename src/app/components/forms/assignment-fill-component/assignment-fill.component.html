@@ -1,6 +1,6 @@
 <div class="page" *ngIf="!loading(); else loadingTpl">
   <div class="assignment-header">
-    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
     <h1 class="title">{{ form.title }}</h1>
   </div>
 

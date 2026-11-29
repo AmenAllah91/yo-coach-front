@@ -19,6 +19,7 @@ import {
   failureReasonKey,
   retryable,
 } from '@shared/models/program-schedule';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 export interface SchedulePreviewRequest {
   kind: ProgramKind;
@@ -222,7 +223,7 @@ export class ProgramScheduleService {
     if (!iso) return '';
     const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
     const date = new Date(year, (month || 1) - 1, day || 1);
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     const sameYear = date.getFullYear() === new Date().getFullYear();
     return date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
   };
@@ -231,7 +232,7 @@ export class ProgramScheduleService {
   formatWeekday = (iso: string | null | undefined): string => {
     if (!iso) return '';
     const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     return new Date(year, (month || 1) - 1, day || 1).toLocaleDateString(locale, { weekday: 'long' });
   };
 

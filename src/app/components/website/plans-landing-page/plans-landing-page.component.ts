@@ -8,6 +8,7 @@ import { of, retry, timeout, timer } from 'rxjs';
 
 import { AuthService } from '../../../config/auth.service';
 import { SalesBillingCycle, SubscriptionPlanDto, planFeatureText } from '../../../models/subscription-onboarding.model';
+import { intlLocale } from '@shared/i18n/app-lang';
 import { LanguageService } from '../../../service/language.service';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
 import {
@@ -171,7 +172,8 @@ export class PlansLandingPageComponent implements OnInit {
   }
 
   private refreshCards(): void {
-    const locale = this.lang === 'en' ? 'en-TN' : 'fr-TN';
+    // Arabic keeps the digits 0-9, as everywhere in the app (app-lang.ts).
+    const locale = intlLocale(this.lang, 'en-TN', 'fr-TN');
     const format = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
     const plans = plansOfCycle(this.catalogPlans, this.cycle);
     this.cards = plans.map((plan, index) => {

@@ -1,7 +1,7 @@
 <!-- CONTENEUR PRINCIPAL -->
 <div class="calendar-wrapper" [class.has-side-panel]="sidePanel">
   <div class="calendar-header">
-    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
     <!-- No client yet: the arrows, « Aujourd'hui » and Jour / Semaine / Mois do nothing, so they wait for one. -->
     <div class="header-left" *ngIf="hasSelectedClient()">
       <button type="button" class="nav-button" *ngIf="currentView !== 'files'" (click)="onPrev()">‹</button>
@@ -291,7 +291,7 @@
             <!-- A recent week at 0 %: one click to write to the client, the message ready. -->
             <button type="button" class="nudge-button nudge-button--week" *ngIf="canNudgeWeek(week)" (click)="$event.stopPropagation(); nudgeWeek()"
               [title]="('CALENDAR_NUDGE' | translate) + ' : ' + ('CALENDAR_NUDGE_HINT' | translate)" [attr.aria-label]="'CALENDAR_NUDGE' | translate">
-              <span class="material-icons" aria-hidden="true">send</span>
+              <span class="material-icons rtl-mirror" aria-hidden="true">send</span>
             </button>
           </ng-container>
           <ng-template #noRate><span class="month-rate__none">–</span></ng-template>
@@ -309,7 +309,7 @@
     <header class="month-day__head">
       <strong class="month-day__title">{{ longDate(monthDay!.date) }}</strong>
       <button type="button" class="dp-link" (click)="openDayView(monthDay!.dateString)">
-        {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons" aria-hidden="true">chevron_right</span>
+        {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons rtl-mirror" aria-hidden="true">chevron_right</span>
       </button>
     </header>
     <button type="button" class="wl-file" *ngFor="let file of plan.files" (click)="openFileProgram(file, file.kind)">
@@ -525,7 +525,7 @@
         <span class="wl-day__today" *ngIf="day.isToday">{{ 'CALENDAR_LEGEND_TODAY' | translate }}</span>
         <span class="new-note-dot" *ngIf="day.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
           [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
-        <span class="material-icons wl-day__more" aria-hidden="true">chevron_right</span>
+        <span class="material-icons rtl-mirror wl-day__more" aria-hidden="true">chevron_right</span>
       </button>
       <button type="button" class="wl-file" *ngFor="let file of day.files" (click)="openFileProgram(file, file.kind)">
         <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ file.name }}
@@ -818,12 +818,12 @@
     (click)="openFileProgram(band.file, kind)"
   >
     <span class="cal-band__flag" *ngIf="band.starts; else continuesFromRow">{{ 'CALENDAR_FILE_START' | translate }}</span>
-    <ng-template #continuesFromRow><span class="material-icons cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
+    <ng-template #continuesFromRow><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
     <span class="material-icons cal-band__icon" aria-hidden="true">{{ band.file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
     <span class="cal-band__name">{{ band.file.name }}</span>
     <span class="cal-band__dates" *ngIf="band.span >= 3">{{ fileDates(band.file) }}</span>
     <span class="cal-band__flag cal-band__flag--end" *ngIf="band.ends; else goesOnRow">{{ 'CALENDAR_FILE_END' | translate }}</span>
-    <ng-template #goesOnRow><span class="material-icons cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
+    <ng-template #goesOnRow><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
   </button>
 </ng-template>
 
@@ -886,7 +886,7 @@
 <ng-template #nudgeButton let-kind="kind" let-date="date" let-cell="cell">
   <button type="button" class="nudge-button" *ngIf="canNudge(cell, date)" (click)="$event.stopPropagation(); nudgeDay(kind, date, cell)"
     [title]="'CALENDAR_NUDGE_HINT' | translate">
-    <span class="material-icons" aria-hidden="true">send</span>{{ 'CALENDAR_NUDGE' | translate }}
+    <span class="material-icons rtl-mirror" aria-hidden="true">send</span>{{ 'CALENDAR_NUDGE' | translate }}
   </button>
 </ng-template>
 
@@ -997,7 +997,7 @@
     (click)="openFileProgram(band.file, band.file.kind)"
   >
     <span class="cal-band__flag" *ngIf="band.starts; else continuesFrom">{{ 'CALENDAR_FILE_START' | translate }}</span>
-    <ng-template #continuesFrom><span class="material-icons cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
+    <ng-template #continuesFrom><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
 
     <span class="material-icons cal-band__icon" *ngIf="band.starts || band.first" aria-hidden="true">{{ band.file.kind === 'nutrition' ? 'restaurant' : 'fitness_center' }}</span>
     <span class="cal-band__name">{{ band.file.name }}</span>
@@ -1005,7 +1005,7 @@
     <span class="cal-band__more" *ngIf="!band.starts && !band.first">{{ 'CALENDAR_FILE_CONTINUED' | translate }}</span>
 
     <span class="cal-band__flag cal-band__flag--end" *ngIf="band.ends; else goesOn">{{ 'CALENDAR_FILE_END' | translate }}</span>
-    <ng-template #goesOn><span class="material-icons cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
+    <ng-template #goesOn><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
   </button>
 </ng-template>
 

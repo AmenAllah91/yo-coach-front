@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import {CommonModule, Location} from "@angular/common";
 import {FormsModule} from "@angular/forms";
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type Tab = 'pending' | 'completed';
 
@@ -227,7 +228,7 @@ export class MyCheckinsComponent {
   formatDate(value?: string): string {
     if (!value) return '-';
     return new Date(`${value}T00:00:00`).toLocaleDateString(
-      this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US',
+      intlLocale(this.translate.currentLang, 'en-US'),
       { year: 'numeric', month: 'long', day: 'numeric' }
     );
   }

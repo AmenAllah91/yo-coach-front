@@ -18,5 +18,5 @@ input[type='number'] { max-width: 120px; }
 .secondary-btn { border: 1px solid light-dark(#d9e2ec, #343b42); background: light-dark(white, #1d2125); color: light-dark(#334155, #d1d7e0); }
 .link { padding: 0; border: 0; background: none; color: light-dark(#0284c7, #4eb5fb); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .history-toggle { margin-top: 12px; }
-.incident-history { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: light-dark(#334155, #d1d7e0); li { margin-bottom: 6px; } small { display: block; color: light-dark(#64748b, #a5abb4); overflow-wrap: anywhere; } }
+.incident-history { margin: 8px 0 0; padding-inline-start: 18px; font-size: 12px; color: light-dark(#334155, #d1d7e0); li { margin-bottom: 6px; } small { display: block; color: light-dark(#64748b, #a5abb4); overflow-wrap: anywhere; } }
 .incident-error { margin: 10px 0 0; color: light-dark(#a6352c, #ff8b7d); font-size: 13px; }

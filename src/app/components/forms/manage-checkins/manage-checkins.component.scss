@@ -75,8 +75,8 @@ svg {
 
 .search-icon {
   position: absolute;
-  inset: 0 auto 0 0;
-  padding-left: 12px;
+  inset-block: 0 0; inset-inline: 0 auto;
+  padding-inline-start: 12px;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -105,7 +105,7 @@ svg {
 
 .search-input {
   width: 100%;
-  padding: 0 12px 0 36px;
+  padding-block: 0 0; padding-inline: 36px 12px;
 
   &::placeholder { color: $gray-400; }
 }
@@ -314,7 +314,7 @@ button.avatar {
 
 .when {
   min-width: 0;
-  text-align: right;
+  text-align: end;
 
   p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
@@ -335,7 +335,7 @@ button.avatar {
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 999px;
   vertical-align: 1px;
   background: $gray-300;
@@ -732,7 +732,7 @@ button.avatar {
 }
 
 .required-mark {
-  margin-left: .25rem;
+  margin-inline-start: .25rem;
   color: light-dark(#ef4444, #ff7a72);
 }
 
@@ -799,7 +799,7 @@ button.avatar {
 }
 
 .star-score {
-  margin-left: .5rem;
+  margin-inline-start: .5rem;
   font-size: .8125rem;
   font-weight: 600;
   color: $gray-500;
@@ -1164,7 +1164,7 @@ button.avatar {
 }
 .ck-missed-title { font-size: 14px; font-weight: 600; }
 .ck-missed-hint {
-  margin: 4px 14px 12px 38px;
+  margin-block: 4px 12px; margin-inline: 38px 14px;
   font-size: 12.5px;
   color: $gray-500;
 }
@@ -1234,7 +1234,7 @@ button.avatar {
       "when when";
     row-gap: 6px;
 
-    .when { padding-left: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: flex-start; text-align: left; }
+    .when { padding-inline-start: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: flex-start; text-align: start; }
   }
   .ck-row.can-select {
     grid-template-columns: 22px minmax(0, 1fr) auto;
@@ -1277,7 +1277,7 @@ button.avatar {
   .tabs-wrap .header-filters { width: 100%; padding: 0; }
   .ck-row { padding: 12px; column-gap: 10px; }
   .avatar { width: 34px; height: 34px; }
-  .ck-row .when { padding-left: 46px; }
+  .ck-row .when { padding-inline-start: 46px; }
   .ck-bulk { padding: 10px 12px; gap: 8px; }
   .ck-bulk .spacer { display: none; }
   .ck-bulk-count { flex: 1 1 auto; font-size: 13px; }

@@ -2,7 +2,7 @@ export type CoachOnboardingStep = 'business-goals' | 'location-timezone' | 'unit
 export type CoachWeightUnit = 'kg' | 'lbs';
 export type CoachDistanceUnit = 'km' | 'miles';
 export type CoachMeasurementUnit = 'cm' | 'in';
-export type CoachLanguage = 'English' | 'French';
+export type CoachLanguage = 'English' | 'French' | 'Arabic';
 
 export interface CoachOnboardingState {
   coachId: string;

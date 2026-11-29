@@ -42,7 +42,7 @@
 .csd__close {
   position: absolute;
   top: 14px;
-  right: 14px;
+  inset-inline-end: 14px;
   width: 28px;
   height: 28px;
   padding: 0;
@@ -79,7 +79,7 @@
   padding: 14px 16px;
   border-radius: 12px;
   background: light-dark(#eef6fd, #21303d);
-  text-align: left;
+  text-align: start;
 }
 
 .csd__access-icon {

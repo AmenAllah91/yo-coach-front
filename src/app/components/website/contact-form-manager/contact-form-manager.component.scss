@@ -120,7 +120,7 @@ $error: #c0344a;
   gap: 12px;
   counter-increment: how;
 
-  & + & { border-left: 1px solid $line; }
+  & + & { border-inline-start: 1px solid $line; }
 
   > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 
@@ -241,7 +241,7 @@ $error: #c0344a;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
   transition: transform .2s ease;
 
-  .is-on & { transform: translateX(18px); }
+  .is-on & { transform: translateX(calc(18px * var(--yc-dir, 1))); }
 }
 
 .cf-offline-note {
@@ -286,7 +286,7 @@ $error: #c0344a;
 
 /* "Optional" tag next to the card title. */
 .cf-badge {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 2px 8px;
   border: 1px solid $line;
   border-radius: 999px;
@@ -326,9 +326,9 @@ $sketch: light-dark(#dbe3eb, #3a424b);
 }
 
 .look-where__cover { inset: 0 0 auto 0; height: 17px; }
-.look-where__avatar { top: 11px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid light-dark(#fff, #1d2125); }
-.look-where__title { top: 28px; left: 9px; right: 9px; height: 4px; border-radius: 2px; }
-.look-where__field { top: 37px; left: 7px; right: 7px; height: 6px; border-radius: 2px; opacity: .6; }
+.look-where__avatar { top: 11px; inset-inline-start: 50%; width: 12px; height: 12px; margin-inline-start: -6px; border-radius: 50%; border: 2px solid light-dark(#fff, #1d2125); }
+.look-where__title { top: 28px; inset-inline-start: 9px; inset-inline-end: 9px; height: 4px; border-radius: 2px; }
+.look-where__field { top: 37px; inset-inline-start: 7px; inset-inline-end: 7px; height: 6px; border-radius: 2px; opacity: .6; }
 .look-where__field + .look-where__field { top: 47px; }
 
 .look-where--cover .look-where__cover,
@@ -555,7 +555,7 @@ textarea {
 
 @container (max-width: 760px) {
   .cf-how { grid-template-columns: 1fr; }
-  .cf-how__step + .cf-how__step { border-left: 0; border-top: 1px solid $line; }
+  .cf-how__step + .cf-how__step { border-inline-start: 0; border-top: 1px solid $line; }
 }
 
 @container (max-width: 900px) {

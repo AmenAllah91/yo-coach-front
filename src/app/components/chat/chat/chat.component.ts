@@ -23,6 +23,7 @@ import { CoachSettingsService } from '../../../service/coach-settings.service';
 import { DocumentService } from '../../../service/document.service';
 import { VideoCallService } from '../../../service/video-call.service';
 import { CallKind, CallManagerService } from '../../../service/call-manager.service';
+import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
 export interface Client { id: string; name: string; avatar: string; }
@@ -1259,7 +1260,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      const value = new Date(date);
      if (Number.isNaN(value.getTime())) return '';
 
-     const locale = this.translate.currentLang || navigator.language;
+     const locale = this.translate.currentLang ? intlLocale(this.translate.currentLang, 'en', 'fr') : navigator.language;
      const time = value.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
      const now = new Date();
      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1475,7 +1476,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   get clientLayout(): boolean { return this.isClientUser && !this.embeddedMode && !this.panelMode; }
   private get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  ct(en: string, fr: string): string { return this.fr ? fr : en; }
+  ct(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   clientUnreadCount(conv: Conversation): number {
     return Math.max(this.unreadCounts.get(conv.id) || 0, conv.unreadCount || 0);
@@ -1487,7 +1488,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   get clientSubtitle(): string {
     const n = this.clientUnreadConversations;
-    if (n > 0) return this.fr ? `${n} conversation${n === 1 ? '' : 's'} non lue${n === 1 ? '' : 's'}` : `${n} unread conversation${n === 1 ? '' : 's'}`;
+    if (n > 0) return this.fr ? `${n} conversation${n === 1 ? '' : 's'} non lue${n === 1 ? '' : 's'}` : enOrAr(`${n} unread conversation${n === 1 ? '' : 's'}`);
     return this.ct('Your coach and your groups', 'Votre coach et vos groupes');
   }
 
@@ -1516,7 +1517,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     const days = this.daysAgo(date);
     if (days === 0) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
     if (days === 1) return this.ct('Yesterday', 'Hier');
-    const label = `${new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', { month: 'short' }).format(date).replace('.', '')} ${date.getDate()}`;
+    const label = `${new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { month: 'short' }).format(date).replace('.', '')} ${date.getDate()}`;
     return date.getFullYear() === new Date().getFullYear() ? label : `${label} ${date.getFullYear()}`;
   }
 
@@ -1560,7 +1561,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     const days = this.daysAgo(at);
     if (days === 0) return this.ct('Today', "Aujourd'hui");
     if (days === 1) return this.ct('Yesterday', 'Hier');
-    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', at.getFullYear() === new Date().getFullYear()
+    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), at.getFullYear() === new Date().getFullYear()
       ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }).format(at);
   }
 
@@ -1587,14 +1588,21 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       const msgs = conv.messages || [];
       if (msgs.length > 0) {
         msgs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        return msgs[msgs.length - 1].content || '';
+        return this.localizedPreview(msgs[msgs.length - 1].content || '');
       }
       // fallback to server-provided lastMessage string
-      return conv.lastMessage || '';
+      return this.localizedPreview(conv.lastMessage || '');
     } catch (e) {
       console.error('getLastMessageText error', e);
       return conv.lastMessage || '';
     }
+  }
+
+  /** The server writes the preview of a voice message in English (« 🎤 Voice message »): shown in the page's language. */
+  private localizedPreview(text: string): string {
+    if (text === '🎤 Voice message') return `🎤 ${this.ct('Voice message', 'Message vocal')}`;
+    if (text === '📎 Document') return `📎 ${this.ct('Document', 'Document')}`;
+    return text;
   }
 
   isConversationUnread(conv: Conversation): boolean {

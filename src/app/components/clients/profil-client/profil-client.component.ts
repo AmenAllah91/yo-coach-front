@@ -39,6 +39,7 @@ import { ChatComponent } from '../../chat/chat/chat.component';
 import { ClientWorkoutsComponent } from '../client-workouts/client-workouts.component';
 import { ClientNavPanelComponent } from '../client-nav-panel/client-nav-panel.component';
 import { ClientTasksTabComponent } from './client-tasks-tab/client-tasks-tab.component';
+import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 
 const CLIENT_NAV_OPEN_KEY = 'clientNavPanelOpen';
 import { ClientNutritionComponent } from '../client-nutrition/client-nutrition.component';
@@ -178,6 +179,9 @@ import { isFilePlan } from '@shared/models/program-file-check';
   styleUrls: ['./profil-client.component.scss', './client-activity/client-activity.scss'],
 })
 export class ProfilClientComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   profileLoading = true;
   private seededClientId: string | null = null;
   private clientHeaderLoaded = false;
@@ -467,7 +471,7 @@ export class ProfilClientComponent {
   }
 
   get dateLocale(): string {
-    return this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   /* ---------- Header: status, current program, this week; the « Profil du client » panel ---------- */
@@ -478,7 +482,7 @@ export class ProfilClientComponent {
   headerNutrition: ProgramOverview | null = null;
 
   get heroFr(): boolean {
-    return this.translate.currentLang !== 'en';
+    return normalizeLang(this.translate.currentLang) === 'fr';
   }
 
   /**
@@ -492,8 +496,8 @@ export class ProfilClientComponent {
   get headerStatusLabel(): string {
     const fr = this.heroFr;
     switch (this.headerStatus) {
-      case 'ARCHIVED': return fr ? 'Archivé' : 'Archived';
-      default: return fr ? 'Actif' : 'Active';
+      case 'ARCHIVED': return fr ? 'Archivé' : enOrAr('Archived');
+      default: return fr ? 'Actif' : enOrAr('Active');
     }
   }
 
@@ -1603,7 +1607,7 @@ export class ProfilClientComponent {
           programName: plan?.name || 'Workout program',
           currentWeek: Math.max(1, Math.ceil(currentDay / 7)),
           totalWeeks: Math.max(1, Math.ceil(totalDays / 7)),
-          name: capitalizeFirst(day?.title || day?.name || day?.dayOfWeek) || `${this.heroFr ? 'Jour' : 'Day'} ${currentDay}`,
+          name: capitalizeFirst(day?.title || day?.name || day?.dayOfWeek) || `${this.heroFr ? 'Jour' : enOrAr('Day')} ${currentDay}`,
           exercises,
           totalSets: allExercises(day).reduce((sum: number, exercise: any) =>
             sum + (exercise?.sets || []).filter((set: any) => !isWarmupSetType(set?.type)).length, 0),
@@ -1617,7 +1621,7 @@ export class ProfilClientComponent {
 
   private extractWorkoutExercises(day: any): TodayExercise[] {
     return allExercises(day).map((exercise: any) => ({
-      name: capitalizeFirst(exercise?.name || exercise?.exerciseRef?.name) || (this.heroFr ? 'Exercice' : 'Exercise'),
+      name: capitalizeFirst(exercise?.name || exercise?.exerciseRef?.name) || (this.heroFr ? 'Exercice' : enOrAr('Exercise')),
       volume: this.exerciseVolume(exercise),
       image: exerciseCardImage(exercise),
     }));
@@ -1713,7 +1717,7 @@ export class ProfilClientComponent {
     const date = this.safeDate(value);
     if (!date) return '';
 
-    return date.toLocaleDateString('fr-FR', {
+    return date.toLocaleDateString(arLocaleOr('fr-FR'), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -2146,7 +2150,7 @@ export class ProfilClientComponent {
   private shortDate(value?: string | null): string {
     const date = value ? new Date(value) : null;
     if (!date || Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString(this.currentLang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' });
+    return date.toLocaleDateString(intlLocale(this.currentLang, 'en-GB'), { day: 'numeric', month: 'short' });
   }
 
   /** True when the coach already pressed « Relancer » today (one reminder a day). */
@@ -2252,7 +2256,7 @@ export class ProfilClientComponent {
     if (!first?.dueAt) return '';
     const date = new Date(first.dueAt);
     if (Number.isNaN(date.getTime())) return '';
-    const locale = this.currentLang === 'fr' ? 'fr-FR' : 'en-GB';
+    const locale = intlLocale(this.currentLang, 'en-GB');
     // Another year shows it: « mar. 20 juil. » alone read as a past date for a send in July 2027.
     const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...yearIfOther(date) });
     const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });

@@ -20,6 +20,7 @@ import {
   NutritionTotals, capitalizeFirst, clientVisibleMeals, consumedTotals, dateKey, foodMacros, isMealReported,
   mealMacros, mealPortion, mealReportStatus, planDate, portionLabel, programWeek, targetTotals,
 } from '../shared/client-plan-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /** A day with only macros (no meal): one free photo of the day, sent as the meal « day » (CE MealDayServiceImpl.DAY_PHOTO_ID). */
 const DAY_PHOTO = { id: 'day', name: '' };
@@ -132,8 +133,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -783,7 +784,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const time = Number(meal?.totalTimeMinutes || 0);
     const servings = Number(meal?.servings || 0);
     if (time > 0) chips.push({ icon: 'clock', text: `${this.number(time)} min` });
-    if (servings > 0) chips.push({ icon: 'users', text: this.fr ? `${this.number(servings)} portion${servings > 1 ? 's' : ''}` : `${this.number(servings)} serving${servings > 1 ? 's' : ''}` });
+    if (servings > 0) chips.push({ icon: 'users', text: this.fr ? `${this.number(servings)} portion${servings > 1 ? 's' : ''}` : enOrAr(`${this.number(servings)} serving${servings > 1 ? 's' : ''}`) });
     for (const tag of meal?.tags || []) chips.push({ icon: 'tag', text: String(tag) });
     return chips;
   }
@@ -794,7 +795,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   foodsLabel(meal: any): string {
     const n = (meal?.foods || []).length;
     if (!n || this.macrosOnly(meal)) return '';
-    return ` · ${this.fr ? `${n} aliment${n > 1 ? 's' : ''}` : `${n} food${n > 1 ? 's' : ''}`}`;
+    return ` · ${this.fr ? `${n} aliment${n > 1 ? 's' : ''}` : enOrAr(`${n} food${n > 1 ? 's' : ''}`)}`;
   }
 
   foodMacros(food: any): NutritionTotals { return foodMacros(food); }
@@ -884,7 +885,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
 
   get reportTitle(): string {
     const name = String(this.reportMeal?.name || '');
-    return this.fr ? `Rapport · ${capitalizeFirst(name)}` : `Report ${name.toLowerCase()}`;
+    return this.fr ? `Rapport · ${capitalizeFirst(name)}` : enOrAr(`Report ${name.toLowerCase()}`);
   }
 
   /** Optimistic: the report shows at once and comes back if the request fails. */
@@ -1067,7 +1068,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const n = this.unreportedMeals.length;
     return this.fr
       ? `${n} repas non signalé${n > 1 ? 's seront enregistrés' : ' sera enregistré'} « comme prévu ».`
-      : `${n} meal${n > 1 ? 's' : ''} not reported will be saved “as planned”.`;
+      : enOrAr(`${n} meal${n > 1 ? 's' : ''} not reported will be saved “as planned”.`);
   }
 
   /** Complete day = the plan was followed: unreported meals are confirmed first, then logged AS_PLANNED. */
@@ -1145,7 +1146,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const win = window.open('', '_blank', 'width=960,height=800');
     if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'), 'error'); return; }
     const title = String(this.item?.plan?.name || 'nutrition-plan').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
+    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
     win.document.close();
     win.focus();
     // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
@@ -1177,7 +1178,7 @@ const PDF_PRINT_STYLES = `
   .cn-pdf-day h2{margin:0;padding:9px 12px;background:#1e9e63;color:#fff;font-size:12px}
   .cn-pdf-totals{padding:8px 12px;font-size:11px;color:#546175;border-bottom:1px solid #eef1f4}
   .cn-pdf-meal{padding:8px 12px 2px;font-size:12px;font-weight:700}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:5px 12px;border-top:1px solid #eef1f4;text-align:left}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:5px 12px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
   .cn-pdf-empty{margin:0;padding:12px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
   .cn-pdf-intro{color:#546175;line-height:1.5;white-space:pre-line}
 `;

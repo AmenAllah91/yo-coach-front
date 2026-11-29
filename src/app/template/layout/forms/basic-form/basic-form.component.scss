@@ -22,7 +22,7 @@
 
 .form-group input,
 .form-group select {
-  margin-right: 30px;
+  margin-inline-end: 30px;
   padding: 10px;
   border: 1px solid light-dark(#ddd, #373b41);
   border-radius: 4px;
@@ -142,8 +142,8 @@
   position: absolute;
   cursor: pointer;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background-color: light-dark(#ccc, #393d42);
   border-radius: 20px;
@@ -154,7 +154,7 @@
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   bottom: 2px;
   width: 16px;
   background-color: light-dark(white, #1d2125);
@@ -167,7 +167,7 @@ input:checked + .form-switch-label {
 }
 
 input:checked + .form-switch-label::before {
-  transform: translateX(20px);
+  transform: translateX(calc(20px * var(--yc-dir, 1)));
 }
 
 
@@ -189,7 +189,7 @@ input:checked + .form-switch-label::before {
     .input-group-prepend {
       position: absolute;
       top: 0;
-      left: 0;
+      inset-inline-start: 0;
       height: 100%;
       z-index: 5;
     }
@@ -198,10 +198,10 @@ input:checked + .form-switch-label::before {
       .input-group-append {
         position: absolute;
         top: 0;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 5;
-        left: initial;
-        right: 0;
+        inset-inline-start: initial;
+        inset-inline-end: 0;
       }
     }
 
@@ -214,11 +214,11 @@ input:checked + .form-switch-label::before {
 
     .form-control {
       border-radius: 3px;
-      padding-left: 40px;
+      padding-inline-start: 40px;
 
       + .form-control {
-        border-radius: 0 3px 3px 0;
-        padding-left: 15px;
+        border-start-start-radius: 0; border-start-end-radius: 3px; border-end-end-radius: 3px; border-end-start-radius: 0;
+        padding-inline-start: 15px;
       }
     }
   }
@@ -256,8 +256,8 @@ label{
   }
 
   .form-group input {
-    padding-left: 40px;
-    padding-right: 50px;
+    padding-inline-start: 40px;
+    padding-inline-end: 50px;
 
   }
 

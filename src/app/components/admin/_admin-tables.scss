@@ -4,6 +4,6 @@
   thead { display: table-header-group; }
   tbody { display: table-row-group; }
   tr { display: table-row; position: static; border-bottom-width: 0; }
-  td { display: table-cell; text-align: left; }
+  td { display: table-cell; text-align: start; }
   td::before { display: none; }
 }

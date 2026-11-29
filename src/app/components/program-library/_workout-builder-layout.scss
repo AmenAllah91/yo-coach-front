@@ -126,7 +126,7 @@
   font-weight: 500;
   text-overflow: ellipsis;
 
-  &::after { content: '·'; margin-left: 6px; color: light-dark(#94a3b8, #8c919a); }
+  &::after { content: '·'; margin-inline-start: 6px; color: light-dark(#94a3b8, #8c919a); }
 }
 
 .np-root.np-layout .np-toolbar__weeks {
@@ -154,7 +154,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .np-root.np-layout .np-toolbar__status {
@@ -316,7 +316,7 @@
 }
 
 .np-root.np-layout .np-week-card__count {
-  margin-left: auto !important;
+  margin-inline-start: auto !important;
   white-space: nowrap !important;
 }
 
@@ -440,7 +440,7 @@
 
 .np-root.np-layout .np-card--settings .np-settings-toggle {
   flex: 0 0 auto !important;
-  margin: 0 0 0 auto !important;
+  margin-block: 0 0 !important; margin-inline: auto 0 !important;
 }
 
 .np-root.np-layout .np-card--settings > .np-field {
@@ -535,9 +535,9 @@
   position: relative !important;
   inset: auto !important;
   top: auto !important;
-  right: auto !important;
+  inset-inline-end: auto !important;
   bottom: auto !important;
-  left: auto !important;
+  inset-inline-start: auto !important;
   z-index: auto !important;
   display: flex !important;
   flex-direction: column !important;
@@ -577,13 +577,13 @@
   #{$root} .np-aside {
     position: fixed !important;
     top: var(--wb-app-header) !important;
-    right: auto !important;
+    inset-inline-end: auto !important;
     bottom: 0 !important;
-    left: 0 !important;
+    inset-inline-start: 0 !important;
     z-index: 1045 !important;
     width: min(86vw, 320px) !important;
     max-height: none !important;
-    border-radius: 0 12px 12px 0 !important;
+    border-start-start-radius: 0 !important; border-start-end-radius: 12px !important; border-end-end-radius: 12px !important; border-end-start-radius: 0 !important;
     box-shadow: 0 16px 40px rgba(15, 23, 42, .2) !important;
     transform: translateX(-105%) !important;
     @if $animate {
@@ -600,13 +600,13 @@
   }
 
   #{$root} .np-aside__head {
-    padding-right: 52px !important;
+    padding-inline-end: 52px !important;
   }
 
   #{$root} .np-mobile-structure-close {
     position: absolute !important;
     top: 12px !important;
-    right: 12px !important;
+    inset-inline-end: 12px !important;
     display: inline-flex !important;
     width: 32px !important;
     height: 32px !important;
@@ -692,13 +692,13 @@
   .np-root.np-layout .wkdrawer.wkdrawer {
     position: fixed !important;
     top: var(--wb-app-header) !important;
-    right: 0 !important;
+    inset-inline-end: 0 !important;
     bottom: 0 !important;
-    left: auto !important;
+    inset-inline-start: auto !important;
     z-index: 1045 !important;
     width: min(100vw, 420px) !important;
     height: auto !important;
-    border-radius: 12px 0 0 12px !important;
+    border-start-start-radius: 12px !important; border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; border-end-start-radius: 12px !important;
     box-shadow: -16px 0 40px rgba(15, 23, 42, .2) !important;
   }
 }
@@ -731,8 +731,8 @@
   .np-root.np-layout .np-toolbar__status.is-error {
     position: absolute;
     top: 100%;
-    right: 0;
-    left: 0;
+    inset-inline-end: 0;
+    inset-inline-start: 0;
     display: block;
     max-width: none;
     padding: 7px 12px;
@@ -755,7 +755,7 @@
     min-width: 0;
     min-height: 38px;
     gap: 6px;
-    padding: 0 13px 0 11px;
+    padding-block: 0 0; padding-inline: 11px 13px;
     border-radius: 999px;
     font-size: 13px;
     box-shadow: 0 2px 8px rgba(13, 27, 51, .18);
@@ -930,8 +930,8 @@
    a table — header "Set · Minutes (or Weight · Reps) · Rest", one line per set, then "+ Add set". */
 @media (max-width: 900px) { // same breakpoint as the older phone layers it replaces
   .np-root.np-layout .np-card--day .builder-rail > .wkex {
-    padding-right: 0 !important;
-    padding-left: 0 !important;
+    padding-inline-end: 0 !important;
+    padding-inline-start: 0 !important;
   }
 
   .np-root.np-layout .wkex-card__inner {
@@ -1060,7 +1060,7 @@
   .np-root.np-layout .wkex-sets__row .wkex-sets__cell--rest .wkex-restbox__label.wkex-restbox__label {
     position: absolute !important;
     top: 50% !important;
-    left: 6px !important;
+    inset-inline-start: 6px !important;
     z-index: 1 !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -1075,7 +1075,7 @@
     width: 100% !important;
     height: 36px !important;
     min-height: 36px !important;
-    padding: 0 4px 0 25px !important;
+    padding-block: 0 0 !important; padding-inline: 25px 4px !important;
     border: 1px solid light-dark(#cbd8e8, #353d47) !important;
     border-radius: 7px !important;
     background: light-dark(#fff, #1d2125) !important;
@@ -1086,8 +1086,8 @@
   /* With a weight column the rest fields are narrow: "Min" / "Sec" go above the value, inside the field. */
   .np-root.np-layout .wkex-sets:not(.wkex-sets--no-weight) .wkex-sets__row .wkex-sets__cell--rest .wkex-restbox__label.wkex-restbox__label {
     top: 4px !important;
-    right: 0 !important;
-    left: 0 !important;
+    inset-inline-end: 0 !important;
+    inset-inline-start: 0 !important;
     transform: none !important;
     font-size: 8.5px !important;
     text-align: center;

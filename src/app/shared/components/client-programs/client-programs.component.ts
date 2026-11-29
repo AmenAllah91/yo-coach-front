@@ -30,6 +30,7 @@ import {
   ProgramOverview,
   daysFrom,
 } from '@shared/models/program-schedule';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 export type ClientProgramActionType =
   | 'assign' | 'edit' | 'view' | 'dates' | 'remove' | 'duplicate' | 'open' | 'download' | 'replace' | 'calendar'
@@ -1365,7 +1366,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   }
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   /** « Mettre en repos » (workout) / « Mettre en jour libre » (nutrition: the free day is its rest day). */
@@ -1427,7 +1428,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   /* ---------------- dates ---------------- */
 
   private locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
   }
 
   private toDate(iso: string): Date {

@@ -435,7 +435,8 @@
     inset: 0;
     z-index: -1;
     background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
-    transform: translateX(-120%);
+    // The shine crosses the button in the reading direction (--yc-dir is -1 in Arabic, _rtl.scss).
+    transform: translateX(calc(-120% * var(--yc-dir, 1)));
     transition: transform 0.9s var(--ease-out);
   }
 
@@ -444,7 +445,7 @@
     transform: translateY(-2px);
 
     &::before {
-      transform: translateX(120%);
+      transform: translateX(calc(120% * var(--yc-dir, 1)));
     }
   }
 

@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { dateKey } from './client-plan-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /** What a day of the strip tells at a glance: ✓ done, ✗ missed, a dot for the rest (nothing = rest day / no plan). */
 export type WeekMark = 'done' | 'missed' | 'late' | 'planned' | 'off';
@@ -29,10 +30,10 @@ export function addDays(date: Date, days: number): Date {
     <div class="ws__card">
       <div class="ws__head">
         <span class="ws__label">{{ label }}</span>
-        <button *ngIf="!isCurrentWeek" type="button" class="ws__today" (click)="today.emit()">{{ fr ? 'Aujourd’hui' : 'Today' }}</button>
+        <button *ngIf="!isCurrentWeek" type="button" class="ws__today" (click)="today.emit()">{{ fr ? 'Aujourd’hui' : enOrAr('Today') }}</button>
       </div>
       <div class="ws__bar" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
-        <button type="button" class="ws__arrow" [attr.aria-label]="fr ? 'Semaine précédente' : 'Previous week'" [disabled]="!canGoPrevious" (click)="shift.emit(-1)">
+        <button type="button" class="ws__arrow" [attr.aria-label]="fr ? 'Semaine précédente' : enOrAr('Previous week')" [disabled]="!canGoPrevious" (click)="shift.emit(-1)">
           <i-feather name="chevron-left"></i-feather>
         </button>
         <div class="ws__days">
@@ -47,7 +48,7 @@ export function addDays(date: Date, days: number): Date {
             <i class="ws__mark" [ngClass]="day.mark ? 'ws__mark--' + day.mark : ''"></i>
           </button>
         </div>
-        <button type="button" class="ws__arrow" [attr.aria-label]="fr ? 'Semaine suivante' : 'Next week'" [disabled]="!canGoNext" (click)="shift.emit(1)">
+        <button type="button" class="ws__arrow" [attr.aria-label]="fr ? 'Semaine suivante' : enOrAr('Next week')" [disabled]="!canGoNext" (click)="shift.emit(1)">
           <i-feather name="chevron-right"></i-feather>
         </button>
       </div>
@@ -101,13 +102,16 @@ export function addDays(date: Date, days: number): Date {
     .ws__day.is-selected .ws__mark--done { background: #1e8e4e; }
     .ws__day.is-selected .ws__mark--missed { background: #d93a3a; }
     @media (max-width: 420px) {
-      .ws__card { padding-left: 4px; padding-right: 4px; }
+      .ws__card { padding-inline-start: 4px; padding-inline-end: 4px; }
       .ws__arrow { width: 24px; }
       .ws__num { width: 32px; height: 32px; font-size: 14px; }
     }
   `],
 })
 export class WeekStripComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   /** Monday of the week shown. */
   @Input() weekStart: Date = mondayOf(new Date());
   @Input() selected: Date | null = null;
@@ -125,7 +129,7 @@ export class WeekStripComponent {
   private touchX: number | null = null;
   private touchY = 0;
 
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
 
   get isCurrentWeek(): boolean { return this.weekStart.getTime() === mondayOf(new Date()).getTime(); }
 

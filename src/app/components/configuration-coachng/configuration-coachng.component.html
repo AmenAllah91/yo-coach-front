@@ -1,7 +1,7 @@
 <div class="coach-settings" [class.coach-settings--client]="isClient">
   <ng-container *ngIf="!isClient">
   <div class="settings-page-header page-header">
-    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
     <div class="header-content">
       <h1>{{ 'SETTINGS' | translate }}</h1>
       <p>{{ 'SETTINGS_PAGE_SUBTITLE' | translate }}</p>
@@ -386,10 +386,10 @@
         <div class="toggle-row">
           <div>
             <span class="toggle-label">
-              Activer les programmes nutrition PDF / Excel
+              {{ 'COACH_SETTINGS_NUTRITION_FILES_TOGGLE' | translate }}
             </span>
             <p class="demo-workspace-description" style="margin: 4px 0 0;">
-              Si désactivé, les imports PDF/Excel nutrition sont masqués et la nutrition fonctionne comme avant l’ajout des fichiers.
+              {{ 'COACH_SETTINGS_NUTRITION_FILES_HINT' | translate }}
             </p>
           </div>
           <button
@@ -480,10 +480,10 @@
         <div class="toggle-row">
           <div>
             <span class="toggle-label">
-              Activer les programmes PDF / Excel
+              {{ 'COACH_SETTINGS_WORKOUT_FILES_TOGGLE' | translate }}
             </span>
             <p class="demo-workspace-description" style="margin: 4px 0 0;">
-              Si désactivé, les imports PDF/Excel sont masqués et l’application fonctionne comme avant l’ajout du workout file.
+              {{ 'COACH_SETTINGS_WORKOUT_FILES_HINT' | translate }}
             </p>
           </div>
           <button
@@ -603,6 +603,9 @@
             </option>
             <option value="French">
               {{ 'COACH_SETTINGS_LANGUAGE_FRENCH' | translate }}
+            </option>
+            <option value="Arabic">
+              {{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}
             </option>
           </select>
         </div>
@@ -835,10 +838,10 @@
         <div class="toggle-row">
           <div>
             <span class="toggle-label">
-              Afficher le poids dans les exercices
+              {{ 'COACH_SETTINGS_SHOW_WEIGHT_TOGGLE' | translate }}
             </span>
             <p class="demo-workspace-description" style="margin: 4px 0 0;">
-              Si désactivé, le champ Weight est masqué et les nouveaux sets sont sauvegardés sans poids.
+              {{ 'COACH_SETTINGS_SHOW_WEIGHT_HINT' | translate }}
             </p>
           </div>
           <button
@@ -892,6 +895,7 @@
             <select id="clientLanguage" [(ngModel)]="config.defaults.language" class="select select--lg" (ngModelChange)="onLanguageChange()">
               <option value="English">{{ 'COACH_SETTINGS_LANGUAGE_ENGLISH' | translate }}</option>
               <option value="French">{{ 'COACH_SETTINGS_LANGUAGE_FRENCH' | translate }}</option>
+              <option value="Arabic">{{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}</option>
             </select>
           </div>
         </div>

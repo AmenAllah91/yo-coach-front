@@ -20,6 +20,7 @@ import { FeatherModule } from 'angular-feather';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-configuration-coachng',
@@ -526,7 +527,7 @@ export class ConfigurationCoachngComponent implements OnInit {
   private clientTheme = inject(ClientThemeService);
 
   get clientFr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  ct(en: string, fr: string): string { return this.clientFr ? fr : en; }
+  ct(en: string, fr: string): string { return this.clientFr ? fr : enOrAr(en); }
 
   get clientRows(): { icon: string; title: string; subtitle: string; tab: 'account' | 'password' | 'preferences' }[] {
     const email = (this.profile.email || '').trim();

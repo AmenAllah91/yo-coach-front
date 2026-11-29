@@ -656,7 +656,7 @@
                           {{ exercise.name }}
                           <span *ngIf="isInSuperset(i)" class="wkex-badge">{{ facade.memberLabelAt(i) }}</span>
                         </h4>
-                        <small class="wkex-summary" *ngIf="!isCollapsed(exercise)">{{ exercise.type }} · {{ exercise.sets?.length || 0 }} {{ 'SETS' | translate }}</small>
+                        <small class="wkex-summary" *ngIf="!isCollapsed(exercise)">{{ exerciseTypeLabel(exercise.type) }} · {{ exercise.sets?.length || 0 }} {{ 'SETS' | translate }}</small>
                         <!-- Replié : le résumé des séries, un clic rouvre la carte. -->
                         <button *ngIf="isCollapsed(exercise)" type="button" class="wkex-collapsedline" (click)="toggleCollapse(exercise)">
                           {{ exerciseLine(exercise) }}

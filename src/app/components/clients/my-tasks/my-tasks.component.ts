@@ -13,6 +13,7 @@ import { WeekMark, WeekStripComponent, addDays, mondayOf } from '../shared/week-
 import { HistoryTimelineComponent } from '../shared/history-timeline.component';
 import { capitalizeFirst, capitalizeSentences, dateKey, titleCase } from '../shared/client-plan-utils';
 import { isHabit, isTaskDone, openClientTask, taskColors, taskIcon, taskTypeLabel } from '../shared/client-task-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 interface TaskDay { key: string; date: Date; isToday: boolean; selected: boolean; done: number; items: TaskCalendarItem[]; }
 
@@ -34,6 +35,9 @@ const HISTORY_SLICES = 3;
   templateUrl: './my-tasks.component.html', styleUrl: './my-tasks.component.scss',
 })
 export class MyTasksComponent implements OnInit, OnDestroy {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   /** Coach "client view" preview: the tasks of this client, read only (nothing opens outside the preview). */
   @Input() previewClientId = '';
   @Input() previewMode = false;
@@ -71,8 +75,8 @@ export class MyTasksComponent implements OnInit, OnDestroy {
               private translate: TranslateService, private chat: ChatService, private theme: ClientThemeService) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  get displayCoachName(): string { return this.coachName ? titleCase(this.coachName) : (this.fr ? 'Votre coach' : 'Your Coach'); }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  get displayCoachName(): string { return this.coachName ? titleCase(this.coachName) : (this.fr ? 'Votre coach' : enOrAr('Your Coach')); }
   /** Monday to Sunday of the week shown, each with its tasks. */
   get days(): TaskDay[] {
     const today = dateKey(new Date());
@@ -105,13 +109,13 @@ export class MyTasksComponent implements OnInit, OnDestroy {
   /** « Today · Tue, Nov 17 » / « Aujourd’hui · mar. 17 nov. », or the date alone for another day. */
   focusLabel(day: TaskDay): string {
     const date = new Intl.DateTimeFormat(this.locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(day.date);
-    return day.isToday ? `${this.fr ? 'Aujourd’hui' : 'Today'} · ${date}` : capitalizeFirst(date);
+    return day.isToday ? `${this.fr ? 'Aujourd’hui' : enOrAr('Today')} · ${date}` : capitalizeFirst(date);
   }
 
   /** « 3 tasks » for a short line, then the titles. */
   dayTitle(day: TaskDay): string {
     const n = day.items.length;
-    return this.fr ? `${n} tâche${n > 1 ? 's' : ''}` : `${n} task${n > 1 ? 's' : ''}`;
+    return this.fr ? `${n} tâche${n > 1 ? 's' : ''}` : enOrAr(`${n} task${n > 1 ? 's' : ''}`);
   }
   dayMeta(day: TaskDay): string { return day.items.map(item => capitalizeFirst(item.title)).join(' · '); }
   /** « 2/3 done » chip: green when all done, red for a past day with something left. */
@@ -119,7 +123,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
     const all = day.done === day.items.length;
     const late = !all && day.key < dateKey(new Date());
     return {
-      label: `${day.done}/${day.items.length} ${this.fr ? 'faites' : 'done'}`,
+      label: `${day.done}/${day.items.length} ${this.fr ? 'faites' : enOrAr('done')}`,
       color: all ? '#1E8E4E' : late ? 'var(--yc-error)' : 'var(--yc-text-secondary)',
       icon: all ? 'check' : undefined,
     };
@@ -168,7 +172,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
     this.historyFirst = addDays(today, -(HISTORY_SLICES * HISTORY_SLICE_DAYS - 1));
     this.historyRequest = forkJoin(slices).subscribe({
       next: lists => { this.historyItems = lists.flat(); this.historyLoading = false; },
-      error: () => { this.historyLoading = false; this.historyError = this.fr ? 'Impossible de charger l’historique.' : 'Unable to load the history.'; },
+      error: () => { this.historyLoading = false; this.historyError = this.fr ? 'Impossible de charger l’historique.' : enOrAr('Unable to load the history.'); },
     });
   }
 
@@ -233,7 +237,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
     }
     this.clientId = await this.auth.getId() || '';
     if (this.destroyed) return;
-    if (!this.clientId) { this.error = this.fr ? 'Client introuvable.' : 'Client not found.'; return; }
+    if (!this.clientId) { this.error = this.fr ? 'Client introuvable.' : enOrAr('Client not found.'); return; }
     // The coach name only needs the conversations once per session.
     const knownCoach = COACH_NAMES.get(this.clientId);
     if (knownCoach !== undefined) this.coachName = knownCoach;
@@ -281,7 +285,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
         this.pendingItemId = '';
         if (target) this.openDetailOrTask(target);
       },
-      error: () => { if (key !== this.snapshotKey) return; this.loading = false; this.error = this.fr ? 'Impossible de charger les tâches.' : 'Unable to load tasks.'; },
+      error: () => { if (key !== this.snapshotKey) return; this.loading = false; this.error = this.fr ? 'Impossible de charger les tâches.' : enOrAr('Unable to load tasks.'); },
     });
   }
 
@@ -307,7 +311,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
         this.toggling.delete(habit.occurrenceId);
         this.items = previous;
         this.historyItems = previousHistory;
-        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : 'Could not update the habit.');
+        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : enOrAr('Could not update the habit.'));
       },
     }));
   }
@@ -336,7 +340,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
   }
   instructions(item: TaskCalendarItem): string {
     return item.instructions?.trim() ? capitalizeSentences(item.instructions)
-      : (this.fr ? 'Aucune instruction supplémentaire.' : 'No additional instructions.');
+      : (this.fr ? 'Aucune instruction supplémentaire.' : enOrAr('No additional instructions.'));
   }
   icon(item: TaskCalendarItem): string { return taskIcon(item); }
   colors(item: TaskCalendarItem): [string, string] { return taskColors(item); }
@@ -346,7 +350,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
   }
 
   dueLabel(item: TaskCalendarItem): string {
-    return item.date === dateKey(new Date()) ? (this.fr ? 'Aujourd’hui' : 'Due today')
+    return item.date === dateKey(new Date()) ? (this.fr ? 'Aujourd’hui' : enOrAr('Due today'))
       : new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(item.date + 'T12:00:00'));
   }
 
@@ -363,7 +367,7 @@ export class MyTasksComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.saving = false;
-        this.showToast(this.fr ? 'Impossible de terminer cette tâche. Réessayez.' : 'Unable to complete this task. Please try again.');
+        this.showToast(this.fr ? 'Impossible de terminer cette tâche. Réessayez.' : enOrAr('Unable to complete this task. Please try again.'));
       },
     }));
   }

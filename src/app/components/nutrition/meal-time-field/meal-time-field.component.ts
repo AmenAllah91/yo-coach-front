@@ -3,6 +3,7 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Ou
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * Optional meal time in the nutrition builders: a pill that opens a small panel (time field + usual times).
@@ -48,7 +49,7 @@ export class MealTimeFieldComponent implements OnDestroy {
     const [h, m] = value.split(':').map(Number);
     const fr = (this.translate.currentLang || 'fr').startsWith('fr');
     // 07:30 in French (24 h, two digits), 7:30 AM in English.
-    return new Intl.DateTimeFormat(fr ? 'fr-FR' : 'en-US', { hour: fr ? '2-digit' : 'numeric', minute: '2-digit' })
+    return new Intl.DateTimeFormat(fr ? 'fr-FR' : arLocaleOr('en-US'), { hour: fr ? '2-digit' : 'numeric', minute: '2-digit' })
       .format(new Date(2000, 0, 1, h, m));
   }
 

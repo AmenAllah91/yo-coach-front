@@ -28,10 +28,10 @@
       <div class="dropdown-menu header-dropdown dropdown-menu-end lang-dropdown-list pullDown" ngbDropdownMenu>
         @for(item of listLang; track item) {
           <a class="dropdown-item lang-item-list"
-             (click)="setLanguage(item.text, item.lang, item.flag)"
+             (click)="chooseLanguage(item)"
              [ngClass]="{'active': langStoreValue === item.lang}">
             <img src="{{item.flag}}" alt="user-image" class="lang-flag me-2">
-            <span class="align-middle">{{ item.text }}</span>
+            <span class="align-middle" [attr.lang]="item.lang">{{ item.text }}</span>
           </a>
         }
       </div>
@@ -100,10 +100,10 @@
                 </span>
                 <span class="notification-copy">
                   <span class="notification-title-row">
-                    <strong>{{item.title}}</strong>
+                    <strong>{{notificationTitle(item)}}</strong>
                     <span class="notification-meta">{{notificationTime(item)}}@if(!item.seen) { <i></i> }</span>
                   </span>
-                  <span class="notification-message">{{item.message}}</span>
+                  <span class="notification-message">{{notificationMessage(item)}}</span>
                   @if(notificationSourceLabel(item.source); as sourceLabel) { <small class="notification-source">{{sourceLabel}}</small> }
                 </span>
               </button>

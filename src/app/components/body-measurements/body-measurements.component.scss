@@ -59,7 +59,7 @@
 
 .measurement-search i {
   position: absolute;
-  left: 32px;
+  inset-inline-start: 32px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#9ca3af, #8c9199);
@@ -71,7 +71,7 @@
   border: 0;
   outline: 0;
   border-radius: 8px;
-  padding: 0 12px 0 42px;
+  padding-block: 0 0; padding-inline: 42px 12px;
   background: light-dark(#f3f4f6, #15181c);
   color: light-dark(#111827, #e8ecf6);
   font-size: 15px;
@@ -90,7 +90,7 @@
   color: light-dark(#374151, #d1d6df);
   font-size: 15px;
   font-weight: 650;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   padding: 0 12px;
 }
@@ -207,7 +207,7 @@
 
 .y-axis {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 18px;
   height: 244px;
   display: flex;
@@ -566,13 +566,13 @@
   }
 
   .measurement-search i {
-    left: 14px;
+    inset-inline-start: 14px;
   }
 
   .measurement-search input {
     height: 42px;
     border-radius: 12px;
-    padding-left: 38px;
+    padding-inline-start: 38px;
     background: light-dark(#f4f7fb, #16191e);
     font-size: 12px;
   }
@@ -637,7 +637,7 @@
   }
 
   .measurement-search ~ .measurement-type {
-    margin-right: 8px;
+    margin-inline-end: 8px;
     margin-bottom: 8px;
   }
 
