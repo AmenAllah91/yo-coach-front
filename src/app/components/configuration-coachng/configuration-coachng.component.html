@@ -13,6 +13,7 @@
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'publicProfile'" (click)="setActiveTab('publicProfile')">{{ 'PUBLIC_PROFILE' | translate }}</button>
     <button type="button" [class.active]="activeTab === 'password'" (click)="setActiveTab('password')">{{ 'PASSWORD' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'plan'" (click)="setActiveTab('plan')">{{ 'PLAN_AND_BILLING' | translate }}</button>
+    <button type="button" *ngIf="isCoach" [class.active]="activeTab === 'aiConnect'" (click)="setActiveTab('aiConnect')">{{ 'AI_CONNECT.TAB' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'notifications'" (click)="setActiveTab('notifications')">{{ 'NOTIFICATIONS' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'automaticMessages'" (click)="setActiveTab('automaticMessages')">{{ 'AUTO_MESSAGES' | translate }}</button>
     <button type="button" [class.active]="activeTab === 'preferences'" (click)="setActiveTab('preferences')">{{ 'PREFERENCES' | translate }}</button>
@@ -164,6 +165,10 @@
 
   <section class="settings-tab-panel" *ngIf="activeTab === 'plan'">
     <app-plan-billing-tab></app-plan-billing-tab>
+  </section>
+
+  <section class="settings-tab-panel" *ngIf="activeTab === 'aiConnect' && isCoach">
+    <app-ai-connect-tab (openPlan)="setActiveTab('plan')"></app-ai-connect-tab>
   </section>
 
   <section class="settings-tab-panel" *ngIf="activeTab === 'notifications'">

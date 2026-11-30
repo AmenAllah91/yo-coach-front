@@ -16,6 +16,7 @@ import { UsersService } from 'app/service/users.service';
 import { DocumentService } from 'app/service/document.service';
 import { ToastrService } from 'ngx-toastr';
 import { PlanBillingTabComponent } from './plan-billing-tab/plan-billing-tab.component';
+import { AiConnectTabComponent } from './ai-connect-tab/ai-connect-tab.component';
 import { FeatherModule } from 'angular-feather';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
@@ -25,13 +26,15 @@ import { enOrAr } from '@shared/i18n/app-lang';
 @Component({
   selector: 'app-configuration-coachng',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, FeatherModule],
+  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })
 export class ConfigurationCoachngComponent implements OnInit {
-  activeTab: 'account' | 'publicProfile' | 'password' | 'plan' | 'notifications' | 'automaticMessages' | 'preferences' = 'account';
+  activeTab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences' = 'account';
   isClient = false;
+  /** MCP lot 4: the "ChatGPT / Claude" tab is for coaches only. */
+  isCoach = false;
 
   profile = {
     username: sessionStorage.getItem('username') || localStorage.getItem('username') || '',
@@ -262,6 +265,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     this.authService.extractRoles().then((roles) => {
       this.isAdmin = roles.includes('ROLE_ADMIN');
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
+      this.isCoach = roles.includes('ROLE_COACH');
       if (this.isClient) this.clientTheme.ensureLoaded();
       // A coach: the subscription and the invoices (slow, from YoSales) are asked now, in the background, so the
       // "Plan & Billing" tab shows them at once.
@@ -550,7 +554,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     return this.clientRows.find(row => row.tab === this.activeTab)?.title || this.ct('Settings', 'Paramètres');
   }
 
-  setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'notifications' | 'automaticMessages' | 'preferences'): void {
+  setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences'): void {
     this.activeTab = tab;
     this.passwordError = '';
     this.passwordSuccess = '';
