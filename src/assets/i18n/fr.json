@@ -2689,6 +2689,7 @@
   "REGISTER_CHOOSE_ANOTHER_PLAN": "Choisir une autre offre",
   "REGISTER_PLAN_UNAVAILABLE": "L'offre choisie n'est plus disponible. Choisissez-en une autre.",
   "REGISTER_PLAN_CHECK_ERROR": "Impossible de confirmer l'offre choisie. Revenez à la page des offres et réessayez.",
+  "REGISTER_EYEBROW": "Inscription",
   "REGISTER_SUBTITLE_CLIENT": "Créez votre compte pour rejoindre votre coach sur YoCoach.",
   "REGISTER_SUBTITLE_COACH": "Quelques informations et votre espace coach est prêt.",
   "REGISTER_CHANGE_PLAN": "Changer",

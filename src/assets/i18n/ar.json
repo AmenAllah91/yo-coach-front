@@ -2690,6 +2690,7 @@
   "REGISTER_CHOOSE_ANOTHER_PLAN": "اختر باقة أخرى",
   "REGISTER_PLAN_UNAVAILABLE": "الباقة المختارة لم تعد متاحة. يرجى اختيار باقة أخرى.",
   "REGISTER_PLAN_CHECK_ERROR": "تعذّر تأكيد الباقة المختارة. يرجى العودة إلى صفحة الباقات والمحاولة مرة أخرى.",
+  "REGISTER_EYEBROW": "التسجيل",
   "REGISTER_SUBTITLE_CLIENT": "أنشئ حسابك للانضمام إلى مدربك على YoCoach.",
   "REGISTER_SUBTITLE_COACH": "بعض المعلومات وتصبح مساحة التدريب الخاصة بك جاهزة.",
   "REGISTER_CHANGE_PLAN": "تغيير",
