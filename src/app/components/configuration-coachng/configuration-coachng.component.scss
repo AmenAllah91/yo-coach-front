@@ -1371,3 +1371,148 @@ $lg: 768px;
 .notification-group__title { margin: .9rem 0 0; font-size: .8125rem; font-weight: 600; color: light-dark(#58708e, #a9afb7); }
 .notification-list--off { opacity: .55; }
 .notification-device { margin-top: 1.4rem; }
+
+// Préférences (2026-12-06) : moins de vide. Les réglages généraux
+// passent en colonnes, les interrupteurs forment une liste avec séparateurs.
+.preferences-panel {
+  // Général (2026-12-06, v3): language, weight and measures on one line,
+  // the editor view below with its hint beside it. No boxes, no empty space.
+  .prefs-grid {
+    --g: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.1rem var(--g);
+    align-items: start;
+
+    .select--lg { max-width: none; }
+  }
+
+  .prefs-item {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    min-width: 0;
+
+    .select-label {
+      margin: 0;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: $gray-700;
+    }
+
+    .select { min-height: 42px; }
+  }
+
+  .prefs-item--editor {
+    order: 4;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: calc((100% - 2 * var(--g)) / 3) minmax(0, 1fr);
+    column-gap: var(--g);
+    row-gap: .4rem;
+    align-items: center;
+    padding-top: 1.1rem;
+    border-top: 1px solid $gray-100;
+
+    .select-label { grid-column: 1 / -1; }
+    .demo-workspace-description { margin: 0; font-size: .75rem; line-height: 1.45; color: $gray-500; }
+  }
+
+  @media (max-width: 600px) {
+    .prefs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prefs-item--language { grid-column: 1 / -1; }
+    .prefs-item--editor {
+      grid-template-columns: 1fr;
+      .demo-workspace-description { margin-top: .1rem; }
+    }
+  }
+
+  .select-label { min-height: 0; margin-bottom: .4rem; font-size: .8125rem; font-weight: 600; color: $gray-700; }
+
+  .section-body { gap: .875rem; }
+
+  .section-body > .toggle-row:not(:first-child) {
+    border-top: 1px solid $gray-100;
+    padding-top: .875rem;
+  }
+}
+
+// Account tab (2026-12-06): my details, password, then deleting the account, apart at the bottom.
+.account-part__title { margin: 1.2rem 0 .5rem; font-size: .9375rem; font-weight: 700; }
+.account-part__title:first-of-type { margin-top: .2rem; }
+.account-part__actions { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: .7rem; flex-wrap: wrap; }
+.account-hint { display: block; margin-top: .3rem; color: light-dark(#58708e, #a9afb7); font-size: .78rem; }
+.account-danger { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; padding: 1rem 1.1rem;
+  border: 1px solid light-dark(#fecdd3, #5b2a31); border-radius: 12px; background: light-dark(#fff5f6, #2a1a1d);
+  h3 { margin: 0 0 .25rem; font-size: .9375rem; color: light-dark(#be123c, #ff8a93); }
+  p { margin: 0; max-width: 46ch; font-size: .8125rem; line-height: 1.45; color: light-dark(#6b4a50, #d4b5ba); } }
+.account-danger__button { border: 1px solid light-dark(#e11d48, #ff7e86); background: transparent; color: light-dark(#e11d48, #ff7e86); }
+.account-danger__button:hover:not(:disabled) { background: light-dark(#e11d48, #ff7e86); color: #fff; }
+.account-danger__button:disabled { opacity: .55; cursor: not-allowed; }
+
+// Notifications (2026-12-06) : une seule liste, largeur limitée pour garder
+// chaque interrupteur près de son texte.
+.notifications-panel { max-width: 760px; }
+
+.notif-single {
+  .notification-row { padding: 0 1.1rem; }
+
+  &__master {
+    background: light-dark(#f7fbfe, #1a2329);
+    .notification-row__text strong { font-size: .9375rem; }
+  }
+
+  &__when {
+    padding: 1rem 1.1rem .1rem;
+    font-size: .875rem;
+    font-weight: 700;
+    color: $gray-900;
+  }
+
+  &__group {
+    .notification-group__title {
+      margin: 0;
+      padding: .85rem 1.1rem .35rem;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+
+    .notification-row:last-child { border-bottom: 1px solid light-dark(#edf1f5, #32373c); }
+  }
+
+  > .notif-single__group:last-child .notification-row:last-child { border-bottom: 0; }
+}
+
+// Messages automatiques (2026-12-06) : à remplir à gauche, aperçu client à droite sur grand écran.
+.auto-msg__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: .25rem;
+
+  @media (min-width: 1100px) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+  }
+}
+
+.auto-msg__edit, .auto-msg__preview { min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
+
+.auto-msg__preview > .welcome-card__label:first-child { margin-top: 0; }
+.welcome-card__head h3 { margin: 0 0 .2rem; font-size: .9375rem; font-weight: 700; color: $gray-900; }
+
+// Téléphone (2026-12-06) : le titre de l'onglet passe au-dessus des boutons, rien ne sort de l'écran.
+@media (max-width: $md) {
+  .tab-heading { flex-direction: column; align-items: stretch; }
+  .tab-heading .cs-header__actions { width: 100%; flex-wrap: wrap; }
+}
+
+// Téléphone : un jour = une ligne (jour, début – fin), sans retour à la ligne.
+@media (max-width: 480px) {
+  .working-hours__row { flex-wrap: nowrap; gap: .35rem; }
+  .working-hours__day { width: 4.4rem; flex-shrink: 0; }
+  .working-hours__time { flex: 1 1 0; width: auto; min-width: 0; padding: 0 .35rem; }
+}

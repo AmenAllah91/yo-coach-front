@@ -11,7 +11,6 @@
   <nav class="settings-tabs" [attr.aria-label]="'SETTINGS_SECTIONS' | translate">
     <button type="button" [class.active]="activeTab === 'account'" (click)="setActiveTab('account')">{{ 'ACCOUNT' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'publicProfile'" (click)="setActiveTab('publicProfile')">{{ 'PUBLIC_PROFILE' | translate }}</button>
-    <button type="button" [class.active]="activeTab === 'password'" (click)="setActiveTab('password')">{{ 'PASSWORD' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'plan'" (click)="setActiveTab('plan')">{{ 'PLAN_AND_BILLING' | translate }}</button>
     <button type="button" *ngIf="isCoach" [class.active]="activeTab === 'aiConnect'" (click)="setActiveTab('aiConnect')">{{ 'AI_CONNECT.TAB' | translate }}</button>
     <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'notifications'" (click)="setActiveTab('notifications')">{{ 'NOTIFICATIONS' | translate }}</button>
@@ -59,6 +58,7 @@
         <button class="btn btn--save-dark" type="button" [disabled]="accountSaveDisabled" (click)="saveProfile()">{{ (isSavingAccount ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
       </div>
     </div>
+    <h3 class="account-part__title">{{ 'ACCOUNT_INFO_TITLE' | translate }}</h3>
     <div class="settings-card profile-card">
       <div class="form-row">
         <label for="profileUsername">{{ 'USERNAME' | translate }}</label>
@@ -73,13 +73,33 @@
       </div>
       <div class="form-row">
         <label for="profileEmail">{{ 'EMAIL_ADDRESS' | translate }}</label>
-        <div class="field-control"><input id="profileEmail" type="email" autocomplete="email" [(ngModel)]="profile.email" (ngModelChange)="clearAccountServerError('email')" [attr.aria-invalid]="!!accountValidationErrors.email" aria-describedby="profileEmailError" /><div id="profileEmailError" class="field-error" *ngIf="accountValidationErrors.email">{{ accountValidationErrors.email }}</div></div>
+        <div class="field-control"><input id="profileEmail" type="email" autocomplete="email" [(ngModel)]="profile.email" (ngModelChange)="clearAccountServerError('email')" [attr.aria-invalid]="!!accountValidationErrors.email" aria-describedby="profileEmailError" /><div id="profileEmailError" class="field-error" *ngIf="accountValidationErrors.email">{{ accountValidationErrors.email }}</div><small class="account-hint">{{ 'ACCOUNT_EMAIL_HINT' | translate }}</small></div>
       </div>
     </div>
 
-    <div class="account-section">
-      <h2>{{ 'ACCOUNT' | translate }}</h2>
-      <button class="danger-link" type="button" [disabled]="isDeletingAccount" (click)="requestDeleteAccount()">
+    <!-- Password (was its own tab until 2026-12-06): its own buttons, apart from the account's Save. -->
+    <h3 class="account-part__title">{{ 'PASSWORD' | translate }}</h3>
+    <div class="settings-card password-card">
+      <div class="form-row"><label for="currentPassword">{{ 'CURRENT_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="currentPassword" [type]="showCurrentPassword ? 'text' : 'password'" autocomplete="current-password" [(ngModel)]="passwordFormModel.oldPassword" (ngModelChange)="onPasswordInput('oldPassword')" (blur)="passwordFieldTouched.oldPassword = true" [attr.aria-invalid]="(passwordFieldTouched.oldPassword || !!currentPasswordServerError) && !!passwordValidationErrors.oldPassword"/><button type="button" (click)="showCurrentPassword = !showCurrentPassword" [attr.aria-label]="showCurrentPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showCurrentPassword" [class.fa-eye-slash]="showCurrentPassword"></i></button></div><div class="field-error" *ngIf="(passwordFieldTouched.oldPassword || currentPasswordServerError) && passwordValidationErrors.oldPassword">{{ passwordValidationErrors.oldPassword }}</div></div></div>
+      <div class="password-grid">
+        <div class="form-row"><label for="newPassword">{{ 'NEW_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="newPassword" [type]="showNewPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordFormModel.newPassword" (ngModelChange)="onPasswordInput('newPassword')" (blur)="passwordFieldTouched.newPassword = true" [attr.aria-invalid]="passwordFieldTouched.newPassword && !!passwordValidationErrors.newPassword"/><button type="button" (click)="showNewPassword = !showNewPassword" [attr.aria-label]="showNewPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showNewPassword" [class.fa-eye-slash]="showNewPassword"></i></button></div><small class="password-hint">{{ 'PASSWORD_AT_LEAST_10' | translate }}</small><div class="field-error" *ngIf="passwordFieldTouched.newPassword && passwordValidationErrors.newPassword">{{ passwordValidationErrors.newPassword }}</div></div></div>
+        <div class="form-row"><label for="confirmPassword">{{ 'CONFIRM_NEW_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordFormModel.confirmPassword" (ngModelChange)="onPasswordInput('confirmPassword')" (blur)="passwordFieldTouched.confirmPassword = true" [attr.aria-invalid]="passwordFieldTouched.confirmPassword && !!passwordValidationErrors.confirmPassword"/><button type="button" (click)="showConfirmPassword = !showConfirmPassword" [attr.aria-label]="showConfirmPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i></button></div><div class="field-error" *ngIf="passwordFieldTouched.confirmPassword && passwordValidationErrors.confirmPassword">{{ passwordValidationErrors.confirmPassword }}</div></div></div>
+      </div>
+      <p class="form-message form-message--error" *ngIf="passwordError">{{ passwordError }}</p>
+      <p class="form-message form-message--success" *ngIf="passwordSuccess">{{ passwordSuccess }}</p>
+    </div>
+    <div class="account-part__actions">
+      <span class="unsaved-label" *ngIf="hasPasswordChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
+      <button class="btn btn--outline" type="button" [disabled]="isChangingPassword || !hasPasswordChanges" (click)="cancelPassword()">{{ 'CANCEL' | translate }}</button>
+      <button class="btn btn--save-dark" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'CHANGE_PASSWORD') | translate }}</button>
+    </div>
+
+    <div class="account-danger">
+      <div>
+        <h3>{{ 'DELETE_ACCOUNT' | translate }}</h3>
+        <p>{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }} {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}</p>
+      </div>
+      <button class="btn account-danger__button" type="button" [disabled]="isDeletingAccount" (click)="requestDeleteAccount()">
         {{ (isDeletingAccount ? 'DELETING' : 'DELETE_ACCOUNT') | translate }}
       </button>
     </div>
@@ -143,25 +163,6 @@
     </div>
   </section>
 
-  <section class="settings-tab-panel" *ngIf="activeTab === 'password'">
-    <div class="tab-heading">
-      <h2>{{ 'CHANGE_PASSWORD' | translate }}</h2>
-      <div class="cs-header__actions">
-        <span class="unsaved-label" *ngIf="hasPasswordChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
-        <button class="btn btn--outline" type="button" [disabled]="isChangingPassword || !hasPasswordChanges" (click)="cancelPassword()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
-      </div>
-    </div>
-    <div class="settings-card password-card">
-      <div class="form-row"><label for="currentPassword">{{ 'CURRENT_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="currentPassword" [type]="showCurrentPassword ? 'text' : 'password'" autocomplete="current-password" [(ngModel)]="passwordFormModel.oldPassword" (ngModelChange)="onPasswordInput('oldPassword')" (blur)="passwordFieldTouched.oldPassword = true" [attr.aria-invalid]="(passwordFieldTouched.oldPassword || !!currentPasswordServerError) && !!passwordValidationErrors.oldPassword"/><button type="button" (click)="showCurrentPassword = !showCurrentPassword" [attr.aria-label]="showCurrentPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showCurrentPassword" [class.fa-eye-slash]="showCurrentPassword"></i></button></div><div class="field-error" *ngIf="(passwordFieldTouched.oldPassword || currentPasswordServerError) && passwordValidationErrors.oldPassword">{{ passwordValidationErrors.oldPassword }}</div></div></div>
-      <div class="password-grid">
-        <div class="form-row"><label for="newPassword">{{ 'NEW_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="newPassword" [type]="showNewPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordFormModel.newPassword" (ngModelChange)="onPasswordInput('newPassword')" (blur)="passwordFieldTouched.newPassword = true" [attr.aria-invalid]="passwordFieldTouched.newPassword && !!passwordValidationErrors.newPassword"/><button type="button" (click)="showNewPassword = !showNewPassword" [attr.aria-label]="showNewPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showNewPassword" [class.fa-eye-slash]="showNewPassword"></i></button></div><small class="password-hint">{{ 'PASSWORD_AT_LEAST_10' | translate }}</small><div class="field-error" *ngIf="passwordFieldTouched.newPassword && passwordValidationErrors.newPassword">{{ passwordValidationErrors.newPassword }}</div></div></div>
-        <div class="form-row"><label for="confirmPassword">{{ 'CONFIRM_NEW_PASSWORD' | translate }}</label><div class="field-control"><div class="password-input"><input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="passwordFormModel.confirmPassword" (ngModelChange)="onPasswordInput('confirmPassword')" (blur)="passwordFieldTouched.confirmPassword = true" [attr.aria-invalid]="passwordFieldTouched.confirmPassword && !!passwordValidationErrors.confirmPassword"/><button type="button" (click)="showConfirmPassword = !showConfirmPassword" [attr.aria-label]="showConfirmPassword ? ('HIDE_PASSWORD' | translate) : ('SHOW_PASSWORD' | translate)"><i class="far" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i></button></div><div class="field-error" *ngIf="passwordFieldTouched.confirmPassword && passwordValidationErrors.confirmPassword">{{ passwordValidationErrors.confirmPassword }}</div></div></div>
-      </div>
-      <p class="form-message form-message--error" *ngIf="passwordError">{{ passwordError }}</p>
-      <p class="form-message form-message--success" *ngIf="passwordSuccess">{{ passwordSuccess }}</p>
-    </div>
-  </section>
 
   <section class="settings-tab-panel" *ngIf="activeTab === 'plan'">
     <app-plan-billing-tab></app-plan-billing-tab>
@@ -171,7 +172,7 @@
     <app-ai-connect-tab (openPlan)="setActiveTab('plan')"></app-ai-connect-tab>
   </section>
 
-  <section class="settings-tab-panel" *ngIf="activeTab === 'notifications'">
+  <section class="settings-tab-panel notifications-panel" *ngIf="activeTab === 'notifications'">
     <div class="tab-heading">
       <h2>{{ 'NOTIFICATIONS' | translate }}</h2>
       <div class="cs-header__actions">
@@ -180,9 +181,10 @@
         <button class="btn btn--save-dark" type="button" [disabled]="saving || !hasConfigChanges" (click)="onSave()">{{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
       </div>
     </div>
-    <!-- Master switch (2026-11-23): it cuts every notification (phone, bell, message badges), not only this browser. -->
-    <div class="settings-card notification-list notification-master">
-      <div class="notification-row">
+    <!-- Layout (2026-12-06): one single list, width limited so each switch stays close to its text. -->
+    <div class="settings-card notification-list notif-single">
+      <!-- Master switch (2026-11-23): it cuts every notification (phone, bell, message badges), not only this browser. -->
+      <div class="notification-row notif-single__master">
         <div class="notification-row__text">
           <strong id="notif-all-title">{{ 'NOTIF_ALL_TITLE' | translate }}</strong>
           <small>{{ 'NOTIF_ALL_HINT' | translate }}</small>
@@ -193,29 +195,23 @@
           <span class="toggle__thumb" [class.toggle__thumb--on]="browserNotificationsEnabled"></span>
         </button>
       </div>
-    </div>
 
-    <div class="email-notifications-section">
-      <h2>{{ 'NOTIF_WHEN_TITLE' | translate }}</h2>
-      <ng-container *ngFor="let group of notificationGroups">
+      <div class="notif-single__when">{{ 'NOTIF_WHEN_TITLE' | translate }}</div>
+      <div class="notif-single__group" *ngFor="let group of notificationGroups" [class.notification-list--off]="!browserNotificationsEnabled">
         <h3 class="notification-group__title">{{ group.title | translate }}</h3>
-        <div class="settings-card notification-list" [class.notification-list--off]="!browserNotificationsEnabled">
-          <div class="notification-row" *ngFor="let item of group.items">
-            <span>{{ item.label | translate }}</span>
-            <button class="toggle" type="button" role="switch" [disabled]="!browserNotificationsEnabled"
-                    [attr.aria-checked]="item.enabled && browserNotificationsEnabled" [attr.aria-label]="item.label | translate"
-                    [class.toggle--on]="item.enabled && browserNotificationsEnabled" (click)="toggleNotification(item)">
-              <span class="toggle__thumb" [class.toggle__thumb--on]="item.enabled && browserNotificationsEnabled"></span>
-            </button>
-          </div>
+        <div class="notification-row" *ngFor="let item of group.items">
+          <span>{{ item.label | translate }}</span>
+          <button class="toggle" type="button" role="switch" [disabled]="!browserNotificationsEnabled"
+                  [attr.aria-checked]="item.enabled && browserNotificationsEnabled" [attr.aria-label]="item.label | translate"
+                  [class.toggle--on]="item.enabled && browserNotificationsEnabled" (click)="toggleNotification(item)">
+            <span class="toggle__thumb" [class.toggle__thumb--on]="item.enabled && browserNotificationsEnabled"></span>
+          </button>
         </div>
-      </ng-container>
-    </div>
+      </div>
 
-    <div class="email-notifications-section notification-device" *ngIf="browserPermission !== 'unsupported'">
-      <h2>{{ 'NOTIF_THIS_COMPUTER' | translate }}</h2>
       <!-- This browser's own permission: the pop-up alerts shown by the header (window.Notification). -->
-      <div class="settings-card notification-list">
+      <div class="notif-single__group" *ngIf="browserPermission !== 'unsupported'">
+        <h3 class="notification-group__title">{{ 'NOTIF_THIS_COMPUTER' | translate }}</h3>
         <div class="notification-row">
           <div class="notification-row__text">
             <strong>{{ 'NOTIF_BROWSER_TITLE' | translate }}</strong>
@@ -255,7 +251,9 @@
         </button>
       </div>
 
-      <ng-container *ngIf="config.welcomeMessage.enabled">
+      <!-- 2026-12-06: edit on the left, client preview on the right on wide screens. -->
+      <div class="auto-msg__body" *ngIf="config.welcomeMessage.enabled">
+        <div class="auto-msg__edit">
         <label class="welcome-card__label" for="welcomeText">{{ 'WELCOME_MESSAGE_TEXT' | translate }}</label>
         <textarea id="welcomeText" #welcomeField rows="4" class="welcome-card__text" [(ngModel)]="config.welcomeMessage.text"
                   [attr.maxlength]="welcomeMaxLength" [placeholder]="'WELCOME_MESSAGE_PLACEHOLDER' | translate"></textarea>
@@ -263,12 +261,15 @@
           <button type="button" class="btn btn--outline btn--sm" (click)="insertFirstName(welcomeField)">+ {{ 'WELCOME_INSERT_FIRST_NAME' | translate }}</button>
           <span class="welcome-card__count" [class.welcome-card__count--over]="welcomeTooLong">{{ config.welcomeMessage.text.length }} / {{ welcomeMaxLength }}</span>
         </div>
+        </div>
 
+        <div class="auto-msg__preview">
         <p class="welcome-card__label">{{ 'WELCOME_MESSAGE_PREVIEW' | translate }}</p>
         <div class="welcome-preview">
           <span class="welcome-preview__bubble">{{ welcomePreview }}</span>
         </div>
-      </ng-container>
+        </div>
+      </div>
     </div>
 
     <div class="settings-card welcome-card working-hours-card">
@@ -279,6 +280,8 @@
         </div>
       </div>
 
+      <div class="auto-msg__body">
+      <div class="auto-msg__edit">
       <div class="working-hours__switch">
         <span>{{ 'WORKING_HOURS_SHOW_TO_CLIENTS' | translate }}</span>
         <button class="toggle" type="button" role="switch" [attr.aria-checked]="workingHours.enabled"
@@ -304,7 +307,9 @@
           <ng-template #dayClosed><span class="muted-text working-hours__closed">{{ 'WORKING_HOURS_CLOSED' | translate }}</span></ng-template>
         </div>
       </div>
+      </div>
 
+      <div class="auto-msg__preview">
       <p class="welcome-card__label">{{ 'WORKING_HOURS_PREVIEW' | translate }}</p>
       <div class="working-hours-preview">
         <ng-container *ngIf="workingHours.enabled && workingHoursPreviewLines.length; else previewNothing">
@@ -324,6 +329,8 @@
             {{ (workingHours.enabled ? 'WORKING_HOURS_PREVIEW_NO_DAY' : 'WORKING_HOURS_PREVIEW_OFF') | translate }}
           </p>
         </ng-template>
+      </div>
+      </div>
       </div>
 
       <p class="working-hours__error" *ngIf="workingHoursError">{{ workingHoursError }}</p>
@@ -365,7 +372,8 @@
       </div>
 
       <div class="section-body">
-        <div class="select-group">
+        <div class="prefs-grid">
+        <div class="select-group prefs-item prefs-item--language">
           <label class="select-label">
             {{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}
           </label>
@@ -387,8 +395,7 @@
           </select>
         </div>
 
-        <div class="units-settings">
-          <div class="units-setting">
+          <div class="units-setting prefs-item prefs-item--editor">
             <label class="select-label" id="editor-view-label">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW' | translate }}</label>
             <div class="unit-segment" role="group" aria-labelledby="editor-view-label">
               <button
@@ -412,11 +419,9 @@
             </div>
             <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_HINT' | translate }}</p>
           </div>
-        </div>
 
-        <!-- Units (was its own card, 2026-12-06) -->
-        <div class="units-settings">
-          <div class="units-setting">
+          <!-- Units (was its own card, 2026-12-06) -->
+          <div class="units-setting prefs-item">
             <label class="select-label">{{ 'WEIGHT' | translate }}</label>
             <div class="unit-segment">
               <button
@@ -438,7 +443,7 @@
             </div>
           </div>
 
-          <div class="units-setting">
+          <div class="units-setting prefs-item">
             <label class="select-label">{{ 'MEASUREMENTS' | translate }}</label>
             <div class="unit-segment">
               <button
@@ -460,7 +465,6 @@
             </div>
           </div>
         </div>
-
       </div>
     </div>
   </div>
@@ -482,7 +486,7 @@
       </div>
 
       <div class="section-body">
-        <div class="workout-selects" style="display:flex;flex-wrap:wrap;gap:1rem;width:100%">
+        <div class="workout-selects">
           <div class="select-group">
             <label class="select-label">
               {{ 'COACH_SETTINGS_WORKOUT_SETS' | translate }}
@@ -516,7 +520,7 @@
           </div>
         </div>
 
-        <div class="workout-toggle">
+        <div class="toggle-row">
           <span class="toggle-label">
             {{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}
           </span>

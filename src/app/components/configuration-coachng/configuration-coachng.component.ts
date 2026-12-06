@@ -547,8 +547,8 @@ export class ConfigurationCoachngComponent implements OnInit {
   get clientRows(): { icon: string; title: string; subtitle: string; tab: 'account' | 'password' | 'preferences' }[] {
     const email = (this.profile.email || '').trim();
     return [
-      { icon: 'user', title: this.ct('Account', 'Compte'), subtitle: email || this.ct('Your details', 'Vos informations'), tab: 'account' },
-      { icon: 'key', title: this.ct('Password', 'Mot de passe'), subtitle: this.ct('Change your password', 'Changer votre mot de passe'), tab: 'password' },
+      // The password is in the account section since 2026-12-06.
+      { icon: 'user', title: this.ct('Account', 'Compte'), subtitle: email || this.ct('Your details and password', 'Vos informations et mot de passe'), tab: 'account' },
       { icon: 'sliders', title: this.ct('Preferences', 'Préférences'), subtitle: this.ct('Language and units', 'Langue et unités'), tab: 'preferences' },
     ];
   }
@@ -566,7 +566,8 @@ export class ConfigurationCoachngComponent implements OnInit {
   }
 
   setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences'): void {
-    this.activeTab = tab;
+    // The password is part of the account tab since 2026-12-06.
+    this.activeTab = tab === 'password' ? 'account' : tab;
     this.passwordError = '';
     this.passwordSuccess = '';
   }
