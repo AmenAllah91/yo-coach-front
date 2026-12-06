@@ -7,8 +7,8 @@ import {Submission, SubmissionPayload} from "../../../models/forms.model";
 /** One question of the signup form and the client's answer (all empty: optional, not answered). */
 export interface SignupAnswerRow {
   label: string;
-  type: 'MULTIPLE_CHOICE' | 'STAR_RATING' | 'YES_NO' | 'TEXT' | 'DATE';
-  /** Text, chosen option or date (yyyy-MM-dd). */
+  type: 'MULTIPLE_CHOICE' | 'STAR_RATING' | 'YES_NO' | 'TEXT' | 'DATE' | 'PHOTO';
+  /** Text, chosen option(s) (« Sommeil, Stress ») or date (yyyy-MM-dd). */
   value: string | null;
   rating: number | null;
   maxStars: number | null;

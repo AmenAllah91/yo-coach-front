@@ -300,9 +300,9 @@ export const items: RouteInfo[] = [
     ],
   },
   {
-    // One entry (2026-11-19). It opens on the templates (2026-11-20, user's choice); the answers to read are the
-    // « Client check-ins » tab (/forms/manage-checkins), lit by this entry too since its path starts with /forms.
-    path: '/forms',
+    // A group like Workout and Nutrition (2026-12-05): the answers to read, then the templates. Replaces the
+    // « Templates | Client check-ins » switch that was on top of both pages.
+    path: '',
     title: 'SIDEBAR_CHECK_INS',
     iconType: 'feather',
     icon: 'clipboard-list',
@@ -310,8 +310,32 @@ export const items: RouteInfo[] = [
     groupTitle: false,
     badge: '',
     badgeClass: '',
-    submenu: [],
     roles: ['ROLE_COACH'],
+    submenu: [
+      {
+        path: '/forms/manage-checkins',
+        title: 'SIDEBAR_CHECKIN_ANSWERS',
+        iconType: 'feather',
+        icon: 'inbox',
+        class: '',
+        groupTitle: false,
+        badge: '',
+        badgeClass: '',
+        submenu: [],
+      },
+      {
+        // Also lit on /forms/create-form and /forms/:id/edit (the longest matching link wins).
+        path: '/forms',
+        title: 'SIDEBAR_CHECKIN_TEMPLATES',
+        iconType: 'feather',
+        icon: 'file-text',
+        class: '',
+        groupTitle: false,
+        badge: '',
+        badgeClass: '',
+        submenu: [],
+      },
+    ],
   },
   {
     path: '/configuration',
@@ -336,6 +360,17 @@ export const items: RouteInfo[] = [
     badgeClass: '',
     roles: ['ROLE_COACH'],
     submenu: [
+      {
+        path: '/payments',
+        title: 'PAY_PAGE_TITLE',
+        iconType: 'feather',
+        icon: 'credit-card',
+        class: '',
+        groupTitle: false,
+        badge: '',
+        badgeClass: '',
+        submenu: [],
+      },
       {
         path: '/grow/contact-form',
         title: 'CONTACT_FORM',
@@ -380,17 +415,7 @@ export const items: RouteInfo[] = [
         badgeClass: '',
         submenu: [],
       },
-      {
-        path: '/referral',
-        title: 'SIDEBAR_REFERRAL',
-        iconType: 'feather',
-        icon: 'gift',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        submenu: [],
-      },
+      // 2026-11-30: "Referral" left this menu, the "Refer a coach" card above the account opens it.
     ],
   },
 ];

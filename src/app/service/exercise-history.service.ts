@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { Observable, map, shareReplay, tap } from 'rxjs';
-import { ExerciseHistory, ExerciseSummaryList } from '@shared/models/exercise-history';
+import { ExerciseHistory, ExerciseLastTime, ExerciseSummaryList } from '@shared/models/exercise-history';
 
 /**
  * Ce que les clients d'un coach ont fait, exercice par exercice (progression, « la dernière fois »).
@@ -39,6 +39,17 @@ export class ExerciseHistoryService {
     this.details.set(id, { at: Date.now(), read });
     read.subscribe({ error: () => this.details.delete(id) });
     return read;
+  }
+
+  /**
+   * « Dernière fois » de chaque exercice d'une séance du client connecté, dans l'ordre de la séance (rien pour un
+   * exercice jamais fait avant ce jour). Lu pour le client lui-même : aucun identifiant de client n'est envoyé.
+   */
+  myLastTimes(dayId: string, planId: string | null): Observable<ExerciseLastTime[]> {
+    const params: Record<string, string> = { dayId };
+    if (planId) params['planId'] = planId;
+    return this.http.get<ExerciseLastTime[]>(`${environment.baseApiUrl}/api/me/exercise-history/last`, { params })
+      .pipe(map(list => list || []));
   }
 
   /** Remplace les exercices épinglés de ce client ; renvoie les clés gardées. */

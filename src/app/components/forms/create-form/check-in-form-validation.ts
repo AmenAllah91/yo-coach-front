@@ -112,8 +112,9 @@ export function validateQuestion(
   }
 
   if (question.type === 'star-rating') {
+    // 5 stars or a score from 1 to 10 (2026-12-03).
     const maxStars = question.maxStars ?? 5;
-    if (!Number.isInteger(maxStars) || maxStars < 1 || maxStars > 5) {
+    if (!Number.isInteger(maxStars) || maxStars < 2 || maxStars > 10) {
       issues.push({
         id: `question-${question.id}-stars`,
         tab: 'form',

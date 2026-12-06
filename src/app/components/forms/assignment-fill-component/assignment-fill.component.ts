@@ -78,6 +78,9 @@ export class AssignmentFillComponent implements OnInit {
 
                   case 'DATE':
                     return { questionId: q.id, type: QuestionType.DATE, date: null };
+
+                  case 'PHOTO':
+                    return { questionId: q.id, type: QuestionType.PHOTO, photos: null };
                 }
 
                 // ✅ if backend sends a new type, you’ll see it immediately
@@ -118,6 +121,9 @@ export class AssignmentFillComponent implements OnInit {
 
           case QuestionType.DATE:
             return { questionId: a.questionId, type: a.type, date: a.date ?? null };
+
+          case QuestionType.PHOTO:
+            return { questionId: a.questionId, type: a.type, photos: a.photos ?? null };
         }
 
         // ✅ TS exhaustive check

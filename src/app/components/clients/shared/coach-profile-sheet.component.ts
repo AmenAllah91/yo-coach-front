@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
-import { CoachPublicProfile } from 'app/service/coach-settings.service';
+import { CoachPublicProfile, CoachSettingsService, WORKING_DAY_KEYS, formatWorkingHours } from 'app/service/coach-settings.service';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { capitalizeFirst, capitalizeSentences, initials } from './client-plan-utils';
 import { enOrAr } from '@shared/i18n/app-lang';
 
@@ -12,7 +13,7 @@ import { enOrAr } from '@shared/i18n/app-lang';
 @Component({
   selector: 'app-coach-profile-sheet',
   standalone: true,
-  imports: [CommonModule, FeatherModule],
+  imports: [CommonModule, FeatherModule, TranslateModule],
   template: `
     <div class="yc-sheet-backdrop" (click)="closed.emit()">
       <section class="yc-sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
@@ -73,6 +74,13 @@ import { enOrAr } from '@shared/i18n/app-lang';
               <p class="languages">{{ languages.join(', ') }}</p>
             </ng-container>
 
+            <ng-container *ngIf="hoursLines.length">
+              <h4 class="section-title">{{ 'WORKING_HOURS_CLIENT_TITLE' | translate }}</h4>
+              <div class="yc-card hours">
+                <p *ngFor="let line of hoursLines">{{ line }}</p>
+              </div>
+            </ng-container>
+
             <div *ngIf="socials.length" class="socials">
               <a *ngFor="let social of socials" class="yc-btn yc-btn--secondary" [href]="social.url" target="_blank" rel="noopener">
                 <i-feather [name]="social.icon"></i-feather>{{ social.label }}
@@ -114,15 +122,33 @@ import { enOrAr } from '@shared/i18n/app-lang';
     .socials { margin-top: 20px; display: flex; gap: 10px; }
     .socials .yc-btn { flex: 1; height: 46px; text-decoration: none; }
     .missing { margin-top: 20px !important; text-align: center; }
+    .hours { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+    .hours p { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
   `],
 })
-export class CoachProfileSheetComponent {
+export class CoachProfileSheetComponent implements OnInit {
   /** Template access (Arabic of the English branch). */
   protected readonly enOrAr = enOrAr;
   @Input() fr = false;
   @Input() name = '';
   @Input() profile: CoachPublicProfile | null = null;
   @Input() loading = false;
+  /** Coach whose working hours ("Mes horaires") are shown, when the coach chose to show them. */
+  @Input() coachId = '';
+  hoursLines: string[] = [];
+  private readonly coachSettings = inject(CoachSettingsService);
+  private readonly translate = inject(TranslateService);
+
+  ngOnInit(): void {
+    if (!this.coachId) return;
+    this.coachSettings.getWorkingHoursForCoach(this.coachId).subscribe({
+      next: hours => {
+        if (!hours?.enabled) return;
+        this.hoursLines = formatWorkingHours(hours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
+      },
+      error: () => undefined,
+    });
+  }
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
   photoFailed = false;

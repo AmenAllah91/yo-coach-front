@@ -1,0 +1,143 @@
+@use '../payments-shared' as *;
+
+:host { display: block; }
+
+.pay-page {
+  min-height: calc(100vh - 56px);
+  padding: 0 20px 40px;
+  background: light-dark(#f8fafc, #171a1f);
+  color: $ink;
+  container-type: inline-size;
+}
+
+/* The shared .page-header (global styles) draws the title band; it bleeds to the page edges. */
+.page-header { margin: 0 -20px 20px !important; }
+
+.pay-loading { color: $muted; padding: 24px 0; }
+
+.pay-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@container (max-width: 560px) { .pay-glance { grid-template-columns: 1fr; } }
+.pay-glance__item { background: $surface; border: 1px solid $line; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.pay-glance__label { font-size: 12.5px; color: $muted; }
+.pay-glance__value { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.pay-offers-hint { margin-top: 10px; }
+.pay-terms-hint { margin: -4px 0 12px; a { color: $brand-strong; } }
+
+.pay-section-title { font-size: 16px; font-weight: 750; margin: 28px 0 12px; color: $ink; }
+.pay-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 28px 0 12px;
+  .pay-section-title { margin: 0; }
+}
+
+.pay-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@container (max-width: 760px) { .pay-methods { grid-template-columns: 1fr; } }
+
+.pay-card {
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pay-card__head {
+  display: flex; gap: 12px; align-items: flex-start;
+  h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+  p { margin: 0; font-size: 13px; color: $muted; line-height: 1.45; }
+}
+.pay-card__icon {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: light-dark(#eef8fd, #1c3138); color: $brand;
+  i-feather { width: 20px; height: 20px; }
+}
+.pay-card__icon--paypal { background: light-dark(#eef2ff, #1f2540); color: light-dark(#253b80, #8ea2f0); }
+.pay-card__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.pay-state {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 10px;
+  i-feather { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+}
+.pay-state--ok { background: light-dark(#ecfbf3, #1b3428); color: light-dark(#127a4c, #6cc694); }
+.pay-state--wait { background: light-dark(#fff8e6, #3a3016); color: light-dark(#8a5a00, #f1c46b); }
+.pay-state--soon { background: $soft; color: $muted; }
+
+.pay-link-form { display: flex; flex-direction: column; gap: 10px; }
+.pay-tag--inline { margin: 0 0 0 6px; vertical-align: 1px; }
+
+.pay-guide {
+  border: 1px solid $line; border-radius: 10px; padding: 10px 12px; background: $soft;
+  summary { cursor: pointer; font-size: 13.5px; font-weight: 650; color: $ink; }
+  summary:focus-visible { outline: 2px solid $brand; outline-offset: 2px; border-radius: 4px; }
+  ol { margin: 10px 0 6px; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; }
+  li { font-size: 13px; line-height: 1.5; color: $ink; }
+}
+
+.pay-empty { color: $muted; font-size: 14px; margin: 0; padding: 18px; background: $surface; border: 1px dashed $line; border-radius: 12px; }
+
+.pay-offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.pay-offer {
+  background: $surface; border: 1px solid $line; border-radius: 12px; padding: 14px 14px 14px 16px;
+  display: flex; gap: 12px; justify-content: space-between; align-items: flex-start;
+  h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; overflow-wrap: anywhere; }
+}
+.pay-offer__main { min-width: 0; }
+.pay-offer__price { margin: 0; font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; span { font-size: 13px; font-weight: 500; color: $muted; white-space: nowrap; } }
+.pay-offer__desc { margin: 6px 0 0; font-size: 13px; color: $muted; line-height: 1.45; overflow-wrap: anywhere; }
+.pay-offer__actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+.pay-tag {
+  display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; background: light-dark(#fff1e6, #3a2a1b); color: light-dark(#a5531b, #f0a36b);
+}
+.pay-tag--soft { margin: 0 0 0 6px; background: $soft; color: $muted; }
+
+.pay-table-wrap { background: $surface; border: 1px solid $line; border-radius: 12px; overflow-x: auto; }
+.pay-table {
+  width: 100%; border-collapse: collapse; font-size: 13.5px;
+  // The site-wide styles stack every table under 1024px (header hidden, cells in flex, text to the right):
+  // this table keeps its own layout, a real table here and cards on a phone (below).
+  thead { display: table-header-group; }
+  tr { display: table-row; border: 0; }
+  th { text-align: start; font-size: 12px; font-weight: 650; color: $muted; padding: 10px 14px; border-bottom: 1px solid $line; white-space: nowrap; }
+  td { display: table-cell; text-align: start; padding: 11px 14px; border: 0; border-bottom: 1px solid $line; vertical-align: middle; }
+  td::before { content: none; }
+  tr:last-child td { border-bottom: 0; }
+  td.pay-row-actions { white-space: nowrap; text-align: end; }
+}
+.pay-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pay-link { background: none; border: 0; padding: 0; color: $ink; font-weight: 650; cursor: pointer; text-align: start; &:hover { color: $brand-strong; text-decoration: underline; } }
+.pay-method { display: block; margin-top: 2px; font-size: 12px; color: $muted; }
+.pay-more { margin-top: 12px; }
+
+/* Phone: each payment becomes a small card (client and amount, offer, status and date, actions), no sideways scrolling. */
+@container (max-width: 560px) {
+  .pay-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pay-table, .pay-table tbody { display: block; }
+  .pay-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "client amount"
+      "offer offer"
+      "status until"
+      "actions actions";
+    gap: 4px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid $line;
+  }
+  .pay-table tbody tr:last-child { border-bottom: 0; }
+  .pay-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .pay-table td.pay-cell--client { grid-area: client; }
+  .pay-table td.pay-cell--amount { grid-area: amount; text-align: end; font-weight: 650; }
+  .pay-table td.pay-cell--offer { grid-area: offer; font-size: 13px; color: $muted; overflow-wrap: anywhere; }
+  .pay-table td.pay-cell--status { grid-area: status; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 8px; margin-top: 4px; }
+  .pay-table td.pay-cell--status .pay-method { margin-top: 0; }
+  .pay-table td.pay-cell--until { grid-area: until; align-self: end; text-align: end; font-size: 12.5px; color: $ink; white-space: nowrap; }
+  .pay-table td.pay-cell--until::before { content: attr(data-label); display: block; padding: 0; font-size: 11.5px; font-weight: 500; color: $muted; }
+  .pay-table td.pay-row-actions { grid-area: actions; text-align: start; margin-inline-start: -8px; }
+  .pay-table td.pay-row-actions:empty, .pay-table td.pay-cell--none { display: none; }
+}

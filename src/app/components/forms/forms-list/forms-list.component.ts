@@ -1,5 +1,4 @@
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
-import { CheckinsSwitchComponent } from '../checkins-switch/checkins-switch.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
@@ -22,7 +21,7 @@ type FormsViewMode = 'active' | 'archived';
 @Component({
   selector: 'app-forms-list',
   standalone: true,
-  imports: [WriteActionDirective, EmptyStateComponent, CheckinsSwitchComponent,
+  imports: [WriteActionDirective, EmptyStateComponent,
     CommonModule,
     FeatherModule,
     ReactiveFormsModule,

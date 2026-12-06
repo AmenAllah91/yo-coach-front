@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { SubscriptionPlanDto } from 'app/models/subscription-onboarding.model';
 import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
-import { cardLabel, planChangePaidAhead } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, cardLabel, guaranteedPriceOf, losesGuaranteedPrice, planChangePaidAhead } from 'app/models/coach-subscription-state.model';
 import { formatAmount } from 'app/models/subscription-onboarding.model';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -65,6 +65,24 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
   paymentMethod = 'FLOUCI';
   /** The scheduled change is already paid (renewal paid ahead with that plan): it can no longer be cancelled. */
   scheduledPaidAhead = false;
+  /** PRIX-07: the state of YoSales, for the former price the coach keeps (if any). */
+  coachState: CoachSubscriptionState | null = null;
+
+  /** PRIX-07: the current plan shows what the coach really pays (a former price kept after an increase). */
+  shownPrice(plan: PlanChangeOption): number | null | undefined {
+    const g = plan.kind === 'CURRENT' ? guaranteedPriceOf(this.coachState) : null;
+    return g && g.price < (plan.price ?? Infinity) ? g.price : plan.price;
+  }
+
+  /** PRIX-07: the current plan is billed at a former price. */
+  keepsFormerPrice(plan: PlanChangeOption): boolean {
+    return this.shownPrice(plan) !== plan.price;
+  }
+
+  /** PRIX-07: moving to this plan ends the former price the coach keeps. */
+  losesGuarantee(plan: PlanChangeOption): boolean {
+    return plan.kind !== 'CURRENT' && losesGuaranteedPrice(this.coachState, plan.planId);
+  }
 
   /** SUB-61: amounts in the currency of the subscription ("50 TND" / "15 $"). */
   money(amount: number | null | undefined): string {
@@ -108,6 +126,7 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
         }
         this.options = options;
         this.timeZone = state?.timeZone || undefined;
+        this.coachState = state ?? null; // PRIX-07
         // SUB-62: the payment confirmed here is charged on the saved card (no page).
         this.savedCard = state?.autoCharge && state?.card ? cardLabel(state.card) : '';
         this.paymentMethod = (state?.paymentGateway ?? 'FLOUCI').toUpperCase();

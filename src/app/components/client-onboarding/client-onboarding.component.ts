@@ -80,7 +80,8 @@ export class ClientOnboardingComponent implements OnInit {
   }
   get index(): number { return Math.max(0, this.steps.indexOf(this.step)); }
   get progress(): number { return ((this.index + 1) / this.steps.length) * 100; }
-  get questions(): QuestionBE[] { return [...(this.state?.signupFormQuestions || [])].sort((a,b) => a.order - b.order); }
+  /** Photos are not asked at signup (2026-12-03): a photo question of the form is left out. */
+  get questions(): QuestionBE[] { return [...(this.state?.signupFormQuestions || [])].filter(q => q.type !== 'PHOTO').sort((a,b) => a.order - b.order); }
   get currentForm(): FormGroup | null { return this.step === 'language' ? this.languageForm : this.step === 'profile' ? this.profileForm : this.step === 'units' ? this.unitsForm : null; }
 
   load(force = false): void {
@@ -92,6 +93,16 @@ export class ClientOnboardingComponent implements OnInit {
   invalid(field: string): boolean { const control = this.profileForm.get(field); return !!control && control.invalid && control.touched; }
   get maxBirthDate(): string { const d = new Date(); d.setFullYear(d.getFullYear() - 10); return d.toISOString().slice(0, 10); }
   setAnswer(question: QuestionBE, value: any): void { this.formAnswers[question.id] = value; }
+  /** A choice with several answers: a tap ticks or unticks (none ticked: no answer). */
+  toggleChoice(question: QuestionBE, optionId: string): void {
+    const ticked: string[] = Array.isArray(this.answer(question)) ? this.answer(question) : [];
+    const next = ticked.includes(optionId) ? ticked.filter(id => id !== optionId) : [...ticked, optionId];
+    this.formAnswers[question.id] = next.length ? next : undefined;
+  }
+  isChosen(question: QuestionBE, optionId: string): boolean {
+    const value = this.answer(question);
+    return Array.isArray(value) ? value.includes(optionId) : value === optionId;
+  }
   answer(question: QuestionBE): any { return this.formAnswers[question.id]; }
   stars(question: QuestionBE): number[] { return Array.from({length: Number((question as any).maxStars || 5)}, (_, i) => i + 1); }
   formValid(): boolean { return this.questions.every(q => !q.required || this.answer(q) !== undefined && this.answer(q) !== null && this.answer(q) !== ''); }
@@ -122,7 +133,8 @@ export class ClientOnboardingComponent implements OnInit {
   goToDashboard(): void { this.router.navigate(['/client-dashboard']); }
   private toAnswer(q: QuestionBE, value: any): any {
     const answer: any = { questionId: q.id, type: q.type };
-    if (q.type === 'MULTIPLE_CHOICE') answer.selectedOptionId = value;
+    if (q.type === 'MULTIPLE_CHOICE' && Array.isArray(value)) { answer.selectedOptionIds = value; answer.selectedOptionId = value[0] ?? null; }
+    else if (q.type === 'MULTIPLE_CHOICE') answer.selectedOptionId = value;
     else if (q.type === 'STAR_RATING') answer.rating = value;
     else if (q.type === 'YES_NO') answer.yes = value;
     else if (q.type === 'DATE') answer.date = value;

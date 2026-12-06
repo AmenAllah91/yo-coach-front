@@ -1,0 +1,88 @@
+<section class="cp">
+  <div class="pay-feedback pay-feedback--error" *ngIf="error" role="alert">{{ error }}</div>
+  <div class="pay-feedback pay-feedback--info" *ngIf="notice && !error" role="status">{{ notice }}</div>
+
+  <p class="cp-loading" *ngIf="loading">{{ 'LOADING' | translate }}</p>
+
+  <ng-container *ngIf="!loading && data">
+    <!-- Where the client stands -->
+    <div class="cp-summary">
+      <div>
+        <span class="pay-status pay-status--{{ data.state | lowercase }}">{{ stateLabel }}</span>
+        <p class="cp-summary__hint" *ngIf="data.pending">
+          {{ data.pending.offerName }} · {{ format.money(data.pending.amount, data.pending.currency) }}
+        </p>
+      </div>
+      <button *ngIf="!archived && !asking" class="pay-button pay-button--primary" type="button" (click)="startAsking()">
+        <i-feather name="send"></i-feather>{{ 'PAY_REQUEST' | translate }}
+      </button>
+    </div>
+
+    <!-- Ask for a payment -->
+    <div class="cp-ask" *ngIf="asking">
+      <h3>{{ 'PAY_REQUEST_TITLE' | translate }}</h3>
+      <p class="pay-hint">{{ 'PAY_REQUEST_HINT' | translate }}</p>
+
+      <ng-container *ngIf="!canReceive">
+        <p class="cp-ask__missing">{{ 'PAY_REQUEST_NEEDS_ACCOUNT' | translate }}</p>
+        <a class="pay-button" routerLink="/payments">{{ 'PAY_GO_TO_PAYMENTS' | translate }}</a>
+      </ng-container>
+      <ng-container *ngIf="canReceive && payableOffers.length === 0">
+        <p class="cp-ask__missing">{{ 'PAY_REQUEST_NEEDS_OFFER' | translate }}</p>
+        <a class="pay-button" routerLink="/payments">{{ 'PAY_GO_TO_PAYMENTS' | translate }}</a>
+      </ng-container>
+
+      <ng-container *ngIf="canReceive && payableOffers.length > 0">
+        <div class="cp-offers" role="radiogroup" [attr.aria-label]="'PAY_OFFERS_TITLE' | translate">
+          <label class="cp-offer" *ngFor="let offer of payableOffers" [class.is-selected]="chosenOfferId === offer.id">
+            <input type="radio" name="offer" [value]="offer.id" [(ngModel)]="chosenOfferId" />
+            <span class="cp-offer__name">{{ offer.name }}</span>
+            <span class="cp-offer__price">{{ format.money(offer.amount, offer.currency) }} · {{ format.duration(offer.durationDays) }}</span>
+          </label>
+        </div>
+        <label class="pay-field cp-price">
+          <span>{{ 'PAY_CUSTOM_PRICE' | translate }} <small *ngIf="chosenOffer">({{ chosenOffer.currency }})</small></span>
+          <input type="number" min="1" step="0.01" inputmode="decimal" [(ngModel)]="customPrice"
+                 [placeholder]="chosenOffer?.amount || ''" />
+        </label>
+        <p class="pay-hint">{{ 'PAY_CUSTOM_PRICE_HINT' | translate }}</p>
+        <p class="pay-hint" *ngIf="data.pending">{{ 'PAY_REPLACES_PENDING' | translate }}</p>
+        <div class="cp-ask__actions">
+          <button class="pay-button" type="button" [disabled]="sending" (click)="asking = false">{{ 'PAY_CANCEL' | translate }}</button>
+          <button class="pay-button pay-button--primary" type="button" [disabled]="!chosenOfferId || sending || !customPriceValid" (click)="send()">
+            {{ 'PAY_REQUEST_SEND' | translate }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- The payment waiting -->
+    <div class="cp-pending" *ngIf="data.pending as pending">
+      <div>
+        <strong>{{ pending.offerName }}</strong>
+        <span class="cp-pending__meta">{{ format.money(pending.amount, pending.currency) }} · {{ 'PAY_ASKED_ON' | translate: { date: format.date(pending.createdAt) } }}</span>
+      </div>
+      <div class="cp-pending__actions">
+        <button class="pay-button" type="button" (click)="copyLink(pending)"><i-feather name="link"></i-feather>{{ 'PAY_COPY_LINK' | translate }}</button>
+        <button class="pay-button pay-button--quiet" type="button" (click)="cancel(pending)">{{ 'PAY_CANCEL_REQUEST' | translate }}</button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <h3 class="cp-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h3>
+    <p class="cp-empty" *ngIf="data.history.length === 0">{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    <ul class="cp-history" *ngIf="data.history.length > 0">
+      <li *ngFor="let p of data.history">
+        <div class="cp-history__main">
+          <strong>{{ p.offerName }}</strong>
+          <span *ngIf="p.status === 'PAID' && p.coveredFrom">{{ 'PAY_PERIOD' | translate: { from: format.date(p.coveredFrom), until: format.date(p.coveredUntil) } }}</span>
+          <span *ngIf="p.status === 'PENDING'">{{ 'PAY_ASKED_ON' | translate: { date: format.date(p.createdAt) } }}</span>
+        </div>
+        <div class="cp-history__side">
+          <span class="cp-amount">{{ format.money(p.amount, p.currency) }}</span>
+          <span class="pay-status pay-status--{{ p.status | lowercase }}">{{ (p.status === 'PAID' ? 'PAY_STATUS_PAID' : 'PAY_STATUS_PENDING') | translate }}</span>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+</section>

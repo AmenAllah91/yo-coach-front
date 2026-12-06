@@ -815,10 +815,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .cm-footer-count { font-size: 12px; color: light-dark(#9ca3af, #8c9199); }
 .cm-footer-warn  { color: #f59e0b; font-size: 11px; margin-inline-start: 4px; }
-.cm-footer-btns  { display: flex; gap: 8px; }
+.cm-footer-btns  { display: flex; gap: 8px; margin-inline-start: auto; }
 
 /* Buttons */
 .cm-btn {
@@ -844,6 +845,82 @@
 }
 .cm-btn--primary:hover:not(:disabled) { background: #44b4df; }
 .cm-btn--primary:disabled { background: light-dark(#e5e7eb, #2c3035); color: light-dark(#9ca3af, #8c9199); cursor: not-allowed; }
+
+/* ── Message to all clients ─────────────────────────────────────────────── */
+.bc-modal { max-width: 520px; }
+
+.bc-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  color: light-dark(#111827, #e8ecf6);
+  background: light-dark(#fff, #1d2125);
+  box-sizing: border-box;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.bc-textarea::placeholder { color: light-dark(#9ca3af, #8c9199); }
+.bc-textarea:focus { border-color: #44b4df; box-shadow: 0 0 0 3px rgba(68, 180, 223, 0.12); }
+
+.bc-hint-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.bc-hint { font-size: 12px; color: light-dark(#6b7280, #a7abb4); }
+.bc-hint--block { display: block; margin: 8px 0 0; }
+.bc-count { font-size: 11px; color: light-dark(#9ca3af, #8c9199); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.bc-label { font-size: 12px; font-weight: 600; color: light-dark(#374151, #d1d6df); margin-bottom: 8px; }
+.bc-choice { display: flex; gap: 8px; flex-wrap: wrap; }
+.bc-choice__btn {
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 999px;
+  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  background: light-dark(#fff, #1d2125);
+  color: light-dark(#374151, #d1d6df);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.bc-choice__btn:hover:not(:disabled) { border-color: #44b4df; }
+.bc-choice__btn--on { background: #111827; border-color: #111827; color: #fff; }
+.bc-choice__btn--on:hover:not(:disabled) { border-color: #111827; }
+.bc-choice__btn:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+
+.bc-list { max-height: 260px; }
+
+// Phone: the whole window scrolls (the client list is no longer squeezed to one line), the buttons stay at the bottom.
+@media (max-width: 480px) {
+  .cm-overlay:has(.bc-modal) { padding: 8px; }
+  .bc-modal { max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .bc-modal .cm-header,
+  .bc-modal .cm-section,
+  .bc-modal .cm-list-body,
+  .bc-modal .cm-footer { padding-inline: 14px; }
+  .bc-modal .bc-textarea { min-height: 96px; }
+  .bc-modal .bc-list { flex: none; max-height: none; overflow: visible; }
+  .bc-modal .cm-footer { position: sticky; bottom: 0; z-index: 1; background: light-dark(#fff, #1d2125); }
+}
+
+.bc-error { font-size: 12px; color: #dc2626; }
+.bc-footer-end { justify-content: flex-end; }
+
+.bc-result { padding: 28px 24px 20px; text-align: center; }
+.bc-result__ico {
+  width: 48px; height: 48px; margin: 0 auto 12px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: light-dark(#ecfdf5, #12332a); color: #10b981;
+}
+.bc-result__ico--warn { background: light-dark(#fffbeb, #3a2f12); color: #f59e0b; }
+.bc-result__ico i-feather { width: 24px; height: 24px; display: block; }
+.bc-result__title { font-size: 15px; font-weight: 600; color: light-dark(#111827, #e8ecf6); margin: 0 0 6px; }
+.bc-result__line { font-size: 13px; color: light-dark(#6b7280, #a7abb4); margin: 4px 0 0; }
+.bc-result__line--warn { color: #b45309; }
 
 /* ═══════════════════════════════════════════════
    WhatsApp-like message bubbles + attachments
@@ -3684,4 +3761,28 @@
 :host(.chat-host--panel) .chat-icon-btn,
 :host(.chat-host--panel) .chat-send-btn {
   flex: 0 0 auto;
+}
+
+// "Mes horaires": calm notice for the client while the coach is outside their hours (writing stays possible).
+.cc-away-notice {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 14px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: light-dark(#4a5b70, #b9c0c8);
+  background: light-dark(#f2f6fa, #23282d);
+  border: 1px solid light-dark(#e3eaf1, #33393f);
+
+  i-feather {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    color: light-dark(#7d8fa6, #8c929a);
+  }
 }

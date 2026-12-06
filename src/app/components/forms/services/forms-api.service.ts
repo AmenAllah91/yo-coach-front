@@ -17,12 +17,17 @@ export type QuestionTypeBE =
   | 'SIGNATURE'
   | 'MEDIA'
   | 'DATE'
-  | 'PROGRESS_PHOTO';
+  | 'PROGRESS_PHOTO'
+  | 'PHOTO';
 
 export interface OptionItemBE {
   id: string;
   label: string;
 }
+
+/** Body measurements a number question can fill (Progrès → Mensurations). */
+export type CheckinMeasurement = 'BODYWEIGHT' | 'WAIST';
+export const CHECKIN_MEASUREMENTS: readonly CheckinMeasurement[] = ['BODYWEIGHT', 'WAIST'];
 
 export interface QuestionBE {
   id: string;
@@ -31,8 +36,14 @@ export interface QuestionBE {
   required: boolean;
   order: number;
   options?: OptionItemBE[] | null;
+  /** MULTIPLE_CHOICE only: the client can tick several answers. */
+  multiple?: boolean | null;
+  /** STAR_RATING: 5 (stars) or 10 (a scale from 1 to 10). */
+  maxStars?: number | null;
   /** TEXT only: LONG (several lines) or NUMBER; none = short answer. */
   textFormat?: 'LONG' | 'NUMBER' | null;
+  /** NUMBER only: the answer is also saved in the client's body measurements (2026-12-03). */
+  measurement?: CheckinMeasurement | null;
   /** The part (page) it belongs to. */
   sectionId?: string | null;
   /** Shown only when this is met. */

@@ -28,18 +28,22 @@ export const CHECKOUT_PATH = '/subscription/checkout';
 export const PAY_INVOICE_PATH = '/billing/pay';
 /** Paid branding pages (SUB-27): a lock is shown on them during the trial (decision SUB-03). */
 const WEBSITE_PATH = '/websites/create';
-/** The coach's check-ins entry: its badge counts the answers to read (2026-11-19). */
+/** The coach's check-in templates (menu « Check-ins › Templates »). */
 const CHECKINS_PATH = '/forms';
+/** The coach's check-in answers (menu « Check-ins › Client answers »): its badge counts the answers to read. */
+const CHECKIN_ANSWERS_PATH = '/forms/manage-checkins';
 const BRANDING_PATHS = ['/theme', WEBSITE_PATH];
+/** Referral page, opened by the card above the account (2026-11-30: no longer in the Business menu). */
+const REFERRAL_PATH = '/referral';
 /** Plan features (2026-11-11): the menu entries a plan can lock, and their code. */
 const PATH_FEATURES: Record<string, string> = {
   [WEBSITE_PATH]: FEATURE.WEBSITE,
   '/theme': FEATURE.BRANDING,
   [CHECKINS_PATH]: FEATURE.CHECKINS,
-  '/forms/manage-checkins': FEATURE.CHECKINS,
+  [CHECKIN_ANSWERS_PATH]: FEATURE.CHECKINS,
   '/tasks': FEATURE.TASKS,
   '/grow/contact-form': FEATURE.CONTACT_FORM,
-  '/referral': FEATURE.REFERRAL,
+  [REFERRAL_PATH]: FEATURE.REFERRAL,
 };
 
 @Component({
@@ -134,13 +138,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** « Check-ins 4 »: the answers waiting for the coach, kept in step with the check-ins page. */
+  /**
+   * « Client answers 4 »: the answers waiting for the coach, kept in step with the check-ins page. The « Check-ins »
+   * group shows the same number while it is closed.
+   */
   private followCheckinBadge(): void {
     this.checkinInbox.counts$.pipe(takeUntil(this.destroy$)).subscribe((counts) => {
-      const entry = this.sidebarItems.find((item) => item.path === CHECKINS_PATH);
-      if (!entry) return;
+      const group = this.sidebarItems.find((item) => item.submenu?.some((s) => s.path === CHECKIN_ANSWERS_PATH));
+      const entry = group?.submenu.find((s) => s.path === CHECKIN_ANSWERS_PATH);
+      if (!group || !entry) return;
       const n = counts?.toReview ?? 0;
       entry.badge = n > 0 ? (n > 99 ? '99+' : String(n)) : '';
+      group.badge = entry.badge;
     });
     this.checkinInbox.refresh(true);
   }
@@ -213,7 +222,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
    * older server) = shown; the referral page then says when the program is unavailable.
    */
   isHidden(item: RouteInfo): boolean {
-    return item.path === '/referral' && this.subscriptionState?.referralProgramAvailable === false;
+    return item.path === REFERRAL_PATH && this.subscriptionState?.referralProgramAvailable === false;
+  }
+
+  readonly referralPath = REFERRAL_PATH;
+
+  /**
+   * 2026-11-30: "Refer a coach" card above the account, for the coach only. Hidden like the menu entry (program off)
+   * and when the plan does not include the referral.
+   */
+  get showReferralCard(): boolean {
+    const item = { path: REFERRAL_PATH } as RouteInfo;
+    return this.userRoleKey === 'COACH' && !this.isHidden(item) && !this.isLocked(item);
   }
 
   /** Tooltip of the padlock: "paid feature" for the branding, "not in your plan" for the others. */
@@ -441,12 +461,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   openSettings(): void {
     this.accountMenuOpen = false;
     void this.router.navigate(['/configuration']);
-    if (window.innerWidth < 1024) this.closeSidebar();
-  }
-
-  openSubscription(): void {
-    this.accountMenuOpen = false;
-    void this.router.navigate(['/subscription']);
     if (window.innerWidth < 1024) this.closeSidebar();
   }
 

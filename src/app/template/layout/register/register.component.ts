@@ -56,6 +56,8 @@ export class RegisterComponent implements OnInit {
   private referralCheckId = 0;
   showPassword = false;
   showConfirmPassword = false;
+  /** The site bar, as on the plans page: the logo goes back to yo-coach.app. */
+  readonly siteUrl = 'https://yo-coach.app';
 
   constructor(
     private fb: FormBuilder,
@@ -91,6 +93,18 @@ export class RegisterComponent implements OnInit {
       // Clients sign up from their coach's invitation; anyone else is a coach and starts from a plan (trial included).
       void this.router.navigate(['/plans-landing'], { replaceUrl: true });
     }
+  }
+
+  get languages(): string[] {
+    return this.languageService.languages;
+  }
+
+  get lang(): string {
+    return this.languageService.getCurrentLanguage();
+  }
+
+  setLanguage(lang: string): void {
+    this.languageService.setLanguage(lang);
   }
 
   /** Days of free trial of the chosen plan (0 for a free plan or a plan without trial). */
