@@ -1,3 +1,4 @@
+import { TeamSpaceService } from '../../service/team-space.service';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -60,6 +61,8 @@ const STALE_AFTER_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachDashboardComponent implements OnInit {
+  /** Team of coaches (TEAM-10). */
+  readonly teamSpace = inject(TeamSpaceService);
   readonly widgets = DASHBOARD_WIDGETS;
   readonly alertTypes = TODO_ALERT_TYPES;
   readonly alertIcons = ALERT_ICONS;

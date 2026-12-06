@@ -30,6 +30,7 @@ import {ThemeMode, ThemeModeService} from "../../../core/service/theme-mode.serv
 import {CoachSubscriptionStateService} from "../../../service/coach-subscription-state.service";
 import {formatMoney} from "../../../service/referral.service";
 import { currentLang, isRtlLang } from '@shared/i18n/app-lang';
+import { TeamSpaceService } from '../../../service/team-space.service';
 import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 
 @Component({
@@ -81,6 +82,7 @@ export class HeaderComponent implements OnInit, OnDestroy, AfterViewInit {
     private coachSettingsService: CoachSettingsService,
     public themeMode: ThemeModeService,
     private subscriptionState: CoachSubscriptionStateService,
+    public teamSpace: TeamSpaceService,
   ) {
 const lang = localStorage.getItem('lang') || 'fr';
 this.translate.use(lang);}
@@ -178,7 +180,7 @@ this.translate.use(lang);}
           browserNotification.onclick = () => {
             window.focus();
             if (notif.redirectUrl) {
-              this.router.navigateByUrl(notif.redirectUrl);
+              this.openRedirect(notif.redirectUrl);
             }
             browserNotification.close();
           };
@@ -538,7 +540,21 @@ this.translate.use(lang);}
       this.router.navigate(['/tasks'], { queryParams: { itemId: item.entityId } });
       return;
     }
-    if (item.redirectUrl) this.router.navigateByUrl(item.redirectUrl);
+    if (item.redirectUrl) this.openRedirect(item.redirectUrl);
+  }
+
+  /** Team of coaches (TEAM-10): a link naming a head coach's team (`teamOwner=`) opens that space first. */
+  private openRedirect(redirectUrl: string): void {
+    const [path, query = ''] = redirectUrl.split('?');
+    const params = new URLSearchParams(query);
+    const owner = params.get('teamOwner');
+    params.delete('teamOwner');
+    const target = params.toString() ? `${path}?${params}` : path;
+    if (owner && owner !== this.teamSpace.ownerId()) {
+      this.teamSpace.open(owner, target || '/');
+      return;
+    }
+    this.router.navigateByUrl(target || '/');
   }
 
   private getNotificationQueryParam(url: string | undefined, name: string): string | null {
@@ -586,4 +602,9 @@ this.translate.use(lang);}
   }
 
   protected readonly sessionStorage = sessionStorage;
+
+  /** Team of coaches (TEAM-10): opens another space; the app loads again in it. */
+  openSpace(ownerId: string): void {
+    this.teamSpace.open(ownerId ? ownerId : null, '/');
+  }
 }

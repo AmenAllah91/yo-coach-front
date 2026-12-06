@@ -3,8 +3,11 @@ import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@config/auth.service';
 import { CoachOnboardingService } from '../../service/coach-onboarding.service';
+import { TeamSpaceService } from '../../service/team-space.service';
 
 async function isCoach(authService: AuthService): Promise<boolean> {
+  // Team of coaches (TEAM-10): an assistant works in the head coach's space and has no onboarding of his own.
+  if (TeamSpaceService.storedOwnerId()) return false;
   const roles = await authService.extractRoles();
   return roles.includes('ROLE_COACH');
 }

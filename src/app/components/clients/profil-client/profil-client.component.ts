@@ -54,6 +54,8 @@ import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activiti
 import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
+import { TeamSpaceService } from '../../../service/team-space.service';
+import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
 import { ClientTagsComponent } from './overview/client-tags.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
@@ -159,6 +161,7 @@ import { isFilePlan } from '@shared/models/program-file-check';
     ClientTodayComponent,
     ClientProgressGlanceComponent,
     ClientNotesComponent,
+    ClientTeamAssigneesComponent,
     ClientTagsComponent,
     BodyMeasurementsComponent,
     DisplayNamePipe,
@@ -227,6 +230,8 @@ export class ProfilClientComponent {
   @ViewChild(WorkoutAiDialogComponent) workoutAi?: WorkoutAiDialogComponent;
 
   activeTab: TabId = 'dashboard';
+  /** Team of coaches (TEAM-10): in a head coach's space, the tabs of the modules opened to the assistant only. */
+  readonly teamSpace = inject(TeamSpaceService);
   /**
    * Tabs opened for the current client. A tab is created on its first visit, then kept (hidden) while the coach
    * stays on this client: coming back to it is instant, without loading again. `clientKey` changes with the client,

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
+import { ROUTES } from './sidebar-items';
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
@@ -55,5 +56,32 @@ describe('SidebarComponent trial days (SUB-21)', () => {
     expect(keyOf(2)).toBe('TRIAL_DAYS_LEFT');
     expect(keyOf(1)).toBe('TRIAL_LAST_DAY');
     expect(keyOf(0)).toBe('COACH_TRIAL_ENDED');
+  });
+});
+
+describe('SidebarComponent in a team space (TEAM-10)', () => {
+  // Granted by the head coach: training, tracking (read), chat and notes; not nutrition.
+  const levels: Record<string, string> = { TRAINING: 'EDIT', NUTRITION: 'NONE', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' };
+  const open = (item: any): boolean => (SidebarComponent.prototype as any).openInTeam.call(
+    { teamSpace: { canRead: (module: string) => levels[module] !== 'NONE' } }, item);
+  const coachMenu = () => ROUTES
+    .filter((item) => item.roles?.includes('ROLE_COACH'))
+    .map((item) => ({ ...item, submenu: item.submenu?.map((sub) => ({ ...sub })) ?? [] }));
+
+  it('offers the granted modules only, and none of the head coach\'s own pages', () => {
+    const titles = coachMenu().filter(open).map((item) => item.title);
+    expect(titles).toContain('CLIENTS');
+    expect(titles).toContain('CHAT');
+    expect(titles).toContain('WORKOUT');
+    expect(titles).toContain('SIDEBAR_CHECK_INS');
+    expect(titles).not.toContain('NUTRITION');
+    expect(titles).not.toContain('SIDEBAR_BUSINESS');
+    expect(titles).not.toContain('COACH_TEAM_MENU');
+  });
+
+  it('keeps a group with the pages that open', () => {
+    const workout = coachMenu().find((item) => item.title === 'WORKOUT')!;
+    expect(open(workout)).toBeTrue();
+    expect(workout.submenu.length).toBeGreaterThan(0);
   });
 });

@@ -9,7 +9,23 @@
 
     <!-- Right side navigation -->
     <div class="header-actions">
-    @if(referralCredit) {
+    <!-- Team of coaches (TEAM-10): the space the app works in, when the account has more than one. -->
+    @if(teamSpace.hasChoice()) {
+      <label class="team-space me-3" [title]="'COACH_TEAM_SPACE_LABEL' | translate">
+        <span class="visually-hidden">{{ 'COACH_TEAM_SPACE_LABEL' | translate }}</span>
+        <!-- Phone: a round button with this icon, the phone's own list opens on tap (no room for the list in the header). -->
+        <i-feather name="users" class="team-space__icon" aria-hidden="true"></i-feather>
+        <select [ngModel]="teamSpace.ownerId() ?? ''" (ngModelChange)="openSpace($event)" [attr.aria-label]="'COACH_TEAM_SPACE_LABEL' | translate">
+          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}</option> }
+          @for(team of teamSpace.me()?.teams ?? []; track team.ownerId) {
+            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}</option>
+          }
+        </select>
+      </label>
+    } @else if(teamSpace.active()) {
+      <span class="team-space-badge me-3" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
+    }
+    @if(referralCredit && !teamSpace.isTeamSpace()) {
       <a class="referral-credit me-3" routerLink="/referral" [title]="'HEADER_REFERRAL_CREDIT' | translate:{ amount: referralCredit }">
         <i-feather name="gift"></i-feather><span>{{ referralCredit }}</span>
       </a>
