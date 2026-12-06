@@ -1,3 +1,4 @@
+import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -59,7 +60,7 @@ let HOME_SNAPSHOT: {
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
+  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
   templateUrl: './client-dashboard.component.html',
   styleUrl: './client-dashboard.component.scss',
 })

@@ -2,13 +2,11 @@
   <div class="page-header">
     <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
     <div class="header-content">
-      <h1>{{ 'CHECK_INS' | translate }}</h1>
+      <h1>{{ 'CHK_TEMPLATES_TITLE' | translate }}</h1>
       <p>{{ 'CHK_TEMPLATES_SUBTITLE' | translate }}</p>
     </div>
 
-    <!-- Same switch as the client check-ins page: the menu has one « Check-ins » entry (2026-11-19). -->
     <div class="header-actions forms-header-actions">
-      <app-checkins-switch></app-checkins-switch>
       <button
         class="primary-btn"
         type="button"

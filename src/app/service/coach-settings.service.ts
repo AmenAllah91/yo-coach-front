@@ -116,6 +116,55 @@ export function normalizeDemoWorkspaceStatus(status: Record<string, any> | null)
   return result;
 }
 
+/** "Mes horaires": one day of the coach's working hours (1 = Monday … 7 = Sunday, times "HH:mm"). */
+export interface WorkingHoursDay {
+  day: number;
+  open: boolean;
+  start: string;
+  end: string;
+}
+
+/** Working hours of a coach: information only (clients see them, nothing is blocked). */
+export interface WorkingHours {
+  enabled: boolean;
+  timezone?: string;
+  days: WorkingHoursDay[];
+  /** Computed by the server in the coach's time zone. */
+  availableNow?: boolean;
+}
+
+/** Translation keys of the short day names, Monday first (index = day - 1). */
+export const WORKING_DAY_KEYS = ['DAY_MON', 'DAY_TUE', 'DAY_WED', 'DAY_THU', 'DAY_FRI', 'DAY_SAT', 'DAY_SUN'];
+
+export function defaultWorkingHours(): WorkingHours {
+  return {
+    enabled: false,
+    days: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, open: day <= 5, start: '09:00', end: '18:00' })),
+    availableNow: true,
+  };
+}
+
+/** Open days grouped when consecutive days have the same hours: [{ from: 1, to: 5, start: '09:00', end: '18:00' }]. */
+export function groupWorkingDays(hours: WorkingHours | null | undefined): { from: number; to: number; start: string; end: string }[] {
+  const groups: { from: number; to: number; start: string; end: string }[] = [];
+  const days = [...(hours?.days || [])].sort((a, b) => a.day - b.day);
+  for (const d of days) {
+    if (!d.open) continue;
+    const last = groups[groups.length - 1];
+    if (last && last.to === d.day - 1 && last.start === d.start && last.end === d.end) last.to = d.day;
+    else groups.push({ from: d.day, to: d.day, start: d.start, end: d.end });
+  }
+  return groups;
+}
+
+/** Lines like "Lun – Ven : 09:00 – 18:00"; `dayLabel` gives the short name of a day (1 = Monday). */
+export function formatWorkingHours(hours: WorkingHours | null | undefined, dayLabel: (day: number) => string): string[] {
+  return groupWorkingDays(hours).map(g => {
+    const days = g.from === g.to ? dayLabel(g.from) : `${dayLabel(g.from)} – ${dayLabel(g.to)}`;
+    return `${days} : ${g.start} – ${g.end}`;
+  });
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -191,6 +240,38 @@ export class CoachSettingsService {
         this.configSubject.next(this.cachedConfig);
       }),
     );
+  }
+
+  /** "Mes horaires" of the signed-in coach. */
+  getWorkingHours(): Observable<WorkingHours> {
+    return this.http.get<WorkingHours>(`${this.baseUrl}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  saveWorkingHours(hours: WorkingHours): Observable<WorkingHours> {
+    const payload: WorkingHours = {
+      enabled: !!hours.enabled,
+      timezone: hours.timezone,
+      days: hours.days.map(d => ({ day: d.day, open: !!d.open, start: d.start, end: d.end })),
+    };
+    return this.http.put<WorkingHours>(`${this.baseUrl}/working-hours`, payload).pipe(
+      tap(() => this.coachHours.clear()),
+    );
+  }
+
+  /** Working hours of another coach (client pages): kept one minute, so "available now" stays fresh. */
+  private readonly coachHours = new Map<string, { at: number; hours$: Observable<WorkingHours> }>();
+
+  getWorkingHoursForCoach(coachId: string): Observable<WorkingHours> {
+    const known = this.coachHours.get(coachId);
+    if (known && Date.now() - known.at < 60_000) return known.hours$;
+    const hours$ = this.http
+      .get<WorkingHours>(`${this.baseUrl}/coach/${coachId}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(
+        tap({ error: () => this.coachHours.delete(coachId) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.coachHours.set(coachId, { at: Date.now(), hours$ });
+    return hours$;
   }
 
   getDemoWorkspaceStatus(): Observable<DemoWorkspaceStatus> {

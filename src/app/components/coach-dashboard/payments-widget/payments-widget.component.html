@@ -1,0 +1,46 @@
+<section class="widget" aria-labelledby="payments-widget-title">
+  <header class="widget-header">
+    <div class="widget-heading">
+      <h2 id="payments-widget-title">{{ 'PAY_PAGE_TITLE' | translate }}</h2>
+      <p *ngIf="status === 'ready'">
+        {{ monthTotal ? ('PAY_WIDGET_MONTH' | translate: { total: monthTotal }) : ('PAY_WIDGET_MONTH_NONE' | translate) }}
+      </p>
+    </div>
+  </header>
+
+  <app-widget-state
+    [status]="status"
+    [rows]="2"
+    [empty]="empty"
+    emptyText="PAY_WIDGET_EMPTY"
+    emptyIcon="credit-card"
+    (retry)="load()"
+  ></app-widget-state>
+
+  <ul class="rows" *ngIf="status === 'ready' && summary && !empty">
+    <li *ngFor="let p of summary.pending">
+      <a class="wrow" [routerLink]="p.clientId ? ['/clients/profil-client', p.clientId] : '/payments'" [queryParams]="p.clientId ? { tab: 'payments' } : null">
+        <span class="pw-dot pw-dot--pending" aria-hidden="true"></span>
+        <span class="row-text">
+          <span class="row-title">{{ p.clientName || '—' }}</span>
+          <span class="row-sub">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</span>
+        </span>
+        <span class="row-side"><span class="pw-tag pw-tag--pending">{{ 'PAY_STATUS_PENDING' | translate }}</span></span>
+      </a>
+    </li>
+    <li *ngFor="let e of summary.ended">
+      <a class="wrow" [routerLink]="['/clients/profil-client', e.clientId]" [queryParams]="{ tab: 'payments' }">
+        <span class="pw-dot pw-dot--ended" aria-hidden="true"></span>
+        <span class="row-text">
+          <span class="row-title">{{ e.clientName || '—' }}</span>
+          <span class="row-sub">{{ 'PAY_STATE_EXPIRED' | translate: { date: format.date(e.endedOn) } }}</span>
+        </span>
+        <span class="row-side"><span class="pw-tag">{{ 'PAY_WIDGET_TO_RENEW' | translate }}</span></span>
+      </a>
+    </li>
+  </ul>
+
+  <footer class="widget-footer">
+    <a routerLink="/payments" class="see-all">{{ 'PAY_WIDGET_SEE_ALL' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></a>
+  </footer>
+</section>

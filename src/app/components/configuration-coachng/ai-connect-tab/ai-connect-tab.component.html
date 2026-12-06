@@ -1,0 +1,82 @@
+<h2>{{ 'AI_CONNECT.TITLE' | translate }}</h2>
+<p class="muted-text intro">{{ 'AI_CONNECT.INTRO' | translate }}</p>
+
+<div *ngIf="loading" class="settings-card state-box" role="status"><span class="spinner"></span></div>
+
+<div *ngIf="!loading && loadError" class="settings-card state-box" role="alert">
+  <p>{{ 'AI_CONNECT.LOAD_ERROR' | translate }}</p>
+  <button type="button" class="btn btn--outline" (click)="load()">{{ 'RETRY' | translate }}</button>
+</div>
+
+<ng-container *ngIf="!loading && !loadError && status as s">
+  <!-- Switched off on the server -->
+  <div *ngIf="!s.enabled" class="settings-card card-body">
+    <p>{{ 'AI_CONNECT.OFF' | translate }}</p>
+  </div>
+
+  <!-- Not included: blocked subscription, or a plan without it -->
+  <div *ngIf="s.enabled && !s.included" class="settings-card card-body locked">
+    <p class="locked-title"><i-feather name="lock"></i-feather>{{ (s.reason === 'READ_ONLY' ? 'AI_CONNECT.READ_ONLY' : 'AI_CONNECT.NOT_IN_PLAN') | translate }}</p>
+    <div>
+      <button *ngIf="s.reason === 'READ_ONLY'" type="button" class="btn btn--accent" (click)="openPlan.emit()">{{ 'AI_CONNECT.SEE_PLAN' | translate }}</button>
+      <a *ngIf="s.reason !== 'READ_ONLY'" class="btn btn--accent" routerLink="/subscription/change-plan">{{ 'AI_CONNECT.CHANGE_PLAN' | translate }}</a>
+    </div>
+  </div>
+
+  <ng-container *ngIf="s.enabled && s.included">
+    <!-- The address and this month's count -->
+    <div class="settings-card card-body">
+      <label class="field-label" for="ai-connect-url">{{ 'AI_CONNECT.ADDRESS' | translate }}</label>
+      <div class="url-row">
+        <input id="ai-connect-url" class="url-input" type="text" readonly dir="ltr" [value]="s.url" (focus)="$any($event.target).select()" />
+        <button type="button" class="btn btn--accent" (click)="copyUrl()">
+          <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'AI_CONNECT.COPIED' : 'AI_CONNECT.COPY') | translate }}
+        </button>
+      </div>
+
+      <div class="usage">
+        <p *ngIf="s.limit !== null">{{ 'AI_CONNECT.USED_OF' | translate: { used: s.used, limit: s.limit } }}</p>
+        <p *ngIf="s.limit === null">{{ 'AI_CONNECT.USED_NO_LIMIT' | translate: { used: s.used } }}</p>
+        <div *ngIf="s.limit !== null" class="usage-track"><span [style.width.%]="usagePercent"></span></div>
+        <p class="muted-text">{{ 'AI_CONNECT.RESET' | translate: { date: resetDay } }}</p>
+        <p *ngIf="exhausted" class="exhausted" role="status">
+          {{ 'AI_CONNECT.EXHAUSTED' | translate }}
+          <a routerLink="/subscription/change-plan">{{ 'AI_CONNECT.CHANGE_PLAN' | translate }}</a>
+        </p>
+      </div>
+
+      <p class="muted-text last-used">
+        <i-feather [name]="s.lastUsedAt ? 'check-circle' : 'circle'"></i-feather>
+        {{ s.lastUsedAt ? ('AI_CONNECT.LAST_USED' | translate: { date: lastUsed }) : ('AI_CONNECT.NEVER_USED' | translate) }}
+      </p>
+    </div>
+
+    <!-- How to connect -->
+    <div class="steps-grid">
+      <div class="settings-card card-body">
+        <h3>{{ 'AI_CONNECT.CHATGPT_TITLE' | translate }}</h3>
+        <ol class="steps">
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_1' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_2' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_3' | translate }}</li>
+        </ol>
+      </div>
+      <div class="settings-card card-body">
+        <h3>{{ 'AI_CONNECT.CLAUDE_TITLE' | translate }}</h3>
+        <ol class="steps">
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_1' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_2' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_3' | translate }}</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="settings-card card-body notes">
+      <p><strong>{{ 'AI_CONNECT.TRY_LABEL' | translate }}</strong> {{ 'AI_CONNECT.TRY_EXAMPLE' | translate }}</p>
+      <p class="muted-text">{{ 'AI_CONNECT.SAFETY' | translate }}</p>
+      <p class="muted-text">{{ 'AI_CONNECT.OWN_AI' | translate }}</p>
+      <p class="muted-text">{{ 'AI_CONNECT.MENUS_CHANGE' | translate }}</p>
+      <p *ngIf="s.clientId" class="muted-text">{{ 'AI_CONNECT.CLIENT_ID' | translate }} <code dir="ltr">{{ s.clientId }}</code></p>
+    </div>
+  </ng-container>
+</ng-container>

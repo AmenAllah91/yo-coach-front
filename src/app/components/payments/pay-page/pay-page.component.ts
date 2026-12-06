@@ -1,0 +1,135 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FeatherModule } from 'angular-feather';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Subject, takeUntil } from 'rxjs';
+import { ClientPaymentsService, PublicPayment } from 'app/service/client-payments.service';
+import { PaymentFormat } from '../payment-format';
+
+/**
+ * The page of a payment link (2026-11-30), /pay/{token}, no sign-in: the coach's offer, its price, and « Payer par
+ * carte » (Stripe, on the coach's account) or « Payer avec PayPal » (to the coach's PayPal). Back from Stripe or PayPal
+ * (?provider=...), the payment is checked and the page says it is paid.
+ */
+@Component({
+  selector: 'app-pay-page',
+  standalone: true,
+  imports: [CommonModule, FeatherModule, TranslateModule],
+  templateUrl: './pay-page.component.html',
+  styleUrls: ['./pay-page.component.scss'],
+})
+export class PayPageComponent implements OnInit, OnDestroy {
+  /** Checks after coming back from Stripe or PayPal, 2 s apart (a payment can take a moment to be confirmed). */
+  static readonly CONFIRM_TRIES = 4;
+
+  readonly format: PaymentFormat;
+
+  payment: PublicPayment | null = null;
+  token = '';
+  loading = true;
+  notFound = false;
+  checking = false;
+  notYet = false;
+  interrupted = false;
+  redirecting = false;
+  error = '';
+
+  private destroy$ = new Subject<void>();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private payments: ClientPaymentsService,
+    private translate: TranslateService,
+  ) {
+    this.format = new PaymentFormat(translate);
+  }
+
+  ngOnInit(): void {
+    this.token = this.route.snapshot.paramMap.get('token') || '';
+    const query = this.route.snapshot.queryParamMap;
+    this.interrupted = query.get('cancelled') === '1';
+    const back = query.get('provider');
+    if (back || this.interrupted) {
+      // The page keeps a clean address (a reload does not re-run the return).
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
+    if (back) {
+      this.checking = true;
+      this.confirm(1);
+    } else {
+      this.load();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private load(): void {
+    this.payments.publicPayment(this.token).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (payment) => {
+        this.payment = payment;
+        this.loading = false;
+      },
+      error: (err) => this.failed(err),
+    });
+  }
+
+  private confirm(attempt: number): void {
+    this.payments.confirm(this.token).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (payment) => {
+        this.payment = payment;
+        this.loading = false;
+        if (payment.status === 'PENDING' && attempt < PayPageComponent.CONFIRM_TRIES) {
+          this.timer = setTimeout(() => this.confirm(attempt + 1), 2000);
+          return;
+        }
+        this.checking = false;
+        this.notYet = payment.status === 'PENDING';
+      },
+      error: (err) => {
+        this.checking = false;
+        this.failed(err);
+      },
+    });
+  }
+
+  private failed(err: { status?: number }): void {
+    this.loading = false;
+    if (err?.status === 404) this.notFound = true;
+    else this.error = this.translate.instant('PAY_ERROR');
+  }
+
+  get open(): boolean {
+    return this.payment?.status === 'PENDING';
+  }
+
+  get noMethod(): boolean {
+    return this.open && !!this.payment && !this.payment.card && !this.payment.paypal;
+  }
+
+  pay(method: 'card' | 'paypal'): void {
+    if (this.redirecting) return;
+    this.redirecting = true;
+    this.error = '';
+    const start$ = method === 'card' ? this.payments.startStripe(this.token) : this.payments.startPayPal(this.token);
+    start$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: ({ url }) => (window.location.href = url),
+      error: () => {
+        this.redirecting = false;
+        this.error = this.translate.instant('PAY_PUBLIC_START_ERROR');
+      },
+    });
+  }
+
+  reload(): void {
+    this.notYet = false;
+    this.checking = true;
+    this.confirm(PayPageComponent.CONFIRM_TRIES);
+  }
+}

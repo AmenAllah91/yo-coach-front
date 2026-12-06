@@ -101,16 +101,6 @@
 
         <div class="chat-embedded-toolbar__actions">
           <button
-            class="chat-auto-btn"
-            type="button"
-            (click)="openAutoMessageModal()"
-            [attr.aria-label]="'AUTO_MESSAGE' | translate"
-          >
-            <i-feather name="clock"></i-feather>
-            <span>{{ 'AUTO_MESSAGE' | translate }}</span>
-          </button>
-
-          <button
             class="chat-auto-strip__manage"
             type="button"
             (click)="openManageAutoMessages()"
@@ -157,17 +147,6 @@
           </button>
         </ng-container>
         <button
-          *ngIf="canCreateChats"
-          class="chat-auto-btn"
-          type="button"
-          (click)="openAutoMessageModal()"
-          [attr.aria-label]="'AUTO_MESSAGE' | translate"
-          [title]="'AUTO_MESSAGE' | translate"
-        >
-          <i-feather name="clock"></i-feather>
-          <span>{{ 'AUTO_MESSAGE' | translate }}</span>
-        </button>
-        <button
           *ngIf="selectedConv && !selectedConv.isGroup && !embeddedMode && canCreateChats && profileFits"
           class="chat-client-toggle"
           type="button"
@@ -188,6 +167,11 @@
         </div>
         <button type="button" class="chat-auto-strip__manage" (click)="openManageAutoMessages()">{{ 'MANAGE' | translate }}</button>
       </div>
+
+      <p class="cc-away-notice" *ngIf="coachAwayHours !== null && !selectedConv?.isGroup" role="status">
+        <i-feather name="clock"></i-feather>
+        <span>{{ (coachAwayHours ? 'COACH_AWAY_NOTICE' : 'COACH_AWAY_NOTICE_SHORT') | translate: { hours: coachAwayHours } }}</span>
+      </p>
 
       <div class="chat-messages" #messagesContainer (scroll)="onMessagesScroll()">
         <div class="chat-older-loading" *ngIf="loadingOlderMessages"><span></span></div>
@@ -321,6 +305,10 @@
               <button type="button" class="chat-attach-menu__item" (click)="documentInput.click(); showAttachmentMenu = false">
                 <i-feather name="file-text"></i-feather>
                 <span>{{ 'DOCUMENT_LABEL' | translate }}</span>
+              </button>
+              <button *ngIf="canCreateChats" type="button" class="chat-attach-menu__item" (click)="showAttachmentMenu = false; openAutoMessageModal()">
+                <i-feather name="clock"></i-feather>
+                <span>{{ 'AUTO_MESSAGE' | translate }}</span>
               </button>
             </div>
           </div>
@@ -461,6 +449,11 @@
           </button>
         </ng-container>
       </header>
+
+      <p class="cc-away-notice" *ngIf="coachAwayHours !== null && !selectedConv.isGroup" role="status">
+        <i-feather name="clock"></i-feather>
+        <span>{{ (coachAwayHours ? 'COACH_AWAY_NOTICE' : 'COACH_AWAY_NOTICE_SHORT') | translate: { hours: coachAwayHours } }}</span>
+      </p>
 
       <div class="cc-messages" #messagesContainer (scroll)="onMessagesScroll()">
         <div class="chat-older-loading" *ngIf="loadingOlderMessages"><span></span></div>
@@ -735,6 +728,14 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
+      <button class="cm-option" type="button" (click)="goToBroadcast()">
+        <div class="cm-option__ico"><i-feather name="send"></i-feather></div>
+        <div>
+          <div class="cm-option__title">{{ 'BROADCAST_CHAT' | translate }}</div>
+          <div class="cm-option__sub">{{ 'BROADCAST_CHAT_SUB' | translate }}</div>
+        </div>
+        <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
+      </button>
     </div>
   </div>
 </div>
@@ -885,6 +886,114 @@
         </div>
       </div>
     </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL : Message to all clients (each one in private)
+     No close on the backdrop: a long message typed by the coach must not vanish on a stray click.
+═══════════════════════════════════════════ -->
+<div class="cm-overlay" *ngIf="showBroadcast">
+  <div class="cm-modal cm-modal--lg bc-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+    <div class="cm-header">
+      <div>
+        <h3 class="cm-title">{{ 'BROADCAST_TITLE' | translate }}</h3>
+        <p class="cm-subtitle">{{ 'BROADCAST_SUBTITLE' | translate }}</p>
+      </div>
+      <button class="chat-icon-btn" type="button" (click)="closeModals()" [disabled]="isSendingBroadcast"><i-feather name="x"></i-feather></button>
+    </div>
+
+    <!-- Sent: what happened -->
+    <ng-container *ngIf="broadcastResult; else broadcastForm">
+      <div class="bc-result">
+        <div class="bc-result__ico" [class.bc-result__ico--warn]="broadcastResult.sent === 0">
+          <i-feather [name]="broadcastResult.sent > 0 ? 'check-circle' : 'alert-circle'"></i-feather>
+        </div>
+        <p class="bc-result__title">
+          {{ (broadcastResult.sent > 0 ? 'BROADCAST_DONE' : 'BROADCAST_NONE_SENT') | translate: { count: broadcastResult.sent } }}
+        </p>
+        <p class="bc-result__line" *ngIf="broadcastResult.skipped > 0">{{ 'BROADCAST_SKIPPED' | translate: { count: broadcastResult.skipped } }}</p>
+        <p class="bc-result__line bc-result__line--warn" *ngIf="broadcastResult.failed > 0">{{ 'BROADCAST_FAILED' | translate: { count: broadcastResult.failed } }}</p>
+      </div>
+      <div class="cm-footer">
+        <div class="cm-footer-actions bc-footer-end">
+          <button class="cm-btn cm-btn--primary" type="button" (click)="closeModals()">{{ 'CLOSE' | translate }}</button>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #broadcastForm>
+      <!-- Message -->
+      <div class="cm-section cm-section--border">
+        <textarea
+          class="bc-textarea"
+          rows="5"
+          [maxlength]="maxMessageLength"
+          [placeholder]="'BROADCAST_PLACEHOLDER' | translate"
+          [(ngModel)]="broadcastText"
+          [disabled]="isSendingBroadcast"
+        ></textarea>
+        <div class="bc-hint-row">
+          <small class="bc-hint">{{ 'BROADCAST_NAME_HINT' | translate }}</small>
+          <small class="bc-count">{{ broadcastText.length }}/{{ maxMessageLength }}</small>
+        </div>
+      </div>
+
+      <!-- Who receives it -->
+      <div class="cm-section" [class.cm-section--border]="broadcastPickClients">
+        <div class="bc-label">{{ 'BROADCAST_RECIPIENTS' | translate }}</div>
+        <div class="bc-choice" role="radiogroup">
+          <button type="button" class="bc-choice__btn" role="radio" [attr.aria-checked]="!broadcastPickClients"
+                  [class.bc-choice__btn--on]="!broadcastPickClients" (click)="setBroadcastPickClients(false)" [disabled]="isSendingBroadcast">
+            {{ 'BROADCAST_ALL_ACTIVE' | translate }}<ng-container *ngIf="broadcastAllCountKnown"> ({{ broadcastClients.length }})</ng-container>
+          </button>
+          <button type="button" class="bc-choice__btn" role="radio" [attr.aria-checked]="broadcastPickClients"
+                  [class.bc-choice__btn--on]="broadcastPickClients" (click)="setBroadcastPickClients(true)" [disabled]="isSendingBroadcast">
+            {{ 'BROADCAST_PICK' | translate }}
+          </button>
+        </div>
+        <p class="bc-hint bc-hint--block" *ngIf="!broadcastPickClients && broadcastClients.length === 0">{{ 'BROADCAST_NO_CLIENTS' | translate }}</p>
+      </div>
+
+      <ng-container *ngIf="broadcastPickClients">
+        <div class="cm-section cm-section--border">
+          <div class="cm-search-wrap">
+            <i-feather name="search" class="cm-search-ico"></i-feather>
+            <input class="cm-search-input" type="text" [placeholder]="'SEARCH_CLIENTS' | translate" [(ngModel)]="broadcastSearchTerm" />
+          </div>
+        </div>
+        <div class="cm-list-body bc-list">
+          <div class="cm-client-list">
+            <label *ngFor="let c of filteredBroadcastClients()" class="cm-client-item" [class.cm-client-item--selected]="isBroadcastSelected(c.id)">
+              <input type="checkbox" class="cm-sr-only" [checked]="isBroadcastSelected(c.id)" (change)="toggleBroadcastClient(c.id)" />
+              <span class="cm-checkbox" [class.cm-checkbox--checked]="isBroadcastSelected(c.id)">
+                <i-feather *ngIf="isBroadcastSelected(c.id)" name="check" class="cm-check-ico"></i-feather>
+              </span>
+              <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+              <span class="cm-client-item__name">{{ c.name }}</span>
+            </label>
+            <div class="cm-empty-row" *ngIf="filteredBroadcastClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="cm-footer">
+        <small class="bc-error" *ngIf="broadcastError">{{ broadcastError }}</small>
+        <div class="cm-footer-actions">
+          <span class="cm-footer-count">
+            <ng-container *ngIf="broadcastPickClients || broadcastAllCountKnown">{{ 'BROADCAST_RECIPIENT_COUNT' | translate: { count: broadcastRecipientCount } }}</ng-container>
+          </span>
+          <div class="cm-footer-btns">
+            <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()" [disabled]="isSendingBroadcast">{{ 'BACK' | translate }}</button>
+            <button class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
+              {{ (isSendingBroadcast ? 'BROADCAST_SENDING' : 'BROADCAST_SEND') | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-template>
 
   </div>
 </div>

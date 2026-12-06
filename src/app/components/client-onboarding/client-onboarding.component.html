@@ -78,7 +78,7 @@
           <small *ngIf="$any(q).helpText">{{ $any(q).helpText }}</small>
           <input *ngIf="q.type === 'TEXT'" class="field-control" type="text" [value]="answer(q) || ''" (input)="setAnswer(q, $any($event.target).value)" />
           <input *ngIf="q.type === 'DATE'" class="field-control" type="date" [value]="answer(q) || ''" (input)="setAnswer(q, $any($event.target).value)" />
-          <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="choice-stack"><button *ngFor="let option of q.options" type="button" [class.selected]="answer(q) === option.id" (click)="setAnswer(q, option.id)">{{ option.label }}<i class="radio"></i></button></div>
+          <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="choice-stack"><button *ngFor="let option of q.options" type="button" [class.selected]="isChosen(q, option.id)" (click)="q.multiple ? toggleChoice(q, option.id) : setAnswer(q, option.id)">{{ option.label }}<i class="radio"></i></button></div>
           <div *ngIf="q.type === 'YES_NO'" class="language-options"><button type="button" [class.selected]="answer(q) === true" (click)="setAnswer(q,true)">{{ 'CLIENT_ONBOARDING.YES' | translate }}</button><button type="button" [class.selected]="answer(q) === false" (click)="setAnswer(q,false)">{{ 'CLIENT_ONBOARDING.NO' | translate }}</button></div>
           <div *ngIf="q.type === 'STAR_RATING'" class="stars"><button *ngFor="let star of stars(q)" type="button" [class.selected]="star <= (answer(q) || 0)" (click)="setAnswer(q,star)">★</button></div>
         </div>

@@ -1,0 +1,257 @@
+// One check-in as the coach reads it: compact lines, the change since last time under numbers and ratings.
+$brand: #44b4df;
+$sky-50: light-dark(#f0f9ff, #1f303b);
+$sky-100: light-dark(#e0f2fe, #143446);
+$sky-200: light-dark(#bae6fd, #0a3a4e);
+$sky-700: light-dark(#0369a1, #7dd3fc);
+$gray-50: light-dark(#f9fafb, #171b1f);
+$gray-200: light-dark(#e5e7eb, #2c3035);
+$gray-300: light-dark(#d1d5db, #36393e);
+$gray-400: #9ca3af;
+$gray-500: light-dark(#6b7280, #a7abb4);
+$gray-700: light-dark(#374151, #d1d6df);
+$gray-900: light-dark(#111827, #e8ecf6);
+$red-50: light-dark(#fef2f2, #3c2829);
+$red-100: light-dark(#fee2e2, #4c2426);
+$red-200: light-dark(#fecaca, #522a2b);
+$red-700: light-dark(#b91c1c, #fca5a5);
+
+:host { display: block; }
+* { box-sizing: border-box; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.cd-notice {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.cd-notice--error { background: $red-50; border: 1px solid $red-200; color: $red-700; }
+
+.cd-waiting {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid $sky-200;
+  border-radius: 12px;
+  background: $sky-50;
+  color: $sky-700;
+
+  svg { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 1px; }
+}
+.cd-waiting__title { margin: 0 0 2px; font-size: 14px; font-weight: 700; }
+.cd-waiting__text { margin: 0; font-size: 13px; line-height: 1.45; }
+
+.cd-questions { display: flex; flex-direction: column; }
+
+// A short answer sits on the line of its question; a text, photos or several answers go under it.
+.cd-q {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-top: 1px solid $gray-200;
+
+  &:first-child { border-top: 0; padding-top: 4px; }
+}
+.cd-q__label { flex: 1 1 220px; min-width: 0; color: $gray-700; font-size: 14px; font-weight: 500; line-height: 1.4; }
+.cd-q__num { color: $gray-400; font-weight: 600; }
+.cd-q__required { margin-inline-start: 3px; color: light-dark(#ef4444, #ff7a72); }
+.cd-q__answer { flex: 0 1 auto; max-width: 100%; color: $gray-900; font-size: 15px; font-weight: 600; text-align: end; }
+.cd-q--block .cd-q__label { flex-basis: 100%; }
+.cd-q--block .cd-q__answer { flex-basis: 100%; text-align: start; font-weight: 400; }
+.cd-q__delta {
+  flex-basis: 100%;
+  margin: 0;
+  color: $gray-500;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: end;
+
+  &.is-up, &.is-down { color: light-dark(#0f7fb0, #52b8e4); }
+}
+.cd-q--block .cd-q__delta { text-align: start; }
+
+.cd-score {
+  display: inline-flex;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: light-dark(#e9f6fc, #1b2c34);
+  color: light-dark(#0f7fb0, #52b8e4);
+  font-size: 15px;
+  font-weight: 700;
+}
+.cd-stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.cd-star {
+  width: 20px;
+  height: 20px;
+  fill: $gray-200;
+  stroke: $gray-300;
+  stroke-width: 1.5;
+
+  &.filled { fill: #fbbf24; stroke: #fbbf24; }
+}
+.cd-yesno {
+  display: inline-flex;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+
+  &.yes { background: light-dark(#d1fae5, #0a3a27); color: light-dark(#065f46, #85d0b2); }
+  &.no { background: $red-100; color: light-dark(#991b1b, #ffa096); }
+}
+.cd-badges { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.cd-q--block .cd-badges { justify-content: flex-start; }
+.cd-badge {
+  display: inline-flex;
+  padding: 4px 12px;
+  border: 1px solid $sky-200;
+  border-radius: 999px;
+  background: $sky-100;
+  color: $sky-700;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.cd-text {
+  padding: 10px 12px;
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: $gray-50;
+  color: $gray-700;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cd-num { color: $gray-900; font-size: 17px; font-weight: 700; }
+.cd-empty { color: $gray-400; font-size: 13.5px; font-style: italic; font-weight: 400; }
+
+.cd-help { margin: 0; color: $gray-500; font-size: 12.5px; }
+.cd-pv-options { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.cd-pv {
+  display: inline-flex;
+  padding: 6px 12px;
+  border: 1px dashed $gray-300;
+  border-radius: 8px;
+  background: $gray-50;
+  color: $gray-500;
+  font-size: 13px;
+}
+.cd-pv--muted { font-style: italic; }
+
+.cd-orphans { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.cd-section-title { margin: 0; color: $gray-700; font-size: 14px; font-weight: 700; }
+
+.cd-feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid $gray-200;
+}
+.cd-feedback__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cd-link { padding: 0; border: 0; background: none; color: light-dark(#168bb5, #52b8e4); font-size: 13px; font-weight: 600; cursor: pointer; }
+.cd-feedback__field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid $gray-300;
+  border-radius: 10px;
+  background: light-dark(#fff, #1d2125);
+  color: $gray-900;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+
+  &:focus { outline: none; border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .12); }
+}
+.cd-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-quick__item {
+  padding: 5px 11px;
+  border: 1px solid light-dark(#e6eaf0, #33373d);
+  border-radius: 999px;
+  background: light-dark(#f5f7fa, #23262b);
+  color: light-dark(#546175, #b5bac3);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+
+  &:hover { border-color: $brand; color: $gray-900; }
+}
+.cd-feedback__read {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid light-dark(#a7f3d0, #1b533e);
+  border-radius: 12px;
+  background: light-dark(#ecfdf5, #173429);
+
+  svg { flex: 0 0 18px; width: 18px; height: 18px; color: light-dark(#059669, #4fc494); stroke-width: 2.5; }
+}
+.cd-feedback__text { margin: 0; color: light-dark(#047857, #69c6a1); font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.cd-feedback__seen { margin: 4px 0 0; color: light-dark(#8a94a6, #8c9199); font-size: 12px; }
+
+// Always in reach: the row stays at the bottom of the window (inbox) or of the screen (profile) while reading.
+.cd-actions {
+  position: sticky;
+  // A scroll box with padding (the inbox window) sets it to minus its padding: the row then sits on its bottom edge.
+  bottom: var(--cd-actions-bottom, 0);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 16px 0 var(--cd-actions-bottom, 0);
+  padding: 10px 0 calc(2px - var(--cd-actions-bottom, 0px));
+  border-top: 1px solid $gray-200;
+  background: light-dark(#fff, #1d2125);
+}
+.cd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid light-dark(#d6dde6, #3a4046);
+  border-radius: 10px;
+  background: light-dark(#fff, #1d2125);
+  color: $gray-700;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg { width: 16px; height: 16px; }
+  &:disabled { opacity: .6; cursor: wait; }
+}
+.cd-btn--primary { border-color: #111827; background: #111827; color: #fff; }
+.cd-btn--primary:hover:not(:disabled) { background: #374151; }
+.cd-btn--ghost { border-color: transparent; background: transparent; color: light-dark(#168bb5, #52b8e4); }
+
+@media (max-width: 600px) {
+  .cd-actions .cd-btn { flex: 1 1 100%; justify-content: center; min-height: 46px; }
+  .cd-actions .cd-btn--primary { order: -1; }
+}
+
+/* « Comparer avec le 24 nov. » under the photos (2026-12-03). */
+.cd-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid light-dark(#cfe6f3, #2b4a59);
+  border-radius: 8px;
+  background: light-dark(#f2f9fc, #18252b);
+  color: light-dark(#0f7fb0, #52b8e4);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cd-compare:hover { background: light-dark(#e6f4fb, #1c2e36); }

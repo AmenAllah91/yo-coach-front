@@ -26,6 +26,7 @@ import { WidgetStateComponent } from './shared/widget-state.component';
 import { AlertDrawerComponent } from './alert-drawer/alert-drawer.component';
 import { CheckinsWidgetComponent } from './checkins-widget/checkins-widget.component';
 import { MessagesWidgetComponent } from './messages-widget/messages-widget.component';
+import { PaymentsWidgetComponent } from './payments-widget/payments-widget.component';
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
 import { FirstStepsComponent } from './first-steps/first-steps.component';
@@ -49,6 +50,7 @@ const STALE_AFTER_MS = 60_000;
     AlertDrawerComponent,
     CheckinsWidgetComponent,
     MessagesWidgetComponent,
+    PaymentsWidgetComponent,
     RecentActivitiesComponent,
     PostCreateAssignComponent,
     FirstStepsComponent,

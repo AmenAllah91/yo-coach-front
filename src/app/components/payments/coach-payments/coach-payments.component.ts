@@ -1,0 +1,325 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { FeatherModule } from 'angular-feather';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Subject, takeUntil } from 'rxjs';
+import {
+  ClientPayment,
+  ClientPaymentsService,
+  CoachOffer,
+  PaymentAccount,
+  PaymentsSummary,
+} from 'app/service/client-payments.service';
+import { DurationUnit, PaymentFormat, copyText, fromDays, toDays } from '../payment-format';
+
+interface OfferForm {
+  id: string | null;
+  name: string;
+  description: string;
+  amount: number | null;
+  currency: string;
+  durationCount: number | null;
+  durationUnit: DurationUnit;
+}
+
+/**
+ * The coach's « Paiements » page (2026-11-30): the coach links their OWN Stripe (a restricted key) and/or PayPal (their
+ * app's Client ID and Secret), their offers, and the payments asked of their clients. YoCoach takes no commission.
+ */
+@Component({
+  selector: 'app-coach-payments',
+  standalone: true,
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  templateUrl: './coach-payments.component.html',
+  styleUrls: ['./coach-payments.component.scss'],
+})
+export class CoachPaymentsComponent implements OnInit, OnDestroy {
+  readonly format: PaymentFormat;
+
+  account: PaymentAccount | null = null;
+  summary: PaymentsSummary | null = null;
+  exporting = false;
+  offers: CoachOffer[] = [];
+  payments: ClientPayment[] = [];
+  paymentsPage = 0;
+  paymentsLast = true;
+
+  loading = true;
+  error = '';
+  notice = '';
+
+  stripeKey = '';
+  stripeBusy = false;
+  stripeError = '';
+  paypalClientId = '';
+  paypalSecret = '';
+  paypalBusy = false;
+  paypalError = '';
+
+  offerForm: OfferForm | null = null;
+  offerBusy = false;
+  offerError = '';
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private payments$: ClientPaymentsService,
+    private translate: TranslateService,
+    private router: Router,
+  ) {
+    this.format = new PaymentFormat(translate);
+  }
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private load(): void {
+    this.loading = true;
+    this.payments$.account().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.loading = false;
+      },
+      error: () => {
+        this.error = this.translate.instant('PAY_ERROR');
+        this.loading = false;
+      },
+    });
+    this.payments$.summary().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (summary) => (this.summary = summary),
+      error: () => (this.summary = null),
+    });
+    this.payments$.offers().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (offers) => (this.offers = offers),
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+    this.loadPayments(0);
+  }
+
+  /** The server's code (STRIPE_KEY_REFUSED...) as a sentence; any other error: the general one. */
+  private linkError(err: { error?: unknown }): string {
+    const body = err?.error as { error?: string } | string | undefined;
+    const code = typeof body === 'string' ? body : body?.error;
+    const key = code ? `PAY_ERR_${code}` : '';
+    const text = key ? this.translate.instant(key) : '';
+    return text && text !== key ? text : this.translate.instant('PAY_ERROR');
+  }
+
+  // ── Stripe (the coach's own account, a restricted key) ──
+  linkStripe(): void {
+    const key = this.stripeKey.trim();
+    if (!key || this.stripeBusy) return;
+    this.stripeBusy = true;
+    this.stripeError = '';
+    this.payments$.linkStripe(key).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.stripeKey = '';
+        this.stripeBusy = false;
+        this.notice = this.translate.instant('PAY_STRIPE_LINKED');
+      },
+      error: (err) => {
+        this.stripeBusy = false;
+        this.stripeError = this.linkError(err);
+      },
+    });
+  }
+
+  unlinkStripe(): void {
+    if (!window.confirm(this.translate.instant('PAY_STRIPE_UNLINK_CONFIRM'))) return;
+    this.stripeBusy = true;
+    this.payments$.unlinkStripe().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.stripeBusy = false;
+      },
+      error: () => {
+        this.stripeBusy = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  // ── PayPal (the coach's own app) ──
+  linkPayPal(): void {
+    const clientId = this.paypalClientId.trim();
+    const secret = this.paypalSecret.trim();
+    if (!clientId || !secret || this.paypalBusy) return;
+    this.paypalBusy = true;
+    this.paypalError = '';
+    this.payments$.linkPayPal(clientId, secret).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.paypalClientId = '';
+        this.paypalSecret = '';
+        this.paypalBusy = false;
+        this.notice = this.translate.instant('PAY_PAYPAL_LINKED');
+      },
+      error: (err) => {
+        this.paypalBusy = false;
+        this.paypalError = this.linkError(err);
+      },
+    });
+  }
+
+  unlinkPayPal(): void {
+    if (!window.confirm(this.translate.instant('PAY_PAYPAL_UNLINK_CONFIRM'))) return;
+    this.paypalBusy = true;
+    this.payments$.unlinkPayPal().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.paypalBusy = false;
+      },
+      error: () => {
+        this.paypalBusy = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  get paypalCurrencies(): string {
+    return (this.account?.paypalCurrencies || []).join(', ');
+  }
+
+  // ── Offers ──
+  newOffer(): void {
+    this.offerError = '';
+    this.offerForm = {
+      id: null, name: '', description: '', amount: null,
+      currency: this.offers[0]?.currency || this.account?.currencies?.[0] || 'EUR',
+      durationCount: 1, durationUnit: 'months',
+    };
+  }
+
+  editOffer(offer: CoachOffer): void {
+    this.offerError = '';
+    const duration = fromDays(offer.durationDays);
+    this.offerForm = {
+      id: offer.id, name: offer.name, description: offer.description || '', amount: Number(offer.amount),
+      currency: offer.currency, durationCount: duration.count, durationUnit: duration.unit,
+    };
+  }
+
+  closeOffer(): void {
+    if (this.offerBusy) return;
+    this.offerForm = null;
+  }
+
+  get offerValid(): boolean {
+    const form = this.offerForm;
+    return !!form && !!form.name.trim() && !!form.amount && form.amount >= 1
+      && !!form.durationCount && form.durationCount >= 1 && toDays(form.durationCount, form.durationUnit) <= 730;
+  }
+
+  paypalTakes(currency: string): boolean {
+    return (this.account?.paypalCurrencies || []).includes(currency);
+  }
+
+  saveOffer(): void {
+    const form = this.offerForm;
+    if (!form || !this.offerValid || this.offerBusy) return;
+    this.offerBusy = true;
+    this.offerError = '';
+    const body = {
+      name: form.name.trim(),
+      description: form.description.trim(),
+      amount: Number(form.amount),
+      currency: form.currency,
+      durationDays: toDays(Number(form.durationCount), form.durationUnit),
+    };
+    const save$ = form.id ? this.payments$.updateOffer(form.id, body) : this.payments$.createOffer(body);
+    save$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (saved) => {
+        this.offers = form.id ? this.offers.map((o) => (o.id === saved.id ? saved : o)) : [...this.offers, saved];
+        this.offerBusy = false;
+        this.offerForm = null;
+      },
+      error: () => {
+        this.offerBusy = false;
+        this.offerError = this.translate.instant('PAY_OFFER_INVALID');
+      },
+    });
+  }
+
+  archiveOffer(offer: CoachOffer): void {
+    if (!window.confirm(this.translate.instant('PAY_ARCHIVE_CONFIRM', { name: offer.name }))) return;
+    this.payments$.archiveOffer(offer.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => (this.offers = this.offers.filter((o) => o.id !== offer.id)),
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+  }
+
+  // ── At a glance, buying links, export ──
+  get monthTotal(): string {
+    const totals = this.summary?.receivedThisMonth || [];
+    return totals.length ? totals.map((t) => this.format.money(t.amount, t.currency)).join(' · ') : this.format.money(0, 'EUR');
+  }
+
+  async copyBuyLink(offer: CoachOffer): Promise<void> {
+    if (!offer.buyUrl) return;
+    this.notice = this.translate.instant((await copyText(offer.buyUrl)) ? 'PAY_BUY_LINK_COPIED' : 'PAY_ERROR');
+  }
+
+  exportCsv(): void {
+    if (this.exporting) return;
+    this.exporting = true;
+    this.payments$.exportCsv().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `paiements-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.exporting = false;
+      },
+      error: () => {
+        this.exporting = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  // ── Payments ──
+  loadPayments(page: number): void {
+    this.payments$.list(page, 20).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (result) => {
+        this.payments = page === 0 ? result.content : [...this.payments, ...result.content];
+        this.paymentsPage = result.number;
+        this.paymentsLast = result.number + 1 >= result.totalPages;
+      },
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+  }
+
+  async copyLink(payment: ClientPayment): Promise<void> {
+    if (!payment.payUrl) return;
+    this.notice = this.translate.instant((await copyText(payment.payUrl)) ? 'PAY_LINK_COPIED' : 'PAY_ERROR');
+  }
+
+  cancelRequest(payment: ClientPayment): void {
+    if (!window.confirm(this.translate.instant('PAY_CANCEL_REQUEST_CONFIRM'))) return;
+    this.payments$.cancelRequest(payment.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => (this.payments = this.payments.filter((p) => p.id !== payment.id)),
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+  }
+
+  openClient(payment: ClientPayment): void {
+    void this.router.navigate(['/clients/profil-client', payment.clientId], { queryParams: { tab: 'payments' } });
+  }
+
+  goBack(): void {
+    window.history.back();
+  }
+}

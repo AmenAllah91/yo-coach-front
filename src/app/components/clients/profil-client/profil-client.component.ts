@@ -1,4 +1,3 @@
-import { CheckinCardComponent } from '@shared/components/checkin-card/checkin-card.component';
 import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
@@ -21,9 +20,9 @@ import { AssignSelectModalComponent } from './assign-select-modal/assign-select-
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
 import { AssignmentsApiService, FormAssignment } from '../../forms/services/assignments-api.service';
 import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
-import { FormDetails, FormsApiService, Form } from '../../forms/services/forms-api.service';
-import { Answer, QuestionType } from '../../../models/forms.model';
-import { SubmissionsApiService } from '../../forms/services/submissions-api.service';
+import { FormsApiService, Form } from '../../forms/services/forms-api.service';
+import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
+import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -78,6 +77,7 @@ import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { WorkoutAiDialogComponent, workoutPrefillFromClient } from '../../program-library/workout-ai-dialog/workout-ai-dialog.component';
 import { WorkoutAiDraft, workoutDraftWeeks } from '../../../service/workout-ai.service';
 import { SignupAnswersComponent } from './signup-answers/signup-answers.component';
+import { ClientPaymentsTabComponent } from './client-payments-tab/client-payments-tab.component';
 import { ExerciseProgressComponent } from '@shared/components/exercise-progress/exercise-progress.component';
 
 type TabId =
@@ -90,6 +90,7 @@ type TabId =
   | 'pictures'
   | 'progress'
   | 'tasks'
+  | 'payments'
   | 'calendar';
 
 /** Sections grouped under the "Progress" main tab (sub-tabs). */
@@ -130,6 +131,10 @@ export interface ScheduledCheckIn {
   description?: string;
   questions?: Array<{ id: string; label: string; type: string; required: boolean }>;
 }
+/** Where a check-in of the « Check-ins » list stands (2026-12-03). */
+type CheckinListKind = 'late' | 'due' | 'missed' | 'to_review' | 'reviewed';
+interface CheckinListItem { key: string; kind: CheckinListKind; assignment: FormAssignment; }
+
 type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
 
 import { isFilePlan } from '@shared/models/program-file-check';
@@ -139,6 +144,7 @@ import { isFilePlan } from '@shared/models/program-file-check';
   imports: [
     CommonModule,
     FormsModule,
+    ClientPaymentsTabComponent,
     SectionLoaderComponent,
     ChoosePlanTypeModalComponent,
     WorkoutsClientTabComponent,
@@ -165,7 +171,6 @@ import { isFilePlan } from '@shared/models/program-file-check';
     WorkoutAiDialogComponent,
     AiQuotaComponent,
     MyAssignmentsComponent,
-    CheckinCardComponent,
     FeatherModule,
     TranslateModule,
     AssignScheduleComponent,
@@ -173,6 +178,7 @@ import { isFilePlan } from '@shared/models/program-file-check';
     ClientProfilePanelComponent,
     ClientActivityDetailComponent,
     SignupAnswersComponent,
+    CheckinDetailComponent,
     RecentActivitiesComponent,
   ],
   templateUrl: './profil-client.component.html',
@@ -286,7 +292,7 @@ export class ProfilClientComponent {
       this.openChatPanel();
       return;
     }
-    this.openAssignmentModal(action.assignment as FormAssignment);
+    this.showCheckin(action.assignment as FormAssignment);
   }
 
   /**
@@ -868,19 +874,12 @@ export class ProfilClientComponent {
   nutritionSelectionTotalPages = 0;
   nutritionSelectionLoading = false;
   nutritionSelectionSearch = '';
-  assignments: FormAssignment[] = [];
-  submissionAssignments: FormAssignment[] = [];
   assignedAssignments: FormAssignment[] = [];
   loadingAssignments = false;
   assignmentsError: string | null = null;
-  private readonly PAGE_SIZE = 5;
 
-  submissionsPage = 0;
-  submissionsTotalPages = 0;
-  submissionsPagesArray: number[] = [];
-  /** Every received check-in of the client; the tab shows a page of it after the filters. */
+  /** Every received check-in of the client (answered), newest first. */
   allSubmissions: FormAssignment[] = [];
-  submissionStatusFilter: 'all' | 'pending' | 'reviewed' = 'all';
   /** Form id, empty = every form. */
   submissionFormFilter = '';
   submissionForms: { id: string; name: string }[] = [];
@@ -899,31 +898,27 @@ export class ProfilClientComponent {
   /** Check-in to withdraw, or 'missed' for every missed one; asks first. */
   withdrawTarget: FormAssignment | 'missed' | null = null;
   withdrawing = false;
-  /** « Programmés »: sends not done yet only (already sent check-ins are in « En attente »). */
+  /** Automatic sends not done yet (one line each above the list); already sent check-ins are in the list. */
   plannedItems: ClientScheduleItemDto[] = [];
-
-  scheduledPage = 0;
-  scheduledPageSize = 5;
-  scheduledTotalPages = 0;
-  scheduledPagesArray: number[] = [];
-  selectedAssignment: FormAssignment | null = null;
   private readonly destroy$ = new Subject<void>();
 
-  isModalOpen = false;
-  isViewMode = false;
-  modalMode: 'preview' | 'view' = 'preview';
-  reviewLoading = false;
-  reviewError: string | null = null;
+  /**
+   * « Check-ins » (2026-12-03): one list on the left (late, waiting, to review, reviewed, then the signup answers), the
+   * chosen one read on the right with the same detail as the check-in inbox.
+   */
+  checkinFilter: 'all' | 'to_review' | 'late' = 'all';
+  /** Reviewed check-ins shown before « Voir plus ». */
+  reviewedShown = 10;
+  /** Assignment id, 'signup', or null (nothing chosen yet). */
+  selectedCheckinKey: string | null = null;
+  /** Narrow screens: the chosen check-in over the list, « ← Retour » goes back. */
+  checkinDetailOpen = false;
+  /** A check-in from a link (notification, calendar) that is in none of the loaded lists. */
+  private linkedCheckin: FormAssignment | null = null;
+  /** The client's answers to the signup form, the last item of the list. */
+  signupAnswers: SignupAnswers | null = null;
 
-  modalLoading = false;
-  modalError: string | null = null;
-
-  currentForm: FormDetails | null = null;
-  submittedAnswers: Answer[] = [];
-
-  QuestionType = QuestionType;
   preselectFormId: string | null = null;
-  scheduledItems: ClientScheduleItemDto[] = [];
   loadingScheduled = false;
   scheduledError: string | null = null;
   selectedSchedule: ClientScheduleItemDto | null = null;
@@ -1169,7 +1164,6 @@ export class ProfilClientComponent {
     return this.nutritionActivityVisibleCount < this.filteredNutritionActivities.length;
   }
 
-  activeSubTab: 'submissions' | 'assigned' | 'scheduled' = 'submissions';
   private notificationAssignmentId: string | null = null;
 
   showCheckinModal = false;
@@ -1372,9 +1366,19 @@ export class ProfilClientComponent {
     this.submissionsLoaded = false;
     this.allSubmissions = [];
     this.submissionForms = [];
-    this.submissionStatusFilter = 'all';
     this.submissionFormFilter = '';
     this.assignedLoaded = false;
+    this.assignedAssignments = [];
+    this.assignedLate = [];
+    this.assignedDue = [];
+    this.assignedMissed = [];
+    this.plannedItems = [];
+    this.signupAnswers = null;
+    this.checkinFilter = 'all';
+    this.reviewedShown = 10;
+    this.selectedCheckinKey = null;
+    this.checkinDetailOpen = false;
+    this.linkedCheckin = null;
     this.openedTabs = new Set<TabId>([this.activeTab]);
     this.clientKey = [this.clientId];
     if (!(hasSeededClient && this.profileCache.isFresh('client', this.clientId))) {
@@ -1754,59 +1758,228 @@ export class ProfilClientComponent {
       && a.getDate() === b.getDate();
   }
 
-  get submissionsList(): FormAssignment[] {
-    return this.submissionAssignments;
+  // ───────────── Check-ins: one list, the chosen one read beside it ─────────────
+
+  private ofForm(a: FormAssignment): boolean {
+    return !this.submissionFormFilter || a.formId === this.submissionFormFilter;
   }
 
-  /** Received check-ins after the form filter (the status chips count from this). */
-  private get submissionsOfForm(): FormAssignment[] {
-    const formId = this.submissionFormFilter;
-    return formId ? this.allSubmissions.filter(a => a.formId === formId) : this.allSubmissions;
-  }
-
-  /** To review first, then reviewed; newest first in each group. */
-  private get filteredSubmissions(): FormAssignment[] {
-    const rows = this.submissionsOfForm;
-    if (this.submissionStatusFilter === 'pending') return rows.filter(a => a.status !== 'REVIEWED');
-    if (this.submissionStatusFilter === 'reviewed') return rows.filter(a => a.status === 'REVIEWED');
-    return [...rows.filter(a => a.status !== 'REVIEWED'), ...rows.filter(a => a.status === 'REVIEWED')];
-  }
-
-  /** Counts shown on the chips: { all, pending, reviewed } for the chosen form. */
-  get submissionCounts(): { all: number; pending: number; reviewed: number } {
-    const rows = this.submissionsOfForm;
-    const pending = rows.filter(a => a.status !== 'REVIEWED').length;
-    return { all: rows.length, pending, reviewed: rows.length - pending };
-  }
-
-  /** Badge of the tab: every check-in to review, whatever the filters. */
+  /** Every check-in to review (the « À vérifier » chip), whatever the form filter. */
   get pendingSubmissionsCount(): number {
     return this.allSubmissions.filter(a => a.status !== 'REVIEWED').length;
   }
 
-  /** Forms this client has sent, for the filter (only shown with two forms or more). Kept in a field: a new array on every check would rebuild the options. */
+  /** Late check-ins (the « En retard » chip). */
+  get lateCount(): number {
+    return this.assignedLate.length;
+  }
+
+  /**
+   * Forms of the client's check-ins (received and waiting), for the filter shown with two forms or more. Kept in a
+   * field: a new array on every check would rebuild the options.
+   */
   private refreshSubmissionForms(): void {
     const names = new Map<string, string>();
-    this.allSubmissions.forEach(a => {
+    [...this.allSubmissions, ...this.assignedAssignments].forEach(a => {
       if (a.formId && !names.has(a.formId)) names.set(a.formId, a.formName || '');
     });
     this.submissionForms = Array.from(names, ([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    if (this.submissionFormFilter && !names.has(this.submissionFormFilter)) this.submissionFormFilter = '';
   }
 
-  /** "To review" / "Reviewed" label before the first card of each group (only when both groups show). */
-  submissionGroupLabel(index: number): string | null {
-    if (this.submissionStatusFilter !== 'all') return null;
-    const rows = this.submissionAssignments;
-    const counts = this.submissionCounts;
-    if (!counts.pending || !counts.reviewed) return null;
-    const reviewed = rows[index]?.status === 'REVIEWED';
-    const previous = index > 0 ? rows[index - 1]?.status === 'REVIEWED' : null;
-    if (previous === reviewed) return null;
-    return reviewed ? 'PROFILE_CHECKINS.GROUP_REVIEWED' : 'PROFILE_CHECKINS.GROUP_TO_REVIEW';
+  /** The list, in reading order: late, waiting, to review, reviewed (the oldest behind « Voir plus »). */
+  get checkinItems(): CheckinListItem[] {
+    const toReview = this.allSubmissions.filter(a => a.status !== 'REVIEWED' && this.ofForm(a));
+    const item = (kind: CheckinListKind) => (a: FormAssignment): CheckinListItem => ({ key: a.id, kind, assignment: a });
+    if (this.checkinFilter === 'to_review') return toReview.map(item('to_review'));
+    const late = this.assignedLate.filter(a => this.ofForm(a)).map(item('late'));
+    if (this.checkinFilter === 'late') return late;
+    const reviewed = this.reviewedItems.slice(0, this.reviewedShown).map(item('reviewed'));
+    return [...late, ...this.assignedDue.filter(a => this.ofForm(a)).map(item('due')), ...toReview.map(item('to_review')), ...reviewed];
   }
 
-  /** Card line under the form name: the time, and on time or how many days late (the date is in the tile). */
+  private get reviewedItems(): FormAssignment[] {
+    return this.allSubmissions.filter(a => a.status === 'REVIEWED' && this.ofForm(a));
+  }
+
+  /** Reviewed check-ins behind « Voir plus ». */
+  get hiddenReviewedCount(): number {
+    return this.checkinFilter === 'all' ? Math.max(0, this.reviewedItems.length - this.reviewedShown) : 0;
+  }
+
+  showMoreReviewed(): void {
+    this.reviewedShown += 20;
+  }
+
+  /** Missed check-ins (late by more than a week): folded at the end of the list. */
+  get missedItems(): CheckinListItem[] {
+    if (this.checkinFilter !== 'all') return [];
+    return this.assignedMissed.filter(a => this.ofForm(a)).map(a => ({ key: a.id, kind: 'missed' as const, assignment: a }));
+  }
+
+  get hasAnyCheckin(): boolean {
+    return !!(this.allSubmissions.length || this.assignedAssignments.length || this.signupAnswers);
+  }
+
+  setCheckinFilter(filter: 'to_review' | 'late'): void {
+    this.checkinFilter = this.checkinFilter === filter ? 'all' : filter;
+  }
+
+  trackCheckin = (_: number, item: CheckinListItem) => item.key;
+
+  /** The chosen check-in (any list, or the one a link opened). */
+  get selectedCheckin(): FormAssignment | null {
+    const key = this.selectedCheckinKey;
+    if (!key || key === 'signup') return null;
+    return this.allSubmissions.find(a => a.id === key)
+      ?? this.assignedAssignments.find(a => a.id === key)
+      ?? (this.linkedCheckin?.id === key ? this.linkedCheckin : null);
+  }
+
+  get signupSelected(): boolean {
+    return this.selectedCheckinKey === 'signup' && !!this.signupAnswers;
+  }
+
+  /** Where a check-in stands: late, waiting, missed, to review, reviewed. */
+  checkinKindOf(a: FormAssignment): CheckinListKind {
+    if (a.status === 'REVIEWED') return 'reviewed';
+    if (a.status === 'SUBMITTED') return 'to_review';
+    return this.assignedGroupOf(a);
+  }
+
+  /** The next check-in to review after the chosen one (list order), for « Traité, suivant ». */
+  get nextToReview(): FormAssignment | null {
+    const toReview = this.allSubmissions.filter(a => a.status !== 'REVIEWED' && this.ofForm(a));
+    const at = toReview.findIndex(a => a.id === this.selectedCheckinKey);
+    const rest = at >= 0 ? [...toReview.slice(at + 1), ...toReview.slice(0, at)] : toReview;
+    return rest.find(a => a.id !== this.selectedCheckinKey) ?? null;
+  }
+
+  selectCheckin(key: string): void {
+    this.selectedCheckinKey = key;
+    this.checkinDetailOpen = true;
+    // Narrow screens: the check-in replaces the list, read from its top.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 900px)').matches) {
+      setTimeout(() => document.querySelector('.ck-pane')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
+  }
+
+  closeCheckinDetail(): void {
+    this.checkinDetailOpen = false;
+  }
+
+  selectNextToReview(): void {
+    const next = this.nextToReview;
+    if (next) this.selectCheckin(next.id);
+  }
+
+  /** A check-in from a link or the calendar: the Check-ins tab opens on it. */
+  showCheckin(a: FormAssignment): void {
+    if (!a?.id || (a.assigneeId && a.assigneeId !== this.clientId)) return;
+    const known = this.allSubmissions.some(x => x.id === a.id) || this.assignedAssignments.some(x => x.id === a.id);
+    if (!known) this.linkedCheckin = a;
+    if (this.activeTab !== 'checkins') this.setTab('checkins');
+    this.selectCheckin(a.id);
+  }
+
+  /** Once the lists are read: the first to review, else the newest received, else the first waiting, else the signup. */
+  private chooseDefaultCheckin(): void {
+    if (!this.submissionsLoaded || !this.assignedLoaded) return;
+    if (this.selectedCheckinKey && (this.selectedCheckin || this.signupSelected)) return;
+    const first = this.allSubmissions.find(a => a.status !== 'REVIEWED')
+      ?? this.allSubmissions[0]
+      ?? this.assignedLate[0] ?? this.assignedDue[0] ?? this.assignedMissed[0];
+    this.selectedCheckinKey = first ? first.id : this.signupAnswers ? 'signup' : null;
+  }
+
+  /** Reviewed (or its comment saved) on the right: the list follows, then the next one when asked. */
+  onCheckinReviewed({ updated, goNext }: CheckinReviewed): void {
+    const next = goNext ? this.nextToReview : null;
+    this.allSubmissions = this.allSubmissions.map(a => a.id === updated.id ? { ...a, ...updated } : a);
+    if (this.linkedCheckin?.id === updated.id) this.linkedCheckin = { ...this.linkedCheckin, ...updated };
+    if (next && next.id !== updated.id) this.selectCheckin(next.id);
+  }
+
+  /** « 1 déc. »: the day a row is about (sent, or due for a waiting one). */
+  checkinItemDate(item: CheckinListItem): string {
+    const a = item.assignment;
+    const received = item.kind === 'to_review' || item.kind === 'reviewed';
+    return this.shortDate(received ? (a.submittedAt || a.assignedAt) : (a.dueAt || a.assignedAt));
+  }
+
+  checkinItemStatus(item: CheckinListItem): string {
+    return this.statusKey(item.kind, item.assignment);
+  }
+
+  checkinKindStatus(a: FormAssignment): string {
+    return this.statusKey(this.checkinKindOf(a), a);
+  }
+
+  private statusKey(kind: CheckinListKind, a: FormAssignment): string {
+    switch (kind) {
+      case 'late': return 'PROFILE_CHECKINS.CHIP_LATE';
+      case 'missed': return 'PROFILE_CHECKINS.CHIP_MISSED';
+      case 'to_review': return 'PROFILE_CHECKINS.CHIP_TO_REVIEW';
+      case 'reviewed': return 'PROFILE_CHECKINS.CHIP_REVIEWED';
+      default: return a.status === 'OPENED' ? 'PROFILE_CHECKINS.CHIP_OPENED' : 'PROFILE_CHECKINS.CHIP_SENT';
+    }
+  }
+
+  /** The line under a row: the time and on time / late for an answered one, when it is due for a waiting one. */
+  checkinItemWhen(item: CheckinListItem): string {
+    const received = item.kind === 'to_review' || item.kind === 'reviewed';
+    return received ? this.submissionTiming(item.assignment) : this.assignedSubtitle(item.assignment);
+  }
+
+  /** Above the chosen check-in: « 1 déc. · 18:40 · à l'heure », or « À rendre le 8 déc. · 2 jours de retard ». */
+  checkinPaneWhen(a: FormAssignment): string {
+    if (a.status === 'SUBMITTED' || a.status === 'REVIEWED') {
+      return [this.shortDate(a.submittedAt || a.assignedAt), this.submissionTiming(a)].filter(Boolean).join(' · ');
+    }
+    const due = this.shortDate(a.dueAt);
+    return [due ? this.translate.instant('PROFILE_CHECKINS.DUE_ON', { date: due }) : '', this.assignedSubtitle(a)]
+      .filter(Boolean).join(' · ');
+  }
+
+  /** The next automatic send of a plan: « mar. 9 déc., 08:00 » (the year when it is not this one). */
+  plannedSendDate(item: ClientScheduleItemDto): string {
+    if (!item?.dueAt) return '';
+    const date = new Date(item.dueAt);
+    if (Number.isNaN(date.getTime())) return '';
+    const locale = intlLocale(this.currentLang, 'en-GB');
+    // Another year shows it: « mar. 20 juil. » alone read as a past date for a send in July 2027.
+    const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...yearIfOther(date) });
+    const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    return `${day}, ${time}`;
+  }
+
+  shortDay(value?: string | null): string {
+    return this.shortDate(value);
+  }
+
+  /** The schedule window's question preview: one star per point. */
+  getStarsArray(max: number = 5): number[] {
+    return Array.from({ length: max }, (_, i) => i + 1);
+  }
+
+  /** The signup answers (filled at onboarding), the last item of the list. */
+  private loadSignupAnswers(): void {
+    const clientId = this.clientId;
+    if (!clientId) return;
+    this.submissionsApi.getSignupAnswers(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (answers) => {
+        if (clientId !== this.clientId) return;
+        // Photos are not asked at signup: a photo question of the form is left out.
+        const rows = (answers?.rows ?? []).filter(row => row.type !== 'PHOTO');
+        this.signupAnswers = answers && rows.length ? { ...answers, rows } : null;
+        this.chooseDefaultCheckin();
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** « Envoyé à 18:40 · à l'heure » / « 2 jours de retard » under a received check-in. */
   submissionTiming(a: FormAssignment): string {
     const sentRaw = a.submittedAt || a.assignedAt;
     const sent = sentRaw ? new Date(sentRaw) : null;
@@ -1829,40 +2002,25 @@ export class ProfilClientComponent {
     return `${time} · ${late}`;
   }
 
-  setSubmissionStatusFilter(filter: 'all' | 'pending' | 'reviewed'): void {
-    this.submissionStatusFilter = filter;
-    this.showSubmissionsPage(0);
-  }
-
   onSubmissionFormFilterChange(): void {
-    this.showSubmissionsPage(0);
-  }
-
-  /** Cuts the page shown from the filtered list (everything is loaded once, see loadSubmissionsPage). */
-  private showSubmissionsPage(page: number): void {
-    const rows = this.filteredSubmissions;
-    this.submissionsTotalPages = Math.ceil(rows.length / this.PAGE_SIZE);
-    this.submissionsPage = Math.min(Math.max(page, 0), Math.max(this.submissionsTotalPages - 1, 0));
-    const start = this.submissionsPage * this.PAGE_SIZE;
-    this.submissionAssignments = rows.slice(start, start + this.PAGE_SIZE);
-    this.submissionsPagesArray = Array.from({ length: this.submissionsTotalPages }, (_, i) => i);
-    this.syncAssignmentsCache();
+    // The list reads the filter; the chosen check-in stays.
   }
 
   async loadClientAssignments(): Promise<void> {
     if (!this.clientId) return;
 
-    // All three at once: the tab counts and the summary line need them.
-    this.loadSubmissionsPage(0);
+    // At once: one list for received and waiting check-ins, the automatic sends above it, the signup answers last.
+    this.loadSubmissionsPage();
     this.loadAssignedPage();
-    this.loadScheduledItems(0);
+    this.loadScheduledItems();
+    this.loadSignupAnswers();
   }
 
   /**
    * Every received check-in of the client, in one go (rows only, no questions): the "To review" ones go on top
    * and the filters count without asking the server again. A client rarely has more than a few dozen.
    */
-  loadSubmissionsPage(page: number = this.submissionsPage): void {
+  loadSubmissionsPage(): void {
     if (!this.clientId) return;
 
     this.loadingAssignments = true;
@@ -1896,28 +2054,17 @@ export class ProfilClientComponent {
           this.refreshSubmissionForms();
           // An older server sends no names: they fill in afterwards.
           void this.attachFormNames(this.allSubmissions).then(() => this.refreshSubmissionForms());
-          if (this.submissionFormFilter && !this.allSubmissions.some(a => a.formId === this.submissionFormFilter)) {
-            this.submissionFormFilter = '';
-          }
-          this.showSubmissionsPage(page);
           this.loadingAssignments = false;
           this.submissionsLoaded = true;
-          if (this.notificationAssignmentId) {
-            const assignment = this.allSubmissions.find(item => item.id === this.notificationAssignmentId);
-            if (assignment) {
-              this.activeSubTab = 'submissions';
-              this.openAssignmentModal(assignment);
-              this.notificationAssignmentId = null;
-              this.router.navigate([], { relativeTo: this.route, queryParams: { assignmentId: null }, queryParamsHandling: 'merge', replaceUrl: true });
-            } else {
-              this.openNotificationAssignmentById(this.notificationAssignmentId);
-            }
-          }
+          this.openLinkedCheckin();
+          this.chooseDefaultCheckin();
         },
         error: () => {
           this.assignmentsError = 'Failed to load submissions';
           this.loadingAssignments = false;
           this.submissionsLoaded = true;
+          this.openLinkedCheckin();
+          this.chooseDefaultCheckin();
         },
       });
   }
@@ -2048,25 +2195,27 @@ export class ProfilClientComponent {
     return workoutActivityDuration(this.translate, activity);
   }
 
-  private openNotificationAssignmentById(assignmentId: string): void {
-    this.assignmentsApi.getById(assignmentId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: assignment => {
-          if (assignment.assigneeId !== this.clientId) return;
-          this.activeTab = 'checkins';
-          this.activeSubTab = 'submissions';
-          this.openAssignmentModal(assignment);
-          this.notificationAssignmentId = null;
-          this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { assignmentId: null },
-            queryParamsHandling: 'merge',
-            replaceUrl: true
-          });
-        },
-        error: err => console.error('Failed to open notification check-in:', err)
-      });
+  /**
+   * A notification link (?assignmentId=): the list opens on that check-in once both lists are read; one that is in
+   * neither (canceled, another page) is read alone.
+   */
+  private openLinkedCheckin(): void {
+    const id = this.notificationAssignmentId;
+    if (!id || !this.submissionsLoaded || !this.assignedLoaded) return;
+    this.notificationAssignmentId = null;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { assignmentId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    const known = this.allSubmissions.find(a => a.id === id) ?? this.assignedAssignments.find(a => a.id === id);
+    if (known) {
+      this.showCheckin(known);
+      return;
+    }
+    this.assignmentsApi.getById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: assignment => {
+        if (assignment.assigneeId !== this.clientId || assignment.status === 'CANCELED') return;
+        this.showCheckin(assignment);
+      },
+      error: err => console.error('Failed to open notification check-in:', err),
+    });
   }
 
   /**
@@ -2104,16 +2253,20 @@ export class ProfilClientComponent {
         if (clientId !== this.clientId) return;
         const rows = pages.flatMap(res => res.content || []);
         this.assignedAssignments = rows;
-        void this.attachFormNames(rows);
+        this.refreshSubmissionForms();
+        void this.attachFormNames(rows).then(() => this.refreshSubmissionForms());
         this.groupAssigned();
-        this.syncAssignmentsCache();
         this.loadingAssignments = false;
         this.assignedLoaded = true;
+        this.openLinkedCheckin();
+        this.chooseDefaultCheckin();
       },
       error: () => {
         this.assignmentsError = 'Failed to load assigned check-ins';
         this.loadingAssignments = false;
         this.assignedLoaded = true;
+        this.openLinkedCheckin();
+        this.chooseDefaultCheckin();
       },
     });
   }
@@ -2140,11 +2293,6 @@ export class ProfilClientComponent {
     this.assignedLate = rows.filter(a => this.assignedGroupOf(a) === 'late').sort((a, b) => time(a) - time(b));
     this.assignedDue = rows.filter(a => this.assignedGroupOf(a) === 'due').sort((a, b) => time(a) - time(b));
     this.assignedMissed = rows.filter(a => this.assignedGroupOf(a) === 'missed').sort((a, b) => time(b) - time(a));
-  }
-
-  /** Tab badge and summary: sent and not answered, the missed ones left out (they are folded). */
-  get waitingCount(): number {
-    return this.assignedLate.length + this.assignedDue.length;
   }
 
   private shortDate(value?: string | null): string {
@@ -2234,6 +2382,11 @@ export class ProfilClientComponent {
       next: () => {
         this.withdrawTarget = null;
         this.showCheckinNotice('PROFILE_CHECKINS.WITHDRAWN');
+        const gone = target === 'missed' ? this.assignedMissed.map(a => a.id) : [target.id];
+        if (this.selectedCheckinKey && gone.includes(this.selectedCheckinKey)) {
+          this.selectedCheckinKey = null;
+          this.checkinDetailOpen = false;
+        }
         this.loadAssignedPage();
       },
       error: () => {
@@ -2248,24 +2401,6 @@ export class ProfilClientComponent {
     const text = this.translate.instant(key);
     if (error) this.toastService.error(text);
     else this.toastService.success(text);
-  }
-
-  /** Next automatic send (earliest planned one), for the summary line. */
-  get nextPlannedSend(): string {
-    const first = this.plannedItems.find(s => !!s.dueAt);
-    if (!first?.dueAt) return '';
-    const date = new Date(first.dueAt);
-    if (Number.isNaN(date.getTime())) return '';
-    const locale = intlLocale(this.currentLang, 'en-GB');
-    // Another year shows it: « mar. 20 juil. » alone read as a past date for a send in July 2027.
-    const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...yearIfOther(date) });
-    const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    return `${day}, ${time}`;
-  }
-
-  changeSubmissionsPage(page: number): void {
-    if (page < 0 || page >= this.submissionsTotalPages || page === this.submissionsPage) return;
-    this.showSubmissionsPage(page);
   }
 
   private buildCompactPages(current: number, total: number): Array<number | 'ellipsis'> {
@@ -2283,10 +2418,6 @@ export class ProfilClientComponent {
     });
 
     return result;
-  }
-
-  private syncAssignmentsCache(): void {
-    this.assignments = [...this.submissionAssignments, ...this.assignedAssignments];
   }
 
   /**
@@ -2317,38 +2448,18 @@ export class ProfilClientComponent {
     });
   }
 
-  markAsReviewed(): void {
-    if (!this.selectedAssignment) return;
-
-    this.reviewLoading = true;
-    this.reviewError = null;
-
-    this.assignmentsApi.reviewAssignment(this.selectedAssignment.id, null)
-      .pipe(finalize(() => (this.reviewLoading = false)))
-      .subscribe({
-        next: (updated) => {
-          const idx = this.assignments.findIndex(a => a.id === updated.id);
-          if (idx >= 0) this.assignments[idx] = { ...this.assignments[idx], ...updated };
-
-          this.selectedAssignment = { ...this.selectedAssignment, ...updated };
-
-          this.closeModal();
-          this.loadSubmissionsPage(this.submissionsPage);
-          this.loadAssignedPage();
-        },
-        error: (err) => {
-          console.error(err);
-          this.reviewError = err?.error?.message ?? 'Failed to mark as reviewed.';
-        }
-      });
-  }
-
   /** Language of the check-in date tiles. */
   get currentLang(): string {
     return this.translate.currentLang;
   }
 
   /** "Every week · Mon, Wed at 09:00", "Every month · day 15", "One time"… */
+  /** A label put inside a sentence: « Bilan hebdo, chaque lundi à 08:00 » (« every Monday » in English). */
+  midSentence(label: string): string {
+    if (!label) return label;
+    return (this.currentLang || '').startsWith('fr') ? label.toLocaleLowerCase('fr') : label[0].toLocaleLowerCase() + label.slice(1);
+  }
+
   scheduleFrequencyLabel(item: ClientScheduleItemDto): string {
     const schedule = item.schedule;
     const frequency = (schedule?.frequency || '').toUpperCase();
@@ -2384,64 +2495,6 @@ export class ProfilClientComponent {
   shortTime(value?: string | null): string {
     return value ? String(value).slice(0, 5) : '';
   }
-
-  openAssignmentModal(a: FormAssignment): void {
-    this.closeAllOverlays();
-    this.selectedAssignment = a;
-    this.isModalOpen = true;
-
-    const isSubmitted = a.status === 'SUBMITTED' || a.status === 'REVIEWED';
-    this.modalMode = isSubmitted ? 'view' : 'preview';
-
-    this.currentForm = null;
-    this.submittedAnswers = [];
-    this.modalError = null;
-    this.modalLoading = true;
-
-    this.formsApi.getFormById(a.formId, false, isSubmitted ? a.id : null)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (form) => {
-          this.currentForm = {
-            ...form,
-            questions: form.questions.slice().sort((x, y) => (x.order ?? 0) - (y.order ?? 0)),
-          };
-
-          if (this.modalMode === 'view') {
-            this.submissionsApi.getByAssignmentId(a.id)
-              .pipe(takeUntil(this.destroy$))
-              .subscribe({
-                next: (submission) => {
-                  this.submittedAnswers = submission.answers ?? [];
-                  this.modalLoading = false;
-                },
-                error: () => {
-                  this.modalLoading = false;
-                  this.modalError = 'Impossible de charger les réponses.';
-                }
-              });
-          } else {
-            this.modalLoading = false;
-          }
-        },
-        error: () => {
-          this.modalLoading = false;
-          this.modalError = 'Impossible de charger le formulaire.';
-        }
-      });
-  }
-
-  openAssignedAssignment(a: FormAssignment, event?: MouseEvent) {
-    if (event) event.stopPropagation();
-    if (this.isAnyOverlayOpen) return;
-    this.openAssignmentModal(a);
-  }
-
-  openSubmissionAssignment(a: FormAssignment) {
-    if (this.isAnyOverlayOpen) return;
-    this.openAssignmentModal(a);
-  }
-
 
   isFileNutritionPlan(plan: any): boolean {
     return isFilePlan(plan);
@@ -3059,41 +3112,6 @@ export class ProfilClientComponent {
     return `${year}-${month}-${day}`;
   }
 
-  setSubTab(tab: 'submissions' | 'assigned' | 'scheduled') {
-    this.activeSubTab = tab;
-
-    if (tab === 'submissions') this.loadSubmissionsPage(0);
-    if (tab === 'assigned') this.loadAssignedPage(0);
-    if (tab === 'scheduled') this.loadScheduledItems(0);
-
-    this.closeModal();
-    this.closeScheduleDetail();
-    this.showAssignSelectModal = false;
-    this.showFormSelectionModal = false;
-  }
-
-  getSubmittedAnswer(questionId: string): Answer | undefined {
-    return this.submittedAnswers.find(a => a.questionId === questionId);
-  }
-
-  getOptionLabel(question: any, optionId: string): string {
-    return question.options?.find((o: any) => o.id === optionId)?.label ?? optionId;
-  }
-
-  getStarsArray(max: number = 5): number[] {
-    return Array.from({ length: max }, (_, i) => i + 1);
-  }
-
-  closeModal(): void {
-    this.isModalOpen = false;
-    this.isViewMode = false;
-    this.selectedAssignment = null;
-    this.currentForm = null;
-    this.submittedAnswers = [];
-    this.modalLoading = false;
-    this.modalError = null;
-  }
-
   getStars(max: number | undefined): number[] {
     const count = max || 5;
     return Array.from({ length: count }, (_, i) => i + 1);
@@ -3234,13 +3252,11 @@ export class ProfilClientComponent {
       this.showNutritionSelectionModal ||
       this.showChooseModal ||
       this.showClientNutritionCreateModal ||
-      this.isModalOpen ||
       !!this.selectedSchedule
     );
   }
 
   private closeAllOverlays(): void {
-    this.closeModal();
     this.closeScheduleDetail();
     this.showAssignSelectModal = false;
     this.showFormSelectionModal = false;
@@ -3290,11 +3306,10 @@ export class ProfilClientComponent {
     ).subscribe({
       next: () => {
         this.preselectFormId = null;
-        this.activeTab = 'checkins';
-        // A scheduled form may send its first one later: it then shows in « Programmés ».
-        this.activeSubTab = hasSchedule ? 'scheduled' : 'assigned';
+        if (this.activeTab !== 'checkins') this.setTab('checkins');
+        // A scheduled form may send its first one later: it then shows in the automatic sends above the list.
         this.loadAssignedPage();
-        this.loadScheduledItems(0);
+        this.loadScheduledItems();
       },
       error: (err) => {
         console.error(err);
@@ -3377,10 +3392,10 @@ export class ProfilClientComponent {
   }
 
   /**
-   * « Programmés » (2026-11-23): the sends not done yet (kind PLANNED). The server list also holds check-ins already
-   * sent with a later due date (kind ASSIGNED, any status): they are in « En attente » and were shown twice.
+   * The automatic sends not done yet (kind PLANNED), one line each above the list. The server list also holds check-ins
+   * already sent with a later due date (kind ASSIGNED, any status): they are in the list.
    */
-  loadScheduledItems(page: number = this.scheduledPage): void {
+  loadScheduledItems(): void {
     if (!this.clientId) return;
 
     this.loadingScheduled = true;
@@ -3395,26 +3410,8 @@ export class ProfilClientComponent {
           this.plannedItems = (items ?? [])
             .filter(item => item.kind === 'PLANNED')
             .sort((a, b) => new Date(a.dueAt ?? 0).getTime() - new Date(b.dueAt ?? 0).getTime());
-          this.showScheduledPage(page);
         },
         error: () => (this.scheduledError = 'Failed to load scheduled items'),
       });
   }
-
-  private showScheduledPage(page: number): void {
-    const all = this.plannedItems;
-    this.scheduledTotalPages = Math.ceil(all.length / this.scheduledPageSize);
-    this.scheduledPage = Math.min(Math.max(page, 0), Math.max(this.scheduledTotalPages - 1, 0));
-    this.scheduledPagesArray = Array.from({ length: this.scheduledTotalPages }, (_, i) => i);
-    const start = this.scheduledPage * this.scheduledPageSize;
-    this.scheduledItems = all.slice(start, start + this.scheduledPageSize);
-  }
-
-  changeScheduledPage(page: number): void {
-    if (page < 0 || page >= this.scheduledTotalPages || page === this.scheduledPage) return;
-    this.showScheduledPage(page);
-  }
-
-
-
 }

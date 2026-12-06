@@ -301,7 +301,7 @@
               <i-feather name="arrow-left"></i-feather>
             </button>
             <button id="ck-next" type="button" class="yc-btn yc-btn--brand ck-bar__next" [class.is-ready]="pageReady"
-                    [class.is-waiting]="pageRequiredLeft > 0" [disabled]="submitting" (click)="nextPage()">
+                    [class.is-waiting]="pageRequiredLeft > 0" [disabled]="submitting || photoUploading" (click)="nextPage()">
               <span *ngIf="submitting" class="yc-spinner"></span>
               <ng-container *ngIf="!submitting">
                 {{ isLastPage ? t('Send my check-in', 'Envoyer mon check-in') : t('Next part', 'Partie suivante') }}
@@ -377,24 +377,66 @@
   <!-- One answer: choices, yes/no, stars, scale, date, text or number -->
   <ng-template #questionInput let-question let-i="i">
     <ng-container [ngSwitch]="question.type">
-      <div *ngSwitchCase="'MULTIPLE_CHOICE'" class="choices">
-        <button *ngFor="let option of question.options || []" type="button" class="choice"
-                [class.selected]="value(question, i)?.selectedOptionId === option.id" [disabled]="viewMode" (click)="setOption(i, option.id)">
-          {{ optionLabel(option) }}
-        </button>
-      </div>
+      <ng-container *ngSwitchCase="'MULTIPLE_CHOICE'">
+        <p *ngIf="question.multiple && !viewMode" class="question__hint">{{ t('You can pick several', 'Vous pouvez en choisir plusieurs') }}</p>
+        <div class="choices" [class.choices--several]="question.multiple">
+          <button *ngFor="let option of question.options || []" type="button" class="choice"
+                  [class.selected]="isOptionSelected(question, i, option.id)" [attr.aria-pressed]="isOptionSelected(question, i, option.id)"
+                  [disabled]="viewMode" (click)="setOption(i, option.id)">
+            <span *ngIf="question.multiple" class="choice__box" aria-hidden="true"></span>{{ optionLabel(option) }}
+          </button>
+        </div>
+      </ng-container>
 
       <div *ngSwitchCase="'YES_NO'" class="choices choices--split">
         <button type="button" class="choice" [class.selected]="value(question, i)?.yes === true" [disabled]="viewMode" (click)="setYesNo(i, true)">{{ t('Yes', 'Oui') }}</button>
         <button type="button" class="choice" [class.selected]="value(question, i)?.yes === false" [disabled]="viewMode" (click)="setYesNo(i, false)">{{ t('No', 'Non') }}</button>
       </div>
 
-      <div *ngSwitchCase="'STAR_RATING'" class="stars">
-        <button *ngFor="let n of range(maxStars(question))" type="button" [class.on]="(value(question, i)?.rating || 0) >= n"
-                [disabled]="viewMode" [attr.aria-label]="n" (click)="setRating(i, n)">
-          <svg viewBox="0 0 24 24"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.53L12 17.5l-5.87 3.07 1.12-6.53L2.5 9.41l6.56-.95L12 2.5z"/></svg>
-        </button>
-      </div>
+      <ng-container *ngSwitchCase="'STAR_RATING'">
+        <div *ngIf="!isScale(question); else scaleTpl" class="stars">
+          <button *ngFor="let n of range(maxStars(question))" type="button" [class.on]="(value(question, i)?.rating || 0) >= n"
+                  [disabled]="viewMode" [attr.aria-label]="n" (click)="setRating(i, n)">
+            <svg viewBox="0 0 24 24"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.53L12 17.5l-5.87 3.07 1.12-6.53L2.5 9.41l6.56-.95L12 2.5z"/></svg>
+          </button>
+        </div>
+        <!-- A score from 1 to 10: a row of numbers -->
+        <ng-template #scaleTpl>
+          <div class="scale">
+            <button *ngFor="let n of range(maxStars(question))" type="button" [class.selected]="value(question, i)?.rating === n" [disabled]="viewMode" (click)="setRating(i, n)">{{ n }}</button>
+          </div>
+        </ng-template>
+      </ng-container>
+
+      <!-- Progress photos: front, side, back (each one optional) -->
+      <ng-container *ngSwitchCase="'PHOTO'">
+        <ng-container *ngIf="!viewMode; else photosView">
+          <p class="question__hint">{{ t('Add 1 to 3 photos: front, side, back.', 'Ajoutez 1 à 3 photos : face, profil, dos.') }}</p>
+          <div class="photo-slots">
+            <div *ngFor="let pose of poses" class="photo-slot" [class.photo-slot--filled]="!!photoOf(i, pose)" [class.photo-slot--error]="photoSlot(question, pose).error">
+              <label class="photo-slot__pick" [class.is-busy]="photoSlot(question, pose).uploading">
+                <input type="file" accept="image/*" [disabled]="photoSlot(question, pose).uploading" (change)="choosePhoto(question, i, pose, $any($event.target))" />
+                <ng-container *ngIf="photoPreview(question, i, pose) as preview$; else emptySlot">
+                  <img *ngIf="(preview$ | async) as url" [src]="url" [alt]="poseKey(pose) | translate" />
+                </ng-container>
+                <ng-template #emptySlot>
+                  <svg class="photo-slot__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                  <span class="photo-slot__add">{{ t('Add', 'Ajouter') }}</span>
+                </ng-template>
+                <span *ngIf="photoSlot(question, pose).uploading" class="photo-slot__busy"><span class="photo-slot__spinner"></span></span>
+              </label>
+              <span class="photo-slot__pose">{{ poseKey(pose) | translate }}</span>
+              <span *ngIf="photoSlot(question, pose).error" class="photo-slot__error">{{ t('Not sent, try again', 'Non envoyée, réessayez') }}</span>
+              <button *ngIf="photoOf(i, pose) && !photoSlot(question, pose).uploading" type="button" class="photo-slot__remove"
+                      [attr.aria-label]="t('Remove', 'Retirer')" (click)="removePhoto(question, i, pose)">✕</button>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #photosView>
+          <app-checkin-photos *ngIf="value(question, i)?.photos?.length; else photoText" [photos]="value(question, i)?.photos"></app-checkin-photos>
+          <ng-template #photoText><div class="answer-view" [class.empty]="!(value(question, i)?.text || '').trim()">{{ (value(question, i)?.text || '').trim() || '-' }}</div></ng-template>
+        </ng-template>
+      </ng-container>
 
       <div *ngSwitchCase="'SCALE'" class="scale" [class.scale--wrap]="maxStars(question) > 10">
         <button *ngFor="let n of range(maxStars(question))" type="button" [class.selected]="value(question, i)?.rating === n" [disabled]="viewMode" (click)="setRating(i, n)">{{ n }}</button>
