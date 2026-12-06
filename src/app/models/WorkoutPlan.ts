@@ -42,7 +42,8 @@ export enum Equipment {
   CABLE = 'CABLE',
   BAND = 'BAND',
   PULL_UP_BAR = 'PULL_UP_BAR',
-  BODYWEIGHT = 'BODYWEIGHT'
+  BODYWEIGHT = 'BODYWEIGHT',
+  OTHER = 'OTHER'
 }
 
 export type WorkoutSetType = 'REGULAR' | 'WARM_UP' | 'DROP_SET' | 'FAILURE';
