@@ -143,6 +143,8 @@ export interface RegistrationUser {
   lastName: string;
   phoneNumber?: string;
   authorities: string[];
+  /** Email confirmation at sign-up (2026-12-06): the 6-digit code sent to {@link email}. */
+  emailCode?: string;
 }
 
 export interface OnboardingRequest {

@@ -772,6 +772,95 @@
   }
 }
 
+/* ── Email confirmation: the code step (2026-12-06) ───────── */
+.su-code__intro {
+  text-align: center;
+}
+
+.su-code__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: rgba(31, 169, 236, 0.14);
+  color: var(--blue-2);
+  font-size: 24px;
+}
+
+.su-code__title {
+  margin: 0 0 6px;
+  color: var(--su-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.su-code__text {
+  margin: 0;
+  color: var(--su-muted);
+  font-size: 15px;
+  line-height: 1.5;
+
+  strong {
+    color: var(--su-text);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Six digits, big and spaced, always left to right (Arabic included). */
+.su-input--otp {
+  direction: ltr;
+  padding-inline: 44px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* _rtl.scss removes letter spacing everywhere in Arabic (right for Arabic script): six digits stay spaced. */
+:host-context([dir='rtl']) .su-input--otp {
+  letter-spacing: 0.4em !important;
+}
+
+.su-code__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.su-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--blue-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:disabled {
+    color: var(--su-muted);
+    cursor: default;
+  }
+}
+
+.su-spinner--small {
+  width: 13px;
+  height: 13px;
+}
+
 .su-terms {
   margin: 0;
   color: rgba(234, 244, 255, 0.5);
