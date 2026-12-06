@@ -83,8 +83,9 @@
           </span>
         </span>
         <span class="plan-price">
-          <strong>{{ plan.price === 0 ? ('PLAN_FREE' | translate) : money(plan.price) }}</strong>
+          <strong>{{ plan.price === 0 ? ('PLAN_FREE' | translate) : money(shownPrice(plan)) }}</strong>
           <small *ngIf="plan.price !== 0">{{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_PER_YEAR' : 'CHECKOUT_PER_MONTH') | translate }}</small>
+          <small *ngIf="keepsFormerPrice(plan)" class="former-price">{{ 'CHANGE_PLAN_FORMER_PRICE' | translate }}</small>
         </span>
       </button>
       <p *ngIf="!visiblePlans.length" class="empty">{{ 'CHECKOUT_NO_PLANS' | translate }}</p>
@@ -98,6 +99,10 @@
       <app-plan-feature-list *ngIf="catalogPlan(plan.planId) as target" [plan]="target"
         [compareTo]="currentCatalogPlan"></app-plan-feature-list>
       <p *ngIf="plan.kind === 'DOWNGRADE' || plan.kind === 'TO_MONTHLY'" class="muted">{{ 'CHANGE_PLAN_NO_REFUND' | translate }}</p>
+      <!-- PRIX-07: a former price kept after an increase ends with the change -->
+      <p *ngIf="losesGuarantee(plan)" class="hint guarantee-lost" role="note">
+        {{ 'CHANGE_PLAN_LOSES_GUARANTEED_PRICE' | translate: { price: money(coachState?.guaranteedPrice) } }}
+      </p>
       <p *ngIf="plan.planTooBig as big" class="hint">
         {{ (big.suggestedPlan ? 'CHANGE_PLAN_TOO_BIG_SUGGESTED' : 'CHANGE_PLAN_TOO_BIG')
             | translate: { min: big.minClients, count: big.activeClients, plan: big.suggestedPlan?.planName } }}

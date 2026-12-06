@@ -50,6 +50,13 @@ export interface CoachSubscriptionState {
   suggestedDowngrade?: { planId: number; planName: string } | null;
   /** SUB-45: the plan is no longer offered; the coach keeps it at its price until changing. */
   planArchived?: boolean;
+  /** PRIX-07: price of the current plan today, in {@link currency}; null when unknown. */
+  planPrice?: number | null;
+  /** PRIX-07: former price kept after an increase, for {@link guaranteedPlanId}; changing to another plan loses it. */
+  guaranteedPrice?: number | null;
+  guaranteedPlanId?: number | null;
+  /** PRIX-07: a renewal starting at or after this instant pays the current price; null = no end. */
+  guaranteedPriceUntil?: string | null;
   timeZone?: string | null;
   /** SUB-58: ISO 3166 alpha-2 country chosen in the onboarding country list (null until then). */
   billingCountry?: string | null;
@@ -95,6 +102,28 @@ export function planChangePaidAhead(state: CoachSubscriptionState | null | undef
   const periodStart = Date.parse(state?.currentPeriodStart ?? '');
   return Number.isFinite(effectiveAt) && Number.isFinite(periodStart) && effectiveAt <= periodStart;
 }
+
+/**
+ * PRIX-07: the former price the coach keeps on their current plan (shown as "former price kept"), with the current price
+ * of the plan and the end of the guarantee (null = no end). Null when there is none, or when it is not below the
+ * current price (the coach pays the current price anyway).
+ */
+export function guaranteedPriceOf(state: CoachSubscriptionState | null | undefined):
+    { price: number; planPrice: number; until: string | null } | null {
+  if (state?.guaranteedPrice == null || state.planPrice == null || state.guaranteedPlanId == null
+      || state.guaranteedPlanId !== state.planId || state.guaranteedPrice >= state.planPrice) {
+    return null;
+  }
+  return { price: state.guaranteedPrice, planPrice: state.planPrice, until: state.guaranteedPriceUntil ?? null };
+}
+
+/** PRIX-07: moving to {@code planId} ends the guaranteed price (YoSales Subscription.setPlan). */
+export function losesGuaranteedPrice(state: CoachSubscriptionState | null | undefined, planId: number | null | undefined): boolean {
+  return state?.guaranteedPrice != null && state.guaranteedPlanId != null && planId != null && planId !== state.guaranteedPlanId;
+}
+
+/** PRIX-07: the day a guarantee ends is a day of the platform (Tunis), whatever the zone of the coach. */
+export const GUARANTEE_ZONE = 'Africa/Tunis';
 
 /** SUB-62: "Visa •••• 4242". */
 export function cardLabel(card: SavedCardView | null | undefined): string {
