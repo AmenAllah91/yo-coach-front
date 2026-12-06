@@ -177,7 +177,10 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
 
   loadCurrentUserAccess() {
     const auth: any = this.authService as any;
+    // The Keycloak token first (synchronous): AuthService.getToken() is async, so the getters below found nothing
+    // and an admin was taken for a coach (no « template for all coaches » box).
     const token =
+      this.keycloakToken(auth) ||
       this.callAuthGetter(auth, ['getValidAccessToken', 'getToken', 'getAccessToken', 'token']) ||
       this.readTokenFromStorage();
 
@@ -243,8 +246,18 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     return '';
   }
 
+  private keycloakToken(auth: any): string {
+    try {
+      const token = auth?.keycloak?.getKeycloakInstance?.()?.token;
+      return typeof token === 'string' ? token : '';
+    } catch {
+      return '';
+    }
+  }
+
   private readTokenFromStorage(): string {
     const keys = [
+      'authToken', // where AuthService stores it
       'access_token',
       'accessToken',
       'token',
