@@ -81,7 +81,7 @@
           </div>
         </div>
 
-        <form class="su-form" [formGroup]="signupForm" (ngSubmit)="onSubmit()" novalidate>
+        <form *ngIf="step === 'form'" class="su-form" [formGroup]="signupForm" (ngSubmit)="onSubmit()" novalidate>
 
           <div class="su-row">
             <div class="su-field" [class.has-error]="showError('firstName')">
@@ -118,11 +118,14 @@
               <input type="email" id="email" class="su-input" maxlength="254" autocomplete="email" inputmode="email"
                      autocapitalize="off" spellcheck="false" [placeholder]="'REGISTER_EMAIL_PLACEHOLDER' | translate"
                      formControlName="email" (blur)="normalizeField('email')" (input)="clearServerError('email')"
-                     [attr.aria-invalid]="showError('email')" [attr.aria-describedby]="showError('email') ? 'email-error' : null">
+                     [attr.aria-invalid]="showError('email')" [attr.aria-describedby]="showError('email') ? 'email-error' : 'email-hint'">
             </div>
-            <p *ngIf="showError('email')" id="email-error" class="su-error">
+            <p *ngIf="showError('email'); else emailHint" id="email-error" class="su-error">
               <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('email') }}
             </p>
+            <ng-template #emailHint>
+              <p id="email-hint" class="su-hint">{{ 'REGISTER_EMAIL_CODE_NOTE' | translate }}</p>
+            </ng-template>
           </div>
 
           <div class="su-field" [class.has-error]="showError('username')">
@@ -239,9 +242,9 @@
             <div>{{ passwordError }}</div>
           </div>
 
-          <button type="submit" class="su-submit" [disabled]="isSubmitting || !!planLoadError" [attr.aria-busy]="isSubmitting">
-            <span *ngIf="isSubmitting" class="su-spinner" aria-hidden="true"></span>
-            {{ (isSubmitting ? 'CREATING_ACCOUNT' : 'CREATE_ACCOUNT') | translate }}
+          <button type="submit" class="su-submit" [disabled]="isSendingCode || !!planLoadError" [attr.aria-busy]="isSendingCode">
+            <span *ngIf="isSendingCode" class="su-spinner" aria-hidden="true"></span>
+            {{ (isSendingCode ? 'EMAIL_CODE_SENDING' : 'CREATE_ACCOUNT') | translate }}
           </button>
 
           <p class="su-terms">
@@ -250,6 +253,54 @@
             {{ 'AND' | translate }}
             <a href="https://yo-coach.app/privacy" target="_blank" rel="noopener noreferrer">{{ 'PRIVACY_POLICY' | translate }}</a>.
           </p>
+        </form>
+
+        <!-- Email confirmation (2026-12-06): the 6-digit code sent to the address, then the account is created. -->
+        <form *ngIf="step === 'code'" class="su-form su-code" (ngSubmit)="confirmCode()" novalidate>
+          <div class="su-code__intro">
+            <span class="su-code__icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></span>
+            <h2 class="su-code__title">{{ 'EMAIL_CODE_TITLE' | translate }}</h2>
+            <p class="su-code__text">{{ 'EMAIL_CODE_SENT_TO' | translate }} <strong dir="ltr">{{ codeSentTo }}</strong></p>
+          </div>
+
+          <div class="su-field" [class.has-error]="!!codeError">
+            <label class="su-label" for="emailCode">{{ 'EMAIL_CODE_LABEL' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-key su-control__icon" aria-hidden="true"></i>
+              <input type="text" id="emailCode" class="su-input su-input--otp" [formControl]="codeControl"
+                     inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="••••••" spellcheck="false"
+                     [attr.aria-invalid]="!!codeError" [attr.aria-describedby]="codeError ? 'emailCode-error' : 'emailCode-help'">
+            </div>
+            <div aria-live="polite">
+              <p *ngIf="codeError" id="emailCode-error" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ codeError }}
+              </p>
+              <p *ngIf="!codeError && codeNotice" class="su-rule is-met">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ codeNotice }}
+              </p>
+            </div>
+            <p *ngIf="!codeError && !codeNotice" id="emailCode-help" class="su-hint">{{ 'EMAIL_CODE_HELP' | translate }}</p>
+          </div>
+
+          <div *ngIf="generalError" class="su-alert su-alert--danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>{{ generalError }}</div>
+          </div>
+
+          <button type="submit" class="su-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+            <span *ngIf="isSubmitting" class="su-spinner" aria-hidden="true"></span>
+            {{ (isSubmitting ? 'CREATING_ACCOUNT' : 'EMAIL_CODE_CONFIRM') | translate }}
+          </button>
+
+          <div class="su-code__actions">
+            <button type="button" class="su-link" (click)="resendCode()" [disabled]="resendIn > 0 || isSendingCode || isSubmitting">
+              <span *ngIf="isSendingCode" class="su-spinner su-spinner--small" aria-hidden="true"></span>
+              {{ resendIn > 0 ? ('EMAIL_CODE_RESEND_IN' | translate:{ seconds: resendIn }) : ('EMAIL_CODE_RESEND' | translate) }}
+            </button>
+            <button type="button" class="su-link" (click)="editEmail()" [disabled]="isSubmitting">
+              {{ 'EMAIL_CODE_CHANGE_EMAIL' | translate }}
+            </button>
+          </div>
         </form>
 
         <footer class="su-switch">
