@@ -6,7 +6,7 @@
       <p>{{ (clientId ? 'CDASH.RECENT_ACTIVITIES_HINT_CLIENT' : 'CDASH.RECENT_ACTIVITIES_HINT') | translate }}</p>
     </div>
     <a class="header-link" routerLink="/coach-dashboard/activities" [queryParams]="allParams">
-      {{ 'CDASH.SEE_ALL' | translate }} <span aria-hidden="true">→</span>
+      {{ 'CDASH.SEE_ALL' | translate }} <span class="dir-arrow" aria-hidden="true">→</span>
     </a>
   </header>
 

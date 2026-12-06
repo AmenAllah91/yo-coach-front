@@ -14,10 +14,13 @@ import { ChatUnreadService } from "../../../service/chat-unread.service";
 import { CoachSettingsService } from "../../../service/coach-settings.service";
 import { DocumentService } from "../../../service/document.service";
 
+import { displayFullName } from '@shared/models/display-name';
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 @Component({
   selector: 'app-conversation-list',
   standalone: true,
   imports: [
+    DisplayNamePipe,
     NgForOf,
     NgIf,
     FormsModule,
@@ -196,7 +199,7 @@ export class ConversationListComponent implements OnInit {
       coachPhoto: coachPhoto$,
     }).pipe(
       map(({ user, coachPhoto }) => {
-        conv.name = user.firstName + " " + user.lastName;
+        conv.name = displayFullName(user.firstName, user.lastName);
         if (otherIsCoach) {
           conv.avatar = coachPhoto || '';
         } else if (user.avatarUrl === 'not found') {

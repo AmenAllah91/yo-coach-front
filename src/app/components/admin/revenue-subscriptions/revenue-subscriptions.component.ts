@@ -15,6 +15,7 @@ import {
   SubscriptionStatus,
   PlanForm
 } from '../models/subscription-models';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-revenue-subscriptions',
@@ -377,7 +378,7 @@ export class RevenueSubscriptionsComponent implements OnInit {
     const monthIndex = ['janvier','january','février','fevrier','february','mars','march','avril','april','mai','may','juin','june','juillet','july','août','aout','august','septembre','september','octobre','october','novembre','november','décembre','decembre','december'].indexOf(normalized);
     if (monthIndex >= 0) {
       const indexes = [0,0,1,1,1,2,2,3,3,4,4,5,5,6,6,7,7,7,8,8,9,9,10,10,11,11,11];
-      return new Intl.DateTimeFormat(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', { month: 'short' }).format(new Date(2026, indexes[monthIndex], 1));
+      return new Intl.DateTimeFormat(intlLocale(this.translate.currentLang, 'en-US'), { month: 'short' }).format(new Date(2026, indexes[monthIndex], 1));
     }
     return map[normalized] || month;
   }

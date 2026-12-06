@@ -176,7 +176,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
     .cd__day.is-locked { border-style: dashed; background: light-dark(#f8fafc, #171a1f); color: light-dark(#94a3b8, #8c919a); cursor: not-allowed; }
     .cd__lock { width: 14px; height: 14px; }
     .cd__lock--legend { width: 13px; height: 13px; color: light-dark(#94a3b8, #8c919a); }
-    .cd__dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+    .cd__dot { position: absolute; top: 5px; inset-inline-end: 5px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
     .cd__day.is-on .cd__dot { background: #fde68a; }
     .cd__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 0; color: light-dark(#64748b, #a5abb4); font-size: 12px; }
     .cd__legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -185,7 +185,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
     .cd__week {
       display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px;
       padding: 0 14px; border-radius: 10px; border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6);
-      font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+      font: inherit; font-size: 14px; text-align: start; cursor: pointer;
     }
     .cd__week small { color: light-dark(#64748b, #a5abb4); font-size: 12.5px; }
     .cd__week.is-on { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
@@ -206,7 +206,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
     .cd__spacer { flex: 1 1 auto; }
     .cd__link {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 2px; border: 0; background: transparent;
-      color: light-dark(#0369a1, #68baf7); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left;
+      color: light-dark(#0369a1, #68baf7); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: start;
     }
     .cd__link:hover { text-decoration: underline; }
     .cd__link i-feather { width: 14px; height: 14px; }

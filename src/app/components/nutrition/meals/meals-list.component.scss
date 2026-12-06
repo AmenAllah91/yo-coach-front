@@ -56,7 +56,7 @@
 
     .search-icon {
       position: absolute;
-      left: 12px;
+      inset-inline-start: 12px;
       top: 50%;
       transform: translateY(-50%);
       width: 16px;
@@ -66,7 +66,7 @@
 
     .search-input {
       width: 100%;
-      padding: 12px 12px 12px 40px;
+      padding-block: 12px 12px; padding-inline: 40px 12px;
       border: 1px solid light-dark(#dee2e6, #363a40);
       border-radius: 6px;
       font-size: 14px;
@@ -216,7 +216,7 @@
       .dropdown-menu {
         position: absolute;
         top: 100%;
-        right: 0;
+        inset-inline-end: 0;
         background: light-dark(white, #1d2125);
         border: 1px solid light-dark(#dee2e6, #363a40);
         border-radius: 4px;
@@ -233,7 +233,7 @@
           border: none;
           background: none;
           width: 100%;
-          text-align: left;
+          text-align: start;
           cursor: pointer;
           font-size: 14px;
           color: light-dark(#495057, #c2cad2);
@@ -312,8 +312,8 @@
 .plans-state,
 .meals-table,
 .app-pagination {
-  margin-left: clamp(1.5rem, 2vw, 2rem) !important;
-  margin-right: clamp(1.5rem, 2vw, 2rem) !important;
+  margin-inline-start: clamp(1.5rem, 2vw, 2rem) !important;
+  margin-inline-end: clamp(1.5rem, 2vw, 2rem) !important;
 }
 
 .search-container {
@@ -333,16 +333,16 @@
   .meals-table { margin: 0 10px; border: 0 !important; background: transparent !important; }
   .meals-table .table-header { display: none !important; }
   .meals-table { display: grid; gap: 8px; }
-  .meals-table .table-row { position: relative; display: grid !important; grid-template-columns: minmax(0,1fr) auto !important; min-height: 84px; padding: 12px 10px 10px 54px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important; border-radius: 9px; background: light-dark(#fff, #1d2125); }
-  .meals-table .meal-thumb { position: absolute; left: 10px; top: 14px; width: 36px; height: 36px; font-size: 13px; }
+  .meals-table .table-row { position: relative; display: grid !important; grid-template-columns: minmax(0,1fr) auto !important; min-height: 84px; padding-block: 12px 10px !important; padding-inline: 54px 10px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important; border-radius: 9px; background: light-dark(#fff, #1d2125); }
+  .meals-table .meal-thumb { position: absolute; inset-inline-start: 10px; top: 14px; width: 36px; height: 36px; font-size: 13px; }
   .meals-table .col-type { grid-column: 1; gap: 4px; }
   .meal-name { font-size: 11px !important; font-weight: 700; }
   .col-updated { display: none !important; }
-  .col-foods { position: absolute; left: 54px; top: 32px; font-size: 8px; color: light-dark(#64748b, #a5abb4); }
+  .col-foods { position: absolute; inset-inline-start: 54px; top: 32px; font-size: 8px; color: light-dark(#64748b, #a5abb4); }
   .col-macros { grid-column: 1; align-self: end; gap: 5px !important; }
   .macro { padding: 3px 6px !important; font-size: 7px !important; }
-  .macro--kcal { position: absolute; right: 45px; top: 37px; background: transparent !important; color: light-dark(#00a66a, #3ec486) !important; font-size: 9px !important; }
-  .col-actions { position: absolute; right: 8px; top: 9px; }
+  .macro--kcal { position: absolute; inset-inline-end: 45px; top: 37px; background: transparent !important; color: light-dark(#00a66a, #3ec486) !important; font-size: 9px !important; }
+  .col-actions { position: absolute; inset-inline-end: 8px; top: 9px; }
   .actions-btn { width: 28px !important; min-width: 28px !important; padding: 0 !important; border: 0 !important; font-size: 0 !important; }
 }
 

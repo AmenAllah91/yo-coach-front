@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { intlLocale } from '@shared/i18n/app-lang';
 export type CheckinCardTone = 'warning' | 'success' | 'danger' | 'info' | 'neutral';
 
 /**
@@ -77,7 +78,7 @@ export class CheckinCardComponent {
     this.format();
   }
   @Input() set lang(value: string | undefined) {
-    this.locale = value === 'fr' ? 'fr-FR' : 'en-GB';
+    this.locale = value === 'fr' || value === 'ar' ? intlLocale(value) : 'en-GB';
     this.format();
   }
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
@@ -8,6 +8,7 @@ import { CoachContactForm, ContactFormService } from 'app/service/contact-form.s
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from 'app/service/language.service';
 import { loadMetaPixel, trackMetaPixelEvent } from '../models/meta-pixel';
+import { PageLanguage, pageDirection, pageLanguage, pageTranslateProviders, usePageLanguage } from '../models/page-language';
 
 export const CONTACT_LIMITS = { fullName: 100, email: 254, message: 2000 };
 
@@ -15,15 +16,18 @@ export const CONTACT_LIMITS = { fullName: 100, email: 254, message: 2000 };
  * Public page of a coach's contact form: a visitor leaves a name, an email and a message.
  * With `preview`, the same component renders a draft handed by the coach's editor instead of fetching by slug:
  * the editor's live preview is the real page, not a copy of it.
+ * Its labels are in the form's language (chosen by the coach), through a TranslateService of its own: the preview
+ * changes language without changing the coach's app.
  */
 @Component({
   selector: 'app-public-contact-form',
   standalone: true,
   imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  providers: [pageTranslateProviders()],
   templateUrl: './public-contact-form.component.html',
   styleUrls: ['./public-contact-form.component.scss'],
 })
-export class PublicContactFormComponent implements OnInit, OnChanges {
+export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy {
   readonly limits = CONTACT_LIMITS;
 
   /** Preview mode: renders `previewForm` inert, inside the coach's editor. */
@@ -39,6 +43,10 @@ export class PublicContactFormComponent implements OnInit, OnChanges {
   lead = { fullName: '', email: '', message: '', termsAccepted: false, website: '' };
   touched = { fullName: false, email: false, message: false, terms: false };
 
+  /** The app's service (the coach's language, or the visitor's): its copy of the language files is reused. */
+  private readonly appTranslate = inject(TranslateService, { skipSelf: true });
+  private readonly documentLang = document.documentElement.lang;
+
   constructor(
     private route: ActivatedRoute,
     private contactFormService: ContactFormService,
@@ -46,13 +54,15 @@ export class PublicContactFormComponent implements OnInit, OnChanges {
     private languageService: LanguageService,
     private title: Title,
   ) {
-    this.translate.use(this.languageService.getCurrentLanguage());
+    // Until the form is known (or when it is not found): the visitor's language.
+    usePageLanguage(this.translate, this.appTranslate, pageLanguage(this.languageService.getCurrentLanguage()));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.preview && changes['previewForm']) {
       this.form = this.previewForm;
       this.loading = false;
+      this.showInFormLanguage();
     }
   }
 
@@ -60,6 +70,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges {
     if (this.preview) {
       this.form = this.previewForm;
       this.loading = false;
+      this.showInFormLanguage();
       return;
     }
     const slug = this.route.snapshot.paramMap.get('slug') || '';
@@ -67,6 +78,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges {
       next: (form) => {
         this.form = form;
         this.loading = false;
+        this.showInFormLanguage();
         this.title.setTitle(`${form.coachName} · Yo Coach`);
         loadMetaPixel(form.metaPixelId);
       },
@@ -77,7 +89,27 @@ export class PublicContactFormComponent implements OnInit, OnChanges {
     });
   }
 
-  /** Quoted so a URL containing parentheses keeps the CSS rule valid. */
+  ngOnDestroy(): void {
+    if (!this.preview) document.documentElement.lang = this.documentLang;
+  }
+
+  /** Language of the form, also for the terms link: the visitor reads them in the language they are asked to accept. */
+  get language(): PageLanguage {
+    return pageLanguage(this.form?.language);
+  }
+
+  get direction(): 'rtl' | 'ltr' {
+    return pageDirection(this.language);
+  }
+
+  private showInFormLanguage(): void {
+    if (!this.form) return;
+    const language = pageLanguage(this.form.language);
+    usePageLanguage(this.translate, this.appTranslate, language);
+    if (!this.preview) document.documentElement.lang = language;
+  }
+
+    /** Quoted so a URL containing parentheses keeps the CSS rule valid. */
   get coverStyle(): string {
     const url = this.form?.coverImage;
     return url ? `url("${url.replace(/"/g, '%22')}")` : '';

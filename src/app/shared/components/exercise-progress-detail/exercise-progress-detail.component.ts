@@ -9,6 +9,7 @@ import {
   ExerciseHistory, HistorySession, HistoryWords, historyBest, historyChartPoints, historyDelta,
   metricText, sessionBelowPlan, sessionDoneLine, sessionPlannedLine,
 } from '@shared/models/exercise-history';
+import { arLocaleOr, enOrAr, normalizeLang } from '@shared/i18n/app-lang';
 
 const CHART_W = 560;
 const CHART_H = 150;
@@ -42,8 +43,8 @@ export class ExerciseProgressDetailComponent implements OnChanges {
     private translate: TranslateService,
   ) {}
 
-  get fr(): boolean { return this.translate.currentLang !== 'en'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  get fr(): boolean { return normalizeLang(this.translate.currentLang) === 'fr'; }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['clientId'] || changes['exercise']) this.load();
@@ -111,7 +112,7 @@ export class ExerciseProgressDetailComponent implements OnChanges {
 
   date(session: HistorySession, long = false): string {
     const date = new Date(`${session.date}T00:00:00`);
-    return date.toLocaleDateString(this.fr ? 'fr-FR' : 'en-US', long
+    return date.toLocaleDateString(this.fr ? 'fr-FR' : arLocaleOr('en-US'), long
       ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
       : { day: 'numeric', month: 'short' });
   }

@@ -10,6 +10,14 @@ export interface SubscriptionPlanDto {
   free?: boolean | null;
   /** SUB-59: price in whole US dollars (null = not offered in dollars). */
   priceUsd?: number | null;
+  /** Currency of `price` (TND), shown next to the price as on yo-coach.app. */
+  currency?: string | null;
+  /** Price per currency set in YoSales (USD = the price charged in dollars). */
+  prices?: Record<string, number> | null;
+  /** true when the plan can really be paid in dollars; otherwise a dollar amount is only indicative. */
+  usdChargeable?: boolean | null;
+  /** Dollar amount shown for information only (the payment stays in TND). */
+  indicativeUsd?: number | null;
   pricingModel: 'FLAT_FEE' | 'STAIR_STEP' | 'FEATURE_BASED';
   billingCycle: SalesBillingCycle;
   freeTrialDays?: number | null;

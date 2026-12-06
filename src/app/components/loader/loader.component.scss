@@ -1,8 +1,8 @@
 .loader-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: light-dark(rgba(255, 255, 255, 0.8), rgba(29, 33, 37, 0.8));
   backdrop-filter: blur(2px);

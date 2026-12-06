@@ -1,3 +1,4 @@
+import { enOrAr } from '@shared/i18n/app-lang';
 /**
  * Ce qu'un client a vraiment fait, exercice par exercice, au fil du temps (CE ExerciseHistoryService) :
  * la progression pour le coach, et « la dernière fois » dans l'éditeur de séance.
@@ -104,7 +105,7 @@ function amount(metric: ExerciseMetric, reps: number | null, duration: number | 
 }
 
 function unit(metric: ExerciseMetric, fr: boolean): string {
-  return metric === 'SEC' ? ' s' : metric === 'MIN' ? ' min' : fr ? ' rép.' : ' reps';
+  return metric === 'SEC' ? ' s' : metric === 'MIN' ? ' min' : fr ? ' rép.' : enOrAr(' reps');
 }
 
 /** « 60 kg × 12, 10 · 62,5 kg × 9 », ou « 12, 10, 9 rép. » sans poids. */
@@ -137,10 +138,10 @@ export function sessionDoneLine(session: HistorySession, metric: ExerciseMetric,
   const parts: string[] = [];
   if (rows.length) {
     parts.push(noNumber
-      ? (words.fr ? `${rows.length} série${rows.length > 1 ? 's' : ''} faite${rows.length > 1 ? 's' : ''}` : `${rows.length} set${rows.length > 1 ? 's' : ''} done`)
+      ? (words.fr ? `${rows.length} série${rows.length > 1 ? 's' : ''} faite${rows.length > 1 ? 's' : ''}` : enOrAr(`${rows.length} set${rows.length > 1 ? 's' : ''} done`))
       : line(metric, rows, words));
   }
-  if (missed) parts.push(words.fr ? `${missed} manquée${missed > 1 ? 's' : ''}` : `${missed} missed`);
+  if (missed) parts.push(words.fr ? `${missed} manquée${missed > 1 ? 's' : ''}` : enOrAr(`${missed} missed`));
   return parts.join(' · ');
 }
 
@@ -230,4 +231,61 @@ export function historyChartPoints(values: (number | null)[], width: number, hei
     value: item.value,
     index: item.index,
   }));
+}
+
+/**
+ * « Dernière fois », pour le client pendant sa séance (CE /api/me/exercise-history/last) : un exercice du jour, sa
+ * dernière séance avant ce jour, et `best`, son meilleur chiffre avant ce jour (dans l'unité de `metric`).
+ */
+export interface ExerciseLastTime {
+  key: string;
+  name: string;
+  metric: ExerciseMetric;
+  last: HistorySession;
+  best: number | null;
+}
+
+/**
+ * En face de chaque série du jour (`types` : leur type normalisé, dans l'ordre), la série de la dernière fois. Les
+ * échauffements n'en ont pas (l'historique ne les garde pas) ; les autres se suivent dans l'ordre.
+ */
+export function lastSetsFor(types: string[], last: HistorySession | null): (HistorySet | null)[] {
+  let next = 0;
+  return types.map(type => {
+    if (type === 'WARM_UP') return null;
+    const set = last && next < last.sets.length ? last.sets[next] : null;
+    next += 1;
+    return set;
+  });
+}
+
+/**
+ * Une série de la dernière fois, en court : « 62,5 kg × 8 », « 8 rép. », « 10 kg · 45 s », « 20 min ».
+ * null pour une série pas faite ou sans chiffre. `showWeight` faux (le coach cache les poids) : sans poids.
+ */
+export function historySetText(set: HistorySet, metric: ExerciseMetric, words: HistoryWords, showWeight = true): string | null {
+  if (!done(set)) return null;
+  const kind: ExerciseMetric = metric === 'WEIGHT' ? 'REPS' : metric;
+  const value = amount(kind, set.reps, set.duration, set.durationSec);
+  const weight = showWeight && set.weight != null && set.weight > 0 ? set.weight : null;
+  if (weight == null) return value == null ? null : `${value}${unit(kind, words.fr)}`;
+  if (value == null) return words.weight(weight);
+  return kind === 'REPS' ? `${words.weight(weight)} × ${value}` : `${words.weight(weight)} · ${value}${unit(kind, words.fr)}`;
+}
+
+/**
+ * La série du jour fait mieux que la même série la dernière fois, sans rien perdre : plus lourd sans moins de
+ * répétitions (ou de temps), ou autant de poids avec plus. Jamais pour une série pas encore faite.
+ */
+export function setBeatsLastTime(current: {
+  done: boolean; weight: number | null; reps: number | null; duration: number | null; durationSec?: number | null;
+}, previous: HistorySet, metric: ExerciseMetric): boolean {
+  if (!current.done || !done(previous)) return false;
+  const kind: ExerciseMetric = metric === 'WEIGHT' ? 'REPS' : metric;
+  const now = amount(kind, current.reps, current.duration, current.durationSec ?? null) ?? 0;
+  const before = amount(kind, previous.reps, previous.duration, previous.durationSec) ?? 0;
+  const heavier = (current.weight ?? 0) - (previous.weight ?? 0);
+  if (heavier <= -0.05) return false;
+  if (heavier >= 0.05) return now >= before;
+  return now > before;
 }

@@ -24,13 +24,14 @@ import { DashboardAlertItem, DashboardAlertType, WidgetStatus } from '../../../m
 import { WidgetStateComponent } from '../shared/widget-state.component';
 import { ALERT_ICONS, avatarTone, initials, relativeTime, shortDate } from '../shared/dashboard-format';
 
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 const PAGE_SIZE = 20;
 
 /** Common right drawer of the "To do" categories: loaded on demand, 20 rows at a time. */
 @Component({
   selector: 'app-alert-drawer',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule, WidgetStateComponent],
+  imports: [DisplayNamePipe, CommonModule, TranslateModule, FeatherModule, WidgetStateComponent],
   templateUrl: './alert-drawer.component.html',
   styleUrl: './alert-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

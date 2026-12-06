@@ -14,6 +14,8 @@ import {
   FormsApiService,
   FormSchedule,
   FormUsage,
+  CheckinMeasurement,
+  CHECKIN_MEASUREMENTS,
   QuestionBE,
   QuestionTypeBE,
   ShowConditionBE
@@ -25,6 +27,16 @@ import {
   validateCheckInForm,
   validateCheckInParts,
 } from './check-in-form-validation';
+import { intlLocale } from '@shared/i18n/app-lang';
+import {
+  availableStarters,
+  CheckInStarter,
+  defaultStarterPicks,
+  STARTER_BLOCKS,
+  STARTER_TYPE_LABELS,
+  StarterBlock,
+  starterQuestions,
+} from './check-in-starters';
 
 export type QuestionType =
   | 'scale'
@@ -48,7 +60,12 @@ export interface QuestionItem {
   options?: string[];
   /** Stable ids of the options (same index): an answer keeps its choice when options are edited. */
   optionIds?: string[];
+  /** Choice: the client can tick several answers (2026-12-03). */
+  multiple?: boolean;
+  /** Rating: 5 stars, or 10 for a score from 1 to 10. */
   maxStars?: number;
+  /** Number: also saved in the client's body measurements (weight, waist). */
+  measurement?: CheckinMeasurement | null;
   minDate?: string;
   maxDate?: string;
   /** The part (page) it belongs to; none while the check-in has no parts. */
@@ -169,6 +186,13 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     { id: 'number' as QuestionType, label: 'NUMBER_LABEL' },
   ];
 
+  /** Ready-made questions: shown in place of an empty check-in, or in a window from the add-question menu. */
+  readonly starterBlocks = STARTER_BLOCKS;
+  starterPicks = new Set<string>(defaultStarterPicks(availableStarters([], () => '')));
+  showStarterModal = false;
+  /** The coach chose a blank page: the empty check-in shows the add-question button again. */
+  starterSkipped = false;
+
   ngOnInit(): void {
     this.formId = this.route.snapshot.paramMap.get('id');
 
@@ -250,6 +274,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeQuestionMenuOnEscape(): void {
     this.closeTypeDrawer();
+    this.closeStarterModal();
   }
 
   triggerAutoSave(): void {
@@ -395,6 +420,93 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     this.showQuestionSidebar = false;
     this.triggerAutoSave();
     setTimeout(() => document.getElementById('question-text-' + newQuestion.id)?.focus());
+  }
+
+  // ───────────── Ready-made questions ─────────────
+
+  private tr = (key: string): string => this.translate.instant(key);
+
+  /** The ready-made questions this check-in doesn't have yet. */
+  get starters(): CheckInStarter[] {
+    return availableStarters(this.questions.map(q => q.text), this.tr);
+  }
+
+  /** An empty check-in opens on the ready-made questions (not while an existing one is still loading). */
+  get showStarterInline(): boolean {
+    return this.hasLoadedInitialData && !this.isLoading && !this.starterSkipped && this.questions.length === 0;
+  }
+
+  startersOf(block: StarterBlock): CheckInStarter[] {
+    return this.starters.filter(s => s.block === block);
+  }
+
+  starterTypeLabel(s: CheckInStarter): string {
+    return STARTER_TYPE_LABELS[s.type];
+  }
+
+  trackByStarter = (_: number, s: CheckInStarter) => s.id;
+
+  isStarterPicked(id: string): boolean {
+    return this.starterPicks.has(id);
+  }
+
+  toggleStarter(id: string, event?: Event): void {
+    // A tick is not an edit of the check-in: no autosave until the questions are added.
+    event?.stopPropagation();
+    const picks = new Set(this.starterPicks);
+    if (picks.has(id)) picks.delete(id); else picks.add(id);
+    this.starterPicks = picks;
+  }
+
+  isStarterBlockAllPicked(block: StarterBlock): boolean {
+    const items = this.startersOf(block);
+    return items.length > 0 && items.every(s => this.starterPicks.has(s.id));
+  }
+
+  toggleStarterBlock(block: StarterBlock): void {
+    const items = this.startersOf(block);
+    const all = this.isStarterBlockAllPicked(block);
+    const picks = new Set(this.starterPicks);
+    items.forEach(s => (all ? picks.delete(s.id) : picks.add(s.id)));
+    this.starterPicks = picks;
+  }
+
+  get pickedStarterCount(): number {
+    return this.starters.filter(s => this.starterPicks.has(s.id)).length;
+  }
+
+  get addStartersLabel(): string {
+    const count = this.pickedStarterCount;
+    if (count === 0) return this.tr('CHECKIN_STARTER_ADD_NONE');
+    return count === 1 ? this.tr('CHECKIN_STARTER_ADD_ONE') : this.translate.instant('CHECKIN_STARTER_ADD_MANY', { count });
+  }
+
+  /** From the add-question menu: the questions not added yet, the usual ones ticked. */
+  openStarterModal(): void {
+    this.showQuestionSidebar = false;
+    this.starterPicks = defaultStarterPicks(this.starters);
+    this.showStarterModal = true;
+  }
+
+  closeStarterModal(): void {
+    this.showStarterModal = false;
+  }
+
+  skipStarters(): void {
+    this.starterSkipped = true;
+  }
+
+  /** The ticked questions become ordinary questions, at the end (of the chosen part, when there are parts). */
+  addStarters(): void {
+    const added = starterQuestions(this.starters, this.starterPicks, this.tr, prefix => this.newId(prefix));
+    if (!added.length) return;
+    const sectionId = this.sections.length
+      ? (this.addTarget ?? this.sections[this.sections.length - 1].id)
+      : null;
+    this.questions = [...this.questions, ...added.map(q => ({ ...q, sectionId, condition: null }))];
+    this.keepPageOrder();
+    this.showStarterModal = false;
+    this.triggerAutoSave();
   }
 
   removeQuestion(questionId: string): void {
@@ -669,6 +781,39 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     this.triggerAutoSave();
   }
 
+  /** Choice: one answer, or several (each ticked answer counts for a « show only if »). */
+  setMultiple(q: QuestionItem, multiple: boolean): void {
+    if (!!q.multiple === multiple) return;
+    q.multiple = multiple;
+    this.triggerAutoSave();
+  }
+
+  /** Rating: 5 stars or a score from 1 to 10. */
+  setScale(q: QuestionItem, max: 5 | 10): void {
+    if ((q.maxStars ?? 5) === max) return;
+    q.maxStars = max;
+    this.refreshValidationIssues();
+    this.triggerAutoSave();
+  }
+
+  /** Number: « Enregistrer dans les mensurations » (none, weight or waist). */
+  readonly measurementChoices: ReadonlyArray<{ id: CheckinMeasurement | null; label: string }> = [
+    { id: null, label: 'CHECKIN_MEASUREMENT_NONE' },
+    { id: 'BODYWEIGHT', label: 'CHECKIN_MEASUREMENT_BODYWEIGHT' },
+    { id: 'WAIST', label: 'CHECKIN_MEASUREMENT_WAIST' },
+  ];
+
+  setMeasurement(q: QuestionItem, value: CheckinMeasurement | null): void {
+    const next = value && CHECKIN_MEASUREMENTS.includes(value) ? value : null;
+    if ((q.measurement ?? null) === next) return;
+    q.measurement = next;
+    this.triggerAutoSave();
+  }
+
+  /** The poses a photo question asks for (each one optional for the client). */
+  readonly photoPoses = ['CHECKIN_POSE_FRONT', 'CHECKIN_POSE_SIDE', 'CHECKIN_POSE_BACK'];
+  readonly oneToTen = Array.from({ length: 10 }, (_, i) => i + 1);
+
   addOption(q: QuestionItem): void {
     q.options = q.options || [];
     q.optionIds = q.optionIds || [];
@@ -711,6 +856,8 @@ export class CreateFormComponent implements OnInit, OnDestroy {
         return 'STAR_RATING';
       case 'date':
         return 'DATE';
+      case 'progress-photo':
+        return 'PHOTO';
       case 'scale':
       case 'input-text':
       case 'long-text':
@@ -718,7 +865,6 @@ export class CreateFormComponent implements OnInit, OnDestroy {
       case 'opinion-rating':
       case 'signature':
       case 'media':
-      case 'progress-photo':
       default:
         return 'TEXT';
     }
@@ -741,6 +887,8 @@ export class CreateFormComponent implements OnInit, OnDestroy {
         return 'star-rating';
       case 'DATE':
         return 'date';
+      case 'PHOTO':
+        return 'progress-photo';
       case 'TEXT':
       default:
         return 'input-text';
@@ -772,7 +920,10 @@ export class CreateFormComponent implements OnInit, OnDestroy {
         isRequired: !!q.required,
         options: (q.options ?? []).map(o => o.label),
         optionIds: (q.options ?? []).map(o => o.id || this.newId('opt')),
-        ...(q.type === 'STAR_RATING' ? { maxStars: 5 } : {}),
+        ...(q.type === 'MULTIPLE_CHOICE' && q.multiple ? { multiple: true } : {}),
+        ...(q.type === 'STAR_RATING' ? { maxStars: q.maxStars === 10 ? 10 : 5 } : {}),
+        ...(q.type === 'TEXT' && q.textFormat === 'NUMBER' && q.measurement && CHECKIN_MEASUREMENTS.includes(q.measurement)
+          ? { measurement: q.measurement } : {}),
         sectionId: q.sectionId ?? null,
         condition: this.fromConditionBE(q.condition),
       }));
@@ -886,6 +1037,9 @@ export class CreateFormComponent implements OnInit, OnDestroy {
           label: label ?? ''
         }))
         : [],
+      ...(q.type === 'multiple-choice' && q.multiple ? { multiple: true } : {}),
+      ...(q.type === 'star-rating' ? { maxStars: q.maxStars === 10 ? 10 : 5 } : {}),
+      ...(q.type === 'number' && q.measurement ? { measurement: q.measurement } : {}),
       sectionId: q.sectionId ?? null,
       condition: this.toConditionBE(q.condition),
     }));
@@ -920,6 +1074,8 @@ export class CreateFormComponent implements OnInit, OnDestroy {
       title,
       description: this.description ?? '',
       questions: questionsBE,
+      // This editor knows photos, several answers, 1–10 and measurements: the server need not protect them (2026-12-03).
+      editorVersion: 2,
       sections: this.sections.map(s => ({
         id: s.id,
         title: s.title?.trim() ?? '',
@@ -956,7 +1112,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
   usageDate(iso: string | null | undefined): string {
     if (!iso) return '';
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    return new Intl.DateTimeFormat(intlLocale(lang, 'en', 'fr'), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
       .format(new Date(iso));
   }
 
@@ -1194,6 +1350,8 @@ export class CreateFormComponent implements OnInit, OnDestroy {
         return 'LONG_ANSWER_LABEL';
       case 'number':
         return 'NUMBER_LABEL';
+      case 'progress-photo':
+        return 'PHOTO_QUESTION_LABEL';
       default:
         return 'QUESTION';
     }

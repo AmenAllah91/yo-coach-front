@@ -66,7 +66,7 @@
                 <i-feather [name]="item.icon" class="nav-icon"></i-feather>
                 <span class="nav-label">{{ item.title | translate }}</span>
 
-                <ng-container *ngIf="item.badge">
+                <ng-container *ngIf="item.badge && !item.isExpanded">
                   <span class="nav-badge">
                     {{ item.badge }}
                   </span>
@@ -93,6 +93,7 @@
                       <i-feather [name]="subItem.icon" class="submenu-icon"></i-feather>
                       <span class="submenu-label">{{ subItem.title | translate }}</span>
                       <i-feather *ngIf="isLocked(subItem)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(subItem) | translate"></i-feather>
+                      <span *ngIf="subItem.badge" class="nav-badge">{{ subItem.badge }}</span>
                     </a>
                   </li>
                   </ng-container>
@@ -104,6 +105,16 @@
       </ul>
     </ng-scrollbar>
   </div>
+
+  <!-- Coach (2026-11-30): "Refer a coach" card just above the account, opens the referral page. -->
+  <a *ngIf="showReferralCard" class="sidebar-referral" [routerLink]="referralPath" routerLinkActive="active"
+     (click)="onUpgradeClick()" [attr.title]="'SIDEBAR_REFERRAL_CARD_TITLE' | translate">
+    <span class="sidebar-referral__icon"><i-feather name="gift"></i-feather></span>
+    <span class="sidebar-referral__copy">
+      <strong>{{ 'SIDEBAR_REFERRAL_CARD_TITLE' | translate }}</strong>
+      <small>{{ 'SIDEBAR_REFERRAL_CARD_TEXT' | translate }}</small>
+    </span>
+  </a>
 
   <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan. -->
   <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null || freePlanUsage">
@@ -138,11 +149,6 @@
       <button type="button" class="account-menu-item" (click)="openSettings()">
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
-      </button>
-      <!-- Coach menu (2026-11-17): the subscription moved here from the sidebar. -->
-      <button *ngIf="userRoleKey === 'COACH'" type="button" class="account-menu-item" (click)="openSubscription()">
-        <i-feather name="credit-card"></i-feather>
-        <span>{{ 'MY_SUBSCRIPTION' | translate }}</span>
       </button>
       <button type="button" class="account-menu-item logout" (click)="logout()">
         <i-feather name="log-out"></i-feather>

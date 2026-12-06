@@ -40,7 +40,7 @@ $error: #dc2626;
   animation: spin .8s linear infinite;
 }
 
-.spinner--light { width: 16px; height: 16px; margin-right: 8px; border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #2f3339); }
+.spinner--light { width: 16px; height: 16px; margin-inline-end: 8px; border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #2f3339); }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -141,7 +141,7 @@ label:not(.terms-row) { display: block; margin: 0 0 7px; font-size: 13.5px; font
   > i-feather {
     position: absolute;
     top: 50%;
-    left: 13px;
+    inset-inline-start: 13px;
     width: 16px;
     height: 16px;
     transform: translateY(-50%);
@@ -156,7 +156,7 @@ label:not(.terms-row) { display: block; margin: 0 0 7px; font-size: 13.5px; font
 input[type='text'], input[type='email'], textarea {
   display: block;
   width: 100%;
-  padding: 10px 12px 10px 40px;
+  padding-block: 10px 10px; padding-inline: 40px 12px;
   border: 1px solid light-dark(#d6dce5, #373b43);
   border-radius: 8px;
   background: light-dark(#fff, #1d2125);
@@ -293,7 +293,7 @@ footer a { color: $muted; }
 
 .contact-honeypot {
   position: absolute !important;
-  left: -10000px !important;
+  inset-inline-start: -10000px !important;
   width: 1px !important;
   height: 1px !important;
   overflow: hidden !important;

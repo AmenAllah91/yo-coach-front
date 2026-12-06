@@ -22,19 +22,19 @@
 /* The client calendar's cards. */
 .wr-card { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 7px;
   border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 6px; background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d1d7e0);
-  font: inherit; font-size: 11px; line-height: 1.3; text-align: left; cursor: pointer;
+  font: inherit; font-size: 11px; line-height: 1.3; text-align: start; cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, opacity .15s ease; animation: wcal-in .28s ease both; }
 .wr-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, .12); border-color: light-dark(#b9e1f2, #294d5b); }
 .wr-card:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
 .wr-card.is-movable { cursor: grab; }
 .wr-card.is-dragging { opacity: .45; }
-.wr-card__title { overflow: hidden; padding-right: 20px; color: light-dark(#0f172a, #e8ecf6); font-size: 11.5px; font-weight: 700;
+.wr-card__title { overflow: hidden; padding-inline-end: 20px; color: light-dark(#0f172a, #e8ecf6); font-size: 11.5px; font-weight: 700;
   text-overflow: ellipsis; white-space: nowrap; }
 .wr-card__meta { overflow: hidden; color: light-dark(#64748b, #a5abb4); text-overflow: ellipsis; white-space: nowrap; }
 .wr-card__status { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 2px; font-weight: 600; }
-.wr-card__kindico { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; color: light-dark(#94a3b8, #8c919a); }
+.wr-card__kindico { width: 12px; height: 12px; margin-inline-end: 4px; vertical-align: -2px; color: light-dark(#94a3b8, #8c919a); }
 .wr-card__kindico.is-main { color: #44b4df; }
-.wr-card__plus { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+.wr-card__plus { width: 12px; height: 12px; margin-inline-end: 3px; vertical-align: -2px; }
 .st-done { --st: #1e8e4e; }
 .st-partial { --st: #d99100; }
 .st-missed,
@@ -63,7 +63,7 @@
   align-items: center; justify-content: center; border-radius: 999px; background: light-dark(#e8f6fb, #1b333a); color: light-dark(#0f6f93, #6abce3);
   font-size: 10px; font-weight: 800; line-height: 1; }
 .wr-line.is-linked .wr-line__label { background: #0f94bd; color: #fff; }
-.wr-line.is-linked::before { content: ''; position: absolute; left: 10px; width: 2px; background: #0f94bd; border-radius: 2px; }
+.wr-line.is-linked::before { content: ''; position: absolute; inset-inline-start: 10px; width: 2px; background: #0f94bd; border-radius: 2px; }
 .wr-line.is-link-start::before { top: 30px; bottom: 0; }
 .wr-line.is-link-middle::before { top: -4px; bottom: 0; }
 .wr-line.is-link-end::before { top: -4px; height: 16px; }

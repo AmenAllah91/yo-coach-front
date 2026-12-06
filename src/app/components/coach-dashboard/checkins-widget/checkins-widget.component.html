@@ -39,7 +39,7 @@
         [date]="tab === 'toReview' ? item.submittedAt : item.dueAt"
         [lang]="lang"
         [tone]="tab === 'toReview' ? 'warning' : 'danger'"
-        [title]="item.clientName"
+        [title]="item.clientName | displayName"
         [subtitle]="item.formName || ('CHECK_IN' | translate)"
         [status]="tab === 'toReview' ? ('CDASH.TO_REVIEW' | translate) : ('CDASH.LATE_DAYS' | translate: { count: item.days })"
       ></app-checkin-card>
@@ -47,6 +47,6 @@
   </div>
 
   <footer class="widget-footer">
-    <a routerLink="/forms/manage-checkins" class="see-all">{{ 'CDASH.SEE_ALL_CHECK_INS' | translate }} <span aria-hidden="true">→</span></a>
+    <a routerLink="/forms/manage-checkins" class="see-all">{{ 'CDASH.SEE_ALL_CHECK_INS' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></a>
   </footer>
 </section>

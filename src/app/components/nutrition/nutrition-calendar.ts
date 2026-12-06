@@ -18,6 +18,7 @@ import { CalendarLine, CalendarWeek, buildCalendarWeeks, calendarColumns, isoOf,
 import { ToastService } from 'app/service/toast.service';
 import { nutritionContent, NutritionDraftState } from './nutrition-draft-state';
 import { NutritionClientMode } from './nutrition-client-mode';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 /** What the calendar needs from one of the three nutrition editors (full plan, macros per meal, macros per day). */
 export interface NutritionCalendarEditor {
@@ -96,11 +97,11 @@ export class NutritionCalendar {
   }
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   private locale(): string {
-    return this.translate.currentLang?.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   /** Once per change detection (the editor's ngDoCheck). */

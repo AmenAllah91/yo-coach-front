@@ -162,7 +162,7 @@ function seeded(seed: number): () => number {
     .cc__body { margin: 8px auto 0; max-width: 340px; font-size: 15px; line-height: 1.5; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); }
 
     .cc__card {
-      margin-top: 28px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 14px 16px 16px; text-align: left;
+      margin-top: 28px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 14px 16px 16px; text-align: start;
       background: light-dark(#fff, #1d2125); border: 1px solid light-dark(#e6eef4, #32383d); border-radius: 20px; box-shadow: 0 10px 24px rgba(15, 27, 45, 0.06);
     }
     .cc__card-head { display: flex; align-items: center; gap: 10px; }
@@ -191,9 +191,9 @@ function seeded(seed: number): () => number {
     .cc__legend { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
     .cc__legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); }
     .cc__legend i { width: 8px; height: 8px; border-radius: 50%; }
-    .cc__insights { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; text-align: left; }
-    .cc__insights li { position: relative; padding-left: 16px; font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--cc-text); }
-    .cc__insights li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--cc-accent); }
+    .cc__insights { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; text-align: start; }
+    .cc__insights li { position: relative; padding-inline-start: 16px; font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--cc-text); }
+    .cc__insights li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--cc-accent); }
 
     .cc__footer { position: relative; z-index: 2; flex: none; padding: 8px 24px calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
     .cc__done {

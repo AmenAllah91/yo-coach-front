@@ -9,6 +9,7 @@ import { ProgressPicture, ProgressPicturesService } from 'app/service/progress-p
 import { DocumentService } from 'app/service/document.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { dateKey, planDate } from '../shared/client-plan-utils';
+import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
 
 type Pose = 'FRONT' | 'SIDE' | 'BACK';
 const POSES: Pose[] = ['FRONT', 'SIDE', 'BACK'];
@@ -74,8 +75,8 @@ export class ClientProgressComponent implements OnInit, OnDestroy {
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -129,7 +130,7 @@ export class ClientProgressComponent implements OnInit, OnDestroy {
   get subtitle(): string {
     if (this.loading) return this.t('Dated with weight', 'Datées avec le poids');
     const n = this.pictures.length;
-    return this.fr ? `${n} photo${n === 1 ? '' : 's'} · datées avec le poids` : `${n} photo${n === 1 ? '' : 's'} · dated with weight`;
+    return this.fr ? `${n} photo${n === 1 ? '' : 's'} · datées avec le poids` : enOrAr(`${n} photo${n === 1 ? '' : 's'} · dated with weight`);
   }
 
   get groups(): MonthGroup[] {
@@ -146,7 +147,7 @@ export class ClientProgressComponent implements OnInit, OnDestroy {
   }
 
   toggleMonth(key: string): void { this.collapsed.has(key) ? this.collapsed.delete(key) : this.collapsed.add(key); }
-  countLabel(n: number): string { return this.fr ? `${n} photo${n === 1 ? '' : 's'}` : `${n} picture${n === 1 ? '' : 's'}`; }
+  countLabel(n: number): string { return this.fr ? `${n} photo${n === 1 ? '' : 's'}` : enOrAr(`${n} picture${n === 1 ? '' : 's'}`); }
 
   poseLabel(pose: string | undefined | null): string {
     switch (pose) {
@@ -207,7 +208,7 @@ export class ClientProgressComponent implements OnInit, OnDestroy {
   get compareSubtitle(): string {
     if (!this.compare) return '';
     const format = (p: Picture) => new Intl.DateTimeFormat(this.locale, { month: 'short', day: 'numeric' }).format(this.dateOf(p));
-    return `${format(this.compare[0])} → ${format(this.compare[1])}`;
+    return `${format(this.compare[0])} ${rangeArrow()} ${format(this.compare[1])}`;
   }
   get compareDiff(): number { return this.compare ? (Number(this.compare[1].weight) || 0) - (Number(this.compare[0].weight) || 0) : 0; }
   get compareSummary(): string {

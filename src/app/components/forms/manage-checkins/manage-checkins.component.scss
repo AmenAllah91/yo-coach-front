@@ -66,28 +66,11 @@ svg {
   justify-content: flex-end;
 }
 
-/* ===== Search / filter ===== */
-.search {
-  position: relative;
-  width: 280px;
-  max-width: 100%;
-}
-
-.search-icon {
-  position: absolute;
-  inset: 0 auto 0 0;
-  padding-left: 12px;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  color: $gray-400;
-
-  svg { width: 16px; height: 16px; }
-}
-
-.search-input,
+/* ===== Filters ===== */
 .form-select {
   height: 36px;
+  max-width: 220px;
+  padding: 0 10px;
   border: 1px solid $line;
   border-radius: 8px;
   background: light-dark(#fff, #1d2125);
@@ -95,6 +78,7 @@ svg {
   color: $gray-900;
   outline: none;
   box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
+  cursor: pointer;
   transition: 150ms ease;
 
   &:focus {
@@ -103,17 +87,196 @@ svg {
   }
 }
 
-.search-input {
-  width: 100%;
-  padding: 0 12px 0 36px;
-
-  &::placeholder { color: $gray-400; }
+/* ===== Client filter: a list of clients with a search inside ===== */
+.client-filter {
+  position: relative;
+  width: 260px;
+  max-width: 100%;
 }
 
-.form-select {
-  max-width: 220px;
-  padding: 0 10px;
+.client-filter-trigger {
+  width: 100%;
+  height: 36px;
+  padding-block: 0; padding-inline: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: light-dark(#fff, #1d2125);
+  color: $gray-500;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
   cursor: pointer;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
+  transition: 150ms ease;
+
+  &:hover { border-color: $gray-300; }
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    border-color: $brand;
+    box-shadow: 0 0 0 1px $brand;
+  }
+  &.has-value { color: $gray-900; }
+}
+
+.client-filter-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-inline-start: 2px;
+  color: $gray-400;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.client-filter-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-filter-chevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: $gray-400;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 150ms ease;
+
+  &.open { transform: rotate(180deg); }
+}
+
+.avatar-xs {
+  width: 24px;
+  height: 24px;
+
+  .avatar-fallback { font-size: 10px; }
+}
+
+.avatar-all {
+  color: $gray-500;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// Shown above the page (CDK overlay), outside the card that would cut it off.
+.client-filter-menu {
+  width: 100%;
+  max-width: calc(100vw - 32px);
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: light-dark(#fff, #1d2125);
+  box-shadow: 0 10px 30px rgba(17, 24, 39, .14);
+  overflow: hidden;
+}
+
+.client-filter-search {
+  margin: 8px;
+  height: 36px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $brand;
+  border-radius: 8px;
+  color: $gray-400;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: $gray-900;
+    font: inherit;
+    font-size: 14px;
+
+    &::placeholder { color: $gray-400; }
+  }
+}
+
+.client-filter-list {
+  max-height: min(320px, calc(100vh - 220px));
+  overflow-y: auto;
+  padding: 0 6px 6px;
+}
+
+.client-option {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: $gray-700;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+
+  &.active { background: $gray-100; }
+  &.selected { color: $brand; font-weight: 600; }
+  &.selected.active { background: $sky-50; }
+}
+
+.client-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-option-check {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.client-filter-empty {
+  margin: 0;
+  padding: 14px 8px;
+  color: $gray-500;
+  font-size: 13px;
+  text-align: center;
 }
 
 /* ===== Notices ===== */
@@ -235,7 +398,8 @@ svg {
   &:last-child { border-bottom: 0; }
   &:hover { background: light-dark(#fafbfc, rgba(20, 26, 30, 0.5)); }
   &:focus-visible { outline: 2px solid $brand; outline-offset: -2px; }
-  &.tab-overdue { --ck-actions: 150px; }
+  // Late: « Relancer », message, withdraw.
+  &.tab-overdue { --ck-actions: 196px; }
   &.tab-pending, &.tab-reviewed { --ck-actions: 32px; }
 }
 
@@ -314,7 +478,7 @@ button.avatar {
 
 .when {
   min-width: 0;
-  text-align: right;
+  text-align: end;
 
   p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
@@ -335,7 +499,7 @@ button.avatar {
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 999px;
   vertical-align: 1px;
   background: $gray-300;
@@ -382,6 +546,28 @@ button.avatar {
   &.upcoming, &.no_due { background: $gray-100; color: $gray-600; border-color: $gray-200; }
 }
 
+// The line under the title: « 5 à traiter · 4 en retard · 2 manqués »
+.ck-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ck-summary-part {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover, &:focus-visible { text-decoration: underline; }
+  &.review { color: $brand; }
+  &.late { color: $red-600; }
+  &.missed { color: $red-700; }
+}
+.ck-summary-sep { color: $gray-400; }
+.ck-streak { font-weight: 600; }
+
 /* ===== Row actions ===== */
 .actions {
   display: flex;
@@ -426,6 +612,24 @@ button.avatar {
   border: 1px solid $line;
 
   &:hover { border-color: $brand; color: $brand; background: light-dark(#fff, #1d2125); }
+}
+
+// « Relancer » (bell), then « Relancé » (tick, green) until tomorrow.
+.row-cta-remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:disabled { cursor: default; }
+  &:disabled:not(.is-done) { opacity: .55; }
+  &.is-done,
+  &.is-done:hover { border-color: $green-200; color: $green-700; background: light-dark(#fff, #1d2125); }
+}
+
+.cta-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
 }
 
 .action-btn {
@@ -673,266 +877,12 @@ button.avatar {
   flex: 1;
   overflow-y: auto;
   padding: 1.5rem;
+  // The check-in's review row stays on the bottom edge of this scroll box (checkin-detail).
+  --cd-actions-bottom: -1.5rem;
 
   &::-webkit-scrollbar { width: 8px; }
   &::-webkit-scrollbar-track { background: light-dark(#f1f1f1, #13171b); border-radius: 10px; }
   &::-webkit-scrollbar-thumb { background: $gray-300; border-radius: 10px; }
-}
-
-.info-banner {
-  display: flex;
-  gap: .75rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  background: $sky-50;
-  border: 1px solid $sky-200;
-  border-radius: .75rem;
-}
-
-.info-icon {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: .125rem;
-  color: $brand;
-
-  svg { width: 100%; height: 100%; }
-}
-
-.info-title {
-  margin: 0 0 .25rem;
-  font-size: .875rem;
-  font-weight: 600;
-  color: $sky-700;
-}
-
-.info-text {
-  margin: 0;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: $sky-700;
-}
-
-.questions-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.question-block {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.question-label {
-  font-size: .875rem;
-  font-weight: 500;
-  color: $gray-900;
-}
-
-.required-mark {
-  margin-left: .25rem;
-  color: light-dark(#ef4444, #ff7a72);
-}
-
-.help-text {
-  margin: 0;
-  font-size: .75rem;
-  color: $gray-500;
-}
-
-.answer-display {
-  padding: .75rem 1rem;
-  background: $gray-50;
-  border: 1px solid $gray-200;
-  border-radius: .5rem;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: $gray-700;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.answer-empty {
-  color: $gray-400;
-  font-style: italic;
-  border-style: dashed;
-}
-
-.answer-badge {
-  display: inline-flex;
-  padding: .45rem 1rem;
-  border-radius: .5rem;
-  background: $sky-100;
-  border: 1px solid $sky-200;
-  color: $sky-700;
-  font-size: .875rem;
-  font-weight: 500;
-}
-
-.yes-no-display {
-  display: inline-flex;
-  padding: .45rem 1rem;
-  border-radius: .5rem;
-  font-size: .875rem;
-  font-weight: 600;
-
-  &.yes { background: light-dark(#d1fae5, #0a3a27); color: light-dark(#065f46, #85d0b2); border: 1px solid light-dark(#a7f3d0, #1b533e); }
-  &.no { background: $red-100; color: light-dark(#991b1b, #ffa096); border: 1px solid #fca5a5; }
-}
-
-.star-rating-display {
-  display: flex;
-  align-items: center;
-  gap: .25rem;
-}
-
-.star-icon-display {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: $gray-200;
-  stroke: $gray-300;
-  stroke-width: 1.5;
-
-  &.filled { fill: #fbbf24; stroke: #fbbf24; }
-}
-
-.star-score {
-  margin-left: .5rem;
-  font-size: .8125rem;
-  font-weight: 600;
-  color: $gray-500;
-}
-
-/* Questions only (not answered yet) */
-.preview-input,
-.preview-option,
-.preview-button {
-  padding: .7rem 1rem;
-  background: $gray-50;
-  border: 1px dashed $gray-300;
-  border-radius: .5rem;
-  font-size: .875rem;
-  color: $gray-500;
-}
-
-.preview-text { font-style: italic; }
-
-.preview-options {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.preview-option {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-}
-
-.preview-checkbox {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid $gray-300;
-  border-radius: .25rem;
-  flex-shrink: 0;
-}
-
-.preview-yes-no {
-  display: flex;
-  gap: .75rem;
-}
-
-.preview-button {
-  flex: 1;
-  text-align: center;
-  font-weight: 500;
-}
-
-.preview-stars {
-  display: flex;
-  gap: .4rem;
-}
-
-.preview-star {
-  width: 1.75rem;
-  height: 1.75rem;
-  color: $gray-300;
-}
-
-.orphans {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-/* Coach comment */
-.feedback-section {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid $gray-200;
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.feedback-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.feedback-label {
-  margin: 0;
-  font-size: .875rem;
-  font-weight: 600;
-  color: $gray-700;
-}
-
-.feedback-textarea {
-  width: 100%;
-  padding: .75rem 1rem;
-  border: 1px solid $gray-300;
-  border-radius: .5rem;
-  font-family: inherit;
-  font-size: .875rem;
-  line-height: 1.5;
-  resize: vertical;
-  transition: all .2s;
-
-  &:focus {
-    outline: none;
-    border-color: $brand;
-    box-shadow: 0 0 0 3px rgba(68, 180, 223, .1);
-  }
-}
-
-.coach-feedback {
-  display: flex;
-  gap: .75rem;
-  padding: 1rem;
-  background: light-dark(#ecfdf5, #173429);
-  border: 1px solid light-dark(#a7f3d0, #1b533e);
-  border-radius: .75rem;
-}
-
-.feedback-icon {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  color: light-dark(#059669, #4fc494);
-
-  svg { width: 100%; height: 100%; stroke-width: 2.5; }
-}
-
-.feedback-text {
-  margin: 0;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: light-dark(#047857, #69c6a1);
-  white-space: pre-wrap;
 }
 
 .ckm-footer {
@@ -1001,6 +951,9 @@ button.avatar {
     background: $brand-hover;
     box-shadow: 0 4px 6px -1px rgba(68, 180, 223, .3);
   }
+
+  // « Relancé » in the opened check-in: done for today, not an error.
+  &.is-done:disabled { opacity: 1; cursor: default; background: $green-100; color: $green-700; }
 }
 
 /* ===== Inbox (2026-11-19, one line per check-in since 2026-11-20): preview, missed fold, actions on several ===== */
@@ -1050,6 +1003,14 @@ button.avatar {
     accent-color: $brand;
     cursor: pointer;
   }
+}
+
+// « Relancer tous (3) »: pushed to the right of the bar, red like the late tab.
+.ck-remind-all {
+  margin-inline-start: auto;
+  &:not(.is-done) { background: $red-100; color: $red-700; border: 1px solid $red-200; }
+  &:not(.is-done):hover:not(:disabled) { background: $red-200; }
+  &.is-done { cursor: default; }
 }
 
 .ck-selectbar {
@@ -1164,7 +1125,7 @@ button.avatar {
 }
 .ck-missed-title { font-size: 14px; font-weight: 600; }
 .ck-missed-hint {
-  margin: 4px 14px 12px 38px;
+  margin-block: 4px 12px; margin-inline: 38px 14px;
   font-size: 12.5px;
   color: $gray-500;
 }
@@ -1208,12 +1169,6 @@ button.avatar {
 .ck-bulk-count { white-space: nowrap; }
 
 // Opened check-in: change since last time, keyboard hint
-.answer-delta {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: $brand;
-}
 .keys-hint {
   font-size: 12px;
   color: $gray-400;
@@ -1223,7 +1178,7 @@ button.avatar {
 @media (max-width: 900px) {
   .page-header { flex-wrap: wrap; }
   .header-filters { width: 100%; justify-content: flex-start; }
-  .search { flex: 1 1 220px; width: auto; }
+  .client-filter { flex: 1 1 220px; width: auto; }
 
   // Two lines: who + action, then the timing (and the preview) under the name.
   .ck-row,
@@ -1234,7 +1189,7 @@ button.avatar {
       "when when";
     row-gap: 6px;
 
-    .when { padding-left: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: flex-start; text-align: left; }
+    .when { padding-inline-start: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: flex-start; text-align: start; }
   }
   .ck-row.can-select {
     grid-template-columns: 22px minmax(0, 1fr) auto;
@@ -1277,7 +1232,7 @@ button.avatar {
   .tabs-wrap .header-filters { width: 100%; padding: 0; }
   .ck-row { padding: 12px; column-gap: 10px; }
   .avatar { width: 34px; height: 34px; }
-  .ck-row .when { padding-left: 46px; }
+  .ck-row .when { padding-inline-start: 46px; }
   .ck-bulk { padding: 10px 12px; gap: 8px; }
   .ck-bulk .spacer { display: none; }
   .ck-bulk-count { flex: 1 1 auto; font-size: 13px; }
@@ -1292,7 +1247,7 @@ button.avatar {
   .ckm-backdrop { padding: 0; align-items: flex-end; }
   .ckm-container { max-height: 94vh; border-radius: 1rem 1rem 0 0; }
   .ckm-header { padding: 1rem; }
-  .ckm-content { padding: 1rem; }
+  .ckm-content { padding: 1rem; --cd-actions-bottom: -1rem; }
   .ckm-footer { padding: .85rem 1rem; }
   // Main action full width on top, the other ones on a line under it.
   .ckm-footer { flex-wrap: wrap; gap: .5rem; }
@@ -1304,12 +1259,23 @@ button.avatar {
   .avatar-lg { display: none; }
 }
 
-// Quick replies under the feedback field, then edited before sending.
-.quick-replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.quick-reply {
-  padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; cursor: pointer;
-  color: var(--yc-text-secondary, light-dark(#546175, #b5bac3));
-  background: light-dark(#F5F7FA, #23262b); border: 1px solid var(--yc-border, light-dark(#E6EAF0, #33373D));
-  &:hover { color: var(--yc-text-primary, inherit); border-color: var(--yc-primary, #44B4DF); }
+// Small phone, late check-ins: the name, then the delay, then « Relancer » and the two buttons under the name.
+// (On one line with the name, the three buttons left about 60px for it.)
+@media (max-width: 480px) {
+  .ck-row.tab-overdue {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "when"
+      "actions";
+  }
+  .ck-row.tab-overdue.can-select {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas:
+      "check main"
+      ". when"
+      ". actions";
+  }
+  .ck-row.tab-overdue .actions { justify-content: flex-start; padding-inline-start: 46px; }
 }
-.feedback-read { margin: 6px 0 0; font-size: 12px; color: var(--yc-text-hint, light-dark(#8A94A6, #8c9199)); }
+

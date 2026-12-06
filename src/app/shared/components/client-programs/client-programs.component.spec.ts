@@ -9,9 +9,11 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { ToastService } from 'app/service/toast.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
+import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { sidebarIcons } from 'app/template/layout/sidebar/sidebar-icons';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { OverviewDay, OverviewItem, ProgramOverview } from '@shared/models/program-schedule';
+import { OverviewAlert, OverviewDay, OverviewItem, ProgramOverview } from '@shared/models/program-schedule';
 
 /** The week of the « Programmes » tab: the arrows, the « + » of an empty day, choosing a day, the empty days line. */
 describe('ClientProgramsComponent (the week)', () => {
@@ -56,8 +58,19 @@ describe('ClientProgramsComponent (the week)', () => {
     } as unknown as ProgramOverview;
   }
 
-  function create(withWeeks = true) {
-    schedule.overview.and.returnValue(of(overview(withWeeks)));
+  /** A PDF / Excel program of the client. */
+  function fileItem(id: string, status: 'CURRENT' | 'UPCOMING' | 'FINISHED', start: string): OverviewItem {
+    return {
+      id, name: `File ${id}`, startDate: start, endDate: addDays(start, 13), stoppedAt: null, file: true, fileKind: 'pdf',
+      totalDays: 14, readyDays: 14, doneDays: 0, weeks: 2, status,
+    } as unknown as OverviewItem;
+  }
+
+  /** The coach's « PDF / Excel » option (both kinds). */
+  let filesOn = true;
+
+  function create(withWeeks = true, patch: (o: ProgramOverview) => ProgramOverview = o => o) {
+    schedule.overview.and.returnValue(of(patch(overview(withWeeks))));
     const fixture = TestBed.createComponent(ClientProgramsComponent);
     fixture.componentInstance.clientId = 'client-1';
     fixture.componentInstance.ngOnChanges({ clientId: { firstChange: true } as never });
@@ -68,7 +81,7 @@ describe('ClientProgramsComponent (the week)', () => {
   beforeEach(() => {
     Object.values(schedule).forEach(value => (value as jasmine.Spy).calls?.reset?.());
     TestBed.configureTestingModule({
-      imports: [ClientProgramsComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
+      imports: [ClientProgramsComponent, TranslateModule.forRoot(), FeatherModule.pick({ ...allIcons, ...sidebarIcons })],
       providers: [
         { provide: ProgramScheduleService, useValue: schedule },
         { provide: CoachSubscriptionStateService, useValue: { states$: of(null), getState: () => of(null) } },
@@ -79,6 +92,10 @@ describe('ClientProgramsComponent (the week)', () => {
         provideHttpClientTesting(),
       ],
     });
+    filesOn = true;
+    const settings = TestBed.inject(CoachSettingsService);
+    spyOn(settings, 'shouldUseWorkoutFiles').and.callFake(() => filesOn);
+    spyOn(settings, 'shouldUseNutritionFiles').and.callFake(() => filesOn);
   });
 
   /** The program as the editor reads it: day 10 (Wednesday) and day 1 (a past Monday) have a workout. */
@@ -293,5 +310,108 @@ describe('ClientProgramsComponent (the week)', () => {
     const { component } = create();
     component.kind = 'NUTRITION';
     expect(component.missedDays).toEqual([]);
+  });
+
+  /* ---------------- PDF / Excel files (2026-11-26, as on the mobile) ---------------- */
+
+  const twoFiles = (o: ProgramOverview): ProgramOverview => ({
+    ...o,
+    finished: [fileItem('F1', 'FINISHED', addDays(TODAY, -60)), fileItem('F2', 'FINISHED', addDays(TODAY, -30))],
+    finishedCount: 2,
+  });
+
+  it('files on: the « Programmes | Fichiers » switch, no line under the programs', () => {
+    const { element, component } = create(true, twoFiles);
+    expect(element.querySelector('.cp-tabs')).not.toBeNull();
+    expect(element.querySelector('.cp-filesline')).toBeNull();
+    expect(component.fileActions).toContain('import');
+  });
+
+  it('files off and none given: neither the switch nor the line', () => {
+    filesOn = false;
+    const { element } = create();
+    expect(element.querySelector('.cp-tabs')).toBeNull();
+    expect(element.querySelector('.cp-filesline')).toBeNull();
+  });
+
+  it('files off, files given: one line under the programs opens them (no import), « ‹ Programmes » comes back', () => {
+    filesOn = false;
+    const { component, fixture, element } = create(true, twoFiles);
+    expect(component.section).toBe('PROGRAMS');
+    expect(element.querySelector('.cp-tabs')).toBeNull();
+    const line = element.querySelector('.cp-filesline') as HTMLElement;
+    expect(line.textContent).toContain('PROGRAM_FILES.GIVEN_MANY');
+    // Under the programs: after the program going on.
+    expect(element.querySelector('.cp-current')!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    line.click();
+    fixture.detectChanges();
+    expect(component.section).toBe('FILES');
+    expect(element.querySelector('app-program-files-list')).not.toBeNull();
+    expect(component.fileActions).not.toContain('import');
+    expect(component.fileActions).not.toContain('replace');
+
+    (element.querySelector('.cp-back') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(component.section).toBe('PROGRAMS');
+    expect(element.querySelector('app-program-files-list')).toBeNull();
+  });
+
+  it('files off: the programs open first even when the client only has files (files on: the files)', () => {
+    const onlyFiles = (o: ProgramOverview): ProgramOverview => ({ ...twoFiles(o), current: null, alerts: [] });
+    filesOn = false;
+    const off = create(true, onlyFiles);
+    expect(off.component.section).toBe('PROGRAMS');
+    expect(off.element.querySelector('.cp-empty')).not.toBeNull();
+    expect(off.element.querySelector('.cp-filesline')).not.toBeNull();
+
+    filesOn = true;
+    const on = create(true, onlyFiles);
+    expect(on.component.section).toBe('FILES');
+  });
+
+  it('files off, the program followed now is a file: its note leads to the files, no second line', () => {
+    filesOn = false;
+    const { component, element } = create(true, o => ({
+      ...twoFiles(o),
+      current: { ...o.current!, program: fileItem('F0', 'CURRENT', addDays(TODAY, -3)) },
+      alerts: [],
+    }));
+    expect(component.currentFile?.id).toBe('F0');
+    expect(element.querySelector('.cp-filenote')!.textContent).toContain('PROGRAM_FILES.CURRENT_IS_FILE_OFF');
+    expect(element.querySelector('.cp-filesline')).toBeNull();
+  });
+
+  /* ---------------- alerts: soon at the top, later under the programs ---------------- */
+
+  it('alerts within 7 days stay at the top in amber, later ones go under the programs, quietly', () => {
+    const gap = (from: string, to: string) =>
+      ({ kind: 'GAP', from, to, programId: null, otherProgramId: null, dayNumber: null, count: 0 }) as OverviewAlert;
+    const { component, element } = create(true, o => ({
+      ...o,
+      alerts: [gap(addDays(TODAY, 7), addDays(TODAY, 9)), gap(addDays(TODAY, 40), addDays(TODAY, 80))],
+    }));
+    expect(component.urgentAlerts.map(view => view.alert.from)).toEqual([addDays(TODAY, 7)]);
+    expect(component.laterAlerts.map(view => view.alert.from)).toEqual([addDays(TODAY, 40)]);
+
+    const top = element.querySelector('.cp-alerts:not(.cp-alerts--later)')!;
+    const later = element.querySelector('.cp-alerts--later')!;
+    expect(top.querySelectorAll('.cp-alert').length).toBe(1);
+    expect(top.querySelector('i-feather')!.getAttribute('name')).toBe('alert-triangle');
+    expect(later.querySelectorAll('.cp-alert').length).toBe(1);
+    expect(later.querySelector('i-feather')!.getAttribute('name')).toBe('calendar-clock');
+    expect(later.querySelector('.cp-alert-btn')).not.toBeNull();
+    const current = element.querySelector('.cp-current')!;
+    expect(current.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(current.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('an alert without a date stays at the top', () => {
+    const { component } = create(true, o => ({
+      ...o,
+      alerts: [{ kind: 'ENDING_SOON', from: null, to: null, programId: 'P', otherProgramId: null, dayNumber: null, count: 0 } as OverviewAlert],
+    }));
+    expect(component.urgentAlerts.length).toBe(1);
+    expect(component.laterAlerts.length).toBe(0);
   });
 });

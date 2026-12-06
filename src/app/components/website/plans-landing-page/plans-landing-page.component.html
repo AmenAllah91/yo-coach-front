@@ -1,90 +1,133 @@
-<main class="plans-page">
-  <header class="plans-nav">
-    <a class="brand" routerLink="/plans-landing" aria-label="YoCoach">
-      <img class="brand-logo" src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
-    </a>
+<main class="plans-page" id="yc-plans">
+  <header class="yc-header">
+    <div class="yc-container yc-header-row">
+      <a class="yc-brand" [href]="siteUrl" [attr.aria-label]="'PLANS_PAGE_HOME_ARIA' | translate">
+        <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
+      </a>
 
-    <nav [attr.aria-label]="'PLANS_PAGE_NAV_ARIA' | translate">
-      <a href="#plans">{{ 'PLANS_PAGE_NAV_PLANS' | translate }}</a>
-      <a href="#details">{{ 'PLANS_PAGE_NAV_DETAILS' | translate }}</a>
-      <a href="#workflow">{{ 'PLANS_PAGE_NAV_HOW' | translate }}</a>
-    </nav>
+      <div class="yc-header-actions">
+        <div class="yc-lang" role="group" [attr.aria-label]="'PLANS_PAGE_LANGUAGE_ARIA' | translate">
+          <button
+            *ngFor="let l of languages"
+            type="button"
+            [class.active]="l === lang"
+            [attr.aria-pressed]="l === lang"
+            (click)="setLanguage(l)"
+          >{{ l | uppercase }}</button>
+        </div>
+        <button type="button" class="yc-login" (click)="signIn()">{{ 'PLANS_PAGE_LOGIN' | translate }}</button>
+      </div>
+    </div>
   </header>
 
-  <section class="hero-section">
-    <div class="hero-copy">
-      <span class="eyebrow">{{ 'PLANS_PAGE_EYEBROW' | translate }}</span>
-      <h1>{{ 'PLANS_PAGE_TITLE' | translate }}</h1>
-      <p>
-        {{ 'PLANS_PAGE_INTRO' | translate }}
-      </p>
-      <div class="hero-actions">
-        <button type="button" class="primary-action" (click)="scrollToPlans()">
-          {{ 'PLANS_PAGE_VIEW_PLANS' | translate }}
-          <mat-icon>arrow_downward</mat-icon>
-        </button>
-        <a class="secondary-action" href="#details">{{ 'PLANS_PAGE_COMPARE' | translate }}</a>
+  <section class="pricing" aria-labelledby="plans-title">
+    <div class="seam" aria-hidden="true"></div>
+    <div class="orb" aria-hidden="true"></div>
+    <div class="night-grid" aria-hidden="true"></div>
+
+    <div class="yc-container">
+      <div class="pricing-head">
+        <p class="eyebrow">{{ 'PLANS_PAGE_EYEBROW' | translate }}</p>
+        <h1 id="plans-title" class="h-section">{{ 'PLANS_PAGE_TITLE' | translate }}</h1>
+        <p class="pricing-subtitle">{{ 'PLANS_PAGE_SUBTITLE' | translate }}</p>
       </div>
-    </div>
 
-    <div class="hero-panel" [attr.aria-label]="'PLANS_PAGE_SELECTION_ARIA' | translate">
-      <span>{{ 'PLANS_PAGE_CURRENT_SELECTION' | translate }}</span>
-      <strong>{{ selectedPlanName | translate }}</strong>
-      <p>
-        {{ 'PLANS_PAGE_SELECTION_HINT' | translate }}
-      </p>
-    </div>
-  </section>
-
-  <section class="highlights-section" id="details">
-    <article class="highlight-card" *ngFor="let item of highlights">
-      <div class="highlight-icon">
-        <mat-icon>{{ item.icon }}</mat-icon>
+      <div class="cycle-switch" *ngIf="!isLoading && !loadError && hasPlans">
+        <div class="glass pill-group" role="group" [attr.aria-label]="'PLANS_PAGE_CYCLE_ARIA' | translate">
+          <button
+            *ngFor="let c of periods"
+            type="button"
+            class="pill"
+            [class.active]="cycle === c"
+            [disabled]="!cycles[c]"
+            [attr.aria-pressed]="cycle === c"
+            (click)="chooseCycle(c)"
+          >
+            {{ (c === 'MONTHLY' ? 'PLANS_PAGE_MONTHLY' : 'PLANS_PAGE_YEARLY') | translate }}
+            <span class="pill-soon" *ngIf="!cycles[c]">· {{ 'PLANS_PAGE_COMING_SOON' | translate }}</span>
+          </button>
+        </div>
       </div>
-      <h2>{{ item.title | translate }}</h2>
-      <p>{{ item.description | translate }}</p>
-    </article>
-  </section>
 
-  <section class="plans-section" id="plans">
-    <div class="section-heading">
-      <span>{{ 'PLANS_PAGE_SUBSCRIPTIONS' | translate }}</span>
-      <h2>{{ 'PLANS_PAGE_PLANS_TITLE' | translate }}</h2>
-      <p>
-        {{ 'PLANS_PAGE_PLANS_HINT' | translate }}
-      </p>
-    </div>
+      <div class="display-switch" *ngIf="!isLoading && !loadError && hasUsd">
+        <span>{{ 'PLANS_PAGE_DISPLAY_LABEL' | translate }}</span>
+        <div class="display-group" role="group">
+          <button
+            *ngFor="let d of displays"
+            type="button"
+            [class.active]="display === d"
+            [attr.aria-pressed]="display === d"
+            (click)="chooseDisplay(d)"
+          >{{ d === 'USD' ? 'USD ($)' : 'TND' }}</button>
+        </div>
+      </div>
 
-    <div class="plans-state" *ngIf="isLoading">
-      {{ 'PLANS_PAGE_LOADING' | translate }}
-    </div>
+      <div class="plans-status" role="status" aria-live="polite" [attr.aria-busy]="isLoading">
+        <p class="plans-loading" *ngIf="isLoading">
+          <span class="ping" aria-hidden="true"></span>{{ 'PLANS_PAGE_LOADING' | translate }}
+        </p>
+        <ng-container *ngIf="loadError">
+          <p>{{ 'PLANS_PAGE_LOAD_ERROR' | translate }}</p>
+          <button type="button" class="btn-cta plans-retry" (click)="loadPlans()">{{ 'PLANS_PAGE_RETRY' | translate }}</button>
+        </ng-container>
+        <p *ngIf="!isLoading && !loadError && !hasPlans">{{ 'PLANS_PAGE_EMPTY' | translate }}</p>
+      </div>
 
-    <div class="plans-state plans-state-error" *ngIf="loadError">
-      <p>{{ loadError | translate }}</p>
-      <button type="button" (click)="loadPlans()">{{ 'RETRY' | translate }}</button>
-    </div>
+      <div class="plans-grid" *ngIf="!isLoading && !loadError">
+        <div class="plan" *ngFor="let plan of cards; let i = index; trackBy: trackPlan" [style.animation-delay.ms]="i * 100">
+          <article class="spot" [class.is-lit]="plan.lit" [attr.data-plan-id]="plan.id" (pointermove)="spotlight($event)">
+            <div class="plan-head">
+              <h2 class="plan-name">{{ plan.name }}</h2>
+              <span class="plan-index" aria-hidden="true">0{{ i + 1 }}</span>
+            </div>
+            <p class="plan-tagline" *ngIf="plan.tagline">{{ plan.tagline }}</p>
 
-    <div class="plans-grid" *ngIf="!isLoading && !loadError">
-      <app-plan-card
-        *ngFor="let plan of plans"
-        [plan]="plan"
-        (selectPlan)="selectPlan($event)"
-      ></app-plan-card>
-    </div>
-  </section>
+            <div class="plan-price" *ngIf="!(showUsd && plan.usd)">
+              <span class="price-amount">{{ plan.price }}</span>
+              <span class="price-unit">{{ plan.currency }} {{ plan.periodKey | translate }}</span>
+            </div>
+            <ng-container *ngIf="showUsd && plan.usd">
+              <div class="plan-price">
+                <span class="price-amount">{{ plan.usdReal ? '' : '≈ ' }}{{ plan.usd }} $</span>
+                <span class="price-unit">{{ plan.periodKey | translate }}</span>
+              </div>
+              <p class="charged-note" *ngIf="!plan.usdReal">
+                {{ 'PLANS_PAGE_CHARGED_IN_TND' | translate: {
+                  amount: plan.price,
+                  currency: (plan.currency === 'TND' || !plan.currency) ? ('PLANS_PAGE_CURRENCY_TND' | translate) : plan.currency
+                } }}
+              </p>
+            </ng-container>
 
-  <section class="workflow-section" id="workflow">
-    <div class="section-heading compact">
-      <span>{{ 'PLANS_PAGE_FLOW' | translate }}</span>
-      <h2>{{ 'PLANS_PAGE_FLOW_TITLE' | translate }}</h2>
-    </div>
+            <p class="plan-clients" *ngIf="plan.clients">{{ plan.clients.key | translate: plan.clients.params }}</p>
+            <p class="plan-extra" *ngIf="plan.extraFee">{{ plan.extraFee }} {{ 'PLANS_PAGE_EXTRA_UNIT' | translate }}</p>
 
-    <div class="workflow-grid">
-      <article class="workflow-card" *ngFor="let step of steps; let i = index">
-        <span class="step-number">0{{ i + 1 }}</span>
-        <h3>{{ step.title | translate }}</h3>
-        <p>{{ step.description | translate }}</p>
-      </article>
+            <ul class="plan-features">
+              <li *ngFor="let feature of plan.features" [class.locked]="feature.locked">
+                <mat-icon aria-hidden="true">{{ feature.locked ? 'lock' : 'check' }}</mat-icon>
+                <span>
+                  {{ feature.text }}
+                  <span class="after-trial" *ngIf="feature.locked">({{ 'PLANS_PAGE_AFTER_TRIAL' | translate }})</span>
+                </span>
+              </li>
+            </ul>
+
+            <a class="btn-cta plan-cta" routerLink="/register" [queryParams]="{ planId: plan.id }">
+              {{ plan.trial ? ('PLANS_PAGE_START_TRIAL' | translate) : ('PLANS_PAGE_CHOOSE' | translate: { name: plan.name }) }}
+            </a>
+            <p class="trial-note" *ngIf="plan.trial">
+              {{ plan.trial.maxClients
+                ? ('PLANS_PAGE_TRIAL_WITH_CLIENTS' | translate: { days: plan.trial.days, max: plan.trial.maxClients })
+                : ('PLANS_PAGE_TRIAL_DAYS' | translate: { days: plan.trial.days }) }}
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <div class="pricing-foot">
+        <p>{{ 'PLANS_PAGE_PRICING_NOTE' | translate }}</p>
+        <p class="usd-note" *ngIf="showUsd && !allUsdReal">{{ 'PLANS_PAGE_USD_NOTE' | translate }}</p>
+      </div>
     </div>
   </section>
 </main>

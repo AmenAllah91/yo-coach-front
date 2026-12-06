@@ -105,7 +105,7 @@
   &__badge {
     position: absolute;
     top: -7px;
-    right: -6px;
+    inset-inline-end: -6px;
     min-width: 19px;
     height: 19px;
     padding: 0 5px;
@@ -122,7 +122,7 @@
 }
 
 .section-title {
-  margin: 22px 0 10px 2px !important;
+  margin-block: 22px 10px !important; margin-inline: 2px 0 !important;
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.2px;
@@ -214,7 +214,7 @@
   }
 
   &__counts {
-    margin-left: 6px;
+    margin-inline-start: 6px;
     font-size: 13px;
     font-weight: 500;
     color: color-mix(in srgb, var(--yc-button-text) 85%, transparent);
@@ -353,7 +353,7 @@
 
 // Tasks
 .tasks-head {
-  margin: 24px 0 10px 2px;
+  margin-block: 24px 10px; margin-inline: 2px 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -387,7 +387,7 @@
   padding: 12px 14px;
   border: 0;
   background: transparent;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:hover {
@@ -438,7 +438,7 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 7px 7px 7px 11px;
+    padding-block: 7px 7px; padding-inline: 11px 7px;
     border-radius: 9px;
     font-size: 12.5px;
     font-weight: 600;
@@ -482,7 +482,7 @@
   margin-bottom: 12px;
   padding: 14px;
   border: 1px solid var(--yc-hairline);
-  text-align: left;
+  text-align: start;
   font: inherit;
   color: inherit;
   cursor: pointer;

@@ -17,12 +17,17 @@ export type QuestionTypeBE =
   | 'SIGNATURE'
   | 'MEDIA'
   | 'DATE'
-  | 'PROGRESS_PHOTO';
+  | 'PROGRESS_PHOTO'
+  | 'PHOTO';
 
 export interface OptionItemBE {
   id: string;
   label: string;
 }
+
+/** Body measurements a number question can fill (Progrès → Mensurations). */
+export type CheckinMeasurement = 'BODYWEIGHT' | 'WAIST';
+export const CHECKIN_MEASUREMENTS: readonly CheckinMeasurement[] = ['BODYWEIGHT', 'WAIST'];
 
 export interface QuestionBE {
   id: string;
@@ -31,8 +36,14 @@ export interface QuestionBE {
   required: boolean;
   order: number;
   options?: OptionItemBE[] | null;
+  /** MULTIPLE_CHOICE only: the client can tick several answers. */
+  multiple?: boolean | null;
+  /** STAR_RATING: 5 (stars) or 10 (a scale from 1 to 10). */
+  maxStars?: number | null;
   /** TEXT only: LONG (several lines) or NUMBER; none = short answer. */
   textFormat?: 'LONG' | 'NUMBER' | null;
+  /** NUMBER only: the answer is also saved in the client's body measurements (2026-12-03). */
+  measurement?: CheckinMeasurement | null;
   /** The part (page) it belongs to. */
   sectionId?: string | null;
   /** Shown only when this is met. */
@@ -217,9 +228,9 @@ export class FormsApiService {
       }
     }
 
+    // No frequency means automatic sending is off: the editor sends `schedule: {}` for that, so there is nothing to check.
     const schedule = payload.schedule;
-    if (!schedule) return null;
-    if (!schedule.frequency) return 'An automatic check-in schedule requires a reminder frequency.';
+    if (!schedule?.frequency) return null;
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.time ?? '')) return 'An automatic check-in schedule requires a valid send time.';
 
     if (schedule.frequency === 'WEEKLY' && !(schedule.daysOfWeek?.length)) {

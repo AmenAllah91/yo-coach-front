@@ -13,6 +13,7 @@ import { CoachWebsiteLeadSummary, WebsiteService } from 'app/service/website.ser
 import { DocumentService } from 'app/service/document.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PublicContactFormComponent } from '../public-contact-form/public-contact-form.component';
+import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 
 export const CONTACT_MESSAGE_MAX = 500;
 
@@ -31,6 +32,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   @ViewChild('coverInput') coverInput?: ElementRef<HTMLInputElement>;
 
   readonly messageMax = CONTACT_MESSAGE_MAX;
+  readonly pageLanguages = PAGE_LANGUAGES;
+  readonly pageLanguageNames = PAGE_LANGUAGE_NAMES;
 
   form: CoachContactForm | null = null;
   draft: CoachContactFormPayload = this.emptyDraft();
@@ -72,11 +75,12 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   /** The saved form with the draft's look; same object while nothing changed, so the preview is not re-fed each tick. */
   get previewForm(): CoachContactForm | null {
     if (!this.form) return null;
-    const key = `${this.form.coachName}\u0000${this.draft.coverImage || ''}\u0000${this.draft.message}`;
+    const language = this.draftLanguage;
+    const key = `${this.form.coachName}\u0000${this.draft.coverImage || ''}\u0000${this.draft.message}\u0000${language}`;
     if (!this.previewCache || this.previewCache.key !== key) {
       this.previewCache = {
         key,
-        value: { ...this.form, coverImage: this.draft.coverImage || '', message: this.draft.message.trim() },
+        value: { ...this.form, coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language },
       };
     }
     return this.previewCache.value;
@@ -104,7 +108,16 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   get dirty(): boolean {
     if (!this.form) return false;
     return this.draft.message.trim() !== (this.form.message || '').trim()
-      || (this.draft.coverImage || '') !== (this.form.coverImage || '');
+      || (this.draft.coverImage || '') !== (this.form.coverImage || '')
+      || this.draftLanguage !== pageLanguage(this.form.language);
+  }
+
+  private get draftLanguage(): PageLanguage {
+    return pageLanguage(this.draft.language);
+  }
+
+  setLanguage(language: PageLanguage): void {
+    if (!this.saving) this.draft.language = language;
   }
 
   get messageError(): string {
@@ -119,7 +132,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.error = '';
-    this.contactFormService.getMine().subscribe({
+    // A form created by this call starts in the language the coach's app is in.
+    this.contactFormService.getMine(pageLanguage(this.translate.currentLang)).subscribe({
       next: (form) => {
         this.form = form;
         this.resetDraft();
@@ -138,6 +152,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       slug: this.form.slug,
       coverImage: this.form.coverImage || '',
       message: this.form.message || '',
+      language: pageLanguage(this.form.language),
       published: this.form.published !== false,
     };
     this.uploadError = '';
@@ -267,6 +282,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   private emptyDraft(): CoachContactFormPayload {
-    return { slug: '', coverImage: '', message: '', published: true };
+    return { slug: '', coverImage: '', message: '', language: 'fr', published: true };
   }
 }

@@ -6,7 +6,7 @@
 /* No transform once open: the chat's modals (new chat, scheduled messages, image) stay fixed on the window. */
 .chat-panel {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   width: min(400px, calc(100vw - 32px));
   height: min(640px, calc(100vh - 88px));
@@ -35,7 +35,7 @@
 
 @media (max-width: 520px) {
   .chat-panel {
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: 8px;
     width: calc(100vw - 16px);
     height: calc(100dvh - 76px);

@@ -10,6 +10,7 @@ import { ToastService } from 'app/service/toast.service';
 import { OverviewItem, ProgramKind, ProgramOverview, todayIso } from '@shared/models/program-schedule';
 import { fileProgramWeek, programFileOpenErrorKey, programFileSaveName } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { intlLocale, rangeArrow } from '@shared/i18n/app-lang';
 
 /** A file program of the client, with its kind (a list may show workout and nutrition files together). */
 export interface ProgramFileRow { item: OverviewItem; kind: ProgramKind; }
@@ -132,11 +133,11 @@ export class ProgramFilesListComponent implements OnChanges, OnDestroy {
   }
 
   dates(row: ProgramFileRow): string {
-    const lang = (this.translate.currentLang || 'fr').startsWith('fr') ? 'fr-FR' : 'en-US';
+    const lang = intlLocale(this.translate.currentLang || 'fr', 'en-US');
     const format = (value: string | null) => value
       ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '';
     const end = row.item.stoppedAt || row.item.endDate;
-    return end ? `${format(row.item.startDate)} → ${format(end)}` : format(row.item.startDate);
+    return end ? `${format(row.item.startDate)} ${rangeArrow()} ${format(end)}` : format(row.item.startDate);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

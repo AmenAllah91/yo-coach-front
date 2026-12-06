@@ -6,8 +6,22 @@ import { FeatherModule } from 'angular-feather';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 
 /**
+ * Audit 2026-11-27: what YoSales answers to "pay" while the payment is down (payment incident): the coach goes through
+ * without paying (ACCESS_GRANTED: access given until the payment works again; ACCESS_KEPT: he already has it). The
+ * translation key of the message to show, or null for an ordinary answer.
+ */
+export function incidentAccessMessage(status: string | null | undefined): string | null {
+  switch (status) {
+    case 'ACCESS_GRANTED': return 'PAYMENT_INCIDENT_ACCESS_GRANTED';
+    case 'ACCESS_KEPT': return 'PAYMENT_INCIDENT_ACCESS_KEPT';
+    default: return null;
+  }
+}
+
+/**
  * Shown next to a payment button while the admin switched the payment incident on: the payment is unavailable for
- * now, the access continues. The screens also disable their button ({@link CoachSubscriptionStateService.paymentsPaused}).
+ * now. Audit 2026-11-27: the button stays active: pressing it lets the coach in without paying (renewal, reactivation,
+ * first plan, upgrade) until the payment works again; the invoice stays to pay.
  */
 @Component({
   selector: 'app-payment-incident-notice',

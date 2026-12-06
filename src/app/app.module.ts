@@ -1,4 +1,6 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
+import localeFr from '@angular/common/locales/fr';
 import {
   HTTP_INTERCEPTORS,
   HttpClient,
@@ -6,7 +8,7 @@ import {
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
-import { APP_INITIALIZER, importProvidersFrom, NgModule } from '@angular/core';
+import { APP_INITIALIZER, importProvidersFrom, LOCALE_ID, NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { BrowserModule } from '@angular/platform-browser';
@@ -37,6 +39,18 @@ import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
 import { isPublicCoachHostname } from './config/public-coach-host';
+import { storedLang } from './shared/i18n/app-lang';
+import { AppDirectionality } from './shared/i18n/app-directionality';
+import { Directionality } from '@angular/cdk/bidi';
+
+// Date / number pipes: Arabic month and day names in Arabic (digits stay 0-9, Angular never changes them).
+registerLocaleData(localeFr);
+registerLocaleData(localeAr);
+
+/** Locale of the date / number pipes: Arabic when chosen, otherwise the former default (en-US). */
+export function appLocaleId(): string {
+  return storedLang() === 'ar' ? 'ar' : 'en-US';
+}
 
 export function HttpLoaderFactory(http: HttpClient) {
   return createTranslateLoader(http);
@@ -157,6 +171,8 @@ function initializeKeycloakAndSync(
     // {provide: LocationStrategy, useClass: HashLocationStrategy},
     {provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true},
     LanguageService,
+    // Arabic: the CDK components (ng-scrollbar of the sidebar, menus) follow <html dir> when the language changes.
+    { provide: Directionality, useClass: AppDirectionality },
     importProvidersFrom(
       TranslateModule.forRoot({
         defaultLanguage: 'fr',
@@ -168,6 +184,7 @@ function initializeKeycloakAndSync(
       })
     ),
     importProvidersFrom(FeatherModule.pick({ ...allIcons, ...sidebarIcons, ...taskIcons })),
+    { provide: LOCALE_ID, useFactory: appLocaleId },
     {
 
 

@@ -1,5 +1,6 @@
 import { CommonModule, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 registerLocaleData(localeFr);
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
@@ -178,11 +179,11 @@ export class ClientTodayComponent {
   readonly failed = new Set<string>();
 
   get locale(): string {
-    return this.fr ? 'fr' : 'en';
+    return this.fr ? 'fr' : arLocaleOr('en');
   }
 
   t(en: string, fr: string): string {
-    return this.fr ? fr : en;
+    return this.fr ? fr : enOrAr(en);
   }
 
   letter(index: number): string {

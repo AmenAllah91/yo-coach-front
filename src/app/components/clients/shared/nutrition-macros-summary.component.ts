@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NutritionTotals } from './client-plan-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /** Circumference of the calories ring (r = 47). */
 const RING = 2 * Math.PI * 47;
@@ -24,7 +25,7 @@ const RING = 2 * Math.PI * 47;
         </svg>
         <span class="nms__label">
           <strong>{{ number(consumed.calories) }}</strong>
-          <small>{{ fr ? 'sur' : 'of' }} {{ number(target.calories) }}</small>
+          <small>{{ fr ? 'sur' : enOrAr('of') }} {{ number(target.calories) }}</small>
         </span>
       </div>
       <div class="nms__bars">
@@ -67,6 +68,9 @@ const RING = 2 * Math.PI * 47;
   `],
 })
 export class NutritionMacrosSummaryComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   @Input({ required: true }) consumed!: NutritionTotals;
   @Input({ required: true }) target!: NutritionTotals;
   @Input() fr = false;
@@ -75,12 +79,12 @@ export class NutritionMacrosSummaryComponent {
 
   get macros(): { label: string; value: number; goal: number; color: string }[] {
     return [
-      { label: this.fr ? 'Protéines' : 'Protein', value: this.consumed.protein, goal: this.target.protein, color: 'var(--yc-primary)' },
-      { label: this.fr ? 'Glucides' : 'Carbs', value: this.consumed.carbs, goal: this.target.carbs, color: '#D97706' },
-      { label: this.fr ? 'Lipides' : 'Fat', value: this.consumed.fat, goal: this.target.fat, color: '#7455D9' },
+      { label: this.fr ? 'Protéines' : enOrAr('Protein'), value: this.consumed.protein, goal: this.target.protein, color: 'var(--yc-primary)' },
+      { label: this.fr ? 'Glucides' : enOrAr('Carbs'), value: this.consumed.carbs, goal: this.target.carbs, color: '#D97706' },
+      { label: this.fr ? 'Lipides' : enOrAr('Fat'), value: this.consumed.fat, goal: this.target.fat, color: '#7455D9' },
     ];
   }
 
   ratio(value: number, goal: number): number { return goal > 0 ? Math.min(Math.max(value / goal, 0), 1) : 0; }
-  number(value: number): string { return new Intl.NumberFormat(this.fr ? 'fr-FR' : 'en-US').format(Math.round(value)); }
+  number(value: number): string { return new Intl.NumberFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US')).format(Math.round(value)); }
 }

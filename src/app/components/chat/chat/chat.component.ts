@@ -7,7 +7,7 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatService } from '../../../service/chat.service';
+import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatBroadcastResult, ChatService } from '../../../service/chat.service';
 import { ChatWebsocketService } from '../../../service/chat-websocket.service';
 import { UsersService } from '../../../service/users.service';
 import { ClientService } from '../../../service/client.service';
@@ -19,12 +19,15 @@ import { switchMap, catchError, debounceTime, finalize, map, tap } from 'rxjs/op
 import { environment } from '@env/environment';
 import { ChatUnreadService } from '../../../service/chat-unread.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { CoachSettingsService } from '../../../service/coach-settings.service';
+import { CoachSettingsService, WORKING_DAY_KEYS, formatWorkingHours } from '../../../service/coach-settings.service';
 import { DocumentService } from '../../../service/document.service';
 import { VideoCallService } from '../../../service/video-call.service';
 import { CallKind, CallManagerService } from '../../../service/call-manager.service';
+import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
-export interface Client { id: string; name: string; avatar: string; }
+import { displayFullName } from '@shared/models/display-name';
+/** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
+export interface Client { id: string; name: string; avatar: string; active?: boolean; }
 export interface Member { id: string; name: string; avatar: string; }
 type AutoMessageSequence = AutoMessageSequenceDto;
 type ChatUiMessageType = 'TEXT' | 'VOICE' | 'DOCUMENT' | 'CALL';
@@ -214,6 +217,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   selectedClientIds: string[] = [];
   groupSelectAll   = false;
   allClients: Client[] = [];
+
+  // ── Message to all clients state ──────────────────────────────────────────
+  showBroadcast = false;
+  broadcastText = '';
+  /** false: every active client; true: only the clients ticked below. */
+  broadcastPickClients = false;
+  broadcastSearchTerm = '';
+  broadcastSelectedIds: string[] = [];
+  isSendingBroadcast = false;
+  broadcastResult: ChatBroadcastResult | null = null;
+  broadcastError = '';
 
   // ── Real data ─────────────────────────────────────────────────────────────
   conversations: Conversation[] = [];
@@ -619,7 +633,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       coachPhoto: coachPhoto$,
     }).pipe(
       map(({ user, coachPhoto }) => {
-        conv.name = user.firstName + " " + user.lastName;
+        conv.name = displayFullName(user.firstName, user.lastName);
         if (otherUserId === conv.coachId) {
           // Never fall back to a folder/user avatar for a coach: it may point
           // to a different object. Use the exact configured public photo only.
@@ -681,8 +695,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       tap((res) => {
         this.allClients = (res.content || []).map((user: any) => ({
           id: user.id,
-          name: user.firstName + " " + user.lastName,
-          avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : ''
+          name: displayFullName(user.firstName, user.lastName),
+          avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : '',
+          active: !user.clientStatus || String(user.clientStatus).toUpperCase() === 'ACTIVE'
         }));
       }),
       catchError((err) => {
@@ -912,6 +927,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      this.stickToBottom = true;
      this.wsService.subscribeToConversation(conv.id);
      this.loadMessages(conv.id);
+     this.loadCoachWorkingHours(conv);
      // Scheduled messages are a coach tool: a client never sees them.
      if (this.canCreateChats) this.loadAutoMessageSequences(conv.id);
      if (conv.isGroup && conv.memberIds?.length) {
@@ -922,10 +938,28 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      this.pendingDraft = null;
    }
 
+   // ── "Mes horaires" of the coach: a calm notice for the client outside them (information only, nothing is blocked) ──
+   /** Usual hours of the coach ("Lun – Ven : 09:00 – 18:00, Sam : 09:00 – 12:00"), set only while the coach is away. */
+   coachAwayHours: string | null = null;
+
+   private loadCoachWorkingHours(conv: Conversation): void {
+     this.coachAwayHours = null;
+     if (!conv || conv.isGroup || !conv.coachId || !conv.clientId || this.currentUserId !== conv.clientId) return;
+     const convId = conv.id;
+     this.coachSettingsService.getWorkingHoursForCoach(conv.coachId).pipe(takeUntil(this.destroy$)).subscribe({
+       next: (hours) => {
+         if (this.selectedConv?.id !== convId || !hours?.enabled || hours.availableNow !== false) return;
+         const lines = formatWorkingHours(hours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
+         this.coachAwayHours = lines.join(', ');
+       },
+       error: () => undefined, // no notice
+     });
+   }
+
    private resolveGroupMembers(memberIds: string[]): void {
      const requests = memberIds.map(id =>
        this.userService.getUserById(id, true, true).pipe(
-         map(user => ({ id, name: user.firstName + ' ' + user.lastName, avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
+         map(user => ({ id, name: displayFullName(user.firstName, user.lastName), avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
          catchError(() => of({ id, name: 'Unknown', avatar: '' }))
        )
      );
@@ -1258,7 +1292,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      const value = new Date(date);
      if (Number.isNaN(value.getTime())) return '';
 
-     const locale = this.translate.currentLang || navigator.language;
+     const locale = this.translate.currentLang ? intlLocale(this.translate.currentLang, 'en', 'fr') : navigator.language;
      const time = value.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
      const now = new Date();
      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1474,7 +1508,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   get clientLayout(): boolean { return this.isClientUser && !this.embeddedMode && !this.panelMode; }
   private get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  ct(en: string, fr: string): string { return this.fr ? fr : en; }
+  ct(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   clientUnreadCount(conv: Conversation): number {
     return Math.max(this.unreadCounts.get(conv.id) || 0, conv.unreadCount || 0);
@@ -1486,7 +1520,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   get clientSubtitle(): string {
     const n = this.clientUnreadConversations;
-    if (n > 0) return this.fr ? `${n} conversation${n === 1 ? '' : 's'} non lue${n === 1 ? '' : 's'}` : `${n} unread conversation${n === 1 ? '' : 's'}`;
+    if (n > 0) return this.fr ? `${n} conversation${n === 1 ? '' : 's'} non lue${n === 1 ? '' : 's'}` : enOrAr(`${n} unread conversation${n === 1 ? '' : 's'}`);
     return this.ct('Your coach and your groups', 'Votre coach et vos groupes');
   }
 
@@ -1515,7 +1549,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     const days = this.daysAgo(date);
     if (days === 0) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
     if (days === 1) return this.ct('Yesterday', 'Hier');
-    const label = `${new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', { month: 'short' }).format(date).replace('.', '')} ${date.getDate()}`;
+    const label = `${new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { month: 'short' }).format(date).replace('.', '')} ${date.getDate()}`;
     return date.getFullYear() === new Date().getFullYear() ? label : `${label} ${date.getFullYear()}`;
   }
 
@@ -1559,7 +1593,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     const days = this.daysAgo(at);
     if (days === 0) return this.ct('Today', "Aujourd'hui");
     if (days === 1) return this.ct('Yesterday', 'Hier');
-    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-US', at.getFullYear() === new Date().getFullYear()
+    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), at.getFullYear() === new Date().getFullYear()
       ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }).format(at);
   }
 
@@ -1586,14 +1620,21 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       const msgs = conv.messages || [];
       if (msgs.length > 0) {
         msgs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        return msgs[msgs.length - 1].content || '';
+        return this.localizedPreview(msgs[msgs.length - 1].content || '');
       }
       // fallback to server-provided lastMessage string
-      return conv.lastMessage || '';
+      return this.localizedPreview(conv.lastMessage || '');
     } catch (e) {
       console.error('getLastMessageText error', e);
       return conv.lastMessage || '';
     }
+  }
+
+  /** The server writes the preview of a voice message in English (« 🎤 Voice message »): shown in the page's language. */
+  private localizedPreview(text: string): string {
+    if (text === '🎤 Voice message') return `🎤 ${this.ct('Voice message', 'Message vocal')}`;
+    if (text === '📎 Document') return `📎 ${this.ct('Document', 'Document')}`;
+    return text;
   }
 
   isConversationUnread(conv: Conversation): boolean {
@@ -1762,10 +1803,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   closeModals(): void {
+    if (this.isSendingBroadcast) return;
     this.showNewChat = false;
     this.showSelectClient = false;
     this.showCreateGroup = false;
+    this.showBroadcast = false;
     this._resetGroupForm();
+    this._resetBroadcastForm();
     this.selectClientSearchTerm = '';
   }
 
@@ -1782,10 +1826,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   backToNewChat(): void {
+    if (this.isSendingBroadcast) return;
     this.showCreateGroup = false;
     this.showSelectClient = false;
+    this.showBroadcast = false;
     this.showNewChat = true;
     this._resetGroupForm();
+    this._resetBroadcastForm();
+  }
+
+  goToBroadcast(): void {
+    this.showNewChat = false;
+    this.showBroadcast = true;
+    this._resetBroadcastForm();
   }
 
   startPrivateChat(client: Client): void {
@@ -1891,6 +1944,80 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.groupSelectAll  = false;
   }
 
+  // ── Message to all clients ────────────────────────────────────────────────
+  /** The coach's active clients (archived, paused and not-yet-joined ones never receive it). */
+  get broadcastClients(): Client[] {
+    return this.allClients.filter(c => c.active === true);
+  }
+
+  /** The contacts list is read 100 at a time: beyond that, "all" still reaches everyone but the count is unknown. */
+  get broadcastAllCountKnown(): boolean {
+    return this.allClients.filter(c => c.active !== undefined).length < 100;
+  }
+
+  filteredBroadcastClients(): Client[] {
+    const t = this.broadcastSearchTerm.trim().toLowerCase();
+    return t ? this.broadcastClients.filter(c => c.name.toLowerCase().includes(t)) : this.broadcastClients;
+  }
+
+  get broadcastRecipientCount(): number {
+    return this.broadcastPickClients ? this.broadcastSelectedIds.length : this.broadcastClients.length;
+  }
+
+  isBroadcastSelected(id: string): boolean {
+    return this.broadcastSelectedIds.includes(id);
+  }
+
+  toggleBroadcastClient(id: string): void {
+    this.broadcastSelectedIds = this.isBroadcastSelected(id)
+      ? this.broadcastSelectedIds.filter(x => x !== id)
+      : [...this.broadcastSelectedIds, id];
+  }
+
+  setBroadcastPickClients(pick: boolean): void {
+    this.broadcastPickClients = pick;
+    this.broadcastSearchTerm = '';
+  }
+
+  canSendBroadcast(): boolean {
+    const text = this.broadcastText.trim();
+    return !this.isSendingBroadcast
+      && text.length > 0
+      && this.broadcastText.length <= this.maxMessageLength
+      && (this.broadcastPickClients ? this.broadcastSelectedIds.length > 0 : this.broadcastClients.length > 0);
+  }
+
+  sendBroadcast(): void {
+    if (!this.canSendBroadcast()) return;
+    this.isSendingBroadcast = true;
+    this.broadcastError = '';
+    this.chatService.broadcastToClients({
+      content: this.broadcastText.trim(),
+      clientIds: this.broadcastPickClients ? [...this.broadcastSelectedIds] : null
+    }).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.isSendingBroadcast = false; })
+    ).subscribe({
+      next: (result) => {
+        this.broadcastResult = result;
+        // The new private conversations (and the last message of the others) appear in the list.
+        this.loadConversations().pipe(takeUntil(this.destroy$)).subscribe(() => this.enrichConversationsInBackground());
+      },
+      error: () => {
+        this.broadcastError = this.translate.instant('BROADCAST_ERROR');
+      }
+    });
+  }
+
+  private _resetBroadcastForm(): void {
+    this.broadcastText = '';
+    this.broadcastPickClients = false;
+    this.broadcastSearchTerm = '';
+    this.broadcastSelectedIds = [];
+    this.broadcastResult = null;
+    this.broadcastError = '';
+  }
+
   private readonly autoMessagesLoading = new Set<string>();
   private autoMessagesRefreshTimer?: ReturnType<typeof setTimeout>;
 
@@ -1930,14 +2057,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.showManageAutoMessages = false;
     this.showAutoMessageModal = true;
     this.editingAutoMessage = sequence || null;
-    this.resolveAutoSequenceClientTimeZone();
+    this.resolveAutoSequenceClientTimeZone(sequence);
     this.startAutoSequenceValidationClock();
 
     if (sequence) {
       this.autoSequenceName = sequence.name;
       this.autoSequenceDate = sequence.date;
       this.autoSequenceTime = sequence.time;
-      if (sequence.timeZone) this.autoSequenceTimeZone = sequence.timeZone;
       this.autoSequenceItems = this.getAutoSequenceItems(sequence).map((item) => ({ ...item }));
       this.autoSequenceItemTouched = this.autoSequenceItems.map(() => false);
       this.autoSequenceMessages = this.autoSequenceItems.map(item => item.content).filter(Boolean);
@@ -2216,26 +2342,39 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     };
   }
 
-  private resolveAutoSequenceClientTimeZone(): void {
-    const clientId = this.selectedConv?.clientId;
-    if (!clientId) {
-      this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
+  /**
+   * Time zone of the date and time typed for a scheduled message (audit 2026-11-30).
+   * A message being edited keeps the zone it was saved with: the browser's zone used to replace it, so a message made
+   * on the phone (Tunis) for 09:00 and saved unchanged from a computer set to Paris in summer went out at 08:00.
+   * A new one uses the client's zone when known, else Tunis (as the phone app and the server), never the browser's.
+   */
+  private resolveAutoSequenceClientTimeZone(sequence?: AutoMessageSequence): void {
+    if (sequence?.timeZone && this.isValidTimeZone(sequence.timeZone)) {
+      this.autoSequenceTimeZone = sequence.timeZone;
       return;
     }
+    this.autoSequenceTimeZone = 'Africa/Tunis';
+    const clientId = this.selectedConv?.clientId;
+    const conversationId = this.selectedConv?.id;
+    if (!clientId) return;
     this.userService.getUserById(clientId, true, true).pipe(take(1)).subscribe({
       next: (user: any) => {
         const candidate = user?.timeZone || user?.timezone || user?.zoneId || user?.zone;
-        try {
-          if (candidate) new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format(new Date());
-          this.autoSequenceTimeZone = candidate || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-        } catch {
-          this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-        }
+        // Only for the form still open on the same conversation (the answer may come after it was closed).
+        if (!this.showAutoMessageModal || this.selectedConv?.id !== conversationId) return;
+        if (candidate && this.isValidTimeZone(candidate)) this.autoSequenceTimeZone = candidate;
       },
-      error: () => {
-        this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-      }
+      error: () => { /* Tunis stays */ }
     });
+  }
+
+  private isValidTimeZone(zone: string): boolean {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(new Date());
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   getAutoSequenceItems(sequence: AutoMessageSequence): AutoMessageItemDto[] {

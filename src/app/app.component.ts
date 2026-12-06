@@ -6,6 +6,7 @@ import { LoaderService } from "./service/loader.service";
 import { ToastService } from "./service/toast.service";
 import { Router } from "@angular/router";
 import { isPublicCoachHostname } from './config/public-coach-host';
+import { LanguageService } from './service/language.service';
 
 
 @Component({
@@ -32,7 +33,9 @@ export class AppComponent implements OnInit {
     public toastService: ToastService,
     public coachingAccess: CoachingAccessService,
     public accountAccess: AccountAccessService,
-    private router: Router
+    private router: Router,
+    // Created on every page (public ones too): keeps dir/lang of <html> in step with the language (RTL in Arabic).
+    private readonly languageService: LanguageService,
   ) {
     this.isLoading = this.loaderService.loading$;
   }

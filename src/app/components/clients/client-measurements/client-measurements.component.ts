@@ -10,6 +10,10 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { MANUAL_MEASUREMENT_TYPES, MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
 import { dateKey, planDate } from '../shared/client-plan-utils';
+import { yearIfOther } from '@shared/models/date-year';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 const KG_TO_LBS = 2.2046226218;
 const HISTORY_PAGE = 5;
@@ -69,11 +73,12 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private route: ActivatedRoute,
     private theme: ClientThemeService,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   readonly types = MEASUREMENT_TYPES;
 
@@ -152,10 +157,15 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   }
 
   private dateOf(measurement: BodyMeasurement): Date { return planDate(measurement.date) || new Date(0); }
+  /** « mar. 20 juil. », with the year when the date is not in this one. */
   shortDate(measurement: BodyMeasurement): string {
-    return new Intl.DateTimeFormat(this.locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(this.dateOf(measurement));
+    const date = this.dateOf(measurement);
+    return new Intl.DateTimeFormat(this.locale, { weekday: 'short', month: 'short', day: 'numeric', ...yearIfOther(date) }).format(date);
   }
-  private monthDay(date: Date): string { return new Intl.DateTimeFormat(this.locale, { month: 'short', day: 'numeric' }).format(date); }
+  /** « 20 juil. » (« 20 juil. 2025 » another year): the change since, the chart's dates, the last record. */
+  private monthDay(date: Date): string {
+    return new Intl.DateTimeFormat(this.locale, { month: 'short', day: 'numeric', ...yearIfOther(date) }).format(date);
+  }
 
   // -------------------------------------------------------------------------
   // Selected type
@@ -277,14 +287,14 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get addTitle(): string {
     if (this.showTypeSelector) return this.t('Add Measurement', 'Ajouter une mesure');
     const name = this.typeName(this.addType);
-    return this.fr ? `Ajouter : ${name}` : `Add ${name.toLowerCase()}`;
+    return this.fr ? `Ajouter : ${name}` : enOrAr(`Add ${name.toLowerCase()}`);
   }
   get addSubtitle(): string {
     const last = this.latestOf(this.addType);
     if (!last) return this.t('No record yet', 'Aucun enregistrement pour le moment');
     const value = `${this.format(this.displayValue(last))} ${this.unitFor(this.addType)}`;
     const date = this.monthDay(this.dateOf(last));
-    return this.fr ? `Dernier : ${value} le ${date}` : `Last record: ${value} on ${date}`;
+    return this.fr ? `Dernier : ${value} le ${date}` : enOrAr(`Last record: ${value} on ${date}`);
   }
   get addPlaceholder(): string { const last = this.latestOf(this.addType); return last ? this.format(this.displayValue(last)) : '0'; }
   get today(): string { return dateKey(new Date()); }
@@ -305,9 +315,10 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get noteError(): string { return this.addNote.length > 500 ? this.t('Note must not exceed 500 characters.', 'La note ne doit pas dépasser 500 caractères.') : ''; }
   get canSave(): boolean { return !this.saving && this.storedValue != null && !this.valueError && !this.noteError && !!this.addDate; }
 
-  save(): void {
+  async save(): Promise<void> {
     const value = this.storedValue;
     if (!this.canSave || value == null) return;
+    if (!(await this.confirmUnusualWeighIn(value)) || this.saving) return;
     this.saving = true;
     const type = this.typeItem(this.addType);
     this.subscriptions.add(this.api.create({
@@ -328,6 +339,23 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
         this.showToast(err?.error?.message || this.t('Unable to save measurement', "Impossible d'enregistrer la mesure"));
       },
     }));
+  }
+
+  /**
+   * A weigh-in more than 20 % away from the closest one asks first (2026-11-26, as on the mobile: a 20 kg typo broke a
+   * client's curve). {@code value}: in the stored unit (kg).
+   */
+  private confirmUnusualWeighIn(value: number): Promise<boolean> {
+    if (this.addType !== 'BODYWEIGHT') return Promise.resolve(true);
+    const unusual = unusualWeighIn(value, this.addDate, this.measurements);
+    if (!unusual) return Promise.resolve(true);
+    return this.confirmDialog.ask({
+      title: 'MEASUREMENT_UNUSUAL_TITLE',
+      text: 'MEASUREMENT_UNUSUAL_TEXT',
+      params: { percent: signedPercent(unusual.percent), date: weighInDateLabel(unusual.closest, this.locale) },
+      confirm: 'MEASUREMENT_UNUSUAL_SAVE',
+      cancel: 'MEASUREMENT_UNUSUAL_FIX',
+    });
   }
 
   private showToast(message: string): void {

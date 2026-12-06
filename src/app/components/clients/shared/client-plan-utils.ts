@@ -1,3 +1,4 @@
+import { enOrAr } from '@shared/i18n/app-lang';
 /**
  * Derived values shared by the client Home, Workout and Nutrition pages. Same rules as the mobile app
  * (yo-coach-mobile lib/utils/client_plan_utils.dart and the Meal / FoodItem / NutritionDay models), on the
@@ -139,7 +140,7 @@ export function workoutDisplayTitle(day: any, fr = false): string {
   if (session) return session;
   if (title && !/^(day|jour)\s+\d+$/i.test(title)) return title;
   if (name && !name.toLowerCase().startsWith('day ')) return name;
-  if (day?.dayNumber != null && day.dayNumber !== '') return `${fr ? 'Jour' : 'Day'} ${day.dayNumber}`;
+  if (day?.dayNumber != null && day.dayNumber !== '') return `${fr ? 'Jour' : enOrAr('Day')} ${day.dayNumber}`;
   return String(day?.dayOfWeek ?? '');
 }
 
@@ -147,7 +148,7 @@ export function workoutDayTitle(day: any, fr = false): string {
   const title = titleCase(workoutDisplayTitle(day, fr));
   const lower = title.toLowerCase();
   if (day?.dayNumber != null && day.dayNumber !== '' && !lower.startsWith('day') && !lower.startsWith('jour')) {
-    return `${fr ? 'Jour' : 'Day'} ${day.dayNumber} · ${title}`;
+    return `${fr ? 'Jour' : enOrAr('Day')} ${day.dayNumber} · ${title}`;
   }
   return title;
 }

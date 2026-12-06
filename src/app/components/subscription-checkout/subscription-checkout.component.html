@@ -129,9 +129,10 @@
       </div>
 
       <p *ngIf="payError" class="pay-error" role="alert">{{ payError | translate }}</p>
+      <p *ngIf="payNotice" class="pay-notice" role="status">{{ payNotice | translate }}</p>
 
       <app-payment-incident-notice></app-payment-incident-notice>
-      <button type="button" class="btn-pay" [disabled]="!selectedPlan || paying || paymentsPaused" (click)="pay()">
+      <button type="button" class="btn-pay" [disabled]="!selectedPlan || paying" (click)="pay()">
         <span *ngIf="paying" class="spinner small"></span>
         {{ (paying ? 'CHECKOUT_REDIRECTING' : nothingToPay ? 'CHECKOUT_ACTIVATE_FREE' : savedCard ? 'MY_SUB_PAY_WITH_CARD' : paymentMethod === 'STRIPE' || paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
       </button>

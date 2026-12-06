@@ -150,7 +150,7 @@
           <div class="client-row request-row" *ngFor="let request of pendingRequests">
             <div class="col-client">
               <div class="client-details">
-                <h4>{{ request.clientName }}</h4>
+                <h4>{{ request.clientName | displayName }}</h4>
                 <p>{{ request.email }}</p>
                 <button type="button" class="request-message" *ngIf="request.message"
                         [class.expanded]="expandedRequestId === request.id" (click)="toggleRequestMessage(request)"
@@ -213,12 +213,12 @@
               <div class="client-avatar">
                 <img
                   [src]="getClientPhoto(client) || ('https://ui-avatars.com/api/?name=' + client.firstName + '+' + client.lastName + '&background=44b4df&color=fff')"
-                  [alt]="client.firstName + ' ' + client.lastName"
+                  [alt]="client.firstName + ' ' + client.lastName | displayName"
                   (error)="onClientPhotoError(client)"
                 >
               </div>
               <div class="client-details">
-                <h4>{{ client.firstName }} {{ client.lastName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span></h4>
+                <h4>{{ client.firstName | displayName }} {{ client.lastName | displayName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span></h4>
                 <p>{{ getClientProgram(client) }}</p>
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
@@ -324,7 +324,7 @@
   <!-- Delete Client Modal -->
   <app-delete-client-modal
     [isVisible]="showDeleteModal"
-    [clientName]="(clientToDelete?.firstName || clientToDelete?.lastName || '').trim()"
+    [clientName]="(clientToDelete?.firstName || clientToDelete?.lastName || '').trim() | displayName"
     [busy]="isRemoving"
     (onClose)="closeDeleteModal()"
     (onConfirm)="confirmDelete()">
@@ -340,7 +340,7 @@
         <div>
           <h3>{{ getStatusModalTitle() }}</h3>
           <p *ngIf="statusModalClient">
-            {{ statusModalClient.firstName }} {{ statusModalClient.lastName }}
+            {{ statusModalClient.firstName | displayName }} {{ statusModalClient.lastName | displayName }}
           </p>
         </div>
         <button class="modal-close" (click)="closeStatusModal()">

@@ -13,7 +13,7 @@
 
 .chat-title {
   min-height: 52px;
-  padding: 0 12px 0 14px;
+  padding-block: 0 0; padding-inline: 14px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -126,7 +126,7 @@
   align-items: center;
   gap: 11px;
   padding: 9px 4px;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: 0;
   border-bottom: 1px solid light-dark(#eef2f6, #32363c);
@@ -201,7 +201,7 @@
 }
 
 .badge-group {
-  margin-left: 5px;
+  margin-inline-start: 5px;
   padding: 2px 6px;
   color: light-dark(#526985, #aeb5bd);
   font-size: 9px;

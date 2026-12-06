@@ -9,12 +9,14 @@ import {
   NutritionActivity,
   WorkoutActivity,
   findExerciseLog,
+  minSecLabel,
   nutritionDayStatusLabel,
   workoutActivityDuration,
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity';
 import { portionLabel, portionValue } from '../../shared/client-plan-utils';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 /**
  * What the client did on a workout or nutrition day, read-only for the coach (profile dashboard, coach dashboard).
@@ -54,17 +56,17 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   /** Ce que le client a ressenti sur l'exercice (Facile / Bien / Dur), s'il l'a dit. */
   difficultyLabel(log: any): string | null {
-    const en = this.translate.currentLang === 'en';
+    const lang = this.translate.currentLang;
     switch (String(log?.difficulty ?? '')) {
-      case 'EASY': return en ? 'Easy' : 'Facile';
-      case 'GOOD': return en ? 'Just right' : 'Bien';
-      case 'HARD': return en ? 'Hard' : 'Dur';
+      case 'EASY': return pickText(lang, 'Easy', 'Facile');
+      case 'GOOD': return pickText(lang, 'Just right', 'Bien');
+      case 'HARD': return pickText(lang, 'Hard', 'Dur');
       default: return null;
     }
   }
 
   get dateLocale(): string {
-    return this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   /** Stored meal photos are private: their links are asked for when the day opens. */
@@ -191,7 +193,7 @@ export class ClientActivityDetailComponent implements OnChanges {
       if (!Number.isFinite(sec) || sec <= 0) return '—';
       const weight = Number(set?.weight) > 0
         ? ` · ${this.formatActivityWeight(set?.weight)} ${this.coachSettingsService.getWeightUnit()}` : '';
-      return `${sec} s${weight}`;
+      return `${minSecLabel(0, sec)}${weight}`;
     }
     const duration = Number(set?.duration);
     const timed = String(exercise?.type || exercise?.exerciseRef?.type || '').toUpperCase() === 'CARDIO'
@@ -200,7 +202,7 @@ export class ClientActivityDetailComponent implements OnChanges {
       if (!Number.isFinite(duration) || duration <= 0) return '—';
       const minutes = Math.floor(duration / 60);
       const seconds = Math.round(duration % 60);
-      return minutes ? `${minutes} min${seconds ? ` ${seconds}s` : ''}` : `${seconds}s`;
+      return minSecLabel(minutes, seconds);
     }
     const reps = set?.reps ?? '—';
     return `${reps} ${this.translate.instant('REPS_SHORT')} · ${this.formatActivityWeight(set?.weight)} ${this.coachSettingsService.getWeightUnit()}`;
@@ -271,7 +273,7 @@ export class ClientActivityDetailComponent implements OnChanges {
   }
 
   formatActivityDate(date: Date): string {
-    return date.toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',

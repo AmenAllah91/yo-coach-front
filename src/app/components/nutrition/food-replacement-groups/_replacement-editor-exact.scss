@@ -26,7 +26,7 @@
 .editor-page .editor-header .header-content h1 {
   margin: 0; color: light-dark(#071426, #e7eef7); font-size: 18px !important; line-height: 24px; font-weight: 800;
 }
-.editor-page .editor-header .header-actions { margin-left: auto; gap: 14px; }
+.editor-page .editor-header .header-actions { margin-inline-start: auto; gap: 14px; }
 .editor-page .editor-header .secondary-btn,
 .editor-page .editor-header .primary-btn {
   min-width: 68px; min-height: 34px; padding: 0 18px; border-radius: 6px; font-size: 11px; font-weight: 800;
@@ -61,12 +61,12 @@
 .editor-page .outline-blue-btn i-feather { width: 16px; height: 16px; }
 
 .editor-page .group-food-search { width: 182px !important; margin: 8px 0; }
-.editor-page .group-food-search input { height: 32px; padding-left: 34px; border-radius: 5px; font-size: 10px; }
-.editor-page .group-food-search .search-icon { left: 10px; top: 8px; width: 15px; height: 15px; }
+.editor-page .group-food-search input { height: 32px; padding-inline-start: 34px; border-radius: 5px; font-size: 10px; }
+.editor-page .group-food-search .search-icon { inset-inline-start: 10px; top: 8px; width: 15px; height: 15px; }
 .editor-page .editor-foods-panel .foods-table { margin: 0 -18px; border-width: 1px 0 0; border-radius: 0 0 9px 9px; }
 .editor-page .editor-foods-panel .table-head,
 .editor-page .editor-foods-panel .table-row {
-  grid-template-columns: 1.8fr .9fr .9fr 80px; padding-left: 18px; padding-right: 18px;
+  grid-template-columns: 1.8fr .9fr .9fr 80px; padding-inline-start: 18px; padding-inline-end: 18px;
 }
 .editor-page .editor-foods-panel .table-head {
   display: grid !important; min-height: 34px; color: light-dark(#64748b, #a5abb4); background: light-dark(#f8fafc, #171a1f); font-size: 9px;
@@ -106,8 +106,8 @@
   .editor-page .editor-foods-panel .table-row {
     grid-template-columns: minmax(0,1fr) auto !important; gap: 5px 10px; padding: 9px 13px !important;
   }
-  .editor-page .editor-foods-panel .table-row > span:nth-child(2) { position: static; grid-column: 1; margin-left: 35px; font-size: 9px; }
-  .editor-page .editor-foods-panel .table-row > span:nth-child(3) { display: block; grid-column: 1; margin-left: 35px; font-size: 9px; }
+  .editor-page .editor-foods-panel .table-row > span:nth-child(2) { position: static; grid-column: 1; margin-inline-start: 35px; font-size: 9px; }
+  .editor-page .editor-foods-panel .table-row > span:nth-child(3) { display: block; grid-column: 1; margin-inline-start: 35px; font-size: 9px; }
   .editor-page .editor-foods-panel .row-actions { grid-column: 2; grid-row: 1 / 4; align-self: center; }
   .editor-page .preview-flow { flex-direction: column; }
   .editor-page .preview-food { width: 100%; }

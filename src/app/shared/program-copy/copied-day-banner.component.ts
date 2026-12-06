@@ -31,7 +31,7 @@ import { ProgramCopyController } from './program-copy-controller';
   styles: [`
     :host { display: block; }
     .cdb {
-      display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px 10px 14px;
+      display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding-block: 10px 10px; padding-inline: 14px 12px;
       border: 1px solid light-dark(#bfdbfe, #324966); border-radius: 12px; background: light-dark(#f0f7ff, #232f3d);
     }
     .cdb__icon { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: light-dark(#dbeafe, #1c3350); color: light-dark(#0c86c8, #4fb5fa); }

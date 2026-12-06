@@ -33,6 +33,19 @@ describe('SidebarComponent referral menu (2026-11-11)', () => {
   });
 });
 
+describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
+  const shown = (ctx: Record<string, unknown> = {}): boolean =>
+    Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'showReferralCard')!.get!.call(
+      { userRoleKey: 'COACH', isHidden: () => false, isLocked: () => false, ...ctx });
+
+  it('is shown to the coach, hidden like the menu entry and when the plan locks the referral', () => {
+    expect(shown()).toBeTrue();
+    expect(shown({ userRoleKey: 'CLIENT' })).toBeFalse();
+    expect(shown({ isHidden: () => true })).toBeFalse();  // program off in YoSales
+    expect(shown({ isLocked: () => true })).toBeFalse();  // not in the plan
+  });
+});
+
 describe('SidebarComponent trial days (SUB-21)', () => {
   const keyOf = (trialDaysLeft: number | null): string =>
     Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'trialDaysLeftKey')!.get!.call({ trialDaysLeft });

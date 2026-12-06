@@ -10,6 +10,7 @@ import { CoachBillingService } from '../../../service/coach-billing.service';
 import { CoachInvoice, InvoicePaymentGateway } from '../../../models/coach-invoice.model';
 import { User } from '../../../template/core';
 import { CLIENT_OBJECTIVES, clientObjectiveLabel } from '../../../models/client-objective';
+import { normalizeLang } from '@shared/i18n/app-lang';
 
 type ProfileUser = Partial<User> & {
   targetWeight?: number | null;
@@ -412,7 +413,7 @@ export class EditProfileComponent implements OnInit {
     });
   }
 
-  get frLabels(): boolean { return this.translate.currentLang !== 'en'; }
+  get frLabels(): boolean { return normalizeLang(this.translate.currentLang) === 'fr'; }
   objectiveLabel(value: unknown): string { return clientObjectiveLabel(value, this.frLabels); }
 
   get fullName(): string {

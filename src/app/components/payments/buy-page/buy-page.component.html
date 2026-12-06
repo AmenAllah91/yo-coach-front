@@ -1,0 +1,55 @@
+<main class="pp">
+  <div class="pp-card">
+    <div class="pp-brand">YoCoach</div>
+
+    <div class="pp-center" *ngIf="loading">
+      <span class="pp-spinner" aria-hidden="true"></span>
+      <p>{{ 'LOADING' | translate }}</p>
+    </div>
+
+    <div class="pp-center" *ngIf="!loading && notFound">
+      <i-feather name="alert-circle" class="pp-big-icon pp-big-icon--muted"></i-feather>
+      <p>{{ 'PAY_BUY_NOT_FOUND' | translate }}</p>
+    </div>
+
+    <ng-container *ngIf="!loading && offer as o">
+      <p class="pp-from">{{ 'PAY_PUBLIC_FROM' | translate: { coach: o.coachName } }}</p>
+      <h1 class="pp-offer">{{ o.offerName }}</h1>
+      <p class="pp-desc" *ngIf="o.offerDescription">{{ o.offerDescription }}</p>
+      <div class="pp-price">{{ format.money(o.amount, o.currency) }}</div>
+      <p class="pp-muted">{{ 'PAY_PUBLIC_DURATION' | translate: { duration: format.duration(o.durationDays) } }}</p>
+
+      <ng-container *ngIf="o.card || o.paypal; else noMethod">
+        <div class="bp-fields">
+          <label class="bp-field">
+            <span>{{ 'PAY_BUY_NAME' | translate }}</span>
+            <input name="name" autocomplete="name" maxlength="100" [(ngModel)]="name" />
+            <small class="bp-error" *ngIf="touched && !nameValid">{{ 'PAY_BUY_NAME_REQUIRED' | translate }}</small>
+          </label>
+          <label class="bp-field">
+            <span>{{ 'PAY_BUY_EMAIL' | translate }}</span>
+            <input name="email" type="email" autocomplete="email" maxlength="254" [(ngModel)]="email" />
+            <small class="bp-error" *ngIf="touched && !emailValid">{{ 'PAY_BUY_EMAIL_INVALID' | translate }}</small>
+          </label>
+        </div>
+        <p class="pp-muted pp-small bp-explain">{{ 'PAY_BUY_EXPLAIN' | translate }}</p>
+
+        <div class="pp-note pp-note--error" *ngIf="error" role="alert">{{ error }}</div>
+        <div class="pp-actions">
+          <button *ngIf="o.card" type="button" class="pp-button pp-button--card" [disabled]="redirecting" (click)="buy('CARD')">
+            <i-feather name="credit-card"></i-feather>{{ 'PAY_PUBLIC_PAY_CARD' | translate }}
+          </button>
+          <button *ngIf="o.paypal" type="button" class="pp-button pp-button--paypal" [disabled]="redirecting" (click)="buy('PAYPAL')">
+            {{ 'PAY_PUBLIC_PAY_PAYPAL' | translate }}
+          </button>
+        </div>
+        <p class="pp-muted pp-small" *ngIf="redirecting">{{ 'PAY_PUBLIC_REDIRECTING' | translate }}</p>
+        <p class="pp-secure"><i-feather name="lock"></i-feather> {{ 'PAY_PUBLIC_SECURE' | translate }}</p>
+        <p class="pp-terms">{{ 'PAY_TERMS_PREFIX' | translate }} <a href="/terms#paiements" target="_blank" rel="noopener">{{ 'PAY_TERMS_LINK' | translate }}</a>.</p>
+      </ng-container>
+      <ng-template #noMethod><div class="pp-note">{{ 'PAY_PUBLIC_NO_METHOD' | translate }}</div></ng-template>
+    </ng-container>
+
+    <div class="pp-note pp-note--error" *ngIf="!loading && !offer && !notFound && error" role="alert">{{ error }}</div>
+  </div>
+</main>

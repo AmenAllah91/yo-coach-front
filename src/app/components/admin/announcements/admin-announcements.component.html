@@ -104,7 +104,7 @@
             <td>{{ a.coachId ? (a.coachEmail || a.coachId) : ('ANNOUNCEMENT_TARGET_ALL' | translate) }}</td>
             <td class="dates">
               <span>{{ a.startAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-              <small>→ {{ a.endAt ? (a.endAt | date: 'dd/MM/yyyy HH:mm') : ('ANNOUNCEMENT_NO_END' | translate) }}</small>
+              <small><span class="dir-arrow" aria-hidden="true">→</span> {{ a.endAt ? (a.endAt | date: 'dd/MM/yyyy HH:mm') : ('ANNOUNCEMENT_NO_END' | translate) }}</small>
             </td>
             <td class="row-actions">
               <button type="button" class="secondary-btn" (click)="edit(a)">{{ 'ANNOUNCEMENT_EDIT_SHORT' | translate }}</button>

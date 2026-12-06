@@ -18,7 +18,7 @@ import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
  * the coach first sees what is paid (plan, amount, method or saved card) and confirms; opening the link never charges
  * the card by itself. CE checks that the invoice belongs to the connected coach.
  */
-import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-notice/payment-incident-notice.component';
+import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
 
 @Component({
   selector: 'app-pay-invoice',
@@ -26,6 +26,13 @@ import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-
   imports: [CommonModule, TranslateModule, FeatherModule, PaymentIncidentNoticeComponent],
   template: `
     <section class="pay-invoice">
+      <!-- Audit 2026-11-27: payment down (payment incident): let in without paying, the invoice stays to pay. -->
+      <div class="card" *ngIf="notice" role="status">
+        <i-feather name="check-circle" class="icon ok"></i-feather>
+        <h1>{{ notice | translate }}</h1>
+        <button type="button" class="btn-primary" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+      </div>
+      <ng-container *ngIf="!notice">
       <div class="card" *ngIf="error; else ready" role="alert">
         <i-feather name="alert-circle" class="icon"></i-feather>
         <h1>{{ error | translate }}</h1>
@@ -38,7 +45,7 @@ import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-
           <p class="label">{{ 'CHECKOUT_TOTAL' | translate }}</p>
           <p class="amount">{{ amount }}</p>
           <app-payment-incident-notice></app-payment-incident-notice>
-          <button type="button" class="btn-primary" (click)="pay()" [disabled]="states.paymentsPaused">
+          <button type="button" class="btn-primary" (click)="pay()">
             {{ (savedCard ? 'MY_SUB_PAY_WITH_CARD' : method === 'STRIPE' || method === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
           </button>
           <p class="secure"><i-feather name="lock"></i-feather>{{ (method === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE' : method === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate }}</p>
@@ -52,6 +59,7 @@ import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-
           <h1 *ngIf="paying">{{ 'CHECKOUT_REDIRECTING' | translate }}</h1>
         </div>
       </ng-template>
+      </ng-container>
     </section>
   `,
   styles: [`
@@ -64,6 +72,7 @@ import { PaymentIncidentNoticeComponent } from 'app/components/payment-incident-
     .secure { display: flex; align-items: center; gap: 6px; margin: 0; color: light-dark(#6b7280, #a7abb4); font-size: 13px; }
     .secure i-feather { width: 14px; height: 14px; }
     .icon { width: 44px; height: 44px; color: light-dark(#d97706, #ee8a2c); }
+    .icon.ok { color: light-dark(#059669, #34d399); }
     button { font: inherit; cursor: pointer; }
     .btn-primary { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 10px; background: #38ace0; color: #ffffff; font-weight: 700; }
     .btn-link { border: 0; background: none; color: light-dark(#4b5563, #bfc5cd); text-decoration: underline; }
@@ -79,6 +88,8 @@ export class PayInvoiceComponent implements OnInit {
   /** "Visa •••• 4242" when the payment is charged on the saved card; empty otherwise. */
   savedCard = '';
   paying = false;
+  /** Audit 2026-11-27: the coach was let in without paying (payment incident): the message shown instead. */
+  notice = '';
 
   constructor(private route: ActivatedRoute, private router: Router, private billing: CoachBillingService,
               public states: CoachSubscriptionStateService) {}
@@ -122,7 +133,8 @@ export class PayInvoiceComponent implements OnInit {
 
   /** Only on the coach's click: the payment page opens, or the saved card is charged. */
   pay(): void {
-    if (!this.invoice || this.paying || this.states.paymentsPaused) {
+    // Audit 2026-11-27: allowed during a payment incident too: the coach goes through without paying.
+    if (!this.invoice || this.paying) {
       return;
     }
     this.paying = true;
@@ -134,6 +146,12 @@ export class PayInvoiceComponent implements OnInit {
           return;
         }
         this.paying = false;
+        const incident = incidentAccessMessage(response?.status);
+        if (incident) {
+          this.notice = incident;
+          this.states.refresh().subscribe(); // the access is back: banner, read-only mode, limits
+          return;
+        }
         this.error = 'CHECKOUT_PAYMENT_PAGE_ERROR';
       },
       error: (err: HttpErrorResponse) => {

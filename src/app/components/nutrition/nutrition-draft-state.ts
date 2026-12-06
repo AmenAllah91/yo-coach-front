@@ -6,6 +6,7 @@ import { ProgramDayState, firstNutritionIssue, nutritionDayStatus, nutritionSumm
 import { isLockedError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
 import { ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { SavedContent } from '@config/guard/unsaved-changes.guard';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /** The builder's translation (TranslateService.instant). */
 export type DraftTranslator = (key: string, params?: Record<string, unknown>) => string;
@@ -367,6 +368,6 @@ export class NutritionDraftState {
 
   private dateLocale(): string {
     const language = this.localeProvider?.() || (typeof document !== 'undefined' ? document.documentElement.lang : '');
-    return language.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US';
+    return intlLocale(language, 'en-US');
   }
 }

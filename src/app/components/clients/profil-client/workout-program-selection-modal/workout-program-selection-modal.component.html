@@ -89,10 +89,6 @@
                     <i class="far fa-clock"></i>
                     {{ 'WEEKS_COUNT' | translate:{ count: program.totalWeeks } }}
                   </span>
-                  <span>
-                    <i class="fas fa-dumbbell"></i>
-                    {{ 'DAYS_PER_WEEK_COUNT' | translate:{ count: program.daysPerWeek } }}
-                  </span>
                 </div>
 
                 <div class="select-program-meta" *ngIf="program.isFile">

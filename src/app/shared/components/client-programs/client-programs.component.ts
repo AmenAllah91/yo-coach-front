@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { CalendarCopyResult, ProgramScheduleService } from 'app/service/program-schedule.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ToastService } from 'app/service/toast.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
@@ -29,6 +30,7 @@ import {
   ProgramOverview,
   daysFrom,
 } from '@shared/models/program-schedule';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 export type ClientProgramActionType =
   | 'assign' | 'edit' | 'view' | 'dates' | 'remove' | 'duplicate' | 'open' | 'download' | 'replace' | 'calendar'
@@ -66,11 +68,14 @@ interface AlertView {
   action: ClientProgramAction;
 }
 
+/** An alert starting within these days stays at the top (amber); a later one goes under the programs, quietly. */
+const URGENT_ALERT_DAYS = 7;
+
 /**
  * The client's « Programmes » tab (backlog-programmes.md P1-P8), for workout and nutrition: what needs the coach,
  * where the client is (the week day by day), what comes next, then the upcoming and finished programs.
  */
-import { ProgramFileAction, ProgramFileRow, ProgramFilesListComponent, fileRows } from '@shared/components/program-files-list/program-files-list.component';
+import { ProgramFileAction, ProgramFileActionType, ProgramFileRow, ProgramFilesListComponent, fileRows } from '@shared/components/program-files-list/program-files-list.component';
 @Component({
   selector: 'app-client-programs',
   standalone: true,
@@ -94,6 +99,8 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   /** The file the client follows right now (the « Programmes » side says so in one line). */
   currentFile: OverviewItem | null = null;
   private sectionPicked = false;
+  /** The files were opened first by the page (no program), not by the coach. */
+  private filesPickedByPage = false;
 
   overview: ProgramOverview | null = null;
   loading = true;
@@ -141,6 +148,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   private readOnlyAccount = false;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly coachSettings = inject(CoachSettingsService);
 
   constructor(public schedule: ProgramScheduleService, private translate: TranslateService,
               private subscriptionState: CoachSubscriptionStateService, private toast: ToastService,
@@ -150,6 +158,10 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     this.subscriptionState.states$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(state => (this.readOnlyAccount = !!state?.readOnly));
     this.subscriptionState.getState().subscribe();
     this.schedule.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    // The settings arrive after the tab (or change): files off, the page does not keep the files open by itself.
+    this.coachSettings.configChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.filesPickedByPage && !this.filesEnabled && this.section === 'FILES') this.section = 'PROGRAMS';
+    });
     this.destroyRef.onDestroy(() => {
       if (this.preview) this.lockScroll(false);
     });
@@ -260,7 +272,11 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     if (!this.sectionPicked) {
       this.sectionPicked = true;
       const programs = !!overview.current || !!overview.next || overview.upcoming.length > 0 || overview.finishedCount > 0;
-      if (!programs && this.files.length) this.section = 'FILES';
+      // Files turned off: the programs first, the files one click away (the line under the programs).
+      if (!programs && this.files.length && this.filesEnabled) {
+        this.section = 'FILES';
+        this.filesPickedByPage = true;
+      }
     }
     this.overview = overview;
     this.finished = overview.finished || [];
@@ -355,6 +371,26 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     return this.canWrite && !this.readOnlyAccount;
   }
 
+  /**
+   * The coach's « PDF / Excel » option for this kind (2026-11-26, as on the mobile). Off: no « Programmes | Fichiers »
+   * switch and no import; the files already given stay one click away, the client still sees them.
+   */
+  get filesEnabled(): boolean {
+    return this.isWorkout ? this.coachSettings.shouldUseWorkoutFiles() : this.coachSettings.shouldUseNutritionFiles();
+  }
+
+  /** What the « Fichiers » list offers: no import (nor a new file in place of one) once the option is off. */
+  get fileActions(): ProgramFileActionType[] {
+    return this.filesEnabled
+      ? ['import', 'preview', 'rename', 'replace', 'dates', 'remove']
+      : ['preview', 'rename', 'dates', 'remove'];
+  }
+
+  /** Files off, files already given: one quiet line under the programs leads to them (not when one is followed now). */
+  get showGivenFilesLine(): boolean {
+    return !this.filesEnabled && this.files.length > 0 && !this.currentFile;
+  }
+
   get isWorkout(): boolean {
     return this.kind === 'WORKOUT';
   }
@@ -380,6 +416,20 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     return o.alerts
       .filter(alert => !this.weekShowsEmptyDays(alert, o))
       .map(alert => this.alertView(alert, o)).filter((view): view is AlertView => !!view);
+  }
+
+  /** At the top, amber: what starts within 7 days (or has no date). */
+  get urgentAlerts(): AlertView[] {
+    return this.alerts.filter(view => this.isUrgent(view.alert));
+  }
+
+  /** Under the programs, quiet: what starts later (« Rien de prévu du 21 déc. au 17 févr. 2027 »). */
+  get laterAlerts(): AlertView[] {
+    return this.alerts.filter(view => !this.isUrgent(view.alert));
+  }
+
+  private isUrgent(alert: OverviewAlert): boolean {
+    return !alert.from || daysFrom(this.today, alert.from) <= URGENT_ALERT_DAYS;
   }
 
   /** « N jours vides » starting in the week going on: the line under the week says it (and does it) already. */
@@ -1316,7 +1366,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   }
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   /** « Mettre en repos » (workout) / « Mettre en jour libre » (nutrition: the free day is its rest day). */
@@ -1378,7 +1428,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   /* ---------------- dates ---------------- */
 
   private locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
   }
 
   private toDate(iso: string): Date {
@@ -1417,4 +1467,6 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   }
 
   trackById = (_: number, item: OverviewItem) => item.id;
+  /** The lines are built again at each check; their alert stays the same object. */
+  trackByAlert = (_: number, view: AlertView) => view.alert;
 }

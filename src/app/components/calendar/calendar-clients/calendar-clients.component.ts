@@ -43,6 +43,7 @@ import { MealDay, MealPlan } from '@shared/models/MealPlan';
 import { lineMacros } from '@shared/models/nutrition-math';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 interface ExerciseSet {
   id: string;
@@ -304,6 +305,7 @@ type CalendarType = 'workout' | 'nutrition';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
 import { isFilePlan } from '@shared/models/program-file-check';
+import { displayFullName, displayName } from '@shared/models/display-name';
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
@@ -865,7 +867,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   clientName(client: Client): string {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return `${client?.firstName || ''} ${client?.lastName || ''}`.trim() || (client as any)?.name || client?.email || '';
+    return displayFullName(client?.firstName, client?.lastName) || displayName((client as any)?.name) || client?.email || '';
   }
 
   /** A client's photo, '' when none or broken (the initials show instead). */
@@ -1582,7 +1584,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   private get calendarLocale(): string {
-    return this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   getWeekDates(): Date[] {
@@ -1966,7 +1968,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   ht(en: string, fr: string): string {
-    return this.translate.currentLang === 'en' ? en : fr;
+    return pickText(this.translate.currentLang, en, fr);
   }
 
   /** yyyy-MM-dd of today (past days drawn paler). */
@@ -2039,7 +2041,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private weekdayText(date: string): string {
     const day = new Date(`${date}T12:00:00`);
     if (isNaN(day.getTime())) return date;
-    return day.toLocaleDateString(this.translate.currentLang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric' });
+    return day.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), { weekday: 'long', day: 'numeric' });
   }
 
   /** « Salut Sami »: the client's first name. */
@@ -3018,8 +3020,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   getSelectedClientName(): string {
     const client = this.clients.find((item) => item.id === this.selectedClient);
     const name = client
-      ? `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.name
-      : this.embeddedClientName.trim();
+      ? displayFullName(client.firstName, client.lastName) || displayName(client.name)
+      : displayName(this.embeddedClientName.trim());
     return name || this.translate.instant('CLIENT');
   }
 

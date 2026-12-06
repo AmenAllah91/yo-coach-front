@@ -11,6 +11,7 @@ import { DashboardConversation, WidgetStatus } from '../../../models/coach-dashb
 import { WidgetStateComponent } from '../shared/widget-state.component';
 import { avatarTone, clockTime, initials, relativeTime } from '../shared/dashboard-format';
 
+import { displayName as shownName } from '@shared/models/display-name';
 const MAX_ROWS = 5;
 
 interface UnreadConversation extends DashboardConversation {
@@ -96,7 +97,7 @@ export class MessagesWidgetComponent implements OnInit {
   }
 
   displayName(conversation: UnreadConversation): string {
-    return conversation.group ? conversation.name || '—' : conversation.clientName || conversation.name || '—';
+    return conversation.group ? conversation.name || '—' : shownName(conversation.clientName || conversation.name) || '—';
   }
 
 

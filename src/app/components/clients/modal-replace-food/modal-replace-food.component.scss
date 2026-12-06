@@ -55,7 +55,7 @@
 
 .swap-options { min-height: 0; margin-top: 21px; display: flex; flex-direction: column; }
 .swap-options h3 { flex: 0 0 auto; margin: 0; padding: 0 0 11px; border-bottom: 3px solid #32b3e3; font-size: 16px; }
-.swap-options-list { min-height: 0; padding: 10px 5px 2px 0; display: grid; gap: 10px; overflow-x: hidden; overflow-y: auto; scrollbar-color: #888 #e7ebef; scrollbar-width: auto; }
+.swap-options-list { min-height: 0; padding-block: 10px 2px; padding-inline: 0 5px; display: grid; gap: 10px; overflow-x: hidden; overflow-y: auto; scrollbar-color: #888 #e7ebef; scrollbar-width: auto; }
 .swap-option {
   min-width: 0;
   width: 100%;
@@ -69,7 +69,7 @@
   border-radius: 14px;
   background: light-dark(#fff, #1d2125);
   color: light-dark(#132a46, #e3e9f2);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: .17s ease;
 }

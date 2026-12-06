@@ -16,7 +16,7 @@
     </main>
     <footer class="onboarding-footer">
       <span></span>
-      <button type="button" class="primary-btn" (click)="startOnboarding()">{{ 'COACH_ONBOARDING.CONTINUE' | translate }} <span>→</span></button>
+      <button type="button" class="primary-btn" (click)="startOnboarding()">{{ 'COACH_ONBOARDING.CONTINUE' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>
   </article>
 
@@ -36,8 +36,8 @@
     </main>
     <footer class="onboarding-footer">
       <span></span>
-      <button *ngIf="appOffer === 'start'" type="button" class="secondary-btn" (click)="continueOnWeb()">{{ 'CLIENT_ONBOARDING.CONTINUE_ON_WEB' | translate }} →</button>
-      <button *ngIf="appOffer === 'done'" type="button" class="secondary-btn" (click)="goToDashboard()">{{ 'CLIENT_ONBOARDING.GO_TO_DASHBOARD' | translate }} →</button>
+      <button *ngIf="appOffer === 'start'" type="button" class="secondary-btn" (click)="continueOnWeb()">{{ 'CLIENT_ONBOARDING.CONTINUE_ON_WEB' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></button>
+      <button *ngIf="appOffer === 'done'" type="button" class="secondary-btn" (click)="goToDashboard()">{{ 'CLIENT_ONBOARDING.GO_TO_DASHBOARD' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>
   </article>
 
@@ -45,7 +45,7 @@
     <main class="step-content">
       <form *ngIf="step === 'language'" [formGroup]="languageForm">
         <div class="title-block centered"><h1>{{ 'CLIENT_ONBOARDING.LANGUAGE_TITLE' | translate }}</h1><p>{{ 'CLIENT_ONBOARDING.LANGUAGE_SUBTITLE' | translate }}</p></div>
-        <div class="language-options"><button type="button" [class.selected]="languageForm.value.language === 'English'" (click)="languageForm.patchValue({language:'English'})">English</button><button type="button" [class.selected]="languageForm.value.language === 'French'" (click)="languageForm.patchValue({language:'French'})">Français</button></div>
+        <div class="language-options"><button type="button" [class.selected]="languageForm.value.language === 'English'" (click)="languageForm.patchValue({language:'English'})">English</button><button type="button" [class.selected]="languageForm.value.language === 'French'" (click)="languageForm.patchValue({language:'French'})">Français</button><button type="button" lang="ar" dir="rtl" [class.selected]="languageForm.value.language === 'Arabic'" (click)="languageForm.patchValue({language:'Arabic'})">العربية</button></div>
       </form>
       <form *ngIf="step === 'profile'" [formGroup]="profileForm">
         <div class="title-block"><h1>{{ 'CLIENT_ONBOARDING.PROFILE_TITLE' | translate }}</h1><p>{{ 'CLIENT_ONBOARDING.PROFILE_SUBTITLE' | translate }}</p></div>
@@ -78,13 +78,13 @@
           <small *ngIf="$any(q).helpText">{{ $any(q).helpText }}</small>
           <input *ngIf="q.type === 'TEXT'" class="field-control" type="text" [value]="answer(q) || ''" (input)="setAnswer(q, $any($event.target).value)" />
           <input *ngIf="q.type === 'DATE'" class="field-control" type="date" [value]="answer(q) || ''" (input)="setAnswer(q, $any($event.target).value)" />
-          <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="choice-stack"><button *ngFor="let option of q.options" type="button" [class.selected]="answer(q) === option.id" (click)="setAnswer(q, option.id)">{{ option.label }}<i class="radio"></i></button></div>
+          <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="choice-stack"><button *ngFor="let option of q.options" type="button" [class.selected]="isChosen(q, option.id)" (click)="q.multiple ? toggleChoice(q, option.id) : setAnswer(q, option.id)">{{ option.label }}<i class="radio"></i></button></div>
           <div *ngIf="q.type === 'YES_NO'" class="language-options"><button type="button" [class.selected]="answer(q) === true" (click)="setAnswer(q,true)">{{ 'CLIENT_ONBOARDING.YES' | translate }}</button><button type="button" [class.selected]="answer(q) === false" (click)="setAnswer(q,false)">{{ 'CLIENT_ONBOARDING.NO' | translate }}</button></div>
           <div *ngIf="q.type === 'STAR_RATING'" class="stars"><button *ngFor="let star of stars(q)" type="button" [class.selected]="star <= (answer(q) || 0)" (click)="setAnswer(q,star)">★</button></div>
         </div>
       </section>
       <div *ngIf="submitError" class="submit-error">{{ submitError | translate }}</div>
     </main>
-    <footer class="onboarding-footer"><button *ngIf="index > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()">← {{ 'COACH_ONBOARDING.BACK' | translate }}</button><span class="autosave">✓ {{ 'COACH_ONBOARDING.AUTOSAVE' | translate }}</span><button type="button" class="primary-btn" [disabled]="saving || (currentForm?.invalid ?? !formValid())" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ('COACH_ONBOARDING.CONTINUE' | translate) }} <span>→</span></button></footer>
+    <footer class="onboarding-footer"><button *ngIf="index > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><span class="autosave">✓ {{ 'COACH_ONBOARDING.AUTOSAVE' | translate }}</span><button type="button" class="primary-btn" [disabled]="saving || (currentForm?.invalid ?? !formValid())" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ('COACH_ONBOARDING.CONTINUE' | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button></footer>
   </article>
 </div>

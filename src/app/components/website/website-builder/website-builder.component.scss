@@ -213,7 +213,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   gap: 10px;
   font-size: 14px;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   i-feather { width: 16px; height: 16px; color: light-dark(#8ea0b6, #8c939b); flex: none; }
@@ -295,7 +295,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-input { height: 42px; }
 .wb-textarea { padding: 11px 13px; line-height: 1.5; resize: vertical; min-height: 80px; }
 
-.wb-count { margin-top: 5px; text-align: right; color: light-dark(#8193a8, #9298a0); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wb-count { margin-top: 5px; text-align: end; color: light-dark(#8193a8, #9298a0); font-size: 12px; font-variant-numeric: tabular-nums; }
 .wb-hint { color: $muted; font-size: 12.5px; line-height: 1.5; }
 .wb-error { margin-top: 6px; color: light-dark(#c0344a, #ff838c); font-size: 13px; }
 
@@ -448,7 +448,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
   transition: transform .15s ease;
 
-  .is-on & { transform: translateX(18px); }
+  .is-on & { transform: translateX(calc(18px * var(--yc-dir, 1))); }
 }
 
 /* Themes: see the design block at the end of the file. */
@@ -623,7 +623,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-image-drop__tag {
   position: absolute;
   top: 10px;
-  left: 10px;
+  inset-inline-start: 10px;
   padding: 3px 9px;
   border-radius: 999px;
   background: rgba(18, 33, 61, .75);
@@ -720,7 +720,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   color: $ink;
   font-size: 14px;
   font-weight: 650;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
 
@@ -736,7 +736,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px 10px 14px;
+  padding-block: 10px 10px; padding-inline: 14px 12px;
   border: 1px solid $line;
   border-radius: 12px;
   background: light-dark(#fff, #1d2125);
@@ -801,7 +801,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   .wb-presets { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .wb-options--font { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
   .wb-topbar__actions { width: 100%; }
-  .wb-topbar__actions .wb-button--primary { margin-left: auto; }
+  .wb-topbar__actions .wb-button--primary { margin-inline-start: auto; }
   .wb-state { display: none; }
 
   .wb-layout { grid-template-columns: 1fr; gap: 14px; }
@@ -854,7 +854,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:focus-visible { outline: 2px solid $brand; outline-offset: 3px; border-radius: 16px; }
@@ -932,7 +932,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   width: 100%;
   max-width: 54px;
   aspect-ratio: 4 / 5;
-  margin-left: auto;
+  margin-inline-start: auto;
   border-radius: var(--m-radius);
   background: linear-gradient(160deg, color-mix(in srgb, var(--p-accent) 30%, var(--p-secondary)), var(--p-secondary));
   box-shadow: 0 4px 10px rgba(15, 23, 42, .15);
@@ -946,7 +946,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-preset__preview.is-cover .wb-mini__photo { width: 18px; max-width: none; aspect-ratio: 1; border-radius: 50%; margin: 0; order: -1; }
 
 .wb-preset__preview.is-card .wb-mini__hero { grid-template-columns: .9fr 1.1fr; }
-.wb-preset__preview.is-card .wb-mini__photo { order: -1; margin: 0 auto 0 4px; box-shadow: -5px 5px 0 0 var(--p-accent); }
+.wb-preset__preview.is-card .wb-mini__photo { order: -1; margin-block: 0 0; margin-inline: 4px auto; box-shadow: -5px 5px 0 0 var(--p-accent); }
 
 .wb-mini__cards {
   height: 30px;
@@ -977,7 +977,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color .15s ease, box-shadow .15s ease;
 
@@ -1011,7 +1011,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   &.is-split { grid-template-columns: 1fr .7fr; grid-template-rows: repeat(3, auto); .is-photo { grid-column: 2; } }
   &.is-centered { grid-template-columns: 1fr; justify-items: center; .is-photo { grid-row: auto; width: 16px; height: 16px; border-radius: 50%; } .is-line { width: 60%; } .is-short { width: 40%; } .is-btn { width: 30%; } }
   &.is-cover { grid-template-columns: 1fr; align-content: end; background: linear-gradient(135deg, #34465f, #5f7392); .is-photo { grid-row: auto; width: 12px; height: 12px; border-radius: 50%; background: light-dark(#dfe6ee, #283442); } i { background: light-dark(rgba(255, 255, 255, .75), rgba(29, 33, 37, 0.75)); } .is-btn { background: $brand; } }
-  &.is-card { grid-template-columns: .7fr 1fr; grid-template-rows: repeat(3, auto); .is-photo { grid-column: 1; margin: 2px 0 0 2px; box-shadow: -4px 4px 0 0 $brand; width: 85%; height: 85%; } }
+  &.is-card { grid-template-columns: .7fr 1fr; grid-template-rows: repeat(3, auto); .is-photo { grid-column: 1; margin-block: 2px 0; margin-inline: 2px 0; box-shadow: -4px 4px 0 0 $brand; width: 85%; height: 85%; } }
 }
 
 .wb-option__sample { font-size: 28px; line-height: 1; color: $ink; margin-bottom: 6px; }
@@ -1047,6 +1047,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 }
 
 .wb-segmented--wide button { min-height: 56px; }
+.wb-segmented--language { max-width: 380px; }
 
 .wb-segmented__shape { width: 16px; height: 16px; border: 2px solid currentColor; &.is-sharp { border-radius: 2px; } &.is-soft { border-radius: 5px; } &.is-round { border-radius: 8px; } }
 .wb-segmented__btn { width: 26px; height: 12px; &.is-square { border-radius: 2px; } &.is-rounded { border-radius: 4px; } &.is-pill { border-radius: 999px; } }

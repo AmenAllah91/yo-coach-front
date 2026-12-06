@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
+import { PageLanguage } from 'app/components/website/models/page-language';
 
 export interface CoachContactForm {
   id?: string;
@@ -11,6 +12,8 @@ export interface CoachContactForm {
   coachName: string;
   coverImage?: string;
   message: string;
+  /** Language of the form's fixed labels, chosen by the coach (French for forms saved before the choice). */
+  language: PageLanguage;
   published: boolean;
   /** Public form only: the Meta Pixel set in the coach's website builder. */
   metaPixelId?: string | null;
@@ -20,6 +23,8 @@ export interface CoachContactFormPayload {
   slug: string;
   coverImage?: string;
   message: string;
+  /** Absent: the saved language is kept. */
+  language?: PageLanguage;
   published: boolean;
 }
 
@@ -37,9 +42,13 @@ export class ContactFormService {
 
   constructor(private http: HttpClient) {}
 
-  getMine(): Observable<CoachContactForm> {
+  /** `appLanguage`: the language the coach's app is in, the form's language if this call creates the form. */
+  getMine(appLanguage?: PageLanguage): Observable<CoachContactForm> {
     // The page shows its own loading state: no full-screen loader.
-    return this.http.get<CoachContactForm>(`${this.baseUrl}/me`, { headers: { 'X-Skip-Loader': 'true' } });
+    return this.http.get<CoachContactForm>(`${this.baseUrl}/me`, {
+      headers: { 'X-Skip-Loader': 'true' },
+      params: appLanguage ? { language: appLanguage } : {},
+    });
   }
 
   saveMine(payload: CoachContactFormPayload): Observable<CoachContactForm> {

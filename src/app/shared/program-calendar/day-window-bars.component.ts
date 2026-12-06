@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CalendarDayWindow } from './day-window';
+import { pickText } from '@shared/i18n/app-lang';
 
 const BAR_STYLES = `
   :host { display: block; position: sticky; z-index: 40; background: light-dark(#fff, #1d2125); }
@@ -15,18 +16,18 @@ const BAR_STYLES = `
   .dw-nav:hover:not(:disabled) { border-color: #44b4df; color: #44b4df; }
   .dw-nav:disabled { opacity: .4; cursor: default; }
   .dw-nav:focus-visible, .dw-btn:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
-  .dw-close { width: 34px; padding: 0; justify-content: center; margin-left: 4px; }
+  .dw-close { width: 34px; padding: 0; justify-content: center; margin-inline-start: 4px; }
   .dw-ico { width: 16px; height: 16px; }
   .dw-foot { justify-content: flex-end; gap: 10px; padding: 10px 16px; }
   .dw-status { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; overflow: hidden; font-size: 12.5px;
     color: light-dark(#64748b, #a5abb4); text-overflow: ellipsis; white-space: nowrap; }
   .dw-status.is-error { color: light-dark(#dc2626, #ff7a72); }
   .dw-status.is-unsaved { color: light-dark(#b45f00, #f0a54a); font-weight: 600; }
-  .dw-dot { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #e08a00; }
+  .dw-dot { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; background: #e08a00; }
   .dw-btn { position: relative; min-height: 38px; padding: 0 18px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
     background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .dw-btn--primary { border-color: light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
-  .dw-btn--primary.has-changes::after { content: ''; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%;
+  .dw-btn--primary.has-changes::after { content: ''; position: absolute; top: -4px; inset-inline-end: -4px; width: 11px; height: 11px; border-radius: 50%;
     background: #e08a00; box-shadow: 0 0 0 2px light-dark(#fff, #1d2125); }
   .dw-btn--danger { border-color: light-dark(#f0b4b4, #6b2c2c); color: light-dark(#c62828, #ff867b); }
   .dw-btn--danger:hover { background: light-dark(#fdecea, #412826); }
@@ -67,7 +68,7 @@ const BAR_STYLES = `
 export class DayWindowHeadComponent {
   @Input({ required: true }) win!: CalendarDayWindow<unknown>;
   private readonly translate = inject(TranslateService);
-  ht(en: string, fr: string): string { return this.translate.currentLang === 'en' ? en : fr; }
+  ht(en: string, fr: string): string { return pickText(this.translate.currentLang, en, fr); }
 }
 
 /** The bottom of the day window: the save state, « Fermer », « Enregistrer »; the question when closing with changes. */
@@ -106,7 +107,7 @@ export class DayWindowFootComponent {
   @Input() unsaved = false;
   @Input() savedAt: Date | null | undefined = null;
   private readonly translate = inject(TranslateService);
-  ht(en: string, fr: string): string { return this.translate.currentLang === 'en' ? en : fr; }
+  ht(en: string, fr: string): string { return pickText(this.translate.currentLang, en, fr); }
 }
 
 /** « Liste | Calendrier »: the two ways to see a program, in the editor's toolbar. */
@@ -141,7 +142,7 @@ export class ViewSwitchComponent {
   @Input() mode: 'list' | 'calendar' = 'list';
   @Output() modeChange = new EventEmitter<'list' | 'calendar'>();
   private readonly translate = inject(TranslateService);
-  ht(en: string, fr: string): string { return this.translate.currentLang === 'en' ? en : fr; }
+  ht(en: string, fr: string): string { return pickText(this.translate.currentLang, en, fr); }
   pick(mode: 'list' | 'calendar'): void {
     if (mode !== this.mode) this.modeChange.emit(mode);
   }

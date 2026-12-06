@@ -15,6 +15,7 @@ import { AssignResult, ClientSchedulePreview, changeSentence, programLengthDays 
  * what changes on the client's calendar under it, a confirmation only when something changes, « Annuler » after.
  */
 import { isFilePlan } from '@shared/models/program-file-check';
+import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-nutrition-selection-modal',
   standalone: true,
@@ -159,7 +160,7 @@ export class NutritionSelectionModalComponent implements OnChanges {
 
   get clientDisplayName(): string {
     if (!this.client) return this.fullName || 'Client';
-    return `${this.client.firstName || ''} ${this.client.lastName || ''}`.trim() || this.client.email || this.fullName || 'Client';
+    return displayFullName(this.client.firstName, this.client.lastName) || this.client.email || this.fullName || 'Client';
   }
 
   close(): void {

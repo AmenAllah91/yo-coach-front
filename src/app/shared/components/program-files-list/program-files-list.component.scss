@@ -149,7 +149,7 @@
   color: light-dark(#64748b, #a5abb4);
 
   b {
-    margin-left: 4px;
+    margin-inline-start: 4px;
     font-weight: 700;
     color: light-dark(#0f172a, #e8ecf6);
   }
@@ -256,7 +256,7 @@
 .pfl-menu {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 20;
   min-width: 220px;
   display: grid;
@@ -277,7 +277,7 @@
     color: inherit;
     font: inherit;
     font-size: 14px;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 
     &:hover {

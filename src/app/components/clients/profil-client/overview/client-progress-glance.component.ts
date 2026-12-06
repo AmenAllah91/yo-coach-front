@@ -7,6 +7,8 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { DocumentService } from 'app/service/document.service';
 import { ProgressPicture, ProgressPicturesService } from 'app/service/progress-pictures.service';
 import { cachedClientPictures, loadClientPictures } from 'app/components/progress-pictures-module/progress-pictures/client-pictures-loader';
+import { isOtherYear, yearIfOther } from '@shared/models/date-year';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 registerLocaleData(localeFr);
 
@@ -47,7 +49,7 @@ const BOTTOM = 22;
           <span class="ov-tile ov-tile--violet"><i class="fas fa-weight-scale"></i></span>
           <span class="ov-head__titles">
             <h3>{{ t('Weight', 'Poids') }}</h3>
-            <small *ngIf="lastDate">{{ t('Last weigh-in', 'Dernière pesée') }} {{ lastDate | date:'d MMM':undefined:locale }}</small>
+            <small *ngIf="lastDate">{{ t('Last weigh-in', 'Dernière pesée') }} {{ lastDate | date:dayFormat(lastDate):undefined:locale }}</small>
           </span>
           <button type="button" class="ov-link" (click)="openMeasurements.emit()">{{ t('Details', 'Détails') }} <i class="fas fa-chevron-right"></i></button>
         </header>
@@ -59,7 +61,7 @@ const BOTTOM = 22;
               <i class="fas" [class.fa-arrow-up]="change > 0" [class.fa-arrow-down]="change < 0" [class.fa-minus]="change === 0"></i>
               {{ changeLabel }}
             </span>
-            <small *ngIf="change !== null">{{ t('since', 'depuis le') }} {{ points[0].date | date:'d MMM':undefined:locale }}</small>
+            <small *ngIf="change !== null">{{ t('since', 'depuis le') }} {{ points[0].date | date:dayFormat(points[0].date):undefined:locale }}</small>
           </div>
 
           <svg *ngIf="chart as c; else fewWeights" class="pg-chart" [attr.viewBox]="'0 0 ' + width + ' ' + height"
@@ -136,7 +138,7 @@ const BOTTOM = 22;
                   [attr.aria-label]="t('Picture of', 'Photo du') + ' ' + (picture.date | date:'d MMM y':undefined:locale)">
             <img *ngIf="!failed.has(picture.id); else missing" [src]="picture.imageUrl" alt="" loading="lazy" (error)="failed.add(picture.id)" />
             <ng-template #missing><span class="pg-thumb__missing"><i class="far fa-image"></i></span></ng-template>
-            <span class="pg-thumb__date">{{ picture.date | date:'d MMM':undefined:locale }}</span>
+            <span class="pg-thumb__date">{{ picture.date | date:dayFormat(picture.date):undefined:locale }}</span>
           </button>
         </div>
         <ng-template #noPhotos>
@@ -223,7 +225,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
   }
 
   get locale(): string {
-    return this.fr ? 'fr' : 'en';
+    return this.fr ? 'fr' : arLocaleOr('en');
   }
 
   get unit(): string {
@@ -238,8 +240,15 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
       ? this.t('1 session', '1 séance')
       : `${this.sessionCount} ${this.t('sessions', 'séances')}`;
     if (!last) return count;
-    const date = new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short' }).format(new Date(last));
+    const lastDate = new Date(last);
+    const date = new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(lastDate) }).format(lastDate);
     return `${count} · ${this.t('last on', 'dernière le')} ${date}`;
+  }
+
+  /** « 20 juil. », with the year when the date is not in this one (« 20 juil. 2025 »). */
+  dayFormat(date: Date | string | null | undefined): string {
+    const value = date ? new Date(date) : null;
+    return value && !Number.isNaN(value.getTime()) && isOtherYear(value) ? 'd MMM y' : 'd MMM';
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -253,7 +262,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
   }
 
   t(en: string, fr: string): string {
-    return this.fr ? fr : en;
+    return this.fr ? fr : enOrAr(en);
   }
 
   /** A weight in the coach's unit, without the unit (« 65,3 »). */
@@ -347,12 +356,13 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
       label: Number.isInteger(value) ? format.format(value) : new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(value),
     }));
 
-    const dateFormat = new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short' });
+    // The year only on a date of another year (a curve over New Year).
+    const dateLabel = (date: Date) => new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(date) }).format(date);
     const middle = new Date((t0 + t1) / 2);
     const dates: WeightChart['dates'] = [
-      { x: LEFT, label: dateFormat.format(points[0].date), anchor: 'start' },
-      { x: LEFT + plotW / 2, label: dateFormat.format(middle), anchor: 'middle' },
-      { x: this.width - RIGHT, label: dateFormat.format(points[points.length - 1].date), anchor: 'end' },
+      { x: LEFT, label: dateLabel(points[0].date), anchor: 'start' },
+      { x: LEFT + plotW / 2, label: dateLabel(middle), anchor: 'middle' },
+      { x: this.width - RIGHT, label: dateLabel(points[points.length - 1].date), anchor: 'end' },
     ];
     if (t1 - t0 < 3 * 86_400_000) dates.splice(1, 1);
 

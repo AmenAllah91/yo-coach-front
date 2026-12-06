@@ -36,7 +36,7 @@ app-create-and-assign {
     --builder-rail-width: var(--workout-builder-sidebar) !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    margin-right: 0 !important;
+    margin-inline-end: 0 !important;
     background: var(--workout-ui-bg) !important;
     font-size: 15px !important;
   }
@@ -47,7 +47,7 @@ app-create-and-assign {
   app-create-and-assign .np-root.exercise-drawer-open {
     width: 100vw !important;
     max-width: 100vw !important;
-    margin-right: 0 !important;
+    margin-inline-end: 0 !important;
   }
 
   app-create-workout .np-root .np-shell,
@@ -90,7 +90,7 @@ app-create-and-assign {
     width: calc(var(--workout-builder-sidebar) - 24px) !important;
     min-width: calc(var(--workout-builder-sidebar) - 24px) !important;
     max-width: calc(var(--workout-builder-sidebar) - 24px) !important;
-    margin-left: 20px !important;
+    margin-inline-start: 20px !important;
     border-radius: 14px !important;
   }
 
@@ -161,18 +161,18 @@ app-create-and-assign {
     grid-template-columns: minmax(560px, 1fr) minmax(300px, 360px) !important;
     column-gap: 18px !important;
     row-gap: 18px !important;
-    padding: calc(var(--workout-builder-header) + 20px) 20px 104px 18px !important;
+    padding-block: calc(var(--workout-builder-header) + 20px) 104px !important; padding-inline: 18px 20px !important;
   }
 
   app-create-workout .np-root.exercise-drawer-open .np-main,
   app-create-and-assign .np-root.exercise-drawer-open .np-main {
     grid-template-columns: minmax(0, 1fr) !important;
-    padding-right: calc(var(--exercise-panel-width) + 48px) !important;
+    padding-inline-end: calc(var(--exercise-panel-width) + 48px) !important;
   }
 
   app-create-workout .np-root.exercise-drawer-open .np-sticky,
   app-create-and-assign .np-root.exercise-drawer-open .np-sticky {
-    right: calc(var(--exercise-panel-width) + 32px) !important;
+    inset-inline-end: calc(var(--exercise-panel-width) + 32px) !important;
   }
 
   /* Settings card */
@@ -216,7 +216,7 @@ app-create-and-assign {
   app-create-and-assign .builder-rail {
     padding: 0 16px 16px !important;
     border: 1px solid var(--workout-ui-border) !important;
-    border-left: 3px solid #16aee4 !important;
+    border-inline-start: 3px solid #16aee4 !important;
     border-radius: 10px !important;
     background: light-dark(#fff, #1d2125) !important;
   }
@@ -463,7 +463,7 @@ app-create-and-assign {
 
   app-create-workout .wkex-restbox__label,
   app-create-and-assign .wkex-restbox__label {
-    padding-left: 9px !important;
+    padding-inline-start: 9px !important;
     font-size: 11px !important;
   }
 
@@ -509,7 +509,7 @@ app-create-and-assign {
   app-create-workout .wkdrawer.wkdrawer,
   app-create-and-assign .wkdrawer.wkdrawer {
     top: calc(var(--workout-builder-header) + 20px) !important;
-    right: 16px !important;
+    inset-inline-end: 16px !important;
     bottom: 16px !important;
     width: var(--exercise-panel-width) !important;
     max-width: var(--exercise-panel-width) !important;
@@ -834,7 +834,7 @@ app-create-and-assign {
     margin: 0 !important;
     padding: 0 12px 14px !important;
     border: 0 !important;
-    border-left: 3px solid #18aee4 !important;
+    border-inline-start: 3px solid #18aee4 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
   }
@@ -1049,9 +1049,9 @@ app-create-and-assign {
   app-create-workout .np-sticky,
   app-create-and-assign .np-sticky {
     position: fixed !important;
-    right: 0 !important;
+    inset-inline-end: 0 !important;
     bottom: 0 !important;
-    left: 0 !important;
+    inset-inline-start: 0 !important;
     z-index: 25 !important;
     padding: 10px !important;
     border-top: 1px solid light-dark(#e2e8f0, #34393f) !important;
@@ -1146,13 +1146,13 @@ app-create-and-assign {
   app-create-and-assign .np-main,
   app-create-workout .np-root .np-main,
   app-create-and-assign .np-root .np-main {
-    padding-right: 8px !important;
-    padding-left: 8px !important;
+    padding-inline-end: 8px !important;
+    padding-inline-start: 8px !important;
   }
 
   app-create-workout .np-main > .np-pagehead {
-    margin-right: -8px !important;
-    margin-left: -8px !important;
+    margin-inline-end: -8px !important;
+    margin-inline-start: -8px !important;
     width: calc(100% + 16px) !important;
   }
 

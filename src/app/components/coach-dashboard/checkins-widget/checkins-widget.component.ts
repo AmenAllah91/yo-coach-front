@@ -11,6 +11,7 @@ import { WidgetStateComponent } from '../shared/widget-state.component';
 import { CheckinCardComponent } from '@shared/components/checkin-card/checkin-card.component';
 import { avatarTone, initials } from '../shared/dashboard-format';
 
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 type CheckInTab = 'toReview' | 'overdue' | 'missed';
 
 const TAB_TYPES: Record<CheckInTab, DashboardAlertType> = {
@@ -26,7 +27,7 @@ const TAB_TYPES: Record<CheckInTab, DashboardAlertType> = {
 @Component({
   selector: 'app-checkins-widget',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslateModule, FeatherModule, WidgetStateComponent, CheckinCardComponent],
+  imports: [DisplayNamePipe, CommonModule, RouterLink, TranslateModule, FeatherModule, WidgetStateComponent, CheckinCardComponent],
   templateUrl: './checkins-widget.component.html',
   styleUrl: '../shared/widget-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

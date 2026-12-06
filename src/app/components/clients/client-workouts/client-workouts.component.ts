@@ -24,6 +24,30 @@ import {
   LocalWorkoutDraft, clearLocalDraft, elapsedSince, isNetworkError, localDraftNeeded, readLocalDraft, workoutDayKey,
   writeLocalDraft,
 } from './workout-local-draft';
+import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
+import { ExerciseHistoryService } from 'app/service/exercise-history.service';
+import {
+  ExerciseLastTime, ExerciseMetric, HistorySet, HistoryWords, exerciseHistoryKey, historySetText, lastSetsFor,
+  metricText, sessionDoneLine, sessionForOccurrence, setBeatsLastTime,
+} from '@shared/models/exercise-history';
+import { yearIfOther } from '@shared/models/date-year';
+
+/** « Dernière fois » d'un exercice du jour, déjà écrit pour l'écran (calculé une fois quand la réponse arrive). */
+interface LastTimeView {
+  /** « 10 nov. » */
+  date: string;
+  /** « 60 kg × 8, 8, 6 » */
+  done: string;
+  feel: string | null;
+  feelTone: 'easy' | 'good' | 'hard' | null;
+  /** Le meilleur chiffre d'avant, seulement quand la dernière fois était en dessous (« 65 kg »). */
+  record: string | null;
+  note: string | null;
+  metric: ExerciseMetric;
+  /** En face de chaque série du jour : la série de la dernière fois, et son texte court. */
+  previous: (HistorySet | null)[];
+  sets: (string | null)[];
+}
 
 /** One request of the day's save queue (M15): sent one after the other, in the order they were asked. */
 interface DaySave {
@@ -95,6 +119,7 @@ import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { PdfDay, workoutPdfDays } from '../shared/workout-pdf';
+import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-client-workouts',
   standalone: true,
@@ -187,14 +212,15 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private route: ActivatedRoute,
     private theme: ClientThemeService,
+    private exerciseHistories: ExerciseHistoryService,
   ) {
     // Not tied to the page's subscriptions: what was asked before leaving still reaches the server, in order.
     this.saveQueue.pipe(concatMap(job => this.send(job))).subscribe();
   }
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -221,6 +247,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     [this.draftTimer, this.noticeTimer, this.toastTimer].forEach(timer => timer && clearTimeout(timer));
     this.subscriptions.unsubscribe();
     this.plansRequest?.unsubscribe();
+    this.lastTimesRequest?.unsubscribe();
     document.body.classList.remove('client-workout-detail-open');
   }
 
@@ -282,6 +309,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (!coachId) return;
     this.subscriptions.add(this.coachSettings.getConfigForCoach(coachId, true).pipe(catchError(() => of(null))).subscribe(config => {
       this.showExerciseWeight = config ? config.workout?.showExerciseWeight !== false : true;
+      // « Dernière fois » already written with the weights: written again with this setting (and the coach's unit).
+      this.buildLastTimeViews();
     }));
   }
 
@@ -782,7 +811,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   fileDates(file: FileProgram): string {
     const start = planDate(file.plan.startDate); const end = planDate(file.plan.endDate);
     const format = (date: Date) => new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
-    return `${start ? format(start) : ''}${end ? ` → ${format(end)}` : ''}`;
+    return `${start ? format(start) : ''}${end ? ` ${rangeArrow()} ${format(end)}` : ''}`;
   }
 
   /** A client with only PDF / Excel programs lands on « Fichiers ». */
@@ -891,6 +920,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       : (persisted === 'OVERDUE' || (isPast && ['IN_PROGRESS', 'PAUSED', 'PENDING'].includes(persisted))) ? 'OVERDUE'
       : (persisted === 'IN_PROGRESS' || persisted === 'PAUSED') ? persisted as RunStatus : 'NOT_STARTED';
     this.buildRunData();
+    this.loadLastTimes();
     this.showLogCompletedNotice = false;
     this.showMenu = false;
     this.exercisePage = null;
@@ -899,6 +929,99 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (!this.previewMode) document.body.classList.add('client-workout-detail-open');
     if (this.runStatus === 'IN_PROGRESS') this.startTimer();
     window.scrollTo({ top: 0 });
+  }
+
+  // -------------------------------------------------------------------------
+  // « Dernière fois » (mobile _lastTimes): what the client did the last time, above the sets and under each set
+  // -------------------------------------------------------------------------
+  private lastTimes = new Map<string, ExerciseLastTime>();
+  private lastTimeViews = new Map<string, LastTimeView>();
+  private lastTimesRequest?: Subscription;
+
+  /** Read when a day opens. Nothing shows until it comes, or if it fails: the workout works without it. */
+  private loadLastTimes(): void {
+    this.lastTimesRequest?.unsubscribe();
+    this.lastTimes = new Map();
+    this.lastTimeViews = new Map();
+    const item = this.item;
+    // The coach's preview of the client app has no client logged in: nothing to read.
+    if (!item || this.previewMode || nothingToLog(item.day) || !item.day?.id) return;
+    this.lastTimesRequest = this.exerciseHistories
+      .myLastTimes(String(item.day.id), item.plan?.id ? String(item.plan.id) : null)
+      .subscribe({
+        next: list => {
+          if (this.item !== item) return;
+          this.lastTimes = new Map(list.map(entry => [entry.key, entry]));
+          this.buildLastTimeViews();
+        },
+        error: () => undefined,
+      });
+  }
+
+  private buildLastTimeViews(): void {
+    this.lastTimeViews = new Map();
+    if (!this.item || !this.lastTimes.size) return;
+    const words: HistoryWords = { fr: this.fr, weight: kg => `${this.displayWeight(kg)} ${this.weightUnit}` };
+    const exercises = allExercises(this.item.day);
+    for (const run of this.runExercises) {
+      const key = exerciseHistoryKey(run.exercise?.name);
+      const lastTime = this.lastTimes.get(key);
+      if (!lastTime) continue;
+      // The same exercise twice in the workout: the 2nd squat faces the 2nd squat of last time.
+      let occurrence = 0;
+      for (const exercise of exercises) {
+        if (exerciseHistoryKey(exercise?.name) === key) occurrence += 1;
+        if (exercise === run.exercise) break;
+      }
+      const session = sessionForOccurrence(lastTime.last, Math.max(occurrence, 1));
+      if (!session) continue;
+      const showWeight = this.showExerciseWeight && !this.isCardio(run);
+      const metric: ExerciseMetric = !showWeight && lastTime.metric === 'WEIGHT' ? 'REPS' : lastTime.metric;
+      const done = sessionDoneLine(session, metric, words);
+      if (!done) continue;
+      const feel = this.difficulties.find(item => item.value === session.difficulty);
+      const lastValue = lastTime.last.value;
+      const record = metric === lastTime.metric && lastTime.best != null && lastValue != null && lastTime.best > lastValue + 0.01
+        ? metricText(lastTime.best, metric, words) : null;
+      const [year, month, day] = String(session.date).split('-').map(Number);
+      const date = new Date(year, (month || 1) - 1, day || 1);
+      const note = String(session.note ?? '').trim();
+      const previous = lastSetsFor(run.sets.map(set => this.normalizedType(set.type)), session);
+      this.lastTimeViews.set(run.key, {
+        date: date.toLocaleDateString(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(date) }),
+        done,
+        feel: feel ? this.t(feel.en, feel.fr) : null,
+        feelTone: feel ? (feel.value.toLowerCase() as 'easy' | 'good' | 'hard') : null,
+        record,
+        note: note ? (this.fr ? `« ${note} »` : `“${note}”`) : null,
+        metric,
+        previous,
+        sets: previous.map(set => (set ? historySetText(set, metric, words, showWeight) : null)),
+      });
+    }
+  }
+
+  lastTimeOf(run: RunExercise): LastTimeView | null {
+    return this.lastTimeViews.get(run.key) ?? null;
+  }
+
+  /** This set last time, in short (« 60 kg × 8 »); null for a warm-up or a set not done last time. */
+  lastSetText(run: RunExercise, index: number): string | null {
+    return this.lastTimeViews.get(run.key)?.sets[index] ?? null;
+  }
+
+  /** The set done today beats the same set last time (shown in green). */
+  beatsLast(run: RunExercise, index: number): boolean {
+    const view = this.lastTimeViews.get(run.key);
+    const previous = view?.previous[index];
+    const set = run.sets[index];
+    if (!view || !previous || !set) return false;
+    return setBeatsLastTime({
+      done: set.status === 'COMPLETED',
+      // Weights hidden by the coach: only the repetitions (or the time) are compared.
+      weight: this.showExerciseWeight && !this.isCardio(run) ? set.weight : previous.weight,
+      reps: set.reps, duration: set.duration, durationSec: set.durationSec,
+    }, previous, view.metric);
   }
 
   backToList(): void {
@@ -1443,6 +1566,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (!this.item) return;
     this.overallNote = this.item.day.overallWorkoutNote || '';
     this.buildRunData();
+    // New run objects: « Dernière fois » is matched to them again (the answer read at opening is kept).
+    this.buildLastTimeViews();
     this.runStatus = this.editStartedFrom || 'COMPLETED';
     this.editStartedFrom = null;
   }
@@ -1495,7 +1620,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const n = this.pendingSets;
     const pending = this.fr
       ? `${n} série${n > 1 ? 's sont encore en attente et seront marquées' : ' est encore en attente et sera marquée'} comme manquée${n > 1 ? 's' : ''}.`
-      : `${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`;
+      : enOrAr(`${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`);
     if (!this.nothingDone) return pending;
     return `${pending} ${this.t('No set was done: the workout will be saved as missed.', 'Aucune série faite : la séance sera enregistrée comme manquée.')}`;
   }
@@ -1943,7 +2068,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
   get pdfClientName(): string {
     const client = this.item?.plan?.client || {};
-    return `${client.firstName || client.firstname || ''} ${client.lastName || client.lastname || ''}`.trim() || this.t('Client', 'Client');
+    return displayFullName(client.firstName || client.firstname, client.lastName || client.lastname) || this.t('Client', 'Client');
   }
 
   downloadPdf(): void {
@@ -1952,7 +2077,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const win = window.open('', '_blank', 'width=960,height=800');
     if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED')); return; }
     const title = (this.item?.plan?.name || 'workout-program').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
+    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
     win.document.close();
     win.focus();
     // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
@@ -2023,13 +2148,13 @@ const PDF_PRINT_STYLES = `
   .cw-pdf-day{margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;break-inside:avoid}
   .cw-pdf-day h2{margin:0;padding:9px 12px;background:#0c86c8;color:#fff;font-size:12px}.cw-pdf-day.rest h2{background:#f4f6f9;color:#0f1b2d}
   .cw-pdf-rest{padding:14px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:left}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
   .cw-pdf-note{margin:0;padding:8px 12px 0;color:#546175;font-size:10.5px;line-height:1.45;white-space:pre-line}
-  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-left:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
-  .cw-pdf-block--warmup{margin:8px 10px;border-left:3px solid #d97706;border-radius:4px;background:#fffbeb}
+  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-inline-start:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
+  .cw-pdf-block--warmup{margin:8px 10px;border-inline-start:3px solid #d97706;border-radius:4px;background:#fffbeb}
   .cw-pdf-block__title{margin:0;padding:7px 12px 0;color:#0c86c8;font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
   .cw-pdf-block--warmup .cw-pdf-block__title{color:#b45309}
   .cw-pdf-ex-note{margin:2px 12px 0;color:#546175;font-size:10px;font-style:italic}
   tr.cw-pdf-warm td{color:#b45309}
-  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-right:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
+  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-inline-end:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
 `;

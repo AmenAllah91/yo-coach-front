@@ -13,8 +13,9 @@
     </div>
   </header>
 
-  <!-- « Programmes » | « Fichiers » (audit PDF/Excel 2026-11-23, lot 3): the files never sit among the programs. -->
-  <div class="cp-tabs" role="tablist" *ngIf="!loading && overview">
+  <!-- « Programmes » | « Fichiers » (audit PDF/Excel 2026-11-23, lot 3): the files never sit among the programs.
+       Only while the coach uses files for this kind (2026-11-26): off, the files given are one quiet line away. -->
+  <div class="cp-tabs" role="tablist" *ngIf="!loading && overview && filesEnabled">
     <button type="button" role="tab" [class.is-active]="section === 'PROGRAMS'" [attr.aria-selected]="section === 'PROGRAMS'"
             (click)="section = 'PROGRAMS'">{{ 'PROGRAM_FILES.TAB_PROGRAMS' | translate }}</button>
     <button type="button" role="tab" [class.is-active]="section === 'FILES'" [attr.aria-selected]="section === 'FILES'"
@@ -24,8 +25,13 @@
     </button>
   </div>
 
+  <!-- Files turned off: the list is reached from the programs, and goes back to them. -->
+  <button type="button" class="cp-link cp-back" *ngIf="!loading && overview && section === 'FILES' && !filesEnabled" (click)="section = 'PROGRAMS'">
+    <i-feather name="chevron-left" class="cp-ico"></i-feather>{{ 'PROGRAM_FILES.TAB_PROGRAMS' | translate }}
+  </button>
+
   <app-program-files-list *ngIf="!loading && overview && section === 'FILES'" [rows]="files" [kinds]="[kind]" [writable]="writable"
-    [actions]="['import', 'preview', 'rename', 'replace', 'dates', 'remove']" (action)="onFileAction($event)"></app-program-files-list>
+    [actions]="fileActions" (action)="onFileAction($event)"></app-program-files-list>
 
   <!-- Loading (first visit only: the last read is shown at once afterwards) -->
   <div class="cp-skeleton" *ngIf="loading" aria-busy="true">
@@ -42,12 +48,12 @@
   <ng-container *ngIf="!loading && section === 'PROGRAMS' && overview as o">
     <p class="cp-filenote" *ngIf="currentFile" role="status">
       <i-feather name="file-text" class="cp-ico"></i-feather>
-      <span>{{ 'PROGRAM_FILES.CURRENT_IS_FILE' | translate: { name: currentFile.name } }}</span>
-      <button type="button" class="cp-link" (click)="section = 'FILES'">{{ 'PROGRAM_FILES.TAB_FILES' | translate }}</button>
+      <span>{{ (filesEnabled ? 'PROGRAM_FILES.CURRENT_IS_FILE' : 'PROGRAM_FILES.CURRENT_IS_FILE_OFF') | translate: { name: currentFile.name } }}</span>
+      <button type="button" class="cp-link" (click)="section = 'FILES'">{{ (filesEnabled ? 'PROGRAM_FILES.TAB_FILES' : 'PROGRAM_FILES.SEE_FILES') | translate }}</button>
     </p>
-    <!-- What needs the coach (P2): one line each -->
-    <div class="cp-alerts" *ngIf="alerts.length && writable" role="status">
-      <div class="cp-alert" *ngFor="let view of alerts">
+    <!-- What needs the coach soon (P2, within 7 days): one line each. The later ones sit under the programs. -->
+    <div class="cp-alerts" *ngIf="urgentAlerts.length && writable" role="status">
+      <div class="cp-alert" *ngFor="let view of urgentAlerts; trackBy: trackByAlert">
         <i-feather name="alert-triangle" class="cp-ico"></i-feather>
         <span class="cp-alert-text">{{ view.text }}</span>
         <button type="button" class="cp-alert-btn" (click)="emit(view.action)">{{ view.button }}</button>
@@ -301,6 +307,23 @@
         </button>
       </ng-container>
     </section>
+
+    <!-- Further away (more than 7 days): the same lines, quietly, after what comes next. -->
+    <div class="cp-alerts cp-alerts--later" *ngIf="laterAlerts.length && writable">
+      <div class="cp-alert" *ngFor="let view of laterAlerts; trackBy: trackByAlert">
+        <i-feather name="calendar-clock" class="cp-ico"></i-feather>
+        <span class="cp-alert-text">{{ view.text }}</span>
+        <button type="button" class="cp-alert-btn" (click)="emit(view.action)">{{ view.button }}</button>
+      </div>
+    </div>
+
+    <!-- Files turned off, files already given (the client still sees them): one line, not a tab. -->
+    <button type="button" class="cp-filesline" *ngIf="showGivenFilesLine" (click)="section = 'FILES'">
+      <i-feather name="file-text" class="cp-ico"></i-feather>
+      <span>{{ (files.length === 1 ? 'PROGRAM_FILES.GIVEN_ONE' : 'PROGRAM_FILES.GIVEN_MANY') | translate: { count: files.length } }}</span>
+      <span aria-hidden="true">·</span>
+      <span class="cp-filesline-link">{{ 'PROGRAM_FILES.SEE_FILES' | translate }}</span>
+    </button>
   </ng-container>
 </section>
 

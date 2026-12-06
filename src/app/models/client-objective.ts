@@ -1,3 +1,4 @@
+import { enOrAr } from '@shared/i18n/app-lang';
 /** The client's main goal, saved by code in `mainObjective` (same list on the server and in the mobile app). */
 export const CLIENT_OBJECTIVES = [
   { code: 'LOSE_WEIGHT', fr: 'Perdre du poids', en: 'Lose weight' },
@@ -15,5 +16,5 @@ export function isClientObjective(value: unknown): boolean {
 export function clientObjectiveLabel(value: unknown, fr: boolean): string {
   const text = String(value ?? '').trim();
   const objective = CLIENT_OBJECTIVES.find(o => o.code === text);
-  return objective ? (fr ? objective.fr : objective.en) : text;
+  return objective ? (fr ? objective.fr : enOrAr(objective.en)) : text;
 }

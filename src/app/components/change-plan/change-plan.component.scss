@@ -34,7 +34,7 @@ button:disabled { cursor: not-allowed; }
 .change-plan > .muted, ng-container > .muted { margin-bottom: 10px; }
 
 .plan-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 16px; }
-.plan-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid light-dark(#e5e7eb, #34393f); border-radius: 14px; background: light-dark(#ffffff, #1d2125); color: inherit; text-align: left; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.plan-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid light-dark(#e5e7eb, #34393f); border-radius: 14px; background: light-dark(#ffffff, #1d2125); color: inherit; text-align: start; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .plan-card:hover:not(:disabled) { border-color: light-dark(#9fd8ef, #144f63); }
 .plan-card.selected { border-color: #38ace0; box-shadow: 0 0 0 3px rgba(56, 172, 224, 0.15); }
 .plan-card.current { background: light-dark(#f0f9fd, #141a1d); }

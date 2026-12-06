@@ -7,6 +7,9 @@ import { PlayerGroup, PlayerStep, buildPlayerSteps, nextPendingStep, pendingWarm
 import { isWarmupSetType } from 'app/shared/models/exercise-groups';
 import { NumberOnlyDirective } from 'app/shared/number-only.directive';
 import { capitalizeFirst, exerciseCardImage } from '../shared/client-plan-utils';
+import { RestAlarmComponent } from './rest-alarm.component';
+import { RestBell } from './rest-bell';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 type SetStatus = 'PENDING' | 'COMPLETED' | 'MISSED';
 
@@ -41,6 +44,8 @@ const GET_READY_SECONDS = 10;
 /** Durée du « GO » avant la première série. */
 const GO_MS = 750;
 const RING = 2 * Math.PI * 45;
+/** Fin du repos sans que le client touche l'écran : la cloche sonne une deuxième fois après ce délai. */
+const REST_OVER_REMINDER_MS = 6000;
 
 /**
  * Mode guidé de la séance (même parcours que l'appli mobile) : une série à la fois. Le client règle ce qu'il a fait,
@@ -49,7 +54,7 @@ const RING = 2 * Math.PI * 45;
 @Component({
   selector: 'app-workout-player',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, NumberOnlyDirective],
+  imports: [CommonModule, FormsModule, FeatherModule, NumberOnlyDirective, RestAlarmComponent],
   templateUrl: './workout-player.component.html',
   styleUrl: './workout-player.component.scss',
 })
@@ -104,9 +109,16 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
   private lastTick = Date.now();
   private ticker: ReturnType<typeof setInterval> | null = null;
 
+  /** Cloche de fin du repos (les tests en donnent une muette). */
+  bell = new RestBell();
+  /** Le repos vient de finir tout seul : l'alerte rouge reste par-dessus la série suivante jusqu'à ce que le client
+   *  la touche. Les comptes à rebours attendent qu'elle se ferme. */
+  restOver = false;
+  private restOverReminder: ReturnType<typeof setTimeout> | null = null;
+
   constructor(private coachSettings: CoachSettingsService) {}
 
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.steps = buildPlayerSteps(this.groups);
@@ -118,15 +130,31 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
     else this.enterStep(start);
     this.lastTick = Date.now();
     this.ticker = setInterval(() => this.tick(), 200);
+    // Opened by the client's click: the browser lets the bell ring later.
+    this.bell.unlock();
   }
 
   ngOnDestroy(): void {
     if (this.ticker) clearInterval(this.ticker);
     if (this.goTimer) clearTimeout(this.goTimer);
+    if (this.restOverReminder) clearTimeout(this.restOverReminder);
+    this.bell.dispose();
   }
 
   @HostListener('document:keydown.escape')
-  close(): void { this.closed.emit(false); }
+  close(): void {
+    // Escape on the red alert closes the alert, not the workout.
+    if (this.restOver) { this.closeRestOver(); return; }
+    this.closed.emit(false);
+  }
+
+  /** Enter or Space on the red alert: back to the set, like a tap. */
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent): void {
+    if (!this.restOver || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    this.closeRestOver();
+  }
 
   // ---------------------------------------------------------------------------
   // Série en cours
@@ -174,7 +202,7 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
     const now = Date.now();
     const delta = (now - this.lastTick) / 1000;
     this.lastTick = now;
-    if (this.paused) return;
+    if (this.paused || this.restOver) return;
     if (this.chronoOn) {
       this.chrono += delta;
       const minutes = Math.floor(this.chrono / 60);
@@ -191,8 +219,34 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
     if (this.count === 'start') this.finishGetReady();
     else if (this.count === 'ready') this.startNow();
     else if (this.count === 'timed') { this.set.durationSec = this.plannedOf(this.step).durationSec ?? null; this.complete(); }
-    else if (this.count === 'rest') this.enterStep(this.restNext);
+    else if (this.count === 'rest') { this.enterStep(this.restNext); this.announceRestOver(); }
   }
+
+  /** Le temps de repos est écoulé : cloche de boxe, vibration (téléphones Android) et alerte rouge plein écran, pour
+   *  le client qui a posé l'écran plus loin. Sans geste de sa part, la cloche sonne une deuxième fois. Rien de tout ça
+   *  quand il passe le repos lui-même. */
+  private announceRestOver(): void {
+    this.restOver = true;
+    // A key pressed to close the alert must not reach a button of the set behind it.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.bell.ring();
+    if (this.restOverReminder) clearTimeout(this.restOverReminder);
+    this.restOverReminder = setTimeout(() => {
+      this.restOverReminder = null;
+      if (this.restOver) this.bell.ring();
+    }, REST_OVER_REMINDER_MS);
+  }
+
+  closeRestOver(): void {
+    this.restOver = false;
+    this.bell.stop();
+    if (this.restOverReminder) { clearTimeout(this.restOverReminder); this.restOverReminder = null; }
+  }
+
+  toggleSound(): void { this.bell.setSoundOn(!this.bell.soundOn); }
+
+  /** « Série 2 sur 3 · Squat ». */
+  stepLine(step: PlayerStep): string { return `${this.setTitle(step)} · ${this.name(this.runOf(step))}`; }
 
   /** Fin du compte à rebours de départ (ou « Passer ») : « GO », puis la première série. */
   finishGetReady(): void {
@@ -210,12 +264,14 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
     const sets = this.steps.filter(step => this.setOf(step).status === 'PENDING').length;
     return this.fr
       ? `${exercises} exercice${exercises > 1 ? 's' : ''} · ${sets} série${sets > 1 ? 's' : ''}`
-      : `${exercises} exercise${exercises > 1 ? 's' : ''} · ${sets} set${sets > 1 ? 's' : ''}`;
+      : enOrAr(`${exercises} exercise${exercises > 1 ? 's' : ''} · ${sets} set${sets > 1 ? 's' : ''}`);
   }
 
   /** Série validée : elle est marquée faite, puis le repos (s'il y en a un) et la série suivante. */
   complete(): void {
-    if (this.phase !== 'work') return;
+    if (this.phase !== 'work' || this.restOver) return;
+    // A gesture of the client: the browser lets the bell ring at the end of the rest.
+    this.bell.unlock();
     const step = this.step;
     const run = this.run;
     const set = this.set;

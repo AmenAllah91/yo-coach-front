@@ -1,157 +1,233 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIcon } from '@angular/material/icon';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { SubscriptionPlanDto } from '../../../models/subscription-onboarding.model';
+import { of, retry, timeout, timer } from 'rxjs';
+
+import { AuthService } from '../../../config/auth.service';
+import { SalesBillingCycle, SubscriptionPlanDto, planFeatureText } from '../../../models/subscription-onboarding.model';
+import { intlLocale } from '@shared/i18n/app-lang';
+import { LanguageService } from '../../../service/language.service';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
-import { LandingPlan, PlanCardComponent } from './plan-card/plan-card.component';
+import {
+  ClientRange,
+  PRICE_DISPLAY_KEY,
+  PriceDisplay,
+  availableCycles,
+  chargeableUsd,
+  clientRange,
+  defaultCycle,
+  initialPriceDisplay,
+  plansOfCycle,
+  sellablePlans,
+  trialOf
+} from './plans-catalog';
 
-interface PlanHighlight {
-  icon: string;
-  title: string;
-  description: string;
+/** The public site: the logo goes back to it. */
+const SITE_URL = 'https://yo-coach.app';
+
+/** A plan as its card shows it; texts with a translation are translated in the template. */
+export interface PlanCardView {
+  id: number;
+  name: string;
+  tagline: string;
+  price: string;
+  currency: string;
+  periodKey: string;
+  /** Dollar price, formatted; null when the plan has none. */
+  usd: string | null;
+  /** true when the dollar price is really charged (else it is only indicative, with "≈"). */
+  usdReal: boolean;
+  clients: { key: string; params?: Record<string, number> } | null;
+  extraFee: string | null;
+  features: { text: string; locked: boolean }[];
+  trial: { days: number; maxClients: number | null } | null;
+  /** The middle card is lit when there are 3 plans, as on the site. */
+  lit: boolean;
 }
 
-interface PlanStep {
-  title: string;
-  description: string;
-}
-
+/**
+ * The plans page (/plans-landing), where /register sends a coach who has no plan yet.
+ * Same plans, same rules and same look as the pricing of yo-coach.app (2026-11-26): see plans-catalog.ts.
+ */
 @Component({
   selector: 'app-plans-landing-page',
   standalone: true,
-  imports: [CommonModule, MatIcon, RouterLink, PlanCardComponent, TranslateModule],
+  imports: [CommonModule, MatIcon, RouterLink, TranslateModule],
   templateUrl: './plans-landing-page.component.html',
   styleUrl: './plans-landing-page.component.scss'
 })
 export class PlansLandingPageComponent implements OnInit {
-  /** A translation key until the plans are there, then the name of a plan. */
-  selectedPlanName = 'PLANS_PAGE_SELECT_A_PLAN';
-  plans: LandingPlan[] = [];
+  private readonly onboardingService = inject(SubscriptionOnboardingService);
+  private readonly authService = inject(AuthService);
+  private readonly languageService = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly siteUrl = SITE_URL;
+  readonly languages = this.languageService.languages;
+  readonly periods: SalesBillingCycle[] = ['MONTHLY', 'YEARLY'];
+  readonly displays: PriceDisplay[] = ['TND', 'USD'];
+
+  /** Wait before trying the plans again (the site tries 3 times); 0 in the tests. */
+  retryDelayMs = 1000;
+
+  lang = this.languageService.getCurrentLanguage();
+  catalogPlans: SubscriptionPlanDto[] = [];
+  cards: PlanCardView[] = [];
   isLoading = true;
-  loadError: string | null = null;
-
-  highlights: PlanHighlight[] = [
-    {
-      icon: 'insights',
-      title: 'PLANS_PAGE_HL1_TITLE',
-      description: 'PLANS_PAGE_HL1_TEXT'
-    },
-    {
-      icon: 'dynamic_form',
-      title: 'PLANS_PAGE_HL2_TITLE',
-      description: 'PLANS_PAGE_HL2_TEXT'
-    },
-    {
-      icon: 'verified_user',
-      title: 'PLANS_PAGE_HL3_TITLE',
-      description: 'PLANS_PAGE_HL3_TEXT'
-    }
-  ];
-
-  steps: PlanStep[] = [
-    {
-      title: 'PLANS_PAGE_STEP1_TITLE',
-      description: 'PLANS_PAGE_STEP1_TEXT'
-    },
-    {
-      title: 'PLANS_PAGE_STEP2_TITLE',
-      description: 'PLANS_PAGE_STEP2_TEXT'
-    },
-    {
-      title: 'PLANS_PAGE_STEP3_TITLE',
-      description: 'PLANS_PAGE_STEP3_TEXT'
-    }
-  ];
-
-  constructor(
-    private onboardingService: SubscriptionOnboardingService,
-    private router: Router,
-    private translate: TranslateService
-  ) {}
+  loadError = false;
+  display: PriceDisplay = 'TND';
+  cycles: Record<SalesBillingCycle, boolean> = { MONTHLY: false, YEARLY: false };
+  cycle: SalesBillingCycle = 'MONTHLY';
 
   ngOnInit(): void {
+    this.display = initialPriceDisplay(this.savedDisplay(), this.visitorTimeZone());
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.lang = this.languageService.getCurrentLanguage();
+      this.refreshCards();
+    });
     this.loadPlans();
   }
 
-  selectPlan(plan: LandingPlan): void {
-    this.selectedPlanName = plan.name;
-    this.router.navigate(['/register'], {
-      queryParams: { planId: plan.id }
-    });
+  get hasPlans(): boolean {
+    return this.catalogPlans.length > 0;
+  }
+
+  /** The TND / USD switch only shows when a plan has a dollar price. */
+  get hasUsd(): boolean {
+    return this.catalogPlans.some((plan) => (plan.indicativeUsd ?? 0) > 0 || chargeableUsd(plan) != null);
+  }
+
+  get showUsd(): boolean {
+    return this.display === 'USD' && this.hasUsd;
+  }
+
+  get allUsdReal(): boolean {
+    return this.cards.length > 0 && this.cards.every((card) => card.usdReal);
   }
 
   loadPlans(): void {
     this.isLoading = true;
-    this.loadError = null;
-
-    this.onboardingService.getPlans().subscribe({
+    this.loadError = false;
+    this.onboardingService.getPlans(true).pipe(
+      timeout(15000),
+      retry({ count: 2, delay: () => (this.retryDelayMs > 0 ? timer(this.retryDelayMs) : of(0)) }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (plans) => {
-        this.plans = plans.map((plan, index) => this.toLandingPlan(plan, index));
-        this.selectedPlanName = this.plans[0]?.name ?? 'PLANS_PAGE_NO_PLANS';
+        this.catalogPlans = sellablePlans(plans);
+        this.cycles = availableCycles(this.catalogPlans);
+        this.cycle = defaultCycle(this.catalogPlans);
+        this.refreshCards();
         this.isLoading = false;
       },
       error: () => {
-        this.plans = [];
-        this.loadError = 'PLANS_PAGE_LOAD_ERROR';
+        this.catalogPlans = [];
+        this.cards = [];
+        this.loadError = true;
         this.isLoading = false;
       }
     });
   }
 
-  scrollToPlans(): void {
-    document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  chooseCycle(cycle: SalesBillingCycle): void {
+    if (!this.cycles[cycle]) return;
+    this.cycle = cycle;
+    this.refreshCards();
   }
 
-  private toLandingPlan(plan: SubscriptionPlanDto, index: number): LandingPlan {
-    // Free plan (2026-11-10): price 0, no trial (it is free for ever), limited by its number of clients.
-    const free = plan.free ?? plan.price === 0;
-    const hasTrial = !free && (plan.freeTrialDays ?? 0) > 0;
-    const unitRange = this.getUnitRange(plan);
-    const tr = (key: string, params?: object) => this.translate.instant(key, params);
-    const features = [
-      plan.description,
-      hasTrial ? tr('PLANS_PAGE_TRIAL_DAYS', { days: plan.freeTrialDays }) : null,
-      unitRange ? tr('PLANS_PAGE_SUPPORTS', { range: unitRange }) : null,
-      plan.extraFeePerUnit != null ? tr('PLANS_PAGE_EXTRA_FEE', { fee: plan.extraFeePerUnit }) : null
-    ].filter((feature): feature is string => !!feature);
-
-    return {
-      id: plan.id,
-      name: plan.name,
-      subtitle: tr(free ? 'PLANS_PAGE_FREE_SUBTITLE' : plan.billingCycle === 'YEARLY' ? 'PLANS_PAGE_BILLED_YEARLY' : 'PLANS_PAGE_BILLED_MONTHLY'),
-      price: free ? tr('PLANS_PAGE_FREE') : `${new Intl.NumberFormat('fr-TN', { maximumFractionDigits: 2 }).format(plan.price)} DT`,
-      period: free ? '' : tr(plan.billingCycle === 'YEARLY' ? 'PLANS_PAGE_PER_YEAR' : 'PLANS_PAGE_PER_MONTH'),
-      description: plan.description || tr('PLANS_PAGE_DEFAULT_DESCRIPTION'),
-      badge: hasTrial ? tr('PLANS_PAGE_DAYS_FREE', { days: plan.freeTrialDays }) : undefined,
-      icon: this.getPlanIcon(index),
-      ctaLabel: free ? tr('PLANS_PAGE_START_FREE') : hasTrial ? tr('PLANS_PAGE_START_TRIAL') : tr('PLANS_PAGE_CHOOSE', { name: plan.name }),
-      highlighted: hasTrial,
-      info: [
-        { label: tr('PLANS_PAGE_BILLING'), value: tr(free ? 'PLANS_PAGE_NONE' : plan.billingCycle === 'YEARLY' ? 'PLANS_PAGE_YEARLY' : 'PLANS_PAGE_MONTHLY') },
-        { label: tr('PLANS_PAGE_PLAN_CODE'), value: plan.planCode }
-      ],
-      features: features.length ? features : [tr('PLANS_PAGE_PLATFORM_ACCESS')],
-      source: plan
-    };
+  chooseDisplay(display: PriceDisplay): void {
+    this.display = display;
+    try {
+      localStorage.setItem(PRICE_DISPLAY_KEY, display);
+    } catch {
+      // Private browsing: the choice is only kept for this visit.
+    }
   }
 
-  private getUnitRange(plan: SubscriptionPlanDto): string | null {
-    if (plan.fromUnits != null && plan.toUnits != null) {
-      return this.translate.instant('PLANS_PAGE_UNITS_RANGE', { from: plan.fromUnits, to: plan.toUnits });
-    }
-    if (plan.toUnits != null) {
-      return this.translate.instant('PLANS_PAGE_UNITS_UP_TO', { to: plan.toUnits });
-    }
-    if (plan.fromUnits != null) {
-      return this.translate.instant('PLANS_PAGE_UNITS_FROM', { from: plan.fromUnits });
-    }
-    return null;
+  setLanguage(lang: string): void {
+    this.languageService.setLanguage(lang);
   }
 
-  private getPlanIcon(index: number): string {
-    const icons = ['rocket_launch', 'workspace_premium', 'groups'];
-    return icons[index % icons.length];
+  signIn(): void {
+    void this.authService.login(new URL('/', window.location.origin).toString()).catch((error) => {
+      console.error('Unable to start authentication:', error);
+    });
+  }
+
+  /** The light of the card follows the pointer, as on the site. */
+  spotlight(event: PointerEvent): void {
+    const card = event.currentTarget as HTMLElement | null;
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+    card.style.setProperty('--my', `${event.clientY - box.top}px`);
+  }
+
+  trackPlan(_index: number, card: PlanCardView): number {
+    return card.id;
+  }
+
+  private refreshCards(): void {
+    // Arabic keeps the digits 0-9, as everywhere in the app (app-lang.ts).
+    const locale = intlLocale(this.lang, 'en-TN', 'fr-TN');
+    const format = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+    const plans = plansOfCycle(this.catalogPlans, this.cycle);
+    this.cards = plans.map((plan, index) => {
+      const currency = plan.currency || '';
+      const usd = chargeableUsd(plan);
+      return {
+        id: plan.id,
+        name: plan.name,
+        tagline: plan.description || '',
+        price: format(plan.price),
+        currency,
+        periodKey: plan.billingCycle === 'YEARLY' ? 'PLANS_PAGE_PER_YEAR' : 'PLANS_PAGE_PER_MONTH',
+        usd: usd != null ? format(usd) : plan.indicativeUsd && plan.indicativeUsd > 0 ? String(plan.indicativeUsd) : null,
+        usdReal: usd != null,
+        clients: this.clientsLabel(clientRange(plan)),
+        extraFee: plan.extraFeePerUnit != null && plan.extraFeePerUnit > 0
+          ? `${format(plan.extraFeePerUnit)} ${currency}`.trim()
+          : null,
+        features: (plan.features ?? []).map((feature) => ({
+          text: planFeatureText(feature, this.lang),
+          locked: feature.includedInTrial === false
+        })),
+        trial: trialOf(plan),
+        lit: index === 1 && plans.length === 3
+      };
+    });
+  }
+
+  private clientsLabel(range: ClientRange): PlanCardView['clients'] {
+    switch (range.kind) {
+      case 'upTo':
+        return { key: 'PLANS_PAGE_UP_TO', params: { max: range.max } };
+      case 'between':
+        return { key: 'PLANS_PAGE_BETWEEN', params: { min: range.min, max: range.max } };
+      case 'unlimited':
+        return { key: 'PLANS_PAGE_UNLIMITED' };
+      default:
+        return null;
+    }
+  }
+
+  private savedDisplay(): string | null {
+    try {
+      return localStorage.getItem(PRICE_DISPLAY_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private visitorTimeZone(): string | null {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+    } catch {
+      return null;
+    }
   }
 }

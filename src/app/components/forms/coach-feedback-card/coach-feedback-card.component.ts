@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { FormAssignment } from 'app/components/forms/services/assignments-api.service';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * Client Home: « Votre coach a répondu à votre check-in », with a dot while the comment is not read (mobile
@@ -15,10 +16,10 @@ import { FormAssignment } from 'app/components/forms/services/assignments-api.se
     <button type="button" class="yc-card cf-card" (click)="open()">
       <span class="cf-avatar" aria-hidden="true">{{ initials(latest) }}<i class="cf-dot"></i></span>
       <span class="cf-card__copy">
-        <strong>{{ fr ? 'Votre coach a répondu à votre check-in' : 'Your coach replied to your check-in' }}</strong>
+        <strong>{{ fr ? 'Votre coach a répondu à votre check-in' : enOrAr('Your coach replied to your check-in') }}</strong>
         <small>{{ subtitle }}</small>
       </span>
-      <span class="cf-new">{{ fr ? 'Nouveau' : 'New' }}</span>
+      <span class="cf-new">{{ fr ? 'Nouveau' : enOrAr('New') }}</span>
     </button>
 
     <div *ngIf="opened" class="cf-backdrop" (click)="close()">
@@ -31,20 +32,20 @@ import { FormAssignment } from 'app/components/forms/services/assignments-api.se
           </span>
         </div>
         <blockquote class="cf-quote"><i-feather name="message-square"></i-feather><p>{{ feedback(opened) }}</p></blockquote>
-        <button type="button" class="cf-close" (click)="close()">{{ fr ? 'Fermer' : 'Close' }}</button>
+        <button type="button" class="cf-close" (click)="close()">{{ fr ? 'Fermer' : enOrAr('Close') }}</button>
       </div>
     </div>
   `,
   styles: [`
     :host { display: block; }
-    .cf-card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; cursor: pointer; border: 1px solid var(--yc-border, light-dark(#E6EAF0, #33373D)); font: inherit; color: inherit; }
+    .cf-card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: start; cursor: pointer; border: 1px solid var(--yc-border, light-dark(#E6EAF0, #33373D)); font: inherit; color: inherit; }
     .cf-card:focus-visible { outline: 2px solid #7455D9; outline-offset: 2px; }
     .cf-card__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .cf-card__copy strong { font-size: 14.5px; font-weight: 700; color: var(--yc-text-primary, inherit); }
     .cf-card__copy small { font-size: 12px; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cf-avatar { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: light-dark(#5B3FC4, #B3A1FF); background: light-dark(#F0EBFD, #2A2442); }
     .cf-avatar--lg { width: 46px; height: 46px; }
-    .cf-dot { position: absolute; top: -1px; right: -1px; width: 12px; height: 12px; border-radius: 50%; background: #7455D9; border: 2px solid var(--yc-surface, light-dark(#fff, #1c1f24)); }
+    .cf-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 12px; height: 12px; border-radius: 50%; background: #7455D9; border: 2px solid var(--yc-surface, light-dark(#fff, #1c1f24)); }
     .cf-new { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: light-dark(#5B3FC4, #B3A1FF); background: light-dark(#F0EBFD, #2A2442); }
     .cf-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: end center; padding: 16px; background: rgba(15, 18, 24, 0.45); animation: cf-fade 0.2s ease-out both; }
     @media (min-width: 640px) { .cf-backdrop { place-items: center; } }
@@ -52,7 +53,7 @@ import { FormAssignment } from 'app/components/forms/services/assignments-api.se
     .cf-head { display: flex; align-items: center; gap: 12px; }
     .cf-head strong { display: block; font-size: 15px; }
     .cf-head small { font-size: 12.5px; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); }
-    .cf-quote { margin: 16px 0 20px; padding: 16px; display: flex; gap: 10px; border-radius: 16px; border-left: 3px solid #7455D9; background: light-dark(#F4F1FD, #2A2442); }
+    .cf-quote { margin: 16px 0 20px; padding: 16px; display: flex; gap: 10px; border-radius: 16px; border-inline-start: 3px solid #7455D9; background: light-dark(#F4F1FD, #2A2442); }
     .cf-quote i-feather { flex: none; width: 18px; height: 18px; color: light-dark(#7455D9, #B3A1FF); }
     .cf-quote p { margin: 0; font-size: 16px; line-height: 1.45; font-weight: 500; white-space: pre-line; }
     .cf-close { width: 100%; height: 48px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; color: #fff; background: var(--yc-primary, #44B4DF); cursor: pointer; }
@@ -62,6 +63,9 @@ import { FormAssignment } from 'app/components/forms/services/assignments-api.se
   `],
 })
 export class CoachFeedbackCardComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   /** Unread comments, newest first: the card opens the first one. */
   @Input({ required: true }) unread: FormAssignment[] = [];
   @Input() fr = true;
@@ -76,7 +80,7 @@ export class CoachFeedbackCardComponent {
     const more = this.unread.length - 1;
     return [
       this.formName(this.latest),
-      more > 0 ? (this.fr ? `+${more} autre${more > 1 ? 's' : ''}` : `+${more} more`) : '',
+      more > 0 ? (this.fr ? `+${more} autre${more > 1 ? 's' : ''}` : enOrAr(`+${more} more`)) : '',
     ].filter(Boolean).join(' · ');
   }
 
@@ -91,7 +95,7 @@ export class CoachFeedbackCardComponent {
   }
 
   coachName(item: FormAssignment): string {
-    return String(item.coachName || '').trim() || (this.fr ? 'Votre coach' : 'Your coach');
+    return String(item.coachName || '').trim() || (this.fr ? 'Votre coach' : enOrAr('Your coach'));
   }
 
   initials(item: FormAssignment | undefined): string {
@@ -111,7 +115,7 @@ export class CoachFeedbackCardComponent {
     const raw = item.reviewedAt || item.submittedAt;
     const date = raw ? new Date(raw) : null;
     const when = date && !isNaN(date.getTime())
-      ? new Intl.DateTimeFormat(this.fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' }).format(date)
+      ? new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-GB'), { day: 'numeric', month: 'short' }).format(date)
       : '';
     return [this.formName(item), when].filter(Boolean).join(' · ');
   }

@@ -230,7 +230,7 @@
 
     .search-icon {
       position: absolute;
-      left: 16px;
+      inset-inline-start: 16px;
       top: 50%;
       transform: translateY(-50%);
       color: light-dark(#94a3b8, #8c919a);
@@ -240,7 +240,7 @@
 
     input {
       width: 100%;
-      padding: 12px 16px 12px 48px;
+      padding-block: 12px 12px; padding-inline: 48px 16px;
       border: 1px solid light-dark(#e2e8f0, #34393f);
       border-radius: 8px;
       font-size: 14px;
@@ -480,7 +480,7 @@ td.col-actions {
   padding: 10px 16px;
   background: none;
   border: none;
-  text-align: left;
+  text-align: start;
   font-size: 14px;
   color: light-dark(#374151, #d1d6df);
   cursor: pointer;
@@ -587,7 +587,7 @@ td.col-actions {
 
   /* colonne titre */
   .table tbody td:first-child {
-    padding: 16px 56px 4px 16px; /* espace pour le bouton actions */
+    padding-block: 16px 4px; padding-inline: 16px 56px; /* espace pour le bouton actions */
   }
 
   /* colonne status */
@@ -599,7 +599,7 @@ td.col-actions {
   .table tbody td.col-actions {
     position: absolute;
     top: 12px;
-    right: 12px;
+    inset-inline-end: 12px;
     padding: 0;
     width: auto;
     border: none;
@@ -738,7 +738,7 @@ td.col-actions {
 
 .am-search-icon {
   position: absolute;
-  left: 11px;
+  inset-inline-start: 11px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#9ca3af, #8c9199);
@@ -749,7 +749,7 @@ td.col-actions {
 
 .am-search-input {
   width: 100%;
-  padding: 9px 12px 9px 35px;
+  padding-block: 9px 9px; padding-inline: 35px 12px;
   font-size: 0.8125rem;
   border: 1px solid light-dark(#e2e8f0, #34393f);
   border-radius: 8px;
@@ -942,12 +942,12 @@ td.col-actions {
 .am-date-wrap {
   position: relative;
   max-width: 230px;
-  margin-left: 24px;
+  margin-inline-start: 24px;
 }
 
 .am-date-icon {
   position: absolute;
-  left: 10px;
+  inset-inline-start: 10px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#94a3b8, #8c919a);
@@ -958,7 +958,7 @@ td.col-actions {
 
 .am-date-input {
   width: 100%;
-  padding: 8px 12px 8px 32px;
+  padding-block: 8px 8px; padding-inline: 32px 12px;
   font-size: 0.8125rem;
   border: 1px solid light-dark(#e2e8f0, #34393f);
   border-radius: 8px;
@@ -1139,8 +1139,8 @@ td.col-actions {
 
 .forms-view-toolbar,
 .content {
-  padding-left: clamp(1.5rem, 2vw, 2rem) !important;
-  padding-right: clamp(1.5rem, 2vw, 2rem) !important;
+  padding-inline-start: clamp(1.5rem, 2vw, 2rem) !important;
+  padding-inline-end: clamp(1.5rem, 2vw, 2rem) !important;
 }
 
 .forms-view-toolbar {
@@ -1167,8 +1167,8 @@ td.col-actions {
 @media (max-width: 640px) {
   .forms-view-toolbar,
   .content {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    padding-inline-start: 1rem !important;
+    padding-inline-end: 1rem !important;
   }
 
   .forms-view-toolbar {
@@ -1190,8 +1190,8 @@ td.col-actions {
     flex: 1;
     justify-content: center;
     min-width: 0;
-    padding-right: 6px;
-    padding-left: 6px;
+    padding-inline-end: 6px;
+    padding-inline-start: 6px;
     font-size: 11px;
   }
 
@@ -1217,7 +1217,7 @@ td.col-actions {
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 13px 12px 13px 16px;
+    padding-block: 13px 13px; padding-inline: 16px 12px;
     border-bottom: 1px solid light-dark(#edf2f7, #33363a);
     background: light-dark(#fff, #1d2125);
   }
@@ -1323,7 +1323,7 @@ td.col-actions {
     grid-template-rows: auto auto;
     align-items: center;
     gap: 6px 12px;
-    padding: 12px 12px 12px 15px;
+    padding-block: 12px 12px; padding-inline: 15px 12px;
     box-sizing: border-box;
     border: 0;
     border-bottom: 1px solid light-dark(#edf2f7, #33363a);
@@ -1350,13 +1350,13 @@ td.col-actions {
   .table tbody td:first-child {
     grid-column: 1;
     grid-row: 1;
-    text-align: left;
+    text-align: start;
   }
 
   .table tbody td.col-status {
     grid-column: 1;
     grid-row: 2;
-    text-align: left;
+    text-align: start;
   }
 
   .table tbody td.col-date {
@@ -1374,7 +1374,7 @@ td.col-actions {
   .form-desc {
     width: 100%;
     overflow: hidden;
-    text-align: left;
+    text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

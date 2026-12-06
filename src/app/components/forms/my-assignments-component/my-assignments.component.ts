@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { EMPTY, Observable, Subject, catchError, expand, forkJoin, map, of, reduce, shareReplay, takeUntil, timeout } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, expand, forkJoin, map, of, reduce, shareReplay, switchMap, takeUntil, timeout } from 'rxjs';
 
 import { FormDetails, FormsApiService, PageResponse } from '../services/forms-api.service';
 import { AssignmentsApiService, FormAssignment } from '../services/assignments-api.service';
@@ -16,13 +16,25 @@ import { WeekMark, WeekStripComponent, addDays, mondayOf } from 'app/components/
 import { HistoryTimelineComponent } from 'app/components/clients/shared/history-timeline.component';
 import { CompletionCelebrationComponent } from 'app/components/clients/shared/completion-celebration.component';
 import { CelebrationView, celebrationHash, checkinCelebration } from 'app/components/clients/shared/celebration';
-import { PagePart, orderedQuestions, pageOf, pagesOf, visibleQuestionIds } from '../checkin-pages';
+import { PagePart, orderedQuestions, pageOf, pagesOf, selectedOptionIds, visibleQuestionIds } from '../checkin-pages';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { DocumentService } from 'app/service/document.service';
+import { ProgressPicturesService } from 'app/service/progress-pictures.service';
+import { AnswerPhoto } from '../../../models/forms.model';
+import { CHECKIN_POSES, CheckinPhotosComponent, CheckinPose, poseKey, signedPhotoUrl } from '../checkin-photos/checkin-photos.component';
 
 /** Answer being filled (mobile SubmissionAnswer): every field is sent, like the mobile app. */
 interface DraftAnswer {
   questionId: string; type: string; text: string | null; selectedOptionId: string | null;
   rating: number | null; yes: boolean | null; date: string | null;
+  /** A choice with several answers (selectedOptionId keeps the first one, for older readers). */
+  selectedOptionIds?: string[] | null;
+  /** A photo question: the client's progress pictures taken for this check-in. */
+  photos?: AnswerPhoto[] | null;
 }
+
+/** One photo slot while the client fills (the picture itself is in the answer once saved). */
+interface PhotoSlotState { uploading: boolean; error: boolean; localUrl?: string; }
 
 /** The history page: the days with a check-in (after the filter), and the counts of its summary. */
 interface HistoryView {
@@ -59,7 +71,7 @@ const ONE_TAP = ['YES_NO', 'MULTIPLE_CHOICE', 'STAR_RATING', 'SCALE', 'OPINION_R
 @Component({
   selector: 'app-my-assignments',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CompletionCelebrationComponent, WeekStripComponent, HistoryTimelineComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CompletionCelebrationComponent, WeekStripComponent, HistoryTimelineComponent, CheckinPhotosComponent],
   templateUrl: './my-assignments.component.html',
   styleUrls: ['./my-assignments.component.scss'],
 })
@@ -125,6 +137,13 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly formCache = new Map<string, Observable<FormDetails>>();
   private readonly formNameCache = new Map<string, Observable<string | null>>();
   private requestedAssignmentId = '';
+  private documents = inject(DocumentService);
+  private pictures = inject(ProgressPicturesService);
+  /** Photo slots being filled, by question then pose. */
+  private photoSlots = new Map<string, Partial<Record<CheckinPose, PhotoSlotState>>>();
+  private photoLinks = new Map<string, Observable<string>>();
+  readonly poses = CHECKIN_POSES;
+  readonly poseKey = poseKey;
 
   constructor(
     private assignmentsApi: AssignmentsApiService,
@@ -138,8 +157,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -173,6 +192,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   ngOnDestroy(): void {
     this.flushDraft();
+    this.releasePhotoPreviews();
     this.observer?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
@@ -478,10 +498,10 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (days == null) return null;
     if (days < 0) {
       const n = -days;
-      return { label: this.fr ? `En retard de ${n} jour${n > 1 ? 's' : ''}` : `${n} day${n > 1 ? 's' : ''} overdue`, color: 'var(--yc-error)' };
+      return { label: this.fr ? `En retard de ${n} jour${n > 1 ? 's' : ''}` : enOrAr(`${n} day${n > 1 ? 's' : ''} overdue`), color: 'var(--yc-error)' };
     }
     if (days === 0) return { label: this.t('Due today', "Pour aujourd'hui"), color: '#D97706' };
-    return { label: this.fr ? `Dans ${days} jour${days > 1 ? 's' : ''}` : `Due in ${days} day${days > 1 ? 's' : ''}`, color: 'var(--yc-text-secondary)' };
+    return { label: this.fr ? `Dans ${days} jour${days > 1 ? 's' : ''}` : enOrAr(`Due in ${days} day${days > 1 ? 's' : ''}`), color: 'var(--yc-text-secondary)' };
   }
 
   meta(item: FormAssignment, submitted: boolean): string {
@@ -521,6 +541,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     this.form = null;
     this.answers = [];
     this.submittedAnswers = [];
+    // Photo slots belong to one check-in (two check-ins of the same form share their question ids).
+    this.releasePhotoPreviews();
     this.formError = '';
     this.submitError = '';
     this.opening = true;
@@ -560,6 +582,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
                 questionId: question.id, type: question.type, text: draft.text ?? null,
                 selectedOptionId: draft.selectedOptionId ?? null, rating: draft.rating ?? null,
                 yes: draft.yes ?? null, date: draft.date ?? null,
+                selectedOptionIds: draft.selectedOptionIds ?? null, photos: draft.photos ?? null,
               };
             });
             this.resumePageId = saved.size && current.draftSectionId ? current.draftSectionId : (saved.size ? this.pages[0].id : null);
@@ -590,6 +613,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   closeForm(): void {
     this.flushDraft();
+    this.releasePhotoPreviews();
     // Back where the check-in was opened from (the week or the history).
     this.view = this.openedFrom === 'history' ? 'history' : 'list';
     this.openedFrom = 'list';
@@ -616,8 +640,9 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     switch (question.type) {
       case 'YES_NO': return answer.yes != null;
       case 'STAR_RATING': case 'SCALE': case 'OPINION_RATING': return answer.rating != null;
-      case 'MULTIPLE_CHOICE': return !!(answer.selectedOptionId || '').trim();
+      case 'MULTIPLE_CHOICE': return selectedOptionIds(answer).length > 0;
       case 'DATE': return !!(answer.date || '').trim();
+      case 'PHOTO': return (answer.photos?.length ?? 0) > 0;
       default: return !!(answer.text || '').trim();
     }
   }
@@ -742,7 +767,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     this.refreshVisible();
     this.queueDraft();
     const question = this.questions[index];
-    if (!question || !ONE_TAP.includes(question.type)) return;
+    // Several answers: the client may tick more, the page stays on the question.
+    if (!question || !ONE_TAP.includes(question.type) || question.multiple) return;
     const page = this.pageQuestions(this.currentPage);
     const next = page.slice(page.indexOf(question) + 1).find(q => !this.answered(q, this.idx(q)));
     setTimeout(() => {
@@ -797,7 +823,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     const total = this.shownQuestions.length;
     return this.fr
       ? `${this.answeredCount} sur ${total} répondue${this.answeredCount > 1 ? 's' : ''}`
-      : `${this.answeredCount} of ${total} answered`;
+      : enOrAr(`${this.answeredCount} of ${total} answered`);
   }
 
   get description(): string { return capitalizeSentences(this.form?.description); }
@@ -832,10 +858,10 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** « 1 question » / « 5 questions », « 1 partie » / « 3 parties ». */
   questionsLabel(count: number): string {
-    return this.fr ? `${count} question${count > 1 ? 's' : ''}` : `${count} question${count > 1 ? 's' : ''}`;
+    return this.fr ? `${count} question${count > 1 ? 's' : ''}` : enOrAr(`${count} question${count > 1 ? 's' : ''}`);
   }
   partsLabel(count: number): string {
-    return this.fr ? `${count} partie${count > 1 ? 's' : ''}` : `${count} part${count > 1 ? 's' : ''}`;
+    return this.fr ? `${count} partie${count > 1 ? 's' : ''}` : enOrAr(`${count} part${count > 1 ? 's' : ''}`);
   }
 
   /** Number of a question in the whole check-in (« Question 2 sur 5 »). */
@@ -874,7 +900,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     const name = this.title(this.selected);
     const draft = this.fr
       ? `À propos de mon check-in « ${name} »${when ? ' du ' + when : ''} : `
-      : `About my check-in "${name}"${when ? ' of ' + when : ''}: `;
+      : enOrAr(`About my check-in "${name}"${when ? ' of ' + when : ''}: `);
     this.closeSheet();
     void this.router.navigate(['/chat'], { queryParams: { coach: 1, draft } });
   }
@@ -896,8 +922,122 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
 
   setOption(index: number, optionId: string): void {
     if (this.viewMode) return;
-    this.answers[index].selectedOptionId = optionId;
+    const answer = this.answers[index];
+    if (this.questions[index]?.multiple) {
+      // Several answers: a tap ticks or unticks; the first ticked one is also sent alone for older readers.
+      const ticked = selectedOptionIds(answer);
+      const next = ticked.includes(optionId) ? ticked.filter(id => id !== optionId) : [...ticked, optionId];
+      answer.selectedOptionIds = next;
+      answer.selectedOptionId = next[0] ?? null;
+    } else {
+      answer.selectedOptionId = optionId;
+      answer.selectedOptionIds = null;
+    }
     this.onAnswered(index);
+  }
+
+  isOptionSelected(question: any, index: number, optionId: string): boolean {
+    return selectedOptionIds(this.value(question, index)).includes(optionId);
+  }
+
+  /** A rating up to 10 is a row of numbers; up to 5, stars. */
+  isScale(question: any): boolean { return this.maxStars(question) > 5; }
+
+  // -------------------------------------------------------------------------
+  // Photos: each one saved first as a progress picture (it also shows in the client's Photos), then kept in the answer
+  // -------------------------------------------------------------------------
+  photoOf(index: number, pose: string): AnswerPhoto | undefined {
+    return (this.answers[index]?.photos ?? []).find(photo => (photo.pose || '').toUpperCase() === pose);
+  }
+
+  photoSlot(question: any, pose: CheckinPose): PhotoSlotState {
+    return this.photoSlots.get(question.id)?.[pose] ?? { uploading: false, error: false };
+  }
+
+  /** The picture to show in a slot: the file just chosen, else the saved picture's signed link. */
+  photoPreview(question: any, index: number, pose: CheckinPose): Observable<string> | null {
+    const local = this.photoSlot(question, pose).localUrl;
+    if (local) return of(local);
+    const saved = this.photoOf(index, pose);
+    if (!saved?.imageUrl) return null;
+    let link = this.photoLinks.get(saved.imageUrl);
+    if (!link) {
+      link = signedPhotoUrl(this.documents, saved.imageUrl);
+      this.photoLinks.set(saved.imageUrl, link);
+    }
+    return link;
+  }
+
+  private setSlot(question: any, pose: CheckinPose, state: PhotoSlotState): void {
+    const slots = this.photoSlots.get(question.id) ?? {};
+    const previous = slots[pose]?.localUrl;
+    if (previous && previous !== state.localUrl) URL.revokeObjectURL(previous);
+    slots[pose] = state;
+    this.photoSlots.set(question.id, slots);
+  }
+
+  choosePhoto(question: any, index: number, pose: CheckinPose, input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.viewMode || !this.selected) return;
+    if (!file.type.startsWith('image/')) {
+      this.setSlot(question, pose, { uploading: false, error: true });
+      return;
+    }
+    const assignmentId = this.selected.id;
+    const clientId = this.selected.assigneeId || sessionStorage.getItem('userId') || '';
+    const localUrl = URL.createObjectURL(file);
+    this.setSlot(question, pose, { uploading: true, error: false, localUrl });
+    const folder = `client-progress-pictures/${clientId}`;
+    const ext = file.name.includes('.') ? `.${file.name.split('.').pop()}` : '';
+    const named = new File([file], `checkin-${assignmentId}-${pose.toLowerCase()}-${Date.now()}${ext}`, { type: file.type, lastModified: file.lastModified });
+    this.documents.uploadFileInPath(named, folder, true).pipe(
+      switchMap(() => this.pictures.createProgressPicture({
+        clientId, imageUrl: `${folder}/${named.name}`, groupId: `checkin-${assignmentId}`,
+        weight: null, date: dateKey(new Date()), pose, note: undefined,
+      }, true)),
+      takeUntil(this.destroy$),
+    ).subscribe({
+      next: picture => {
+        const answer = this.answers[index];
+        if (!answer) return;
+        const replaced = this.photoOf(index, pose);
+        answer.photos = [
+          ...(answer.photos ?? []).filter(photo => (photo.pose || '').toUpperCase() !== pose),
+          { pictureId: picture.id, imageUrl: picture.imageUrl || `${folder}/${named.name}`, pose },
+        ];
+        // A retaken picture leaves the client's Photos too.
+        if (replaced?.pictureId) this.forgetPicture(replaced.pictureId);
+        this.setSlot(question, pose, { uploading: false, error: false, localUrl });
+        this.onAnswered(index);
+      },
+      error: () => this.setSlot(question, pose, { uploading: false, error: true }),
+    });
+  }
+
+  removePhoto(question: any, index: number, pose: CheckinPose): void {
+    if (this.viewMode) return;
+    const answer = this.answers[index];
+    const removed = this.photoOf(index, pose);
+    if (!answer || !removed) return;
+    answer.photos = (answer.photos ?? []).filter(photo => photo !== removed);
+    this.setSlot(question, pose, { uploading: false, error: false });
+    if (removed.pictureId) this.forgetPicture(removed.pictureId);
+    this.onAnswered(index);
+  }
+
+  /** Best effort: a picture the client took back is not left in their Photos. */
+  private forgetPicture(pictureId: string): void {
+    this.pictures.deleteProgressPicture(pictureId, true).subscribe({ error: () => {} });
+  }
+
+  private releasePhotoPreviews(): void {
+    this.photoSlots.forEach(slots => Object.values(slots).forEach(slot => slot?.localUrl && URL.revokeObjectURL(slot.localUrl)));
+    this.photoSlots.clear();
+  }
+
+  get photoUploading(): boolean {
+    return Array.from(this.photoSlots.values()).some(slots => Object.values(slots).some(slot => slot?.uploading));
   }
   setYesNo(index: number, value: boolean): void {
     if (this.viewMode) return;
@@ -921,7 +1061,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   submit(): void {
-    if (!this.selected || this.requiredLeft > 0 || this.submitting) return;
+    if (!this.selected || this.requiredLeft > 0 || this.submitting || this.photoUploading) return;
     this.submitting = true;
     this.submitError = '';
     const id = this.selected.id;

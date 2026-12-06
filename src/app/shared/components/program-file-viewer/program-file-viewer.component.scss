@@ -157,7 +157,7 @@
 }
 
 .pfv-link {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -284,9 +284,9 @@
   td {
     display: table-cell;
     padding: 6px 10px;
-    border-right: 1px solid light-dark(#eef1f4, #32373c);
+    border-inline-end: 1px solid light-dark(#eef1f4, #32373c);
     border-bottom: 1px solid light-dark(#eef1f4, #32373c);
-    text-align: left;
+    text-align: start;
     vertical-align: top;
     max-width: 320px;
     white-space: pre-wrap;
@@ -313,18 +313,18 @@
 
   tbody th {
     position: sticky;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 1;
     background: light-dark(#f4f6f9, #15191d);
     font-size: 11.5px;
     font-weight: 600;
     color: light-dark(#64748b, #a5abb4);
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
   }
 
   .pfv-corner {
-    left: 0;
+    inset-inline-start: 0;
     z-index: 3;
   }
 

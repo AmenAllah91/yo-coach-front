@@ -21,6 +21,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from 'app/service/toast.service';
 
 import { NutritionPlanKind as AppPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type NutritionPlanKind = AppPlanKind | 'PDF' | 'EXCEL';
 
@@ -1059,7 +1060,7 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) return '';
 
-    return parsedDate.toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return parsedDate.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',

@@ -5,6 +5,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
 import { ConfirmDialogService } from 'app/shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /**
  * Profile dashboard, right column: the coach's private notes on this client (2026-11-18), newest first.
@@ -96,7 +97,7 @@ export class ClientNotesComponent implements OnChanges {
 
   /** Dates in the language of the interface (« 19 nov. 2026 »). */
   get locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang || '').startsWith('fr') ? 'fr' : 'en';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang || '', 'en', 'fr');
   }
 
   get visibleNotes(): ClientNote[] {

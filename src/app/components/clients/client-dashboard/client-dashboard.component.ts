@@ -1,3 +1,4 @@
+import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -21,6 +22,7 @@ import { NutritionMacrosSummaryComponent } from '../shared/nutrition-macros-summ
 import { isHabit, isTaskDone, openClientTask } from '../shared/client-task-utils';
 import { fileProgramWeek, isFilePlan, programFileTypeOfPlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 /** A file program covering today (audit PDF/Excel 2026-11-23, G3). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -58,11 +60,14 @@ let HOME_SNAPSHOT: {
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
+  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
   templateUrl: './client-dashboard.component.html',
   styleUrl: './client-dashboard.component.scss',
 })
 export class ClientDashboardComponent implements OnInit, OnDestroy {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   status: 'loading' | 'loaded' | 'error' = 'loading';
   errorMessage = '';
   firstName = '';
@@ -109,7 +114,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
 
   async ngOnInit(): Promise<void> {
     this.theme.ensureLoaded();
@@ -239,7 +244,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     if (this.coach?.name.trim()) return titleCase(this.coach.name);
     const coach = this.todayWorkoutItem?.plan?.coach;
     const name = `${coach?.firstName || ''} ${coach?.lastName || ''}`.trim();
-    return name ? titleCase(name) : (this.fr ? 'Votre coach' : 'Your Coach');
+    return name ? titleCase(name) : (this.fr ? 'Votre coach' : enOrAr('Your Coach'));
   }
 
   get coachInitials(): string { return initials(this.displayCoachName); }
@@ -273,8 +278,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   // -------------------------------------------------------------------------
   get greeting(): string {
     const hour = new Date().getHours();
-    const word = hour < 12 ? (this.fr ? 'Bonjour' : 'Good morning')
-      : hour < 18 ? (this.fr ? 'Bon après-midi' : 'Good afternoon') : (this.fr ? 'Bonsoir' : 'Good evening');
+    const word = hour < 12 ? (this.fr ? 'Bonjour' : enOrAr('Good morning'))
+      : hour < 18 ? (this.fr ? 'Bon après-midi' : enOrAr('Good afternoon')) : (this.fr ? 'Bonsoir' : enOrAr('Good evening'));
     return this.firstName ? `${word}, ${this.firstName}` : word;
   }
 
@@ -300,18 +305,18 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   get workoutSubtitle(): string {
     const item = this.todayWorkoutItem!;
     const week = programWeek(item.plan?.startDate, planDate(item.day?.date) || new Date());
-    return `${capitalizeFirst(item.plan?.name)} · ${this.fr ? 'Semaine' : 'Week'} ${week}`;
+    return `${capitalizeFirst(item.plan?.name)} · ${this.fr ? 'Semaine' : enOrAr('Week')} ${week}`;
   }
   get workoutCounts(): string {
     const exercises = allExercises(this.todayWorkoutItem?.day).length;
     const sets = workoutSetCount(this.todayWorkoutItem?.day);
     const plural = exercises > 1 ? 's' : '';
-    return this.fr ? `${exercises} exercice${plural} · ${sets} séries` : `${exercises} exercise${plural} · ${sets} sets`;
+    return this.fr ? `${exercises} exercice${plural} · ${sets} séries` : enOrAr(`${exercises} exercise${plural} · ${sets} sets`);
   }
   get workoutButtonLabel(): string {
-    if (this.workoutCompleted) return this.fr ? 'Voir la séance' : 'View workout';
-    if (this.workoutInProgress) return this.fr ? 'Reprendre la séance' : 'Continue workout';
-    return this.fr ? 'Commencer la séance' : 'Start workout';
+    if (this.workoutCompleted) return this.fr ? 'Voir la séance' : enOrAr('View workout');
+    if (this.workoutInProgress) return this.fr ? 'Reprendre la séance' : enOrAr('Continue workout');
+    return this.fr ? 'Commencer la séance' : enOrAr('Start workout');
   }
 
   openWorkout(): void {
@@ -351,7 +356,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   todayFileWeek(file: TodayFile): string {
-    return this.fr ? `Semaine ${file.week} sur ${file.weeks}` : `Week ${file.week} of ${file.weeks}`;
+    return this.fr ? `Semaine ${file.week} sur ${file.weeks}` : enOrAr(`Week ${file.week} of ${file.weeks}`);
   }
 
   openNutrition(): void {
@@ -388,7 +393,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       error: () => {
         this.toggling.delete(habit.occurrenceId);
         if (previous) this.todayHabits = this.todayHabits.map(item => item.occurrenceId === habit.occurrenceId ? previous : item);
-        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : 'Could not update the habit.');
+        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : enOrAr('Could not update the habit.'));
       },
     }));
   }
@@ -427,7 +432,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   // -------------------------------------------------------------------------
-  private get somethingWentWrong(): string { return this.fr ? 'Une erreur est survenue' : 'Something went wrong'; }
+  private get somethingWentWrong(): string { return this.fr ? 'Une erreur est survenue' : enOrAr('Something went wrong'); }
 
   private showToast(message: string): void {
     this.toast = message;

@@ -11,6 +11,7 @@ import {
   OnboardingResponse,
   RegistrationUser,
   SubscriptionPlanDto,
+  planFeatureLines,
   planFeatureText
 } from '../../../models/subscription-onboarding.model';
 import { RegisterService } from '../../../service/register.service';
@@ -55,6 +56,8 @@ export class RegisterComponent implements OnInit {
   private referralCheckId = 0;
   showPassword = false;
   showConfirmPassword = false;
+  /** The site bar, as on the plans page: the logo goes back to yo-coach.app. */
+  readonly siteUrl = 'https://yo-coach.app';
 
   constructor(
     private fb: FormBuilder,
@@ -90,6 +93,47 @@ export class RegisterComponent implements OnInit {
       // Clients sign up from their coach's invitation; anyone else is a coach and starts from a plan (trial included).
       void this.router.navigate(['/plans-landing'], { replaceUrl: true });
     }
+  }
+
+  get languages(): string[] {
+    return this.languageService.languages;
+  }
+
+  get lang(): string {
+    return this.languageService.getCurrentLanguage();
+  }
+
+  setLanguage(lang: string): void {
+    this.languageService.setLanguage(lang);
+  }
+
+  /** Days of free trial of the chosen plan (0 for a free plan or a plan without trial). */
+  get trialDays(): number {
+    const plan = this.selectedPlan;
+    if (!plan || plan.free || plan.price === 0) return 0;
+    return Math.max(0, plan.freeTrialDays ?? 0);
+  }
+
+  /** "What's included" only opens on something: the plan's texts or its catalog features. */
+  get hasPlanFeatures(): boolean {
+    return this.featureLines.length > 0
+      || planFeatureLines(this.selectedPlan, this.languageService.getCurrentLanguage()).length > 0;
+  }
+
+  /** A field shows its error once left (or after a submit), not at the first key typed. */
+  showError(controlName: string): boolean {
+    const control = this.signupForm.get(controlName);
+    return !!control && control.invalid && control.touched;
+  }
+
+  /** Live rule under the password: the only rule of the sign-up (12 characters). */
+  get passwordLongEnough(): boolean {
+    return String(this.signupForm.get('password')?.value ?? '').length >= 12;
+  }
+
+  get passwordsMatch(): boolean {
+    const confirm = String(this.signupForm.get('confirmPassword')?.value ?? '');
+    return !!confirm && confirm === String(this.signupForm.get('password')?.value ?? '');
   }
 
   /** SUB-57: the features of the chosen plan, in the order defined in YoSales, in the language of the app. */
@@ -194,7 +238,7 @@ export class RegisterComponent implements OnInit {
 
     if (this.signupForm.invalid) {
       this.signupForm.markAllAsTouched();
-
+      this.focusFirstInvalidField();
       return;
     }
 
@@ -350,6 +394,15 @@ export class RegisterComponent implements OnInit {
     delete errors['serverConflict'];
     control.setErrors(Object.keys(errors).length ? errors : null);
     if (controlName === 'username') this.usernameError = null;
+  }
+
+  /** The submit button stays active: a click on an incomplete form brings the person to the first field to fix. */
+  private focusFirstInvalidField(): void {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      const field = document.querySelector<HTMLElement>('.su-form input.ng-invalid');
+      field?.focus();
+    });
   }
 
   private normalizedFormValue(): any {

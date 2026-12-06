@@ -1,14 +1,19 @@
 <div class="page">
   <div class="ck-container">
-    <!-- Header: one menu entry, the switch goes to the templates -->
+    <!-- Header (2026-12-05): the templates are their own menu entry, « Check-ins › Templates » -->
     <div class="header page-header checkins-page-header">
-      <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
+      <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
       <div class="header-left header-content">
-        <h1 class="title">{{ 'CHECK_INS' | translate }}</h1>
-        <p class="subtitle">{{ 'MANAGE_CHECK_INS_SUBTITLE' | translate }}</p>
-      </div>
-      <div class="header-actions">
-        <app-checkins-switch></app-checkins-switch>
+        <h1 class="title">{{ 'CHK_ANSWERS_TITLE' | translate }}</h1>
+        <!-- What waits on the coach, in one line; each part opens its list -->
+        <p *ngIf="listReady && !error; else subtitleTpl" class="subtitle ck-summary" aria-live="polite">
+          <ng-container *ngFor="let part of summaryParts; let last = last">
+            <button type="button" class="ck-summary-part" [ngClass]="part.tone" (click)="openSummaryPart(part)">{{ part.key | translate: { n: part.n } }}</button>
+            <span *ngIf="!last" class="ck-summary-sep" aria-hidden="true">·</span>
+          </ng-container>
+          <span *ngIf="!summaryParts.length">{{ (hasFilter ? 'CHK_SUMMARY_ALL_DONE_FILTER' : 'CHK_SUMMARY_ALL_DONE') | translate }}</span>
+        </p>
+        <ng-template #subtitleTpl><p class="subtitle">{{ 'MANAGE_CHECK_INS_SUBTITLE' | translate }}</p></ng-template>
       </div>
     </div>
 
@@ -50,17 +55,84 @@
         </div>
 
         <div class="header-filters">
-          <div class="search">
-            <span class="search-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-            </span>
-            <input
-              class="search-input"
-              type="text"
-              [value]="searchQuery"
-              (input)="onSearch($any($event.target).value)"
-              [placeholder]="'SEARCH_CLIENTS_OR_FORMS' | translate"
-              [attr.aria-label]="'SEARCH_CLIENTS_OR_FORMS' | translate" />
+          <!-- Client filter: a list of the clients who have check-ins, with a search inside -->
+          <div class="client-filter">
+            <button
+              cdkOverlayOrigin
+              #clientOrigin="cdkOverlayOrigin"
+              type="button"
+              class="client-filter-trigger"
+              [class.has-value]="!!clientFilter"
+              aria-haspopup="listbox"
+              [attr.aria-expanded]="clientPickerOpen"
+              [attr.aria-label]="'CHK_FILTER_CLIENT' | translate"
+              (click)="toggleClientPicker()">
+              <span *ngIf="selectedClient as c; else allClientsIcon" class="avatar avatar-xs">
+                <img *ngIf="c.avatar; else pickedInitials" [src]="c.avatar" alt="" (error)="onClientPhotoError(c.id)" />
+                <ng-template #pickedInitials><span class="avatar-fallback">{{ initials(c.name) }}</span></ng-template>
+              </span>
+              <ng-template #allClientsIcon>
+                <svg class="client-filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </ng-template>
+              <span class="client-filter-label">{{ selectedClient?.name || ('CHK_ALL_CLIENTS' | translate) }}</span>
+              <svg class="client-filter-chevron" [class.open]="clientPickerOpen" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+
+            <!-- Shown above the page: the card around the list would cut it off -->
+            <ng-template
+              cdkConnectedOverlay
+              [cdkConnectedOverlayOrigin]="clientOrigin"
+              [cdkConnectedOverlayOpen]="clientPickerOpen"
+              [cdkConnectedOverlayPositions]="clientPickerPositions"
+              [cdkConnectedOverlayWidth]="clientPickerWidth"
+              (overlayOutsideClick)="onClientPickerOutsideClick($event)"
+              (detach)="closeClientPicker()">
+            <div class="client-filter-menu">
+              <div class="client-filter-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                <input
+                  #clientSearchField
+                  type="search"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-autocomplete="list"
+                  aria-expanded="true"
+                  aria-controls="ck-client-list"
+                  [attr.aria-activedescendant]="pickerOptions.length ? 'ck-client-opt-' + clientActiveIndex : null"
+                  [ngModel]="clientSearch"
+                  (ngModelChange)="onClientSearch($event)"
+                  (keydown)="onClientSearchKeydown($event)"
+                  [placeholder]="'SEARCH_CLIENTS' | translate"
+                  [attr.aria-label]="'SEARCH_CLIENTS' | translate" />
+              </div>
+              <div class="client-filter-list" id="ck-client-list" role="listbox" [attr.aria-label]="'CHK_FILTER_CLIENT' | translate">
+                <button
+                  *ngFor="let c of pickerOptions; let i = index; trackBy: trackClient"
+                  type="button"
+                  role="option"
+                  class="client-option"
+                  [id]="'ck-client-opt-' + i"
+                  [class.active]="i === clientActiveIndex"
+                  [class.selected]="c.id === clientFilter"
+                  [attr.aria-selected]="c.id === clientFilter"
+                  (mouseenter)="clientActiveIndex = i"
+                  (click)="onClientFilter(c.id)">
+                  <span *ngIf="c.id; else allOptionIcon" class="avatar avatar-xs">
+                    <img *ngIf="c.avatar; else optionInitials" [src]="c.avatar" alt="" (error)="onClientPhotoError(c.id)" />
+                    <ng-template #optionInitials><span class="avatar-fallback">{{ initials(c.name) }}</span></ng-template>
+                  </span>
+                  <ng-template #allOptionIcon>
+                    <span class="avatar avatar-xs avatar-all" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    </span>
+                  </ng-template>
+                  <span class="client-option-name">{{ c.id ? c.name : ('CHK_ALL_CLIENTS' | translate) }}</span>
+                  <svg *ngIf="c.id === clientFilter" class="client-option-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+                </button>
+                <p *ngIf="!pickerOptions.length" class="client-filter-empty">{{ 'NO_CLIENTS_FOUND' | translate }}</p>
+              </div>
+            </div>
+            </ng-template>
           </div>
           <select
             *ngIf="formOptions.length > 1"
@@ -74,12 +146,25 @@
         </div>
       </div>
 
-      <!-- Select all (answers to read, late check-ins) -->
-      <div *ngIf="listReady && canSelect && filteredRows.length > 1" class="ck-selectbar">
-        <label class="ck-check ck-check-all">
+      <!-- Select all (answers to read, late check-ins); on the late list, « Remind all » in one click -->
+      <div *ngIf="listReady && canSelect && (filteredRows.length > 1 || (activeTab === 'overdue' && filteredRows.length > 0))" class="ck-selectbar">
+        <label *ngIf="filteredRows.length > 1" class="ck-check ck-check-all">
           <input type="checkbox" [checked]="allState === 'all'" [indeterminate]="allState === 'some'" (change)="toggleAll()" />
           <span>{{ 'CHK_SELECT_ALL' | translate: { n: filteredRows.length } }}</span>
         </label>
+        <ng-container *ngIf="activeTab === 'overdue' && filteredRows.length > 0">
+          <button *ngIf="remindAllRows.length > 0; else allRemindedTpl" type="button" class="row-cta row-cta-remind ck-remind-all"
+                  [disabled]="bulkBusy" [title]="'CHK_REMIND_ALL_HINT' | translate" (click)="remindAll()">
+            <ng-container *ngTemplateOutlet="bellIcon"></ng-container>
+            {{ 'CHK_REMIND_ALL' | translate: { n: remindAllRows.length } }}
+          </button>
+          <ng-template #allRemindedTpl>
+            <span class="row-cta row-cta-light row-cta-remind is-done ck-remind-all">
+              <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+              {{ 'CHK_REMIND_ALL_DONE' | translate }}
+            </span>
+          </ng-template>
+        </ng-container>
       </div>
 
       <!-- List: one line per check-in, each with the client's photo and name -->
@@ -160,6 +245,9 @@
             <p class="timing" [ngClass]="['timing-' + row.status, 'wait-' + waitLevel(row)]">
               <span *ngIf="waitLevel(row)" class="wait-dot" aria-hidden="true"></span>{{ timing(row) }}
             </p>
+            <!-- Several check-ins let pass in a row: the client is drifting away -->
+            <span *ngIf="missedInARow(row) as streak" class="ck-badge overdue ck-streak"
+                  [title]="'CHK_STREAK_HINT' | translate: { n: streak }">{{ 'CHK_STREAK' | translate: { n: streak } }}</span>
             <!-- The status only where the tab does not already say it -->
             <span *ngIf="row.tab === 'pending'" class="ck-badge" [ngClass]="row.status">{{ statusLabel(row.status) }}</span>
           </div>
@@ -168,10 +256,16 @@
             <button *ngIf="row.tab === 'to_review'" class="row-cta row-cta-open" type="button" (click)="openCheckIn(row)">
               {{ 'CHK_REVIEW' | translate }}
             </button>
-            <button *ngIf="row.tab === 'overdue'" class="row-cta row-cta-light" type="button" (click)="messageClient(row, $event)">
-              {{ 'CHK_REMIND' | translate }}
+            <!-- « Relancer »: a notification on the client's phone, once a day at most -->
+            <button *ngIf="canRemind(row)" class="row-cta row-cta-light row-cta-remind" type="button"
+                    [class.is-done]="remindedToday(row)"
+                    [disabled]="remindedToday(row) || isReminding(row) || bulkBusy"
+                    [title]="(remindedToday(row) ? 'CHK_REMINDED_HINT' : 'CHK_REMIND_HINT') | translate"
+                    (click)="remindClient(row, $event)">
+              <svg *ngIf="remindedToday(row); else bellIcon" class="cta-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+              {{ (remindedToday(row) ? 'CHK_REMINDED' : 'CHK_REMIND') | translate }}
             </button>
-            <button *ngIf="row.tab !== 'overdue'" class="action-btn" type="button" (click)="messageClient(row, $event)"
+            <button class="action-btn" type="button" (click)="messageClient(row, $event)"
                     [title]="'MESSAGE_CLIENT' | translate" [attr.aria-label]="'MESSAGE_CLIENT' | translate">
               <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H7l-4 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path></svg>
             </button>
@@ -181,6 +275,10 @@
             </button>
           </div>
         </div>
+      </ng-template>
+
+      <ng-template #bellIcon>
+        <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
       </ng-template>
 
       <!-- Empty -->
@@ -236,13 +334,17 @@
         <button *ngIf="activeTab === 'overdue'" type="button" class="btn-cancel btn-danger" [disabled]="bulkBusy" (click)="bulkRemoveSelected()">
           {{ 'CHK_BULK_REMOVE' | translate }}
         </button>
+        <button *ngIf="activeTab === 'overdue'" type="button" class="btn-reviewed" [disabled]="bulkBusy" (click)="bulkRemindSelected()">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          {{ 'CHK_BULK_REMIND' | translate }}
+        </button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- MODAL -->
-<div *ngIf="selected" class="ckm-backdrop" (click)="saving || closeModal()">
+<div *ngIf="selected" class="ckm-backdrop" (click)="busy || closeModal()">
   <div class="ckm-container" role="dialog" aria-modal="true" [attr.aria-label]="selected.formName" (click)="$event.stopPropagation()">
 
     <!-- Header -->
@@ -269,132 +371,30 @@
 
       <div class="ckm-tools">
         <div class="queue-nav" *ngIf="queueLength > 1 && queuePosition >= 0">
-          <button type="button" class="icon-btn" [disabled]="queuePosition <= 0 || saving" (click)="openSibling(-1)" [attr.aria-label]="'CHK_PREVIOUS' | translate">
+          <button type="button" class="icon-btn" [disabled]="queuePosition <= 0 || busy" (click)="openSibling(-1)" [attr.aria-label]="'CHK_PREVIOUS' | translate">
             <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
           </button>
           <span class="queue">{{ queuePosition + 1 }} / {{ queueLength }}</span>
-          <button type="button" class="icon-btn" [disabled]="queuePosition >= queueLength - 1 || saving" (click)="openSibling(1)" [attr.aria-label]="'CHK_NEXT' | translate">
+          <button type="button" class="icon-btn" [disabled]="queuePosition >= queueLength - 1 || busy" (click)="openSibling(1)" [attr.aria-label]="'CHK_NEXT' | translate">
             <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
           </button>
         </div>
-        <button class="close-button" type="button" (click)="closeModal()" [disabled]="saving" [attr.aria-label]="'CLOSE' | translate">
+        <button class="close-button" type="button" (click)="closeModal()" [disabled]="busy" [attr.aria-label]="'CLOSE' | translate">
           <svg class="icon" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </div>
     </div>
 
     <!-- Content -->
-    <div class="ckm-content">
-      <app-section-loader *ngIf="detailLoading"></app-section-loader>
-      <div *ngIf="detailError" class="notice notice-error" role="alert">{{ detailError }}</div>
-
-      <ng-container *ngIf="detail && !detailLoading">
-        <!-- Not answered yet -->
-        <div *ngIf="!isSubmitted" class="info-banner">
-          <div class="info-icon">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg>
-          </div>
-          <div>
-            <h4 class="info-title">{{ 'CHK_NOT_ANSWERED_TITLE' | translate }}</h4>
-            <p class="info-text">{{ 'CHK_NOT_ANSWERED_TEXT' | translate }}</p>
-          </div>
-        </div>
-
-        <div class="questions-container">
-          <div *ngFor="let q of detail.questions; let i = index" class="question-block">
-            <label class="question-label">
-              {{ i + 1 }}. {{ q.label }}
-              <span *ngIf="q.required" class="required-mark">*</span>
-            </label>
-            <p *ngIf="q.helpText && !isSubmitted" class="help-text">{{ q.helpText }}</p>
-
-            <!-- Answers -->
-            <ng-container *ngIf="isSubmitted; else questionPreview">
-              <ng-container *ngIf="getAnswer(q.id) as a; else noAnswer">
-                <ng-container *ngIf="hasValue(a); else noAnswer">
-                  <div *ngIf="q.type === QuestionType.STAR_RATING" class="star-rating-display" [attr.aria-label]="answerText(a, q)">
-                    <svg *ngFor="let s of stars(q)" class="star-icon-display" [class.filled]="s <= rating(q.id)" viewBox="0 0 24 24">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"></path>
-                    </svg>
-                    <span class="star-score">{{ answerText(a, q) }}</span>
-                  </div>
-                  <div *ngIf="q.type === QuestionType.YES_NO">
-                    <span class="yes-no-display" [class.yes]="$any(a).yes" [class.no]="!$any(a).yes">{{ answerText(a, q) }}</span>
-                  </div>
-                  <div *ngIf="q.type === QuestionType.MULTIPLE_CHOICE">
-                    <span class="answer-badge">{{ answerText(a, q) }}</span>
-                  </div>
-                  <div *ngIf="q.type === QuestionType.TEXT || q.type === QuestionType.DATE" class="answer-display">{{ answerText(a, q) }}</div>
-                  <p *ngIf="deltaFor(q.id) as d" class="answer-delta">{{ deltaText(d) }}</p>
-                </ng-container>
-              </ng-container>
-              <ng-template #noAnswer><div class="answer-display answer-empty">{{ 'CHK_NO_ANSWER' | translate }}</div></ng-template>
-            </ng-container>
-
-            <!-- Questions only (not answered yet) -->
-            <ng-template #questionPreview>
-              <ng-container [ngSwitch]="q.type">
-                <div *ngSwitchCase="QuestionType.MULTIPLE_CHOICE" class="preview-options">
-                  <div *ngFor="let o of q.options" class="preview-option"><div class="preview-checkbox"></div><span>{{ o.label }}</span></div>
-                </div>
-                <div *ngSwitchCase="QuestionType.YES_NO" class="preview-yes-no">
-                  <div class="preview-button">{{ 'YES' | translate }}</div>
-                  <div class="preview-button">{{ 'NO' | translate }}</div>
-                </div>
-                <div *ngSwitchCase="QuestionType.STAR_RATING" class="preview-stars">
-                  <svg *ngFor="let s of stars(q)" class="preview-star" viewBox="0 0 24 24">
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"></path>
-                  </svg>
-                </div>
-                <div *ngSwitchCase="QuestionType.DATE" class="preview-input"><span class="preview-text">{{ 'DATE_SELECTION_EXPECTED' | translate }}</span></div>
-                <div *ngSwitchDefault class="preview-input"><span class="preview-text">{{ 'TEXT_ANSWER_EXPECTED' | translate }}</span></div>
-              </ng-container>
-            </ng-template>
-          </div>
-        </div>
-
-        <p *ngIf="!detail.questions.length" class="help-text">{{ 'CHK_NO_QUESTIONS' | translate }}</p>
-
-        <div *ngIf="detail.orphanAnswers.length" class="orphans">
-          <h4 class="feedback-label">{{ 'CHK_REMOVED_QUESTIONS' | translate }}</h4>
-          <div *ngFor="let a of detail.orphanAnswers" class="answer-display">{{ answerText(a) }}</div>
-        </div>
-
-        <!-- Coach comment -->
-        <div *ngIf="isSubmitted" class="feedback-section">
-          <div class="feedback-head">
-            <label class="feedback-label" for="coach-feedback">{{ 'CHK_FEEDBACK_TITLE' | translate }}</label>
-            <button *ngIf="selected.status === 'reviewed' && !editingFeedback" type="button" class="notice-link" (click)="editingFeedback = true">
-              {{ (selected.coachFeedback ? 'CHK_EDIT_FEEDBACK' : 'CHK_ADD_FEEDBACK') | translate }}
-            </button>
-          </div>
-          <ng-container *ngIf="editingFeedback; else feedbackRead">
-            <textarea
-              #feedbackField
-              id="coach-feedback"
-              class="feedback-textarea"
-              rows="3"
-              maxlength="2000"
-              [(ngModel)]="feedback"
-              (keydown)="onFeedbackKeydown($event)"
-              [placeholder]="'CHK_FEEDBACK_PLACEHOLDER' | translate"></textarea>
-            <div class="quick-replies">
-              <button *ngFor="let reply of quickReplies" type="button" class="quick-reply" (click)="addQuickReply(reply, feedbackField)">{{ reply }}</button>
-            </div>
-            <p class="help-text">{{ 'CHK_FEEDBACK_HINT' | translate }}</p>
-          </ng-container>
-          <ng-template #feedbackRead>
-            <div *ngIf="selected.coachFeedback; else noFeedback" class="coach-feedback">
-              <div class="feedback-icon"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg></div>
-              <div>
-                <p class="feedback-text">{{ selected.coachFeedback }}</p>
-                <p class="feedback-read">{{ feedbackReadLabel(selected) }}</p>
-              </div>
-            </div>
-            <ng-template #noFeedback><p class="help-text">{{ 'CHK_NO_FEEDBACK' | translate }}</p></ng-template>
-          </ng-template>
-        </div>
-      </ng-container>
+    <div class="ckm-content" #modalContent>
+      <app-checkin-detail
+        *ngIf="selectedAssignment as current"
+        [assignment]="current"
+        [preview]="knownPreview(selected)"
+        [hasNext]="hasNextToReview"
+        (reviewed)="onReviewed($event)"
+        (next)="openSibling(1)"
+      ></app-checkin-detail>
 
       <div *ngIf="actionError" class="notice notice-error" role="alert">{{ actionError }}</div>
     </div>
@@ -408,25 +408,21 @@
       <span class="spacer"></span>
       <span *ngIf="queueLength > 1" class="keys-hint">{{ 'CHK_KEYS_HINT' | translate }}</span>
 
-      <ng-container *ngIf="selected.status === 'to_review'">
-        <button type="button" class="btn-cancel" [disabled]="saving || detailLoading" (click)="saveReview(false)">
-          {{ 'CHK_MARK_REVIEWED' | translate }}
+      <ng-container *ngIf="canRemind(selected)">
+        <button type="button" class="btn-cancel btn-danger" [disabled]="saving" (click)="cancelCheckIn(selected)">
+          {{ 'CHK_CANCEL_CHECKIN' | translate }}
         </button>
-        <button *ngIf="queuePosition >= 0 && queuePosition < queueLength - 1" type="button" class="btn-reviewed"
-                [disabled]="saving || detailLoading" (click)="saveReview(true)">
-          <svg class="btn-icon" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>
-          {{ 'CHK_REVIEW_AND_NEXT' | translate }}
+        <button type="button" class="btn-reviewed" [class.is-done]="remindedToday(selected)"
+                [disabled]="saving || remindedToday(selected) || isReminding(selected)"
+                [title]="(remindedToday(selected) ? 'CHK_REMINDED_HINT' : 'CHK_REMIND_HINT') | translate"
+                (click)="remindClient(selected)">
+          <svg *ngIf="remindedToday(selected); else modalBell" class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+          <ng-template #modalBell>
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          </ng-template>
+          {{ (remindedToday(selected) ? 'CHK_REMINDED' : 'CHK_REMIND') | translate }}
         </button>
       </ng-container>
-
-      <ng-container *ngIf="selected.status === 'reviewed' && editingFeedback">
-        <button type="button" class="btn-cancel" [disabled]="saving" (click)="editingFeedback = false; feedback = selected.coachFeedback || ''">{{ 'CANCEL' | translate }}</button>
-        <button type="button" class="btn-reviewed" [disabled]="saving" (click)="saveReview(false)">{{ 'CHK_SAVE_FEEDBACK' | translate }}</button>
-      </ng-container>
-
-      <button *ngIf="selected.status === 'overdue' || selected.status === 'missed'" type="button" class="btn-cancel btn-danger" [disabled]="saving" (click)="cancelCheckIn(selected)">
-        {{ 'CHK_CANCEL_CHECKIN' | translate }}
-      </button>
     </div>
   </div>
 </div>

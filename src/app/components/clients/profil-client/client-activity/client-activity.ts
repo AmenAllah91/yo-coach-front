@@ -1,4 +1,5 @@
 import { TranslateService } from '@ngx-translate/core';
+import { currentLang } from '@shared/i18n/app-lang';
 import { totalMacros } from '@shared/models/nutrition-math';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { plannedMeals } from '@shared/models/calendar-day';
@@ -411,7 +412,13 @@ export function workoutActivityDuration(translate: TranslateService, activity: W
   if (activity.durationSeconds === null) return '—';
   const minutes = Math.floor(activity.durationSeconds / 60);
   const seconds = activity.durationSeconds % 60;
-  return minutes ? `${minutes} min${seconds ? ` ${seconds}s` : ''}` : `${seconds}s`;
+  return minSecLabel(minutes, seconds);
+}
+
+/** « 5 min 1s »; in Arabic « 5 د 1 ث » (دقيقة / ثانية). */
+export function minSecLabel(minutes: number, seconds: number): string {
+  const [min, sec] = currentLang() === 'ar' ? [' د', ' ث'] : [' min', 's'];
+  return minutes ? `${minutes}${min}${seconds ? ` ${seconds}${sec}` : ''}` : `${seconds}${sec}`;
 }
 
 /** The day's pill: « En cours » only today; a past day with some meals reported is « Partiel ». */
