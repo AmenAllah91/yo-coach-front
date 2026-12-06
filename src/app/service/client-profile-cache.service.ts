@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { ClientService } from './client.service';
 import { BodyMeasurementsService } from './body-measurements.service';
 import { WorkoutService } from './workout.service';
 import { NutritionService } from './nutrition.service';
+import { TeamModule, TeamSpaceService } from './team-space.service';
 
 export type ClientProfilePart = 'client' | 'measurements' | 'workouts' | 'nutrition';
 
@@ -32,6 +33,8 @@ export class ClientProfileCacheService {
     private bodyMeasurementsService: BodyMeasurementsService,
     private workoutService: WorkoutService,
     private nutritionService: NutritionService,
+    // Optional: tests build the cache by hand (then no team space).
+    private teamSpace?: TeamSpaceService,
   ) {}
 
   /** The last known value (up to 15 min old), null when unknown. */
@@ -88,6 +91,11 @@ export class ClientProfileCacheService {
   }
 
   private source(part: ClientProfilePart, coachId: string, clientId: string): Observable<any> {
+    // Team of coaches (TEAM-10): in a head coach's space a module the assistant was not given is not read (the server
+    // would refuse it, and the profile does not show it).
+    const module: TeamModule | null = part === 'measurements' ? 'TRACKING' : part === 'workouts' ? 'TRAINING'
+      : part === 'nutrition' ? 'NUTRITION' : null;
+    if (module && this.teamSpace?.isTeamSpace() && !this.teamSpace.canRead(module)) return of([]);
     switch (part) {
       case 'client':
         return this.clientService.getClientById(clientId, true);

@@ -1,0 +1,156 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '@env/environment';
+import { TeamLevel, TeamMe, TeamModule, TeamScope } from './team-space.service';
+
+export type TeamMemberStatus = 'INVITED' | 'ACTIVE' | 'SUSPENDED' | 'REMOVED';
+
+export interface TeamMember {
+  id: string;
+  ownerId: string;
+  userId: string | null;
+  email: string;
+  firstName: string;
+  lastName: string;
+  scope: TeamScope;
+  assignedClientIds: string[];
+  permissions: Partial<Record<TeamModule, TeamLevel>>;
+  status: TeamMemberStatus;
+  invitedAt: string | null;
+  invitationExpiresAt: string | null;
+  acceptedAt: string | null;
+  suspendedAt: string | null;
+}
+
+export interface TeamView {
+  members: TeamMember[];
+  seats: { used: number; limit: number | null };
+}
+
+export interface TeamInvite {
+  email: string;
+  firstName: string;
+  lastName: string;
+  scope: TeamScope;
+  assignedClientIds: string[];
+  permissions: Record<TeamModule, TeamLevel>;
+}
+
+export interface TeamInvitationView {
+  ownerName: string | null;
+  email: string;
+  firstName: string;
+  lastName: string;
+  state: 'VALID' | 'EXPIRED' | 'USED';
+  accountExists: boolean;
+}
+
+/** TEAM-16: one change made in the head coach's space, and who made it. */
+export interface TeamActivityItem {
+  id: string;
+  at: string;
+  actorId: string;
+  actorName: string;
+  /** Made by an assistant, not by the head coach. */
+  assistant: boolean;
+  /** TRAINING, NUTRITION, TRACKING, NOTES, CLIENTS, TEAM or OTHER. */
+  module: string;
+  resource: string;
+  action: string;
+  targetId: string | null;
+  targetName: string | null;
+  clientId: string | null;
+  clientName: string | null;
+}
+
+export interface TeamActivityPage {
+  items: TeamActivityItem[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface TeamActivityFilter {
+  actorId?: string | null;
+  clientId?: string | null;
+  module?: string | null;
+  page?: number;
+  size?: number;
+}
+
+/** Team of coaches (TEAM-09): calls of the team page, the invitation page and the space selector. */
+@Injectable({ providedIn: 'root' })
+export class TeamApiService {
+  private readonly api = `${environment.baseApiUrl}/api/team`;
+  private readonly publicApi = `${environment.baseApiUrl}/public/team/invitations`;
+
+  constructor(private http: HttpClient) {}
+
+  me(): Observable<TeamMe> {
+    return this.http.get<TeamMe>(`${this.api}/me`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
+  }
+
+  /** [quiet]: no error toast (the team is only an extra on the client pages). */
+  team(quiet = false): Observable<TeamView> {
+    return this.http.get<TeamView>(this.api, quiet ? { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } } : {});
+  }
+
+  invite(invite: TeamInvite): Observable<TeamMember> {
+    return this.http.post<TeamMember>(`${this.api}/invitations`, invite, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  resend(id: string): Observable<TeamMember> {
+    return this.http.post<TeamMember>(`${this.api}/invitations/${encodeURIComponent(id)}/resend`, {});
+  }
+
+  cancel(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`);
+  }
+
+  update(id: string, change: Partial<Pick<TeamInvite, 'scope' | 'assignedClientIds' | 'permissions'>>): Observable<TeamMember> {
+    return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change);
+  }
+
+  suspend(id: string): Observable<TeamMember> {
+    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/suspend`, {});
+  }
+
+  reactivate(id: string): Observable<TeamMember> {
+    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/reactivate`, {}, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/members/${encodeURIComponent(id)}`);
+  }
+
+  setAssignees(clientId: string, memberIds: string[]): Observable<{ memberIds: string[] }> {
+    return this.http.put<{ memberIds: string[] }>(`${this.api}/clients/${encodeURIComponent(clientId)}/assignees`, { memberIds });
+  }
+
+  /** TEAM-16: the history of the team, newest first. */
+  activity(filter: TeamActivityFilter): Observable<TeamActivityPage> {
+    let params = new HttpParams().set('page', String(filter.page ?? 0)).set('size', String(filter.size ?? 30));
+    for (const key of ['actorId', 'clientId', 'module'] as const) {
+      const value = filter[key];
+      if (value) params = params.set(key, value);
+    }
+    return this.http.get<TeamActivityPage>(`${this.api}/activity`, { params, headers: { 'X-Skip-Loader': '1' } });
+  }
+
+  acceptSignedIn(token: string): Observable<TeamMember> {
+    return this.http.post<TeamMember>(`${this.api}/invitations/accept`, { token }, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  viewInvitation(token: string): Observable<TeamInvitationView> {
+    return this.http.get<TeamInvitationView>(`${this.publicApi}/${encodeURIComponent(token)}`, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  acceptWithNewAccount(token: string, account: { firstName: string; lastName: string; password: string }): Observable<{ email: string }> {
+    return this.http.post<{ email: string }>(`${this.publicApi}/${encodeURIComponent(token)}/accept`, account, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  resendPublic(email: string): Observable<void> {
+    return this.http.post<void>(`${this.publicApi}/resend`, { email }, { headers: { 'X-Skip-Toast': '1' } });
+  }
+}

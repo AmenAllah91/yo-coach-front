@@ -17,6 +17,18 @@ describe('CoachSubscriptionStateService (SUB-21)', () => {
 
   afterEach(() => http.verify());
 
+  it('never reads the head coach\'s subscription in his team space (TEAM-10)', () => {
+    localStorage.setItem('yc.teamOwnerId', 'coach-1');
+    try {
+      let state: unknown = 'unset';
+      service.getState().subscribe((s) => (state = s));
+      http.expectNone(url);
+      expect(state).toBeNull();
+    } finally {
+      localStorage.removeItem('yc.teamOwnerId');
+    }
+  });
+
   it('reads the state once per session', () => {
     const seen: (string | null | undefined)[] = [];
     service.getState().subscribe((s) => seen.push(s?.status));

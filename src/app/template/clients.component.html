@@ -11,7 +11,7 @@
       <h1>{{ 'CLIENTS' | translate }}</h1>
       <p>{{ 'CLIENTS_SUBTITLE' | translate }}</p>
     </div>
-    <button class="primary-btn" (click)="openAddModal()">
+    <button *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
       <i-feather name="plus"></i-feather>
       {{ 'ADD_CLIENT' | translate }}
     </button>
@@ -38,6 +38,7 @@
         {{ 'CLIENT_STATUS_ACTIVE' | translate }} <span>{{ statusCounts.active }}</span>
       </button>
       <button
+        *ngIf="!inTeamSpace"
         class="status-tab waiting-tab"
         [class.selected]="showRequests || showInvited"
         [class.has-pending]="(joinRequests?.requests?.length ?? 0) > 0"
@@ -223,6 +224,8 @@
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
                 </div>
+                <!-- Team of coaches (TEAM-09): the coaches of the team who follow this client. -->
+                <p class="client-team" *ngIf="followersOf(client) as names">{{ 'COACH_TEAM_FOLLOWED_BY' | translate:{ names: names } }}</p>
               </div>
             </div>
           </div>

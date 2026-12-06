@@ -229,19 +229,19 @@
         <button type="button" class="tab-link" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">
           {{ 'PROFILE_OVERVIEW_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
           {{ 'PROFILE_WORKOUTS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
           {{ 'NUTRITION' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="isProgressTab" (click)="openProgress()">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="isProgressTab" (click)="openProgress()">
           {{ 'PROFILE_PROGRESS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
           {{ 'CHECK_INS' | translate }}
         </button>
-        <button type="button" class="tab-link tasks-tab" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
+        <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
           {{ 'TASKS' | translate }}
         </button>
         <button type="button" class="tab-link" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
@@ -311,7 +311,8 @@
           (openPictures)="setTab('pictures')"
           (comparePictures)="openPicturesComparison()"
         ></app-client-progress-glance>
-        <app-client-notes [clientId]="clientId"></app-client-notes>
+        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId"></app-client-notes>
+        <app-client-team-assignees [clientId]="clientId"></app-client-team-assignees>
         </div>
 
         <!-- « Compare »: the same comparison window as the Pictures tab, opened here (the coach stays on the overview). -->

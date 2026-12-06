@@ -1122,3 +1122,65 @@
   color: light-dark(#1d6f8f, #70bcdf); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .referral-credit i-feather { width: 15px; height: 15px; }
 @media (max-width: 575px) { .referral-credit span { display: none; } }
+
+// Team of coaches (TEAM-10): space selector and badge.
+.team-space { position: relative; }
+.team-space__icon { display: none; }
+.team-space select {
+  border: 1px solid light-dark(#cbd5e1, #3b4148);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: light-dark(white, #14171b);
+  color: inherit;
+  max-width: 220px;
+}
+.team-space-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: light-dark(#eef6ff, #16263a);
+  white-space: nowrap;
+}
+
+// Phone (TEAM-10): the header is already full (language, theme, messages, notifications). The selector becomes a round
+// button like the theme one, the phone's own list opens on tap; the badge is cut to the room left, whole on hover.
+@media (max-width: 768px) {
+  .team-space {
+    flex: none;
+    margin: 0 !important;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid light-dark(#e3e8ef, #33393f);
+    border-radius: 50%;
+    background: light-dark(#fff, #22272c);
+    color: light-dark(#263750, #e8ecef);
+    &:focus-within { outline: 2px solid #44b4df; outline-offset: 2px; }
+  }
+  .team-space__icon { display: block; width: 20px; height: 20px; }
+  .team-space select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  // The badge shrinks to the room left (the menu and the icons keep one line), the whole text on hover.
+  .navbar .container-fluid:has(.team-space-badge) { flex-wrap: nowrap; }
+  .header-actions:has(.team-space-badge) { min-width: 0; }
+  .team-space-badge {
+    flex: 0 1 auto;
+    margin: 0 !important;
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

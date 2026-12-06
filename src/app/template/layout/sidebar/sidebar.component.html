@@ -146,7 +146,8 @@
 
   <div class="sidebar-account">
     <div class="account-menu" *ngIf="accountMenuOpen" (click)="$event.stopPropagation()">
-      <button type="button" class="account-menu-item" (click)="openSettings()">
+      <!-- Team of coaches (TEAM-10): the settings are the head coach's; the account's own are in its own space. -->
+      <button *ngIf="!inTeamSpace" type="button" class="account-menu-item" (click)="openSettings()">
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
       </button>

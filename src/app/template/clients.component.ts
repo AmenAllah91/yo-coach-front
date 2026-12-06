@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { TeamApiService, TeamMember } from '../service/team-api.service';
+import { TeamSpaceService } from '../service/team-space.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -127,6 +129,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
   }
 
   loadJoinRequests(): void {
+    // Team of coaches (TEAM-10): join requests are the head coach's to answer.
+    if (this.teamSpaceState.isTeamSpace()) return;
     this.joinRequestsLoading = true;
     this.joinRequestService.getRequests().subscribe({
       next: (data) => { this.joinRequests = data; this.joinRequestsLoading = false; },
@@ -214,6 +218,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
   }
 
   loadInvitations(): void {
+    // Team of coaches (TEAM-10): inviting clients is the head coach's.
+    if (this.inTeamSpace) return;
     this.invitationsLoading = true;
     this.invitationService.getMyInvitations().subscribe({
       next: (invitations) => {
@@ -326,7 +332,32 @@ export class ClientsComponent implements OnInit, OnDestroy {
     clearTimeout(this.profilePrefetchTimer);
   }
 
+  /** Team of coaches (TEAM-09): the head coach's team, for « Followed by » under each client. */
+  private readonly teamApi = inject(TeamApiService);
+  private readonly teamSpaceState = inject(TeamSpaceService);
+  private teamMembers: TeamMember[] = [];
+
+  /** Team of coaches (TEAM-10): adding and inviting clients are the head coach's. */
+  get inTeamSpace(): boolean {
+    return this.teamSpaceState.isTeamSpace();
+  }
+
+  private loadTeam(): void {
+    if (this.teamSpaceState.isTeamSpace()) return;
+    this.teamApi.team(true).subscribe({
+      next: (team) => (this.teamMembers = team.members.filter((m) => m.status !== 'REMOVED' && m.scope === 'ASSIGNED')),
+      error: () => (this.teamMembers = []),
+    });
+  }
+
+  followersOf(client: { id?: string }): string {
+    if (!client?.id || !this.teamMembers.length) return '';
+    return this.teamMembers.filter((m) => m.assignedClientIds.includes(client.id!))
+      .map((m) => `${m.firstName} ${m.lastName}`.trim()).join(', ');
+  }
+
   ngOnInit() {
+    this.loadTeam();
     this.searchSubscription = this.searchTyped
       .pipe(debounceTime(300), distinctUntilChanged())
       .subscribe(() => {

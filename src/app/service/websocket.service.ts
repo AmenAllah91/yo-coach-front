@@ -81,7 +81,8 @@ export class WebsocketService {
   }
 
   private subscribeToNotifications(): void {
-    const userId = sessionStorage.getItem('userId');
+    // Team of coaches (TEAM-10): the person's own notifications, also in a head coach's space.
+    const userId = sessionStorage.getItem('actorId') || sessionStorage.getItem('userId');
     if (!userId) {
       console.warn('Notification WebSocket subscription skipped: missing userId');
       return;

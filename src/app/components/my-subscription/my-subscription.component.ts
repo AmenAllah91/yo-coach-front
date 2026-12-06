@@ -11,7 +11,7 @@ import Swal from 'sweetalert2';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachInvoice } from 'app/models/coach-invoice.model';
-import { CoachSubscriptionState, cardExpiry, cardLabel, indicativeUsd } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
@@ -265,6 +265,16 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     const change = this.state?.pendingPlanChange;
     if (!change?.planName || !change.effectiveAt) return null;
     return { plan: change.planName, date: MySubscriptionComponent.day(change.effectiveAt, this.state?.timeZone || undefined) };
+  }
+
+  /** PRIX-07: "former price kept" after a price increase, with the day the current price applies when it ends. */
+  get guaranteedLine(): { key: string; params: Record<string, string> } | null {
+    const g = guaranteedPriceOf(this.state);
+    if (!g) return null;
+    return {
+      key: g.until ? 'MY_SUB_PRICE_GUARANTEED_UNTIL' : 'MY_SUB_PRICE_GUARANTEED',
+      params: { price: this.money(g.price), planPrice: this.money(g.planPrice), date: g.until ? MySubscriptionComponent.day(g.until, GUARANTEE_ZONE) : '' },
+    };
   }
 
   /** For the template: yyyy-MM-dd as dd/MM/yyyy. */
