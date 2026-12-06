@@ -198,8 +198,14 @@
   .modal-overlay .modal-content:not(.delete) input,
   .modal-overlay .modal-content:not(.delete) select,
   .modal-overlay .modal-content:not(.delete) textarea { min-height: 36px; padding: 8px 10px; border-radius: 4px; font-size: 10px; }
-  .modal-overlay .modal-content:not(.delete) .video-upload .upload-area,
-  .modal-overlay .modal-content:not(.delete) .video-upload .or-divider { display: none; }
+  // Small screens keep the video upload (it was hidden: no way to attach an uploaded exercise video), just compact.
+  .modal-overlay .modal-content:not(.delete) .video-upload .upload-area {
+    display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px;
+    border: 1px dashed light-dark(#cbd5e1, #3a4048); border-radius: 6px; background: light-dark(#fff, #1d2125);
+  }
+  .modal-overlay .modal-content:not(.delete) .video-upload .upload-area .upload-text p { margin: 0; font-size: 11px; }
+  .modal-overlay .modal-content:not(.delete) .video-upload .upload-area .upload-text small { font-size: 10px; }
+  .modal-overlay .modal-content:not(.delete) .video-upload .or-divider { margin: 8px 0; font-size: 10px; text-align: center; }
   .modal-overlay .modal-content:not(.delete) .modal-footer {
     padding: 10px 14px 14px; border-top: 1px solid light-dark(#eef2f6, #32363c); background: light-dark(#fff, #1d2125);
   }
