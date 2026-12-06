@@ -89,14 +89,15 @@ export class DocumentService {
     return this.http.post(url, body, { responseType: 'blob' });
   }
 
-  uploadFileInPath(file: File,path: string): Observable<string> {
+  /** skipLoader: the screen shows its own progress (a check-in photo slot), not the full-screen loader. */
+  uploadFileInPath(file: File,path: string, skipLoader = false): Observable<string> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('path', path);
 
     const url = `${this.documentUrl}/files/upload/in-path`;
 
-    return this.http.post(url, formData, { responseType: 'text' });
+    return this.http.post(url, formData, { responseType: 'text', headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
 
   deleteFile(objectPath: string): Observable<void> {

@@ -168,8 +168,30 @@
           </div>
         </div>
 
-      <!-- Empty state -->
+      <!-- Empty state: the ready-made questions first, the blank page when the coach chooses it -->
       <ng-container *ngIf="questions.length === 0; else hasQuestions">
+        <div class="starter-panel" *ngIf="showStarterInline && starters.length; else blankState">
+          <div class="starter-panel__head">
+            <span class="starter-panel__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M9 6h11M9 12h11M9 18h11"></path>
+                <path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>{{ 'CHECKIN_STARTER_TITLE' | translate }}</h3>
+              <p>{{ 'CHECKIN_STARTER_HINT' | translate }}</p>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="starterList"></ng-container>
+          <div class="starter-actions">
+            <button class="starter-actions__add" type="button" [disabled]="!pickedStarterCount" (click)="addStarters()">{{ addStartersLabel }}</button>
+            <button class="starter-actions__other" type="button" (click)="skipStarters()">{{ 'CHECKIN_STARTER_SKIP' | translate }}</button>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-template #blankState>
         <div class="fb-emptystate">
           <div class="fb-thumb">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -189,7 +211,7 @@
             <ng-container *ngTemplateOutlet="questionTypeMenu"></ng-container>
           </div>
         </div>
-      </ng-container>
+      </ng-template>
 
       <!-- Questions list -->
       <ng-template #hasQuestions>
@@ -330,7 +352,7 @@
 
                 <ng-container *ngSwitchCase="'multiple-choice'">
                   <div class="q-opt" *ngFor="let opt of (q.options ?? []); index as oi; trackBy: trackByOptionIndex">
-                    <span class="q-radio"></span>
+                    <span class="q-radio" [class.q-radio--box]="q.multiple"></span>
                     <input class="q-opt__input" type="text"
                            [class.input-error]="hasValidationError('question-option-' + q.id + '-' + oi)"
                            [id]="'question-option-' + q.id + '-' + oi"
@@ -341,6 +363,14 @@
                     <button type="button" class="q-opt__remove" (click)="removeOption(q, oi)" [attr.aria-label]="'REMOVE' | translate">✕</button>
                   </div>
                   <button type="button" class="q-link" [id]="'question-add-option-' + q.id" (click)="addOption(q)">+ {{ 'ADD_ANOTHER_OPTION' | translate }}</button>
+                  <label class="q-kind-toggle">
+                    <input type="checkbox" [checked]="!!q.multiple" (change)="setMultiple(q, $any($event.target).checked)" />
+                    <span class="q-kind-toggle__track"><span class="q-kind-toggle__thumb"></span></span>
+                    <span class="q-kind-toggle__text">
+                      <strong>{{ 'CHECKIN_MULTIPLE_ANSWERS' | translate }}</strong>
+                      <small>{{ 'CHECKIN_MULTIPLE_ANSWERS_HINT' | translate }}</small>
+                    </span>
+                  </label>
                 </ng-container>
 
                 <ng-container *ngSwitchCase="'yes-no'">
@@ -349,9 +379,28 @@
                 </ng-container>
 
                 <ng-container *ngSwitchCase="'star-rating'">
-                  <div class="q-stars">
+                  <div class="q-scale-switch" role="group" [attr.aria-label]="'RATING_SCALE_LABEL' | translate">
+                    <button type="button" [class.is-on]="(q.maxStars ?? 5) !== 10" (click)="setScale(q, 5)">{{ 'CHECKIN_SCALE_5_STARS' | translate }}</button>
+                    <button type="button" [class.is-on]="q.maxStars === 10" (click)="setScale(q, 10)">{{ 'CHECKIN_SCALE_1_10' | translate }}</button>
+                  </div>
+                  <div class="q-stars" *ngIf="q.maxStars !== 10; else tenTiles">
                     <span *ngFor="let s of [1,2,3,4,5]" class="q-stars__item">★</span>
                   </div>
+                  <ng-template #tenTiles>
+                    <div class="q-scale q-scale--ten">
+                      <span *ngFor="let n of oneToTen" class="q-scale__item">{{ n }}</span>
+                    </div>
+                  </ng-template>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'progress-photo'">
+                  <div class="q-photos">
+                    <span *ngFor="let pose of photoPoses" class="q-photos__slot">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                      {{ pose | translate }}
+                    </span>
+                  </div>
+                  <small class="q-photos__hint">{{ 'CHECKIN_PHOTO_EDITOR_HINT' | translate }}</small>
                 </ng-container>
 
                 <ng-container *ngSwitchCase="'scale'">
@@ -366,6 +415,14 @@
 
                 <ng-container *ngSwitchCase="'number'">
                   <input class="q-opt__input" type="number" [placeholder]="'NUMBER_HINT' | translate" disabled />
+                  <label class="q-measure">
+                    <span class="q-measure__label">{{ 'CHECKIN_MEASUREMENT_SAVE' | translate }}</span>
+                    <select class="q-measure__select" [ngModel]="q.measurement ?? null" [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="setMeasurement(q, $event)" (change)="$event.stopPropagation()" (input)="$event.stopPropagation()">
+                      <option *ngFor="let m of measurementChoices" [ngValue]="m.id">{{ m.label | translate }}</option>
+                    </select>
+                  </label>
+                  <small class="q-measure__hint" *ngIf="q.measurement">{{ 'CHECKIN_MEASUREMENT_HINT' | translate }}</small>
                 </ng-container>
 
                 <ng-container *ngSwitchCase="'long-text'">
@@ -440,6 +497,21 @@
 
 <ng-template #questionTypeMenu let-target="target">
   <div class="question-type-menu" *ngIf="showQuestionSidebar && addTarget === (target ?? null)"[class.question-type-menu--above]="questionMenuOpensAbove" [style.max-height.px]="questionMenuMaxHeight" role="menu" [attr.aria-label]="'ADD_QUESTION' | translate" (click)="$event.stopPropagation()">
+    <ng-container *ngIf="starters.length">
+      <button class="question-type-item question-type-item--starter" type="button" role="menuitem" (click)="openStarterModal()">
+        <span class="question-type-icon question-type-icon--starter" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path d="M9 6h11M9 12h11M9 18h11"></path>
+            <path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"></path>
+          </svg>
+        </span>
+        <span class="question-type-copy">
+          <strong>{{ 'CHECKIN_STARTER_TITLE' | translate }}</strong>
+          <small>{{ 'CHECKIN_STARTER_MENU_HINT' | translate }}</small>
+        </span>
+      </button>
+      <div class="question-type-sep" role="separator"></div>
+    </ng-container>
     <button class="question-type-item" type="button" role="menuitem" (click)="addQuestion('input-text')">
       <span class="question-type-icon question-type-icon--text" aria-hidden="true">
         <svg viewBox="0 0 24 24" focusable="false">
@@ -516,6 +588,18 @@
         <small>{{ 'NUMBER_HINT' | translate }}</small>
       </span>
     </button>
+    <button class="question-type-item" type="button" role="menuitem" (click)="addQuestion('progress-photo')">
+      <span class="question-type-icon question-type-icon--photo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M4 8h3l2-3h6l2 3h3v11H4z"></path>
+          <circle cx="12" cy="13" r="3.5"></circle>
+        </svg>
+      </span>
+      <span class="question-type-copy">
+        <strong>{{ 'PHOTO_QUESTION_LABEL' | translate }}</strong>
+        <small>{{ 'PHOTO_QUESTION_HINT' | translate }}</small>
+      </span>
+    </button>
   </div>
 </ng-template>
 
@@ -551,6 +635,46 @@
           <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
       </div>
+    </div>
+  </section>
+</div>
+
+<!-- Ready-made questions: the list, in the empty check-in and in the window opened from the add-question menu -->
+<ng-template #starterList>
+  <ng-container *ngFor="let block of starterBlocks">
+    <div class="starter-block" *ngIf="startersOf(block.id).length">
+      <div class="starter-block__head">
+        <span>{{ block.label | translate }}</span>
+        <button type="button" class="starter-block__all" (click)="toggleStarterBlock(block.id)">
+          {{ (isStarterBlockAllPicked(block.id) ? 'CHECKIN_STARTER_UNTICK_ALL' : 'CHECKIN_STARTER_TICK_ALL') | translate }}
+        </button>
+      </div>
+      <label class="starter-row" *ngFor="let s of startersOf(block.id); trackBy: trackByStarter">
+        <input type="checkbox" [checked]="isStarterPicked(s.id)" (change)="toggleStarter(s.id, $event)" (input)="$event.stopPropagation()" />
+        <span class="starter-row__text">{{ s.label | translate }}</span>
+        <span class="starter-row__tag" *ngIf="s.measurement">{{ 'CHECKIN_STARTER_TO_MEASUREMENTS' | translate }}</span>
+        <span class="starter-row__type">{{ starterTypeLabel(s) | translate }}</span>
+      </label>
+    </div>
+  </ng-container>
+</ng-template>
+
+<div class="starter-modal" *ngIf="showStarterModal" role="dialog" aria-modal="true" [attr.aria-label]="'CHECKIN_STARTER_TITLE' | translate">
+  <button class="starter-modal__backdrop" type="button" (click)="closeStarterModal()" [attr.aria-label]="'CLOSE' | translate"></button>
+  <section class="starter-card">
+    <div class="starter-card__heading">
+      <div>
+        <h2>{{ 'CHECKIN_STARTER_TITLE' | translate }}</h2>
+        <p>{{ 'CHECKIN_STARTER_HINT' | translate }}</p>
+      </div>
+      <button type="button" class="starter-card__close" (click)="closeStarterModal()" [attr.aria-label]="'CLOSE' | translate">×</button>
+    </div>
+    <div class="starter-card__list">
+      <ng-container *ngTemplateOutlet="starterList"></ng-container>
+    </div>
+    <div class="starter-actions">
+      <button class="starter-actions__add" type="button" [disabled]="!pickedStarterCount" (click)="addStarters()">{{ addStartersLabel }}</button>
+      <button class="starter-actions__other" type="button" (click)="closeStarterModal()">{{ 'CANCEL' | translate }}</button>
     </div>
   </section>
 </div>
@@ -662,8 +786,10 @@
 
         <div class="client-preview-answer" [ngSwitch]="q.type">
           <ng-container *ngSwitchCase="'multiple-choice'">
+            <small class="client-preview-hint" *ngIf="q.multiple">{{ 'CHECKIN_PICK_SEVERAL' | translate }}</small>
             <div
               class="client-preview-input"
+              [class.client-preview-input--box]="q.multiple"
               *ngFor="let opt of (q.options?.length ? q.options : [('OPTION' | translate)])"
             >
               {{ opt || ('OPTION' | translate) }}
@@ -678,8 +804,22 @@
           </ng-container>
 
           <ng-container *ngSwitchCase="'star-rating'">
-            <div class="client-preview-stars">
+            <div class="client-preview-stars" *ngIf="q.maxStars !== 10; else previewTen">
               <span *ngFor="let s of [1,2,3,4,5]">★</span>
+            </div>
+            <ng-template #previewTen>
+              <div class="client-preview-ten">
+                <span *ngFor="let n of oneToTen">{{ n }}</span>
+              </div>
+            </ng-template>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'progress-photo'">
+            <div class="client-preview-photos">
+              <span *ngFor="let pose of photoPoses">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                {{ pose | translate }}
+              </span>
             </div>
           </ng-container>
 

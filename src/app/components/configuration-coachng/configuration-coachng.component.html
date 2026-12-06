@@ -195,27 +195,34 @@
       </div>
     </div>
 
-    <!-- This browser's own permission: the pop-up alerts shown by the header (window.Notification). -->
-    <div class="settings-card notification-list" *ngIf="browserPermission !== 'unsupported'">
-      <div class="notification-row">
-        <div class="notification-row__text">
-          <strong>{{ 'NOTIF_BROWSER_TITLE' | translate }}</strong>
-          <small [class.notification-row__state--denied]="browserPermission === 'denied'">{{ browserPermissionText | translate }}</small>
+    <div class="email-notifications-section">
+      <h2>{{ 'NOTIF_WHEN_TITLE' | translate }}</h2>
+      <ng-container *ngFor="let group of notificationGroups">
+        <h3 class="notification-group__title">{{ group.title | translate }}</h3>
+        <div class="settings-card notification-list" [class.notification-list--off]="!browserNotificationsEnabled">
+          <div class="notification-row" *ngFor="let item of group.items">
+            <span>{{ item.label | translate }}</span>
+            <button class="toggle" type="button" role="switch" [disabled]="!browserNotificationsEnabled"
+                    [attr.aria-checked]="item.enabled && browserNotificationsEnabled" [attr.aria-label]="item.label | translate"
+                    [class.toggle--on]="item.enabled && browserNotificationsEnabled" (click)="toggleNotification(item)">
+              <span class="toggle__thumb" [class.toggle__thumb--on]="item.enabled && browserNotificationsEnabled"></span>
+            </button>
+          </div>
         </div>
-        <button class="btn btn--outline" type="button" *ngIf="browserPermission === 'default'" (click)="askBrowserPermission()">
-          {{ 'NOTIF_BROWSER_ALLOW' | translate }}
-        </button>
-      </div>
+      </ng-container>
     </div>
 
-    <div class="email-notifications-section">
-      <h2>{{ 'NOTIFICATION_PREFERENCES' | translate }}</h2>
-      <p class="muted-text">{{ 'NOTIFICATION_PREFERENCES_DESCRIPTION' | translate }}</p>
+    <div class="email-notifications-section notification-device" *ngIf="browserPermission !== 'unsupported'">
+      <h2>{{ 'NOTIF_THIS_COMPUTER' | translate }}</h2>
+      <!-- This browser's own permission: the pop-up alerts shown by the header (window.Notification). -->
       <div class="settings-card notification-list">
-        <div class="notification-row" *ngFor="let item of emailNotifications">
-          <span>{{ item.label | translate }}</span>
-          <button class="toggle" type="button" [disabled]="!browserNotificationsEnabled" [class.toggle--on]="item.enabled && browserNotificationsEnabled" (click)="toggleNotification(item)">
-            <span class="toggle__thumb" [class.toggle__thumb--on]="item.enabled"></span>
+        <div class="notification-row">
+          <div class="notification-row__text">
+            <strong>{{ 'NOTIF_BROWSER_TITLE' | translate }}</strong>
+            <small [class.notification-row__state--denied]="browserPermission === 'denied'">{{ browserPermissionText | translate }}</small>
+          </div>
+          <button class="btn btn--outline" type="button" *ngIf="browserPermission === 'default'" (click)="askBrowserPermission()">
+            {{ 'NOTIF_BROWSER_ALLOW' | translate }}
           </button>
         </div>
       </div>
@@ -263,6 +270,70 @@
         </div>
       </ng-container>
     </div>
+
+    <div class="settings-card welcome-card working-hours-card">
+      <div class="welcome-card__head">
+        <div>
+          <h3>{{ 'WORKING_HOURS_TITLE' | translate }}</h3>
+          <p class="muted-text">{{ 'WORKING_HOURS_HINT' | translate }}</p>
+        </div>
+      </div>
+
+      <div class="working-hours__switch">
+        <span>{{ 'WORKING_HOURS_SHOW_TO_CLIENTS' | translate }}</span>
+        <button class="toggle" type="button" role="switch" [attr.aria-checked]="workingHours.enabled"
+                [attr.aria-label]="'WORKING_HOURS_SHOW_TO_CLIENTS' | translate"
+                [class.toggle--on]="workingHours.enabled" (click)="workingHours.enabled = !workingHours.enabled; workingHoursSaved = false">
+          <span class="toggle__thumb" [class.toggle__thumb--on]="workingHours.enabled"></span>
+        </button>
+      </div>
+
+      <div class="working-hours__days" [class.working-hours__days--off]="!workingHours.enabled">
+        <div class="working-hours__row" *ngFor="let d of workingHours.days">
+          <label class="working-hours__day">
+            <input type="checkbox" [(ngModel)]="d.open" (ngModelChange)="workingHoursSaved = false" />
+            <span>{{ workingDayKeys[d.day - 1] | translate }}</span>
+          </label>
+          <ng-container *ngIf="d.open; else dayClosed">
+            <input type="time" class="working-hours__time" [(ngModel)]="d.start" (ngModelChange)="workingHoursSaved = false"
+                   [attr.aria-label]="('WORKING_HOURS_START' | translate) + ' ' + (workingDayKeys[d.day - 1] | translate)" />
+            <span class="working-hours__dash">–</span>
+            <input type="time" class="working-hours__time" [(ngModel)]="d.end" (ngModelChange)="workingHoursSaved = false"
+                   [attr.aria-label]="('WORKING_HOURS_END' | translate) + ' ' + (workingDayKeys[d.day - 1] | translate)" />
+          </ng-container>
+          <ng-template #dayClosed><span class="muted-text working-hours__closed">{{ 'WORKING_HOURS_CLOSED' | translate }}</span></ng-template>
+        </div>
+      </div>
+
+      <p class="welcome-card__label">{{ 'WORKING_HOURS_PREVIEW' | translate }}</p>
+      <div class="working-hours-preview">
+        <ng-container *ngIf="workingHours.enabled && workingHoursPreviewLines.length; else previewNothing">
+          <p class="working-hours-preview__caption">{{ 'WORKING_HOURS_PREVIEW_PROFILE' | translate }}</p>
+          <div class="working-hours-preview__profile">
+            <strong>{{ 'WORKING_HOURS_CLIENT_TITLE' | translate }}</strong>
+            <p *ngFor="let line of workingHoursPreviewLines">{{ line }}</p>
+          </div>
+          <p class="working-hours-preview__caption">{{ 'WORKING_HOURS_PREVIEW_CHAT' | translate }}</p>
+          <p class="working-hours-preview__notice">
+            <i-feather name="clock"></i-feather>
+            <span>{{ 'COACH_AWAY_NOTICE' | translate: { hours: workingHoursPreviewLines.join(', ') } }}</span>
+          </p>
+        </ng-container>
+        <ng-template #previewNothing>
+          <p class="muted-text working-hours-preview__none">
+            {{ (workingHours.enabled ? 'WORKING_HOURS_PREVIEW_NO_DAY' : 'WORKING_HOURS_PREVIEW_OFF') | translate }}
+          </p>
+        </ng-template>
+      </div>
+
+      <p class="working-hours__error" *ngIf="workingHoursError">{{ workingHoursError }}</p>
+      <div class="working-hours__actions">
+        <span class="muted-text" *ngIf="workingHoursSaved">{{ 'WORKING_HOURS_SAVED' | translate }}</span>
+        <button class="btn btn--save-dark" type="button" [disabled]="workingHoursSaving" (click)="saveWorkingHours()">
+          {{ (workingHoursSaving ? 'SAVING' : 'WORKING_HOURS_SAVE') | translate }}
+        </button>
+      </div>
+    </div>
   </section>
 
   <section class="settings-tab-panel preferences-panel" *ngIf="activeTab === 'preferences' && !isClient">
@@ -283,13 +354,245 @@
         <div class="section-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </div>
+        <h3 class="section-title">
+          1. {{ 'COACH_SETTINGS_GENERAL' | translate }}
+        </h3>
+      </div>
+
+      <div class="section-body">
+        <div class="select-group">
+          <label class="select-label">
+            {{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}
+          </label>
+
+          <select
+            [(ngModel)]="config.defaults.language"
+            class="select select--lg"
+            (ngModelChange)="onLanguageChange()"
+          >
+            <option value="English">
+              {{ 'COACH_SETTINGS_LANGUAGE_ENGLISH' | translate }}
+            </option>
+            <option value="French">
+              {{ 'COACH_SETTINGS_LANGUAGE_FRENCH' | translate }}
+            </option>
+            <option value="Arabic">
+              {{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}
+            </option>
+          </select>
+        </div>
+
+        <div class="units-settings">
+          <div class="units-setting">
+            <label class="select-label" id="editor-view-label">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW' | translate }}</label>
+            <div class="unit-segment" role="group" aria-labelledby="editor-view-label">
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.programEditorView !== 'calendar'"
+                [attr.aria-pressed]="config.defaults.programEditorView !== 'calendar'"
+                (click)="config.defaults.programEditorView = 'list'"
+              >
+                {{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_LIST' | translate }}
+              </button>
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.programEditorView === 'calendar'"
+                [attr.aria-pressed]="config.defaults.programEditorView === 'calendar'"
+                (click)="config.defaults.programEditorView = 'calendar'"
+              >
+                {{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_CALENDAR' | translate }}
+              </button>
+            </div>
+            <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_HINT' | translate }}</p>
+          </div>
+        </div>
+
+        <!-- Units (was its own card, 2026-12-06) -->
+        <div class="units-settings">
+          <div class="units-setting">
+            <label class="select-label">{{ 'WEIGHT' | translate }}</label>
+            <div class="unit-segment">
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.weightUnit !== 'lbs'"
+                (click)="config.defaults.weightUnit = 'kg'"
+              >
+                Kg
+              </button>
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.weightUnit === 'lbs'"
+                (click)="config.defaults.weightUnit = 'lbs'"
+              >
+                Lbs
+              </button>
+            </div>
+          </div>
+
+          <div class="units-setting">
+            <label class="select-label">{{ 'MEASUREMENTS' | translate }}</label>
+            <div class="unit-segment">
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.measurementUnit !== 'in'"
+                (click)="config.defaults.measurementUnit = 'cm'"
+              >
+                Cm
+              </button>
+              <button
+                type="button"
+                class="unit-segment__option"
+                [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'"
+                (click)="config.defaults.measurementUnit = 'in'"
+              >
+                In
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-inner">
+      <div class="section-side">
+        <div class="section-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="10" width="4" height="4" rx="1"/>
+            <rect x="18" y="10" width="4" height="4" rx="1"/>
+            <path d="M6 12h12M9 7v10M15 7v10"/>
+          </svg>
+        </div>
+        <h3 class="section-title">
+          2. {{ 'COACH_SETTINGS_WORKOUT_DEFAULTS' | translate }}
+        </h3>
+      </div>
+
+      <div class="section-body">
+        <div class="workout-selects" style="display:flex;flex-wrap:wrap;gap:1rem;width:100%">
+          <div class="select-group">
+            <label class="select-label">
+              {{ 'COACH_SETTINGS_WORKOUT_SETS' | translate }}
+            </label>
+            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label">
+              {{ 'COACH_SETTINGS_WORKOUT_REPS' | translate }}
+            </label>
+            <input type="number" min="1" max="100" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutReps" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label">
+              {{ 'COACH_SETTINGS_CARDIO_SETS' | translate }}
+            </label>
+            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label">
+              {{ 'COACH_SETTINGS_CARDIO_MINUTES' | translate }}
+            </label>
+            <input type="number" min="1" max="300" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioMinutes" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+        </div>
+
+        <div class="workout-toggle">
+          <span class="toggle-label">
+            {{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}
+          </span>
+          <button
+            class="toggle"
+            [class.toggle--on]="config.workout.autoFillDefaults"
+            type="button"
+            (click)="toggleAutoFillDefaults()"
+          >
+            <span
+              class="toggle__thumb"
+              [class.toggle__thumb--on]="config.workout.autoFillDefaults"
+            ></span>
+          </button>
+        </div>
+
+        <div class="toggle-row" *ngIf="!isAdmin">
+          <div>
+            <span class="toggle-label">
+              {{ 'COACH_SETTINGS_SHOW_WEIGHT_TOGGLE' | translate }}
+            </span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">
+              {{ 'COACH_SETTINGS_SHOW_WEIGHT_HINT' | translate }}
+            </p>
+          </div>
+          <button
+            class="toggle"
+            [class.toggle--on]="config.workout.showExerciseWeight !== false"
+            type="button"
+            (click)="toggleShowExerciseWeight()"
+          >
+            <span
+              class="toggle__thumb"
+              [class.toggle__thumb--on]="config.workout.showExerciseWeight !== false"
+            ></span>
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <span class="toggle-label">
+              {{ 'COACH_SETTINGS_WORKOUT_FILES_TOGGLE' | translate }}
+            </span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">
+              {{ 'COACH_SETTINGS_WORKOUT_FILES_HINT' | translate }}
+            </p>
+          </div>
+          <button
+            class="toggle"
+            [class.toggle--on]="config.workout.workoutFileEnabled !== false"
+            type="button"
+            (click)="toggleWorkoutFileEnabled()"
+          >
+            <span
+              class="toggle__thumb"
+              [class.toggle__thumb--on]="config.workout.workoutFileEnabled !== false"
+            ></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-inner">
+      <div class="section-side">
+        <div class="section-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
             <path d="M7 2v20"/>
             <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
           </svg>
         </div>
         <h3 class="section-title">
-          1. {{ 'COACH_SETTINGS_NUTRITION_PLANS' | translate }}
+          3. {{ 'COACH_SETTINGS_NUTRITION_PLANS' | translate }}
         </h3>
       </div>
 
@@ -414,99 +717,6 @@
     </div>
   </div>
 
-  <div class="section-card">
-    <div class="section-inner">
-      <div class="section-side">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="10" width="4" height="4" rx="1"/>
-            <rect x="18" y="10" width="4" height="4" rx="1"/>
-            <path d="M6 12h12M9 7v10M15 7v10"/>
-          </svg>
-        </div>
-        <h3 class="section-title">
-          2. {{ 'COACH_SETTINGS_WORKOUT_DEFAULTS' | translate }}
-        </h3>
-      </div>
-
-      <div class="section-body">
-        <div class="workout-selects" style="display:flex;flex-wrap:wrap;gap:1rem;width:100%">
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_WORKOUT_SETS' | translate }}
-            </label>
-            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_WORKOUT_REPS' | translate }}
-            </label>
-            <input type="number" min="1" max="100" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutReps" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_CARDIO_SETS' | translate }}
-            </label>
-            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_CARDIO_MINUTES' | translate }}
-            </label>
-            <input type="number" min="1" max="300" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioMinutes" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-        </div>
-
-        <div class="workout-toggle">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}
-          </span>
-          <button
-            class="toggle"
-            [class.toggle--on]="config.workout.autoFillDefaults"
-            type="button"
-            (click)="toggleAutoFillDefaults()"
-          >
-            <span
-              class="toggle__thumb"
-              [class.toggle__thumb--on]="config.workout.autoFillDefaults"
-            ></span>
-          </button>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <span class="toggle-label">
-              {{ 'COACH_SETTINGS_WORKOUT_FILES_TOGGLE' | translate }}
-            </span>
-            <p class="demo-workspace-description" style="margin: 4px 0 0;">
-              {{ 'COACH_SETTINGS_WORKOUT_FILES_HINT' | translate }}
-            </p>
-          </div>
-          <button
-            class="toggle"
-            [class.toggle--on]="config.workout.workoutFileEnabled !== false"
-            type="button"
-            (click)="toggleWorkoutFileEnabled()"
-          >
-            <span
-              class="toggle__thumb"
-              [class.toggle__thumb--on]="config.workout.workoutFileEnabled !== false"
-            ></span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="section-card" *ngIf="!isAdmin">
     <div class="section-inner">
       <div class="section-side">
@@ -516,9 +726,12 @@
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
           </svg>
         </div>
-        <h3 class="section-title">
-          3. {{ 'COACH_SETTINGS_QUICK_ACTIONS' | translate }}
-        </h3>
+        <div>
+          <h3 class="section-title">
+            4. {{ 'COACH_SETTINGS_QUICK_ACTIONS' | translate }}
+          </h3>
+          <p class="demo-workspace-side-text">{{ 'COACH_SETTINGS_QUICK_ACTIONS_HINT' | translate }}</p>
+        </div>
       </div>
 
       <div class="section-body">
@@ -576,144 +789,6 @@
     </div>
   </div>
 
-  <div class="section-card">
-    <div class="section-inner">
-      <div class="section-side">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="2" y1="12" x2="22" y2="12"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-          </svg>
-        </div>
-        <h3 class="section-title">
-          4. {{ 'COACH_SETTINGS_DEFAULTS_TITLE' | translate }}
-        </h3>
-      </div>
-
-      <div class="section-body">
-        <div class="select-group">
-          <label class="select-label">
-            {{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}
-          </label>
-
-          <select
-            [(ngModel)]="config.defaults.language"
-            class="select select--lg"
-            (ngModelChange)="onLanguageChange()"
-          >
-            <option value="English">
-              {{ 'COACH_SETTINGS_LANGUAGE_ENGLISH' | translate }}
-            </option>
-            <option value="French">
-              {{ 'COACH_SETTINGS_LANGUAGE_FRENCH' | translate }}
-            </option>
-            <option value="Arabic">
-              {{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}
-            </option>
-          </select>
-        </div>
-
-        <div class="units-settings">
-          <div class="units-setting">
-            <label class="select-label" id="editor-view-label">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW' | translate }}</label>
-            <div class="unit-segment" role="group" aria-labelledby="editor-view-label">
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.programEditorView !== 'calendar'"
-                [attr.aria-pressed]="config.defaults.programEditorView !== 'calendar'"
-                (click)="config.defaults.programEditorView = 'list'"
-              >
-                {{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_LIST' | translate }}
-              </button>
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.programEditorView === 'calendar'"
-                [attr.aria-pressed]="config.defaults.programEditorView === 'calendar'"
-                (click)="config.defaults.programEditorView = 'calendar'"
-              >
-                {{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_CALENDAR' | translate }}
-              </button>
-            </div>
-            <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_HINT' | translate }}</p>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <div class="section-card">
-    <div class="section-inner">
-      <div class="section-side">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19V5"/>
-            <path d="M20 19V5"/>
-            <path d="M8 8h8"/>
-            <path d="M8 16h8"/>
-            <path d="M9 12h6"/>
-          </svg>
-        </div>
-        <h3 class="section-title">
-          5. {{ 'UNITS' | translate }}
-        </h3>
-      </div>
-
-      <div class="section-body">
-        <div class="units-settings">
-          <div class="units-setting">
-            <label class="select-label">{{ 'WEIGHT' | translate }}</label>
-            <div class="unit-segment">
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.weightUnit !== 'lbs'"
-                (click)="config.defaults.weightUnit = 'kg'"
-              >
-                Kg
-              </button>
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.weightUnit === 'lbs'"
-                (click)="config.defaults.weightUnit = 'lbs'"
-              >
-                Lbs
-              </button>
-            </div>
-          </div>
-
-          <div class="units-setting">
-            <label class="select-label">{{ 'MEASUREMENTS' | translate }}</label>
-            <div class="unit-segment">
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.measurementUnit !== 'in'"
-                (click)="config.defaults.measurementUnit = 'cm'"
-              >
-                Cm
-              </button>
-              <button
-                type="button"
-                class="unit-segment__option"
-                [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'"
-                (click)="config.defaults.measurementUnit = 'in'"
-              >
-                In
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="section-card demo-workspace-card" *ngIf="!isAdmin">
     <div class="section-inner">
       <div class="section-side">
@@ -730,10 +805,10 @@
 
         <div>
           <h3 class="section-title">
-            6. Workspace demo
+            5. {{ 'COACH_SETTINGS_DEMO_WORKSPACE' | translate }}
           </h3>
           <p class="demo-workspace-side-text">
-            Gérez les données de démonstration de votre espace de travail.
+            {{ 'COACH_SETTINGS_DEMO_WORKSPACE_HINT' | translate }}
           </p>
         </div>
       </div>
@@ -815,56 +890,6 @@
       </div>
     </div>
   </div>
-
-  <div class="section-card" *ngIf="!isAdmin">
-    <div class="section-inner">
-      <div class="section-side">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-               fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19V5"/>
-            <path d="M20 19V5"/>
-            <path d="M8 8h8"/>
-            <path d="M8 16h8"/>
-            <path d="M9 12h6"/>
-          </svg>
-        </div>
-        <div>
-          <h3 class="section-title">
-            7. Champs des exercices
-          </h3>
-          <p class="demo-workspace-side-text">
-            Contrôlez les champs affichés dans les exercices sur web et mobile.
-          </p>
-        </div>
-      </div>
-
-      <div class="section-body">
-        <div class="toggle-row">
-          <div>
-            <span class="toggle-label">
-              {{ 'COACH_SETTINGS_SHOW_WEIGHT_TOGGLE' | translate }}
-            </span>
-            <p class="demo-workspace-description" style="margin: 4px 0 0;">
-              {{ 'COACH_SETTINGS_SHOW_WEIGHT_HINT' | translate }}
-            </p>
-          </div>
-          <button
-            class="toggle"
-            [class.toggle--on]="config.workout.showExerciseWeight !== false"
-            type="button"
-            (click)="toggleShowExerciseWeight()"
-          >
-            <span
-              class="toggle__thumb"
-              [class.toggle__thumb--on]="config.workout.showExerciseWeight !== false"
-            ></span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="info-banner">
     <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24"
          fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -892,7 +917,7 @@
               <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
             </svg>
           </div>
-          <h3 class="section-title">4. {{ 'COACH_SETTINGS_DEFAULTS_TITLE' | translate }}</h3>
+          <h3 class="section-title">1. {{ 'COACH_SETTINGS_DEFAULTS_TITLE' | translate }}</h3>
         </div>
         <div class="section-body">
           <div class="select-group">
@@ -915,7 +940,7 @@
               <path d="M4 19V5"/><path d="M20 19V5"/><path d="M8 8h8"/><path d="M8 16h8"/><path d="M9 12h6"/>
             </svg>
           </div>
-          <h3 class="section-title">5. {{ 'UNITS' | translate }}</h3>
+          <h3 class="section-title">2. {{ 'UNITS' | translate }}</h3>
         </div>
         <div class="section-body">
           <div class="units-settings">

@@ -30,9 +30,9 @@ export const ALERT_PAGES: Partial<Record<DashboardAlertType, { path: string; que
   NEW_LEADS: { path: '/websites/leads' },
 };
 
-export type DashboardWidgetKey = 'KPIS' | 'TODO' | 'ACTIVITIES' | 'CHECK_INS' | 'MESSAGES';
+export type DashboardWidgetKey = 'KPIS' | 'TODO' | 'ACTIVITIES' | 'CHECK_INS' | 'MESSAGES' | 'PAYMENTS';
 
-export const DASHBOARD_WIDGETS: DashboardWidgetKey[] = ['KPIS', 'TODO', 'ACTIVITIES', 'CHECK_INS', 'MESSAGES'];
+export const DASHBOARD_WIDGETS: DashboardWidgetKey[] = ['KPIS', 'TODO', 'ACTIVITIES', 'CHECK_INS', 'MESSAGES', 'PAYMENTS'];
 
 /** Preference key hiding one "To do" category. */
 export function alertWidgetKey(type: DashboardAlertType): string {

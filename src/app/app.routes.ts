@@ -277,6 +277,16 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./components/website/website-leads/website-leads.component').then((m) => m.WebsiteLeadsComponent)
       },
       {
+        // A client's payments to their coach (2026-11-30): paid until when, the one waiting, the history.
+        path: 'my-payments',
+        loadComponent: () => import('./components/payments/my-payments/my-payments.component').then((m) => m.MyPaymentsComponent)
+      },
+      {
+        // Clients pay their coach (2026-11-30): Stripe / PayPal of the coach, offers, payments asked.
+        path: 'payments',
+        loadComponent: () => import('./components/payments/coach-payments/coach-payments.component').then((m) => m.CoachPaymentsComponent)
+      },
+      {
         path: 'coach-dashboard',
         loadComponent: () => import('./components/coach-dashboard/coach-dashboard.component').then((m) => m.CoachDashboardComponent),
       },
@@ -328,8 +338,10 @@ export const APP_ROUTE: Route[] = [
         path: 'client-dashboard',
         loadComponent: () => import('./components/clients/client-dashboard/client-dashboard.component').then((m) => m.ClientDashboardComponent),
       },{
+        // The old client check-ins page (removed 2026-12-03): an old bookmark opens the page clients use.
         path: 'forms/my-checkins',
-        loadComponent: () => import('./components/forms/my-checkins/my-checkins.component').then((m) => m.MyCheckinsComponent),
+        pathMatch: 'full',
+        redirectTo: 'assignments/me',
       },{
         path: 'forms/manage-checkins',
         loadComponent: () => import('./components/forms/manage-checkins/manage-checkins.component').then((m) => m.ManageCheckinsComponent),
@@ -389,6 +401,16 @@ export const APP_ROUTE: Route[] = [
   {
     path: 'site',
     loadComponent: () => import('./components/website/public-website/public-website.component').then((m) => m.PublicWebsiteComponent)
+  },
+  {
+    // The public buying link of a coach's offer (no sign-in): a new client pays, then joins the coach.
+    path: 'buy/:token',
+    loadComponent: () => import('./components/payments/buy-page/buy-page.component').then((m) => m.BuyPageComponent),
+  },
+  {
+    // A payment link sent by a coach (public, no sign-in): the client pays by card or PayPal.
+    path: 'pay/:token',
+    loadComponent: () => import('./components/payments/pay-page/pay-page.component').then((m) => m.PayPageComponent),
   },
   {
     path: 'contact/:slug',

@@ -1,0 +1,55 @@
+import { TranslateService } from '@ngx-translate/core';
+import { intlLocale } from '@shared/i18n/app-lang';
+import { formatMoney } from 'app/service/client-payments.service';
+
+/** Shared wording of the payment screens (2026-11-30). */
+export class PaymentFormat {
+  constructor(private translate: TranslateService) {}
+
+  private get locale(): string {
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang);
+  }
+
+  money(amount: string | number, currency: string): string {
+    return formatMoney(amount, currency, this.locale);
+  }
+
+  /** "2026-12-01" → "1 décembre 2026". */
+  date(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return iso;
+    return new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'long', year: 'numeric' })
+      .format(new Date(Date.UTC(y, m - 1, d, 12)));
+  }
+
+  /** 90 → "3 mois", 14 → "2 semaines", 10 → "10 jours". */
+  duration(days: number): string {
+    if (days >= 30 && days % 30 === 0) return this.translate.instant('PAY_DURATION_MONTHS', { count: days / 30 });
+    if (days >= 7 && days % 7 === 0) return this.translate.instant('PAY_DURATION_WEEKS', { count: days / 7 });
+    return this.translate.instant('PAY_DURATION_DAYS', { count: days });
+  }
+}
+
+/** Duration typed as a number and a unit, kept in days (a month counts 30 days, as on the server). */
+export type DurationUnit = 'days' | 'weeks' | 'months';
+
+export function toDays(count: number, unit: DurationUnit): number {
+  return unit === 'months' ? count * 30 : unit === 'weeks' ? count * 7 : count;
+}
+
+export function fromDays(days: number): { count: number; unit: DurationUnit } {
+  if (days >= 30 && days % 30 === 0) return { count: days / 30, unit: 'months' };
+  if (days >= 7 && days % 7 === 0) return { count: days / 7, unit: 'weeks' };
+  return { count: days, unit: 'days' };
+}
+
+/** Copies a text; false when the browser refused. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

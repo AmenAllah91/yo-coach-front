@@ -1,0 +1,85 @@
+/* Colors and controls shared by the payment screens (2026-11-30): same look as the other coach pages. */
+$brand: #44b4df;
+$brand-strong: #1592c4;
+$ink: light-dark(#12213d, #e5ebf4);
+$muted: light-dark(#5f7392, #a6acb4);
+$line: light-dark(#e1e8f0, #33393f);
+$surface: light-dark(#ffffff, #1d2125);
+$soft: light-dark(#f5f8fb, #161a1e);
+
+.pay-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: $surface;
+  color: $ink;
+  font-size: 14px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease;
+
+  i-feather { width: 16px; height: 16px; }
+  &:hover:not(:disabled) { border-color: light-dark(#c9d6e3, #353e47); background: $soft; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+}
+.pay-button--primary {
+  background: $brand; border-color: $brand; color: #fff;
+  &:hover:not(:disabled) { background: $brand-strong; border-color: $brand-strong; }
+}
+.pay-button--quiet { border-color: transparent; background: transparent; color: $muted; }
+
+.pay-icon-button {
+  width: 34px; height: 34px; border-radius: 9px; border: 1px solid transparent; background: transparent;
+  color: $muted; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  i-feather { width: 16px; height: 16px; }
+  &:hover { background: $soft; color: $ink; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+}
+
+.pay-field {
+  display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0;
+  > span { font-size: 13px; font-weight: 650; color: $ink; }
+  input, select, textarea {
+    width: 100%; box-sizing: border-box; padding: 9px 12px; font: inherit; font-size: 14px;
+    border: 1px solid $line; border-radius: 9px; background: $surface; color: $ink; outline: none;
+    &:focus { border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .14); }
+  }
+  textarea { resize: vertical; }
+}
+.pay-field-row { display: flex; gap: 12px; align-items: flex-end; }
+.pay-hint { margin: 0; font-size: 12.5px; color: $muted; }
+
+.pay-feedback { padding: 10px 14px; border-radius: 10px; font-size: 13.5px; margin-bottom: 12px; }
+.pay-feedback--error { background: light-dark(#fff1f1, #3c2829); color: light-dark(#b42335, #ff8989); border: 1px solid light-dark(#f8cdd2, #5f3d41); }
+.pay-feedback--info { background: light-dark(#eef8fd, #1c3138); color: light-dark(#0e6f99, #7fcbe9); border: 1px solid light-dark(#cbe9f6, #2a4c58); }
+
+.pay-status {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650;
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+.pay-status--paid { background: light-dark(#ecfbf3, #1b3428); color: light-dark(#127a4c, #6cc694); }
+.pay-status--pending { background: light-dark(#fff8e6, #3a3016); color: light-dark(#8a5a00, #f1c46b); }
+.pay-status--expired, .pay-status--none, .pay-status--cancelled { background: $soft; color: $muted; }
+
+.pay-overlay {
+  position: fixed; inset: 0; z-index: 1050; background: rgba(15, 27, 45, .45);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.pay-modal {
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+  background: $surface; color: $ink; border-radius: 16px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+}
+.pay-modal__head { display: flex; align-items: center; justify-content: space-between; h3 { margin: 0; font-size: 17px; font-weight: 750; } }
+.pay-modal__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+.pay-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CheckinInsights } from 'app/components/clients/shared/celebration';
 import { environment } from '@env/environment';
+import { AnswerPhoto } from '../../../models/forms.model';
 
 export type AssignmentStatus =
   | 'ASSIGNED'
@@ -66,7 +67,8 @@ export interface CheckinInboxCounts {
 export interface CheckinPreviewItem {
   questionId: string;
   label: string;
-  kind: 'NUMBER' | 'RATING' | 'YES_NO' | 'CHOICE';
+  /** PHOTO: number = how many photos (2026-12-03). */
+  kind: 'NUMBER' | 'RATING' | 'YES_NO' | 'CHOICE' | 'PHOTO';
   value: string;
   number?: number | null;
   maxStars?: number | null;
@@ -92,6 +94,14 @@ export interface CheckinPreview {
   note?: string | null;
   alert: boolean;
   deltas: CheckinPreviewDelta[];
+  /** The previous check-in's pictures for each PHOTO question answered with some (to compare, 2026-12-03). */
+  photosBefore?: CheckinPhotosBefore[] | null;
+}
+
+export interface CheckinPhotosBefore {
+  questionId: string;
+  previousAt: string | null;
+  photos: AnswerPhoto[];
 }
 
 export interface CheckinBulkResult {

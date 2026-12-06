@@ -1511,6 +1511,105 @@
   color: var(--yc-text-secondary);
 }
 
+// « Dernière fois » : the box above the sets, then the same set last time under each set (green once beaten).
+.last-time {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--yc-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--yc-primary) 6%, transparent);
+  font-size: 13px;
+  line-height: 1.4;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--yc-text-secondary);
+
+    i-feather {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      color: var(--yc-primary);
+    }
+
+    > span:first-of-type {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__feel {
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+
+    &--easy { color: var(--yc-success); }
+    &--good { color: var(--yc-text-secondary); }
+    &--hard { color: var(--yc-error); }
+  }
+
+  &__done {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--yc-text-primary);
+  }
+
+  &__record,
+  &__note {
+    font-size: 12px;
+    color: var(--yc-text-secondary);
+  }
+
+  &__note {
+    font-style: italic;
+  }
+}
+
+.set-last,
+.planned-row__last {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--yc-text-secondary);
+
+  i-feather {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    color: var(--yc-text-hint);
+  }
+
+  &.beats {
+    color: var(--yc-success);
+    font-weight: 600;
+
+    i-feather {
+      color: var(--yc-success);
+    }
+  }
+}
+
+.set-last {
+  flex-basis: 100%;
+  padding-block: 0 2px; padding-inline: 86px 0;
+}
+
+@media (max-width: 420px) {
+  .set-last {
+    padding-inline-start: 72px;
+  }
+}
+
 .set-field.changed {
   color: var(--yc-primary);
   font-weight: 700;

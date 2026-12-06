@@ -24,7 +24,17 @@ export interface PageAnswer {
   questionId: string;
   yes?: boolean | null;
   selectedOptionId?: string | null;
+  /** Several answers (a choice question with `multiple`). */
+  selectedOptionIds?: string[] | null;
   [key: string]: any;
+}
+
+/** The options a choice answer ticked: the list when several, else the single one (older answers). */
+export function selectedOptionIds(answer: { selectedOptionId?: string | null; selectedOptionIds?: string[] | null } | null | undefined): string[] {
+  if (!answer) return [];
+  const many = (answer.selectedOptionIds ?? []).filter(id => !!id);
+  if (many.length) return Array.from(new Set(many));
+  return answer.selectedOptionId ? [answer.selectedOptionId] : [];
 }
 
 /** The id of the single page of a form without parts. */
@@ -55,7 +65,9 @@ function met(condition: PageQuestion['condition'], byId: Map<string, PageQuestio
   if (!answer) return false;
   if (source.type === 'YES_NO') return condition.yes != null && answer.yes === condition.yes;
   if (source.type === 'MULTIPLE_CHOICE') {
-    return !!answer.selectedOptionId && (condition.optionIds ?? []).includes(answer.selectedOptionId);
+    // Several answers: shown when any ticked one is among the condition's (same as the server).
+    const wanted = condition.optionIds ?? [];
+    return selectedOptionIds(answer).some(id => wanted.includes(id));
   }
   return false;
 }

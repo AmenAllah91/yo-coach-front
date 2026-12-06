@@ -20,6 +20,7 @@
         <a href="#conservation">5. Conservation et sécurité</a>
         <a href="#droits">6. Vos droits</a>
         <a href="#regles">7. Règles d’utilisation</a>
+        <a href="#paiements">8. Paiements</a>
         <a href="#contact">Contact</a>
       </ng-container>
       <ng-container *ngIf="lang === 'en'">
@@ -30,6 +31,7 @@
         <a href="#conservation">5. Retention and security</a>
         <a href="#droits">6. Your rights</a>
         <a href="#regles">7. Rules of use</a>
+        <a href="#paiements">8. Payments</a>
         <a href="#contact">Contact</a>
       </ng-container>
     </nav>
@@ -37,13 +39,14 @@
     <article class="terms__content">
       <!-- ================= FR ================= -->
       <ng-container *ngIf="lang === 'fr'">
-        <p class="terms__eyebrow">Formulaires de contact et sites des coachs</p>
+        <p class="terms__eyebrow">Formulaires de contact, sites et paiements des coachs</p>
         <h1>Conditions d’utilisation</h1>
-        <p class="terms__updated">Dernière mise à jour : 27 octobre 2026</p>
+        <p class="terms__updated">Dernière mise à jour : 30 novembre 2026</p>
         <p class="terms__intro">
           Ces conditions s’appliquent lorsque vous envoyez un message à un coach par un formulaire de contact ou un site
-          hébergé par YoCoach. YoCoach est une plateforme de coaching exploitée par Kamdigis.
-          En envoyant le formulaire, vous acceptez les conditions ci-dessous.
+          hébergé par YoCoach, et lorsque vous payez un coach par un lien de paiement YoCoach (voir « 8. Paiements »).
+          YoCoach est une plateforme de coaching exploitée par Kamdigis.
+          En envoyant le formulaire ou en payant, vous acceptez les conditions ci-dessous.
         </p>
 
         <section id="objet">
@@ -94,6 +97,18 @@
           <p>YoCoach peut mettre à jour ces conditions ; la date en haut de page indique la version en vigueur.</p>
         </section>
 
+        <section id="paiements">
+          <h2>8. Paiements entre un coach et ses clients</h2>
+          <p>Un coach peut vous demander de payer une de ses offres (par exemple « 3 mois de suivi ») par un lien de paiement, ou vous permettre de l’acheter en ligne. Les règles suivantes s’appliquent alors :</p>
+          <ul>
+            <li><strong>Le paiement se fait directement entre vous et le coach.</strong> L’argent est versé sur le compte Stripe ou PayPal du coach. YoCoach n’est pas partie à ce paiement : il ne reçoit pas l’argent, ne le conserve pas et ne prend aucune commission.</li>
+            <li><strong>Le paiement est traité par Stripe ou PayPal</strong>, selon leurs propres conditions. YoCoach ne voit pas et ne conserve pas vos données de carte bancaire ou de compte PayPal.</li>
+            <li><strong>Le coach est seul responsable</strong> de ses offres, de ses prix, du service qu’il fournit, des remboursements, des litiges et de ses obligations comptables et fiscales. Pour toute question sur un paiement, ou pour un remboursement, adressez-vous à votre coach.</li>
+            <li><strong>Ce que YoCoach enregistre :</strong> l’offre, le montant, la date, la période réglée et la référence du paiement chez Stripe ou PayPal, pour vous montrer, ainsi qu’au coach, où en est le suivi. Si vous achetez sans compte, YoCoach enregistre aussi le nom et l’adresse e-mail que vous indiquez, pour vous envoyer le reçu et rattacher le paiement à votre compte quand vous rejoignez le coach.</li>
+            <li><strong>Pour le coach :</strong> pour proposer ces paiements, le coach relie à YoCoach son propre compte Stripe ou PayPal. YoCoach conserve, chiffrés, les codes que le coach fournit, et ne s’en sert que pour créer les pages de paiement et vérifier qu’elles ont été payées. Le coach peut les retirer à tout moment.</li>
+          </ul>
+        </section>
+
         <section id="contact" class="terms__contact">
           <h2>Contact</h2>
           <p><strong>YoCoach</strong> — exploité par Kamdigis, Tunisie.</p>
@@ -103,12 +118,13 @@
 
       <!-- ================= EN ================= -->
       <ng-container *ngIf="lang === 'en'">
-        <p class="terms__eyebrow">Coach contact forms and websites</p>
+        <p class="terms__eyebrow">Coach contact forms, websites and payments</p>
         <h1>Terms of use</h1>
-        <p class="terms__updated">Last updated: 27 October 2026</p>
+        <p class="terms__updated">Last updated: 30 November 2026</p>
         <p class="terms__intro">
-          These terms apply when you send a message to a coach through a contact form or a website hosted by YoCoach.
-          YoCoach is a coaching platform operated by Kamdigis. By sending the form, you accept the terms below.
+          These terms apply when you send a message to a coach through a contact form or a website hosted by YoCoach,
+          and when you pay a coach through a YoCoach payment link (see “8. Payments”).
+          YoCoach is a coaching platform operated by Kamdigis. By sending the form or paying, you accept the terms below.
         </p>
 
         <section id="objet">
@@ -157,6 +173,18 @@
             <li>Abusive, automated or promotional submissions are blocked and may be reported.</li>
           </ul>
           <p>YoCoach may update these terms; the date at the top of the page shows the version in force.</p>
+        </section>
+
+        <section id="paiements">
+          <h2>8. Payments between a coach and their clients</h2>
+          <p>A coach may ask you to pay one of their plans (for example “3-month coaching”) through a payment link, or let you buy it online. The following rules then apply:</p>
+          <ul>
+            <li><strong>The payment is made directly between you and the coach.</strong> The money goes to the coach’s Stripe or PayPal account. YoCoach is not a party to this payment: it does not receive the money, does not hold it and takes no commission.</li>
+            <li><strong>The payment is processed by Stripe or PayPal</strong>, under their own terms. YoCoach does not see or store your card or PayPal account details.</li>
+            <li><strong>The coach alone is responsible</strong> for their plans, their prices, the service they provide, refunds, disputes and their accounting and tax obligations. For any question about a payment, or for a refund, please contact your coach.</li>
+            <li><strong>What YoCoach records:</strong> the plan, the amount, the date, the period paid and the payment reference at Stripe or PayPal, to show you and the coach where the coaching stands. If you buy without an account, YoCoach also records the name and email you give, to send you the receipt and attach the payment to your account when you join the coach.</li>
+            <li><strong>For the coach:</strong> to offer these payments, the coach links their own Stripe or PayPal account to YoCoach. YoCoach keeps the codes the coach provides encrypted, and only uses them to create payment pages and check that they were paid. The coach can remove them at any time.</li>
+          </ul>
         </section>
 
         <section id="contact" class="terms__contact">

@@ -14,6 +14,9 @@
         <h1 class="yc-display greeting__title">{{ greeting }}</h1>
       </header>
 
+      <!-- A payment asked by the coach and not paid yet (nothing otherwise). -->
+      <app-payment-banner></app-payment-banner>
+
       <!-- Coach card -->
       <section class="yc-card coach-card">
         <span class="yc-avatar" style="--avatar-size: 50px">
@@ -160,6 +163,7 @@
     *ngIf="showCoachProfile"
     [fr]="fr"
     [name]="displayCoachName"
+    [coachId]="coachId"
     [profile]="coachProfile"
     [loading]="coachProfileLoading"
     (closed)="showCoachProfile = false"

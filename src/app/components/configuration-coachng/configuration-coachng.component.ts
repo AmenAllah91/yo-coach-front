@@ -9,6 +9,10 @@ import {
   normalizeDemoWorkspaceStatus,
   DEFAULT_WELCOME_MESSAGE,
   WELCOME_MESSAGE_MAX_LENGTH,
+  WorkingHours,
+  WORKING_DAY_KEYS,
+  formatWorkingHours,
+  defaultWorkingHours,
 } from 'app/service/coach-settings.service';
 import { LanguageService } from 'app/service/language.service';
 import { AuthService } from 'app/config/auth.service';
@@ -47,15 +51,21 @@ export class ConfigurationCoachngComponent implements OnInit {
 
   browserNotificationsEnabled = false;
 
+  // Grouped (2026-12-06): messages, what the clients do, what to watch. Shown in this order.
   emailNotifications = [
-    { key: 'workoutCompleted', label: 'CLIENT_COMPLETES_WORKOUT', enabled: true },
-    { key: 'measurementAdded', label: 'CLIENT_ADDS_MEASUREMENT', enabled: true },
-    { key: 'progressPictureAdded', label: 'CLIENT_ADDS_PROGRESS_PICTURE', enabled: true },
-    { key: 'messageReceived', label: 'CLIENT_SENDS_MESSAGE', enabled: true },
-    { key: 'checkInSubmitted', label: 'CLIENT_RESPONDS_CHECK_IN', enabled: true },
-    { key: 'programEndingSoon', label: 'PROGRAMS_FINISHING_NEXT_WEEK', enabled: true },
-    { key: 'clientInactive', label: 'CLIENT_INACTIVE_ALERT', enabled: true },
+    { key: 'messageReceived', label: 'CLIENT_SENDS_MESSAGE', group: 'messages', enabled: true },
+    { key: 'workoutCompleted', label: 'CLIENT_COMPLETES_WORKOUT', group: 'activity', enabled: true },
+    { key: 'checkInSubmitted', label: 'CLIENT_RESPONDS_CHECK_IN', group: 'activity', enabled: true },
+    { key: 'measurementAdded', label: 'CLIENT_ADDS_MEASUREMENT', group: 'activity', enabled: true },
+    { key: 'progressPictureAdded', label: 'CLIENT_ADDS_PROGRESS_PICTURE', group: 'activity', enabled: true },
+    { key: 'programEndingSoon', label: 'PROGRAMS_FINISHING_NEXT_WEEK', group: 'watch', enabled: true },
+    { key: 'clientInactive', label: 'CLIENT_INACTIVE_ALERT', group: 'watch', enabled: true },
   ];
+  readonly notificationGroups = [
+    { id: 'messages', title: 'NOTIF_GROUP_MESSAGES' },
+    { id: 'activity', title: 'NOTIF_GROUP_ACTIVITY' },
+    { id: 'watch', title: 'NOTIF_GROUP_WATCH' },
+  ].map(group => ({ ...group, items: this.emailNotifications.filter(item => item.group === group.id) }));
   passwordFormModel = { oldPassword: '', newPassword: '', confirmPassword: '' };
   passwordError = '';
   passwordSuccess = '';
@@ -267,6 +277,7 @@ export class ConfigurationCoachngComponent implements OnInit {
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
       this.isCoach = roles.includes('ROLE_COACH');
       if (this.isClient) this.clientTheme.ensureLoaded();
+      if (!this.isClient) this.loadWorkingHours();
       // A coach: the subscription and the invoices (slow, from YoSales) are asked now, in the background, so the
       // "Plan & Billing" tab shows them at once.
       if (roles.includes('ROLE_COACH') && !this.isAdmin) {
@@ -558,6 +569,53 @@ export class ConfigurationCoachngComponent implements OnInit {
     this.activeTab = tab;
     this.passwordError = '';
     this.passwordSuccess = '';
+  }
+
+  // ── Automatic messages: "Mes horaires" (information only, nothing is blocked) ──
+  readonly workingDayKeys = WORKING_DAY_KEYS;
+
+  /** Preview of what the client sees (profile block and chat notice), following the form as the coach edits it. */
+  get workingHoursPreviewLines(): string[] {
+    return formatWorkingHours(this.workingHours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
+  }
+  workingHours: WorkingHours = defaultWorkingHours();
+  workingHoursSaving = false;
+  workingHoursError = '';
+  workingHoursSaved = false;
+
+  private loadWorkingHours(): void {
+    this.coachSettingsService.getWorkingHours().subscribe({
+      next: (hours) => { if (hours?.days?.length === 7) this.workingHours = this.clone(hours); },
+      error: () => undefined, // the default hours stay on screen
+    });
+  }
+
+  saveWorkingHours(): void {
+    this.workingHoursError = '';
+    this.workingHoursSaved = false;
+    const wrong = this.workingHours.days.find(d => d.open && (!d.start || !d.end || d.end <= d.start));
+    if (wrong) {
+      this.workingHoursError = this.translate.instant('WORKING_HOURS_END_AFTER_START', { day: this.translate.instant(WORKING_DAY_KEYS[wrong.day - 1]) });
+      return;
+    }
+    this.workingHoursSaving = true;
+    let timezone: string | undefined;
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { timezone = undefined; }
+    this.coachSettingsService.saveWorkingHours({ ...this.workingHours, timezone }).subscribe({
+      next: (saved) => {
+        if (saved?.days?.length === 7) this.workingHours = this.clone(saved);
+        this.workingHoursSaving = false;
+        this.workingHoursSaved = true;
+      },
+      error: (err) => {
+        this.workingHoursSaving = false;
+        const body = err?.error;
+        const serverText = typeof body === 'string' ? body : (body?.message || body?.error || '');
+        this.workingHoursError = err?.status === 400 && serverText
+          ? String(serverText)
+          : this.translate.instant('WORKING_HOURS_SAVE_ERROR');
+      },
+    });
   }
 
   // ── Automatic messages: welcome message ──

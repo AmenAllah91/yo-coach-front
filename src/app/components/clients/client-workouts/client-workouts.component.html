@@ -357,6 +357,10 @@
             <p><strong>{{ t('Coach: ', 'Coach : ') }}</strong>{{ note }}</p>
           </div>
 
+          <ng-container *ngIf="run.sets.length && lastTimeOf(run) as last">
+            <ng-container *ngTemplateOutlet="lastTimeBox; context: { $implicit: last }"></ng-container>
+          </ng-container>
+
           <div *ngIf="run.sets.length" class="sets">
             <div class="sets__head">
               <span class="sets__type">{{ run.exercise?.groupType === 'CIRCUIT' && run.exercise?.supersetGroupId ? t('ROUND', 'TOUR') : t('SET', 'SÉRIE') }}
@@ -392,6 +396,10 @@
               </button>
               <!-- The coach's plan stays in sight: the fields hold what the client did. -->
               <span class="set-planned">{{ t('Planned', 'Prévu') }} : {{ plannedText(run, i) }}</span>
+              <!-- This set last time; green once the set done today beats it. -->
+              <span *ngIf="lastSetText(run, i) as previous" class="set-last" [class.beats]="beatsLast(run, i)">
+                <i-feather [name]="beatsLast(run, i) ? 'trending-up' : 'rotate-ccw'"></i-feather>{{ t('Last time', 'Dernière fois') }} : {{ previous }}
+              </span>
             </div>
           </div>
 
@@ -518,6 +526,9 @@
         </div>
         <div class="yc-progress planned-bar"><span [style.width.%]="run.sets.length ? count(run, 'COMPLETED') / run.sets.length * 100 : 0"></span></div>
         <p *ngIf="exerciseLockedHint as hint" class="planned-hint">{{ hint }}</p>
+        <ng-container *ngIf="lastTimeOf(run) as last">
+          <ng-container *ngTemplateOutlet="lastTimeBox; context: { $implicit: last }"></ng-container>
+        </ng-container>
         <div class="yc-card yc-card--flush planned-list">
           <ng-container *ngFor="let set of run.sets; let i = index">
             <hr *ngIf="i > 0" class="yc-divider" />
@@ -530,6 +541,9 @@
                 </span>
                 <span class="planned-row__details">
                   {{ t('Planned', 'Prévu') }} : {{ plannedText(run, i) }}<ng-container *ngIf="setRest(run, i) as rest"> · {{ t('rest', 'repos') }} {{ rest }}</ng-container>
+                </span>
+                <span *ngIf="lastSetText(run, i) as previous" class="planned-row__last" [class.beats]="beatsLast(run, i)">
+                  <i-feather [name]="beatsLast(run, i) ? 'trending-up' : 'rotate-ccw'"></i-feather>{{ t('Last time', 'Dernière fois') }} : {{ previous }}
                 </span>
                 <!-- What the client did: fields while the workout can be logged, else the saved result. -->
                 <span *ngIf="exerciseCanEdit; else doneLine" class="planned-row__inputs">
@@ -761,5 +775,19 @@
     <button type="button" role="tab" [attr.aria-selected]="view === 'files'" [class.active]="view === 'files'" (click)="openFiles()">
       {{ t('Files', 'Fichiers') }}<span *ngIf="currentFiles.length" class="plan-tabs__count">{{ currentFiles.length }}</span>
     </button>
+  </div>
+</ng-template>
+
+<!-- « Dernière fois » : ce que le client a fait la dernière fois sur cet exercice (date, séries, ressenti, sa note). -->
+<ng-template #lastTimeBox let-last>
+  <div class="last-time">
+    <div class="last-time__head">
+      <i-feather name="rotate-ccw"></i-feather>
+      <span>{{ t('Last time', 'Dernière fois') }} · {{ last.date }}</span>
+      <span *ngIf="last.feel" class="last-time__feel" [ngClass]="'last-time__feel--' + last.feelTone">{{ last.feel }}</span>
+    </div>
+    <strong class="last-time__done">{{ last.done }}</strong>
+    <span *ngIf="last.record" class="last-time__record">{{ t('Best: ', 'Record : ') }}{{ last.record }}</span>
+    <span *ngIf="last.note" class="last-time__note">{{ last.note }}</span>
   </div>
 </ng-template>
