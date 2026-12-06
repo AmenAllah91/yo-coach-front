@@ -2,6 +2,7 @@ import { of, throwError } from 'rxjs';
 
 import { MySubscriptionComponent } from './my-subscription.component';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
+import { formatAmount } from 'app/models/subscription-onboarding.model';
 
 describe('MySubscriptionComponent (SUB-37)', () => {
   let stateService: jasmine.SpyObj<any>;
@@ -245,5 +246,23 @@ describe('MySubscriptionComponent (SUB-37)', () => {
     expect(c.isPayable(reduced)).toBeTrue();
     expect(c.invoiceStatusKey(covered)).toBe('INVOICE_STATUS_PAID_BY_CREDIT');
     expect(c.isPayable(covered)).toBeFalse();
+  });
+
+  it('PRIX-07: a coach who keeps a former price sees it, with the day the current price applies', () => {
+    const base: CoachSubscriptionState = {
+      status: 'ACTIVE', readOnly: false, brandingAllowed: true, timeZone: 'America/Montreal', currency: 'TND',
+      planId: 4, planName: 'Pro', planPrice: 69, currentPeriodEnd: '2026-12-15T05:00:00Z',
+    } as CoachSubscriptionState;
+
+    expect(create(base).guaranteedLine).toBeNull();
+    expect(create({ ...base, guaranteedPrice: 49, guaranteedPlanId: 4 }).guaranteedLine)
+      .toEqual({ key: 'MY_SUB_PRICE_GUARANTEED', params: { price: formatAmount(49, 'TND'), planPrice: formatAmount(69, 'TND'), date: '' } });
+    // The end is a day in Tunis (00:00 on 01/03/2027), even for a coach whose zone is still on 28/02.
+    const until = create({ ...base, guaranteedPrice: 49, guaranteedPlanId: 4, guaranteedPriceUntil: '2027-02-28T23:00:00Z' }).guaranteedLine;
+    expect(until?.key).toBe('MY_SUB_PRICE_GUARANTEED_UNTIL');
+    expect(until?.params['date']).toBe('01/03/2027');
+    // For the plan of a scheduled change, or not below the current price: nothing to say here.
+    expect(create({ ...base, guaranteedPrice: 49, guaranteedPlanId: 5 }).guaranteedLine).toBeNull();
+    expect(create({ ...base, guaranteedPrice: 69, guaranteedPlanId: 4 }).guaranteedLine).toBeNull();
   });
 });
