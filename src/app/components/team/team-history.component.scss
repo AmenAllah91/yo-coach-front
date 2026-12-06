@@ -1,0 +1,113 @@
+// Team of coaches (TEAM-16): history of the changes, a card of the team page (dashboard tokens, light and dark).
+@use '../coach-dashboard/shared/dashboard-tokens' as *;
+
+// Text and icons on the soft backgrounds: the dashboard colors, lighter in dark mode for contrast.
+$on-brand: light-dark(#1f8fbd, #7cc8ec);
+$on-success: light-dark(#15803d, #86d9a6);
+$on-warn: light-dark(#b7791f, #f5bf73);
+$on-violet: light-dark(#6d4fc9, #bcaaff);
+$on-danger: light-dark(#c2412d, #f3a08e);
+
+:host { display: block; }
+
+.history {
+  @include card;
+  padding: 18px 18px 8px;
+}
+
+.history-head { display: flex; align-items: flex-start; gap: 12px; }
+
+.history-icon {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+  background: $violet-soft; color: $on-violet;
+  i-feather { width: 18px; height: 18px; }
+}
+
+.history-heading {
+  min-width: 0;
+  h2 { margin: 0; font-size: 16px; font-weight: 650; color: $ink; line-height: 1.35; }
+  p { margin: 3px 0 0; font-size: 12.5px; color: $muted; line-height: 1.45; }
+}
+
+.filters {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 14px 0 6px;
+}
+
+.select {
+  position: relative; display: block; min-width: 0;
+  i-feather {
+    position: absolute; top: 50%; inset-inline-start: 11px; width: 15px; height: 15px;
+    transform: translateY(-50%); color: $muted; pointer-events: none;
+  }
+  select {
+    width: 100%; height: 40px; padding-inline: 34px 10px;
+    border: 1px solid light-dark(#d7dee7, #363b42); border-radius: 8px;
+    background: $surface; color: $ink-soft; font-size: 13px; text-overflow: ellipsis; cursor: pointer;
+    &:hover { border-color: light-dark(#c8d2dd, #44505c); }
+    &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+  }
+}
+
+.items { list-style: none; margin: 0; padding: 0; }
+
+.items li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 12px 0; border-bottom: 1px solid $line-soft;
+  &:last-child { border-bottom: 0; }
+}
+
+.avatar { @include avatar; }
+
+.what { min-width: 0; }
+
+.sentence {
+  margin: 0; font-size: 13.5px; line-height: 1.5; color: $ink-soft;
+  strong { color: $ink; font-weight: 600; }
+  .name { color: $ink; font-weight: 500; }
+}
+
+.badge {
+  display: inline-block; margin-inline: 4px 2px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  font-size: 11px; font-weight: 600; background: $brand-soft; color: $on-brand;
+}
+
+.meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 5px 0 0;
+  font-size: 12px; color: $muted;
+}
+
+.chip { padding: 2px 8px; border-radius: 6px; background: light-dark(#f1f5f9, #15181d); color: $ink-soft; font-weight: 500; }
+
+.client {
+  display: inline-flex; align-items: center; gap: 4px; color: $on-brand; text-decoration: none; font-weight: 500;
+  i-feather { width: 12px; height: 12px; }
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; border-radius: 4px; }
+}
+
+.when { margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.empty {
+  display: grid; justify-items: center; gap: 6px; padding: 28px 0 22px; text-align: center; color: $muted;
+  i-feather { width: 22px; height: 22px; }
+  p { margin: 0; font-size: 13.5px; }
+}
+
+.error { margin: 8px 0; color: $on-danger; font-size: 13px; }
+
+.more {
+  display: flex; justify-content: center; padding: 6px 0 12px;
+  button {
+    height: 36px; padding: 0 16px; border: 1px solid $line-strong; border-radius: 8px;
+    background: $surface; color: $ink-soft; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    &:hover:not(:disabled) { background: light-dark(#f8fafc, #171a1f); }
+    &:disabled { opacity: .6; cursor: wait; }
+  }
+}
+
+@media (max-width: 900px) {
+  .history { padding: 14px 14px 6px; }
+  .filters { grid-template-columns: 1fr; }
+  .when { margin-inline-start: 0; flex-basis: 100%; }
+}

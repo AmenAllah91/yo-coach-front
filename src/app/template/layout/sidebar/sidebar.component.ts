@@ -7,6 +7,8 @@ import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService } from '@config/auth.service';
 import { RouteInfo } from './sidebar.metadata';
 import { ROUTES } from './sidebar-items';
+import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
+import { teamPageOpen } from '@config/guard/team-space.guard';
 import { filter } from 'rxjs/operators';
 import { Subject, takeUntil } from 'rxjs';
 import { UsersService } from 'app/service/users.service';
@@ -91,12 +93,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private subscriptionStateService: CoachSubscriptionStateService,
     private chatService: ChatService,
     private checkinInbox: CheckinInboxService,
+    private teamSpace: TeamSpaceService,
   ) {}
 
   async ngOnInit() {
     this.setExpanded(this.isDesktop && this.readPinnedPreference());
     this.roles = await this.authService.extractRoles();
-    this.userRoleKey = this.roles.includes('ROLE_COACH')
+    // Team of coaches (TEAM-10): in a head coach's space the account works as his assistant.
+    this.userRoleKey = this.teamSpace.isTeamSpace()
+      ? 'COACH_TEAM_ROLE_ASSISTANT'
+      : this.roles.includes('ROLE_COACH')
       ? 'COACH'
       : this.roles.includes('ROLE_ADMIN')
         ? 'ADMIN'
@@ -105,8 +111,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.initializeSidebar();
     if (this.roles.includes('ROLE_COACH')) {
       this.loadSubscriptionState();
-      this.followCheckinBadge();
-      this.coachSettingsService.configChanges$
+      if (!this.inTeamSpace || this.teamSpace.canRead('TRACKING')) this.followCheckinBadge();
+      if (!this.inTeamSpace) this.coachSettingsService.configChanges$
         .pipe(takeUntil(this.destroy$))
         .subscribe((config) => {
           if (config.publicProfile?.photoUrl) {
@@ -296,9 +302,27 @@ export class SidebarComponent implements OnInit, OnDestroy {
       submenu: item.submenu?.map((subItem) => ({ ...subItem })) || [],
     }));
 
+    // Team of coaches (TEAM-10): in a head coach's space, his own pages and the closed modules are not offered.
+    const teamSpace = this.teamSpace.isTeamSpace();
     this.sidebarItems = this.filterSidebarItemsByRoles(routes, effectiveRoles)
-      .filter((item) => item.path !== '/configuration');
+      .filter((item) => item.path !== '/configuration')
+      .filter((item) => !teamSpace || this.openInTeam(item));
     this.syncActiveState();
+  }
+
+  /** Team space: the page opens (same rules as the page guard); a group keeps its open pages, or goes. */
+  private openInTeam(item: RouteInfo): boolean {
+    const canRead = (module: TeamModule) => this.teamSpace.canRead(module);
+    if (item.ownerOnly || (item.module && !canRead(item.module))) return false;
+    if (item.submenu?.length) {
+      item.submenu = item.submenu.filter((sub) => !sub.path || teamPageOpen(sub.path, canRead));
+      return item.submenu.length > 0;
+    }
+    return !item.path || teamPageOpen(item.path, canRead);
+  }
+
+  get inTeamSpace(): boolean {
+    return this.teamSpace.isTeamSpace();
   }
 
   filterSidebarItemsByRoles(
@@ -447,6 +471,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.userFullName = [details?.firstName, details?.lastName]
       .filter(Boolean)
       .join(' ') || details?.username || this.userFullName || 'User';
+
+    // Team of coaches (TEAM-10): the names come from the account's token; the profile and photo read here would be
+    // the head coach's (his settings) or refused (the account is not one of his clients).
+    if (this.inTeamSpace) return;
 
     if (!userId) return;
 

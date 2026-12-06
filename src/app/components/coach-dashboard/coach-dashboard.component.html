@@ -56,7 +56,8 @@
   </header>
 
   <!-- First steps of a new coach (discover with the example client, then start for real). -->
-  <app-first-steps class="cdash-first-steps" (exampleChanged)="refresh()"></app-first-steps>
+  <!-- Team of coaches (TEAM-10): the first-steps guide is the head coach's account, not shown to an assistant. -->
+  <app-first-steps *ngIf="!teamSpace.isTeamSpace()" class="cdash-first-steps" (exampleChanged)="refresh()"></app-first-steps>
 
   <!-- ===================== KPIs ===================== -->
   <section class="kpis" *ngIf="isVisible('KPIS')" [attr.aria-label]="'CDASH.KPIS' | translate">

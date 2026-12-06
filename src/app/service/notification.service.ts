@@ -31,6 +31,8 @@ export class NotificationService {
    * after a failure (service down) the next try waits a minute instead of 5 s.
    */
   getMessagesNotifs(userId: string): Observable<Notification []> {
+    // Team of coaches (TEAM-10): in a head coach's space « userId » is that coach; the notifications are the person's.
+    userId = sessionStorage.getItem('actorId') || userId;
     const now = Date.now();
     const last = this.last?.userId === userId ? this.last : null;
     if (last && (now - last.at < 4000 || document.hidden)) return of(last.value);

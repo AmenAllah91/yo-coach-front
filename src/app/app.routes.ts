@@ -12,11 +12,15 @@ import { AuthGuard } from '@config/guard/auth.guard';
 import { coachOnboardingChildGuard, coachOnboardingEntryGuard, coachOnboardingGuard } from './config/guard/coach-onboarding.guard';
 import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
+import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 
 const isAuthenticated: CanActivateFn = (route, state) =>
   inject(AuthGuard).isAccessAllowed(route, state);
 
 export const APP_ROUTE: Route[] = [
+  // Team of coaches (TEAM-09): the invitation link (public) and the page of an assistant without team.
+  { path: 'team/join', loadComponent: () => import('./components/team/team-join.component').then((m) => m.TeamJoinComponent) },
+  { path: 'team/none', canActivate: [isAuthenticated], loadComponent: () => import('./components/team/team-none.component').then((m) => m.TeamNoneComponent) },
   { path: 'account-unavailable', canActivate: [isAuthenticated], loadComponent: () => import('./components/account-unavailable/account-unavailable.component').then(m=>m.AccountUnavailableComponent) },
   { path: 'coaching-unavailable', loadComponent: () => import('./components/clients/coaching-unavailable.component').then((m) => m.CoachingUnavailableComponent), canActivate: [isAuthenticated] },
   {
@@ -53,11 +57,13 @@ export const APP_ROUTE: Route[] = [
   {
     path: '',
     component: MainLayoutComponent,
-    canActivate: [isAuthenticated, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, clientOnboardingGuard],
-    canActivateChild: [accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
+    canActivate: [isAuthenticated, teamSpaceGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, clientOnboardingGuard],
+    canActivateChild: [ownerOnlyChildGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
     children: [
       // "/" has no page: each role goes to its home (the sign-in and the registration send the user back here).
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
+      // Team of coaches (TEAM-09): the head coach's team page.
+      { path: 'team', loadComponent: () => import('./components/team/team.component').then((m) => m.TeamComponent) },
       {path:'admin/subscriptions',canActivate:[adminGuard],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/plans',canActivate:[adminGuard],data:{mode:'plans'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/payments',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},

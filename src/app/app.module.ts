@@ -38,6 +38,7 @@ import { PageLoaderComponent } from './template/layout/page-loader/page-loader.c
 import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
+import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
 import { storedLang } from './shared/i18n/app-lang';
 import { AppDirectionality } from './shared/i18n/app-directionality';
@@ -112,7 +113,9 @@ function initializeKeycloakAndSync(
           http.post<any>(`${environment.baseApiUrl}/public/sync`, {})
         );
 
-        if (user && user.id) {
+        // Team of coaches (TEAM-10): in a head coach's space the screens keep working as that coach (userId set
+        // by storeUserInfo); the synced account is the person who acts.
+        if (user && user.id && !TeamSpaceService.storedOwnerId()) {
           sessionStorage.setItem('userId', user.id);
           console.log('User synced with backend:', user);
         }

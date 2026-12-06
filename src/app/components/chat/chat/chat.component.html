@@ -198,6 +198,8 @@
           [ngClass]="isOwnMessage(entry.message) ? 'me' : 'other'"
         >
           <span class="message-sender" *ngIf="selectedConv?.isGroup && !isOwnMessage(entry.message)">{{ entry.message.sender?.name }}</span>
+          <!-- Team of coaches (TEAM-10): who of the team wrote it. -->
+          <span class="message-sender" *ngIf="entry.message.senderRole === 'ASSISTANT' && entry.message.senderName">{{ entry.message.senderName }}</span>
 
           <ng-container [ngSwitch]="entry.message.type">
             <div class="message-content call-invite" *ngSwitchCase="'CALL'">
@@ -469,6 +471,7 @@
             <p *ngIf="clientDaySeparator(i) as day" class="cc-day">{{ day }}</p>
             <div class="cc-msg" [class.me]="isOwnMessage(entry.message)">
               <span class="cc-msg__sender" *ngIf="selectedConv.isGroup && !isOwnMessage(entry.message)">{{ entry.message.sender?.name }}</span>
+              <span class="cc-msg__sender" *ngIf="entry.message.senderRole === 'ASSISTANT' && entry.message.senderName">{{ entry.message.senderName }}</span>
               <div class="cc-bubble" [ngSwitch]="entry.message.type">
                 <span *ngSwitchCase="'TEXT'" class="cc-bubble__text">{{ entry.message.text }}</span>
                 <div *ngSwitchCase="'CALL'" class="call-invite">

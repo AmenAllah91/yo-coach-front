@@ -74,9 +74,22 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   @Output() panelExpanded = new EventEmitter<Conversation | null>();
 
   /** Message written by the person whose view is shown (the client in the preview). */
-  isOwnMessage(message: { senderId?: string } | null | undefined): boolean {
+  isOwnMessage(message: { senderId?: string; senderRole?: string | null } | null | undefined): boolean {
     const viewer = this.clientPreview ? this.embeddedClientId : this.currentUserId;
-    return !!message && message.senderId === viewer;
+    if (!message) return false;
+    // Team of coaches (TEAM-10): a message of an assistant is on the coach side, for the head coach and his team.
+    if (!this.clientPreview && message.senderRole === 'ASSISTANT' && !this.isClientViewer()) return true;
+    return message.senderId === viewer;
+  }
+
+  /** The account looking is a client (its own chat), not a coach or an assistant of the team. */
+  private isClientViewer(): boolean {
+    try {
+      const roles: string[] = JSON.parse(sessionStorage.getItem('roles') || '[]');
+      return roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
+    } catch {
+      return false;
+    }
   }
 
 
@@ -1021,6 +1034,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
        deliveryStatus: msg.deliveryStatus || (optimistic ? 'sending' : 'sent'),
        retry: msg.retry,
         senderId: msg.senderId,
+        senderRole: msg.senderRole || null,
+        senderName: msg.senderName || null,
         text: msg.content || '',
         type,
         callKind: (msg.type || '').toUpperCase() === 'AUDIO_CALL' ? 'audio' : 'video',

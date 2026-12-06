@@ -1,0 +1,263 @@
+import { CommonModule, Location } from '@angular/common';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../config/auth.service';
+import { ClientService } from '../../service/client.service';
+import { TeamApiService, TeamInvite, TeamMember, TeamView } from '../../service/team-api.service';
+import { TeamLevel, TeamModule, TeamScope } from '../../service/team-space.service';
+import { TeamHistoryComponent } from './team-history.component';
+
+const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'CHAT', 'NOTES'];
+const LEVELS: TeamLevel[] = ['NONE', 'READ', 'EDIT'];
+
+/** Ready-made access, then adjusted module by module (spec, « Accès par module »). */
+const PROFILES: Record<string, Record<TeamModule, TeamLevel>> = {
+  FULL: { TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' },
+  NUTRITION: { TRAINING: 'READ', NUTRITION: 'EDIT', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
+  TRAINER: { TRAINING: 'EDIT', NUTRITION: 'READ', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
+};
+
+interface ClientChoice {
+  id: string;
+  name: string;
+}
+
+interface Draft {
+  memberId: string | null;
+  email: string;
+  firstName: string;
+  lastName: string;
+  scope: TeamScope;
+  assignedClientIds: string[];
+  permissions: Record<TeamModule, TeamLevel>;
+}
+
+/**
+ * Team of coaches (TEAM-09): the head coach's team page. Same language as the other list pages (page header, table that
+ * becomes cards on a phone, « Actions » menu) and the dashboard drawers for inviting a coach or changing his access.
+ */
+@Component({
+  selector: 'app-team',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, TeamHistoryComponent],
+  templateUrl: './team.component.html',
+  styleUrls: ['./team.component.scss'],
+})
+export class TeamComponent implements OnInit {
+  team: TeamView | null = null;
+  clients: ClientChoice[] = [];
+  draft: Draft | null = null;
+  error = '';
+  draftError = '';
+  busy = false;
+  readonly modules = MODULES;
+  readonly levels = LEVELS;
+  /** Same icons as the menu of the app. */
+  readonly moduleIcons: Record<TeamModule, string> = {
+    TRAINING: 'dumbbell', NUTRITION: 'apple', TRACKING: 'clipboard-list', CHAT: 'message-square', NOTES: 'file-text',
+  };
+  /** Member whose « Actions » menu is open. */
+  menuFor: string | null = null;
+  clientSearch = '';
+  @ViewChild('emailField') private emailField?: ElementRef<HTMLInputElement>;
+  ownerId: string | null = null;
+  /** TEAM-16: the history opened on one client (« See the history » of a client's page). */
+  historyClientId: string | null = null;
+  /** Read again by the history after a change made on this page. */
+  version = 0;
+
+  constructor(public api: TeamApiService, private auth: AuthService, private clientService: ClientService,
+              private translate: TranslateService, private route: ActivatedRoute, private location: Location) {}
+
+  get activeCount(): number {
+    return this.team?.members.filter((m) => m.status === 'ACTIVE').length ?? 0;
+  }
+
+  get invitedCount(): number {
+    return this.team?.members.filter((m) => m.status === 'INVITED').length ?? 0;
+  }
+
+  get filteredClients(): ClientChoice[] {
+    const term = this.clientSearch.trim().toLowerCase();
+    return term ? this.clients.filter((c) => c.name.toLowerCase().includes(term)) : this.clients;
+  }
+
+  /** An invitation needs an address; access changes can always be saved. */
+  get canSave(): boolean {
+    return !!this.draft && (!!this.draft.memberId || this.draft.email.trim().length > 3);
+  }
+
+  goBack(): void {
+    this.location.back();
+  }
+
+  byId(_index: number, item: { id: string }): string {
+    return item.id;
+  }
+
+  nameOf(member: TeamMember): string {
+    return `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim() || member.email;
+  }
+
+  initials(member: TeamMember): string {
+    return this.initialsOf(member.firstName, member.lastName, member.email);
+  }
+
+  initialsOf(...parts: (string | null | undefined)[]): string {
+    const words = parts.filter((p): p is string => !!p && !!p.trim()).join(' ').split(/[\s@.]+/).filter(Boolean);
+    return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
+  }
+
+  /** One of the five pastel tones of the dashboard avatars, stable for an id. */
+  tone(id: string | null | undefined): number {
+    let hash = 0;
+    for (const char of id ?? '') hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    return Math.abs(hash) % 5;
+  }
+
+  /** The modules the coach was given, in the order of the form. */
+  granted(member: TeamMember): { module: TeamModule; level: TeamLevel }[] {
+    return MODULES.map((module) => ({ module, level: member.permissions[module] ?? 'NONE' as TeamLevel }))
+      .filter((g) => g.level !== 'NONE');
+  }
+
+  /** The ready-made profile the access match, if any (highlighted in the form). */
+  profileOf(draft: Draft): string | null {
+    return Object.keys(PROFILES).find((key) => MODULES.every((m) => PROFILES[key][m] === draft.permissions[m])) ?? null;
+  }
+
+  toggleMenu(id: string, event: Event): void {
+    event.stopPropagation();
+    this.menuFor = this.menuFor === id ? null : id;
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.menuFor = null;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.draft) this.closeDraft();
+    else this.menuFor = null;
+  }
+
+  closeDraft(): void {
+    this.draft = null;
+    this.draftError = '';
+  }
+
+  get full(): boolean {
+    return !!this.team && this.team.seats.limit !== null && this.team.seats.used >= this.team.seats.limit;
+  }
+
+  async ngOnInit(): Promise<void> {
+    this.historyClientId = this.route.snapshot.queryParamMap.get('historyClient');
+    await this.reload();
+    const ownerId = await this.auth.extractUserId();
+    this.ownerId = ownerId;
+    if (!ownerId) return;
+    try {
+      const list = await firstValueFrom(this.clientService.getActiveClientsForAssignment(ownerId, true));
+      this.clients = list.map((c: any) => ({ id: c.id, name: `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || c.email }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      this.clients = [];
+    }
+  }
+
+  openInvite(): void {
+    this.menuFor = null;
+    this.clientSearch = '';
+    this.draftError = '';
+    this.draft = { memberId: null, email: '', firstName: '', lastName: '', scope: 'ASSIGNED', assignedClientIds: [],
+      permissions: { ...PROFILES['FULL'] } };
+    setTimeout(() => this.emailField?.nativeElement.focus());
+  }
+
+  openEdit(member: TeamMember): void {
+    this.menuFor = null;
+    this.clientSearch = '';
+    this.draftError = '';
+    const permissions = { ...PROFILES['FULL'] };
+    for (const module of MODULES) permissions[module] = member.permissions[module] ?? 'NONE';
+    this.draft = { memberId: member.id, email: member.email, firstName: member.firstName, lastName: member.lastName,
+      scope: member.scope, assignedClientIds: [...member.assignedClientIds], permissions };
+  }
+
+  applyProfile(profile: string): void {
+    if (this.draft) this.draft.permissions = { ...PROFILES[profile] };
+  }
+
+  toggleClient(id: string): void {
+    if (!this.draft) return;
+    const list = this.draft.assignedClientIds;
+    this.draft.assignedClientIds = list.includes(id) ? list.filter((c) => c !== id) : [...list, id];
+  }
+
+  async save(): Promise<void> {
+    const draft = this.draft;
+    if (!draft) return;
+    this.busy = true;
+    this.draftError = '';
+    try {
+      if (draft.memberId) {
+        await firstValueFrom(this.api.update(draft.memberId, {
+          scope: draft.scope, assignedClientIds: draft.assignedClientIds, permissions: draft.permissions,
+        }));
+      } else {
+        const invite: TeamInvite = { email: draft.email.trim(), firstName: draft.firstName.trim(), lastName: draft.lastName.trim(),
+          scope: draft.scope, assignedClientIds: draft.assignedClientIds, permissions: draft.permissions };
+        await firstValueFrom(this.api.invite(invite));
+      }
+      this.draft = null;
+      await this.reload();
+      this.version++;
+    } catch (failure: any) {
+      this.draftError = TeamComponent.message(failure?.error?.code);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async remove(member: TeamMember): Promise<void> {
+    this.menuFor = null;
+    const name = this.nameOf(member);
+    if (!window.confirm(this.translate.instant('COACH_TEAM_REMOVE_CONFIRM', { name }))) return;
+    await this.run(this.api.remove(member.id));
+  }
+
+  async run(call: import('rxjs').Observable<unknown>): Promise<void> {
+    this.menuFor = null;
+    this.error = '';
+    try {
+      await firstValueFrom(call, { defaultValue: undefined });
+      await this.reload();
+      this.version++;
+    } catch (failure: any) {
+      this.error = TeamComponent.message(failure?.error?.code);
+    }
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      this.team = await firstValueFrom(this.api.team());
+    } catch {
+      this.error = 'COACH_TEAM_ERR_GENERIC';
+    }
+  }
+
+  private static message(code: string | undefined): string {
+    switch (code) {
+      case 'TEAM_SEATS_EXHAUSTED': return 'COACH_TEAM_ERR_SEATS';
+      case 'TEAM_MEMBER_EXISTS': return 'COACH_TEAM_ERR_EXISTS';
+      case 'TEAM_EMAIL_IS_OWNER': return 'COACH_TEAM_ERR_OWNER';
+      case 'TEAM_EMAIL_INVALID': return 'COACH_TEAM_ERR_EMAIL';
+      default: return 'COACH_TEAM_ERR_GENERIC';
+    }
+  }
+}

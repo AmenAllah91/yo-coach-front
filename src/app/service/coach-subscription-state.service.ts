@@ -6,6 +6,7 @@ import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 
 import { environment } from '@env/environment';
 import { CoachSubscriptionState } from '../models/coach-subscription-state.model';
+import { TeamSpaceService } from './team-space.service';
 
 /** Plan features (2026-11-11): the codes of CE (config/FeatureCodes.java) used by the coach app. */
 export const FEATURE = {
@@ -102,6 +103,9 @@ export class CoachSubscriptionStateService implements OnDestroy {
   }
 
   getState(): Observable<CoachSubscriptionState | null> {
+    // Team of coaches (TEAM-10): the subscription is the head coach's, not read in his space (unknown = nothing locked;
+    // the server applies his plan).
+    if (TeamSpaceService.storedOwnerId()) return of(null);
     this.asked = true;
     if (!this.state$) {
       this.readAt = Date.now();
