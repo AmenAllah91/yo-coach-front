@@ -62,4 +62,37 @@ describe('Food Excel import', () => {
     expect(parseFoodRows([row('Œufs', 100, 'g', 143)]).fileError).toBe('FOOD_IMPORT_BAD_TEMPLATE');
     expect(parseFoodRows([]).fileError).toBe('FOOD_IMPORT_BAD_TEMPLATE');
   });
+
+  it('reads the English name, English units, category and foods to avoid', () => {
+    const full = (base: unknown[], nameEn: string, unitEn: string, category: string, avoid: string) =>
+      [...base, '', '', '', '', '', '', '', nameEn, unitEn, category, avoid];
+    expect(header.slice(14)).toEqual(['FOOD_IMPORT_COL_NAME_EN', 'FOOD_IMPORT_COL_UNIT_EN', 'FOOD_IMPORT_COL_CATEGORY', 'FOOD_IMPORT_COL_AVOID']);
+    const preview = parseFoodRows([
+      header,
+      full(row('Œufs', 100, 'g', 143), '  Eggs,  whole ', 'g', 'Œufs', 'œufs, Gluten ; oeufs'),
+      full(row('Œufs', 1, 'œuf', 72), '', 'egg', '', ''),
+      full(row('Riz complet', 100, 'g', 111), 'Brown rice', 'g', 'Feculents et cereales', ''),
+      full(row('Pomme', 100, 'g', 52), 'Apple', 'g', 'Fruit', ''),
+      full(row('Poire', 100, 'g', 57), 'Pear', 'g', 'Fruits', 'viandes'),
+    ]);
+    const [eggs, rice] = preview.foods;
+    expect(eggs.nameEn).toBe('Eggs, whole');
+    expect(eggs.category).toBe('EGGS');
+    expect(eggs.tags).toEqual(['EGGS', 'GLUTEN']);
+    expect(eggs.servings.map((s) => s.unitEn)).toEqual(['g', 'egg']);
+    expect(rice.category).toBe('STARCHES');
+    expect(rice.tags).toEqual([]);
+    expect(preview.validFoods).toBe(2);
+    expect(preview.errors).toEqual([
+      { row: 5, name: 'Pomme', field: 'category', error: 'FOOD_IMPORT_UNKNOWN_CATEGORY' },
+      { row: 6, name: 'Poire', field: 'tags', error: 'FOOD_IMPORT_UNKNOWN_AVOID' },
+    ]);
+  });
+
+  it('sends no foods to avoid when the file has no such column', () => {
+    const preview = parseFoodRows([header.slice(0, 14), row('Œufs', 100, 'g', 143)]);
+    expect(preview.foods[0].tags).toBeUndefined();
+    expect(preview.foods[0].category).toBeUndefined();
+    expect(preview.foods[0].servings[0].unitEn).toBeUndefined();
+  });
 });
