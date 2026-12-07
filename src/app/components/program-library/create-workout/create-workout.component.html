@@ -63,10 +63,14 @@
       [canAddWeek]="!(weekCount >= maxWeeks && !(days.length % 7))"
       [canCopyDay]="copy.canCopyDay"
       [addWeekLabel]="ht('Add a week', 'Ajouter une semaine')"
+      [canDeleteWeek]="true"
+      [deleteWeekLabel]="ht('Delete the week', 'Supprimer la semaine')"
+      [lockedDayLabel]="ht('Past or already started by the client: this day cannot be moved.', 'Jour passé ou déjà commencé par le client : il ne peut pas être déplacé.')"
       (daySelect)="selectDay($event)"
       (weekToggle)="toggleWeek($event.key)"
       (toggleAll)="toggleAllWeeks()"
       (weekDuplicate)="duplicateWeek($event.week, $event.event)"
+      (weekDelete)="deleteWeek($event)"
       (dayDrop)="onDropDay($event)"
       (addWeek)="addWeek()"
       (copyDay)="copy.openDay()"
@@ -284,6 +288,7 @@
             <div
               class="np-mobile-day"
               cdkDrag
+              [cdkDragDisabled]="isDayLocked(d)"
               [class.is-active]="selectedDay?.id === d.id"
             >
               <!-- Click ici = naviguer vers ce day -->
@@ -311,6 +316,7 @@
 
               <!-- Drag seulement depuis cette petite poignée -->
               <button
+                *ngIf="!isDayLocked(d)"
                 type="button"
                 class="np-mobile-day__drag"
                 cdkDragHandle

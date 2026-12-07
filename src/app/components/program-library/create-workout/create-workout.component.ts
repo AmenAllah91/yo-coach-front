@@ -1099,6 +1099,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** Semaines et jours de « Structure du programme » (composant commun avec les éditeurs nutrition). */
   get railWeeks(): RailWeek<{ label: string; days: WorkoutDay[] }, WorkoutDay>[] {
+    const today = todayIso();
     return this.workoutWeeks.map((week) => ({
       week,
       key: week.label,
@@ -1112,8 +1113,19 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         title: this.getDayDisplayTitle(d),
         date: this.isClientMode ? this.getRailDateLabel(d) : '',
         state: this.dayRailState(d),
+        locked: this.isDayLocked(d, today),
       })),
     }));
+  }
+
+  /**
+   * Programme d'un client : un jour passé ou déjà commencé reste à sa place, dans la liste comme dans le calendrier
+   * (même règle que `locked` de program-calendar.model.ts ; le serveur refuse aussi de déplacer un jour fait).
+   */
+  isDayLocked(day: WorkoutDay, today = todayIso()): boolean {
+    if (!this.isClientMode) return false;
+    const iso = isoOf(day.date);
+    return (!!iso && iso < today) || workoutDayActive(day);
   }
 
   getSelectedDayDateLabel(): string {
@@ -1413,10 +1425,36 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.facade.handleRemoveExercise?.(exId);
   }
 
+  /** Glissé dans la liste : le jour prend la nouvelle place, ceux entre les deux se décalent d'un cran. */
   onDropDay(event: CdkDragDrop<WorkoutDay[]>) {
     if (this.readOnly) return;
-    moveItemInArray(this.days, event.previousIndex, event.currentIndex);
-    this.refreshDates();
+    const from = event.previousIndex;
+    const to = event.currentIndex;
+    if (from === to) return;
+    // Comme dans le calendrier : un jour passé ou déjà commencé ne bouge pas, ni tiré ni poussé par un autre.
+    const today = todayIso();
+    if (this.days.slice(Math.min(from, to), Math.max(from, to) + 1).some((day) => this.isDayLocked(day, today))) {
+      this.toast.show({
+        type: 'warning',
+        title: this.ht('This day cannot be moved here', 'Ce jour ne peut pas aller là'),
+        message: this.ht('Past days and days the client already started stay in place.', 'Les jours passés ou déjà commencés par le client restent à leur place.'),
+      });
+      return;
+    }
+    moveItemInArray(this.days, from, to);
+    this.renumberDays();
+  }
+
+  /** Après un déplacement : les dates (programme d'un client) ou les titres « Jour N » suivent la place du jour. */
+  private renumberDays(): void {
+    if (this.isClientMode) {
+      this.refreshDates();
+      return;
+    }
+    this.days.forEach((day, index) => {
+      day.dayNumber = index + 1;
+      renumberDayTitle(day, index);
+    });
   }
 
   // ---------- Glisser-déposer : un exercice seul, un exercice dans son groupe, ou tout un groupe ----------
@@ -2305,8 +2343,16 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       icon: 'trash-2',
     });
     if (!confirmed || this.days[start] !== removed[0]) return;
+    const selectedGone = removed.includes(this.selectedDay as WorkoutDay);
     this.days.splice(start, removed.length);
     this.applyDurationWeeks(this.weekCount);
+    // La liste : les semaines repliées gardent leur état sous leur nouveau numéro.
+    this.collapsedWeeks = new Set([...this.collapsedWeeks]
+      .filter((n) => n !== weekNumber)
+      .map((n) => (n > weekNumber ? n - 1 : n)));
+    // Le jour ouvert est parti : le premier jour de la semaine qui prend sa place (ou le dernier du programme).
+    const next = selectedGone ? this.days[Math.min(start, this.days.length - 1)] : null;
+    if (next) this.selectDay(next);
   }
 
   /** Lâché sur un autre jour : les deux jours échangent leur place (« Annuler » remet comme avant). */
@@ -2327,15 +2373,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (ia < 0 || ib < 0 || ia === ib) return false;
     this.days[ia] = b;
     this.days[ib] = a;
-    // Les dates et les titres « Jour N » suivent la place du jour.
-    if (this.isClientMode) {
-      this.refreshDates();
-    } else {
-      this.days.forEach((day, index) => {
-        day.dayNumber = index + 1;
-        renumberDayTitle(day, index);
-      });
-    }
+    this.renumberDays();
     return true;
   }
 
