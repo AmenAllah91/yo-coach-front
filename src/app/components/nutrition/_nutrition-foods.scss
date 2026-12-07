@@ -420,3 +420,89 @@
   width: 14px;
   height: 14px;
 }
+
+/* Plan editor: « Remplacer » next to the bin (2026-12-07). */
+.np-foods--swap .np-foods__head,
+.np-foods--swap .np-foods__row {
+  grid-template-columns: 40px minmax(100px, 1fr) 216px repeat(3, 66px) 80px 64px;
+}
+
+/* Two buttons in the room of one and a half: no wider than the row was with the bin alone. */
+.np-foods--swap .np-foods__remove,
+.np-foods--swap .np-foods__swap {
+  width: 30px;
+  height: 30px;
+}
+
+.np-foods__actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.np-foods__swap {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: light-dark(#94a3b8, #8c919a);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.np-foods__swap:hover,
+.np-foods__swap:focus-visible {
+  color: light-dark(#334155, #d6dbe3);
+  background: light-dark(#f1f5f9, #262a30);
+  outline: none;
+}
+
+.np-foods__swap i-feather {
+  width: 16px;
+  height: 16px;
+}
+
+@container (max-width: 760px) {
+  .np-foods--swap .np-foods__head,
+  .np-foods--swap .np-foods__row {
+    grid-template-columns: 36px minmax(80px, 1fr) 190px repeat(3, 54px) 64px 60px;
+  }
+
+  /* « PROTÉINES », « GLUCIDES », « LIPIDES » in 54 px columns. */
+  .np-foods--swap .np-foods__head {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  .np-foods--swap .np-foods__remove,
+  .np-foods--swap .np-foods__swap {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@container (max-width: 600px) {
+  .np-foods--swap .np-foods__row {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  }
+
+  .np-foods__actions {
+    grid-area: remove;
+  }
+}
+
+@container (max-width: 400px) {
+  .np-foods--swap .np-foods__row {
+    grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  }
+
+  .np-foods--swap .np-foods__remove,
+  .np-foods--swap .np-foods__swap {
+    width: 28px;
+    height: 28px;
+  }
+}

@@ -97,6 +97,8 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() keepOpen = false;
   /** The meal the foods go to, shown under the title. */
   @Input() targetName = '';
+  /** « Remplacer »: the food line the chosen food takes the place of (its unit and amount are proposed). */
+  @Input() replacing: any | null = null;
   @Output() added = new EventEmitter<AddedFood>();
   @Output() closed = new EventEmitter<void>();
 
@@ -230,7 +232,13 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   isExcluded(food: any): boolean {
-    return !!food?.id && this.excludedIds.includes(String(food.id));
+    return !!food?.id && (this.excludedIds.includes(String(food.id)) || this.isCurrent(food));
+  }
+
+  /** The food being replaced: shown as « Actuel », not chosen again. */
+  isCurrent(food: any): boolean {
+    const current = this.replacing?.foodRef?.id;
+    return !!current && !!food?.id && String(food.id) === String(current);
   }
 
   /** Added during this opening: badged, still clickable (the same food may go twice in a meal). */
@@ -247,7 +255,8 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
     this.validationMessage = '';
     this.selectedFood = food;
     this.step = 'detail';
-    this.serving.start(food);
+    if (this.replacing) this.serving.startLike(food, this.replacing);
+    else this.serving.start(food);
   }
 
   backToList(): void {

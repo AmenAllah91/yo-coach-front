@@ -3,7 +3,9 @@ import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.com
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
 import { CopiedDayBannerComponent } from '@shared/program-copy/copied-day-banner.component';
 import { ProgramDayClipboardService } from '@shared/program-copy/program-day-clipboard.service';
-import { nutritionCopyController } from '../nutrition-day-copy';
+import { mealDayLocked, nutritionCopyController } from '../nutrition-day-copy';
+import { NutritionFix, foodFixKey, goToNutritionFix, nutritionDayFixes, nutritionFixesTitle } from '../nutrition-fixes';
+import { enterToNext } from '@shared/enter-next';
 import { NutritionDraftState, nutritionMealHasContent } from '../nutrition-draft-state';
 import { AfterViewChecked, Component, DoCheck, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
@@ -38,6 +40,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { nutritionDayState, nutritionDayValidationMessages } from '@shared/models/nutrition-publication';
 import { lineMacros, lineServing } from '@shared/models/nutrition-math';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
+import { sameAmount, sameFood, servingLike, swappedLine } from '../food-servings/food-swap';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import {
   linePortions,
@@ -53,7 +56,7 @@ import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-d
   standalone: true,
   imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent],
   templateUrl: './create-full-plan.component.html',
-  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss'],
+  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })
 export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, AfterViewChecked, LeavesUnsavedChanges {
   /** Phones: the week/day structure opens over the page (same as the workout builder). */
@@ -124,6 +127,29 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   /** Le mode Calendrier, le même que l'éditeur de séances (nutrition-calendar.ts, shared/program-calendar). */
   private readonly hostEl = inject(ElementRef<HTMLElement>);
+
+  /* « À corriger » box by box (nutrition-fixes.ts): the wrong box in red, the day's badge goes to the first one. */
+  readonly foodFixKey = foodFixKey;
+
+  dayFixes(): NutritionFix[] {
+    if (this.draft.readOnly) return [];
+    return nutritionDayFixes(this.selectedDay, null, (key, params) => this.translate.instant(key, params), (meal, index) => this.displayMealName(meal, index));
+  }
+
+  fixesTitle(): string {
+    const colon = String(this.translate.currentLang || '').startsWith('fr') ? ' : ' : ': ';
+    return nutritionFixesTitle(this.dayFixes(), this.translate.instant('FIX_DAY_GO'), colon);
+  }
+
+  goToFix(): void {
+    goToNutritionFix(this.hostEl.nativeElement, this.dayFixes()[0]);
+  }
+
+  /** Entrée: the next box (Maj+Entrée: the previous one), as in the workout editor. */
+  onFieldEnter(event: Event, step: 1 | -1): void {
+    enterToNext(event, '.np-foods__qty input', step);
+  }
+
   readonly cal = new NutritionCalendar(this, this.hostEl, this.translate, this.confirmDialog, this.toastService);
   @ViewChild(ProgramCalendarComponent) set calendarRef(calendar: ProgramCalendarComponent | undefined) {
     this.cal.calendar = calendar;
@@ -974,11 +1000,21 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   isFoodModalOpen = false;
   mealForModal: Meal | null = null;
+  /** « Remplacer »: the line the modal's food takes the place of (null: the modal adds foods). */
+  replacingFood: Food | null = null;
 
   openFoodModal(meal: Meal) {
     if (this.isRecipeMeal(meal)) return;
     this.mealForModal = meal;
+    this.replacingFood = null;
     this.isFoodModalOpen = true;
+  }
+
+  /** « Remplacer » on a food: the Add Food modal, then the chosen food goes in its place with the same amount. */
+  startFoodReplace(food: Food, meal: Meal): void {
+    if (this.isRecipeMeal(meal) || this.draft.readOnly) return;
+    this.openFoodModal(meal);
+    this.replacingFood = food;
   }
 
   /** The meal under the Add Food modal's title, named as in the editor (« Repas 2 », not « Meal 2 »). */
@@ -992,6 +1028,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   closeFoodModal() {
     this.isFoodModalOpen = false;
     this.mealForModal = null;
+    this.replacingFood = null;
   }
 
   foodImage(food: FoodRef | Food): string {
@@ -1078,11 +1115,98 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   onFoodAdded(line: AddedFood): void {
     const meal = this.mealForModal;
     if (!meal) return;
-    meal.foods.push({ id: crypto.randomUUID?.() ?? Date.now().toString(), ...line } as Food);
+    if (this.replacingFood) {
+      void this.replaceFood(meal, this.replacingFood, line);
+      return;
+    }
+    meal.foods.push({ id: this.newFoodId(), ...line } as Food);
     this.recalcMealTargets(meal);
     if (this.selectedDay) {
       this.recalcDayTargets(this.selectedDay);
     }
+  }
+
+  private newFoodId(): string {
+    return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  /**
+   * The chosen food in the old one's place (same amount when it has the same unit), the totals recomputed. The same
+   * food elsewhere in the plan (days not locked): « Remplacer partout ? », each line keeping its own amount. Undo in the toast.
+   */
+  private async replaceFood(meal: Meal, old: Food, line: AddedFood): Promise<void> {
+    this.closeFoodModal();
+    const day = this.selectedDay;
+    const at = meal.foods.indexOf(old);
+    if (at < 0 || !day) return;
+    const first = { id: this.newFoodId(), ...line } as Food;
+    meal.foods.splice(at, 1, first);
+    this.recalcDayTargets(day);
+    const swaps: Array<{ meal: Meal; day: MealDay; before: Food; after: Food }> = [{ meal, day, before: old, after: first }];
+
+    const others = this.otherFoodPlaces(old);
+    // What « Partout » does to the amounts: kept where the new food has the line's unit, else the amount chosen here.
+    const kept = others.filter((place) => servingLike(line.foodRef, place.food).kept).length;
+    const amounts = this.translate.instant(
+      kept === others.length ? 'SWAP_FOOD.AMOUNTS_KEPT' : kept === 0 ? 'SWAP_FOOD.AMOUNTS_NEW' : 'SWAP_FOOD.AMOUNTS_MIXED',
+      { amount: `${Number(line.quantity)} ${line.unit}` },
+    );
+    if (others.length) {
+      const everywhere = await this.confirmDialog.ask({
+        title: 'SWAP_FOOD.EVERYWHERE_TITLE',
+        text: others.length > 1 ? 'SWAP_FOOD.EVERYWHERE_TEXT' : 'SWAP_FOOD.EVERYWHERE_TEXT_ONE',
+        params: { old: old.name, name: line.name, count: others.length, amounts },
+        confirm: 'SWAP_FOOD.EVERYWHERE',
+        cancel: 'SWAP_FOOD.ONLY_HERE',
+        icon: 'refresh-cw',
+        tone: 'primary',
+      });
+      if (everywhere) {
+        const piece = this.translate.instant('FOOD_UNIT_PIECE');
+        for (const place of others) {
+          const index = place.meal.foods.indexOf(place.food);
+          if (index < 0) continue;
+          const after = { id: this.newFoodId(), ...swappedLine(place.food, line, piece) } as Food;
+          place.meal.foods.splice(index, 1, after);
+          this.recalcDayTargets(place.day);
+          swaps.push({ meal: place.meal, day: place.day, before: place.food, after });
+        }
+      }
+    }
+
+    const undo = () => {
+      for (const swap of swaps) {
+        const index = swap.meal.foods.indexOf(swap.after);
+        if (index < 0) continue;
+        swap.meal.foods.splice(index, 1, swap.before);
+        this.recalcDayTargets(swap.day);
+      }
+    };
+    this.toastService.show({
+      type: 'success',
+      title: this.translate.instant('SWAP_FOOD.DONE', { name: line.name }),
+      message: this.translate.instant(
+        swaps.length > 1 ? 'SWAP_FOOD.DONE_MANY' : sameAmount(old, line) ? 'SWAP_FOOD.DONE_ONE' : 'SWAP_FOOD.DONE_RECALC',
+        { count: swaps.length, amounts },
+      ),
+      duration: 8000,
+      actions: [{ label: this.translate.instant('COPY_DAYS.UNDO'), run: undo, icon: 'fa-undo' }],
+    });
+  }
+
+  /** The other lines of this food in the plan, outside recipes and the client's past or followed days. */
+  private otherFoodPlaces(old: Food): Array<{ day: MealDay; meal: Meal; food: Food }> {
+    const places: Array<{ day: MealDay; meal: Meal; food: Food }> = [];
+    for (const day of this.days) {
+      if (day !== this.selectedDay && mealDayLocked(this.clientMode.active, day)) continue;
+      for (const meal of day.meals ?? []) {
+        if (this.isRecipeMeal(meal)) continue;
+        for (const food of meal.foods ?? []) {
+          if (food !== old && sameFood(food, old)) places.push({ day, meal, food });
+        }
+      }
+    }
+    return places;
   }
 
   /* ============================================

@@ -1,4 +1,5 @@
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
+import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { ProgramStructureRailComponent, RailWeek } from '@shared/program-structure-rail/program-structure-rail.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
@@ -17,13 +18,13 @@ import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray } from '@angular/
 import { canMoveExercise, groupMembers, groupTypeOf, isGroupStart, measureOf, warmupCount } from '@shared/models/exercise-groups';
 import { WorkoutPlanFacade } from '../workout-plan.facade';
 import { workoutDayState } from '@shared/models/workout-publication';
-import { ProgramDayState, ProgramSummary, firstWorkoutIssue, programDaysError, refusedDaysMessage, workoutDayStatus, workoutSummary } from '@shared/models/program-days';
+import { ProgramDayState, ProgramSummary, SetField, firstWorkoutIssue, programDaysError, refusedDaysMessage, setKind, workoutDayStatus, workoutSetProblems, workoutSummary } from '@shared/models/program-days';
 import {
   WorkoutDay,
   WorkoutPlan,
   WorkoutSession,
 } from '@shared/models/workout.models';
-import { Exercise } from '@shared/models/exercice.models';
+import { Exercise, ExerciseSet } from '@shared/models/exercice.models';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { EmptyDaysModalComponent } from '@shared/components/empty-days-modal/empty-days-modal.component';
@@ -33,6 +34,7 @@ import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { isHasActivityError, isLockedError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
@@ -79,10 +81,21 @@ const EXERCISE_DISPLAY_FIELDS = new Set(['image', 'imageUrl', 'thumbnailUrl', 'p
  * the client (`clients/create-workout/:idClient`): then each day has its date, a finished or stopped program opens
  * read-only, and a longer program asks before it reaches the next one.
  */
+/** A field to fix in the open day (« À corriger »): the badge's count and hover text, a click puts the cursor in it. */
+export interface DayFix {
+  exerciseId: string | null;
+  /** The exercise's name ('' for the workout name). */
+  exercise: string;
+  /** The field, with the set when not all of them: « série 2 · Reps ». */
+  where: string;
+  message: string;
+  field: SetField | 'name' | null;
+}
+
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss'],
 })
@@ -1386,7 +1399,144 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   handleSelectExercise(ex: Exercise) {
+    if (this.facade.replaceTarget) {
+      void this.replaceWith(ex);
+      return;
+    }
     this.facade.handleSelectExercise(ex);
+  }
+
+  // ---------- « Remplacer » : un autre exercice à la même place, avec les mêmes chiffres ----------
+
+  /**
+   * L'exercice choisi dans la bibliothèque prend la place de l'ancien (facade.replaceExerciseIn).
+   * Si l'ancien revient ailleurs dans les jours encore modifiables, le coach choisit : ce jour seulement, ou partout.
+   * Un toast « Annuler » remet tout comme avant.
+   */
+  private async replaceWith(libraryEx: Exercise): Promise<void> {
+    const targetId = this.facade.replaceTarget?.id;
+    const list = this.dayExercises;
+    const old = list.find((e) => e.id === targetId);
+    this.facade.closeExerciseSelector();
+    if (!old || this.dayReadOnly || this.facade.isSameExercise(libraryEx, old)) return;
+
+    const session = this.selectedDay?.workoutSessions?.[0];
+    const here = this.facade.replaceExerciseIn(list, old, libraryEx);
+    if (!here || !session) return;
+    const swaps: { list: Exercise[]; session: any; before: Exercise; after: Exercise }[] = [{ list, session, before: old, after: here }];
+    if (old.id && here.id && this.collapsedIds.has(old.id)) this.collapsedIds.add(here.id);
+    this.facade.recomputeSession(session);
+    this.flashAdded(here);
+
+    const others = this.otherPlaces(old);
+    if (others.length) {
+      const everywhere = await this.confirmDialog.ask({
+        title: 'REPLACE_EXERCISE.EVERYWHERE_TITLE',
+        text: others.length > 1 ? 'REPLACE_EXERCISE.EVERYWHERE_TEXT' : 'REPLACE_EXERCISE.EVERYWHERE_TEXT_ONE',
+        params: { old: old.name, name: here.name, count: others.length },
+        confirm: 'REPLACE_EXERCISE.EVERYWHERE',
+        cancel: 'REPLACE_EXERCISE.ONLY_HERE',
+        icon: 'refresh-cw',
+        tone: 'primary',
+      });
+      if (everywhere) {
+        for (const place of others) {
+          const after = this.facade.replaceExerciseIn(place.list, place.ex, libraryEx);
+          if (!after) continue;
+          if (place.ex.id && after.id && this.collapsedIds.has(place.ex.id)) this.collapsedIds.add(after.id);
+          this.facade.recomputeSession(place.session);
+          swaps.push({ list: place.list, session: place.session, before: place.ex, after });
+        }
+      }
+    }
+
+    const undo = () => {
+      for (const swap of swaps) {
+        const at = swap.list.indexOf(swap.after);
+        if (at < 0) continue;
+        swap.list.splice(at, 1, swap.before);
+        this.facade.recomputeSession(swap.session);
+      }
+    };
+    this.toast.show({
+      type: 'success',
+      title: this.translate.instant('REPLACE_EXERCISE.DONE', { name: here.name }),
+      message: this.translate.instant(
+        swaps.length > 1 ? 'REPLACE_EXERCISE.DONE_MANY' : (old.type === 'CARDIO') !== (here.type === 'CARDIO') ? 'REPLACE_EXERCISE.DONE_CHANGED' : 'REPLACE_EXERCISE.DONE_ONE',
+        { count: swaps.length },
+      ),
+      duration: 8000,
+      actions: [{ label: this.translate.instant('COPY_DAYS.UNDO'), run: undo, icon: 'fa-undo' }],
+    });
+  }
+
+  /** Les autres places de cet exercice dans le programme, sauf les jours déjà faits ou passés (isDayLocked). */
+  private otherPlaces(old: Exercise): { list: Exercise[]; session: any; ex: Exercise }[] {
+    const places: { list: Exercise[]; session: any; ex: Exercise }[] = [];
+    const today = todayIso();
+    for (const day of this.days) {
+      if (day.restDay || (day as any).isRestDay || this.isDayLocked(day, today)) continue;
+      for (const session of day.workoutSessions ?? []) {
+        const list: Exercise[] = session?.exercises ?? [];
+        for (const ex of list) {
+          if (ex !== old && this.facade.isSameExercise(ex, old)) places.push({ list, session, ex });
+        }
+      }
+    }
+    return places;
+  }
+
+  // ---------- Entrée : la case suivante, comme dans un tableur ----------
+
+  /**
+   * Entrée dans une case de série : le curseur va à la case suivante (Maj+Entrée : la précédente), d'un exercice
+   * au suivant. Sur la dernière case d'un exercice réglé série par série : une série de plus (copie de la dernière)
+   * et le curseur dans sa première case. Après la toute dernière case, Entrée laisse la case.
+   */
+  onFieldEnter(event: Event, step: 1 | -1): void {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement) || !field.classList.contains('wkex-input') || (event as KeyboardEvent).isComposing) return;
+    event.preventDefault();
+    const stack = event.currentTarget as HTMLElement;
+    const visible = (root: ParentNode) =>
+      Array.from(root.querySelectorAll<HTMLInputElement>('input.wkex-input')).filter((f) => !f.disabled && f.getClientRects().length > 0);
+    const fields = visible(stack);
+    const at = fields.indexOf(field);
+    if (at < 0) return;
+
+    const card = field.closest<HTMLElement>('.wkex-card');
+    if (step === 1 && card && field.closest('.wkex-sets')) {
+      const inCard = fields.filter((f) => card.contains(f));
+      const ex = this.dayExercises.find((e) => e.id === card.dataset['exid']);
+      if (inCard[inCard.length - 1] === field && ex && this.facade.repeatLastSet(ex)) {
+        this.cdr.detectChanges();
+        const rows = card.querySelectorAll<HTMLElement>('.wkex-sets__row');
+        const first = rows.length ? visible(rows[rows.length - 1])[0] : null;
+        this.focusField(first ?? field);
+        return;
+      }
+    }
+
+    const next = fields[at + step];
+    if (next) this.focusField(next);
+    else field.blur();
+  }
+
+  /** Le curseur dans la case, son contenu choisi : ce qu'on tape le remplace (comme Tab). */
+  private focusField(field: HTMLInputElement): void {
+    const select = () => {
+      try {
+        field.select();
+      } catch {
+        /* some inputs cannot select their text */
+      }
+    };
+    field.focus();
+    select();
+    // Une série toute neuve reçoit sa valeur juste après (ngModel) : écrire la valeur retire le choix, on le refait.
+    setTimeout(() => {
+      if (document.activeElement === field) select();
+    });
   }
 
   isExerciseAdded(ex: Exercise): boolean {
@@ -1474,6 +1624,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   sortSpacerTop = 0;
   sortSpacerBottom = 0;
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly documents = inject(DocumentService);
 
   private get dayExercises(): Exercise[] {
     return this.selectedDay?.workoutSessions?.[0]?.exercises ?? [];
@@ -1778,7 +1929,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** Pour un ajout simple seulement : en mode « ajouter au groupe / à l'échauffement », le « + » suffit. */
   get canDragFromLibrary(): boolean {
-    return !this.dayReadOnly && !this.facade.addTargetGroup && !this.facade.addTargetWarmup && !!this.libDragMedia?.matches;
+    return !this.dayReadOnly && !this.facade.addTargetGroup && !this.facade.addTargetWarmup && !this.facade.replaceTarget && !!this.libDragMedia?.matches;
   }
 
   /** Appui sur une ligne de la bibliothèque : le glisser commence après 5 px de mouvement (un clic reste un clic). */
@@ -2073,6 +2224,111 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (!ex?.id) return;
     if (this.collapsedIds.has(ex.id)) this.collapsedIds.delete(ex.id);
     else this.collapsedIds.add(ex.id);
+  }
+
+  // ---------- « À corriger » : la case exacte encadrée en rouge, son message dessous ; le badge du jour y mène ----------
+
+  /** What is wrong in this field of the exercise (one set, or the first set with that problem); '' when nothing. */
+  fieldError(exercise: Exercise | null | undefined, field: SetField, si?: number): string {
+    if (!exercise || this.dayReadOnly) return '';
+    const sets = exercise.sets || [];
+    const kind = setKind(exercise);
+    const from = si ?? 0;
+    const to = si ?? sets.length - 1;
+    for (let i = from; i <= to; i++) {
+      if (workoutSetProblems(sets[i], kind)[field]) return this.fieldMessage(exercise, sets[i], field);
+    }
+    return '';
+  }
+
+  private fieldMessage(exercise: Exercise, set: ExerciseSet | undefined, field: SetField): string {
+    if (field === 'weight') return this.translate.instant('FIX_FIELD_WEIGHT');
+    if (field === 'rest') return this.translate.instant('FIX_FIELD_REST');
+    const kind = setKind(exercise);
+    // Cardio in a superset or a circuit: its field counts reps or seconds, the rule wants seconds (« Secondes »).
+    if (kind === 'CARDIO' && exercise.supersetGroupId) return this.translate.instant('FIX_FIELD_CARDIO_GROUP');
+    const raw = kind === 'TIME' ? set?.durationSec : kind === 'CARDIO' ? set?.duration : set?.reps;
+    return this.translate.instant(raw === null || raw === undefined || (raw as unknown) === '' ? 'FIX_FIELD_REQUIRED' : 'FIX_FIELD_ABOVE_ZERO');
+  }
+
+  private fieldLabel(exercise: Exercise, field: SetField): string {
+    if (field === 'weight') return this.translate.instant('WEIGHT_WITH_UNIT', { unit: this.facade.getWeightUnitLabel() });
+    if (field === 'rest') return this.translate.instant('REST_SECONDS');
+    const kind = setKind(exercise);
+    return this.translate.instant(kind === 'CARDIO' ? 'WKSET_MINUTES' : kind === 'TIME' ? 'WKGRP_SECONDS' : 'WKGRP_REPS');
+  }
+
+  /** The fields to fix in the open day, in the order of the page (none when the day is not « À corriger »). */
+  dayFixes(): DayFix[] {
+    const day = this.selectedDay;
+    if (!day || this.dayReadOnly || workoutDayStatus(day) !== 'INVALID') return [];
+    const t = (key: string, params?: object) => this.translate.instant(key, params);
+    const fixes: DayFix[] = [];
+    const session = this.selectedWorkoutSession;
+    const exercises: Exercise[] = session?.exercises || [];
+    if (exercises.length && !session?.name?.trim()) {
+      fixes.push({ exerciseId: null, exercise: '', where: t('FIX_DAY_SESSION_NAME'), message: t('FIX_FIELD_REQUIRED'), field: 'name' });
+    }
+    for (const exercise of exercises) {
+      const id = exercise?.id ?? null;
+      const name = exercise?.name?.trim() || '';
+      if (!name) {
+        fixes.push({ exerciseId: id, exercise: '', where: '', message: t('FIX_DAY_EXERCISE_NAME'), field: null });
+        continue;
+      }
+      const sets = exercise.sets || [];
+      if (!sets.length) {
+        fixes.push({ exerciseId: id, exercise: name, where: '', message: t('FIX_DAY_NO_SET'), field: null });
+        continue;
+      }
+      const kind = setKind(exercise);
+      for (const field of ['value', 'weight', 'rest'] as SetField[]) {
+        const bad = sets.map((set, i) => (workoutSetProblems(set, kind)[field] ? i + 1 : 0)).filter((n) => n > 0);
+        if (!bad.length) continue;
+        const which = bad.length === sets.length ? '' : t(bad.length === 1 ? 'FIX_DAY_SET' : 'FIX_DAY_SETS', { set: bad[0], sets: bad.join(', ') });
+        fixes.push({
+          exerciseId: id,
+          exercise: name,
+          where: [which, this.fieldLabel(exercise, field)].filter(Boolean).join(' · '),
+          message: this.fieldMessage(exercise, sets[bad[0] - 1], field),
+          field,
+        });
+      }
+    }
+    // The rule also reads the day's other workouts (older programs): said, even if they are not shown here.
+    if (!fixes.length) fixes.push({ exerciseId: null, exercise: '', where: '', message: t('FIX_DAY_OTHER'), field: null });
+    return fixes;
+  }
+
+  /** « À corriger » on hover: each field to fix, one per line (« CARDIO · Minutes : Plus que 0 »). */
+  fixesTitle(): string {
+    const colon = this.ht(': ', ' : ');
+    return [this.translate.instant('FIX_DAY_GO'), ...this.dayFixes()
+      .map((fix) => [fix.exercise, fix.where].filter(Boolean).join(' · ') + (fix.exercise || fix.where ? colon : '') + fix.message)]
+      .join('\n');
+  }
+
+  /** « À corriger »: unfolds the exercise, scrolls to the field and puts the cursor in it (the first one left). */
+  goToFix(fix?: DayFix | null): void {
+    const target = fix ?? this.dayFixes()[0];
+    if (!target) return;
+    const exercise = target.exerciseId ? this.selectedWorkoutSession?.exercises?.find((ex) => ex.id === target.exerciseId) : null;
+    if (exercise && this.isCollapsed(exercise)) this.toggleCollapse(exercise);
+    // Once the unfolded exercise is on the page.
+    setTimeout(() => {
+      const root = this.host.nativeElement;
+      let element: HTMLElement | null = null;
+      if (target.field === 'name') {
+        element = root.querySelector<HTMLElement>('.wk-day-editor__nameinput');
+      } else if (target.exerciseId) {
+        const card = root.querySelector<HTMLElement>(`.wkex-card[data-exid="${CSS.escape(target.exerciseId)}"]`);
+        element = card?.querySelector<HTMLElement>(`.is-invalid[data-fix="${target.field}"]`)
+          ?? card?.querySelector<HTMLElement>('.is-invalid') ?? card ?? null;
+      }
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement) element.focus({ preventScroll: true });
+    });
   }
 
   allCollapsed(): boolean {
@@ -2488,7 +2744,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const existingImage = this.getExerciseImageUrl(exercise);
 
     if (existingImage) {
-      return existingImage;
+      // A picture sent to our server (or taken from the video) is a link valid 2 hours: renewed.
+      return this.documents.freshUrl(existingImage);
     }
 
     const videoUrl = this.getExerciseVideoLink(exercise);
@@ -2628,6 +2885,12 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const issue = firstWorkoutIssue(this.days);
     if (issue) {
       this.saveError = this.translate.instant(issue.key, issue.params);
+      // The list: the day opens and the cursor goes in the field (the calendar shows « À corriger » on the day).
+      const day = this.days[issue.params.day - 1];
+      if (day && this.viewMode === 'list') {
+        if (day !== this.selectedDay) this.selectDay(day);
+        this.goToFix();
+      }
       return false;
     }
     return true;

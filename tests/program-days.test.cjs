@@ -146,3 +146,21 @@ test('the editor reads the days by their number, not by their rank in the list',
   assert.equal(ids(pd.daysInCalendarOrder([{ id: 'a', dayNumber: 2 }, { id: 'b', dayNumber: 2 }])), 'a,b');
   assert.equal(ids(pd.daysInCalendarOrder(null)), '');
 });
+
+test('the editor frames the exact field to fix: the count, the weight or the rest', () => {
+  const ok = { value: false, weight: false, rest: false };
+  // Spread: the object comes from the code's own context.
+  const problems = (set, kind) => ({ ...days.workoutSetProblems(set, kind) });
+  assert.deepEqual(problems({ reps: 10 }), ok);
+  assert.deepEqual(problems({ reps: '' }), { ...ok, value: true }, 'reps left empty');
+  assert.deepEqual(problems({ duration: null, restMin: 1, restSec: 0 }, 'CARDIO'), { ...ok, value: true }, 'cardio: the minutes');
+  assert.deepEqual(problems({ durationSec: 0 }, 'TIME'), { ...ok, value: true }, 'timed: the seconds');
+  assert.deepEqual(problems({ reps: 8, weight: -5 }), { ...ok, weight: true });
+  assert.deepEqual(problems({ reps: 8, restSec: 75 }), { ...ok, rest: true });
+  assert.deepEqual(problems(null), { ...ok, value: true });
+  // Same answer as the day rule, field by field.
+  for (const [set, kind] of [[{ reps: 10 }], [{ reps: 0 }], [{ duration: 20 }, 'CARDIO'], [{ reps: 8, weight: 'abc' }], [undefined]]) {
+    const found = problems(set, kind);
+    assert.equal(days.workoutSetValid(set, kind), !found.value && !found.weight && !found.rest);
+  }
+});

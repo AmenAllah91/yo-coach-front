@@ -491,8 +491,8 @@
           <button type="button" class="media__close" [attr.aria-label]="t('Close', 'Fermer')" (click)="stopVideo()"><i-feather name="x"></i-feather></button>
         </ng-container>
         <ng-template #poster>
-          <img *ngIf="thumbnail(run) as image; else mediaPlaceholder" [src]="image" alt="" />
-          <ng-template #mediaPlaceholder><span class="media__placeholder" [class.dark]="hasVideo(run)"><i-feather name="dumbbell"></i-feather></span></ng-template>
+          <img *ngIf="thumbnail(run) as image; else mediaPlaceholder" appYoFallback [src]="image" alt="" />
+          <ng-template #mediaPlaceholder><span class="media__placeholder yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
           <ng-container *ngIf="hasVideo(run)">
             <button type="button" class="media__play" [attr.aria-label]="t('Watch the video', 'Voir la vidéo')" (click)="playVideo()"><i-feather name="play"></i-feather></button>
             <span class="media__caption">{{ youtubeId(run) ? t('Watch on YouTube', 'Voir la vidéo') : t('Watch the video', 'Voir la vidéo') }}</span>

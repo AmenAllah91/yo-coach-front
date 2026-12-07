@@ -15,13 +15,13 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
   imports: [CommonModule, TranslateModule, FeatherModule],
   template: `
     <div class="cd-backdrop" *ngIf="request as r" (click)="answer(false)">
-      <div class="cd" role="alertdialog" aria-modal="true" aria-labelledby="cd-title" aria-describedby="cd-text" (click)="$event.stopPropagation()">
+      <div class="cd" [class.cd--primary]="r.tone === 'primary'" role="alertdialog" aria-modal="true" aria-labelledby="cd-title" aria-describedby="cd-text" (click)="$event.stopPropagation()">
         <span class="cd-icon" aria-hidden="true"><i-feather [name]="r.icon || 'alert-triangle'"></i-feather></span>
         <h3 class="cd-title" id="cd-title">{{ r.title | translate: r.params }}</h3>
         <p class="cd-text" id="cd-text">{{ r.text | translate: r.params }}</p>
         <div class="cd-actions">
           <button #cancelButton type="button" class="cd-btn cd-btn--ghost" (click)="answer(false)">{{ (r.cancel || 'CANCEL') | translate }}</button>
-          <button type="button" class="cd-btn cd-btn--danger" (click)="answer(true)">{{ r.confirm | translate: r.params }}</button>
+          <button type="button" class="cd-btn" [class.cd-btn--danger]="r.tone !== 'primary'" [class.cd-btn--primary]="r.tone === 'primary'" (click)="answer(true)">{{ r.confirm | translate: r.params }}</button>
         </div>
       </div>
     </div>
@@ -37,6 +37,8 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn--danger { border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
+    .cd-btn--primary { border: 1px solid light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
+    .cd--primary .cd-icon { background: light-dark(#e2e8f0, #2a3038); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 2px; }
   `],
 })

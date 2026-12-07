@@ -1,4 +1,5 @@
-import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
+import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -7,6 +8,7 @@ import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, of, tap } from 'rxjs';
 import { WorkoutService } from 'app/service/workout.service';
+import { DocumentService } from 'app/service/document.service';
 import { WorkoutDayService } from 'app/service/workout-day.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
@@ -123,7 +125,7 @@ import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-client-workouts',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ProgramFileViewerComponent, CompletionCelebrationComponent, WorkoutPlayerComponent, NumberOnlyDirective, WeekStripComponent, HistoryTimelineComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ProgramFileViewerComponent, CompletionCelebrationComponent, WorkoutPlayerComponent, NumberOnlyDirective, WeekStripComponent, HistoryTimelineComponent, YoFallbackDirective],
   templateUrl: './client-workouts.component.html',
   styleUrl: './client-workouts.component.scss',
 })
@@ -203,6 +205,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   private destroyed = false;
   private subscriptions = new Subscription();
   private plansRequest?: Subscription;
+
+  private readonly documents = inject(DocumentService);
 
   constructor(
     private workoutService: WorkoutService,
@@ -1936,12 +1940,13 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   private videoLink(run: RunExercise): string | null { return this.clean(run.exercise?.exerciseRef?.videoLink) ?? this.clean(run.exercise?.videoLink ?? run.exercise?.youtubeUrl ?? run.exercise?.videoUrl); }
   youtubeId(run: RunExercise): string | null { const link = this.videoLink(run); return link ? youtubeVideoId(link) : null; }
-  uploadedVideo(run: RunExercise): string | null { return this.youtubeId(run) ? null : this.videoLink(run); }
+  // Files sent to our server are links valid 2 hours: renewed for display (DocumentService.freshUrl).
+  uploadedVideo(run: RunExercise): string | null { const link = this.youtubeId(run) ? null : this.videoLink(run); return link ? this.documents.freshUrl(link) : null; }
 
   thumbnail(run: RunExercise): string | null {
     const image = this.clean(run.exercise?.imageUrl ?? run.exercise?.image ?? run.exercise?.thumbnailUrl) ?? this.clean(run.exercise?.exerciseRef?.imageUrl);
     const id = this.youtubeId(run);
-    return image ?? (id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null);
+    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
   }
 
   playVideo(): void {

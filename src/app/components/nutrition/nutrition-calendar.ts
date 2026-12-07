@@ -351,6 +351,11 @@ export class NutritionCalendar {
     });
     if (!confirmed || this.editor.days[start] !== removed[0]) return;
     this.editor.days.splice(start, removed.length);
+    // The list: the folded weeks stay folded under their new number.
+    const collapsed = this.editor.draft.collapsedWeeks;
+    const moved = [...collapsed].filter((n) => n !== weekNumber).map((n) => (n > weekNumber ? n - 1 : n));
+    collapsed.clear();
+    moved.forEach((n) => collapsed.add(n));
     if (!this.editor.days.includes(this.editor.selectedDay as MealDay)) this.editor.selectDay(this.editor.days[Math.min(start, this.editor.days.length - 1)]);
     this.editor.durationWeeks = this.weekCount;
     this.renumber();

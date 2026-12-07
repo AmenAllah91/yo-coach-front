@@ -52,16 +52,30 @@ export function setKind(exercise: any): string | null | undefined {
   return String(exercise?.measure || '').toUpperCase() === 'TIME' ? 'TIME' : exercise?.type;
 }
 
-/** D2: a strength set needs at least one rep; a cardio set a duration; a timed set seconds. */
-export function workoutSetValid(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
-  if (!set) return false;
+/** The fields of a set the editor can frame in red: the count (reps, minutes or seconds), the weight, the rest. */
+export type SetField = 'value' | 'weight' | 'rest';
+
+/**
+ * Which fields of a set are wrong (D2): a strength set needs at least one rep, a cardio set a duration, a timed set
+ * seconds; a weight and a rest are never negative (rest seconds below 60). `workoutSetValid` is « nothing wrong ».
+ */
+export function workoutSetProblems(set: ExerciseSet | null | undefined, exerciseType?: string | null): Record<SetField, boolean> {
+  if (!set) return { value: true, weight: false, rest: false };
   const weight = set.weight;
-  if (isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0)) return false;
-  if (isSet(set.restMin) && (!Number.isFinite(Number(set.restMin)) || Number(set.restMin) < 0)) return false;
-  if (isSet(set.restSec) && (!Number.isFinite(Number(set.restSec)) || Number(set.restSec) < 0 || Number(set.restSec) >= 60)) return false;
-  if (exerciseType === 'TIME') return isSet(set.durationSec) && Number(set.durationSec) > 0;
-  if (exerciseType === 'CARDIO') return isSet(set.duration) && Number(set.duration) > 0;
-  return isSet(set.reps) && Number.isFinite(Number(set.reps)) && Number(set.reps) > 0;
+  const value = exerciseType === 'TIME' ? isSet(set.durationSec) && Number(set.durationSec) > 0
+    : exerciseType === 'CARDIO' ? isSet(set.duration) && Number(set.duration) > 0
+      : isSet(set.reps) && Number.isFinite(Number(set.reps)) && Number(set.reps) > 0;
+  return {
+    value: !value,
+    weight: isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0),
+    rest: (isSet(set.restMin) && (!Number.isFinite(Number(set.restMin)) || Number(set.restMin) < 0))
+      || (isSet(set.restSec) && (!Number.isFinite(Number(set.restSec)) || Number(set.restSec) < 0 || Number(set.restSec) >= 60)),
+  };
+}
+
+export function workoutSetValid(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
+  const problems = workoutSetProblems(set, exerciseType);
+  return !!set && !problems.value && !problems.weight && !problems.rest;
 }
 
 /** The sessions the server reads: the list when there is one (even empty), else the older single session. */
@@ -99,6 +113,33 @@ function targetsStatus(targets: MacroTargets | null | undefined): ProgramDayStat
   const values = [targets.proteinG, targets.carbsG, targets.fatG, targets.calories] as unknown[];
   if (values.every((value) => !isSet(value) || Number(value) === 0)) return 'EMPTY';
   return values.every((value) => isSet(value) && Number.isFinite(Number(value)) && Number(value) >= 0) ? 'FILLED' : 'INVALID';
+}
+
+/* « À corriger » box by box (2026-12-07): the same rules, said per box. */
+
+export type TargetField = 'proteinG' | 'carbsG' | 'fatG' | 'calories';
+export type TargetProblem = 'REQUIRED' | 'NEGATIVE';
+export const TARGET_FIELDS: TargetField[] = ['proteinG', 'carbsG', 'fatG', 'calories'];
+
+/** The macro boxes of a meal or a day to fix: all 4 empty, or all 4 filled with numbers ≥ 0. */
+export function targetProblems(targets: MacroTargets | null | undefined): Partial<Record<TargetField, TargetProblem>> {
+  const problems: Partial<Record<TargetField, TargetProblem>> = {};
+  if (targetsStatus(targets) !== 'INVALID') return problems;
+  for (const field of TARGET_FIELDS) {
+    const value = (targets as any)?.[field];
+    if (!isSet(value)) problems[field] = 'REQUIRED';
+    else if (!Number.isFinite(Number(value)) || Number(value) < 0) problems[field] = 'NEGATIVE';
+  }
+  return problems;
+}
+
+/** What is wrong in a food line ('' when nothing), in the order nutritionDayIssue says it. */
+export function foodLineProblem(food: Partial<Food> | null | undefined): 'NAME' | 'QUANTITY' | 'UNIT' | '' {
+  if (nutritionFoodLineValid(food)) return '';
+  if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return 'NAME';
+  const quantity = Number(food?.quantity);
+  if (!(Number.isFinite(quantity) && quantity > 0)) return 'QUANTITY';
+  return 'UNIT';
 }
 
 /** A meal without food is empty whatever its name; with per-meal macros, the meal is its targets. */

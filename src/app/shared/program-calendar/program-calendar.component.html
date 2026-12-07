@@ -49,7 +49,7 @@
                   [attr.aria-expanded]="weekMenu === week.number" aria-haspopup="menu" (click)="toggleWeekMenu(week.number, $event)">
             <i-feather name="more-horizontal" class="wcal__ico"></i-feather>
           </button>
-          <div class="pc-menu pc-menu--week" role="menu" *ngIf="weekMenu === week.number">
+          <div class="pc-menu pc-menu--week" role="menu" *ngIf="weekMenu === week.number" [ngStyle]="menuStyle">
             <button type="button" role="menuitem" class="pc-menu__item" *ngIf="weekCount > 1 && canCopy" [disabled]="!week.filled" (click)="onDuplicateWeek(week)">
               <i-feather name="copy" class="pc-menu__ico"></i-feather>{{ 'COPY_DAYS.BUTTON_DUPLICATE_WEEK' | translate }}
             </button>
@@ -89,10 +89,10 @@
         <!-- The ⋮ of a card: the day's actions without opening it. -->
         <div class="wcal__menu" *ngIf="cell.movable && !pickOf(cell) && menuOf(cell).length" (click)="$event.stopPropagation()">
           <button type="button" class="wcal__kebab" [attr.aria-label]="'DAY_OPTIONS' | translate" [title]="'DAY_OPTIONS' | translate"
-                  [attr.aria-expanded]="menuDay === cell.day" aria-haspopup="menu" (click)="toggleDayMenu(cell.day, $event)">
+                  [attr.aria-expanded]="menuDay === cell.day" aria-haspopup="menu" (click)="toggleDayMenu(cell.day, $event, menuOf(cell).length)">
             <i-feather name="more-vertical" class="wcal__kebabico"></i-feather>
           </button>
-          <div class="pc-menu pc-menu--day" role="menu" *ngIf="menuDay === cell.day">
+          <div class="pc-menu pc-menu--day" role="menu" *ngIf="menuDay === cell.day" [ngStyle]="menuStyle">
             <button type="button" role="menuitem" class="pc-menu__item" *ngFor="let item of menuOf(cell)" [class.pc-menu__item--danger]="item.danger"
                     [disabled]="item.disabled" (click)="act(item.type, cell.day)">
               <i-feather [name]="item.icon" class="pc-menu__ico"></i-feather>{{ item.label }}

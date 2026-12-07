@@ -13,6 +13,7 @@ import {
 } from '@shared/models/workout.models';
 import { Exercise, ExerciseSet, WorkoutSetType } from '@shared/models/exercice.models';
 import { daysInCalendarOrder } from '@shared/models/program-days';
+import { SwapStart, swapExercise } from '@shared/models/exercise-swap';
 import { workoutDayActive } from '@shared/models/client-day-activity';
 import { clampProgramWeeks, renumberDayTitle } from '@shared/models/workout-day-title';
 import { MAX_PROGRAM_WEEKS } from 'app/service/workout-ai.service';
@@ -80,6 +81,8 @@ export class WorkoutPlanFacade {
   addTargetGroup: { id: string; type: GroupType } | null = null;
   /** La bibliothèque remplit le bloc « Échauffement » en haut de la séance. */
   addTargetWarmup = false;
+  /** « Remplacer » : l'exercice dont le choix de la bibliothèque prend la place (null = la bibliothèque ajoute). */
+  replaceTarget: { id: string; name: string } | null = null;
   /** Exercices de groupe dont le coach a ouvert « Régler série par série ». */
   private setDetailOpen = new Set<string>();
 
@@ -187,6 +190,7 @@ export class WorkoutPlanFacade {
     this.showExerciseSelector = false;
     this.addTargetGroup = null;
     this.addTargetWarmup = false;
+    this.replaceTarget = null;
     this.setDetailOpen.clear();
     this.hoveringExerciseId = null;
 
@@ -626,6 +630,7 @@ export class WorkoutPlanFacade {
   openExerciseSelector() {
     this.addTargetGroup = null;
     this.addTargetWarmup = false;
+    this.replaceTarget = null;
     this.showExerciseSelector = true;
     if (!this.exercisesLoaded && !this.loading) this.loadExercisesFromAPI();
   }
@@ -639,6 +644,7 @@ export class WorkoutPlanFacade {
     this.showExerciseSelector = false;
     this.addTargetGroup = null;
     this.addTargetWarmup = false;
+    this.replaceTarget = null;
   }
 
   trackByDay(index: number, d: WorkoutDay) {
@@ -909,6 +915,7 @@ export class WorkoutPlanFacade {
   startWarmup() {
     this.addTargetGroup = null;
     this.addTargetWarmup = true;
+    this.replaceTarget = null;
     this.showExerciseSelector = true;
     if (!this.exercisesLoaded && !this.loading) this.loadExercisesFromAPI();
   }
@@ -923,6 +930,7 @@ export class WorkoutPlanFacade {
   /** « ou créer un groupe : Superset · Circuit » : la bibliothèque s'ouvre et remplit le nouveau groupe. */
   startGroup(type: GroupType) {
     this.addTargetWarmup = false;
+    this.replaceTarget = null;
     this.addTargetGroup = { id: this.getNewSupersetGroupId(), type };
     this.showExerciseSelector = true;
     if (!this.exercisesLoaded && !this.loading) this.loadExercisesFromAPI();
@@ -933,6 +941,7 @@ export class WorkoutPlanFacade {
     const ex = this.exList[index];
     if (!ex?.supersetGroupId) return;
     this.addTargetWarmup = false;
+    this.replaceTarget = null;
     this.addTargetGroup = { id: ex.supersetGroupId, type: groupTypeOf(ex) };
     this.showExerciseSelector = true;
     if (!this.exercisesLoaded && !this.loading) this.loadExercisesFromAPI();
@@ -1222,6 +1231,14 @@ export class WorkoutPlanFacade {
 
   /** Bloqué : déjà dans le superset / circuit qui reçoit l'ajout. Ailleurs, le doublon est permis. */
   isExerciseAdded(exercise: Exercise): boolean {
+    const swap = this.replaceTarget;
+    if (swap) {
+      // Pas par lui-même, ni par un exercice déjà dans son superset / circuit.
+      const old = this.exList.find((e) => e.id === swap.id);
+      if (!old) return false;
+      const pool = old.supersetGroupId ? this.exList.filter((e) => e.supersetGroupId === old.supersetGroupId) : [old];
+      return this.inPool(exercise, pool);
+    }
     const target = this.addTargetGroup;
     if (!target) return false;
     return this.inPool(exercise, this.exList.filter((e) => e.supersetGroupId === target.id));
@@ -1230,6 +1247,64 @@ export class WorkoutPlanFacade {
   /** Déjà quelque part dans la séance : la bibliothèque le signale, sans bloquer. */
   isExerciseInSession(exercise: Exercise): boolean {
     return this.inPool(exercise, this.exList);
+  }
+
+  /** Le même exercice de la bibliothèque (même fiche, ou même nom et même type). */
+  isSameExercise(a: Exercise, b: Exercise): boolean {
+    return this.inPool(a, [b]);
+  }
+
+  // ---------- « Remplacer » (voir shared/models/exercise-swap.ts) ----------
+
+  /** ⇄ sur un exercice : la bibliothèque s'ouvre, et l'exercice choisi prendra sa place. */
+  startReplace(ex: Exercise) {
+    if (!ex?.id) return;
+    this.addTargetGroup = null;
+    this.addTargetWarmup = false;
+    this.replaceTarget = { id: ex.id, name: ex.name || '' };
+    this.showExerciseSelector = true;
+    if (!this.exercisesLoaded && !this.loading) this.loadExercisesFromAPI();
+  }
+
+  /**
+   * Met `libraryEx` à la place de `old` dans `list` ; séries, reps, poids, repos, note et groupe restent.
+   * Rend le nouvel exercice, ou null si `old` n'est plus dans la liste. Les totaux de la séance sont à refaire.
+   */
+  replaceExerciseIn(list: Exercise[], old: Exercise, libraryEx: Exercise): Exercise | null {
+    const at = list.indexOf(old);
+    if (at < 0) return null;
+    const fresh = this.normalizeExerciseForSession(libraryEx);
+    const cardio = fresh.type === 'CARDIO';
+    // Dans un groupe, le cardio se compte en secondes (comme insertIntoGroup) ; seul, en minutes.
+    const start: SwapStart = old.supersetGroupId
+      ? {
+          set: {
+            setNumber: 1,
+            type: 'REGULAR',
+            reps: cardio ? '' : groupTypeOf(old) === 'CIRCUIT' ? '15' : '10',
+            durationSec: cardio ? 30 : null,
+            weight: cardio ? null : this.defaultWeightForSet(false),
+            restMin: 0,
+            restSec: 0,
+          },
+          measure: cardio ? 'TIME' : null,
+        }
+      : { set: this.buildAdditionalSet(cardio, 0), measure: null };
+    const swapped = swapExercise(old, fresh, start);
+    list.splice(at, 1, swapped);
+    if (old.id && swapped.id && this.setDetailOpen.has(old.id)) this.setDetailOpen.add(swapped.id);
+    return swapped;
+  }
+
+  /** Entrée sur la dernière case d'un exercice réglé série par série : une série de plus, copie de la dernière. */
+  repeatLastSet(ex: Exercise): boolean {
+    const session = this.currentSession;
+    const sets = ex?.sets;
+    if (!session || !sets?.length || ex.supersetGroupId || !session.exercises.includes(ex)) return false;
+    const last = sets[sets.length - 1];
+    sets.push({ ...last, setNumber: sets.length + 1, type: last.type === 'WARM_UP' ? 'WARM_UP' : 'REGULAR' });
+    this.recomputeSession(session);
+    return true;
   }
 
   private inPool(exercise: Exercise, pool: Exercise[]): boolean {

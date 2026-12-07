@@ -3893,3 +3893,38 @@
   border-color: #0b7fb8; background: #0b7fb8; color: #fff; box-shadow: 0 4px 12px rgba(11, 127, 184, .3); outline: none;
 }
 .np-root.np-layout .wkex-supersetbar:hover::before { border-top-style: solid; border-top-color: #44b4df; }
+
+/* ---------- « À corriger » : la case exacte encadrée en rouge, son message dessous ; le badge du jour y mène ---------- */
+.np-root.np-layout .wkex-input.is-invalid,
+.np-root.np-layout .wkset1 .wkex-input.wkset1__input.is-invalid,
+.np-root.np-layout .wkex-sets .wkex-input.is-invalid,
+.np-root.np-layout .wkgrp-sets .wkex-input.is-invalid {
+  border-color: light-dark(#dc2626, #ff7a72) !important;
+  background: light-dark(#fff5f5, #2a1b1b) !important;
+  box-shadow: 0 0 0 3px light-dark(rgba(220, 38, 38, .14), rgba(255, 122, 114, .18)) !important;
+}
+.np-root.np-layout .wkex-input.is-invalid:focus { box-shadow: 0 0 0 3px light-dark(rgba(220, 38, 38, .28), rgba(255, 122, 114, .3)) !important; }
+.np-root.np-layout .wkfield-error {
+  display: block; max-width: 170px; margin: 0; font-size: 11.5px; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none;
+  color: light-dark(#dc2626, #ff7a72);
+}
+.np-root.np-layout .wkfield-error--block { max-width: none; margin-top: 8px; }
+.np-root.np-layout .wkfield-error--nosets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 4px 16px 14px; }
+.np-root.np-layout .wkfield-error--line { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.np-root.np-layout .wkfield-error__ico { display: inline-flex; width: 13px; height: 13px; }
+/* A folded exercise with something to fix: a red edge (unfolded, the field itself is framed). */
+.np-root.np-layout .wkex-card.has-fix { border-color: light-dark(#fca5a5, #7f2d2d) !important; box-shadow: inset 3px 0 0 light-dark(#dc2626, #ff7a72) !important; }
+
+/* « À corriger » in the day's title: a button that goes to the first field. */
+.np-root .np-card--day .wk-day-editor__status.wk-day-editor__status--fix,
+.np-root .wk-day-editor__status.wk-day-editor__status--fix {
+  display: inline-flex !important; align-items: center; gap: 4px; border: 1px solid #fcd34d; font-family: inherit; cursor: pointer;
+}
+.np-root .wk-day-editor__status--fix:hover { text-decoration: underline; }
+.np-root .wk-day-editor__status--fix:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+.np-root .wk-day-editor__statusico { display: inline-flex; width: 13px; height: 13px; }
+
+/* ⇄ Remplacer (2026-12-07) : la bibliothèque dit qu'elle remplace, et ce qui reste. */
+.wkdrawer__replacehint { margin: 4px 0 0; font-size: 13px; color: light-dark(#475569, #bfc5ce); }
+.wkdrawer__addico { width: 15px; height: 15px; display: inline-flex; }
+.wkdrawer__addico ::ng-deep svg { width: 15px; height: 15px; }
