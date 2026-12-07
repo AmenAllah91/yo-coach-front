@@ -190,6 +190,17 @@
             </youtube-player>
 
             <ng-template #videoPreview>
+              <video
+                *ngIf="getUploadedVideoUrl(getSelectedExercise()) as uploadedVideo; else imagePreview"
+                class="video-player uploaded-video"
+                [src]="uploadedVideo"
+                [poster]="getExerciseImageUrl(getSelectedExercise()) ? getExerciseThumbnail(getSelectedExercise()!) : ''"
+                controls
+                playsinline
+                preload="metadata"
+              ></video>
+            </ng-template>
+            <ng-template #imagePreview>
               <div class="video-preview">
                 <img
                   *ngIf="getSelectedExercise() && getExerciseThumbnail(getSelectedExercise()!); else placeholder"

@@ -392,13 +392,32 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     ).trim();
   }
 
+  private freshUrls = new Map<string, string>();
+  freshMediaUrl(stored: string): string {
+    if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return stored;
+    const known = this.freshUrls.get(stored);
+    if (known !== undefined) return known;
+    this.freshUrls.set(stored, stored);
+    this.documentService.refreshStoredFileUrl(stored).subscribe({
+      next: url => { if (/^https?:\/\//.test(url)) this.freshUrls.set(stored, url); },
+      error: () => {},
+    });
+    return stored;
+  }
+
+  getUploadedVideoUrl(exercise: Exercise | null): string {
+    const link = this.getExerciseVideoLink(exercise);
+    if (!link || this.getYouTubeVideoId(link) || !/^https?:\/\//i.test(link)) return '';
+    return this.freshMediaUrl(link);
+  }
+
   getExerciseThumbnail(exercise: Exercise | null): string {
     if (!exercise) return '';
 
     const existingImage = this.getExerciseImageUrl(exercise);
 
     if (existingImage) {
-      return existingImage;
+      return this.freshMediaUrl(existingImage);
     }
 
     const videoUrl = this.getExerciseVideoLink(exercise);
