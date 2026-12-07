@@ -15,6 +15,7 @@ export interface FoodServing {
   id?: string;
   size: number;
   unit: string;
+  unitEn?: string | null;
   energy?: number | null;
   protein?: number | null;
   carbohydrates?: number | null;
