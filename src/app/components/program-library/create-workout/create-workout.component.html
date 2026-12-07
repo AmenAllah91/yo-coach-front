@@ -652,14 +652,61 @@
                     <span *ngIf="isInSuperset(i)" class="wkdrag-preview__badge">{{ facade.memberLabelAt(i) }}</span>
                     {{ exercise.name }}
                   </div>
-                  <div class="wkex-card__inner">
+                  <div class="wkex-card__inner" [class.wkex-card__inner--media]="!isCollapsed(exercise)">
+                    <!-- La vidéo de l'exercice à gauche (au-dessus sur un petit écran) : ▶ la joue ici, ⤢ en plein écran. -->
+                    <div *ngIf="!isCollapsed(exercise)" #wkVideo class="wkex-video"
+                         [class.is-playing]="isExerciseVideoOpen(exercise)" [class.is-youtube]="isYouTubeVideo(exercise)">
+                      <ng-container *ngIf="isExerciseVideoOpen(exercise); else wkVideoPoster">
+                        <iframe *ngIf="isYouTubeVideo(exercise); else wkVideoFile" class="wkex-video__frame"
+                                [src]="getYouTubeEmbedUrl(exercise)" [title]="exercise.name"
+                                allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                        <ng-template #wkVideoFile>
+                          <video *ngIf="activeVideoSrc && !activeVideoFailed" #wkVideoEl class="wkex-video__frame"
+                                 [src]="activeVideoSrc" [poster]="getExerciseThumbnail(exercise)"
+                                 controls playsinline preload="auto"
+                                 (loadeddata)="startExerciseVideo(wkVideoEl)" (error)="activeVideoFailed = true"></video>
+                          <div *ngIf="!activeVideoSrc && !activeVideoFailed" class="wkex-video__wait" role="status">
+                            <span class="wkex-video__spinner" aria-hidden="true"></span>{{ 'WKVIDEO_LOADING' | translate }}
+                          </div>
+                          <div *ngIf="activeVideoFailed" class="wkex-video__wait wkex-video__wait--failed" role="status">
+                            {{ 'WKVIDEO_CANT_PLAY' | translate }}
+                            <a [href]="getExerciseVideoLink(exercise)" target="_blank" rel="noopener">{{ 'WKVIDEO_OPEN' | translate }}</a>
+                          </div>
+                        </ng-template>
+                      </ng-container>
+
+                      <ng-template #wkVideoPoster>
+                        <button *ngIf="getExerciseVideoLink(exercise); else wkVideoStill" type="button" class="wkex-video__poster"
+                                [title]="'WATCH_EXERCISE_VIDEO' | translate" [attr.aria-label]="'WATCH_EXERCISE_VIDEO' | translate"
+                                (click)="playExerciseVideo(exercise)">
+                          <img *ngIf="getExerciseThumbnail(exercise); else wkVideoPosterYo" appYoFallback [src]="getExerciseThumbnail(exercise)" alt="" loading="lazy" />
+                          <ng-template #wkVideoPosterYo><span class="wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
+                          <span class="wkex-video__play" aria-hidden="true"><i-feather name="play"></i-feather></span>
+                        </button>
+                        <ng-template #wkVideoStill>
+                          <img *ngIf="getExerciseThumbnail(exercise); else wkVideoYo" class="wkex-video__still" appYoFallback
+                               [src]="getExerciseThumbnail(exercise)" [alt]="exercise.name" loading="lazy" />
+                          <ng-template #wkVideoYo><div class="wkex-video__still wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div></ng-template>
+                        </ng-template>
+                      </ng-template>
+
+                      <button *ngIf="getExerciseVideoLink(exercise)" type="button" class="wkex-video__full"
+                              [title]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
+                              [attr.aria-label]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
+                              (click)="toggleExerciseVideoFullscreen(exercise, wkVideo)">
+                        <i-feather name="maximize-2" class="wkex-video__fullOn"></i-feather>
+                        <i-feather name="minimize-2" class="wkex-video__fullOff"></i-feather>
+                      </button>
+                    </div>
+
+                    <div class="wkex-card__main">
                     <div class="wkex-card__header">
                       <div *ngIf="!dayReadOnly" class="wkex-card__drag" cdkDragHandle [title]="'DRAG_EXERCISE' | translate"
                            (mousedown)="beginSort(isInSuperset(i) ? 'members' : 'units', i, $event)"
                            (touchstart)="beginSort(isInSuperset(i) ? 'members' : 'units', i, $event)">
                         <i-feather name="menu" class="np-ico"></i-feather>
                       </div>
-                      <div class="wkex-card__media">
+                      <div *ngIf="isCollapsed(exercise)" class="wkex-card__media">
                         <img
                           *ngIf="getExerciseThumbnail(exercise); else wkexMediaFallback"
                           appYoFallback
@@ -755,8 +802,9 @@
                           class="wkex-action wkex-action--video"
                           [class.is-active]="isExerciseVideoOpen(exercise)"
                           [disabled]="!getExerciseVideoLink(exercise)"
-                          [title]="'WATCH_EXERCISE_VIDEO' | translate"
-                          [attr.aria-label]="'WATCH_EXERCISE_VIDEO' | translate"
+                          [attr.aria-pressed]="isExerciseVideoOpen(exercise)"
+                          [title]="(isExerciseVideoOpen(exercise) ? 'WKVIDEO_STOP' : 'WATCH_EXERCISE_VIDEO') | translate"
+                          [attr.aria-label]="(isExerciseVideoOpen(exercise) ? 'WKVIDEO_STOP' : 'WATCH_EXERCISE_VIDEO') | translate"
                           (click)="toggleExerciseVideo(exercise)"
                         >
                           <i-feather name="play" class="wkex-action__icon"></i-feather>
@@ -1145,6 +1193,7 @@
                         <span aria-hidden="true">＋</span> {{ 'ADD_SET' | translate }}
                       </button>
                     </div>
+                    </div>
                   </div>
                 </article>
 
@@ -1460,19 +1509,6 @@
       </aside>
     </div>
   </div>
-</div>
-
-<div class="exercise-preview-backdrop" *ngIf="previewExercise" (click)="closeExercisePreview()">
-  <article class="exercise-preview-card" (click)="$event.stopPropagation()">
-    <button type="button" class="exercise-preview-card__close" [attr.aria-label]="'CLOSE' | translate" (click)="closeExercisePreview()">×</button>
-    <div class="exercise-preview-card__media"><iframe [src]="getYouTubeEmbedUrl(previewExercise)" [title]="previewExercise.name + ' video'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
-    <div class="exercise-preview-card__content">
-      <h2>{{ previewExercise.name }}</h2>
-      <p class="exercise-preview-card__meta">{{ previewExercise.type }} · {{ previewExercise.sets?.length || 0 }} {{ 'SETS' | translate }}</p>
-      <p class="exercise-preview-card__description" *ngIf="previewExercise.description || previewExercise.exerciseRef?.description">{{ previewExercise.description || previewExercise.exerciseRef?.description }}</p>
-      <div class="exercise-preview-sets"><div class="exercise-preview-set" *ngFor="let set of previewExercise.sets; let si = index"><strong>{{ 'SET' | translate }} {{ si + 1 }}</strong><span>{{ previewExercise.type === 'CARDIO' ? set.duration : set.reps }} {{ (previewExercise.type === 'CARDIO' ? 'MINUTES' : 'REPS') | translate }} · {{ set.restMin || 0 }}m {{ set.restSec || 0 }}s</span></div></div>
-    </div>
-  </article>
 </div>
 
 <div
