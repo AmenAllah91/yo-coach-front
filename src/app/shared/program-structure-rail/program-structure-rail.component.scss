@@ -2038,6 +2038,40 @@
   height: 15px;
   display: inline-flex
 }
+/* « Supprimer la semaine » (éditeur de séances) : la 🗑 à droite, le ⧉ se décale à sa gauche. */
+.np-root.np-root .psr .np-week-card.has-delete .np-week-card__head.np-week-card__head {
+  padding-inline-end: 72px !important
+}
+.np-root.np-root .psr .np-week-card.has-delete .np-week-card__dup.np-week-card__dup {
+  inset-inline-end: 36px
+}
+.np-root.np-root .psr .np-week-card__del.np-week-card__del {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 6px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: light-dark(#94a3b8, #8b929c);
+  cursor: pointer
+}
+.np-root.np-root .psr .np-week-card__del.np-week-card__del:hover {
+  background: rgba(220, 38, 38, 0.1);
+  color: light-dark(#dc2626, #f87171)
+}
+/* Jour passé ou déjà commencé par le client : il reste à sa place (pas de glisser). */
+.np-root.np-root .psr .np-day__lock.np-day__lock {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: 4px;
+  color: light-dark(#94a3b8, #8b929c)
+}
 .np-root.np-root.np-layout.is-calendar .np-aside.psr.np-aside, .np-root.np-root.np-layout.is-calendar .np-shell.np-shell .np-aside.psr.np-aside {
   display: none !important
 }

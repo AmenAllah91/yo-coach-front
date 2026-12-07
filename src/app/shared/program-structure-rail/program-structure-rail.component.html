@@ -14,9 +14,9 @@
     cdkDropList
     [cdkDropListData]="days"
     [cdkDropListDisabled]="readOnly"
-    (cdkDropListDropped)="dayDrop.emit($event)"
+    (cdkDropListDropped)="onDrop($event)"
   >
-    <div class="np-week-card" *ngFor="let week of weeks; trackBy: trackByWeek" [class.has-active]="hasActive(week)">
+    <div class="np-week-card" *ngFor="let week of weeks; let wi = index; trackBy: trackByWeek" [class.has-active]="hasActive(week)" [class.has-delete]="!readOnly && canDeleteWeek && weeks.length > 1">
       <button
         type="button"
         class="np-week-card__head"
@@ -41,10 +41,22 @@
       >
         <i-feather name="copy" class="np-week-card__dupico"></i-feather>
       </button>
+      <!-- « Supprimer la semaine » : la même action que le ⋯ d'une semaine du calendrier (toujours demandé avant). -->
+      <button
+        type="button"
+        class="np-week-card__del"
+        *ngIf="!readOnly && canDeleteWeek && weeks.length > 1"
+        [title]="deleteWeekLabel"
+        [attr.aria-label]="deleteWeekLabel + ' ' + (wi + 1)"
+        (click)="$event.stopPropagation(); weekDelete.emit(wi + 1)"
+      >
+        <i-feather name="trash-2" class="np-week-card__dupico"></i-feather>
+      </button>
 
       <ng-container *ngIf="!week.collapsed">
         <ng-container *ngFor="let item of week.days; trackBy: trackByDay">
-          <div class="np-dayrow" cdkDrag [class.is-active]="isActive(item)">
+          <div class="np-dayrow" cdkDrag [cdkDragDisabled]="!!item.locked" [class.is-active]="isActive(item)" [class.is-locked]="item.locked"
+               [attr.title]="item.locked && !readOnly ? lockedDayLabel : null">
             <button
               type="button"
               class="np-day"
@@ -58,6 +70,7 @@
               </span>
               <span class="np-day__topline">
                 <span class="np-day__title">{{ item.title }}</span>
+                <i-feather *ngIf="item.locked && !readOnly" name="lock" class="np-day__lock" aria-hidden="true"></i-feather>
                 <span class="np-day__dateLine" *ngIf="item.date">{{ item.date }}</span>
               </span>
               <small class="np-day__meta" [class.is-warning]="item.state === 'INVALID' || item.state === 'GAP'">

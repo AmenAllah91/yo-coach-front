@@ -16,6 +16,8 @@ export interface RailDay<D = unknown> {
   /** « lun. 16 nov. » (vide pour un modèle sans dates). */
   date: string;
   state: RailDayState;
+  /** Programme d'un client : jour passé ou déjà commencé, il reste à sa place (comme dans le calendrier). */
+  locked?: boolean;
 }
 
 export interface RailWeek<W = unknown, D = unknown> {
@@ -63,11 +65,19 @@ export class ProgramStructureRailComponent implements AfterViewInit, OnDestroy {
   @Input() canAddWeek = true;
   @Input() canCopyDay = false;
   @Input() addWeekLabel = '';
+  /** La 🗑 de chaque semaine (« Supprimer la semaine », comme dans le calendrier) : seulement l'éditeur qui la gère. */
+  @Input() canDeleteWeek = false;
+  @Input() deleteWeekLabel = '';
+  /** Le texte d'un jour qui ne peut pas être déplacé (`RailDay.locked`). */
+  @Input() lockedDayLabel = '';
 
   @Output() daySelect = new EventEmitter<any>();
   @Output() weekToggle = new EventEmitter<RailWeek<any, any>>();
   @Output() toggleAll = new EventEmitter<void>();
   @Output() weekDuplicate = new EventEmitter<{ week: any; event: Event }>();
+  /** Le numéro de la semaine à supprimer (1 = la première). */
+  @Output() weekDelete = new EventEmitter<number>();
+  /** Indices dans `days` (tout le programme), même quand des semaines sont repliées. */
   @Output() dayDrop = new EventEmitter<CdkDragDrop<any[]>>();
   @Output() addWeek = new EventEmitter<void>();
   @Output() copyDay = new EventEmitter<void>();
@@ -129,5 +139,17 @@ export class ProgramStructureRailComponent implements AfterViewInit, OnDestroy {
   select(item: RailDay): void {
     this.daySelect.emit(item.day);
     this.closePanel.emit();
+  }
+
+  /**
+   * Le glisser-déposer compte seulement les jours affichés : une semaine repliée n'en a aucun. Les places sont
+   * remises dans tout le programme (`days`), sinon un jour de la semaine 3 déplaçait un jour de la semaine 2.
+   */
+  onDrop(event: CdkDragDrop<any[]>): void {
+    const shown = this.weeks.filter((week) => !week.collapsed).flatMap((week) => week.days);
+    const from = this.days.indexOf(shown[event.previousIndex]?.day);
+    const to = this.days.indexOf(shown[event.currentIndex]?.day);
+    if (from < 0 || to < 0) return;
+    this.dayDrop.emit({ ...event, previousIndex: from, currentIndex: to });
   }
 }
