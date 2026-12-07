@@ -59,6 +59,25 @@ export class DocumentService {
     return this.http.post(getPhototUrl, body, {responseType: 'text', headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {}});
   }
 
+  /**
+   * A file sent to our server is saved as a signed link valid 2 hours (exercise pictures and videos…).
+   * For display: the stored link at once, then a renewed one (asked once per link, kept 90 minutes).
+   * Any other link is returned unchanged.
+   */
+  private readonly freshUrls = new Map<string, { url: string; at: number }>();
+  freshUrl(stored: string | null | undefined): string {
+    if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return stored || '';
+    const known = this.freshUrls.get(stored);
+    if (known && Date.now() - known.at < 90 * 60 * 1000) return known.url;
+    const shown = known?.url ?? stored;
+    this.freshUrls.set(stored, { url: shown, at: Date.now() });
+    this.refreshStoredFileUrl(stored).subscribe({
+      next: (url) => { if (/^https?:\/\//.test(url)) this.freshUrls.set(stored, { url, at: Date.now() }); },
+      error: () => {},
+    });
+    return shown;
+  }
+
   refreshStoredFileUrl(storedUrl: string): Observable<string> {
     try {
       const parsed = new URL(storedUrl);

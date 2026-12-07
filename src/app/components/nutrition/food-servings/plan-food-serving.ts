@@ -2,6 +2,7 @@ import { Observable } from 'rxjs';
 import { Food, FoodServing } from '@shared/models/MealPlan';
 import { defaultServingOf, lineRatio, lineServing, Macros, servingMacros, servingsOf, zeroMacros } from '@shared/models/nutrition-math';
 import { amountOf, editableUnit, portionsOf, servingKey } from './food-serving-rules';
+import { servingLike } from './food-swap';
 
 export const NEW_SERVING_OPTION = '__new_serving__';
 
@@ -45,6 +46,15 @@ export class PlanFoodServing {
     this.error = '';
     this.canEditCatalog = this.isAdmin();
     this.select(defaultServingOf(food));
+  }
+
+  /** « Remplacer »: the new food starts in the replaced line's unit and amount when it has that unit. */
+  startLike(food: any, old: any): void {
+    this.start(food);
+    const like = servingLike(food, old);
+    if (!like.kept) return;
+    this.servingId = like.serving.id ?? null;
+    this.portions = Math.round(like.portions * 100) / 100;
   }
 
   select(serving: FoodServing): void {

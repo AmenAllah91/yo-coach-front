@@ -61,12 +61,15 @@
       [canAddWeek]="!(cal.weekCount >= cal.maxWeeks && !(days.length % 7))"
       [canCopyDay]="copy.canCopyDay"
       [addWeekLabel]="'NUTRITION_CALENDAR.ADD_WEEK' | translate"
+      [canDeleteWeek]="true"
+      [deleteWeekLabel]="'NUTRITION_CALENDAR.DELETE_WEEK' | translate"
       (daySelect)="selectDay($event)"
       (weekToggle)="draft.toggleWeek($event.key)"
       (toggleAll)="draft.toggleAllWeeks(nutritionWeeks.length)"
       (weekDuplicate)="duplicateWeek($event.week, $event.event)"
       (dayDrop)="onDropDay($event)"
       (addWeek)="cal.addWeek()"
+      (weekDelete)="cal.deleteWeek($event)"
       (copyDay)="copy.openDay()"
       (closePanel)="mobileStructureOpen = false"
     ></app-program-structure-rail>
@@ -269,15 +272,29 @@
             <div class="wk-day-editor__titleline">
               <h3 class="wk-day-editor__title">{{ getSelectedDayLabel() }}</h3>
               <span class="wk-day-editor__date" *ngIf="clientMode.active && selectedDay?.date">{{ draft.dayDate(selectedDay!) }}</span>
-              <span
-                *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state"
-                class="wk-day-editor__status"
-                [class.is-ready]="state === 'FILLED'"
-                [class.is-rest]="state === 'REST'"
-                [class.is-warning]="state === 'INVALID' || state === 'GAP'"
-              >
-                {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
-              </span>
+              <ng-container *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state">
+                <!-- « À corriger » : un clic va à la première case à corriger (nutrition-fixes.ts). -->
+                <button
+                  *ngIf="state === 'INVALID' && !draft.readOnly; else dayStatusText"
+                  type="button"
+                  class="wk-day-editor__status is-warning wk-day-editor__status--fix"
+                  [title]="fixesTitle()"
+                  (click)="goToFix()"
+                >
+                  <i-feather name="alert-circle" class="wk-day-editor__statusico" aria-hidden="true"></i-feather>
+                  {{ 'PROGRAM_DAY_TO_FIX' | translate }}<ng-container *ngIf="dayFixes().length > 1"> · {{ dayFixes().length }}</ng-container>
+                </button>
+                <ng-template #dayStatusText>
+                  <span
+                    class="wk-day-editor__status"
+                    [class.is-ready]="state === 'FILLED'"
+                    [class.is-rest]="state === 'REST'"
+                    [class.is-warning]="state === 'INVALID' || state === 'GAP'"
+                  >
+                    {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
+                  </span>
+                </ng-template>
+              </ng-container>
               <button class="np-mini" (click)="toggleDayDescription()">
               <i-feather name="edit-2" class="np-ico"></i-feather>
             </button>
@@ -387,11 +404,14 @@
             cdkDropList
             [cdkDropListData]="selectedDay.meals"
             (cdkDropListDropped)="onDropMeal($event)"
+            (keydown.enter)="onFieldEnter($event, 1)"
+            (keydown.shift.enter)="onFieldEnter($event, -1)"
           >
           <article
             class="np-meal"
             cdkDrag
             *ngFor="let meal of selectedDay.meals; trackBy: trackByMeal; let mealIndex = index"
+            [attr.data-fix]="'m' + mealIndex"
           >
             <header class="np-meal__head">
               <button
@@ -529,7 +549,7 @@
                 <small class="np-ingredients-lock" *ngIf="isRecipeMeal(meal)"><i-feather name="lock"></i-feather>{{ 'RECIPE_INGREDIENTS_LOCKED' | translate }}</small>
               </div>
 
-              <div class="np-foods" *ngIf="meal.foods?.length">
+              <div class="np-foods np-foods--swap" *ngIf="meal.foods?.length">
                 <div class="np-foods__head" aria-hidden="true">
                   <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
                   <span>{{ 'FOOD_PORTIONS' | translate }}</span>
@@ -540,7 +560,7 @@
                   <span></span>
                 </div>
 
-                <div class="np-foods__row" *ngFor="let food of meal.foods">
+                <div class="np-foods__row" *ngFor="let food of meal.foods; let foodIndex = index">
                   <span class="np-foods__thumb" aria-hidden="true">
                     {{ (food.name || '?').charAt(0).toUpperCase() }}
                     <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
@@ -557,6 +577,8 @@
                         inputmode="decimal"
                         [ngModel]="foodPortions(food)"
                         (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
+                        [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
+                        [attr.data-fix]="'m' + mealIndex + '-f' + foodIndex"
                         [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
                         [title]="'FOOD_PORTIONS' | translate"
                       />
@@ -591,19 +613,30 @@
 
                   <span class="np-foods__kcal"><b>{{ getFoodCalories(food) }}</b>kcal</span>
 
-                  <button
-                    type="button"
-                    class="np-foods__remove"
-                    *ngIf="!isRecipeMeal(meal); else lockedLine"
-                    (click)="removeFood(food, meal)"
-                    [title]="'REMOVE_FOOD' | translate"
-                    [attr.aria-label]="('REMOVE_FOOD' | translate) + ' · ' + food.name"
-                  >
-                    <i-feather name="trash-2"></i-feather>
-                  </button>
+                  <span class="np-foods__actions" *ngIf="!isRecipeMeal(meal); else lockedLine">
+                    <button
+                      type="button"
+                      class="np-foods__swap"
+                      (click)="startFoodReplace(food, meal)"
+                      [title]="'SWAP_FOOD.BUTTON' | translate"
+                      [attr.aria-label]="'SWAP_FOOD.BUTTON_NAMED' | translate:{ name: food.name }"
+                    >
+                      <i-feather name="refresh-cw"></i-feather>
+                    </button>
+                    <button
+                      type="button"
+                      class="np-foods__remove"
+                      (click)="removeFood(food, meal)"
+                      [title]="'REMOVE_FOOD' | translate"
+                      [attr.aria-label]="('REMOVE_FOOD' | translate) + ' · ' + food.name"
+                    >
+                      <i-feather name="trash-2"></i-feather>
+                    </button>
+                  </span>
                   <ng-template #lockedLine>
                     <span class="np-foods__lock" [title]="'RECIPE_INGREDIENTS_LOCKED' | translate"><i-feather name="lock"></i-feather></span>
                   </ng-template>
+                  <small class="np-fix" *ngIf="!draft.readOnly && foodFixKey(food) as fixKey">{{ fixKey | translate }}</small>
                 </div>
               </div>
 
@@ -816,7 +849,8 @@
 <app-add-food-modal
   *ngIf="isFoodModalOpen"
   [canEditCatalog]="canCreateTemplate"
-  [keepOpen]="true"
+  [keepOpen]="!replacingFood"
+  [replacing]="replacingFood"
   [targetName]="mealForModalName"
   (added)="onFoodAdded($event)"
   (closed)="closeFoodModal()"

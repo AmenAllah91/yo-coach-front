@@ -7,8 +7,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
       </button>
       <div class="afm__titles">
-        <h3 id="afm-title">{{ (step === 'create' ? 'AFM_CREATE.TITLE' : 'ADD_FOOD') | translate }}</h3>
-        <p class="afm__target" *ngIf="targetName">{{ 'AFM_FOR_MEAL' | translate:{ meal: targetName } }}</p>
+        <h3 id="afm-title">{{ (step === 'create' ? 'AFM_CREATE.TITLE' : replacing ? 'SWAP_FOOD.TITLE' : 'ADD_FOOD') | translate:{ name: replacing?.name } }}</h3>
+        <p class="afm__target" *ngIf="replacing; else forMeal">{{ 'SWAP_FOOD.HINT' | translate }}</p>
+        <ng-template #forMeal><p class="afm__target" *ngIf="targetName">{{ 'AFM_FOR_MEAL' | translate:{ meal: targetName } }}</p></ng-template>
       </div>
       <button type="button" class="afm__close" [attr.aria-label]="'CLOSE' | translate" (click)="close()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
@@ -50,7 +51,7 @@
               <strong>
                 {{ food.name }}
                 <span class="afm__badge" *ngIf="!food.general">{{ 'CUSTOM' | translate }}</span>
-                <span class="afm__badge afm__badge--muted" *ngIf="isExcluded(food)">{{ 'ALREADY_ADDED' | translate }}</span>
+                <span class="afm__badge afm__badge--muted" *ngIf="isExcluded(food)">{{ (isCurrent(food) ? 'SWAP_FOOD.CURRENT' : 'ALREADY_ADDED') | translate }}</span>
                 <span class="afm__badge afm__badge--ok" *ngIf="!isExcluded(food) && wasAdded(food)">✓ {{ 'AFM_ADDED' | translate }}</span>
               </strong>
               <small>
@@ -177,7 +178,7 @@
     </footer>
     <footer class="afm__foot afm__foot--two" *ngIf="step === 'detail' && !serving.formOpen">
       <button type="button" class="afm__btn afm__btn--ghost" (click)="backToList()">{{ 'BACK' | translate }}</button>
-      <button type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ 'ADD_FOOD' | translate }}</button>
+      <button type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ (replacing ? 'SWAP_FOOD.PICK' : 'ADD_FOOD') | translate }}</button>
     </footer>
   </div>
 </div>

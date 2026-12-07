@@ -1,0 +1,40 @@
+/*
+ * The top and bottom bars of the day window (calendar). A real file, not styles built in the .ts by joining strings:
+ * the build gave the same (wrong) joined styles to every component of the file, the « Liste | Calendrier » switch too.
+ */
+:host { display: block; position: sticky; z-index: 40; background: light-dark(#fff, #1d2125); }
+:host(.dw-host--head) { top: 0; border-bottom: 1px solid light-dark(#e5e7eb, #34393f); }
+:host(.dw-host--foot) { bottom: 0; margin-top: auto; border-top: 1px solid light-dark(#e5e7eb, #34393f); }
+
+.dw-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+.dw-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-align: center; font-size: 14px; font-weight: 700;
+  color: light-dark(#0f172a, #e8ecf6); text-overflow: ellipsis; white-space: nowrap; }
+.dw-nav { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 10px; flex: 0 0 auto;
+  border: 1px solid light-dark(#dbe3ec, #353e47); border-radius: 8px; background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d1d7e0);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dw-nav:hover:not(:disabled) { border-color: #44b4df; color: #44b4df; }
+.dw-nav:disabled { opacity: .4; cursor: default; }
+.dw-nav:focus-visible, .dw-btn:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+.dw-close { width: 34px; padding: 0; justify-content: center; margin-inline-start: 4px; }
+.dw-ico { width: 16px; height: 16px; }
+.dw-foot { justify-content: flex-end; gap: 10px; padding: 10px 16px; }
+.dw-status { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; overflow: hidden; font-size: 12.5px;
+  color: light-dark(#64748b, #a5abb4); text-overflow: ellipsis; white-space: nowrap; }
+.dw-status.is-error { color: light-dark(#dc2626, #ff7a72); }
+.dw-status.is-unsaved { color: light-dark(#b45f00, #f0a54a); font-weight: 600; }
+.dw-dot { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; background: #e08a00; }
+.dw-btn { position: relative; min-height: 38px; padding: 0 18px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
+  background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.dw-btn--primary { border-color: light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
+.dw-btn--primary.has-changes::after { content: ''; position: absolute; top: -4px; inset-inline-end: -4px; width: 11px; height: 11px; border-radius: 50%;
+  background: #e08a00; box-shadow: 0 0 0 2px light-dark(#fff, #1d2125); }
+.dw-btn--danger { border-color: light-dark(#f0b4b4, #6b2c2c); color: light-dark(#c62828, #ff867b); }
+.dw-btn--danger:hover { background: light-dark(#fdecea, #412826); }
+.dw-btn:disabled { opacity: .6; cursor: default; }
+.dw-ask { flex-wrap: wrap; background: light-dark(#fff8ec, #2c2416); }
+.dw-asktext { flex: 1 1 260px; display: inline-flex; align-items: center; min-width: 0; font-size: 13.5px; font-weight: 600;
+  color: light-dark(#8a4b00, #f0b45f); }
+@media (max-width: 640px) {
+  .dw-navlabel { display: none; }
+  .dw-ask .dw-btn { flex: 1 1 auto; padding: 0 10px; }
+}

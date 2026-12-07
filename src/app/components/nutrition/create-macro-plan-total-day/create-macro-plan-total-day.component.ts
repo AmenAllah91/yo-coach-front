@@ -4,6 +4,8 @@ import { ClientProgramDatesComponent } from '@shared/components/client-program-d
 import { CopiedDayBannerComponent } from '@shared/program-copy/copied-day-banner.component';
 import { ProgramDayClipboardService } from '@shared/program-copy/program-day-clipboard.service';
 import { nutritionCopyController } from '../nutrition-day-copy';
+import { NutritionFix, targetFixKey, goToNutritionFix, nutritionDayFixes, nutritionFixesTitle } from '../nutrition-fixes';
+import { enterToNext } from '@shared/enter-next';
 import { NutritionDraftState } from '../nutrition-draft-state';
 import { AfterViewChecked, Component, DoCheck, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
@@ -46,7 +48,7 @@ import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-d
     TranslateModule,
     EmptyDaysModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent],
   templateUrl: './create-macro-plan-total-day.component.html',
-  styleUrls: ['./create-macro-plan-total-day.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss'],
+  styleUrls: ['./create-macro-plan-total-day.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })
 export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCheck, AfterViewChecked, LeavesUnsavedChanges {
   /** Phones: the week/day structure opens over the page (same as the workout builder). */
@@ -100,6 +102,29 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
 
   /** Le mode Calendrier, le même que l'éditeur de séances (nutrition-calendar.ts, shared/program-calendar). */
   private readonly hostEl = inject(ElementRef<HTMLElement>);
+
+  /* « À corriger » box by box (nutrition-fixes.ts): the wrong box in red, the day's badge goes to the first one. */
+  readonly targetFixKey = targetFixKey;
+
+  dayFixes(): NutritionFix[] {
+    if (this.draft.readOnly) return [];
+    return nutritionDayFixes(this.selectedDay, 'TOTAL_FOR_DAY', (key, params) => this.translate.instant(key, params), (meal, index) => meal?.name?.trim() || this.translate.instant('MEAL_NUMBER', { number: index + 1 }));
+  }
+
+  fixesTitle(): string {
+    const colon = String(this.translate.currentLang || '').startsWith('fr') ? ' : ' : ': ';
+    return nutritionFixesTitle(this.dayFixes(), this.translate.instant('FIX_DAY_GO'), colon);
+  }
+
+  goToFix(): void {
+    goToNutritionFix(this.hostEl.nativeElement, this.dayFixes()[0]);
+  }
+
+  /** Entrée: the next box (Maj+Entrée: the previous one), as in the workout editor. */
+  onFieldEnter(event: Event, step: 1 | -1): void {
+    enterToNext(event, 'input', step);
+  }
+
   readonly cal = new NutritionCalendar(this, this.hostEl, this.translate, this.confirmDialog, this.toastService);
   @ViewChild(ProgramCalendarComponent) set calendarRef(calendar: ProgramCalendarComponent | undefined) {
     this.cal.calendar = calendar;

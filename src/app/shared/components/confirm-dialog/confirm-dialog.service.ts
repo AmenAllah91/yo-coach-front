@@ -13,6 +13,8 @@ export interface ConfirmOptions {
   cancel?: string;
   /** Feather icon, « alert-triangle » by default. */
   icon?: string;
+  /** 'primary' for a choice that loses nothing (dark button instead of red), 'danger' by default. */
+  tone?: 'danger' | 'primary';
 }
 
 export interface ConfirmRequest extends ConfirmOptions {

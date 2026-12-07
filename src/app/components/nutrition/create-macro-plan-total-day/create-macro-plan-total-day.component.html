@@ -63,12 +63,15 @@
       [canAddWeek]="!(cal.weekCount >= cal.maxWeeks && !(days.length % 7))"
       [canCopyDay]="copy.canCopyDay"
       [addWeekLabel]="'NUTRITION_CALENDAR.ADD_WEEK' | translate"
+      [canDeleteWeek]="true"
+      [deleteWeekLabel]="'NUTRITION_CALENDAR.DELETE_WEEK' | translate"
       (daySelect)="selectDay($event)"
       (weekToggle)="draft.toggleWeek($event.key)"
       (toggleAll)="draft.toggleAllWeeks(nutritionWeeks.length)"
       (weekDuplicate)="duplicateWeek($event.week, $event.event)"
       (dayDrop)="onDropDay($event)"
       (addWeek)="cal.addWeek()"
+      (weekDelete)="cal.deleteWeek($event)"
       (copyDay)="copy.openDay()"
       (closePanel)="mobileStructureOpen = false"
     ></app-program-structure-rail>
@@ -263,15 +266,29 @@
             <div class="wk-day-editor__titleline">
               <h3 class="wk-day-editor__title">{{ selectedDay ? dayLabel(days.indexOf(selectedDay)) : '' }}</h3>
               <span class="wk-day-editor__date" *ngIf="clientMode.active && selectedDay?.date">{{ draft.dayDate(selectedDay!) }}</span>
-              <span
-                *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state"
-                class="wk-day-editor__status"
-                [class.is-ready]="state === 'FILLED'"
-                [class.is-rest]="state === 'REST'"
-                [class.is-warning]="state === 'INVALID' || state === 'GAP'"
-              >
-                {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
-              </span>
+              <ng-container *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state">
+                <!-- « À corriger » : un clic va à la première case à corriger (nutrition-fixes.ts). -->
+                <button
+                  *ngIf="state === 'INVALID' && !draft.readOnly; else dayStatusText"
+                  type="button"
+                  class="wk-day-editor__status is-warning wk-day-editor__status--fix"
+                  [title]="fixesTitle()"
+                  (click)="goToFix()"
+                >
+                  <i-feather name="alert-circle" class="wk-day-editor__statusico" aria-hidden="true"></i-feather>
+                  {{ 'PROGRAM_DAY_TO_FIX' | translate }}<ng-container *ngIf="dayFixes().length > 1"> · {{ dayFixes().length }}</ng-container>
+                </button>
+                <ng-template #dayStatusText>
+                  <span
+                    class="wk-day-editor__status"
+                    [class.is-ready]="state === 'FILLED'"
+                    [class.is-rest]="state === 'REST'"
+                    [class.is-warning]="state === 'INVALID' || state === 'GAP'"
+                  >
+                    {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
+                  </span>
+                </ng-template>
+              </ng-container>
               <button class="np-mini" (click)="toggleDayDescription()">
             <i-feather name="edit-2" class="np-ico"></i-feather>
           </button>
@@ -357,7 +374,7 @@
         </div>
 
         <!-- Saisie macros -->
-        <div class="np-macro-row" *ngIf="selectedDay">
+        <div class="np-macro-row" *ngIf="selectedDay" (keydown.enter)="onFieldEnter($event, 1)" (keydown.shift.enter)="onFieldEnter($event, -1)">
           <div class="np-field">
             <label class="np-label">{{ 'PROTEIN' | translate }}</label>
             <div class="np-unit" data-unit="g">
@@ -367,8 +384,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.proteinG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'proteinG')"
+                data-fix="day-proteinG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'proteinG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -380,8 +400,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.carbsG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'carbsG')"
+                data-fix="day-carbsG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'carbsG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -393,8 +416,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.fatG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'fatG')"
+                data-fix="day-fatG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'fatG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -405,8 +431,11 @@
                 type="number"
                 [value]="selectedCalories"
                 disabled
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'calories')"
+                data-fix="day-calories"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'calories') as fixKey">{{ fixKey | translate }}</small>
           </div>
         </div>
         </ng-container>

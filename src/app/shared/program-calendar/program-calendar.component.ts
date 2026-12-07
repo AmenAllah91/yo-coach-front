@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, ElementRef, EventEmitter, HostListener, Input, Output, inject } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -19,7 +19,7 @@ export type CalendarDayAction = 'copy' | 'rest' | 'clear' | string;
   templateUrl: './program-calendar.component.html',
   styleUrls: ['./_calendar-cards.scss', './program-calendar.component.scss'],
 })
-export class ProgramCalendarComponent<T = any> implements AfterViewChecked {
+export class ProgramCalendarComponent<T = any> implements AfterViewChecked, OnInit, OnDestroy {
   @Input() weeks: CalendarWeek<T>[] = [];
   @Input() columns: string[] = [];
   @Input() todayColumn = -1;
@@ -65,11 +65,17 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked {
 
   private readonly translate = inject(TranslateService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly zone = inject(NgZone);
 
   dragDay: T | null = null;
   dropDay: T | null = null;
   menuDay: T | null = null;
   weekMenu: number | null = null;
+  /**
+   * Where the open ⋯ / ⋮ menu shows: fixed on the screen, under its button (above it when the screen has no room
+   * below). Inside the calendar's frame, the menu of the last week or of a day of the last row was cut off.
+   */
+  menuStyle: Record<string, string> = {};
   /**
    * « Déplacer » of the ⋮ (the editors): the day to move; the next day clicked takes it (the two days swap, as a
    * drag does). A drag needs a mouse: on a tablet or a phone this is the way to move a day.
@@ -92,6 +98,24 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked {
 
   get canAddWeek(): boolean {
     return !this.readOnly && this.weekCount < this.maxWeeks;
+  }
+
+  /** A menu fixed on the screen would stay behind while the page scrolls: it closes (listened outside Angular). */
+  private readonly onScroll = (): void => {
+    if (this.hasMenu) this.zone.run(() => this.closeMenus());
+  };
+
+  ngOnInit(): void {
+    this.zone.runOutsideAngular(() => window.addEventListener('scroll', this.onScroll, true));
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.onScroll, true);
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (this.hasMenu) this.closeMenus();
   }
 
   /** The week of today is shown when the calendar appears (once). */
@@ -151,16 +175,37 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked {
     return this.menuDay !== null || this.weekMenu !== null;
   }
 
-  toggleDayMenu(day: T, event: Event): void {
+  toggleDayMenu(day: T, event: Event, items = 4): void {
     event.stopPropagation();
     this.weekMenu = null;
     this.menuDay = this.menuDay === day ? null : day;
+    if (this.menuDay !== null) this.placeMenu(event, 'end', items);
   }
 
   toggleWeekMenu(week: number, event: Event): void {
     event.stopPropagation();
     this.menuDay = null;
     this.weekMenu = this.weekMenu === week ? null : week;
+    if (this.weekMenu !== null) this.placeMenu(event, 'start', 3);
+  }
+
+  /** Under the button, from its start (⋯ of a week) or its end (⋮ of a day); above it when there is no room below. */
+  private placeMenu(event: Event, align: 'start' | 'end', items: number): void {
+    const button = (event.currentTarget as HTMLElement | null) ?? (event.target as HTMLElement | null);
+    if (!button?.getBoundingClientRect) return;
+    const rect = button.getBoundingClientRect();
+    const width = 240;
+    const height = items * 40 + 14;
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    const style: Record<string, string> = {};
+    if (viewH - rect.bottom < height + 8 && rect.top > viewH - rect.bottom) style['bottom'] = `${Math.round(viewH - rect.top + 4)}px`;
+    else style['top'] = `${Math.round(rect.bottom + 4)}px`;
+    const rtl = getComputedStyle(this.host.nativeElement).direction === 'rtl';
+    const fromLeft = (align === 'start') !== rtl;
+    if (fromLeft) style['left'] = `${Math.round(Math.max(8, Math.min(rect.left, viewW - width - 8)))}px`;
+    else style['right'] = `${Math.round(Math.max(8, Math.min(viewW - rect.right, viewW - width - 8)))}px`;
+    this.menuStyle = style;
   }
 
   act(type: CalendarDayAction, day: T): void {

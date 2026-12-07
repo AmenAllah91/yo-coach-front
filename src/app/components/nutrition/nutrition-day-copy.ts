@@ -18,6 +18,11 @@ export interface NutritionCopyEditor {
 }
 
 /** Copy actions of a nutrition editor; `recalc` recomputes the totals of a day after its content changed. */
+/** A client's past days, and the days they already followed: what the client saw and logged stays. */
+export function mealDayLocked(clientActive: boolean, day: MealDay): boolean {
+  return clientActive && ((!!day.date && String(day.date).slice(0, 10) < todayIso()) || mealDayActive(day));
+}
+
 export function nutritionCopyController(
   editor: NutritionCopyEditor,
   kind: ProgramDayKind,
@@ -31,8 +36,7 @@ export function nutritionCopyController(
     selectedDay: () => editor.selectedDay,
     isFilled: (day) => !['EMPTY', 'GAP'].includes(editor.draft.dayRailState(editor.days, day)),
     // A client's past days, and the days they already followed, keep what the client saw and logged.
-    isLocked: (day) => editor.clientMode.active
-      && ((!!day.date && String(day.date).slice(0, 10) < todayIso()) || mealDayActive(day)),
+    isLocked: (day) => mealDayLocked(editor.clientMode.active, day),
     apply: (source, target) => {
       copyMealDayContent(source, target);
       recalc(target);
