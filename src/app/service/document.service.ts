@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import {Observable, throwError} from "rxjs";
+import {Observable, of, throwError} from "rxjs";
+import {catchError, map, tap} from "rxjs/operators";
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
 
@@ -76,6 +77,21 @@ export class DocumentService {
       error: () => {},
     });
     return shown;
+  }
+
+  /**
+   * For a video about to play: one link that works now (asked again unless renewed less than 90 minutes ago).
+   * Unlike freshUrl it never changes afterwards, so the video does not restart while it plays.
+   */
+  playableUrl(stored: string | null | undefined): Observable<string> {
+    if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return of(stored || '');
+    const known = this.freshUrls.get(stored);
+    if (known && known.url !== stored && Date.now() - known.at < 90 * 60 * 1000) return of(known.url);
+    return this.refreshStoredFileUrl(stored).pipe(
+      map((url) => (/^https?:\/\//.test(url) ? url : stored)),
+      tap((url) => { if (url !== stored) this.freshUrls.set(stored, { url, at: Date.now() }); }),
+      catchError(() => of(stored)),
+    );
   }
 
   refreshStoredFileUrl(storedUrl: string): Observable<string> {

@@ -97,7 +97,7 @@ export interface DayFix {
   standalone: true,
   imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective],
   templateUrl: './create-workout.component.html',
-  styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss'],
+  styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
 export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy, LeavesUnsavedChanges {
   /** Bottom of the app header, measured: the toolbar sticks right under it (no strip where the content shows). */
@@ -133,8 +133,23 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private readonly embedUrls = new Map<string, SafeResourceUrl>();
   private returnUrl: string | null = null;
   private assignOnly = false;
+  /** The exercise whose video plays in its card (one at a time). */
   activeVideoExerciseId: string | null = null;
-  previewExercise: Exercise | null = null;
+  /** The video it plays (an exercise replaced meanwhile shows its own video, stopped). */
+  private activeVideoLink = '';
+  /** Its file link, asked when ▶ is clicked ('' while it arrives, and for YouTube). */
+  activeVideoSrc = '';
+  /** The video could not be read here: a link opens it in a new tab. */
+  activeVideoFailed = false;
+  /** An exercise video fills the screen (its button then says "Exit full screen"). */
+  videoFullscreen = false;
+
+  @HostListener('document:fullscreenchange')
+  @HostListener('document:webkitfullscreenchange')
+  onFullscreenChange(): void {
+    const doc = document as any;
+    this.videoFullscreen = !!(doc.fullscreenElement || doc.webkitFullscreenElement)?.classList?.contains('wkex-video');
+  }
   @ViewChild('mobileDaysScroller')
   mobileDaysScroller?: ElementRef<HTMLElement>;
 
@@ -1258,6 +1273,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   trackByExercise = (_: number, ex: Exercise) => ex.id;
 
   selectDay(d: WorkoutDay) {
+    if (d !== this.selectedDay) this.stopExerciseVideo();
     this.facade.selectDay(d);
     const weekIndex = this.workoutWeeks.findIndex(week => week.days.some(day => day.id === d.id));
     if (weekIndex >= 0) this.collapsedWeeks.delete(weekIndex + 1);
@@ -1327,7 +1343,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.selectedDay.restDay = this.selectedDay.isRestDay;
 
     if (this.selectedDay.isRestDay) {
-      this.activeVideoExerciseId = null;
+      this.stopExerciseVideo();
       this.facade.closeExerciseSelector();
       this.selectedDay.workoutSessions = [];
       this.selectedDay.session = null;
@@ -1568,9 +1584,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   handleRemoveExercise(exId: string) {
-    if (this.activeVideoExerciseId === exId) {
-      this.activeVideoExerciseId = null;
-    }
+    if (this.activeVideoExerciseId === exId) this.stopExerciseVideo();
 
     this.facade.handleRemoveExercise?.(exId);
   }
@@ -2223,7 +2237,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   toggleCollapse(ex: { id?: string }) {
     if (!ex?.id) return;
     if (this.collapsedIds.has(ex.id)) this.collapsedIds.delete(ex.id);
-    else this.collapsedIds.add(ex.id);
+    else {
+      this.collapsedIds.add(ex.id);
+      if (this.activeVideoExerciseId === ex.id) this.stopExerciseVideo();
+    }
   }
 
   // ---------- « À corriger » : la case exacte encadrée en rouge, son message dessous ; le badge du jour y mène ----------
@@ -2339,7 +2356,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   toggleCollapseAll() {
     const list = this.selectedWorkoutSession?.exercises || [];
     if (this.allCollapsed()) list.forEach((ex) => ex.id && this.collapsedIds.delete(ex.id));
-    else list.forEach((ex) => ex.id && this.collapsedIds.add(ex.id));
+    else {
+      list.forEach((ex) => ex.id && this.collapsedIds.add(ex.id));
+      this.stopExerciseVideo();
+    }
   }
 
   /** « 3 × 12 · 60 kg · repos 90 s » (des écarts : « 3 × 8–12 »). */
@@ -2667,7 +2687,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       icon: 'x-circle',
     });
     if (!confirmed || this.selectedDay !== day) return;
-    this.activeVideoExerciseId = null;
+    this.stopExerciseVideo();
     this.facade.clearSelectedSession();
   }
 
@@ -2793,22 +2813,69 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     }
   }
 
+  /** ▶ : plays the video in the card (a folded card opens first); a second click stops it. */
   toggleExerciseVideo(exercise: Exercise): void {
-    const videoUrl = this.getExerciseVideoLink(exercise);
-
-    if (!videoUrl) return;
-
-    this.previewExercise = exercise;
-    this.activeVideoExerciseId = exercise.id || null;
+    if (this.isExerciseVideoOpen(exercise)) this.stopExerciseVideo();
+    else this.playExerciseVideo(exercise);
   }
 
-  closeExercisePreview(): void {
-    this.previewExercise = null;
+  playExerciseVideo(exercise: Exercise): void {
+    const link = this.getExerciseVideoLink(exercise);
+    if (!link || !exercise.id) return;
+    if (this.isCollapsed(exercise)) this.toggleCollapse(exercise);
+    const id = exercise.id;
+    this.activeVideoExerciseId = id;
+    this.activeVideoLink = link;
+    this.activeVideoFailed = false;
+    this.activeVideoSrc = '';
+    if (this.getYouTubeVideoId(link)) return;
+    // A video sent to our server: a link valid now, asked once, so it does not restart while it plays.
+    this.documents.playableUrl(link).subscribe((url) => {
+      if (this.activeVideoExerciseId === id && this.activeVideoLink === link) this.activeVideoSrc = url;
+    });
+  }
+
+  /** Plays with sound; a browser that refuses sound without a new click plays it muted (the sound button stays). */
+  startExerciseVideo(video: HTMLVideoElement): void {
+    if (!video.paused) return;
+    video.play().catch(() => {
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
+
+  stopExerciseVideo(): void {
     this.activeVideoExerciseId = null;
+    this.activeVideoLink = '';
+    this.activeVideoSrc = '';
+    this.activeVideoFailed = false;
   }
 
   isExerciseVideoOpen(exercise: Exercise): boolean {
-    return this.activeVideoExerciseId === exercise.id && !!this.getYouTubeEmbedUrl(exercise);
+    return !!exercise?.id && this.activeVideoExerciseId === exercise.id
+      && !!this.activeVideoLink && this.activeVideoLink === this.getExerciseVideoLink(exercise);
+  }
+
+  isYouTubeVideo(exercise: Exercise): boolean {
+    return !!this.getYouTubeVideoId(this.getExerciseVideoLink(exercise));
+  }
+
+  /** Full screen: the video box fills the screen (it starts playing); a second click comes back. */
+  toggleExerciseVideoFullscreen(exercise: Exercise, box: HTMLElement): void {
+    const doc = document as any;
+    if ((doc.fullscreenElement || doc.webkitFullscreenElement) === box) {
+      (doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
+      return;
+    }
+    if (!this.isExerciseVideoOpen(exercise)) this.playExerciseVideo(exercise);
+    const el = box as any;
+    const ask = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (ask) {
+      Promise.resolve(ask.call(el)).catch(() => {});
+      return;
+    }
+    // iPhone: only the video itself goes full screen, once it is on the page.
+    setTimeout(() => (box.querySelector('video') as any)?.webkitEnterFullscreen?.(), 400);
   }
 
   getYouTubeEmbedUrl(exercise: Exercise): SafeResourceUrl | null {
@@ -2817,9 +2884,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (!videoId) return null;
 
     // Same object for the same video: a new one at each change detection reloaded the player and slowed the page.
+    // It plays as soon as it appears in the card (the coach just clicked ▶).
     let url = this.embedUrls.get(videoId);
     if (!url) {
-      url = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${videoId}`);
+      url = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`);
       this.embedUrls.set(videoId, url);
     }
     return url;
