@@ -1,8 +1,8 @@
 .modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 2000; // above the app sidebar (1040) and header (1100)
@@ -77,7 +77,7 @@
       padding: 32px 24px;
       border: 1px solid light-dark(#e9ecef, #33383e);
       border-radius: 8px;
-      text-align: left;
+      text-align: start;
       cursor: pointer;
       transition: all 0.2s ease;
 

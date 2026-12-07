@@ -4,7 +4,8 @@
   [clientId]="clientId"
   [clientName]="clientName"
   (action)="onProgramAction($event)"
-></app-client-programs>
+>
+</app-client-programs>
 
 <app-remove-program-confirm
   *ngIf="removeTarget"
@@ -27,7 +28,7 @@
     </div>
 
     <label class="upload-zone">
-      <input type="file" accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden (change)="onUploadFileSelected($event)" />
+      <input type="file" [accept]="programFileAccept" hidden (change)="onUploadFileSelected($event)" />
       <div class="upload-zone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
       <strong>{{ selectedUploadFile ? selectedUploadFile.name : ('DROP_OR_BROWSE_FILE' | translate) }}</strong>
       <span>{{ 'WORKOUT_FILE_REQUIREMENTS' | translate }}</span>
@@ -60,7 +61,8 @@
     <div class="upload-file-modal-actions">
       <button type="button" class="upload-cancel-btn" (click)="closeUploadFileModal()" [disabled]="uploadSaving">{{ 'CANCEL' | translate }}</button>
       <button type="button" class="upload-save-btn" (click)="createAndAssignUploadedFile()" [disabled]="!selectedUploadFile || !uploadProgramName.trim() || uploadSaving">
-        {{ (uploadSaving ? 'SAVING' : 'SAVE_AND_ASSIGN') | translate }}
+        <ng-container *ngIf="uploadSaving; else saveLabel">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</ng-container>
+        <ng-template #saveLabel>{{ 'SAVE_AND_ASSIGN' | translate }}</ng-template>
       </button>
     </div>
   </div>
@@ -70,7 +72,7 @@
 <input
   id="profile-workout-replace-file-input"
   type="file"
-  accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  [accept]="programFileAccept"
   hidden
   (change)="onReplaceFileSelected($event)"
 />
@@ -79,7 +81,7 @@
   {{ replaceError }}
 </div>
 
-<!-- « Décaler la suite » and pause (backlog-programmes.md DS-10/DS-11) -->
+<!-- « Décaler la suite » (backlog-programmes.md DS-10) -->
 <app-program-shift-modal
   *ngIf="shiftTarget"
   kind="WORKOUT"
@@ -88,13 +90,6 @@
   (closed)="shiftTarget = null"
   (saved)="onShiftSaved()"
 ></app-program-shift-modal>
-<app-client-pause-modal
-  *ngIf="showPauseModal"
-  [clientId]="clientId"
-  [clientName]="clientName"
-  (closed)="showPauseModal = false"
-  (saved)="onShiftSaved()"
-></app-client-pause-modal>
 
 <!-- « Modifier les dates »: same rule as an assignment (backlog-programmes.md A8) -->
 <app-change-dates-modal
@@ -107,3 +102,5 @@
   (closed)="closeChangeDatesModal()"
   (saved)="onDatesSaved()"
 ></app-change-dates-modal>
+
+<app-program-file-viewer *ngIf="viewerPlan" [plan]="viewerPlan" kind="workout" (closed)="viewerPlan = null"></app-program-file-viewer>

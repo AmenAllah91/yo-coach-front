@@ -1,38 +1,28 @@
-import {Component, HostListener, OnInit} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {RouterModule} from '@angular/router';
+import {CdkOverlayOrigin, ConnectedPosition, OverlayModule} from '@angular/cdk/overlay';
 import {CommonModule} from "@angular/common";
 import {FormsModule} from "@angular/forms";
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import {catchError, finalize, forkJoin, map, Observable, of, switchMap} from 'rxjs';
+import {catchError, finalize, forkJoin, from, map, mergeMap, Observable, of, switchMap, toArray} from 'rxjs';
 import Swal from 'sweetalert2';
 import { UsersService } from '../../../service/users.service';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
-import { AssignmentsApiService, AssignmentStatus, FormAssignment, PageResponse } from '../services/assignments-api.service';
-import { FormsApiService, FormDetails } from '../services/forms-api.service';
-import {SubmissionsApiService} from "../services/submissions-api.service";
-import {Answer, QuestionType, Submission} from "../../../models/forms.model";
+import {
+  AssignmentsApiService, AssignmentStatus, CheckinBulkResult, CheckinPreview, CheckinPreviewItem,
+  FormAssignment, PageResponse,
+} from '../services/assignments-api.service';
+import { CheckinInboxService } from '../../../service/checkin-inbox.service';
+import { FormsApiService } from '../services/forms-api.service';
+import { CheckinDetailComponent, CheckinReviewed } from '../checkin-detail/checkin-detail.component';
 import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
+import { intlLocale } from '@shared/i18n/app-lang';
 
-export interface OptionItem {
-  id: string;
-  label: string;
-}
-
-export interface Question {
-  id: string;
-  type: QuestionType;
-  label: string;
-  required: boolean;
-  order: number;
-  helpText?: string;
-  options?: OptionItem[];
-  minStars?: number;
-  maxStars?: number;
-}
-
-/** The four lists a coach works through: answers to read, late ones to chase, the ones still open, the history. */
+import { displayFullName } from '@shared/models/display-name';
 export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed';
-export type RowStatus = 'to_review' | 'overdue' | 'due_today' | 'upcoming' | 'no_due' | 'reviewed';
+/** missed = late by more than MISSED_AFTER_DAYS days: folded under the late list (CE CheckinInboxService). */
+export type RowStatus = 'to_review' | 'overdue' | 'missed' | 'due_today' | 'upcoming' | 'no_due' | 'reviewed';
 
 export interface CheckinRow {
   id: string;
@@ -47,38 +37,79 @@ export interface CheckinRow {
   submittedAt?: string;
   reviewedAt?: string;
   coachFeedback?: string;
+  /** When the client read the comment (CE feedbackSeenAt); none: not read yet. */
+  feedbackSeenAt?: string;
+  /** Last « Relancer » (CE nudgedAt): the server sends one notification a day at most per check-in. */
+  nudgedAt?: string;
   /** Days late (overdue), days waiting (to review), days left (upcoming). */
   days: number;
 }
 
-/** The opened check-in: its questions and the client's answers, loaded on opening. */
-interface CheckinDetail {
-  questions: Question[];
-  answers: Answer[];
-  /** Answers to questions removed from the form since the client answered. */
-  orphanAnswers: Answer[];
+/** A client in the client filter (id '' = all clients). */
+export interface ClientOption {
+  id: string;
+  name: string;
+  avatar?: string;
 }
 
-const ITEMS_PER_PAGE = 10;
+/** The opened check-in: its questions and the client's answers, loaded on opening. */
+
+/** Check-ins per page: each line says who sent it (photo + name) and which check-in it is. */
+const ROWS_PER_PAGE = 25;
+/** From two weeks on, a wait reads in weeks, months or years (« 9 months », not « 272 days »). */
+const LONG_WAIT_DAYS = 14;
+/** Same rule as CE CheckinInboxService.MISSED_AFTER_DAYS. */
+export const MISSED_AFTER_DAYS = 7;
 /** Open check-ins read at once per status: beyond, the page says the list is cut. */
 const OPEN_LIMIT = 500;
 const REVIEWED_LIMIT = 100;
 const DAY = 24 * 60 * 60 * 1000;
+/** An answer waiting this many days reads orange, then red: the coach sees who is kept waiting. */
+const WAIT_WARN_DAYS = 2;
+const WAIT_LATE_DAYS = 5;
+/** Answers shown on a line: the alerts and the changes first. */
+const PREVIEW_CHIPS = 3;
+/** Reminders sent at the same time when several check-ins are ticked. */
+const REMIND_PARALLEL = 4;
+
+/** What happened to one « Relancer » (CE POST /assignments/{id}/nudge: 409 = already today, 503 = notifications down). */
+type RemindOutcome = 'sent' | 'already' | 'unavailable' | 'failed';
+const REMIND_MESSAGES: Record<RemindOutcome, string> = {
+  sent: 'CHK_REMIND_SENT',
+  already: 'CHK_REMIND_ALREADY',
+  unavailable: 'CHK_REMIND_UNAVAILABLE',
+  failed: 'CHK_REMIND_ERROR',
+};
 
 @Component({
   selector: 'app-manage-checkins',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent],
   templateUrl: './manage-checkins.component.html',
   styleUrl: './manage-checkins.component.scss'
 })
 export class ManageCheckinsComponent implements OnInit {
-  readonly QuestionType = QuestionType;
 
   activeTab: CheckinTab = 'to_review';
-  searchQuery = '';
+  /** The chosen client ('' = all clients). */
+  clientFilter = '';
   formFilter = '';
+
+  // Client filter: a list with a search inside
+  clientPickerOpen = false;
+  clientSearch = '';
+  clientActiveIndex = 0;
+  /** At least as wide as the button, wide enough for long names. */
+  clientPickerWidth = 280;
+  /** Under the button, above it when the screen has no room below. */
+  readonly clientPickerPositions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -6 },
+  ];
+  @ViewChild('clientOrigin') private clientOrigin?: CdkOverlayOrigin;
+  @ViewChild('clientSearchField') private clientSearchField?: ElementRef<HTMLInputElement>;
   currentPage = 1;
+  readonly rowsPerPage = ROWS_PER_PAGE;
 
   tabs: { id: CheckinTab; labelKey: string; hintKey: string }[] = [
     { id: 'to_review', labelKey: 'CHK_TAB_TO_REVIEW', hintKey: 'CHK_TAB_TO_REVIEW_HINT' },
@@ -96,29 +127,42 @@ export class ManageCheckinsComponent implements OnInit {
 
   // Opened check-in
   selected: CheckinRow | null = null;
-  detail: CheckinDetail | null = null;
-  detailLoading = false;
-  detailError: string | null = null;
-  feedback = '';
-  editingFeedback = false;
+  /** The opened check-in (answers, comment, review): the same component as the client profile's. */
+  @ViewChild(CheckinDetailComponent) private detailView?: CheckinDetailComponent;
+  @ViewChild('modalContent') private modalContent?: ElementRef<HTMLElement>;
+  /** Withdrawing or reminding the opened check-in. */
   saving = false;
   actionError: string | null = null;
 
   private assignments = new Map<string, FormAssignment>();
   private clientNames = new Map<string, { name: string; avatar?: string }>();
   private formNames = new Map<string, string>();
-  private formCache = new Map<string, FormDetails>();
   private pendingAssignmentId: string | null = null;
+
+  /** Missed check-ins (late by more than a week): folded at the bottom of the late list. */
+  missedOpen = false;
+  /** Ticked check-ins, for the actions on several at once (one tab at a time). */
+  selectedIds = new Set<string>();
+  bulkBusy = false;
+  bulkMessage: string | null = null;
+  /** Check-ins whose reminder is being sent. */
+  private reminding = new Set<string>();
+
+  /** Short previews of answered check-ins (null: none for this one). */
+  private previews = new Map<string, CheckinPreview | null>();
+  private previewsLoading = new Set<string>();
+  /** An older server without /owner/previews: no more requests. */
+  private previewsUnavailable = false;
 
   constructor(
     private assignmentsApi: AssignmentsApiService,
     private formsApi: FormsApiService,
-    private submissionsApi: SubmissionsApiService,
     private clientService: ClientService,
     private translate: TranslateService,
     private usersService: UsersService,
     private route: ActivatedRoute,
     private router: Router,
+    private inbox: CheckinInboxService,
   ) {}
 
   ngOnInit(): void {
@@ -132,12 +176,13 @@ export class ManageCheckinsComponent implements OnInit {
 
   /**
    * Each status is read on its own (one page of everything cut the oldest unreviewed check-ins once a coach had a
-   * few hundred): all the open ones, the latest reviewed ones.
+   * few hundred): all the open ones, the latest reviewed ones. Active clients only (2026-11-23): an archived client's
+   * check-ins stay in their profile, not here, so the lists match the menu badge and the dashboard.
    */
   loadAssignments(chooseTab = false): void {
     this.error = null;
     const page = (status: AssignmentStatus, size: number, sortBy: string, direction: 'ASC' | 'DESC') =>
-      this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(0, size, sortBy, direction, undefined, [status], undefined, true);
+      this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(0, size, sortBy, direction, undefined, [status], undefined, true, false, true);
 
     forkJoin([
       page('SUBMITTED', OPEN_LIMIT, 'submittedAt', 'ASC'),
@@ -156,9 +201,12 @@ export class ManageCheckinsComponent implements OnInit {
       next: (all) => {
         this.assignments = new Map(all.map(a => [a.id, a]));
         this.rows = all.map(a => this.toRow(a));
+        this.dropStaleSelection();
         if (chooseTab) this.activeTab = this.firstUsefulTab();
         this.openPendingAssignment();
         this.loadClientPhotos();
+        this.publishCounts();
+        this.loadVisiblePreviews();
       },
       error: (err) => {
         this.error = err?.error?.message ?? this.translate.instant('LOAD_ASSIGNMENTS_ERROR');
@@ -197,14 +245,13 @@ export class ManageCheckinsComponent implements OnInit {
     return forkJoin([clients$, forms$]).pipe(map(([clients, forms]: any[]) => {
       (clients ?? []).forEach((c: any) => {
         if (!c?.id) return;
-        const name = `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim();
+        const name = displayFullName(c.firstName, c.lastName);
         const avatar = String(c.avatarUrl || c.avatar || c.image || '').trim();
         this.clientNames.set(String(c.id), { name, avatar: avatar && avatar.toLowerCase() !== 'not found' ? avatar : undefined });
       });
       (forms ?? []).forEach((f: any) => {
         if (!f?.id) return;
         this.formNames.set(String(f.id), f.title ?? f.name ?? '');
-        this.formCache.set(String(f.id), f);
       });
     }));
   }
@@ -241,6 +288,8 @@ export class ManageCheckinsComponent implements OnInit {
       submittedAt: a.submittedAt,
       reviewedAt: a.reviewedAt ?? undefined,
       coachFeedback: a.coachFeedback ?? undefined,
+      feedbackSeenAt: a.feedbackSeenAt ?? undefined,
+      nudgedAt: a.nudgedAt ?? undefined,
       days,
     };
   }
@@ -252,11 +301,13 @@ export class ManageCheckinsComponent implements OnInit {
     const due = this.startOfDay(new Date(a.dueAt)).getTime();
     const today = this.startOfDay(new Date()).getTime();
     if (due === today) return 'due_today';
-    return due < today ? 'overdue' : 'upcoming';
+    if (due > today) return 'upcoming';
+    return Math.round((today - due) / DAY) > MISSED_AFTER_DAYS ? 'missed' : 'overdue';
   }
 
   private tabOf(status: RowStatus): CheckinTab {
     if (status === 'to_review' || status === 'overdue' || status === 'reviewed') return status;
+    if (status === 'missed') return 'overdue';
     return 'pending';
   }
 
@@ -314,49 +365,153 @@ export class ManageCheckinsComponent implements OnInit {
     return Array.from(seen, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Rows matching the search and the form filter, all tabs. */
+  /** The clients of the listed check-ins (all tabs), by name, for the client filter. */
+  get clientOptions(): ClientOption[] {
+    const seen = new Map<string, ClientOption>();
+    this.rows.forEach(r => {
+      if (!r.clientId) return;
+      const known = seen.get(r.clientId);
+      if (!known) seen.set(r.clientId, { id: r.clientId, name: r.name, avatar: r.avatar });
+      else if (!known.avatar && r.avatar) known.avatar = r.avatar;
+    });
+    return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The list under the search: « All clients » first while nothing is typed, then the clients whose name matches. */
+  get pickerOptions(): ClientOption[] {
+    const q = this.normalize(this.clientSearch.trim());
+    const clients = this.clientOptions.filter(c => !q || this.normalize(c.name).includes(q));
+    return q ? clients : [{ id: '', name: '' }, ...clients];
+  }
+
+  /** The chosen client, still named when their last check-in just left the list. */
+  get selectedClient(): ClientOption | null {
+    if (!this.clientFilter) return null;
+    const option = this.clientOptions.find(c => c.id === this.clientFilter);
+    if (option) return option;
+    const known = this.clientNames.get(this.clientFilter);
+    return { id: this.clientFilter, name: known?.name || this.translate.instant('CHK_UNKNOWN_CLIENT'), avatar: known?.avatar };
+  }
+
+  trackClient(_: number, c: ClientOption): string { return c.id; }
+
+  /** Rows matching the client and the form filters, all tabs. */
   private get matchingRows(): CheckinRow[] {
-    const q = this.normalize(this.searchQuery.trim());
     return this.rows.filter(r =>
       (!this.formFilter || r.formId === this.formFilter) &&
-      (!q || this.normalize(r.name).includes(q) || this.normalize(r.formName).includes(q)));
+      (!this.clientFilter || r.clientId === this.clientFilter));
   }
 
   private normalize(value: string): string {
     return (value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   }
 
-  get counts(): Record<CheckinTab, number> {
-    const acc: Record<CheckinTab, number> = { to_review: 0, overdue: 0, pending: 0, reviewed: 0 };
-    this.matchingRows.forEach(r => acc[r.tab]++);
+  /** Tab counts: the late tab counts 1 to 7 days only (the missed ones have their own fold). */
+  get counts(): Record<CheckinTab, number> & { missed: number } {
+    const acc = { to_review: 0, overdue: 0, pending: 0, reviewed: 0, missed: 0 };
+    this.matchingRows.forEach(r => (r.status === 'missed' ? acc.missed++ : acc[r.tab]++));
     return acc;
   }
 
-  get hasFilter(): boolean {
-    return !!this.searchQuery.trim() || !!this.formFilter;
+  /** The line under the title: what waits on the coach, each part opening its list. Follows the filters, like the tabs. */
+  get summaryParts(): { key: string; n: number; tab: CheckinTab; missed?: boolean; tone: string }[] {
+    const c = this.counts;
+    return [
+      { key: c.to_review === 1 ? 'CHK_SUMMARY_TO_REVIEW_ONE' : 'CHK_SUMMARY_TO_REVIEW', n: c.to_review, tab: 'to_review' as CheckinTab, tone: 'review' },
+      { key: c.overdue === 1 ? 'CHK_SUMMARY_OVERDUE_ONE' : 'CHK_SUMMARY_OVERDUE', n: c.overdue, tab: 'overdue' as CheckinTab, tone: 'late' },
+      { key: c.missed === 1 ? 'CHK_SUMMARY_MISSED_ONE' : 'CHK_SUMMARY_MISSED', n: c.missed, tab: 'overdue' as CheckinTab, missed: true, tone: 'missed' },
+    ].filter(part => part.n > 0);
   }
 
-  /** The tab's rows in working order: oldest answers first, most late first, nearest due first, latest review first. */
-  get filteredRows(): CheckinRow[] {
+  openSummaryPart(part: { tab: CheckinTab; missed?: boolean }): void {
+    this.setTab(part.tab);
+    if (part.missed) this.missedOpen = true;
+  }
+
+  /** Unanswered late check-ins in a row, per client and check-in: rebuilt when the list changes. */
+  private streakRows: CheckinRow[] | null = null;
+  private streaks = new Map<string, number>();
+  private lastAnswers = new Map<string, number>();
+
+  /**
+   * How many check-ins of this kind the client let pass in a row (late, no answer, since their last answer).
+   * Shown from 2 on: one forgotten check-in happens, two in a row is a client drifting away.
+   */
+  missedInARow(row: CheckinRow): number {
+    if (row.status !== 'overdue' && row.status !== 'missed') return 0;
+    if (this.streakRows !== this.rows) {
+      this.streakRows = this.rows;
+      this.computeStreaks(this.rows);
+    }
+    const key = this.streakKey(row);
+    // A check-in let pass before the client's last answer is not part of the current run.
+    if (this.dueTime(row) <= (this.lastAnswers.get(key) ?? 0)) return 0;
+    const n = this.streaks.get(key) ?? 0;
+    return n >= 2 ? n : 0;
+  }
+
+  private streakKey(row: CheckinRow): string {
+    return row.clientId + '|' + row.formId;
+  }
+
+  private dueTime(row: CheckinRow): number {
+    return row.dueAt ? new Date(row.dueAt).getTime() : 0;
+  }
+
+  private computeStreaks(rows: CheckinRow[]): void {
+    const time = (iso?: string) => (iso ? new Date(iso).getTime() : 0);
+    const lastAnswer = new Map<string, number>();
+    rows.forEach(r => {
+      if (r.status !== 'to_review' && r.status !== 'reviewed') return;
+      const t = this.dueTime(r) || time(r.submittedAt);
+      const key = this.streakKey(r);
+      if (t > (lastAnswer.get(key) ?? 0)) lastAnswer.set(key, t);
+    });
+    const streaks = new Map<string, number>();
+    rows.forEach(r => {
+      if (r.status !== 'overdue' && r.status !== 'missed') return;
+      const key = this.streakKey(r);
+      if (this.dueTime(r) > (lastAnswer.get(key) ?? 0)) streaks.set(key, (streaks.get(key) ?? 0) + 1);
+    });
+    this.streaks = streaks;
+    this.lastAnswers = lastAnswer;
+  }
+
+  get hasFilter(): boolean {
+    return !!this.clientFilter || !!this.formFilter;
+  }
+
+  private sortRows(rows: CheckinRow[], tab: CheckinTab): CheckinRow[] {
     const time = (iso?: string) => (iso ? new Date(iso).getTime() : Number.MAX_SAFE_INTEGER);
-    const rows = this.matchingRows.filter(r => r.tab === this.activeTab);
-    switch (this.activeTab) {
+    switch (tab) {
       case 'to_review': return rows.sort((a, b) => time(a.submittedAt) - time(b.submittedAt));
-      case 'overdue': return rows.sort((a, b) => time(a.dueAt) - time(b.dueAt));
+      case 'overdue': return rows.sort((a, b) => time(b.dueAt) - time(a.dueAt));
       case 'pending': return rows.sort((a, b) => time(a.dueAt) - time(b.dueAt));
       case 'reviewed': return rows.sort((a, b) => -(time(a.reviewedAt ?? a.submittedAt) - time(b.reviewedAt ?? b.submittedAt)));
     }
   }
 
-  /** How many late check-ins each client has: a client who stopped answering shows once per week otherwise. */
-  get overdueByClient(): Map<string, number> {
-    const counts = new Map<string, number>();
-    this.rows.filter(r => r.status === 'overdue').forEach(r => counts.set(r.clientId, (counts.get(r.clientId) ?? 0) + 1));
-    return counts;
+  /**
+   * The tab's rows in working order: oldest answers first, most recent lateness first (the ones still worth chasing),
+   * nearest due first, latest review first. Missed check-ins are not in the late list.
+   */
+  get filteredRows(): CheckinRow[] {
+    return this.sortRows(this.matchingRows.filter(r => r.tab === this.activeTab && r.status !== 'missed'), this.activeTab);
+  }
+
+  /** Missed check-ins, most recent lateness first. */
+  get missedRows(): CheckinRow[] {
+    const time = (iso?: string) => (iso ? new Date(iso).getTime() : 0);
+    return this.matchingRows.filter(r => r.status === 'missed').sort((a, b) => time(b.dueAt) - time(a.dueAt));
+  }
+
+  /** The order « Next » follows in the opened check-in: the list's order. */
+  private get queueRows(): CheckinRow[] {
+    return this.selected?.status === 'missed' ? this.missedRows : this.filteredRows;
   }
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredRows.length / ITEMS_PER_PAGE));
+    return Math.max(1, Math.ceil(this.filteredRows.length / ROWS_PER_PAGE));
   }
 
   get safePage(): number {
@@ -364,38 +519,313 @@ export class ManageCheckinsComponent implements OnInit {
   }
 
   get paginatedRows(): CheckinRow[] {
-    const start = (this.safePage - 1) * ITEMS_PER_PAGE;
-    return this.filteredRows.slice(start, start + ITEMS_PER_PAGE);
+    const start = (this.safePage - 1) * ROWS_PER_PAGE;
+    return this.filteredRows.slice(start, start + ROWS_PER_PAGE);
   }
 
   get pages(): number[] {
     return Array.from({ length: this.totalPages }, (_, i) => i + 1);
   }
 
-  setTab(tab: CheckinTab): void {
-    this.activeTab = tab;
-    this.currentPage = 1;
+  trackRow(_: number, row: CheckinRow): string { return row.id; }
+
+  /** The menu badge follows the page at once (answers to read, whatever the filters). */
+  private publishCounts(): void {
+    const c = { toReview: 0, overdue: 0, missed: 0, sent: 0 };
+    this.rows.forEach(r => {
+      if (r.status === 'to_review') c.toReview++;
+      else if (r.status === 'overdue') c.overdue++;
+      else if (r.status === 'missed') c.missed++;
+      else if (r.tab === 'pending') c.sent++;
+    });
+    this.inbox.set(c);
   }
 
-  onSearch(value: string): void {
-    this.searchQuery = value;
+  setTab(tab: CheckinTab): void {
+    if (tab !== this.activeTab) this.clearSelection();
+    this.activeTab = tab;
     this.currentPage = 1;
+    this.loadVisiblePreviews();
+  }
+
+  onClientFilter(clientId: string): void {
+    this.clientFilter = clientId;
+    this.closeClientPicker();
+    this.currentPage = 1;
+    this.loadVisiblePreviews();
+  }
+
+  toggleClientPicker(): void {
+    if (this.clientPickerOpen) {
+      this.closeClientPicker();
+      return;
+    }
+    this.clientPickerWidth = Math.max(280, this.clientOrigin?.elementRef.nativeElement.offsetWidth ?? 0);
+    this.clientPickerOpen = true;
+    this.clientSearch = '';
+    // The chosen client is lit when the list opens.
+    this.clientActiveIndex = Math.max(0, this.pickerOptions.findIndex(c => c.id === this.clientFilter));
+    setTimeout(() => {
+      this.clientSearchField?.nativeElement.focus();
+      this.scrollActiveClientIntoView();
+    });
+  }
+
+  closeClientPicker(): void {
+    this.clientPickerOpen = false;
+    this.clientSearch = '';
+  }
+
+  onClientSearch(value: string): void {
+    this.clientSearch = value;
+    this.clientActiveIndex = 0;
+  }
+
+  /** ↑ ↓ move in the list, Enter picks, Escape closes. */
+  onClientSearchKeydown(event: KeyboardEvent): void {
+    const options = this.pickerOptions;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp':
+        event.preventDefault();
+        if (!options.length) return;
+        this.clientActiveIndex = (this.clientActiveIndex + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+        this.scrollActiveClientIntoView();
+        return;
+      case 'Enter': {
+        event.preventDefault();
+        const option = options[this.clientActiveIndex];
+        if (option) {
+          this.onClientFilter(option.id);
+          this.focusClientTrigger();
+        }
+        return;
+      }
+      case 'Escape':
+      case 'Tab':
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeClientPicker();
+        this.focusClientTrigger();
+        return;
+    }
+  }
+
+  /** The list is shown at the end of the page: the keyboard comes back to the button when it closes. */
+  private focusClientTrigger(): void {
+    setTimeout(() => this.clientOrigin?.elementRef.nativeElement.focus());
+  }
+
+  private scrollActiveClientIntoView(): void {
+    setTimeout(() => document.getElementById('ck-client-opt-' + this.clientActiveIndex)?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  /** A click outside the client list closes it (the button itself toggles it). */
+  onClientPickerOutsideClick(event: MouseEvent): void {
+    const target = event.target as Node | null;
+    if (target && this.clientOrigin?.elementRef.nativeElement.contains(target)) return;
+    this.closeClientPicker();
+  }
+
+  onClientPhotoError(clientId: string): void {
+    this.rows.forEach(r => { if (r.clientId === clientId) r.avatar = undefined; });
+    const known = this.clientNames.get(clientId);
+    if (known) known.avatar = undefined;
   }
 
   onFormFilter(value: string): void {
     this.formFilter = value;
     this.currentPage = 1;
+    this.loadVisiblePreviews();
   }
 
   clearFilters(): void {
-    this.searchQuery = '';
+    this.clientFilter = '';
     this.formFilter = '';
     this.currentPage = 1;
+    this.loadVisiblePreviews();
   }
 
-  prevPage(): void { this.currentPage = Math.max(1, this.safePage - 1); }
-  nextPage(): void { this.currentPage = Math.min(this.totalPages, this.safePage + 1); }
-  goToPage(p: number): void { this.currentPage = p; }
+  prevPage(): void { this.goToPage(Math.max(1, this.safePage - 1)); }
+  nextPage(): void { this.goToPage(Math.min(this.totalPages, this.safePage + 1)); }
+  goToPage(p: number): void {
+    this.currentPage = p;
+    this.loadVisiblePreviews();
+  }
+
+  // ───────────────────────── Previews ─────────────────────────
+
+  preview(row: CheckinRow): CheckinPreview | null {
+    return this.previews.get(row.id) ?? null;
+  }
+
+  /** At most three answers on a line: low ratings first, then what changed since last time. */
+  previewChips(p: CheckinPreview): CheckinPreviewItem[] {
+    const rank = (i: CheckinPreviewItem) => (i.alert ? 0 : i.number != null && i.previous != null ? 1 : 2);
+    return (p.items ?? [])
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+      .slice(0, PREVIEW_CHIPS)
+      .map(x => x.item);
+  }
+
+  /** « +2 » after the chips when the check-in has more answers. */
+  previewMore(p: CheckinPreview): number {
+    return Math.max(0, (p.items?.length ?? 0) - PREVIEW_CHIPS);
+  }
+
+  /** The question as a short label: « Sommeil ? » reads « Sommeil ». */
+  chipLabel(item: CheckinPreviewItem): string {
+    return (item.label || '').replace(/[\s?:؟？]+$/u, '').trim();
+  }
+
+  /** The answers to read on screen get their preview (a few numbers, a low rating, the client's note). */
+  loadVisiblePreviews(): void {
+    if (this.previewsUnavailable || this.activeTab !== 'to_review') return;
+    const ids = this.paginatedRows.map(r => r.id)
+      .filter(id => !this.previews.has(id) && !this.previewsLoading.has(id));
+    this.fetchPreviews(ids);
+  }
+
+  private fetchPreviews(ids: string[]): void {
+    const batch = ids.slice(0, 50);
+    if (!batch.length || this.previewsUnavailable) return;
+    batch.forEach(id => this.previewsLoading.add(id));
+    this.assignmentsApi.ownerPreviews(batch).pipe(
+      finalize(() => batch.forEach(id => this.previewsLoading.delete(id))),
+    ).subscribe({
+      next: (byId) => batch.forEach(id => this.previews.set(id, byId?.[id] ?? null)),
+      error: (err) => { if (err?.status === 404 || err?.status === 405) this.previewsUnavailable = true; },
+    });
+  }
+
+  /** « 72,4 », « 2/5 », « Oui »: the value of a preview chip. */
+  previewValue(item: CheckinPreviewItem): string {
+    if (item.kind === 'YES_NO') return this.translate.instant(item.value === 'YES' ? 'YES' : 'NO');
+    if (item.kind === 'NUMBER' && item.number != null) return this.formatNumber(item.number);
+    if (item.kind === 'PHOTO') return this.photosCount(Number(item.number ?? item.value) || 0);
+    return item.value;
+  }
+
+  /** « ↓0,8 » next to a number or a rating that changed since the client's previous check-in of this form. */
+  previewChange(item: CheckinPreviewItem): string {
+    if (item.kind === 'PHOTO' || item.number == null || item.previous == null) return '';
+    return this.changeText(item.number - item.previous);
+  }
+
+  private changeText(diff: number): string {
+    if (Math.abs(diff) < 0.05) return '=';
+    return `${diff > 0 ? '↑' : '↓'}${this.formatNumber(Math.abs(diff))}`;
+  }
+
+  private formatNumber(value: number): string {
+    return new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(value);
+  }
+
+  // ───────────────────────── Several at once ─────────────────────────
+
+  /** Ticking is offered where an action on several check-ins makes sense. */
+  get canSelect(): boolean {
+    return this.activeTab === 'to_review' || this.activeTab === 'overdue';
+  }
+
+  isSelected(row: CheckinRow): boolean { return this.selectedIds.has(row.id); }
+
+  toggleRow(row: CheckinRow, event?: Event): void {
+    event?.stopPropagation();
+    const next = new Set(this.selectedIds);
+    if (next.has(row.id)) next.delete(row.id); else next.add(row.id);
+    this.selectedIds = next;
+    this.bulkMessage = null;
+  }
+
+  /** « Select all » ticks the whole list of the tab (every page), not the missed fold. */
+  get allState(): 'all' | 'some' | 'none' {
+    const rows = this.filteredRows;
+    const n = rows.filter(r => this.selectedIds.has(r.id)).length;
+    return n === 0 ? 'none' : n === rows.length ? 'all' : 'some';
+  }
+
+  toggleAll(): void {
+    this.selectedIds = this.allState === 'all' ? new Set() : new Set(this.filteredRows.map(r => r.id));
+    this.bulkMessage = null;
+  }
+
+  clearSelection(): void {
+    this.selectedIds = new Set();
+    this.bulkMessage = null;
+  }
+
+  private dropStaleSelection(): void {
+    const known = new Set(this.rows.map(r => r.id));
+    this.selectedIds = new Set(Array.from(this.selectedIds).filter(id => known.has(id)));
+  }
+
+  /** Marks the ticked answers reviewed (the comments already written are kept). */
+  bulkReviewSelected(): void {
+    const ids = this.rows.filter(r => this.selectedIds.has(r.id) && r.status === 'to_review').map(r => r.id);
+    void this.confirmBulk('review', ids);
+  }
+
+  /** Withdraws the ticked late check-ins. */
+  bulkRemoveSelected(): void {
+    const ids = this.rows.filter(r => this.selectedIds.has(r.id) && (r.status === 'overdue' || r.status === 'missed')).map(r => r.id);
+    void this.confirmBulk('cancel', ids);
+  }
+
+  /** « Remove all » on the missed fold. */
+  removeRows(rows: CheckinRow[], event?: Event): void {
+    event?.stopPropagation();
+    void this.confirmBulk('cancel', rows.filter(r => r.status === 'overdue' || r.status === 'missed').map(r => r.id));
+  }
+
+  private async confirmBulk(kind: 'review' | 'cancel', ids: string[]): Promise<void> {
+    if (!ids.length || this.bulkBusy) return;
+    const review = kind === 'review';
+    const result = await Swal.fire({
+      title: this.translate.instant(review ? 'CHK_BULK_REVIEW_TITLE' : 'CHK_BULK_REMOVE_TITLE', { n: ids.length }),
+      text: this.translate.instant(review ? 'CHK_BULK_REVIEW_TEXT' : 'CHK_BULK_REMOVE_TEXT'),
+      icon: review ? 'question' : 'warning',
+      showCancelButton: true,
+      confirmButtonText: this.translate.instant(review ? 'CHK_BULK_REVIEW' : 'CHK_BULK_REMOVE'),
+      cancelButtonText: this.translate.instant('CANCEL'),
+      confirmButtonColor: review ? '#44b4df' : '#b91c1c',
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+
+    this.bulkBusy = true;
+    this.bulkMessage = null;
+    this.runBulk(kind, ids).pipe(finalize(() => (this.bulkBusy = false))).subscribe({
+      next: (res) => {
+        this.bulkMessage = res.failed.length
+          ? this.translate.instant('CHK_BULK_PARTIAL', { done: res.done, failed: res.failed.length })
+          : this.translate.instant('CHK_BULK_DONE', { n: res.done });
+        const done = new Set(ids.filter(id => !res.failed.includes(id)));
+        this.selectedIds = new Set(Array.from(this.selectedIds).filter(id => !done.has(id)));
+        this.loadAssignments();
+      },
+      error: () => (this.bulkMessage = this.translate.instant('CHK_BULK_ERROR')),
+    });
+  }
+
+  /** One request; an older server without the bulk routes gets the check-ins one by one. */
+  private runBulk(kind: 'review' | 'cancel', ids: string[]): Observable<CheckinBulkResult> {
+    const bulk$ = kind === 'review' ? this.assignmentsApi.bulkReview(ids) : this.assignmentsApi.bulkCancel(ids);
+    return bulk$.pipe(catchError((err) => {
+      if (err?.status !== 404 && err?.status !== 405) throw err;
+      const one = (id: string): Observable<string | null> => {
+        const call$: Observable<unknown> = kind === 'review'
+          ? this.assignmentsApi.reviewAssignment(id, this.assignments.get(id)?.coachFeedback ?? null)
+          : this.assignmentsApi.cancel(id);
+        return call$.pipe(map((): string | null => null), catchError(() => of(id)));
+      };
+      return forkJoin(ids.map(one)).pipe(map(failed => {
+        const f = failed.filter((id): id is string => !!id);
+        return { done: ids.length - f.length, failed: f };
+      }));
+    }));
+  }
 
   initials(name: string): string {
     const parts = (name || '').trim().split(/\s+/).filter(Boolean);
@@ -414,20 +844,40 @@ export class ManageCheckinsComponent implements OnInit {
   }
 
   private get locale(): string {
-    return (this.translate.currentLang || this.translate.defaultLang) === 'en' ? 'en-US' : 'fr-FR';
+    return intlLocale(this.translate.currentLang || this.translate.defaultLang, 'en-US');
   }
 
   /** What the coach reads first on a row: how long it waits, how late it is, when it is due. */
   timing(row: CheckinRow): string {
     const t = (key: string, n?: number) => this.translate.instant(key, { n });
+    const long = (key: string) => this.translate.instant(key, { d: this.longDuration(row.days) });
     switch (row.status) {
-      case 'to_review': return row.days <= 0 ? t('CHK_SUBMITTED_TODAY') : row.days === 1 ? t('CHK_SUBMITTED_YESTERDAY') : t('CHK_SUBMITTED_DAYS_AGO', row.days);
-      case 'overdue': return row.days === 1 ? t('CHK_LATE_ONE_DAY') : t('CHK_LATE_DAYS', row.days);
+      case 'to_review':
+        if (row.days >= LONG_WAIT_DAYS) return long('CHK_WAITING_LONG');
+        return row.days <= 0 ? t('CHK_SUBMITTED_TODAY') : row.days === 1 ? t('CHK_WAITING_YESTERDAY') : t('CHK_WAITING_DAYS', row.days);
+      case 'overdue':
+      case 'missed':
+        if (row.days >= LONG_WAIT_DAYS) return long('CHK_LATE_LONG');
+        return row.days === 1 ? t('CHK_LATE_ONE_DAY') : t('CHK_LATE_DAYS', row.days);
       case 'due_today': return t('CHK_DUE_TODAY');
       case 'upcoming': return row.days === 1 ? t('CHK_DUE_TOMORROW') : t('CHK_DUE_IN_DAYS', row.days);
       case 'no_due': return t('CHK_NO_DUE_DATE');
       case 'reviewed': return this.translate.instant('CHK_REVIEWED_ON', { date: this.formatDate(row.reviewedAt ?? row.submittedAt) });
     }
+  }
+
+  /** « 9 months », « 3 semaines »: full weeks under two months, full months under a year, then years. */
+  private longDuration(days: number): string {
+    const [value, unit] = days < 60 ? [Math.floor(days / 7), 'week']
+      : days < 365 ? [Math.floor(days / 30), 'month']
+      : [Math.floor(days / 365), 'year'];
+    return new Intl.NumberFormat(this.locale, { style: 'unit', unit, unitDisplay: 'long' } as Intl.NumberFormatOptions).format(value as number);
+  }
+
+  /** How long an answer waits: grey, orange from 2 days, red from 5 days. */
+  waitLevel(row: CheckinRow): 'ok' | 'warn' | 'late' | '' {
+    if (row.status !== 'to_review') return '';
+    return row.days >= WAIT_LATE_DAYS ? 'late' : row.days >= WAIT_WARN_DAYS ? 'warn' : 'ok';
   }
 
   /** The date under the timing: the real date of the event the timing counts from. */
@@ -441,12 +891,138 @@ export class ManageCheckinsComponent implements OnInit {
     const keys: Record<RowStatus, string> = {
       to_review: 'CHK_STATUS_TO_REVIEW',
       overdue: 'CHK_STATUS_OVERDUE',
+      missed: 'CHK_STATUS_MISSED',
       due_today: 'CHK_STATUS_DUE_TODAY',
       upcoming: 'CHK_STATUS_UPCOMING',
       no_due: 'CHK_STATUS_WAITING',
       reviewed: 'CHK_STATUS_REVIEWED',
     };
     return this.translate.instant(keys[status]);
+  }
+
+  // ───────────────────────── Remind (« Relancer ») ─────────────────────────
+
+  /** A late check-in can be reminded (the server refuses the answered and withdrawn ones). */
+  canRemind(row: CheckinRow): boolean {
+    return row.status === 'overdue' || row.status === 'missed';
+  }
+
+  /** Reminded today already: the server sends one notification a day at most per check-in. */
+  remindedToday(row: CheckinRow): boolean {
+    if (!row.nudgedAt) return false;
+    const at = new Date(row.nudgedAt);
+    return !Number.isNaN(at.getTime()) && this.startOfDay(at).getTime() === this.startOfDay(new Date()).getTime();
+  }
+
+  isReminding(row: CheckinRow): boolean {
+    return this.reminding.has(row.id);
+  }
+
+  /** « Relancer »: the client gets a notification on their phone that opens this check-in to fill. */
+  remindClient(row: CheckinRow, event?: Event): void {
+    event?.stopPropagation();
+    if (!this.canRemind(row) || this.reminding.has(row.id) || this.remindedToday(row)) return;
+    const inModal = this.selected?.id === row.id;
+    if (inModal) this.actionError = null; else this.bulkMessage = null;
+    this.remind$(row.id).subscribe(outcome => {
+      const message = this.translate.instant(REMIND_MESSAGES[outcome], { client: row.name });
+      // In the opened check-in the button itself says « Relancé »; only a failure is written there.
+      if (this.selected?.id === row.id) {
+        if (outcome === 'unavailable' || outcome === 'failed') this.actionError = message;
+      } else {
+        this.bulkMessage = message;
+      }
+    });
+  }
+
+  /** Reminds the ticked late check-ins; the ones already reminded today are skipped. */
+  bulkRemindSelected(): Promise<void> {
+    return this.remindRows(this.rows.filter(r => this.selectedIds.has(r.id) && this.canRemind(r)), true);
+  }
+
+  /** The late list of the tab (1 to 7 days, filters applied) not reminded yet today: what « Remind all » sends. */
+  get remindAllRows(): CheckinRow[] {
+    return this.activeTab === 'overdue'
+      ? this.filteredRows.filter(r => this.canRemind(r) && !this.remindedToday(r) && !this.reminding.has(r.id))
+      : [];
+  }
+
+  /** « Relancer tous »: the whole late list in one click, without ticking (the missed fold is left out: too old to chase). */
+  remindAll(): Promise<void> {
+    return this.remindRows(this.filteredRows.filter(r => this.canRemind(r)), false);
+  }
+
+  private async remindRows(ticked: CheckinRow[], fromSelection: boolean): Promise<void> {
+    if (this.bulkBusy) return;
+    if (!ticked.length) return;
+    const todo = ticked.filter(r => !this.remindedToday(r) && !this.reminding.has(r.id));
+    if (!todo.length) {
+      this.bulkMessage = this.translate.instant('CHK_BULK_REMIND_NONE');
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: todo.length === 1
+        ? this.translate.instant('CHK_BULK_REMIND_TITLE_ONE')
+        : this.translate.instant('CHK_BULK_REMIND_TITLE_MANY', { n: todo.length }),
+      text: this.translate.instant('CHK_BULK_REMIND_TEXT'),
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: this.translate.instant('CHK_BULK_REMIND'),
+      cancelButtonText: this.translate.instant('CANCEL'),
+      confirmButtonColor: '#44b4df',
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+
+    this.bulkBusy = true;
+    this.bulkMessage = null;
+    from(todo.map(r => r.id)).pipe(
+      mergeMap(id => this.remind$(id).pipe(map(outcome => ({ id, outcome }))), REMIND_PARALLEL),
+      toArray(),
+      finalize(() => (this.bulkBusy = false)),
+    ).subscribe(results => {
+      const sent = results.filter(r => r.outcome === 'sent').length;
+      const already = results.filter(r => r.outcome === 'already').length;
+      const failedIds = results.filter(r => r.outcome === 'unavailable' || r.outcome === 'failed').map(r => r.id);
+      const skipped = ticked.length - todo.length + already;
+      const parts: string[] = [];
+      if (sent) parts.push(sent === 1
+        ? this.translate.instant('CHK_BULK_REMIND_DONE_ONE')
+        : this.translate.instant('CHK_BULK_REMIND_DONE_MANY', { n: sent }));
+      if (skipped) parts.push(this.translate.instant('CHK_BULK_REMIND_SKIPPED', { n: skipped }));
+      if (failedIds.length) parts.push(this.translate.instant('CHK_BULK_REMIND_FAILED', { n: failedIds.length }));
+      this.bulkMessage = parts.join(' ');
+      // The ones not sent stay ticked, ready for « Relancer » again.
+      if (fromSelection || failedIds.length) this.selectedIds = new Set(failedIds);
+    });
+  }
+
+  /** One reminder; never fails (the outcome says what happened), so several can run side by side. */
+  private remind$(id: string): Observable<RemindOutcome> {
+    this.reminding.add(id);
+    return this.assignmentsApi.nudge(id).pipe(
+      map((updated): RemindOutcome => {
+        this.markReminded(id, updated?.nudgedAt);
+        return 'sent';
+      }),
+      catchError((err): Observable<RemindOutcome> => {
+        if (err?.status === 409) {
+          this.markReminded(id);
+          return of('already');
+        }
+        return of(err?.status === 503 ? 'unavailable' : 'failed');
+      }),
+      finalize(() => this.reminding.delete(id)),
+    );
+  }
+
+  private markReminded(id: string, at?: string | null): void {
+    const nudgedAt = at || new Date().toISOString();
+    this.rows = this.rows.map(r => (r.id === id ? { ...r, nudgedAt } : r));
+    if (this.selected?.id === id) this.selected.nudgedAt = nudgedAt;
+    const assignment = this.assignments.get(id);
+    if (assignment) assignment.nudgedAt = nudgedAt;
   }
 
   // ───────────────────────── Row actions ─────────────────────────
@@ -481,9 +1057,14 @@ export class ManageCheckinsComponent implements OnInit {
     this.saving = true;
     this.assignmentsApi.cancel(row.id).pipe(finalize(() => (this.saving = false))).subscribe({
       next: () => {
+        const next = this.selected?.id === row.id ? this.queueRows[this.queuePosition + 1] : undefined;
         this.rows = this.rows.filter(r => r.id !== row.id);
         this.assignments.delete(row.id);
-        if (this.selected?.id === row.id) this.closeModal();
+        this.selectedIds.delete(row.id);
+        this.publishCounts();
+        if (this.selected?.id === row.id) {
+          if (next) this.openCheckIn(next); else this.closeModal();
+        }
       },
       error: (err) => {
         const message = err?.error?.message ?? this.translate.instant('CHK_CANCEL_ERROR');
@@ -495,167 +1076,83 @@ export class ManageCheckinsComponent implements OnInit {
   // ───────────────────────── Opened check-in ─────────────────────────
 
   openCheckIn(row: CheckinRow): void {
-    const assignment = this.assignments.get(row.id);
-    if (!assignment) return;
-
+    if (!this.assignments.has(row.id)) return;
     this.selected = row;
-    this.detail = null;
-    this.detailError = null;
     this.actionError = null;
-    this.feedback = row.coachFeedback ?? '';
-    this.editingFeedback = row.status === 'to_review';
-    this.detailLoading = true;
+    // The next one (arrows, « Traité, suivant ») is read from its top.
+    setTimeout(() => this.modalContent?.nativeElement.scrollTo({ top: 0 }));
+  }
 
-    const form$ = this.formCache.has(row.formId)
-      ? of(this.formCache.get(row.formId)!)
-      : this.formsApi.getFormById(row.formId, true);
-    const submission$ = row.submittedAt || assignment.status === 'SUBMITTED' || assignment.status === 'REVIEWED'
-      ? this.submissionsApi.getByAssignmentId(row.id).pipe(catchError(() => of(null as Submission | null)))
-      : of(null as Submission | null);
+  /** The opened check-in as the detail reads it. */
+  get selectedAssignment(): FormAssignment | null {
+    return this.selected ? this.assignments.get(this.selected.id) ?? null : null;
+  }
 
-    const openedId = row.id;
-    forkJoin([form$, submission$]).subscribe({
-      next: ([form, submission]) => {
-        if (this.selected?.id !== openedId) return; // another check-in was opened meanwhile
-        this.formCache.set(row.formId, form);
-        const questions: Question[] = (form.questions ?? [])
-          .slice()
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map((q: any) => ({
-            id: q.id,
-            type: q.type as QuestionType,
-            label: q.label,
-            required: !!q.required,
-            order: q.order,
-            helpText: q.helpText || undefined,
-            minStars: q.minStars ?? undefined,
-            maxStars: q.maxStars ?? undefined,
-            options: (q.options ?? []).map((o: any) => ({ id: o.id, label: o.label })),
-          }));
-        const answers = submission?.answers ?? [];
-        const questionIds = new Set(questions.map(q => q.id));
-        this.detail = {
-          questions,
-          answers,
-          orphanAnswers: answers.filter(a => !questionIds.has(a.questionId) && this.hasValue(a)),
-        };
-        if (submission?.submittedAt && this.selected) this.selected.submittedAt = submission.submittedAt;
-        this.detailLoading = false;
-      },
-      error: (err) => {
-        if (this.selected?.id !== openedId) return;
-        this.detailLoading = false;
-        this.detailError = err?.status === 404
-          ? this.translate.instant('CHK_FORM_DELETED_ERROR')
-          : err?.error?.message ?? this.translate.instant('CHK_DETAIL_ERROR');
-      },
-    });
+  /** The changes since last time when the list already read them (else the detail reads them). */
+  knownPreview(row: CheckinRow): CheckinPreview | null | undefined {
+    return this.previews.has(row.id) ? this.previews.get(row.id) : undefined;
+  }
+
+  /** Another check-in to review after the opened one. */
+  get hasNextToReview(): boolean {
+    return this.selected?.status === 'to_review' && this.queuePosition >= 0 && this.queuePosition < this.queueLength - 1;
+  }
+
+  /** Something is being saved for the opened check-in: it stays open. */
+  get busy(): boolean {
+    return this.saving || !!this.detailView?.saving;
+  }
+
+  /** Reviewed (or its comment saved) in the detail: the lists follow, then the next one or the list. */
+  onReviewed({ updated, goNext }: CheckinReviewed): void {
+    const nextRow = goNext ? this.queueRows[this.queuePosition + 1] : undefined;
+    this.assignments.set(updated.id, updated);
+    this.rows = this.rows.map(r => r.id === updated.id ? this.toRow(updated) : r);
+    this.selectedIds.delete(updated.id);
+    this.publishCounts();
+    if (nextRow && nextRow.id !== updated.id) this.openCheckIn(nextRow);
+    else this.closeModal();
   }
 
   closeModal(): void {
     this.selected = null;
-    this.detail = null;
-    this.feedback = '';
-    this.editingFeedback = false;
     this.actionError = null;
-    this.detailError = null;
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.selected && !this.saving) this.closeModal();
+    if (this.clientPickerOpen) {
+      this.closeClientPicker();
+      return;
+    }
+    if (this.selected && !this.busy) this.closeModal();
   }
 
   /** Position of the opened check-in in the current list, for the previous / next arrows. */
   get queuePosition(): number {
-    return this.selected ? this.filteredRows.findIndex(r => r.id === this.selected!.id) : -1;
+    return this.selected ? this.queueRows.findIndex(r => r.id === this.selected!.id) : -1;
   }
 
   get queueLength(): number {
-    return this.filteredRows.length;
+    return this.queueRows.length;
   }
 
   openSibling(step: 1 | -1): void {
-    const rows = this.filteredRows;
-    const next = rows[this.queuePosition + step];
+    const next = this.queueRows[this.queuePosition + step];
     if (next) this.openCheckIn(next);
   }
 
-  get isSubmitted(): boolean {
-    return this.selected?.status === 'to_review' || this.selected?.status === 'reviewed';
+  /** ← → move between check-ins while one is open (not while typing the comment). */
+  @HostListener('document:keydown', ['$event'])
+  onArrowKey(event: KeyboardEvent): void {
+    if (!this.selected || this.busy || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+    event.preventDefault();
+    this.openSibling(event.key === 'ArrowRight' ? 1 : -1);
   }
 
-  getAnswer(questionId: string): Answer | undefined {
-    return this.detail?.answers.find(a => a.questionId === questionId);
-  }
-
-  hasValue(answer?: Answer): boolean {
-    if (!answer) return false;
-    const a = answer as any;
-    switch (answer.type) {
-      case QuestionType.TEXT: return !!String(a.text ?? '').trim();
-      case QuestionType.MULTIPLE_CHOICE: return !!a.selectedOptionId;
-      case QuestionType.STAR_RATING: return a.rating !== null && a.rating !== undefined;
-      case QuestionType.YES_NO: return a.yes !== null && a.yes !== undefined;
-      case QuestionType.DATE: return !!a.date;
-      default: return false;
-    }
-  }
-
-  optionLabel(question: Question | undefined, optionId?: string | null): string {
-    if (!optionId) return '';
-    return question?.options?.find(o => o.id === optionId)?.label || this.translate.instant('CHK_REMOVED_OPTION');
-  }
-
-  answerText(answer: Answer, question?: Question): string {
-    const a = answer as any;
-    switch (answer.type) {
-      case QuestionType.TEXT: return a.text ?? '';
-      case QuestionType.MULTIPLE_CHOICE: return this.optionLabel(question, a.selectedOptionId);
-      case QuestionType.YES_NO: return this.translate.instant(a.yes ? 'YES' : 'NO');
-      case QuestionType.STAR_RATING: return `${a.rating ?? 0} / ${question?.maxStars || 5}`;
-      case QuestionType.DATE: return this.formatDate(a.date);
-      default: return '';
-    }
-  }
-
-  stars(question: Question): number[] {
-    return Array.from({ length: Math.max(1, question.maxStars || 5) }, (_, i) => i + 1);
-  }
-
-  rating(questionId: string): number {
-    return Number((this.getAnswer(questionId) as any)?.rating ?? 0);
-  }
-
-  /** Marks the opened check-in reviewed (with the optional comment the client reads), then opens the next one if asked. */
-  saveReview(goNext = false): void {
-    const row = this.selected;
-    if (!row || this.saving) return;
-    const nextRow = goNext ? this.filteredRows[this.queuePosition + 1] : undefined;
-    const feedback = this.feedback.trim() || null;
-
-    this.saving = true;
-    this.actionError = null;
-    this.assignmentsApi.reviewAssignment(row.id, feedback).pipe(finalize(() => (this.saving = false))).subscribe({
-      next: (updated) => {
-        this.assignments.set(updated.id, updated);
-        this.rows = this.rows.map(r => r.id === updated.id ? this.toRow(updated) : r);
-        if (nextRow && nextRow.id !== updated.id) {
-          this.openCheckIn(nextRow);
-        } else {
-          this.closeModal();
-        }
-      },
-      error: (err) => {
-        this.actionError = err?.error?.message ?? this.translate.instant('MARK_REVIEWED_ERROR');
-      },
-    });
-  }
-
-  onFeedbackKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-      event.preventDefault();
-      this.saveReview(this.selected?.status === 'to_review' && this.queuePosition + 1 < this.queueLength);
-    }
+  photosCount(count: number): string {
+    return this.translate.instant(count === 1 ? 'CHECKIN_PHOTOS_ONE' : 'CHECKIN_PHOTOS_MANY', { count });
   }
 }

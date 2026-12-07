@@ -6,6 +6,9 @@
   (action)="onProgramAction($event)"
 ></app-client-programs>
 
+<input id="profile-nutrition-replace-file-input" type="file" [accept]="programFileAccept" hidden
+  (change)="onReplaceFileSelected($event)" />
+
 <app-remove-program-confirm
   *ngIf="removeTarget"
   [item]="removeTarget"
@@ -17,7 +20,7 @@
 ></app-remove-program-confirm>
 
 
-<!-- « Décaler la suite » and pause (backlog-programmes.md DS-10/DS-11) -->
+<!-- « Décaler la suite » (backlog-programmes.md DS-10) -->
 <app-program-shift-modal
   *ngIf="shiftTarget"
   kind="NUTRITION"
@@ -26,13 +29,6 @@
   (closed)="shiftTarget = null"
   (saved)="onShiftSaved()"
 ></app-program-shift-modal>
-<app-client-pause-modal
-  *ngIf="showPauseModal"
-  [clientId]="clientId"
-  [clientName]="clientName"
-  (closed)="showPauseModal = false"
-  (saved)="onShiftSaved()"
-></app-client-pause-modal>
 
 <!-- « Modifier les dates »: same rule as an assignment (backlog-programmes.md A8) -->
 <app-change-dates-modal
@@ -45,3 +41,5 @@
   (closed)="closeChangeDatesModal()"
   (saved)="onDatesSaved()"
 ></app-change-dates-modal>
+
+<app-program-file-viewer *ngIf="viewerPlan" [plan]="viewerPlan" kind="nutrition" (closed)="viewerPlan = null"></app-program-file-viewer>

@@ -1,20 +1,30 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { TeamApiService, TeamMember } from '../service/team-api.service';
+import { TeamSpaceService } from '../service/team-space.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { ClientService, Client, ClientStatus } from '../service/client.service';
+import { ClientService, Client, ClientListSort, ClientStatus, clientStatusErrorKey } from '../service/client.service';
+import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../config/auth.service';
 import { environment } from '../../environments/environment';
 import { WorkoutPlanService } from '../service/workout-plan.service';
 import { AddClientModalComponent } from '../components/clients/add-client-modal/add-client-modal.component';
 import { DeleteClientModalComponent } from '../components/clients/delete-client-modal/delete-client-modal.component';
 import { ScrollLoaderComponent } from '../components/scroll-loader/scroll-loader.component';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UsersService } from '../service/users.service';
 import { ClientProfileCacheService } from '../service/client-profile-cache.service';
 import { CoachInvitation, InvitationService } from '../service/invitation.service';
 import { ToastService } from '../service/toast.service';
+import { CoachJoinRequest, CoachJoinRequests, JoinRequestService } from '../service/join-request.service';
+import { CoachDashboardService } from '../service/coach-dashboard.service';
+import { ClientNotesService } from '../service/client-notes.service';
+import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
+import { displayFullName, displayName } from '@shared/models/display-name';
+import { DashboardClientStats } from '../models/coach-dashboard.model';
 
 interface StatusCountResponse {
   active: number;
@@ -28,6 +38,7 @@ interface StatusCountResponse {
   styleUrls: ['./clients.component.scss'],
   standalone: true,
   imports: [
+    EmptyStateComponent,
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -35,21 +46,32 @@ interface StatusCountResponse {
     DeleteClientModalComponent,
     ScrollLoaderComponent,
     TranslateModule,
+    RouterLink,
+    DisplayNamePipe,
   ],
 })
-export class ClientsComponent implements OnInit {
+export class ClientsComponent implements OnInit, OnDestroy {
+  /** The page of clients shown: searched, sorted and paged by the server (2026-11-23), never filtered here. */
   clients: Client[] = [];
-  filteredClients: Client[] = [];
   searchTerm: string = '';
   statusFilter: ClientStatus | 'ALL' = 'ACTIVE';
-  programFilter = 'ALL';
-  goalFilter = 'ALL';
+  /** Order of the list, chosen above it (name A to Z by default). */
+  sortOrder: ClientListSort = 'name';
+  /** Typing in the search box: one request 300 ms after the last key, back to the first page. */
+  private readonly searchTyped = new Subject<string>();
+  private searchSubscription?: Subscription;
+  /** Number of the last list request: an older answer arriving late is ignored. */
+  private listRequest = 0;
   showAddModal = false;
   showDeleteModal = false;
   selectedClient: Client | null = null;
   clientToDelete: Client | null = null;
+  /** Removal from the list in progress: a second click does nothing. */
+  isRemoving = false;
   isLoading = false;
   openDropdownId: string | null = null;
+  /** Last activity and 4-week adherence by client id (filled after the page of clients). */
+  clientStats = new Map<string, DashboardClientStats>();
 
   showStatusModal = false;
   statusModalClient: Client | null = null;
@@ -84,9 +106,94 @@ export class ClientsComponent implements OnInit {
     private profileCache: ClientProfileCacheService,
     private invitationService: InvitationService,
     private toastService: ToastService,
+    private joinRequestService: JoinRequestService,
+    private coachDashboard: CoachDashboardService,
+    private route: ActivatedRoute,
+    private clientNotes: ClientNotesService,
   ) {}
 
-  /** "Invited" tab: invitations sent but not accepted yet (they take no active-client slot). */
+  /**
+   * "Received" filter of the "Waiting" tab: people who asked to join through the sign-up link, and clients put on the waiting list when an
+   * invitation found no free slot. Accepting takes a slot (upgrade notice from the interceptor when none is free).
+   */
+  showRequests = false;
+  joinRequests: CoachJoinRequests | null = null;
+  joinRequestsLoading = false;
+  busyRequestId: string | null = null;
+  expandedRequestId: string | null = null;
+
+  get pendingRequests(): CoachJoinRequest[] {
+    const list = this.joinRequests?.requests ?? [];
+    const term = this.searchTerm.trim().toLowerCase();
+    return term ? list.filter((r) => `${r.clientName} ${r.email}`.toLowerCase().includes(term)) : list;
+  }
+
+  loadJoinRequests(): void {
+    // Team of coaches (TEAM-10): join requests are the head coach's to answer.
+    if (this.teamSpaceState.isTeamSpace()) return;
+    this.joinRequestsLoading = true;
+    this.joinRequestService.getRequests().subscribe({
+      next: (data) => { this.joinRequests = data; this.joinRequestsLoading = false; },
+      error: () => { this.joinRequestsLoading = false; },
+    });
+  }
+
+  openRequests(): void {
+    this.showRequests = true;
+    this.showInvited = false;
+    this.openDropdownId = null;
+    this.loadJoinRequests();
+  }
+
+  acceptRequest(request: CoachJoinRequest): void {
+    if (this.busyRequestId) return;
+    this.busyRequestId = request.id;
+    this.joinRequestService.accept(request.id).subscribe({
+      next: () => {
+        this.busyRequestId = null;
+        this.toastService.success(this.translate.instant('JOIN.ACCEPTED_TOAST', { name: request.clientName }));
+        this.loadJoinRequests();
+        this.loadClients();
+      },
+      error: (error) => {
+        // CLIENT_LIMIT_REACHED: the upgrade notice is shown by the interceptor.
+        this.busyRequestId = null;
+        this.showRequestError(error?.error?.code);
+        this.loadJoinRequests();
+      },
+    });
+  }
+
+  declineRequest(request: CoachJoinRequest): void {
+    if (this.busyRequestId || !confirm(this.translate.instant('JOIN.DECLINE_CONFIRM', { name: request.clientName }))) return;
+    this.busyRequestId = request.id;
+    this.joinRequestService.decline(request.id).subscribe({
+      next: () => {
+        this.busyRequestId = null;
+        this.toastService.success(this.translate.instant('JOIN.DECLINED_TOAST'));
+        this.loadJoinRequests();
+        this.loadInvitations();
+      },
+      error: (error) => {
+        this.busyRequestId = null;
+        this.showRequestError(error?.error?.code);
+        this.loadJoinRequests();
+      },
+    });
+  }
+
+  private showRequestError(code: string | undefined): void {
+    if (code === 'CLIENT_LIMIT_REACHED') return;
+    const key = code === 'JOIN_REQUEST_CLIENT_HAS_COACH' ? 'JOIN.ERROR_CLIENT_HAS_COACH'
+      : code === 'JOIN_REQUEST_NOT_FOUND' ? 'JOIN.ERROR_REQUEST_GONE' : 'UNEXPECTED_ERROR_RETRY';
+    this.toastService.error(this.translate.instant(key));
+  }
+
+  toggleRequestMessage(request: CoachJoinRequest): void {
+    this.expandedRequestId = this.expandedRequestId === request.id ? null : request.id;
+  }
+
+  /** "Sent" filter of the "Waiting" tab: invitations sent but not accepted yet (they take no active-client slot). */
   showInvited = false;
   invitations: CoachInvitation[] = [];
   invitationsLoading = false;
@@ -111,6 +218,8 @@ export class ClientsComponent implements OnInit {
   }
 
   loadInvitations(): void {
+    // Team of coaches (TEAM-10): inviting clients is the head coach's.
+    if (this.inTeamSpace) return;
     this.invitationsLoading = true;
     this.invitationService.getMyInvitations().subscribe({
       next: (invitations) => {
@@ -127,10 +236,28 @@ export class ClientsComponent implements OnInit {
     });
   }
 
-  openInvited(): void {
+  openInvited(filter: 'PENDING' | 'EXPIRED' = 'PENDING'): void {
+    this.invitationFilter = filter;
     this.showInvited = true;
+    this.showRequests = false;
     this.openDropdownId = null;
     this.loadInvitations();
+  }
+
+  /**
+   * "Waiting" tab: people who are not clients yet, received requests first (the coach has to answer them) then
+   * invitations sent. 2026-11-23: its counter is both (requests received + invitations sent and not expired), as the
+   * two parts of the tab show them. An invitation blocked by the plan limit with its waiting-list request is listed
+   * once, as the request (CE leaves it out of the invitations).
+   */
+  get waitingTabCount(): number {
+    return (this.joinRequests?.requests?.length ?? 0) + this.pendingInvitations.length;
+  }
+
+  openWaiting(): void {
+    const received = this.joinRequests?.requests?.length ?? 0;
+    if (received > 0 || this.pendingInvitations.length === 0) this.openRequests();
+    else this.openInvited('PENDING');
   }
 
   /** Days left before the link stops working (0 on its last day). */
@@ -154,8 +281,13 @@ export class ClientsComponent implements OnInit {
     }, 2000);
   }
 
+  /** 2026-11-23: never offered for an invitation blocked by the plan limit (CE refuses it while the plan is full). */
+  canResend(invitation: CoachInvitation): boolean {
+    return invitation.status !== 'BLOCKED';
+  }
+
   resendInvitation(invitation: CoachInvitation): void {
-    if (this.busyInvitationId) return;
+    if (this.busyInvitationId || !this.canResend(invitation)) return;
     this.busyInvitationId = invitation.id;
     this.invitationService.resendInvitation(invitation.id).subscribe({
       next: () => {
@@ -163,9 +295,10 @@ export class ClientsComponent implements OnInit {
         this.toastService.success(this.translate.instant('INVITATION_SENT_SUCCESSFULLY'));
         this.loadInvitations();
       },
-      error: () => {
+      error: (error) => {
         this.busyInvitationId = null;
-        this.toastService.error(this.translate.instant('UNABLE_TO_SEND_INVITATION'));
+        this.toastService.error(this.translate.instant(
+          error?.error?.code === 'INVITATION_BLOCKED_NO_SLOT' ? 'INVITATION_BLOCKED_NO_SLOT' : 'UNABLE_TO_SEND_INVITATION'));
       },
     });
   }
@@ -199,9 +332,50 @@ export class ClientsComponent implements OnInit {
     clearTimeout(this.profilePrefetchTimer);
   }
 
+  /** Team of coaches (TEAM-09): the head coach's team, for « Followed by » under each client. */
+  private readonly teamApi = inject(TeamApiService);
+  private readonly teamSpaceState = inject(TeamSpaceService);
+  private teamMembers: TeamMember[] = [];
+
+  /** Team of coaches (TEAM-10): adding and inviting clients are the head coach's. */
+  get inTeamSpace(): boolean {
+    return this.teamSpaceState.isTeamSpace();
+  }
+
+  private loadTeam(): void {
+    if (this.teamSpaceState.isTeamSpace()) return;
+    this.teamApi.team(true).subscribe({
+      next: (team) => (this.teamMembers = team.members.filter((m) => m.status !== 'REMOVED' && m.scope === 'ASSIGNED')),
+      error: () => (this.teamMembers = []),
+    });
+  }
+
+  followersOf(client: { id?: string }): string {
+    if (!client?.id || !this.teamMembers.length) return '';
+    return this.teamMembers.filter((m) => m.assignedClientIds.includes(client.id!))
+      .map((m) => `${m.firstName} ${m.lastName}`.trim()).join(', ');
+  }
+
   ngOnInit() {
+    this.loadTeam();
+    this.searchSubscription = this.searchTyped
+      .pipe(debounceTime(300), distinctUntilChanged())
+      .subscribe(() => {
+        this.currentPage = 0;
+        this.loadClients();
+      });
     this.loadClients();
+    // Labels shown under each client's name.
+    this.clientNotes.allTags().subscribe({ next: () => undefined, error: () => {} });
     this.loadInvitations();
+    // "/clients?tab=requests": link of the new-request notification and email (also while already on this page).
+    if (this.route.snapshot.queryParamMap.get('tab') !== 'requests') this.loadJoinRequests();
+    this.route.queryParamMap.subscribe((params) => { if (params.get('tab') === 'requests') this.openRequests(); });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubscription?.unsubscribe();
+    clearTimeout(this.profilePrefetchTimer);
   }
 
   goBack(): void {
@@ -223,17 +397,17 @@ export class ClientsComponent implements OnInit {
       this.loadStatusCounts(coachId);
 
       const statusParam = this.statusFilter === 'ALL' ? undefined : this.statusFilter;
+      const request = ++this.listRequest;
 
       this.clientService
-        .getClientsByCoach(coachId, this.currentPage, this.pageSize, statusParam, true)
+        .getClientsByCoach(coachId, this.currentPage, this.pageSize, statusParam, true, this.searchTerm, this.sortOrder)
         .subscribe({
           next: (response) => {
+            if (request !== this.listRequest) return; // a newer search or page was asked meanwhile
             const clientsData = response.content || response;
             this.clients = clientsData.map((client: Client) => ({
                 ...client,
                 clientStatus: this.normalizeStatus(client.clientStatus),
-                workoutDates: client.workoutDates || this.generateRandomWorkoutDates(),
-                program: this.getClientProgram(client) || this.getRandomProgram(),
             }));
 
               if (response.totalPages !== undefined) {
@@ -246,11 +420,12 @@ export class ClientsComponent implements OnInit {
                 this.currentPage = 0;
               }
 
-            this.applyFilters();
             this.enrichClientPhotos(this.clients);
+            this.loadClientStats(this.clients);
             this.isLoading = false;
           },
           error: (error) => {
+            if (request !== this.listRequest) return;
             console.error('Error loading clients:', error);
             this.isLoading = false;
           },
@@ -301,31 +476,18 @@ export class ClientsComponent implements OnInit {
     });
   }
 
-  onSearch() {
-    this.applyFilters();
+  tagsOf(client: Client): string[] {
+    return client?.id ? this.clientNotes.tagsOf(client.id) : [];
   }
 
-  applyFilters() {
-    const term = this.searchTerm.trim().toLowerCase();
-
-    this.filteredClients = this.clients.filter((client) => {
-      const status = this.normalizeStatus(client.clientStatus);
-      const matchesStatus = this.statusFilter === 'ALL' || status === this.statusFilter;
-      const matchesSearch =
-        !term ||
-        client.firstName?.toLowerCase().includes(term) ||
-        client.lastName?.toLowerCase().includes(term) ||
-        client.email?.toLowerCase().includes(term);
-
-      const matchesProgram =
-        this.programFilter === 'ALL' || this.getClientProgram(client) === this.programFilter;
-
-      return matchesStatus && matchesSearch && matchesProgram;
-    });
+  /** Clients: searched by the server in the whole list. Requests and invitations (all loaded) filter at once. */
+  onSearch() {
+    this.searchTyped.next(this.searchTerm.trim());
   }
 
   setStatusFilter(status: ClientStatus) {
     this.showInvited = false;
+    this.showRequests = false;
     this.statusFilter = status;
     this.currentPage = 0;
     this.openDropdownId = null;
@@ -334,8 +496,7 @@ export class ClientsComponent implements OnInit {
 
   clearFilters() {
     this.searchTerm = '';
-    this.programFilter = 'ALL';
-    this.goalFilter = 'ALL';
+    this.searchTyped.next('');
     this.statusFilter = 'ACTIVE';
     this.currentPage = 0;
     this.loadClients();
@@ -377,6 +538,7 @@ export class ClientsComponent implements OnInit {
     this.showAddModal = false;
     this.resetForm();
     this.loadInvitations();
+    this.loadJoinRequests();
   }
 
   viewProfile(client: Client) {
@@ -426,27 +588,39 @@ export class ClientsComponent implements OnInit {
     }
   }
 
+  /** "Remove from my list" (2026-11-23): never offered for the example client. */
   deleteClient(client: Client) {
+    if (client.demo) return;
     this.clientToDelete = client;
     this.showDeleteModal = true;
     this.openDropdownId = null;
   }
 
+  /**
+   * The client leaves the coach's lists; their account and history are not erased (CE detaches them). One call at a
+   * time; a failure keeps the window open with a message.
+   */
   confirmDelete() {
-    if (this.clientToDelete) {
-      this.clientService.deleteClient(this.clientToDelete.id!).subscribe({
-        next: () => {
-          this.loadClients();
-          this.closeDeleteModal();
-        },
-        error: (error) => {
-          console.error('Error deleting client:', error);
-        },
-      });
-    }
+    const client = this.clientToDelete;
+    if (!client?.id || this.isRemoving) return;
+    this.isRemoving = true;
+    this.clientService.deleteClient(client.id).subscribe({
+      next: () => {
+        this.isRemoving = false;
+        this.toastService.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name: displayName(client.firstName) }));
+        this.closeDeleteModal();
+        this.loadClients();
+      },
+      error: (error) => {
+        this.isRemoving = false;
+        console.error('Error removing client:', error);
+        this.toastService.error(this.translate.instant('UNEXPECTED_ERROR_RETRY'));
+      },
+    });
   }
 
   closeDeleteModal() {
+    if (this.isRemoving) return;
     this.showDeleteModal = false;
     this.clientToDelete = null;
   }
@@ -482,10 +656,23 @@ export class ClientsComponent implements OnInit {
         this.loadClients();
       },
       error: (error) => {
-        console.error('Error updating client status:', error);
         this.isStatusUpdating = false;
+        // 2026-11-23: a readable message instead of the console. A full plan opens the plan notice (interceptor).
+        const key = clientStatusErrorKey(error);
+        if (key) this.toastService.error(this.translate.instant(key));
+        this.closeStatusModal();
+        if (error?.error?.code === 'CLIENT_LEFT_COACH') this.loadClients();
       },
     });
+  }
+
+  /** 2026-11-23: a former client (left, or removed by another coach) cannot be reactivated by this coach. */
+  canReactivate(client: Client): boolean {
+    return this.getClientStatus(client) === 'ARCHIVED' && !client.formerClient;
+  }
+
+  formerClientLabel(client: Client): string {
+    return client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING';
   }
 
   getStatusModalTitle(): string {
@@ -622,7 +809,7 @@ export class ClientsComponent implements OnInit {
       next: (plan) => {
         console.log('Workout plan created:', plan);
         alert(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
-          name: `${client.firstName} ${client.lastName}`.trim(),
+          name: displayFullName(client.firstName, client.lastName),
         }));
       },
       error: (error) => {
@@ -639,56 +826,55 @@ export class ClientsComponent implements OnInit {
     this.gender = 'MALE';
   }
 
-  generateRandomWorkoutDates(): string[] {
-    const dates = [];
+  /** Real columns of the list: one request for the page shown; a failure only leaves the columns empty. */
+  private loadClientStats(clients: Client[]): void {
+    const ids = clients.map((client) => client.id).filter((id): id is string => !!id);
+    if (!ids.length) return;
+    this.coachDashboard.getClientStats(ids).subscribe({
+      next: (stats) => {
+        const next = new Map(this.clientStats);
+        stats.forEach((stat) => next.set(stat.clientId, stat));
+        this.clientStats = next;
+      },
+      error: () => undefined,
+    });
+  }
+
+  statsOf(client: Client): DashboardClientStats | undefined {
+    return client.id ? this.clientStats.get(client.id) : undefined;
+  }
+
+  /** Red under 50 %, orange under 75 %, green from 75 % (same thresholds as the dashboard card). */
+  adherenceLevel(stats: DashboardClientStats | undefined): 'low' | 'mid' | 'good' | 'none' {
+    if (stats?.rate == null) return 'none';
+    return stats.rate < 50 ? 'low' : stats.rate < 75 ? 'mid' : 'good';
+  }
+
+  /** "Today", "Yesterday", "3 d ago" or "Never", by calendar day. */
+  lastActivityLabel(stats: DashboardClientStats | undefined): string {
+    if (!stats) return '';
+    if (!stats.lastActivityAt) return this.translate.instant('LAST_ACTIVITY_NEVER');
+    const last = new Date(stats.lastActivityAt);
     const today = new Date();
-
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - (6 - i));
-
-      if (Math.random() > 0.4) {
-        dates.push(date.toISOString().split('T')[0]);
-      }
-    }
-
-    return dates;
+    const days = Math.round(
+      (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+        - new Date(last.getFullYear(), last.getMonth(), last.getDate()).getTime()) / 86_400_000,
+    );
+    if (days <= 0) return this.translate.instant('LAST_ACTIVITY_TODAY');
+    if (days === 1) return this.translate.instant('LAST_ACTIVITY_YESTERDAY');
+    return this.translate.instant('LAST_ACTIVITY_DAYS', { count: days });
   }
 
-  hasWorkoutOnDay(client: Client, dayOffset: number): boolean {
-    const date = new Date();
-    date.setDate(date.getDate() - (6 - dayOffset));
-    const dateStr = date.toISOString().split('T')[0];
-
-    return client.workoutDates?.includes(dateStr) || false;
-  }
-
-  getDayName(dayOffset: number): string {
-    const days = ['SATURDAY_SHORT', 'SUNDAY_SHORT', 'MONDAY_SHORT', 'TUESDAY_SHORT', 'WEDNESDAY_SHORT', 'THURSDAY_SHORT', 'FRIDAY_SHORT'];
-    return this.translate.instant(days[dayOffset]);
-  }
-
-  getDayNumber(dayOffset: number): number {
-    const date = new Date();
-    date.setDate(date.getDate() - (6 - dayOffset));
-    return date.getDate();
-  }
-
-  getRandomProgram(): string {
-    const programs = ['Push Pull', 'Full Body', 'Upper Lower', 'PPL Split'];
-    return programs[Math.floor(Math.random() * programs.length)];
+  /** Inactive for 7 days or more (the dashboard's "inactive" threshold). */
+  lastActivityLate(stats: DashboardClientStats | undefined): boolean {
+    if (!stats) return false;
+    if (!stats.lastActivityAt) return true;
+    return Date.now() - new Date(stats.lastActivityAt).getTime() >= 7 * 86_400_000;
   }
 
   getClientProgram(client: any): string {
     return client.currentProgramName || client.lastProgramName || client.program || '';
   }
 
-  getProgramOptions(): string[] {
-    const programs = this.clients
-      .map((client) => this.getClientProgram(client))
-      .filter((program) => !!program);
-
-    return Array.from(new Set(programs));
-  }
 
 }

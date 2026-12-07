@@ -13,6 +13,7 @@ import { AssignmentsApiService } from '../../forms/services/assignments-api.serv
 import { FormsApiService } from '../../forms/services/forms-api.service';
 import { toDateInput } from '../shared/dashboard-format';
 
+import { displayFullName } from '@shared/models/display-name';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -143,7 +144,7 @@ export class PostCreateAssignComponent implements OnInit {
       next: (clients: any[]) => {
         this.clients = (clients || []).map((client) => ({
           id: String(client.id),
-          name: `${client.firstName || ''} ${client.lastName || ''}`.trim(),
+          name: displayFullName(client.firstName, client.lastName),
         }));
         this.clientId = this.clientId || this.clients[0]?.id || '';
       },

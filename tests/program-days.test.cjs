@@ -122,3 +122,45 @@ test('PRG-13: the first thing to fix names the day, the exercise or meal, and th
   assert.equal(days.firstNutritionIssue([{ meals: [], dayTargets: { proteinG: 150, carbsG: null, fatG: 60, calories: 1900 } }], 'TOTAL_FOR_DAY').key,
     'PROGRAM_ISSUE_DAY_TARGETS');
 });
+
+test('a day refused by the server always says what to fix and where', () => {
+  const pd = load('src/app/shared/models/program-days.ts');
+  const tr = (key, p) => key === 'PROGRAM_ISSUE_SET_DURATION' ? `Jour ${p.day}, exercice ${p.exercise}, série ${p.set} : indiquez une durée.`
+    : key === 'PROGRAM_SERVER_INVALID_DAYS' ? `Le serveur refuse le jour ${p.days} : ouvre ce jour.` : key;
+  const withIssue = { code: 'PROGRAM_INVALID_DAYS', error: 'Day 2 has an error', days: [2], issue: { key: 'PROGRAM_ISSUE_SET_DURATION', day: 2, exercise: 3, set: 1 } };
+  assert.equal(pd.refusedDaysMessage(withIssue, tr), 'Jour 2, exercice 3, série 1 : indiquez une durée.');
+  const older = { code: 'PROGRAM_INVALID_DAYS', error: 'Day 1 has an error: correct it before saving.', days: [1] };
+  assert.equal(pd.refusedDaysMessage(older, tr), 'Le serveur refuse le jour 1 : ouvre ce jour.');
+});
+
+// A day moved on the calendar changes its number; its rank in the list may be the old one (server before the sort).
+test('the editor reads the days by their number, not by their rank in the list', () => {
+  const pd = load('src/app/shared/models/program-days.ts');
+  const ids = list => Array.from(list, day => day.id).join(',');
+  // « Push » (d2) moved from day 2 to day 4 on the calendar: the list kept its order.
+  const moved = [{ id: 'd1', dayNumber: 1 }, { id: 'd2', dayNumber: 4 }, { id: 'd3', dayNumber: 3 }, { id: 'd4', dayNumber: 2 }];
+  assert.equal(ids(pd.daysInCalendarOrder(moved)), 'd1,d4,d3,d2');
+  assert.equal(ids(moved), 'd1,d2,d3,d4', 'the list given is not changed');
+  // Without one number per day (an older program, a number twice): the list decides.
+  assert.equal(ids(pd.daysInCalendarOrder([{ id: 'a' }, { id: 'b', dayNumber: 1 }])), 'a,b');
+  assert.equal(ids(pd.daysInCalendarOrder([{ id: 'a', dayNumber: 2 }, { id: 'b', dayNumber: 2 }])), 'a,b');
+  assert.equal(ids(pd.daysInCalendarOrder(null)), '');
+});
+
+test('the editor frames the exact field to fix: the count, the weight or the rest', () => {
+  const ok = { value: false, weight: false, rest: false };
+  // Spread: the object comes from the code's own context.
+  const problems = (set, kind) => ({ ...days.workoutSetProblems(set, kind) });
+  assert.deepEqual(problems({ reps: 10 }), ok);
+  assert.deepEqual(problems({ reps: '' }), { ...ok, value: true }, 'reps left empty');
+  assert.deepEqual(problems({ duration: null, restMin: 1, restSec: 0 }, 'CARDIO'), { ...ok, value: true }, 'cardio: the minutes');
+  assert.deepEqual(problems({ durationSec: 0 }, 'TIME'), { ...ok, value: true }, 'timed: the seconds');
+  assert.deepEqual(problems({ reps: 8, weight: -5 }), { ...ok, weight: true });
+  assert.deepEqual(problems({ reps: 8, restSec: 75 }), { ...ok, rest: true });
+  assert.deepEqual(problems(null), { ...ok, value: true });
+  // Same answer as the day rule, field by field.
+  for (const [set, kind] of [[{ reps: 10 }], [{ reps: 0 }], [{ duration: 20 }, 'CARDIO'], [{ reps: 8, weight: 'abc' }], [undefined]]) {
+    const found = problems(set, kind);
+    assert.equal(days.workoutSetValid(set, kind), !found.value && !found.weight && !found.rest);
+  }
+});

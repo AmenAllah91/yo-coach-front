@@ -11,8 +11,14 @@
   <div class="client-workspace__main">
 <section *ngIf="!profileLoading" class="main-content" [class.progress-summary-collapsed]="!showClientStats">
   <aside *ngIf="clientArchived" role="status" class="archived-client-notice">
-    This client is archived. Reactivate the client to continue coaching.
-    <button type="button" (click)="reactivateClient()">Reactivate client</button>
+    <!-- 2026-11-23: a former client (joined another coach...) cannot be reactivated, only removed from the list -->
+    <ng-container *ngIf="!clientFormer; else formerClientNotice">
+      {{ 'ARCHIVED_CLIENT_NOTICE' | translate }}
+      <button type="button" (click)="reactivateClient()">{{ 'REACTIVATE_CLIENT' | translate }}</button>
+    </ng-container>
+    <ng-template #formerClientNotice>
+      {{ (client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING') | translate }}
+    </ng-template>
   </aside>
   <!-- Who the client is and where they are (status, current program, this week); the rest of their profile is in
        the « Profil du client » panel (avatar, name or « Profil »). -->
@@ -67,13 +73,13 @@
                 <img
                   *ngIf="getClientPickerPhoto(profileClient) as photoUrl; else clientPickerAvatarFallback"
                   [src]="photoUrl"
-                  [alt]="profileClient.firstName + ' ' + profileClient.lastName"
+                  [alt]="profileClient.firstName + ' ' + profileClient.lastName | displayName"
                   (error)="onClientPickerPhotoError(profileClient)"
                 />
                 <ng-template #clientPickerAvatarFallback><i class="far fa-user"></i></ng-template>
               </span>
               <span class="client-picker__option-copy">
-                <strong>{{ profileClient.firstName }} {{ profileClient.lastName }}</strong>
+                <strong>{{ profileClient.firstName | displayName }} {{ profileClient.lastName | displayName }}</strong>
                 <small>{{ profileClient.email || ('NOT_PROVIDED' | translate) }}</small>
               </span>
               <i *ngIf="isSelectedClient(profileClient)" class="fas fa-check client-picker__check"></i>
@@ -89,7 +95,7 @@
         <i-feather name="arrow-left"></i-feather>
       </button>
 
-      <button type="button" class="client-hero__avatar" [attr.data-status]="headerStatus" [title]="heroFr ? 'Voir le profil' : 'View profile'" (click)="openProfilePanel()">
+      <button type="button" class="client-hero__avatar" [attr.data-status]="headerStatus" [title]="heroFr ? 'Voir le profil' : enOrAr('View profile')" (click)="openProfilePanel()">
         <img *ngIf="profilePhotoUrl && !heroPhotoFailed; else heroInitials" [src]="profilePhotoUrl" [alt]="fullName" (error)="heroPhotoFailed = true; onProfilePhotoError()" />
         <ng-template #heroInitials>{{ clientInitials }}</ng-template>
         <i class="client-hero__dot" aria-hidden="true"></i>
@@ -104,17 +110,24 @@
           <span *ngIf="heroProgram as program; else heroNoProgram" class="hero-fact">
             <i-feather name="activity"></i-feather>
             <strong>{{ program.name }}</strong>
-            <span *ngIf="program.weeks > 0" class="hero-fact__week">{{ heroFr ? 'Semaine' : 'Week' }} {{ program.week }} / {{ program.weeks }}</span>
+            <span *ngIf="program.weeks > 0" class="hero-fact__week">{{ heroFr ? 'Semaine' : enOrAr('Week') }} {{ program.week }} / {{ program.weeks }}</span>
           </span>
           <ng-template #heroNoProgram>
-            <span class="hero-fact hero-fact--muted"><i-feather name="activity"></i-feather>{{ heroFr ? 'Aucun programme en cours' : 'No current program' }}</span>
+            <span class="hero-fact hero-fact--muted"><i-feather name="activity"></i-feather>{{ heroFr ? 'Aucun programme en cours' : enOrAr('No current program') }}</span>
           </ng-template>
         </div>
+        <!-- The coach's labels on this client (private, the client list filters on them). -->
+        <app-client-tags class="client-hero__tags" *ngIf="clientId" [clientId]="clientId"></app-client-tags>
       </div>
 
       <div class="client-hero__actions">
+        <button class="hero-btn hero-btn--icon" type="button" [class.is-active]="activeTab === 'calendar'"
+          [title]="'CALENDAR' | translate" [attr.aria-label]="'CALENDAR' | translate"
+          [attr.aria-pressed]="activeTab === 'calendar'" (click)="setTab('calendar')">
+          <i-feather name="calendar"></i-feather>
+        </button>
         <button class="hero-btn" type="button" (click)="openProfilePanel()">
-          <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : 'Profile' }}</span>
+          <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : enOrAr('Profile') }}</span>
         </button>
         <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
@@ -141,6 +154,7 @@
     (message)="profilePanelOpen = false; openChatPanel()"
   ></app-client-profile-panel>
 
+  <!-- Progress summary (weight + objective): web only, hidden on small screens where the page is already full. -->
   <div class="progress-summary" *ngIf="showClientStats">
   <div class="client-stats-grid">
     <div class="client-stat-card">
@@ -207,30 +221,34 @@
   </section>
   </div>
 
-  <!-- Profile navigation: 5 main tabs on one row (with the summary button), and under "Overview" a second row
-       of sub-tabs. Same sections as before, only grouped; the chat opens from "Send a message". -->
+  <!-- Profile navigation: 6 main tabs on one row. Only "Progress" has sub-tabs (measurements, pictures, exercises).
+       The chat opens from "Send message", the calendar from the icon in the header. -->
   <div class="profile-nav">
     <div class="profile-tabs-bar">
       <nav class="profile-tabs">
-        <button type="button" class="tab-link" [class.active]="isOverviewTab" (click)="openOverview()">
+        <button type="button" class="tab-link" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">
           {{ 'PROFILE_OVERVIEW_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
           {{ 'PROFILE_WORKOUTS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
           {{ 'NUTRITION' | translate }}
         </button>
-        <button type="button" class="tab-link tasks-tab" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="isProgressTab" (click)="openProgress()">
+          {{ 'PROFILE_PROGRESS_TAB' | translate }}
+        </button>
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
+          {{ 'CHECK_INS' | translate }}
+        </button>
+        <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
           {{ 'TASKS' | translate }}
         </button>
-        <button type="button" class="tab-link calendar-tab" [class.active]="activeTab === 'calendar'" (click)="setTab('calendar')">
-          {{ 'CALENDAR' | translate }}
-        </button>
-        <button type="button" class="tab-link chat-tab" [class.active]="activeTab === 'chat'" (click)="setTab('chat')">
-          {{ 'CHAT' | translate }}
+        <button type="button" class="tab-link" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
+          {{ 'PAY_TAB' | translate }}
         </button>
       </nav>
+      <!-- Web only: hidden on small screens (see .stats-toggle-btn in the scss). -->
       <button
         class="stats-toggle-btn"
         type="button"
@@ -242,18 +260,16 @@
       </button>
     </div>
 
-    <nav class="profile-subtabs" *ngIf="isOverviewTab" [attr.aria-label]="'PROFILE_OVERVIEW_TAB' | translate">
-      <button type="button" class="subtab-link" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">
-        {{ 'DASHBOARD' | translate }}
-      </button>
+    <nav class="profile-subtabs" *ngIf="isProgressTab" [attr.aria-label]="'PROFILE_PROGRESS_TAB' | translate">
       <button type="button" class="subtab-link" [class.active]="activeTab === 'measurements'" (click)="setTab('measurements')">
         {{ 'MEASUREMENTS' | translate }}
       </button>
       <button type="button" class="subtab-link" [class.active]="activeTab === 'pictures'" (click)="setTab('pictures')">
         {{ 'PROGRESS_PICTURES' | translate }}
       </button>
-      <button type="button" class="subtab-link" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
-        {{ 'CHECK_INS' | translate }}
+      <!-- Progression par exercice : à côté des mesures et des photos (le corps), ici la force. -->
+      <button type="button" class="subtab-link" [class.active]="activeTab === 'progress'" (click)="setTab('progress')">
+        {{ 'PROFILE_PROGRESS_EXERCISES' | translate }}
       </button>
     </nav>
   </div>
@@ -263,152 +279,78 @@
       class="tab-pane dashboard-pane"
       [class.active]="activeTab === 'dashboard'"
     >
-      <div class="dashboard-main-grid">
-        <div class="card dashboard-card today-card" [class.empty-dashboard-card]="!hasTodaysWorkout">
-          <div class="dashboard-card-header">
-            <div class="header-left">
-              <div class="header-icon header-icon-blue">
-                <i class="fas fa-dumbbell"></i>
-              </div>
-              <div>
-                <div class="header-title">{{ 'TODAYS_WORKOUT' | translate }}</div>
-                <div class="header-subtitle" *ngIf="hasTodaysWorkout">
-                  {{ todaysWorkout?.programName }} - {{ 'WEEK' | translate }}
-                  {{ todaysWorkout?.currentWeek }}/{{ todaysWorkout?.totalWeeks }}
-                </div>
-                <div class="header-subtitle" *ngIf="!hasTodaysWorkout">
-                  {{ 'NO_SESSION_SCHEDULED_TODAY' | translate }}
-                </div>
-              </div>
-            </div>
-            <button
-              class="link-button"
-              *ngIf="hasTodaysWorkout"
-              type="button"
-              (click)="setTab('workouts')"
-            >
-              {{ 'VIEW_FULL' | translate }}
-            </button>
-          </div>
+      <!-- Overview: today (workout + nutrition, compact) and the recent activities on the left; the weight and the
+           last progress pictures in a column on the right (under « Aujourd'hui » on smaller screens). -->
+      <div class="dashboard-overview">
+        <app-client-today
+          class="dashboard-overview__today"
+          [fr]="heroFr"
+          [workout]="hasTodaysWorkout ? todaysWorkout : null"
+          [workoutStatus]="todayWorkoutStatus"
+          [hasWorkoutPlan]="assignedWorkoutPrograms.length > 0"
+          [nutrition]="activeNutritionPlan"
+          [nutritionStatus]="todayNutritionStatus"
+          [hasNutritionPlan]="assignedNutritionPrograms.length > 0"
+          (openWorkout)="openTodayWorkout()"
+          (assignWorkout)="openAssignProgramModal('WORKOUT')"
+          (createWorkout)="openClientWorkoutCreateModal()"
+          (openNutrition)="openTodayNutrition()"
+          (assignNutrition)="openAssignProgramModal('NUTRITION')"
+          (createNutrition)="assignType = 'NUTRITION'; showChooseModal = true"
+        ></app-client-today>
 
-          <div class="dashboard-card-body" *ngIf="hasTodaysWorkout; else noTodayWorkout">
-            <h4 class="workout-day-title">{{ todaysWorkout?.name }}</h4>
-            <div
-              class="exercise-row"
-              *ngFor="let exercise of todaysWorkout?.exercises; let i = index"
-            >
-              <div class="exercise-letter">{{ getLetter(i) }}</div>
-              <div class="exercise-info">
-                <div class="exercise-name">{{ exercise.name }}</div>
-                <div class="exercise-meta">
-                  {{ exercise.sets }} • {{ 'REST' | translate }}: {{ exercise.rest }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <ng-template #noTodayWorkout>
-            <div class="dashboard-empty-state dashboard-empty-blue">
-              <div class="dashboard-empty-illustration">
-                <i class="fas fa-calendar-day"></i>
-                <i class="fas fa-dumbbell"></i>
-              </div>
-              <div class="dashboard-empty-title">{{ 'CLIENT_NO_WORKOUT_TODAY' | translate }}</div>
-              <div class="dashboard-empty-subtitle">
-                {{ 'ASSIGN_WORKOUT_OR_CHECK_CALENDAR' | translate }}
-              </div>
-              <div class="dashboard-empty-actions">
-                <button class="empty-primary-btn" type="button" (click)="openAssignProgramModal('WORKOUT')">
-                  <i class="fas fa-plus"></i>
-                  {{ 'ASSIGN_SIMPLE_PLAN' | translate }}
-                </button>
-                <button class="empty-outline-btn" type="button" (click)="openClientWorkoutCreateModal()">
-                  <i class="fas fa-file-circle-plus"></i>
-                  {{ 'CREATE_PLAN' | translate }}
-                </button>
-              </div>
-            </div>
-          </ng-template>
+        <!-- Right column: weight and pictures, then the coach's private notes. -->
+        <div class="dashboard-overview__side dashboard-overview__side-stack" *ngIf="clientId">
+        <app-client-progress-glance
+          *ngIf="clientId"
+          [clientId]="clientId"
+          [fr]="heroFr"
+          [weights]="bodyweightMeasurements"
+          [targetWeight]="clientTargetWeight"
+          (openMeasurements)="setTab('measurements')"
+          (openPictures)="setTab('pictures')"
+          (comparePictures)="openPicturesComparison()"
+        ></app-client-progress-glance>
+        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId"></app-client-notes>
+        <app-client-team-assignees [clientId]="clientId"></app-client-team-assignees>
         </div>
 
-        <div class="card dashboard-card nutrition-card" [class.empty-dashboard-card]="!hasActiveNutritionPlan">
-          <div class="dashboard-card-header">
-            <div class="header-left">
-              <div class="header-icon header-icon-green">
-                <i class="fas fa-apple-alt"></i>
-              </div>
-              <div>
-                <div class="header-title">{{ 'NUTRITION_PLAN' | translate }}</div>
-                <div class="header-subtitle" *ngIf="hasActiveNutritionPlan">{{ activeNutritionPlan?.name }}</div>
-                <div class="header-subtitle" *ngIf="!hasActiveNutritionPlan">{{ 'NO_ACTIVE_PLAN_ASSIGNED' | translate }}</div>
-              </div>
-            </div>
-            <button
-              class="link-button link-button-green"
-              *ngIf="hasActiveNutritionPlan"
-              type="button"
-              (click)="setTab('nutrition')"
-            >
-              {{ 'VIEW_PLAN' | translate }}
-            </button>
-          </div>
+        <!-- « Compare »: the same comparison window as the Pictures tab, opened here (the coach stays on the overview). -->
+        <app-progress-pictures
+          *ngIf="showPicturesComparison && clientId"
+          [clientId]="clientId"
+          [compareOnly]="true"
+          [allowAddPicture]="false"
+          (comparisonClosed)="showPicturesComparison = false"
+          (openAll)="openAllPictures()"
+        ></app-progress-pictures>
 
-          <div class="dashboard-card-body" *ngIf="hasActiveNutritionPlan; else noNutritionPlan">
-            <div class="macro-donut-row" *ngIf="nutritionMacroShares as shares">
-              <div class="macro-donut" [style.background]="shares.gradient" role="img"
-                   [attr.aria-label]="('DAILY_TARGET' | translate) + ': ' + (activeNutritionPlan?.dailyCalories || 0) + ' ' + ('CALORIES_PER_DAY' | translate)">
-                <div class="macro-donut__center">
-                  <strong>{{ activeNutritionPlan?.dailyCalories || 0 }}</strong>
-                  <span>{{ 'CALORIES_PER_DAY' | translate }}</span>
-                </div>
-              </div>
-              <ul class="macro-legend">
-                <li *ngFor="let macro of shares.items" class="macro-legend__item">
-                  <span class="macro-legend__dot" [style.background]="macro.color"></span>
-                  <span class="macro-legend__name">{{ macro.label | translate }}</span>
-                  <span class="macro-legend__grams">{{ macro.grams }} {{ 'GRAMS' | translate }}</span>
-                  <span class="macro-legend__pct" [style.color]="macro.color">{{ macro.percent }}%</span>
-                </li>
-              </ul>
-            </div>
-            <div class="nutrition-status">
-              <i class="fas fa-chart-line"></i>
-              <span>{{ 'MEALS_COUNT' | translate:{ count: activeNutritionPlan?.mealCount || 0 } }}</span>
-            </div>
-          </div>
-
-          <ng-template #noNutritionPlan>
-            <div class="dashboard-empty-state dashboard-empty-green">
-              <div class="dashboard-empty-illustration">
-                <i class="fas fa-apple-alt"></i>
-                <i class="fas fa-glass-water"></i>
-              </div>
-              <div class="dashboard-empty-title">{{ 'CLIENT_NO_ACTIVE_NUTRITION_PLAN' | translate }}</div>
-              <div class="dashboard-empty-subtitle">
-                {{ 'CREATE_ASSIGN_NUTRITION_HINT' | translate }}
-              </div>
-              <div class="dashboard-empty-actions">
-                <button class="empty-primary-btn empty-primary-green" type="button" (click)="openAssignProgramModal('NUTRITION')">
-                  <i class="fas fa-plus"></i>
-                  {{ 'ASSIGN_SIMPLE_PLAN' | translate }}
-                </button>
-                <button class="empty-outline-btn empty-outline-green" type="button" (click)="assignType = 'NUTRITION'; showChooseModal = true">
-                  <i class="fas fa-file-circle-plus"></i>
-                  {{ 'CREATE_PLAN' | translate }}
-                </button>
-              </div>
-            </div>
-          </ng-template>
+        <!-- What the client did (same feed as the coach dashboard, this client only)... -->
+        <!-- Same bottom as the right column: the list scrolls inside the card, « Charger plus » at its end. -->
+        <div class="dashboard-overview__feed" *ngIf="clientId">
+          <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
         </div>
       </div>
 
-      <section class="workout-activity">
+      <!-- ...then what was planned against what was done: one block, workouts or nutrition. -->
+      <header class="program-tracking">
+        <span class="program-tracking__title">
+          <strong>{{ 'PROGRAM_TRACKING' | translate }}</strong>
+          <small>{{ 'PROGRAM_TRACKING_HINT' | translate }}</small>
+        </span>
+        <div class="program-tracking__tabs" role="tablist" [attr.aria-label]="'PROGRAM_TRACKING' | translate">
+          <button type="button" role="tab" [class.is-active]="trackingTab === 'workouts'" [attr.aria-selected]="trackingTab === 'workouts'" (click)="trackingTab = 'workouts'">
+            <i class="fas fa-dumbbell"></i> {{ 'PROGRAM_TRACKING_WORKOUTS' | translate }}
+          </button>
+          <button type="button" role="tab" [class.is-active]="trackingTab === 'nutrition'" [attr.aria-selected]="trackingTab === 'nutrition'" (click)="trackingTab = 'nutrition'">
+            <i class="fas fa-apple-alt"></i> {{ 'PROGRAM_TRACKING_NUTRITION' | translate }}
+          </button>
+        </div>
+      </header>
+
+      <section class="workout-activity" *ngIf="trackingTab === 'workouts'">
         <header class="workout-activity__header">
-          <span class="workout-activity__icon"><i class="fas fa-wave-square"></i></span>
-          <span>
-            <strong>{{ 'WORKOUT_ACTIVITY' | translate }}</strong>
-            <small>{{ 'LATEST_SESSIONS_AT_GLANCE' | translate }}</small>
-          </span>
+          <span class="workout-activity__title"><small>{{ 'LATEST_SESSIONS_AT_GLANCE' | translate }}</small></span>
           <!-- The last 7 days at a glance; a flag opens « Toute l'activité » on those workouts. -->
           <span class="activity-week" *ngIf="workoutWeekSummary as week">
             <small>{{ 'ACTIVITY_LAST_7_DAYS' | translate }}</small>
@@ -480,13 +422,9 @@
         </button>
       </section>
 
-      <section class="nutrition-activity">
+      <section class="nutrition-activity" *ngIf="trackingTab === 'nutrition'">
         <header class="nutrition-activity__header">
-          <span class="nutrition-activity__icon"><i class="fas fa-apple-alt"></i></span>
-          <span>
-            <strong>{{ 'NUTRITION_ACTIVITY' | translate }}</strong>
-            <small>{{ 'LATEST_NUTRITION_DAYS_AT_GLANCE' | translate }}</small>
-          </span>
+          <span class="nutrition-activity__title"><small>{{ 'LATEST_NUTRITION_DAYS_AT_GLANCE' | translate }}</small></span>
           <span class="activity-week" *ngIf="nutritionWeekSummary as week">
             <small>{{ 'ACTIVITY_LAST_7_DAYS' | translate }}</small>
             <strong *ngIf="week.total; else noNutritionDay">{{ 'ACTIVITY_NUTRITION_DAYS_LOGGED' | translate:{ logged: week.logged, total: week.total } }}</strong>
@@ -681,6 +619,8 @@
         [clientName]="fullName"
         (assignNew)="openAssignProgramModal('WORKOUT', $event)"
         (openCalendar)="openCalendarAt('workout', $event)"
+        (message)="openChatPanel($event)"
+        (previewAsClient)="openClientPreview('workouts', true)"
       />
     </div>
 
@@ -691,6 +631,9 @@
         [clientName]="fullName"
         (assignNew)="openAssignProgramModal('NUTRITION', $event)"
         (openCalendar)="openCalendarAt('nutrition', $event)"
+        (message)="openChatPanel($event)"
+        (previewAsClient)="openClientPreview('nutrition', true)"
+        (importFile)="openImportNutritionFileFromProfile()"
       />
     </div>
     </ng-container>
@@ -700,214 +643,175 @@
       *ngIf="activeTab === 'checkins'"
       [class.active]="true"
     >
-      <div class="checkins-header">
-        <nav class="checkins-subtabs">
-          <button
-            class="tab-link"
-            [class.active]="activeSubTab === 'submissions'"
-            (click)="setSubTab('submissions')"
-          >
-            {{ 'SUBMISSIONS' | translate }}
-          </button>
-
-          <button
-            class="tab-link"
-            [class.active]="activeSubTab === 'assigned'"
-            (click)="setSubTab('assigned')"
-          >
-            {{ 'ASSIGNED' | translate }}
-          </button>
-
-          <button
-            class="tab-link scheduled-tab-btn"
-            [class.active]="activeSubTab === 'scheduled'"
-            (click)="setSubTab('scheduled')"
-          >
-            {{ 'SCHEDULED' | translate }}
-            <span
-              class="subtab-badge"
-              *ngIf="activeSchedulesCount > 0"
-              [class.subtab-badge--active]="activeSubTab === 'scheduled'"
-            >
-              {{ activeSchedulesCount }}
-            </span>
-          </button>
-        </nav>
-      </div>
-
-      <app-section-loader *ngIf="activeSubTab === 'submissions' && !submissionsLoaded"></app-section-loader>
-      <div *ngIf="activeSubTab === 'submissions' && submissionsLoaded">
-        <div class="checkins-toolbar">
-          <div class="search-input-wrapper full-width">
-            <i class="fas fa-search"></i>
-            <input
-              type="text"
-              [placeholder]="'SEARCH_SUBMISSIONS' | translate"
-              [(ngModel)]="submissionSearch"
-              (ngModelChange)="onSubmissionSearchChange()"
-            />
-          </div>
-        </div>
-
-        <div class="checkin-cards">
-          <app-checkin-card
-            *ngFor="let a of submissionsList"
-            (click)="openSubmissionAssignment(a)"
-            [date]="a.submittedAt || a.assignedAt"
-            [lang]="currentLang"
-            [tone]="a.status === 'REVIEWED' ? 'success' : 'warning'"
-            [title]="a.formName"
-            [subtitle]="('SUBMITTED_ON' | translate) + ' ' + ((a.submittedAt || a.assignedAt) | date: 'd MMM · HH:mm')"
-            [status]="(a.status === 'REVIEWED' ? 'REVIEWED' : 'PENDING_REVIEW') | translate"
-          ></app-checkin-card>
-        </div>
-
-        <div class="profile-pagination" *ngIf="submissionsTotalPages > 1">
-          <button type="button" class="profile-page-btn" [disabled]="submissionsPage === 0" (click)="changeSubmissionsPage(submissionsPage - 1)">&lt;</button>
-          <button
-            type="button"
-            class="profile-page-btn"
-            *ngFor="let page of submissionsPagesArray"
-            [class.active]="page === submissionsPage"
-            (click)="changeSubmissionsPage(page)"
-          >
-            {{ page + 1 }}
-          </button>
-          <button type="button" class="profile-page-btn" [disabled]="submissionsPage >= submissionsTotalPages - 1" (click)="changeSubmissionsPage(submissionsPage + 1)">&gt;</button>
-        </div>
-      </div>
-
-      <app-section-loader *ngIf="activeSubTab === 'assigned' && !assignedLoaded"></app-section-loader>
-      <div *ngIf="activeSubTab === 'assigned' && assignedLoaded">
-        <div class="checkins-toolbar">
-          <div class="search-input-wrapper">
-            <i class="fas fa-search"></i>
-            <input
-              type="text"
-              [placeholder]="'SEARCH_ASSIGNED_FORMS' | translate"
-              [(ngModel)]="assignedSearch"
-              (ngModelChange)="onAssignedSearchChange()"
-            />
-          </div>
-          <button class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
-            <i class="fas fa-plus"></i>
-            <span>{{ 'ADD_CHECKIN' | translate }}</span>
-          </button>
-        </div>
-
-        <div class="checkin-cards">
-          <app-checkin-card
-            *ngFor="let a of assignedList"
-            (click)="openAssignedAssignment(a)"
-            [date]="a.dueAt || a.assignedAt"
-            [lang]="currentLang"
-            [tone]="isCheckinLate(a) ? 'danger' : 'info'"
-            [title]="a.formName"
-            [subtitle]="('ASSIGNED_ON' | translate) + ' ' + (a.assignedAt | date: 'd MMM') + ' · ' + ('DUE' | translate) + ' ' + (a.dueAt | date: 'd MMM')"
-            [status]="(isCheckinLate(a) ? 'OVERDUE_LABEL' : a.status === 'OPENED' ? 'OPENED' : 'PENDING') | translate"
-          ></app-checkin-card>
-        </div>
-
-        <div class="profile-pagination" *ngIf="assignedTotalPages > 1">
-          <button type="button" class="profile-page-btn" [disabled]="assignedPage === 0" (click)="changeAssignedPage(assignedPage - 1)">&lt;</button>
-          <button
-            type="button"
-            class="profile-page-btn"
-            *ngFor="let page of assignedPagesArray"
-            [class.active]="page !== 'ellipsis' && page === assignedPage"
-            [class.ellipsis]="page === 'ellipsis'"
-            [disabled]="page === 'ellipsis'"
-            (click)="page !== 'ellipsis' && changeAssignedPage(page)"
-          >
-            {{ page === 'ellipsis' ? '…' : page + 1 }}
-          </button>
-          <button type="button" class="profile-page-btn" [disabled]="assignedPage >= assignedTotalPages - 1" (click)="changeAssignedPage(assignedPage + 1)">&gt;</button>
-        </div>
-      </div>
-
-      <div *ngIf="activeSubTab === 'scheduled'">
-        <div class="scheduled-empty" *ngIf="scheduledItems.length === 0">
-          <div class="scheduled-empty-icon">
-            <i class="far fa-clock"></i>
-          </div>
-          <p class="scheduled-empty-title">{{ 'NO_SCHEDULED_CHECKINS' | translate }}</p>
-          <p class="scheduled-empty-sub">
-            {{ 'SCHEDULE_FORMS_AUTOMATION_HINT' | translate }}
+      <!-- The automatic sends (one line each), and sending one now -->
+      <div class="ck-top">
+        <div class="ck-plans">
+          <p class="ck-plan" *ngFor="let s of plannedItems">
+            <i class="far fa-clock" aria-hidden="true"></i>
+            <span>{{ 'PROFILE_CHECKINS.AUTO_SEND' | translate: { title: s.formTitle, frequency: midSentence(scheduleFrequencyLabel(s)) } }}</span>
+            <span *ngIf="plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="ck-link" (click)="openScheduleDetail(s)">{{ 'PROFILE_CHECKINS.AUTO_SEND_EDIT' | translate }}</button>
           </p>
         </div>
-
-        <ng-container *ngIf="scheduledItems.length > 0">
-          <p class="sched-count">{{ 'SCHED.TITLE_COUNT' | translate: { count: activeSchedulesCount } }}</p>
-
-          <div class="sched-list">
-            <article class="sched-card" *ngFor="let s of scheduledItems" (click)="openScheduleDetail(s)">
-              <header class="sched-head">
-                <app-checkin-card
-                  class="sched-summary"
-                  [date]="s.dueAt"
-                  [lang]="currentLang"
-                  [tone]="s.kind === 'PLANNED' ? 'info' : 'warning'"
-                  [title]="s.formTitle"
-                  [subtitle]="scheduleFrequencyLabel(s)"
-                  [status]="(s.kind === 'PLANNED' ? 'SCHED.KIND_PLANNED' : 'SCHED.KIND_ASSIGNED') | translate"
-                  [clickable]="false"
-                ></app-checkin-card>
-                <button
-                  type="button"
-                  class="sched-delete"
-                  (click)="openDeleteScheduled(s, $event)"
-                  [title]="'SCHED.DELETE' | translate"
-                  [attr.aria-label]="'SCHED.DELETE' | translate"
-                >
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </header>
-
-              <dl class="sched-facts">
-                <div>
-                  <dt>{{ 'SCHED.NEXT_SEND' | translate }}</dt>
-                  <dd>{{ s.dueAt | date: 'EEE d MMM · HH:mm' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'SCHED.FREQUENCY' | translate }}</dt>
-                  <dd>{{ scheduleFrequencyLabel(s) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'SCHED.ENDS' | translate }}</dt>
-                  <dd>{{ s.stopAt ? (s.stopAt | date: 'd MMM y') : ('SCHED.NO_END' | translate) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'SCHED.REMINDER' | translate }}</dt>
-                  <dd [class.sched-off]="!s.reminderEnabled">
-                    {{ s.reminderEnabled ? ('SCHED.REMINDER_AT' | translate: { time: shortTime(s.reminderTime) || '—' }) : ('SCHED.REMINDER_OFF' | translate) }}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{{ 'SCHED.QUESTIONS' | translate }}</dt>
-                  <dd>{{ s.questions?.length || 0 }}</dd>
-                </div>
-                <div *ngIf="s.status">
-                  <dt>{{ 'STATUS' | translate }}</dt>
-                  <dd>{{ ('CHECKIN_STATUS_' + (s.status | uppercase)) | translate }}</dd>
-                </div>
-              </dl>
-            </article>
-          </div>
-        </ng-container>
-        <div class="profile-pagination" *ngIf="scheduledTotalPages > 1">
-          <button type="button" class="profile-page-btn" [disabled]="scheduledPage === 0" (click)="changeScheduledPage(scheduledPage - 1)">&lt;</button>
-          <button
-            type="button"
-            class="profile-page-btn"
-            *ngFor="let page of scheduledPagesArray"
-            [class.active]="page === scheduledPage"
-            (click)="changeScheduledPage(page)"
-          >
-            {{ page + 1 }}
-          </button>
-          <button type="button" class="profile-page-btn" [disabled]="scheduledPage >= scheduledTotalPages - 1" (click)="changeScheduledPage(scheduledPage + 1)">&gt;</button>
-        </div>
+        <button type="button" class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
+          <i class="fas fa-plus"></i>
+          <span>{{ 'PROFILE_CHECKINS.SEND_CHECKIN' | translate }}</span>
+        </button>
       </div>
+
+      <app-section-loader *ngIf="!submissionsLoaded || !assignedLoaded"></app-section-loader>
+
+      <ng-container *ngIf="submissionsLoaded && assignedLoaded">
+        <p class="checkins-empty" *ngIf="!hasAnyCheckin">{{ 'PROFILE_CHECKINS.EMPTY' | translate }}</p>
+
+        <div class="ck-layout" *ngIf="hasAnyCheckin" [class.ck-layout--detail]="checkinDetailOpen">
+          <!-- One list: late, waiting, to review, reviewed; the signup answers last -->
+          <aside class="ck-list" [attr.aria-label]="'CHECK_INS' | translate">
+            <div class="ck-list__tools">
+              <button type="button" class="ck-chip ck-chip--review" *ngIf="pendingSubmissionsCount"
+                      [class.is-on]="checkinFilter === 'to_review'" [attr.aria-pressed]="checkinFilter === 'to_review'"
+                      (click)="setCheckinFilter('to_review')">
+                {{ 'PROFILE_CHECKINS.TO_REVIEW' | translate }} <b>{{ pendingSubmissionsCount }}</b>
+              </button>
+              <button type="button" class="ck-chip ck-chip--late" *ngIf="lateCount"
+                      [class.is-on]="checkinFilter === 'late'" [attr.aria-pressed]="checkinFilter === 'late'"
+                      (click)="setCheckinFilter('late')">
+                {{ 'PROFILE_CHECKINS.GROUP_LATE' | translate }} <b>{{ lateCount }}</b>
+              </button>
+              <select
+                *ngIf="submissionForms.length > 1"
+                class="ck-form-select"
+                [attr.aria-label]="'PROFILE_CHECKINS.FORM_FILTER' | translate"
+                [(ngModel)]="submissionFormFilter"
+                (ngModelChange)="onSubmissionFormFilterChange()"
+              >
+                <option value="">{{ 'PROFILE_CHECKINS.ALL_FORMS' | translate }}</option>
+                <option *ngFor="let f of submissionForms" [value]="f.id">{{ f.name || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</option>
+              </select>
+            </div>
+
+            <p class="ck-list__empty" *ngIf="!checkinItems.length && checkinFilter !== 'all'">{{ 'PROFILE_CHECKINS.EMPTY_FILTER' | translate }}</p>
+
+            <ng-template #checkinRow let-item>
+              <div class="ck-item" role="button" tabindex="0"
+                   [ngClass]="'ck-item--' + item.kind"
+                   [class.is-selected]="selectedCheckinKey === item.key"
+                   [attr.aria-current]="selectedCheckinKey === item.key ? 'true' : null"
+                   (click)="selectCheckin(item.key)" (keydown.enter)="selectCheckin(item.key)">
+                <div class="ck-item__main">
+                  <span class="ck-item__title">{{ item.assignment.formName || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</span>
+                  <span class="ck-item__date">{{ checkinItemDate(item) }}</span>
+                </div>
+                <div class="ck-item__sub">
+                  <span class="ck-item__status">{{ checkinItemStatus(item) | translate }}</span>
+                  <span class="ck-item__when">{{ checkinItemWhen(item) }}</span>
+                </div>
+                <div class="ck-item__actions" *ngIf="item.kind === 'late'">
+                  <button type="button" class="ck-nudge"
+                          [disabled]="nudgedToday(item.assignment) || nudgingId === item.assignment.id"
+                          [title]="(nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
+                          (click)="nudgeAssignment(item.assignment, $event)">
+                    <i class="fas" [class.fa-bell]="!nudgedToday(item.assignment)" [class.fa-check]="nudgedToday(item.assignment)"></i>
+                    {{ (nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
+                  </button>
+                </div>
+              </div>
+            </ng-template>
+
+            <div class="ck-items">
+              <ng-container *ngFor="let item of checkinItems; trackBy: trackCheckin">
+                <ng-container *ngTemplateOutlet="checkinRow; context: { $implicit: item }"></ng-container>
+              </ng-container>
+            </div>
+
+            <button type="button" class="ck-more" *ngIf="hiddenReviewedCount" (click)="showMoreReviewed()">
+              {{ 'PROFILE_CHECKINS.SHOW_MORE' | translate: { count: hiddenReviewedCount } }}
+            </button>
+
+            <!-- Missed: late by more than a week, folded -->
+            <div class="ck-missed" *ngIf="missedItems.length">
+              <button type="button" class="ck-missed__toggle" [attr.aria-expanded]="showMissed" (click)="showMissed = !showMissed">
+                <i class="fas" [class.fa-chevron-right]="!showMissed" [class.fa-chevron-down]="showMissed"></i>
+                {{ 'PROFILE_CHECKINS.GROUP_MISSED' | translate }} ({{ missedItems.length }})
+              </button>
+              <ng-container *ngIf="showMissed">
+                <div class="ck-items">
+                  <ng-container *ngFor="let item of missedItems; trackBy: trackCheckin">
+                    <ng-container *ngTemplateOutlet="checkinRow; context: { $implicit: item }"></ng-container>
+                  </ng-container>
+                </div>
+                <button type="button" class="ck-link ck-link--danger" (click)="askWithdraw('missed', $event)">
+                  {{ 'PROFILE_CHECKINS.WITHDRAW_ALL' | translate }}
+                </button>
+              </ng-container>
+            </div>
+
+            <div class="ck-items ck-items--signup" *ngIf="signupAnswers && checkinFilter === 'all'">
+              <div class="ck-item ck-item--signup" role="button" tabindex="0"
+                   [class.is-selected]="selectedCheckinKey === 'signup'"
+                   (click)="selectCheckin('signup')" (keydown.enter)="selectCheckin('signup')">
+                <div class="ck-item__main">
+                  <span class="ck-item__title">{{ 'PROFILE_CHECKINS.SIGNUP_ITEM' | translate }}</span>
+                  <span class="ck-item__date">{{ signupAnswers.submittedAt ? shortDay(signupAnswers.submittedAt) : '' }}</span>
+                </div>
+                <div class="ck-item__sub"><span class="ck-item__when">{{ signupAnswers.formTitle || ('SIGNUP_ANSWERS.FORM' | translate) }}</span></div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- The chosen check-in, read in place -->
+          <section class="ck-pane" [attr.aria-label]="(selectedCheckin?.formName || '') ">
+            <button type="button" class="ck-back" (click)="closeCheckinDetail()">
+              <i class="fas fa-arrow-left" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.BACK_TO_LIST' | translate }}
+            </button>
+
+            <ng-container *ngIf="selectedCheckin as current; else otherPane">
+              <header class="ck-pane__head">
+                <div class="ck-pane__titles">
+                  <h3 class="ck-pane__title">{{ current.formName || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</h3>
+                  <p class="ck-pane__sub">
+                    <span class="ck-badge" [ngClass]="'ck-badge--' + checkinKindOf(current)">{{ checkinKindStatus(current) | translate }}</span>
+                    <span>{{ checkinPaneWhen(current) }}</span>
+                  </p>
+                </div>
+                <div class="ck-pane__actions" *ngIf="current.status === 'ASSIGNED' || current.status === 'OPENED'">
+                  <button *ngIf="checkinKindOf(current) !== 'missed'" type="button" class="ck-nudge"
+                          [disabled]="nudgedToday(current) || nudgingId === current.id"
+                          [title]="(nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
+                          (click)="nudgeAssignment(current, $event)">
+                    <i class="fas" [class.fa-bell]="!nudgedToday(current)" [class.fa-check]="nudgedToday(current)"></i>
+                    {{ (nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
+                  </button>
+                  <button type="button" class="ck-withdraw" (click)="askWithdraw(current, $event)">
+                    <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.WITHDRAW' | translate }}
+                  </button>
+                </div>
+              </header>
+              <app-checkin-detail
+                [assignment]="current"
+                [hasNext]="!!nextToReview"
+                (reviewed)="onCheckinReviewed($event)"
+                (next)="selectNextToReview()"
+              ></app-checkin-detail>
+            </ng-container>
+
+            <ng-template #otherPane>
+              <ng-container *ngIf="signupSelected; else nothingChosen">
+                <header class="ck-pane__head">
+                  <div class="ck-pane__titles">
+                    <h3 class="ck-pane__title">{{ 'PROFILE_CHECKINS.SIGNUP_ITEM' | translate }}</h3>
+                  </div>
+                </header>
+                <app-signup-answers [clientId]="clientId" [preloaded]="signupAnswers" [embedded]="true"></app-signup-answers>
+              </ng-container>
+              <ng-template #nothingChosen>
+                <p class="ck-pane__empty">{{ 'PROFILE_CHECKINS.CHOOSE_ONE' | translate }}</p>
+              </ng-template>
+            </ng-template>
+          </section>
+        </div>
+      </ng-container>
     </section>
 
     <ng-container *ngFor="let key of clientKey">
@@ -949,8 +853,16 @@
       ></app-progress-pictures>
     </div>
 
+    <div class="tab-pane exercise-progress-pane" *ngIf="isTabOpened('progress')" [class.active]="activeTab === 'progress'">
+      <app-exercise-progress [clientId]="clientId"></app-exercise-progress>
+    </div>
+
     <div class="tab-pane tasks-pane" *ngIf="isTabOpened('tasks')" [class.active]="activeTab === 'tasks'">
       <app-client-tasks-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName"></app-client-tasks-tab>
+    </div>
+
+    <div class="tab-pane" *ngIf="isTabOpened('payments')" [class.active]="activeTab === 'payments'">
+      <app-client-payments-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName"></app-client-payments-tab>
     </div>
 
     <div class="tab-pane" *ngIf="isTabOpened('calendar')" [class.active]="activeTab === 'calendar'">
@@ -958,6 +870,7 @@
         [embeddedClientId]="clientId"
         [embeddedCoachId]="userid"
         [embeddedClientName]="fullName"
+        [embeddedClientPhoto]="profilePhotoUrl"
         [hideClientFilter]="true"
         [focus]="calendarFocus"
         (openFile)="openCalendarFile($event)"
@@ -1028,8 +941,8 @@
             </div>
           </div>
           <div class="client-preview-real-content" (click)="$event.stopPropagation()">
-            <app-client-workouts *ngIf="clientPreviewSection === 'workouts'" [previewClientId]="clientId" [previewMode]="true"></app-client-workouts>
-            <app-client-nutrition *ngIf="clientPreviewSection === 'nutrition'" [previewClientId]="clientId" [previewMode]="true"></app-client-nutrition>
+            <app-client-workouts *ngIf="clientPreviewSection === 'workouts'" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-workouts>
+            <app-client-nutrition *ngIf="clientPreviewSection === 'nutrition'" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-nutrition>
             <app-my-tasks *ngIf="clientPreviewSection === 'tasks'" [previewMode]="true" [previewClientId]="clientId"></app-my-tasks>
             <app-chat *ngIf="clientPreviewSection === 'chat'" [embeddedMode]="true" [clientPreview]="true" [embeddedClientId]="clientId" [embeddedCoachId]="userid || ''"></app-chat>
             <app-my-assignments *ngIf="clientPreviewSection === 'checkins'" [previewMode]="true" [previewClientId]="clientId"></app-my-assignments>
@@ -1045,163 +958,6 @@
       </div>
     </div>
   </section>
-</div>
-
-<div
-  *ngIf="isModalOpen && selectedAssignment"
-  class="mc-backdrop"
-  (click)="closeModal()"
->
-  <div class="mc-modal" (click)="$event.stopPropagation()">
-    <div class="mc-header">
-      <div class="mc-header-left">
-        <h2 class="mc-title">
-          {{ selectedAssignment.formName || selectedAssignment.formId }}
-        </h2>
-
-        <div class="mc-sub">
-          <div class="mc-sub-row">
-            <svg class="mc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6h.01M12 12v6"></path>
-            </svg>
-            <span>{{ 'CLIENT_NAME' | translate:{ name: fullName } }}</span>
-          </div>
-
-          <div class="mc-sub-row" *ngIf="modalMode === 'view'">
-            <svg class="mc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke-width="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6" stroke-width="2" stroke-linecap="round"></line>
-              <line x1="8" y1="2" x2="8" y2="6" stroke-width="2" stroke-linecap="round"></line>
-              <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"></line>
-            </svg>
-            <span>{{ 'SUBMITTED' | translate }}: {{ selectedAssignment?.submittedAt | date:'dd/MM/yyyy' }}</span>
-          </div>
-
-          <div class="mc-sub-row" *ngIf="modalMode === 'preview'">
-            <svg class="mc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke-width="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6" stroke-width="2" stroke-linecap="round"></line>
-              <line x1="8" y1="2" x2="8" y2="6" stroke-width="2" stroke-linecap="round"></line>
-              <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"></line>
-            </svg>
-            <span>{{ 'DUE' | translate }}: {{ selectedAssignment?.dueAt | date:'dd/MM/yyyy' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <button type="button" class="mc-close" (click)="closeModal()">
-        ✕
-      </button>
-    </div>
-
-    <div class="mc-body">
-      <div *ngIf="modalLoading" class="mc-loading">{{ 'LOADING' | translate }}</div>
-
-      <div *ngIf="modalError && !modalLoading" class="mc-alert">
-        {{ modalError }}
-      </div>
-
-      <div *ngIf="modalMode === 'preview'" class="mc-banner">
-        <div class="mc-banner-ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 16v-4m0-4h.01"></path>
-          </svg>
-        </div>
-        <div>
-          <div class="mc-banner-title">{{ 'PREVIEW_MODE' | translate }}</div>
-          <div class="mc-banner-text">
-            {{ 'CHECKIN_PREVIEW_EXPLANATION' | translate }}
-          </div>
-        </div>
-      </div>
-
-      <div *ngIf="!modalLoading && currentForm" class="mc-questions">
-        <div *ngFor="let q of currentForm.questions; let i = index" class="mc-q">
-          <div class="mc-q-label">
-            {{ i + 1 }}. {{ q.label }}
-            <span *ngIf="q.required" class="mc-required">*</span>
-          </div>
-
-          <ng-container *ngIf="modalMode === 'view'; else previewTpl">
-            <ng-container *ngIf="getSubmittedAnswer(q.id) as ans; else emptyAns">
-              <div *ngIf="q.type === 'TEXT'" class="mc-answer mc-answer--text">
-                {{ ans.text || '—' }}
-              </div>
-
-              <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="mc-answer mc-answer--selected">
-                {{ getOptionLabel(q, ans.selectedOptionId || '') }}
-              </div>
-
-              <div *ngIf="q.type === 'YES_NO'" class="mc-yesno-wrap">
-                <span
-                  class="mc-yesno-pill"
-                  [class.is-yes]="ans.yes === true"
-                  [class.is-no]="ans.yes === false"
-                >
-                  {{ ans.yes === true ? ('YES' | translate) : ans.yes === false ? ('NO' | translate) : '—' }}
-                </span>
-              </div>
-
-              <div *ngIf="q.type === 'STAR_RATING'" class="mc-stars">
-                <span
-                  *ngFor="let star of getStarsArray(q.maxStars || 5)"
-                  class="mc-star"
-                  [class.filled]="(ans.rating || 0) >= star"
-                >★</span>
-              </div>
-
-              <div *ngIf="q.type === 'DATE'" class="mc-answer mc-answer--text">
-                {{ ans.date || '—' }}
-              </div>
-            </ng-container>
-
-            <ng-template #emptyAns>
-              <div class="mc-answer mc-answer--empty">—</div>
-            </ng-template>
-          </ng-container>
-
-          <ng-template #previewTpl>
-            <div *ngIf="q.type === 'TEXT'" class="mc-preview">{{ 'TEXT_ANSWER_EXPECTED' | translate }}</div>
-
-            <div *ngIf="q.type === 'MULTIPLE_CHOICE'" class="mc-preview-list">
-              <div *ngFor="let opt of q.options" class="mc-preview-opt">
-                <span class="mc-preview-box"></span>
-                <span>{{ opt.label }}</span>
-              </div>
-            </div>
-
-            <div *ngIf="q.type === 'YES_NO'" class="mc-preview-yesno">
-              <span class="mc-preview-pill">{{ 'YES' | translate }}</span>
-              <span class="mc-preview-pill">{{ 'NO' | translate }}</span>
-            </div>
-
-            <div *ngIf="q.type === 'STAR_RATING'" class="mc-preview-stars">
-              <span *ngFor="let star of getStarsArray(q.maxStars || 5)" class="mc-preview-star">★</span>
-            </div>
-
-            <div *ngIf="q.type === 'DATE'" class="mc-preview">{{ 'DATE_SELECTION_EXPECTED' | translate }}</div>
-          </ng-template>
-        </div>
-      </div>
-    </div>
-
-    <div class="mc-footer" *ngIf="modalMode === 'preview'">
-      <button type="button" class="mc-btn mc-btn--ghost" (click)="closeModal()">{{ 'CLOSE_PREVIEW' | translate }}</button>
-    </div>
-
-    <div class="mc-footer" *ngIf="modalMode === 'view' && selectedAssignment?.status === 'SUBMITTED'">
-      <button type="button" class="mc-btn mc-btn--ghost" (click)="closeModal()">{{ 'CANCEL' | translate }}</button>
-      <button type="button" (click)="markAsReviewed()" class="btn-reviewed">
-        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-        </svg>
-        {{ 'MARK_AS_REVIEWED' | translate }}
-      </button>
-    </div>
-  </div>
 </div>
 
 <div class="pc-modal-backdrop" *ngIf="selectedSchedule" (click)="closeScheduleDetail()">
@@ -1252,6 +1008,20 @@
           </div>
 
           <div class="config-item">
+            <span class="config-label">{{ 'SCHED.ENDS' | translate }}</span>
+            <span class="config-value">{{ selectedSchedule.stopAt ? (selectedSchedule.stopAt | date:'dd/MM/yyyy') : ('SCHED.NO_END' | translate) }}</span>
+          </div>
+
+          <div class="config-item">
+            <span class="config-label">{{ 'SCHED.REMINDER' | translate }}</span>
+            <span class="config-value">
+              {{ selectedSchedule.reminderEnabled
+                ? ('SCHED.REMINDER_AT' | translate: { time: shortTime(selectedSchedule.reminderTime) || '—' })
+                : ('SCHED.REMINDER_OFF' | translate) }}
+            </span>
+          </div>
+
+          <div class="config-item">
             <span class="config-label">{{ 'CREATED' | translate }}</span>
             <span class="config-value">{{ selectedSchedule.createdAt | date:'dd/MM/yyyy' }}</span>
           </div>
@@ -1293,6 +1063,7 @@
             </div>
 
           <div *ngIf="q.type === 'DATE'" class="mc-preview">{{ 'DATE_SELECTION_EXPECTED' | translate }}</div>
+          <div *ngIf="q.type === 'PHOTO'" class="mc-preview">{{ 'CHECKIN_PHOTOS_EXPECTED' | translate }}</div>
           </div>
         </div>
       </div>
@@ -1300,6 +1071,10 @@
 
     <div class="modal-footer modal-footer--space-between">
       <button class="btn-secondary" (click)="closeScheduleDetail()">{{ 'CLOSE' | translate }}</button>
+      <!-- Stops the automatic sending for this client (asks first). -->
+      <button type="button" class="btn-stop-schedule" (click)="openDeleteScheduled(selectedSchedule, $event)">
+        <i class="fas fa-stop-circle" aria-hidden="true"></i> {{ 'SCHED.DELETE' | translate }}
+      </button>
     </div>
 
     <div class="mc-footer" *ngIf="modalMode === 'view' && selectedAssignment?.status === 'REVIEWED'">
@@ -1353,6 +1128,27 @@
               (click)="confirmScheduledDelete()" [disabled]="deletingScheduled">
         <span *ngIf="!deletingScheduled">{{ 'YES' | translate }}</span>
         <span *ngIf="deletingScheduled">{{ 'DELETING' | translate }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="pc-confirm-backdrop" *ngIf="withdrawTarget" (click)="closeWithdraw()"></div>
+<div class="pc-confirm-modal" *ngIf="withdrawTarget" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+  <div class="pc-confirm-content">
+    <button class="pc-confirm-close" type="button" (click)="closeWithdraw()">✕</button>
+    <div class="pc-confirm-title">
+      {{ (withdrawTarget === 'missed' ? 'PROFILE_CHECKINS.WITHDRAW_ALL_TITLE' : 'PROFILE_CHECKINS.WITHDRAW_TITLE') | translate: { count: assignedMissed.length } }}
+    </div>
+    <div class="pc-confirm-body">
+      <p class="pc-confirm-text">{{ 'PROFILE_CHECKINS.WITHDRAW_TEXT' | translate }}</p>
+    </div>
+    <div class="pc-confirm-actions">
+      <button class="pc-confirm-btn pc-confirm-btn--no" type="button" (click)="closeWithdraw()" [disabled]="withdrawing">
+        {{ 'CANCEL' | translate }}
+      </button>
+      <button class="pc-confirm-btn pc-confirm-btn--yes" type="button" (click)="confirmWithdraw()" [disabled]="withdrawing">
+        {{ 'PROFILE_CHECKINS.WITHDRAW_CONFIRM' | translate }}
       </button>
     </div>
   </div>
@@ -1476,6 +1272,9 @@
 
     <div class="client-workout-create-footer" *ngIf="scheduleConfirm !== 'WORKOUT_CREATE'">
       <button type="button" class="client-workout-create-cancel" (click)="closeClientWorkoutCreateModal()">{{ 'CANCEL' | translate }}</button>
+      <button type="button" class="client-workout-create-cancel client-workout-create-ai" (click)="openClientWorkoutAi()" [disabled]="!clientWorkoutStartDate">
+        ✨ {{ 'AI_WORKOUT_CARD_BUTTON' | translate }}<app-ai-quota code="ai.workout" variant="badge"></app-ai-quota>
+      </button>
       <button
         type="button"
         class="client-workout-create-submit"
@@ -1586,7 +1385,7 @@
       <input
         id="profileWorkoutFileInput"
         type="file"
-        accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        [accept]="programFileAccept"
         hidden
         (change)="onProfileWorkoutFileSelected($event)"
       />
@@ -1658,7 +1457,7 @@
         [disabled]="!canSaveProfileFileWorkout()"
       >
         <span *ngIf="!profileImportSaving">{{ 'SAVE_AND_ASSIGN' | translate }}</span>
-        <span *ngIf="profileImportSaving">{{ 'SAVING' | translate }}</span>
+        <span *ngIf="profileImportSaving">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</span>
       </button>
     </div>
   </div>
@@ -1691,7 +1490,7 @@
       <input
         id="profileNutritionFileInput"
         type="file"
-        accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        [accept]="programFileAccept"
         hidden
         (change)="onProfileNutritionFileSelected($event)"
       />
@@ -1763,7 +1562,7 @@
         [disabled]="!canSaveProfileFileNutrition()"
       >
         <span *ngIf="!profileImportNutritionSaving">{{ 'SAVE_AND_ASSIGN' | translate }}</span>
-        <span *ngIf="profileImportNutritionSaving">{{ 'SAVING' | translate }}</span>
+        <span *ngIf="profileImportNutritionSaving">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</span>
       </button>
     </div>
   </div>
@@ -1851,3 +1650,5 @@
   (closeModal)="closeAssignFlow()"
   (backClick)="backToAssignModal()"
 ></app-form-selection-modal>
+
+<app-workout-ai-dialog [language]="aiLanguage" [clientName]="fullName" (drafted)="openClientWorkoutAiDraft($event)"></app-workout-ai-dialog>

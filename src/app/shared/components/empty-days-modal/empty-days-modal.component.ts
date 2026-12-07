@@ -51,7 +51,7 @@ import { TranslateModule } from '@ngx-translate/core';
       border-radius: 12px; border: 1px solid light-dark(#dbeafe, #313943); background: light-dark(#fff, #1d2125); box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
       padding: 28px; display: grid; gap: 16px;
     }
-    .ed__close { position: absolute; top: 16px; right: 16px; border: 0; background: transparent; color: light-dark(#64748b, #a5abb4); cursor: pointer; }
+    .ed__close { position: absolute; top: 16px; inset-inline-end: 16px; border: 0; background: transparent; color: light-dark(#64748b, #a5abb4); cursor: pointer; }
     .ed__closeIcon { width: 20px; height: 20px; }
     .ed__icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: light-dark(#d97706, #ee8a2c); background: light-dark(#fef3c7, #382f03); }
     .ed__iconSvg { width: 24px; height: 24px; }

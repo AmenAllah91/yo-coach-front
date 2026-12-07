@@ -31,11 +31,11 @@
     height: 20px;
     
     &:first-child {
-      margin-right: -0.25rem;
+      margin-inline-end: -0.25rem;
     }
     
     &:last-child {
-      margin-left: -0.25rem;
+      margin-inline-start: -0.25rem;
     }
   }
 }
@@ -176,10 +176,10 @@
     width: 16px;
     height: 16px;
     top: 50%;
-    left: 50%;
-    margin: -8px 0 0 -8px;
+    inset-inline-start: 50%;
+    margin-block: -8px 0; margin-inline: -8px 0;
     border: 2px solid currentColor;
-    border-right-color: transparent;
+    border-inline-end-color: transparent;
     border-radius: 50%;
     animation: button-loading-spinner 0.75s linear infinite;
   }
@@ -204,14 +204,14 @@
     flex: 1 1 auto;
 
     &:not(:first-child) {
-      margin-left: -1px;
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
+      margin-inline-start: -1px;
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
     }
 
     &:not(:last-child) {
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
     }
 
     &:hover {

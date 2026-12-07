@@ -61,13 +61,13 @@
         <div class="unit-row"><div><strong>{{ 'COACH_ONBOARDING.MEASUREMENTS' | translate }}</strong><span>{{ 'COACH_ONBOARDING.MEASUREMENTS_HELP' | translate }}</span></div><div class="unit-options"><button type="button" [class.selected]="unitsForm.value.measurementUnit === 'cm'" (click)="selectUnit('measurementUnit','cm')">Cm</button><button type="button" [class.selected]="unitsForm.value.measurementUnit === 'in'" (click)="selectUnit('measurementUnit','in')">In</button></div></div>
         <div class="units-note"><i class="bi bi-info-circle"></i><span>{{ 'COACH_ONBOARDING.UNITS_HINT' | translate }}</span></div>
       </form>
-      <div *ngIf="submitError" class="submit-error">{{ submitError }}</div>
+      <div *ngIf="submitError" class="submit-error">{{ submitError | translate }}</div>
     </main>
 
     <footer class="onboarding-footer">
-      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()">← {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_7_ANSWERED' | translate }}</strong><span>{{ 7 - answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.LEFT' | translate }}</span></div>
+      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_7_ANSWERED' | translate }}</strong><span>{{ 7 - answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.LEFT' | translate }}</span></div>
       <span class="autosave" *ngIf="activeStepIndex === 1">✓ {{ 'COACH_ONBOARDING.AUTOSAVE' | translate }}</span>
-      <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ('COACH_ONBOARDING.CONTINUE' | translate) }} <span>→</span></button>
+      <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ('COACH_ONBOARDING.CONTINUE' | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>
   </article>
 </div>

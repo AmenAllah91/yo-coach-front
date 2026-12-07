@@ -22,6 +22,8 @@ import { ClientSchedulePreview, changeSentence, programLengthDays } from '@share
  * Client profile: choose a library workout program for this client (backlog-programmes.md A2-A7). One start date,
  * what changes on the client's calendar under it, a confirmation only when something changes, « Annuler » after.
  */
+import { isFilePlan } from '@shared/models/program-file-check';
+import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-workout-program-selection-modal',
   standalone: true,
@@ -90,6 +92,8 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
           .map((tpl: any) => {
             const isFile = this.isFileProgram(tpl);
             const totalDays = tpl.workoutDays?.length || 0;
+            // Only the length: a program always has 7 days a week (rest and empty days included), so a « days/week »
+            // count said 7 for every program.
             const totalWeeks = Math.ceil(totalDays / 7);
 
             return {
@@ -109,7 +113,6 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
               endDate: '',
 
               totalWeeks,
-              daysPerWeek: Math.min(totalDays, 7),
               totalDays,
             };
           });
@@ -128,9 +131,7 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
   }
 
   isFileProgram(program: any): boolean {
-    const mode = String(program?.workoutPlanMode || '').toUpperCase();
-    const type = String(program?.resourceType || '').toUpperCase();
-    return mode === 'FILE' || !!program?.fileName || !!program?.fileUrl || ['PDF', 'XLS', 'XLSX', 'EXCEL'].includes(type);
+    return isFilePlan(program);
   }
 
   getProgramTypeLabel(program: any): string {
@@ -169,7 +170,7 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
 
   get clientDisplayName(): string {
     if (!this.client) return this.fullName || 'Client';
-    return `${this.client.firstName || ''} ${this.client.lastName || ''}`.trim() || this.client.email || this.fullName || 'Client';
+    return displayFullName(this.client.firstName, this.client.lastName) || this.client.email || this.fullName || 'Client';
   }
 
   // ===== actions =====

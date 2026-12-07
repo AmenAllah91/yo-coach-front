@@ -18,11 +18,11 @@ export interface ScheduleChange {
   newEndDate?: string | null;
   preparedDaysLost: number;
   file: boolean;
-  /** SHIFTED: its new start (its new end is newEndDate). PAUSED: the day it resumes (DS-01/DS-02). */
+  /** SHIFTED: its new start (its new end is newEndDate). PAUSED: the day it resumes (« Décaler la suite », DS-01). */
   newStartDate?: string | null;
 }
 
-/* ---------------- « Décaler la suite » and pause (backlog-programmes.md DS-01/DS-02) ---------------- */
+/* ---------------- « Décaler la suite » (backlog-programmes.md DS-01) ---------------- */
 
 /** What « Décaler la suite » proposes (P1) and would change (server ProgramShiftService.ShiftPreview). */
 export interface ShiftPreview {
@@ -41,20 +41,6 @@ export interface ShiftResult {
   startDate: string;
   endDate: string;
   changes: ScheduleChange[];
-  undoId: string | null;
-}
-
-export interface PauseView {
-  id: string;
-  fromDate: string;
-  toDate: string;
-  types: ProgramKind[];
-}
-
-/** What a pause changes by type (WORKOUT, NUTRITION); pause and undoId once saved. */
-export interface PauseResult {
-  pause: PauseView | null;
-  changes: Partial<Record<ProgramKind, ScheduleChange[]>>;
   undoId: string | null;
 }
 
@@ -226,6 +212,14 @@ export function isLockedError(error: any): boolean {
   return error?.status === 409 && (error?.error?.code === 'PROGRAM_LOCKED');
 }
 
+/**
+ * The server refusal to delete a client program the client already did sessions of (409, audit workouts M4): its
+ * history stays; the message is CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY.
+ */
+export function isHasActivityError(error: any): boolean {
+  return error?.status === 409 && error?.error?.code === 'PROGRAM_HAS_ACTIVITY';
+}
+
 /** The server refusal to move a program the client already started (409). */
 export function isStartedError(error: any): boolean {
   return error?.status === 409 && (error?.error?.code === 'PROGRAM_STARTED');
@@ -394,6 +388,20 @@ export interface OverviewDay {
   calories?: number | null;
   /** What the client wrote that day. */
   note?: string | null;
+  /** The day itself (moving, copying, resting it from the tab); null outside the program. */
+  dayId?: string | null;
+  /** The workout's exercises in order, shown on the day's card. Missing on an older server (the card shows the count). */
+  exercises?: OverviewExercise[] | null;
+}
+
+/** An exercise on a day's card: « 8 » / « 8–12 » in its unit, its superset / circuit. */
+export interface OverviewExercise {
+  name: string | null;
+  groupId: string | null;
+  groupType: string | null;
+  sets: number;
+  value: string | null;
+  unit: 'REPS' | 'SECONDS' | 'MINUTES';
 }
 
 export interface OverviewCurrent {
@@ -403,6 +411,8 @@ export interface OverviewCurrent {
   doneThisWeek: number;
   plannedThisWeek: number;
   days: OverviewDay[];
+  /** Every week of the program, 7 days each, the first one first (the tab's arrows). Missing on an older server. */
+  allWeeks?: OverviewDay[][] | null;
 }
 
 export interface OverviewNext {
@@ -432,8 +442,6 @@ export interface ProgramOverview {
   finished: OverviewItem[];
   upcomingCount: number;
   finishedCount: number;
-  /** A pause of the client's follow-up for this type, going on or to come (DS-03). */
-  pause?: { from: string; to: string } | null;
 }
 
 /** Whole days from today to that date (negative before). */

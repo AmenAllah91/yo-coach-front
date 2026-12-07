@@ -16,8 +16,21 @@ export interface CoachSubscriptionState {
   planId?: number | null;
   planName?: string | null;
   billingCycle?: 'MONTHLY' | 'YEARLY' | string | null;
+  /**
+   * Free plan (2026-11-10): status ACTIVE on a plan priced 0: no end date, nothing to pay, limited by maxActiveClients.
+   * A paid plan is chosen on the payment screen (checkout), like after a trial.
+   */
+  freePlan?: boolean;
   maxActiveClients?: number | null;
   brandingAllowed: boolean;
+  /** IA-23 (added by CE): website / app colors and logo allowed, with the yes / no of the plan. Absent = brandingAllowed. */
+  websiteAllowed?: boolean | null;
+  themeAllowed?: boolean | null;
+  /**
+   * Plan features (2026-11-11, added by CE): every feature of the plan set in YoSales, with the answer of the server
+   * (allowed false = locked). Empty or absent when the product has no catalog.
+   */
+  features?: CoachFeature[] | null;
   /** Active clients of the coach, demo client excluded (added by CE, SUB-22). */
   activeClients?: number | null;
   openInvoiceId?: number | null;
@@ -26,6 +39,10 @@ export interface CoachSubscriptionState {
   accessUntil?: string | null;
   /** Last day to pay the open invoice (yyyy-MM-dd, coach time zone). SUB-30. */
   openInvoiceDueDate?: string | null;
+  /** The admin switched the payment incident on: payment buttons are paused, nobody is cut meanwhile. */
+  paymentIncident?: boolean;
+  /** No automatic cut-off before this instant (admin deferral, or extra days after a payment incident). */
+  cutoffDeferredUntil?: string | null;
   pendingPlanChange?: { planId: number; planName: string; effectiveAt: string } | null;
   /** SUB-39: upgrade waiting for payment (the plan changes once it is paid; expires after 3 days). */
   pendingUpgrade?: { invoiceId: number; planId: number; planName: string; amount: number; expiresAt: string } | null;
@@ -33,6 +50,13 @@ export interface CoachSubscriptionState {
   suggestedDowngrade?: { planId: number; planName: string } | null;
   /** SUB-45: the plan is no longer offered; the coach keeps it at its price until changing. */
   planArchived?: boolean;
+  /** PRIX-07: price of the current plan today, in {@link currency}; null when unknown. */
+  planPrice?: number | null;
+  /** PRIX-07: former price kept after an increase, for {@link guaranteedPlanId}; changing to another plan loses it. */
+  guaranteedPrice?: number | null;
+  guaranteedPlanId?: number | null;
+  /** PRIX-07: a renewal starting at or after this instant pays the current price; null = no end. */
+  guaranteedPriceUntil?: string | null;
   timeZone?: string | null;
   /** SUB-58: ISO 3166 alpha-2 country chosen in the onboarding country list (null until then). */
   billingCountry?: string | null;
@@ -40,16 +64,25 @@ export interface CoachSubscriptionState {
   currency?: string | null;
   /** SUB-60: TND for 1 USD, reference rate set by the administrator (null = no dollar amount). */
   usdRateTnd?: number | null;
-  /** SUB-62: how the subscription is paid (FLOUCI, STRIPE). */
+  /** SUB-62: how the subscription is paid (FLOUCI, CLICTOPAY, STRIPE). */
   paymentGateway?: string | null;
   /** Payment audit D11: currency of the next payment (before the first one: from the country, decided by YoSales). */
   checkoutCurrency?: string | null;
-  /** Payment audit D11: payment method of the next payment (FLOUCI, STRIPE). */
+  /** Payment audit D11: payment method of the next payment (FLOUCI, CLICTOPAY, STRIPE). */
   checkoutPaymentGateway?: string | null;
   /** SUB-62: card saved at Stripe ("Visa •••• 4242, 12/28"); null when none. */
   card?: SavedCardView | null;
   /** SUB-62: the invoices are charged on the saved card on their due date (automatic renewal). */
   autoCharge?: boolean;
+  /** AFF-21: referral credit, usable now and waiting (with the first date it becomes usable). */
+  referralCreditAvailable?: number | null;
+  referralCreditPending?: number | null;
+  referralCreditPendingAvailableAt?: string | null;
+  referralCreditCurrency?: string | null;
+  /** AFF-21: the credit is deducted from the next invoices (switched on in YoSales). */
+  referralCreditDeduction?: boolean;
+  /** 2026-11-11: the referral program is on in YoSales; false = the "Referral" menu is hidden (null = unknown). */
+  referralProgramAvailable?: boolean | null;
 }
 
 /** SUB-62: what the coach sees of the card saved at Stripe (never the card number). */
@@ -69,6 +102,28 @@ export function planChangePaidAhead(state: CoachSubscriptionState | null | undef
   const periodStart = Date.parse(state?.currentPeriodStart ?? '');
   return Number.isFinite(effectiveAt) && Number.isFinite(periodStart) && effectiveAt <= periodStart;
 }
+
+/**
+ * PRIX-07: the former price the coach keeps on their current plan (shown as "former price kept"), with the current price
+ * of the plan and the end of the guarantee (null = no end). Null when there is none, or when it is not below the
+ * current price (the coach pays the current price anyway).
+ */
+export function guaranteedPriceOf(state: CoachSubscriptionState | null | undefined):
+    { price: number; planPrice: number; until: string | null } | null {
+  if (state?.guaranteedPrice == null || state.planPrice == null || state.guaranteedPlanId == null
+      || state.guaranteedPlanId !== state.planId || state.guaranteedPrice >= state.planPrice) {
+    return null;
+  }
+  return { price: state.guaranteedPrice, planPrice: state.planPrice, until: state.guaranteedPriceUntil ?? null };
+}
+
+/** PRIX-07: moving to {@code planId} ends the guaranteed price (YoSales Subscription.setPlan). */
+export function losesGuaranteedPrice(state: CoachSubscriptionState | null | undefined, planId: number | null | undefined): boolean {
+  return state?.guaranteedPrice != null && state.guaranteedPlanId != null && planId != null && planId !== state.guaranteedPlanId;
+}
+
+/** PRIX-07: the day a guarantee ends is a day of the platform (Tunis), whatever the zone of the coach. */
+export const GUARANTEE_ZONE = 'Africa/Tunis';
 
 /** SUB-62: "Visa •••• 4242". */
 export function cardLabel(card: SavedCardView | null | undefined): string {
@@ -101,4 +156,17 @@ export function indicativeUsd(amountTnd: number | null | undefined, state: Coach
     return null;
   }
   return Math.max(1, Math.round(amountTnd / rate));
+}
+
+/** Plan features (2026-11-11): one feature of the plan of the coach (codes in CE config/FeatureCodes.java). */
+export interface CoachFeature {
+  code: string;
+  /** ON_OFF or QUANTITY. */
+  kind?: string | null;
+  labelFr?: string | null;
+  labelEn?: string | null;
+  labelAr?: string | null;
+  allowed: boolean;
+  /** QUANTITY: allowed in the period (null = no limit). */
+  limit?: number | null;
 }

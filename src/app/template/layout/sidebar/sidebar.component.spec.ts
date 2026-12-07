@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
+import { ROUTES } from './sidebar-items';
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
@@ -18,6 +19,34 @@ describe('SidebarComponent', () => {
   });
 });
 
+describe('SidebarComponent referral menu (2026-11-11)', () => {
+  const hidden = (path: string, referralProgramAvailable: boolean | null | undefined, noState = false): boolean =>
+    SidebarComponent.prototype.isHidden.call(
+      { subscriptionState: noState ? null : { referralProgramAvailable } },
+      { path } as any);
+
+  it('hides "Referral" only when YoSales says the program is off', () => {
+    expect(hidden('/referral', false)).toBeTrue();
+    expect(hidden('/referral', true)).toBeFalse();
+    expect(hidden('/referral', null)).toBeFalse();      // unknown: shown
+    expect(hidden('/referral', undefined, true)).toBeFalse(); // no state yet: shown
+    expect(hidden('/clients', false)).toBeFalse();      // the other entries never
+  });
+});
+
+describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
+  const shown = (ctx: Record<string, unknown> = {}): boolean =>
+    Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'showReferralCard')!.get!.call(
+      { userRoleKey: 'COACH', isHidden: () => false, isLocked: () => false, ...ctx });
+
+  it('is shown to the coach, hidden like the menu entry and when the plan locks the referral', () => {
+    expect(shown()).toBeTrue();
+    expect(shown({ userRoleKey: 'CLIENT' })).toBeFalse();
+    expect(shown({ isHidden: () => true })).toBeFalse();  // program off in YoSales
+    expect(shown({ isLocked: () => true })).toBeFalse();  // not in the plan
+  });
+});
+
 describe('SidebarComponent trial days (SUB-21)', () => {
   const keyOf = (trialDaysLeft: number | null): string =>
     Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'trialDaysLeftKey')!.get!.call({ trialDaysLeft });
@@ -27,5 +56,32 @@ describe('SidebarComponent trial days (SUB-21)', () => {
     expect(keyOf(2)).toBe('TRIAL_DAYS_LEFT');
     expect(keyOf(1)).toBe('TRIAL_LAST_DAY');
     expect(keyOf(0)).toBe('COACH_TRIAL_ENDED');
+  });
+});
+
+describe('SidebarComponent in a team space (TEAM-10)', () => {
+  // Granted by the head coach: training, tracking (read), chat and notes; not nutrition.
+  const levels: Record<string, string> = { TRAINING: 'EDIT', NUTRITION: 'NONE', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' };
+  const open = (item: any): boolean => (SidebarComponent.prototype as any).openInTeam.call(
+    { teamSpace: { canRead: (module: string) => levels[module] !== 'NONE' } }, item);
+  const coachMenu = () => ROUTES
+    .filter((item) => item.roles?.includes('ROLE_COACH'))
+    .map((item) => ({ ...item, submenu: item.submenu?.map((sub) => ({ ...sub })) ?? [] }));
+
+  it('offers the granted modules only, and none of the head coach\'s own pages', () => {
+    const titles = coachMenu().filter(open).map((item) => item.title);
+    expect(titles).toContain('CLIENTS');
+    expect(titles).toContain('CHAT');
+    expect(titles).toContain('WORKOUT');
+    expect(titles).toContain('SIDEBAR_CHECK_INS');
+    expect(titles).not.toContain('NUTRITION');
+    expect(titles).not.toContain('SIDEBAR_BUSINESS');
+    expect(titles).not.toContain('COACH_TEAM_MENU');
+  });
+
+  it('keeps a group with the pages that open', () => {
+    const workout = coachMenu().find((item) => item.title === 'WORKOUT')!;
+    expect(open(workout)).toBeTrue();
+    expect(workout.submenu.length).toBeGreaterThan(0);
   });
 });

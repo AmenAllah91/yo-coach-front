@@ -1,5 +1,5 @@
 <!-- Root -->
-<div class="np-root np-layout" [class.settings-collapsed]="!draft.settingsVisible" [class.mobile-structure-open]="mobileStructureOpen" [class.is-client]="clientMode.active" [class.is-readonly]="draft.readOnly">
+<div class="np-root np-layout" [class.settings-collapsed]="!draft.settingsVisible" [class.mobile-structure-open]="mobileStructureOpen" [class.is-client]="clientMode.active" [class.is-readonly]="draft.readOnly" [class.is-calendar]="cal.viewMode === 'calendar'" [class.is-cal-editing]="cal.editing" [class.pc-embedded]="cal.embedded">
   <!-- Same toolbar as the workout builder: back, title, structure (phones), save. -->
   <header class="np-toolbar">
     <button type="button" class="np-toolbar__back app-page-back" [attr.aria-label]="'BACK' | translate" (click)="goBack()">
@@ -16,17 +16,32 @@
         <ng-template #libraryCount><span>{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</span></ng-template>
       </p>
     </div>
+    <!-- Programme déjà créé : ses informations (nom, description, durée, dates) se modifient ici, plus dans une carte. -->
+    <app-view-switch [mode]="cal.viewMode" (modeChange)="cal.setViewMode($event)"></app-view-switch>
+    <button type="button" class="np-toolbar__edit" *ngIf="draft.hasPlan && !draft.readOnly" (click)="openPlanEdit()"
+            [title]="'PLAN_EDIT_HINT' | translate" [attr.aria-label]="'PLAN_EDIT_BUTTON' | translate">
+      <i-feather name="edit-2" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'PLAN_EDIT_BUTTON' | translate }}</span>
+    </button>
+    <!-- « Adapter les calories » : un seul facteur pour tous les jours modifiables, rien n'est enregistré tout seul. -->
+    <button type="button" class="np-toolbar__edit" *ngIf="!draft.readOnly" (click)="scaleOpen = true"
+            [title]="'NUTRITION_SCALE.HINT' | translate" [attr.aria-label]="'NUTRITION_SCALE.BUTTON' | translate">
+      <i-feather name="sliders" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'NUTRITION_SCALE.BUTTON' | translate }}</span>
+    </button>
     <button type="button" class="np-toolbar__weeks" (click)="mobileStructureOpen = !mobileStructureOpen" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>
       <span>{{ 'PROGRAM_STRUCTURE' | translate }}</span>
     </button>
     <div class="np-toolbar__save" *ngIf="!draft.readOnly">
-      <span class="np-toolbar__status" [class.is-error]="!draft.saving && draft.error" [class.has-saved]="!draft.saving && !draft.error && draft.savedAt" [attr.title]="draft.error || null" role="status" aria-live="polite">
+      <span class="np-toolbar__status" [class.is-error]="!draft.saving && draft.error" [class.is-unsaved]="!draft.saving && !draft.error && cal.unsaved" [class.has-saved]="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt" [attr.title]="draft.error || null" role="status" aria-live="polite">
         <ng-container *ngIf="draft.saving">{{ 'SAVING' | translate }}</ng-container>
         <ng-container *ngIf="!draft.saving && draft.error">{{ draft.error }}</ng-container>
-        <ng-container *ngIf="!draft.saving && !draft.error && draft.savedAt"><svg class="np-toolbar__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="np-toolbar__savedlabel">{{ 'WORKOUT_SAVED' | translate }}</span> {{ draft.savedAt | date:'HH:mm' }}</ng-container>
+        <!-- Un changement pas encore enregistré : on le dit tant que le coach n'a pas cliqué sur Enregistrer. -->
+        <ng-container *ngIf="!draft.saving && !draft.error && cal.unsaved"><span class="np-unsaved-dot" aria-hidden="true"></span><span class="np-unsaved-long">{{ 'UNSAVED_CHANGES' | translate }}</span><span class="np-unsaved-short">{{ 'NUTRITION_CALENDAR.NOT_SAVED' | translate }}</span></ng-container>
+        <ng-container *ngIf="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt"><svg class="np-toolbar__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="np-toolbar__savedlabel">{{ 'WORKOUT_SAVED' | translate }}</span> {{ draft.savedAt | date:'HH:mm' }}</ng-container>
       </span>
-      <button type="button" class="np-toolbar__savebtn" [class.is-busy]="draft.saving" [attr.aria-busy]="draft.saving" (click)="draft.saveDraft(days, savePlanFn)" [disabled]="draft.saving" [attr.aria-label]="'SAVE' | translate">
+      <button type="button" class="np-toolbar__savebtn" [class.has-changes]="cal.unsaved && !draft.saving" [class.is-busy]="draft.saving" [attr.aria-busy]="draft.saving" (click)="draft.saveDraft(days, savePlanFn)" [disabled]="draft.saving" [attr.aria-label]="'SAVE' | translate">
         <span class="np-toolbar__spinner" *ngIf="draft.saving" aria-hidden="true"></span>
         <svg *ngIf="!draft.saving" viewBox="0 0 24 24" class="np-ico" aria-hidden="true">
           <path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -38,59 +53,34 @@
   </header>
   <div class="np-shell">
     <!-- ===== Left Sidebar (Days) ===== -->
-    <aside class="np-aside">
-      <div class="np-aside__head">
-        <button type="button" class="np-mobile-structure-close" (click)="mobileStructureOpen = false" aria-label="Close weeks"><i-feather name="x" class="np-ico"></i-feather></button>
-        <h2 class="np-h6">{{ 'PROGRAM_STRUCTURE' | translate }}</h2>
-        <p class="np-aside__sub">{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</p>
-        <button type="button" class="np-link" (click)="draft.toggleAllWeeks(nutritionWeeks.length)">
-          <i-feather [name]="draft.allWeeksExpanded(nutritionWeeks.length) ? 'minimize-2' : 'maximize-2'" class="np-ico"></i-feather>
-          {{ (draft.allWeeksExpanded(nutritionWeeks.length) ? 'COLLAPSE_ALL' : 'EXPAND_ALL') | translate }}
-        </button>
-      </div>
-      <div class="np-aside__body" cdkDropList [cdkDropListData]="days" [cdkDropListDisabled]="draft.readOnly" (cdkDropListDropped)="onDropDay($event)">
-        <div class="np-week-card" *ngFor="let week of nutritionWeeks">
-          <button type="button" class="np-week-card__head" (click)="draft.toggleWeek(week.weekNumber)" [attr.aria-expanded]="!draft.collapsedWeeks.has(week.weekNumber)">
-            <div class="np-week-card__head-top">
-              <i-feather [name]="draft.collapsedWeeks.has(week.weekNumber) ? 'chevron-right' : 'chevron-down'" class="np-week-card__chevron"></i-feather>
-              <strong>{{ 'WEEK_NUMBER' | translate:{ number: week.weekNumber } }}</strong>
-              <span class="np-week-card__range" *ngIf="draft.weekDates(days, week.weekNumber)">{{ draft.weekDates(days, week.weekNumber) }}</span>
-              <span class="np-week-card__count" [title]="'PROGRAM_DAYS_FILLED' | translate:{ count: draft.readyCount(days, week.weekNumber), total: 7 }">{{ 'PROGRAM_DAYS_FILLED_SHORT' | translate:{ count: draft.readyCount(days, week.weekNumber), total: 7 } }}</span>
-            </div>
-          </button>
-          <ng-container *ngIf="!draft.collapsedWeeks.has(week.weekNumber)">
-            <ng-container *ngFor="let item of week.days">
-              <div class="np-dayrow" cdkDrag [class.is-active]="selectedDay?.id === item.day.id">
-                <button type="button" class="np-day" [class.is-active]="selectedDay?.id === item.day.id" (click)="selectDay(item.day); mobileStructureOpen = false">
-                  <ng-container *ngIf="draft.dayRailState(days, item.day) as state"><span class="np-day-state" [class.ready]="state === 'FILLED'" [class.rest]="state === 'REST'" [class.invalid]="state === 'INVALID'" [class.gap]="state === 'GAP'"><i-feather [name]="state === 'FILLED' ? 'check-circle' : state === 'REST' ? 'moon' : state === 'INVALID' || state === 'GAP' ? 'alert-circle' : 'circle'"></i-feather></span></ng-container>
-                  <span class="np-day__topline">
-                    <span class="np-day__title">{{ 'DAY_NUMBER' | translate:{ number: item.index % 7 + 1 } }}</span>
-                    <span class="np-day__dateLine">{{ draft.dayDate(item.day) }}</span>
-                  </span>
-                  <small class="np-day__meta" *ngIf="draft.dayRailState(days, item.day) as state" [class.is-warning]="state === 'INVALID' || state === 'GAP'">
-                    {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
-                  </small>
-                </button>
-              </div>
-            </ng-container>
-          </ng-container>
-        </div>
-        <button class="np-btn np-btn--dash np-btn--ghost np-btn--full" *ngIf="!draft.readOnly" (click)="addDay()">
-          <i-feather name="plus" class="np-ico"></i-feather>
-          {{ 'ADD_DAY' | translate }}
-        </button>
-        <div class="np-stack" *ngIf="!draft.readOnly">
-          <button class="np-rowbtn" (click)="duplicateSelectedDay()">
-            <span>{{ 'DUPLICATE_DAY' | translate }}</span>
-            <i-feather name="copy" class="np-ico"></i-feather>
-          </button>
-        </div>
-      </div>
-    </aside>
-    <button type="button" class="np-mobile-structure-backdrop" *ngIf="mobileStructureOpen" (click)="mobileStructureOpen = false" aria-label="Close weeks"></button>
+    <app-program-structure-rail
+      [weeks]="railWeeks"
+      [days]="days"
+      [activeDay]="selectedDay"
+      restLabel="NUTRITION_FREE_DAY"
+      [allExpanded]="draft.allWeeksExpanded(nutritionWeeks.length)"
+      [readOnly]="draft.readOnly"
+      [canAddWeek]="!(cal.weekCount >= cal.maxWeeks && !(days.length % 7))"
+      [canCopyDay]="copy.canCopyDay"
+      [addWeekLabel]="'NUTRITION_CALENDAR.ADD_WEEK' | translate"
+      [canDeleteWeek]="true"
+      [deleteWeekLabel]="'NUTRITION_CALENDAR.DELETE_WEEK' | translate"
+      (daySelect)="selectDay($event)"
+      (weekToggle)="draft.toggleWeek($event.key)"
+      (toggleAll)="draft.toggleAllWeeks(nutritionWeeks.length)"
+      (weekDuplicate)="duplicateWeek($event.week, $event.event)"
+      (dayDrop)="onDropDay($event)"
+      (addWeek)="cal.addWeek()"
+      (weekDelete)="cal.deleteWeek($event)"
+      (copyDay)="copy.openDay()"
+      (closePanel)="mobileStructureOpen = false"
+    ></app-program-structure-rail>
+    <button type="button" class="np-mobile-structure-backdrop" *ngIf="mobileStructureOpen" (click)="mobileStructureOpen = false" [attr.aria-label]="'CLOSE_WEEKS' | translate"></button>
 
     <!-- ===== Main ===== -->
 <main class="np-main">
+      <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
+      <p class="np-copies-note" *ngIf="!clientMode.active && draft.currentPlanId" role="note"><span aria-hidden="true">ℹ</span> {{ 'LIBRARY_COPIES_NUTRITION' | translate }}</p>
       <!-- A finished or stopped client plan (A9): read-only, « Dupliquer » to reuse it. -->
       <app-locked-program-banner *ngIf="draft.readOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
       <!-- A longer client plan that reaches the next one (P9): banner now, « Décaler » / « Retirer » at the save. -->
@@ -105,7 +95,7 @@
         [savedEnd]="draft.savedEnd"
         (chosen)="onOverflowChosen($event)"
       ></app-program-overflow>
-      <section class="np-card np-card--settings" [attr.inert]="draft.readOnly ? '' : null">
+      <section class="np-card np-card--settings" *ngIf="!draft.hasPlan" [attr.inert]="draft.readOnly ? '' : null">
         <div class="np-settings-kicker">
           <span class="np-settings-kicker__dot"></span>
           <span>{{ 'GLOBAL_PLAN_SETTINGS' | translate }}</span><span class="np-settings-summary" *ngIf="!draft.settingsVisible">{{ planName }} · {{ nutritionWeeks.length }} {{ 'WEEKS' | translate }}<ng-container *ngIf="clientMode.active"> · {{ programSchedule.formatDate(clientMode.startDate) }} – {{ programSchedule.formatDate(clientMode.endDate) }}</ng-container></span>
@@ -208,9 +198,51 @@
         </ng-container>
       </section>
 
-      <app-workout-week-panel *ngIf="selectedDay && !draft.readOnly" [week]="draft.selectedWeek(days, selectedDay)" [ready]="draft.readyCount(days, draft.selectedWeek(days, selectedDay))" [range]="draft.weekDates(days, draft.selectedWeek(days, selectedDay))" [saving]="draft.saving" [showSave]="false" [canDuplicate]="copy.canDuplicateWeek" (duplicate)="copy.openWeek()"></app-workout-week-panel>
 
-      <section class="np-card np-card--day" [attr.inert]="draft.readOnly ? '' : null" [class.np-card--readonly]="draft.readOnly">
+      <!-- Mode Calendrier (shared/program-calendar) : une ligne par semaine ; un clic ouvre la fenêtre du jour. -->
+      <app-program-calendar
+        *ngIf="cal.viewMode === 'calendar' && !cal.embedded"
+        class="np-card pc-card"
+        kind="NUTRITION"
+        [legend]="clientMode.active"
+        [weeks]="cal.weeks"
+        [columns]="cal.columns"
+        [todayColumn]="cal.todayColumn"
+        [readOnly]="draft.readOnly"
+        [detailed]="cal.detailed"
+        [selected]="selectedDay"
+        [highlight]="cal.win.opened"
+        [weekCount]="cal.weekCount"
+        [maxWeeks]="cal.maxWeeks"
+        [canCopy]="!copy.readOnly"
+        [canClear]="false"
+        (openDay)="cal.win.openDay($event)"
+        (swap)="cal.onSwap($event)"
+        (addWeek)="cal.addWeek()"
+        (deleteWeek)="cal.deleteWeek($event)"
+        (duplicateWeek)="cal.onDuplicateWeek($event)"
+        (repeatWeek)="cal.onDuplicateWeek($event, true)"
+        (dayAction)="cal.onDayAction($event)"
+        (detailedChange)="cal.setDetailed($event)"
+      ></app-program-calendar>
+
+      <button type="button" class="pc-backdrop" *ngIf="cal.editing || cal.embedded" tabindex="-1" [attr.aria-label]="'CLOSE' | translate"
+              (click)="cal.win.open ? cal.win.requestClose() : cal.closeEmbedded()"></button>
+      <!-- Ouvert par-dessus la fiche du client : la fenêtre du jour seule ; pendant la lecture du programme, son cadre. -->
+      <div class="pc-embed-loading" *ngIf="cal.embedded && !cal.win.open" role="status" aria-live="polite">
+        <ng-container *ngIf="!false; else embedError">
+          <span class="pc-embed-loading__spin" aria-hidden="true"></span>
+          <span>{{ 'NUTRITION_CALENDAR.OPENING_DAY' | translate }}</span>
+        </ng-container>
+        <ng-template #embedError>
+          <span>{{ 'NUTRITION_CALENDAR.DAY_OPEN_FAILED' | translate }}</span>
+          <button type="button" class="pc-embed-loading__close" (click)="cal.closeEmbedded()">{{ 'CLOSE' | translate }}</button>
+        </ng-template>
+      </div>
+
+      <section class="np-card np-card--day" [attr.inert]="draft.readOnly ? '' : null" [class.np-card--readonly]="draft.readOnly"
+               [attr.role]="cal.editing ? 'dialog' : null" [attr.aria-modal]="cal.editing ? 'true' : null" [attr.aria-label]="cal.editing ? cal.win.title : null">
+        <app-day-window-head *ngIf="cal.editing" [win]="cal.win"></app-day-window-head>
         <div class="np-mobile-days">
           <ng-container *ngFor="let d of days; trackBy: trackByDay; let i = index">
             <button
@@ -234,15 +266,29 @@
             <div class="wk-day-editor__titleline">
               <h3 class="wk-day-editor__title">{{ selectedDay ? dayLabel(days.indexOf(selectedDay)) : '' }}</h3>
               <span class="wk-day-editor__date" *ngIf="clientMode.active && selectedDay?.date">{{ draft.dayDate(selectedDay!) }}</span>
-              <span
-                *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state"
-                class="wk-day-editor__status"
-                [class.is-ready]="state === 'FILLED'"
-                [class.is-rest]="state === 'REST'"
-                [class.is-warning]="state === 'INVALID' || state === 'GAP'"
-              >
-                {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
-              </span>
+              <ng-container *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state">
+                <!-- « À corriger » : un clic va à la première case à corriger (nutrition-fixes.ts). -->
+                <button
+                  *ngIf="state === 'INVALID' && !draft.readOnly; else dayStatusText"
+                  type="button"
+                  class="wk-day-editor__status is-warning wk-day-editor__status--fix"
+                  [title]="fixesTitle()"
+                  (click)="goToFix()"
+                >
+                  <i-feather name="alert-circle" class="wk-day-editor__statusico" aria-hidden="true"></i-feather>
+                  {{ 'PROGRAM_DAY_TO_FIX' | translate }}<ng-container *ngIf="dayFixes().length > 1"> · {{ dayFixes().length }}</ng-container>
+                </button>
+                <ng-template #dayStatusText>
+                  <span
+                    class="wk-day-editor__status"
+                    [class.is-ready]="state === 'FILLED'"
+                    [class.is-rest]="state === 'REST'"
+                    [class.is-warning]="state === 'INVALID' || state === 'GAP'"
+                  >
+                    {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
+                  </span>
+                </ng-template>
+              </ng-container>
               <button class="np-mini" (click)="toggleDayDescription()">
             <i-feather name="edit-2" class="np-ico"></i-feather>
           </button>
@@ -314,34 +360,21 @@
           <div class="wk-restbox__icon"><i-feather name="coffee"></i-feather></div>
           <h3 class="wk-restbox__title">{{ 'CHEAT_MEAL' | translate }}</h3>
           <p class="wk-restbox__text">{{ 'CHEAT_MEAL_DESCRIPTION' | translate }}</p>
+            <!-- Le jour libre redevient un jour avec des repas d'un clic (avant : seulement le bouton du haut). -->
+            <button type="button" class="np-rest-turn" *ngIf="!draft.readOnly" (click)="toggleCheatMeal()">
+              <i-feather name="coffee" class="np-rest-turn__ico"></i-feather>{{ 'NUTRITION_CALENDAR.PUT_MEALS_BACK' | translate }}
+            </button>
         </div>
 
         <ng-container *ngIf="!selectedDay?.cheatMeal">
         <!-- Totaux du jour -->
-        <div class="np-totals">
-          <div class="np-total">
-            <div class="np-total__value">{{ selectedProtein }}</div>
-            <div class="np-total__label">{{ 'PROTEIN_GRAMS' | translate }}</div>
-          </div>
-
-          <div class="np-total">
-            <div class="np-total__value">{{ selectedCarbs }}</div>
-            <div class="np-total__label">{{ 'CARBS_GRAMS' | translate }}</div>
-          </div>
-
-          <div class="np-total">
-            <div class="np-total__value">{{ selectedFat }}</div>
-            <div class="np-total__label">{{ 'FAT_GRAMS' | translate }}</div>
-          </div>
-
-          <div class="np-total">
-            <div class="np-total__value">{{ selectedCalories }}</div>
-            <div class="np-total__label">{{ 'CALORIES_KCAL' | translate }}</div>
-          </div>
+        <!-- Donut like MyFitnessPal: it moves as the coach types the macros below. -->
+        <div class="np-totals np-totals--chart">
+          <app-macro-chart [calories]="selectedCalories" [protein]="selectedProtein" [carbs]="selectedCarbs" [fat]="selectedFat"></app-macro-chart>
         </div>
 
         <!-- Saisie macros -->
-        <div class="np-macro-row" *ngIf="selectedDay">
+        <div class="np-macro-row" *ngIf="selectedDay" (keydown.enter)="onFieldEnter($event, 1)" (keydown.shift.enter)="onFieldEnter($event, -1)">
           <div class="np-field">
             <label class="np-label">{{ 'PROTEIN' | translate }}</label>
             <div class="np-unit" data-unit="g">
@@ -351,8 +384,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.proteinG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'proteinG')"
+                data-fix="day-proteinG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'proteinG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -364,8 +400,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.carbsG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'carbsG')"
+                data-fix="day-carbsG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'carbsG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -377,8 +416,11 @@
                 min="0"
                 [(ngModel)]="selectedDay.dayTargets.fatG"
                 (input)="updateCaloriesForDay(selectedDay)"
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'fatG')"
+                data-fix="day-fatG"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'fatG') as fixKey">{{ fixKey | translate }}</small>
           </div>
 
           <div class="np-field">
@@ -389,12 +431,17 @@
                 type="number"
                 [value]="selectedCalories"
                 disabled
+                [class.is-invalid]="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'calories')"
+                data-fix="day-calories"
               />
             </div>
+            <small class="np-fix" *ngIf="!draft.readOnly && targetFixKey(selectedDay.dayTargets, 'calories') as fixKey">{{ fixKey | translate }}</small>
           </div>
         </div>
         </ng-container>
         </div>
+        <app-day-window-foot *ngIf="cal.editing" [win]="cal.win" [saving]="draft.saving" [error]="draft.error"
+                             [unsaved]="cal.unsaved" [savedAt]="draft.savedAt"></app-day-window-foot>
       </section>
 
 
@@ -402,10 +449,83 @@
   </div>
 </div>
 
+<div class="pe-dialog" *ngIf="planEditOpen" role="dialog" aria-modal="true" aria-labelledby="pePlanTitle" (keydown.escape)="closePlanEdit()">
+  <div class="pe-dialog__backdrop" (click)="closePlanEdit()"></div>
+  <form class="pe-dialog__panel" (ngSubmit)="savePlanEdit()" novalidate>
+    <div class="pe-dialog__head">
+      <div>
+        <h3 id="pePlanTitle" class="pe-dialog__title">{{ 'PLAN_EDIT_TITLE' | translate }}</h3>
+        <p class="pe-dialog__sub">{{ 'PLAN_EDIT_SUBTITLE' | translate }}</p>
+      </div>
+      <button type="button" class="pe-dialog__close" (click)="closePlanEdit()" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x" class="np-ico"></i-feather>
+      </button>
+    </div>
+
+    <div class="pe-dialog__body">
+      <div class="np-field">
+        <label class="np-label" for="pePlanName">{{ 'PLAN_TITLE' | translate }} <span class="np-danger">*</span></label>
+        <input id="pePlanName" class="np-input" [class.is-invalid]="planEditError" type="text" name="pePlanName" autocomplete="off"
+               [(ngModel)]="planEdit.name" (ngModelChange)="planEditError = ''" />
+        <p class="pe-dialog__error" *ngIf="planEditError" role="alert">{{ planEditError | translate }}</p>
+      </div>
+
+      <div class="np-field">
+        <label class="np-label" for="pePlanDetails">{{ 'PLAN_EDIT_DESCRIPTION' | translate }}</label>
+        <textarea id="pePlanDetails" class="np-input np-textarea" rows="4" name="pePlanDetails" [(ngModel)]="planEdit.details"
+                  [placeholder]="'ENTER_PLAN_DESCRIPTION' | translate"></textarea>
+      </div>
+
+      <div class="np-field">
+        <label class="np-label" for="pePlanWeeks">{{ 'DURATION_WEEKS' | translate }} <span class="np-danger">*</span></label>
+        <select id="pePlanWeeks" class="np-input" name="pePlanWeeks" [(ngModel)]="planEdit.weeks">
+          <option *ngFor="let option of durationOptions" [ngValue]="option">
+            {{ 'WEEK_DAY_OPTION' | translate:{weeks: option, days: option * 7} }}
+          </option>
+        </select>
+        <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
+          {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+        </p>
+        <p class="np-help np-weeks-issue" *ngIf="draft.weeksIssue(days) as weeksIssue" role="alert">{{ weeksIssue }}</p>
+      </div>
+
+          <app-client-program-dates
+            *ngIf="clientMode.active"
+            kind="NUTRITION"
+            [planId]="draft.currentPlanId"
+            [planName]="planName"
+            [clientId]="clientMode.clientId"
+            [clientName]="clientMode.clientName"
+            [startDate]="clientMode.startDate"
+            [endDate]="clientMode.endDate"
+            [dayCount]="days.length"
+            [visibleDays]="draft.visibleDaysCount(days)"
+            [started]="clientMode.started(days)"
+            [readOnly]="draft.readOnly"
+            [stoppedAt]="draft.stoppedAt"
+            (moved)="clientMode.moved($event.start, days, draft)"
+          ></app-client-program-dates>
+
+      <div class="np-field" *ngIf="canCreateTemplate && !clientMode.active">
+        <label class="np-checkline">
+          <input type="checkbox" name="pePlanVisible" [(ngModel)]="planEdit.visible" />
+          <span>{{ 'VISIBLE_TO_OTHER_COACHES' | translate }}</span>
+        </label>
+        <p class="np-help">{{ 'NUTRITION_TEMPLATE_VISIBILITY_HELP' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="pe-dialog__foot">
+      <button type="button" class="pe-dialog__btn" (click)="closePlanEdit()">{{ 'CANCEL' | translate }}</button>
+      <button type="submit" class="pe-dialog__btn pe-dialog__btn--primary" [disabled]="draft.saving">{{ 'PLAN_EDIT_SAVE' | translate }}</button>
+    </div>
+  </form>
+</div>
+
 <div class="duration-confirm" *ngIf="pendingDurationWeeks" role="dialog" aria-modal="true">
-  <div class="duration-confirm__backdrop" (click)="cancelDurationReduction()"></div>
+  <div class="duration-confirm__backdrop" (click)="cancelDurationReduction(); afterDurationChoice()"></div>
   <section class="duration-confirm__card">
-    <button type="button" class="duration-confirm__close" [attr.aria-label]="'CLOSE' | translate" (click)="cancelDurationReduction()">
+    <button type="button" class="duration-confirm__close" [attr.aria-label]="'CLOSE' | translate" (click)="cancelDurationReduction(); afterDurationChoice()">
       <i-feather name="x" class="duration-confirm__closeIcon"></i-feather>
     </button>
     <div class="duration-confirm__icon">
@@ -419,10 +539,10 @@
       <p class="duration-confirm__hint">{{ 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' | translate }}</p>
     </div>
     <div class="duration-confirm__actions">
-      <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction()">
+      <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction(); afterDurationChoice()">
         {{ 'CANCEL' | translate }}
       </button>
-      <button type="button" class="duration-confirm__btn duration-confirm__btn--danger" (click)="confirmDurationReduction()">
+      <button type="button" class="duration-confirm__btn duration-confirm__btn--danger" (click)="confirmDurationReduction(); afterDurationChoice()">
         {{ 'DELETE_DAYS' | translate }}
       </button>
     </div>
@@ -439,6 +559,7 @@
   [filled]="copyModal.filled"
   [sourceLabel]="copyModal.sourceLabel"
   [locked]="copyModal.locked"
+  [preselect]="copyModal.preselect"
   (keep)="copy.keepForAnotherProgram()"
   (close)="copy.close()"
   (confirm)="copy.confirm($event)"
@@ -452,3 +573,11 @@
   (fill)="selectDay(draft.emptyDayToFill($event) || selectedDay!)"
   (close)="draft.closeEmptyDays()"
 ></app-empty-days-modal>
+<app-scale-calories-dialog
+  *ngIf="scaleOpen"
+  [days]="days"
+  mode="DAY_MACROS"
+  [clientPlan]="clientMode.active"
+  (closed)="scaleOpen = false"
+  (scaled)="afterScale($event)"
+></app-scale-calories-dialog>

@@ -1,4 +1,5 @@
 import { ActivatedRoute, Router } from '@angular/router';
+import { requestedDayNumber } from '@shared/program-calendar/day-outlet';
 import { TranslateService } from '@ngx-translate/core';
 import { Client, ClientService } from 'app/service/client.service';
 import { NutritionService } from 'app/service/nutrition.service';
@@ -9,6 +10,7 @@ import { addDaysIso, daysBetween, todayIso } from '@shared/models/program-schedu
 import { mealDayActive } from '@shared/models/client-day-activity';
 import { NutritionDraftState } from './nutrition-draft-state';
 
+import { displayFullName } from '@shared/models/display-name';
 /**
  * A client's nutrition plan opened in a library builder (backlog-programmes.md ED-02..04), when the route has the
  * client (`clients/create-…/:idClient`): each day has its date, the plan is saved with its client and its dates, the
@@ -39,7 +41,7 @@ export class NutritionClientMode {
   }
 
   get clientName(): string {
-    return this.client ? `${this.client.firstName || ''} ${this.client.lastName || ''}`.trim() : '';
+    return this.client ? displayFullName(this.client.firstName, this.client.lastName) : '';
   }
 
   /** The client's name, the start chosen in the creation window (A2), and what the draft says after a save. */
@@ -102,7 +104,7 @@ export class NutritionClientMode {
 
   /** The day asked by the address (`?day=N`, « Remplir » in the client's « Programmes » tab), if any. */
   requestedDay(days: MealDay[]): MealDay | null {
-    const dayNumber = Number(this.route.snapshot.queryParamMap.get('day'));
+    const dayNumber = requestedDayNumber(this.route);
     return dayNumber > 0 ? days[dayNumber - 1] || null : null;
   }
 

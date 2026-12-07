@@ -1,110 +1,313 @@
-<div class="page-wrapper">
-  <div class="container-signup">
+<!-- Same look as yo-coach.app and the plans page: site bar, night background, big title, glass card, blue button. -->
+<main class="su-page" id="yc-signup">
+  <header class="yc-header">
+    <div class="yc-container yc-header-row">
+      <a class="yc-brand" [href]="siteUrl" [attr.aria-label]="'PLANS_PAGE_HOME_ARIA' | translate">
+        <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
+      </a>
 
-    <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" style="height: 44px; margin-bottom: 16px;">
-    <h1 style="font-weight: bold;margin: 2rem 0;font-size: 2.1rem;">{{ 'CREATE_ACCOUNT' | translate }}</h1>
-    <a href="" (click)="$event.preventDefault(); signIn()" class="d-block mb-4 text-decoration-none">{{ 'ALREADY_HAVE_ACCOUNT' | translate }}
-      <u style="color: light-dark(#0face4, #21b3eb);">{{ 'SIGN_IN' | translate }}</u></a>
-
-    <div *ngIf="accountExists" class="alert alert-info text-center mt-2">
-      {{ 'ACCOUNT_ALREADY_EXISTS_SIGN_IN' | translate }}
-      <a href="" (click)="$event.preventDefault(); signIn()" class="alert-link">{{ 'SIGN_IN_NOW' | translate }}</a>
-    </div>
-    <div *ngIf="generalError" class="alert alert-danger text-center mt-2">
-      {{ generalError }}
-    </div>
-    <div *ngIf="passwordError" class="alert alert-danger text-center mt-2">
-      {{ passwordError }}
-    </div>
-
-    <div *ngIf="selectedPlan" class="selected-plan">
-      <span>Selected plan</span>
-      <strong>{{ selectedPlan.name }}</strong>
-      <small>
-        {{ selectedPlan.price | number:'1.0-2' }} DT /
-        {{ selectedPlan.billingCycle === 'YEARLY' ? 'year' : 'month' }}
-      </small>
-      <ul class="plan-features" *ngIf="featureLines.length">
-        <li *ngFor="let line of featureLines" [class.locked]="line.lockedInTrial">
-          <span aria-hidden="true">{{ line.lockedInTrial ? '🔒' : '✓' }}</span>
-          {{ line.text }}
-          <em *ngIf="line.lockedInTrial">({{ 'REGISTER_FEATURE_AFTER_TRIAL' | translate }})</em>
-        </li>
-      </ul>
-    </div>
-
-    <div *ngIf="planLoadError" class="alert alert-danger text-center mt-2">
-      {{ planLoadError }}
-      <a routerLink="/plans-landing">Choose another plan</a>
-    </div>
-
-    <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
-
-      <div class="form-group">
-        <input type="text" id="username" maxlength="50" autocomplete="username" [placeholder]="'USERNAME' | translate" class="form-control hauteur-input" formControlName="username" (blur)="normalizeField('username')" (input)="clearServerError('username')">
-        <div *ngIf="signupForm.get('username')?.invalid && (signupForm.get('username')?.dirty || signupForm.get('username')?.touched)" class="text-danger">
-          {{ getFieldError('username') }}
+      <div class="yc-header-actions">
+        <div class="yc-lang" role="group" [attr.aria-label]="'PLANS_PAGE_LANGUAGE_ARIA' | translate">
+          <button
+            *ngFor="let l of languages"
+            type="button"
+            [class.active]="l === lang"
+            [attr.aria-pressed]="l === lang"
+            (click)="setLanguage(l)"
+          >{{ l | uppercase }}</button>
         </div>
+        <button type="button" class="yc-login" (click)="signIn()">{{ 'PLANS_PAGE_LOGIN' | translate }}</button>
       </div>
+    </div>
+  </header>
 
-      <div class="form-row d-flex gap-2">
-        <div class="form-group w-50">
-          <input type="text" id="firstName" maxlength="100" autocomplete="given-name" [placeholder]="'FIRST_NAME' | translate" class="form-control hauteur-input" formControlName="firstName" (blur)="normalizeField('firstName')">
-          <div *ngIf="signupForm.get('firstName')?.invalid && (signupForm.get('firstName')?.dirty || signupForm.get('firstName')?.touched)" class="text-danger">
-            {{ getFieldError('firstName') }}
+  <section class="su-stage" aria-labelledby="su-title">
+    <div class="su-seam" aria-hidden="true"></div>
+    <div class="su-orb" aria-hidden="true"></div>
+    <div class="su-grid" aria-hidden="true"></div>
+
+    <div class="su-wrap">
+      <header class="su-head">
+        <p class="su-eyebrow">{{ 'REGISTER_EYEBROW' | translate }}</p>
+        <h1 id="su-title" class="su-heading">{{ 'CREATE_ACCOUNT' | translate }}</h1>
+        <p class="su-lead">{{ (isClientSignup ? 'REGISTER_SUBTITLE_CLIENT' : 'REGISTER_SUBTITLE_COACH') | translate }}</p>
+      </header>
+
+      <div class="su-card">
+
+        <!-- The plan chosen on the plans page (coach sign-up): price, trial, what it includes, a way back to change it. -->
+        <div *ngIf="selectedPlan" class="su-plan">
+          <div class="su-plan__top">
+            <div class="su-plan__id">
+              <p class="su-plan__eyebrow">{{ 'REGISTER_SELECTED_PLAN' | translate }}</p>
+              <p class="su-plan__name">{{ selectedPlan.name }}</p>
+            </div>
+            <a routerLink="/plans-landing" class="su-plan__change">{{ 'REGISTER_CHANGE_PLAN' | translate }}</a>
+          </div>
+          <div class="su-plan__meta">
+            <p class="su-plan__price">
+              <strong>{{ selectedPlan.price | number:'1.0-2' }} DT</strong>
+              / {{ (selectedPlan.billingCycle === 'YEARLY' ? 'REGISTER_PER_YEAR' : 'REGISTER_PER_MONTH') | translate }}
+            </p>
+            <p *ngIf="trialDays" class="su-plan__trial">
+              <i class="bi bi-gift" aria-hidden="true"></i>
+              {{ 'REGISTER_TRIAL_DAYS' | translate:{ count: trialDays } }}
+            </p>
+          </div>
+          <details *ngIf="hasPlanFeatures" class="su-plan__details">
+            <summary>
+              {{ 'REGISTER_PLAN_INCLUDED' | translate }}
+              <i class="bi bi-chevron-down su-plan__chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="su-plan__features" *ngIf="featureLines.length">
+              <li *ngFor="let line of featureLines" [class.is-locked]="line.lockedInTrial">
+                <i class="bi" [class.bi-check2]="!line.lockedInTrial" [class.bi-lock]="line.lockedInTrial" aria-hidden="true"></i>
+                <div>
+                  {{ line.text }}
+                  <em *ngIf="line.lockedInTrial">({{ 'REGISTER_FEATURE_AFTER_TRIAL' | translate }})</em>
+                </div>
+              </li>
+            </ul>
+            <!-- Plan features (2026-11-11): what the plan really gives (YoSales) -->
+            <app-plan-feature-list [plan]="selectedPlan"></app-plan-feature-list>
+          </details>
+        </div>
+
+        <div *ngIf="planLoadError" class="su-alert su-alert--danger" role="alert">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            {{ planLoadError | translate }}
+            <a routerLink="/plans-landing">{{ 'REGISTER_CHOOSE_ANOTHER_PLAN' | translate }}</a>
           </div>
         </div>
 
-        <div class="form-group w-50">
-          <input type="text" id="lastName" maxlength="100" autocomplete="family-name" [placeholder]="'LAST_NAME' | translate" class="form-control hauteur-input" formControlName="lastName" (blur)="normalizeField('lastName')">
-          <div *ngIf="signupForm.get('lastName')?.invalid && (signupForm.get('lastName')?.dirty || signupForm.get('lastName')?.touched)" class="text-danger">
-            {{ getFieldError('lastName') }}
+        <form *ngIf="step === 'form'" class="su-form" [formGroup]="signupForm" (ngSubmit)="onSubmit()" novalidate>
+
+          <div class="su-row">
+            <div class="su-field" [class.has-error]="showError('firstName')">
+              <label class="su-label" for="firstName">{{ 'FIRST_NAME' | translate }}</label>
+              <div class="su-control">
+                <i class="bi bi-person su-control__icon" aria-hidden="true"></i>
+                <input type="text" id="firstName" class="su-input" maxlength="100" autocomplete="given-name" autocapitalize="words"
+                       formControlName="firstName" (blur)="normalizeField('firstName')"
+                       [attr.aria-invalid]="showError('firstName')" [attr.aria-describedby]="showError('firstName') ? 'firstName-error' : null">
+              </div>
+              <p *ngIf="showError('firstName')" id="firstName-error" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('firstName') }}
+              </p>
+            </div>
+
+            <div class="su-field" [class.has-error]="showError('lastName')">
+              <label class="su-label" for="lastName">{{ 'LAST_NAME' | translate }}</label>
+              <div class="su-control">
+                <i class="bi bi-person su-control__icon" aria-hidden="true"></i>
+                <input type="text" id="lastName" class="su-input" maxlength="100" autocomplete="family-name" autocapitalize="words"
+                       formControlName="lastName" (blur)="normalizeField('lastName')"
+                       [attr.aria-invalid]="showError('lastName')" [attr.aria-describedby]="showError('lastName') ? 'lastName-error' : null">
+              </div>
+              <p *ngIf="showError('lastName')" id="lastName-error" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('lastName') }}
+              </p>
+            </div>
           </div>
-        </div>
+
+          <div class="su-field" [class.has-error]="showError('email')">
+            <label class="su-label" for="email">{{ 'EMAIL' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-envelope su-control__icon" aria-hidden="true"></i>
+              <input type="email" id="email" class="su-input" maxlength="254" autocomplete="email" inputmode="email"
+                     autocapitalize="off" spellcheck="false" [placeholder]="'REGISTER_EMAIL_PLACEHOLDER' | translate"
+                     formControlName="email" (blur)="normalizeField('email')" (input)="clearServerError('email')"
+                     [attr.aria-invalid]="showError('email')" [attr.aria-describedby]="showError('email') ? 'email-error' : 'email-hint'">
+            </div>
+            <p *ngIf="showError('email'); else emailHint" id="email-error" class="su-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('email') }}
+            </p>
+            <ng-template #emailHint>
+              <p id="email-hint" class="su-hint">{{ 'REGISTER_EMAIL_CODE_NOTE' | translate }}</p>
+            </ng-template>
+          </div>
+
+          <div class="su-field" [class.has-error]="showError('username')">
+            <label class="su-label" for="username">{{ 'USERNAME' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-at su-control__icon" aria-hidden="true"></i>
+              <input type="text" id="username" class="su-input" maxlength="50" autocomplete="username"
+                     autocapitalize="off" spellcheck="false"
+                     formControlName="username" (blur)="normalizeField('username')" (input)="clearServerError('username')"
+                     [attr.aria-invalid]="showError('username')"
+                     [attr.aria-describedby]="showError('username') ? 'username-error' : 'username-hint'">
+            </div>
+            <p *ngIf="showError('username'); else usernameHint" id="username-error" class="su-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('username') }}
+            </p>
+            <ng-template #usernameHint>
+              <p id="username-hint" class="su-hint">{{ 'REGISTER_USERNAME_HINT' | translate }}</p>
+            </ng-template>
+          </div>
+
+          <div class="su-field" [class.has-error]="showError('password')">
+            <label class="su-label" for="password">{{ 'PASSWORD' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-lock su-control__icon" aria-hidden="true"></i>
+              <input [type]="showPassword ? 'text' : 'password'" id="password" class="su-input su-input--toggle" maxlength="128"
+                     autocomplete="new-password" formControlName="password"
+                     [attr.aria-invalid]="showError('password')"
+                     [attr.aria-describedby]="showError('password') ? 'password-error' : 'password-rule'">
+              <button type="button" class="su-toggle" (click)="showPassword = !showPassword"
+                      [attr.aria-label]="(showPassword ? 'HIDE_PASSWORD' : 'SHOW_PASSWORD') | translate" [attr.aria-pressed]="showPassword">
+                <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p *ngIf="showError('password'); else passwordRule" id="password-error" class="su-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('password') }}
+            </p>
+            <ng-template #passwordRule>
+              <p id="password-rule" class="su-rule" [class.is-met]="passwordLongEnough">
+                <i class="bi" [class.bi-check-circle-fill]="passwordLongEnough" [class.bi-circle]="!passwordLongEnough" aria-hidden="true"></i>
+                {{ 'REGISTER_PASSWORD_RULE' | translate }}
+              </p>
+            </ng-template>
+          </div>
+
+          <div class="su-field" [class.has-error]="showError('confirmPassword')">
+            <label class="su-label" for="confirmPassword">{{ 'CONFIRM_PASSWORD' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-shield-lock su-control__icon" aria-hidden="true"></i>
+              <input [type]="showConfirmPassword ? 'text' : 'password'" id="confirmPassword" class="su-input su-input--toggle" maxlength="128"
+                     autocomplete="new-password" formControlName="confirmPassword"
+                     [attr.aria-invalid]="showError('confirmPassword')"
+                     [attr.aria-describedby]="showError('confirmPassword') ? 'confirmPassword-error' : null">
+              <button type="button" class="su-toggle" (click)="showConfirmPassword = !showConfirmPassword"
+                      [attr.aria-label]="(showConfirmPassword ? 'HIDE_PASSWORD' : 'SHOW_PASSWORD') | translate" [attr.aria-pressed]="showConfirmPassword">
+                <i class="bi" [class.bi-eye]="!showConfirmPassword" [class.bi-eye-slash]="showConfirmPassword" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p *ngIf="showError('confirmPassword')" id="confirmPassword-error" class="su-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('confirmPassword') }}
+            </p>
+            <p *ngIf="!showError('confirmPassword') && passwordsMatch" class="su-rule is-met">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'REGISTER_PASSWORDS_MATCH' | translate }}
+            </p>
+          </div>
+
+          <div *ngIf="!isClientSignup" class="su-field su-referral">
+            <label for="referralCode" class="su-label">{{ 'REFERRAL_CODE_LABEL' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-gift su-control__icon" aria-hidden="true"></i>
+              <input type="text" id="referralCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                     class="su-input su-input--code" [class.su-input--toggle]="referralCode"
+                     [placeholder]="'REFERRAL_CODE_PLACEHOLDER' | translate" [value]="referralCode"
+                     (input)="onReferralInput($any($event.target).value)" (blur)="checkReferralCode()"
+                     aria-describedby="referralCodeHelp referralCodeStatus">
+              <button *ngIf="referralCode" type="button" class="su-toggle" (click)="removeReferral()"
+                      [attr.aria-label]="'REFERRAL_CODE_REMOVE' | translate">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div id="referralCodeStatus" aria-live="polite">
+              <p *ngIf="referralStatus === 'checking'" class="su-hint">
+                <span class="su-spinner su-spinner--dark" aria-hidden="true"></span>{{ 'REFERRAL_CODE_CHECKING' | translate }}
+              </p>
+              <p *ngIf="referralStatus === 'valid'" class="su-rule is-met">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'REFERRAL_CODE_VALID' | translate:{ name: referrerName } }}
+              </p>
+              <p *ngIf="referralStatus === 'invalid'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'REFERRAL_CODE_INVALID' | translate }}
+              </p>
+              <p *ngIf="referralStatus === 'unavailable'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'REFERRAL_CODE_UNAVAILABLE' | translate }}
+              </p>
+              <p *ngIf="referralStatus === 'unverified'" class="su-hint">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>{{ 'REFERRAL_CODE_UNVERIFIED' | translate }}
+              </p>
+            </div>
+            <p *ngIf="referralStatus === 'idle'" id="referralCodeHelp" class="su-hint">{{ 'REFERRAL_CODE_HELP' | translate }}</p>
+          </div>
+
+          <!-- Answers of the server, next to the button the person just pressed. -->
+          <div *ngIf="accountExists" class="su-alert su-alert--info" role="alert">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <div>
+              {{ 'ACCOUNT_ALREADY_EXISTS_SIGN_IN' | translate }}
+              <a href="" (click)="$event.preventDefault(); signIn()">{{ 'SIGN_IN_NOW' | translate }}</a>
+            </div>
+          </div>
+          <div *ngIf="generalError" class="su-alert su-alert--danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>{{ generalError }}</div>
+          </div>
+          <div *ngIf="passwordError" class="su-alert su-alert--danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>{{ passwordError }}</div>
+          </div>
+
+          <button type="submit" class="su-submit" [disabled]="isSendingCode || !!planLoadError" [attr.aria-busy]="isSendingCode">
+            <span *ngIf="isSendingCode" class="su-spinner" aria-hidden="true"></span>
+            {{ (isSendingCode ? 'EMAIL_CODE_SENDING' : 'CREATE_ACCOUNT') | translate }}
+          </button>
+
+          <p class="su-terms">
+            {{ 'SIGNUP_AGREEMENT' | translate }}
+            <a href="https://yo-coach.app/terms" target="_blank" rel="noopener noreferrer">{{ 'TERMS_OF_USE' | translate }}</a>
+            {{ 'AND' | translate }}
+            <a href="https://yo-coach.app/privacy" target="_blank" rel="noopener noreferrer">{{ 'PRIVACY_POLICY' | translate }}</a>.
+          </p>
+        </form>
+
+        <!-- Email confirmation (2026-12-06): the 6-digit code sent to the address, then the account is created. -->
+        <form *ngIf="step === 'code'" class="su-form su-code" (ngSubmit)="confirmCode()" novalidate>
+          <div class="su-code__intro">
+            <span class="su-code__icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></span>
+            <h2 class="su-code__title">{{ 'EMAIL_CODE_TITLE' | translate }}</h2>
+            <p class="su-code__text">{{ 'EMAIL_CODE_SENT_TO' | translate }} <strong dir="ltr">{{ codeSentTo }}</strong></p>
+          </div>
+
+          <div class="su-field" [class.has-error]="!!codeError">
+            <label class="su-label" for="emailCode">{{ 'EMAIL_CODE_LABEL' | translate }}</label>
+            <div class="su-control">
+              <i class="bi bi-key su-control__icon" aria-hidden="true"></i>
+              <input type="text" id="emailCode" class="su-input su-input--otp" [formControl]="codeControl"
+                     inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="••••••" spellcheck="false"
+                     [attr.aria-invalid]="!!codeError" [attr.aria-describedby]="codeError ? 'emailCode-error' : 'emailCode-help'">
+            </div>
+            <div aria-live="polite">
+              <p *ngIf="codeError" id="emailCode-error" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ codeError }}
+              </p>
+              <p *ngIf="!codeError && codeNotice" class="su-rule is-met">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ codeNotice }}
+              </p>
+            </div>
+            <p *ngIf="!codeError && !codeNotice" id="emailCode-help" class="su-hint">{{ 'EMAIL_CODE_HELP' | translate }}</p>
+          </div>
+
+          <div *ngIf="generalError" class="su-alert su-alert--danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>{{ generalError }}</div>
+          </div>
+
+          <button type="submit" class="su-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+            <span *ngIf="isSubmitting" class="su-spinner" aria-hidden="true"></span>
+            {{ (isSubmitting ? 'CREATING_ACCOUNT' : 'EMAIL_CODE_CONFIRM') | translate }}
+          </button>
+
+          <div class="su-code__actions">
+            <button type="button" class="su-link" (click)="resendCode()" [disabled]="resendIn > 0 || isSendingCode || isSubmitting">
+              <span *ngIf="isSendingCode" class="su-spinner su-spinner--small" aria-hidden="true"></span>
+              {{ resendIn > 0 ? ('EMAIL_CODE_RESEND_IN' | translate:{ seconds: resendIn }) : ('EMAIL_CODE_RESEND' | translate) }}
+            </button>
+            <button type="button" class="su-link" (click)="editEmail()" [disabled]="isSubmitting">
+              {{ 'EMAIL_CODE_CHANGE_EMAIL' | translate }}
+            </button>
+          </div>
+        </form>
+
+        <footer class="su-switch">
+          {{ 'ALREADY_HAVE_ACCOUNT' | translate }}
+          <a href="" (click)="$event.preventDefault(); signIn()">{{ 'SIGN_IN' | translate }}</a>
+        </footer>
       </div>
-
-      <div class="form-group position-relative">
-        <input type="email" id="email" maxlength="254" autocomplete="email" class="form-control" [placeholder]="'EMAIL' | translate" formControlName="email" (blur)="normalizeField('email')" (input)="clearServerError('email')">
-        <div *ngIf="signupForm.get('email')?.invalid && (signupForm.get('email')?.dirty || signupForm.get('email')?.touched)" class="text-danger">
-          {{ getFieldError('email') }}
-        </div>
-      </div>
-
-      <div class="form-group position-relative">
-        <div class="password-field">
-          <input [type]="showPassword ? 'text' : 'password'" id="password" maxlength="128" autocomplete="new-password" class="form-control" [placeholder]="'PASSWORD' | translate" formControlName="password">
-          <button type="button" class="password-toggle" (click)="showPassword = !showPassword" [attr.aria-label]="(showPassword ? 'HIDE_PASSWORD' : 'SHOW_PASSWORD') | translate" [attr.aria-pressed]="showPassword">👁</button>
-        </div>
-        <div *ngIf="signupForm.get('password')?.invalid && (signupForm.get('password')?.dirty || signupForm.get('password')?.touched)" class="text-danger">
-          {{ getFieldError('password') }}
-        </div>
-      </div>
-
-      <div class="form-group position-relative">
-        <div class="password-field">
-          <input [type]="showConfirmPassword ? 'text' : 'password'" id="confirmPassword" maxlength="128" autocomplete="new-password" class="form-control" [placeholder]="'CONFIRM_PASSWORD' | translate" formControlName="confirmPassword">
-          <button type="button" class="password-toggle" (click)="showConfirmPassword = !showConfirmPassword" [attr.aria-label]="(showConfirmPassword ? 'HIDE_PASSWORD' : 'SHOW_PASSWORD') | translate" [attr.aria-pressed]="showConfirmPassword">👁</button>
-        </div>
-        <div *ngIf="signupForm.get('confirmPassword')?.invalid && (signupForm.get('confirmPassword')?.dirty || signupForm.get('confirmPassword')?.touched)" class="text-danger">
-          {{ getFieldError('confirmPassword') }}
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        class="btn btn-dark w-100"
-        [disabled]="signupForm.invalid || isSubmitting || !!planLoadError"
-        style="border-radius: 4px;cursor: pointer;font-size: 1.2rem;"
-      > {{ (isSubmitting ? 'CREATING_ACCOUNT' : 'CREATE_ACCOUNT') | translate }}
-      </button>
-    </form>
-
-    <p class="mt-3 text-center" style="font-size: 1.2rem; color: light-dark(#6c757d, #a3abb2);">
-      {{ 'SIGNUP_AGREEMENT' | translate }}
-      <a href="https://yo-coach.app/terms" target="_blank" rel="noopener noreferrer" class="text-decoration-none">{{ 'TERMS_OF_USE' | translate }}</a>
-      {{ 'AND' | translate }}
-      <a href="https://yo-coach.app/privacy" target="_blank" rel="noopener noreferrer" class="text-decoration-none">{{ 'PRIVACY_POLICY' | translate }}</a>.
-    </p>
-  </div>
-  <br> <br>
-</div>
+    </div>
+  </section>
+</main>

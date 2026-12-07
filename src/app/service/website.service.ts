@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {environment} from "@env/environment";
 import { SocialLinks, StatItem, WebsiteDesign } from 'app/components/website/models/website-design';
+import { PageLanguage } from 'app/components/website/models/page-language';
 
 export interface CoachWebsiteLead {
   id: string;
@@ -72,6 +73,10 @@ export interface CoachWebsitePayload {
   stats: StatItem[];
   /** The coach's own domain (apex, without www); empty when the site only uses the slug. */
   customDomain: string;
+  /** Meta (Facebook) Pixel id, digits only; empty when the coach does not use one. */
+  metaPixelId?: string;
+  /** Language of the page's fixed labels (buttons, form fields), chosen by the coach. */
+  language: PageLanguage;
 
   descriptionBlocks: Array<{
     id: string;
@@ -150,6 +155,26 @@ export interface CoachWebsitePayload {
 
   published: boolean;
 }
+/** IA-20: the coach's answers for the AI website (fixed codes, a few short texts, nothing personal). */
+export interface WebsiteAiDraftRequest {
+  specialty: 'WEIGHT_LOSS' | 'MUSCLE' | 'FITNESS' | 'SPORT' | 'NUTRITION' | 'YOGA_PILATES' | 'OTHER';
+  specialtyOther?: string | null;
+  audience: ('WOMEN' | 'MEN' | 'EVERYONE' | 'BEGINNERS' | 'ATHLETES')[];
+  location: 'ONLINE' | 'GYM' | 'BOTH';
+  city?: string | null;
+  style: 'SERIOUS' | 'FRIENDLY' | 'MOTIVATING' | 'PREMIUM';
+  language: PageLanguage;
+  yearsExperience?: number | null;
+  clientsCoached?: number | null;
+  prices?: string | null;
+}
+/** IA-20: what the AI proposes. Never photos, testimonials, certificates, results, social links or domain. */
+export interface WebsiteAiDraft {
+  title: string; slogan: string; bio: string;
+  services: { title: string; description: string; price: string }[];
+  ctaLabel: string; descriptionBlocks: string[]; preset: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -175,6 +200,11 @@ export class WebsiteService {
   resolvePublicWebsite(host: string): Observable<any> {
     const params = new HttpParams({ fromObject: { host } });
     return this.http.get(`${this.resourceUrl}/public/resolve`, { params });
+  }
+
+  /** IA-20: texts and design proposed by the AI (a draft: nothing is saved). Counted in the ai.website quota. */
+  draftWithAi(answers: WebsiteAiDraftRequest): Observable<WebsiteAiDraft> {
+    return this.http.post<WebsiteAiDraft>(`${this.resourceUrl}/me/ai-draft`, answers, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   verifyCustomDomain(): Observable<CustomDomainCheck> {

@@ -13,6 +13,22 @@ import { ExerciseSet } from './exercice.models';
  */
 export type ProgramDayState = 'FILLED' | 'REST' | 'EMPTY' | 'INVALID';
 
+/**
+ * The days in the order of the calendar. The editors show the days in the order of the list and number them by their
+ * place in it; a day moved on the calendar changes its number, and a program saved before the server sorted its list
+ * may still have it in the old order. With one number per day (1, 2, 3…), the numbers decide; else the list does.
+ */
+export function daysInCalendarOrder<T extends { dayNumber?: number | null }>(days: T[] | null | undefined): T[] {
+  const list = days || [];
+  const seen = new Set<number>();
+  for (const day of list) {
+    const number = Number(day?.dayNumber);
+    if (!Number.isInteger(number) || number < 1 || seen.has(number)) return list;
+    seen.add(number);
+  }
+  return [...list].sort((a, b) => Number(a.dayNumber) - Number(b.dayNumber));
+}
+
 /** Day numbers are 1-based, in the order of the list. */
 export interface ProgramSummary {
   totalDays: number;
@@ -31,15 +47,35 @@ const isSet = (value: unknown): boolean => value !== null && value !== undefined
 
 /* ---------------- workout ---------------- */
 
-/** D2: a strength set needs at least one rep; a cardio set a duration. */
-export function workoutSetValid(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
-  if (!set) return false;
+/** What a set counts: 'TIME' (seconds, superset/circuit exercise measured in time), else the exercise type. */
+export function setKind(exercise: any): string | null | undefined {
+  return String(exercise?.measure || '').toUpperCase() === 'TIME' ? 'TIME' : exercise?.type;
+}
+
+/** The fields of a set the editor can frame in red: the count (reps, minutes or seconds), the weight, the rest. */
+export type SetField = 'value' | 'weight' | 'rest';
+
+/**
+ * Which fields of a set are wrong (D2): a strength set needs at least one rep, a cardio set a duration, a timed set
+ * seconds; a weight and a rest are never negative (rest seconds below 60). `workoutSetValid` is « nothing wrong ».
+ */
+export function workoutSetProblems(set: ExerciseSet | null | undefined, exerciseType?: string | null): Record<SetField, boolean> {
+  if (!set) return { value: true, weight: false, rest: false };
   const weight = set.weight;
-  if (isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0)) return false;
-  if (isSet(set.restMin) && (!Number.isFinite(Number(set.restMin)) || Number(set.restMin) < 0)) return false;
-  if (isSet(set.restSec) && (!Number.isFinite(Number(set.restSec)) || Number(set.restSec) < 0 || Number(set.restSec) >= 60)) return false;
-  if (exerciseType === 'CARDIO') return isSet(set.duration) && Number(set.duration) > 0;
-  return isSet(set.reps) && Number.isFinite(Number(set.reps)) && Number(set.reps) > 0;
+  const value = exerciseType === 'TIME' ? isSet(set.durationSec) && Number(set.durationSec) > 0
+    : exerciseType === 'CARDIO' ? isSet(set.duration) && Number(set.duration) > 0
+      : isSet(set.reps) && Number.isFinite(Number(set.reps)) && Number(set.reps) > 0;
+  return {
+    value: !value,
+    weight: isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0),
+    rest: (isSet(set.restMin) && (!Number.isFinite(Number(set.restMin)) || Number(set.restMin) < 0))
+      || (isSet(set.restSec) && (!Number.isFinite(Number(set.restSec)) || Number(set.restSec) < 0 || Number(set.restSec) >= 60)),
+  };
+}
+
+export function workoutSetValid(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
+  const problems = workoutSetProblems(set, exerciseType);
+  return !!set && !problems.value && !problems.weight && !problems.rest;
 }
 
 /** The sessions the server reads: the list when there is one (even empty), else the older single session. */
@@ -54,7 +90,7 @@ export function workoutDayStatus(day: WorkoutDay | null | undefined): ProgramDay
   if (!started.length) return 'EMPTY';
   const valid = started.every((session) => text(session.name)
     && session.exercises.every((exercise: any) => exercise && text(exercise.name) && exercise.sets?.length
-      && exercise.sets.every((set: ExerciseSet) => workoutSetValid(set, exercise.type))));
+      && exercise.sets.every((set: ExerciseSet) => workoutSetValid(set, setKind(exercise)))));
   return valid ? 'FILLED' : 'INVALID';
 }
 
@@ -77,6 +113,33 @@ function targetsStatus(targets: MacroTargets | null | undefined): ProgramDayStat
   const values = [targets.proteinG, targets.carbsG, targets.fatG, targets.calories] as unknown[];
   if (values.every((value) => !isSet(value) || Number(value) === 0)) return 'EMPTY';
   return values.every((value) => isSet(value) && Number.isFinite(Number(value)) && Number(value) >= 0) ? 'FILLED' : 'INVALID';
+}
+
+/* « À corriger » box by box (2026-12-07): the same rules, said per box. */
+
+export type TargetField = 'proteinG' | 'carbsG' | 'fatG' | 'calories';
+export type TargetProblem = 'REQUIRED' | 'NEGATIVE';
+export const TARGET_FIELDS: TargetField[] = ['proteinG', 'carbsG', 'fatG', 'calories'];
+
+/** The macro boxes of a meal or a day to fix: all 4 empty, or all 4 filled with numbers ≥ 0. */
+export function targetProblems(targets: MacroTargets | null | undefined): Partial<Record<TargetField, TargetProblem>> {
+  const problems: Partial<Record<TargetField, TargetProblem>> = {};
+  if (targetsStatus(targets) !== 'INVALID') return problems;
+  for (const field of TARGET_FIELDS) {
+    const value = (targets as any)?.[field];
+    if (!isSet(value)) problems[field] = 'REQUIRED';
+    else if (!Number.isFinite(Number(value)) || Number(value) < 0) problems[field] = 'NEGATIVE';
+  }
+  return problems;
+}
+
+/** What is wrong in a food line ('' when nothing), in the order nutritionDayIssue says it. */
+export function foodLineProblem(food: Partial<Food> | null | undefined): 'NAME' | 'QUANTITY' | 'UNIT' | '' {
+  if (nutritionFoodLineValid(food)) return '';
+  if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return 'NAME';
+  const quantity = Number(food?.quantity);
+  if (!(Number.isFinite(quantity) && quantity > 0)) return 'QUANTITY';
+  return 'UNIT';
 }
 
 /** A meal without food is empty whatever its name; with per-meal macros, the meal is its targets. */
@@ -116,7 +179,7 @@ function setIssueKey(set: ExerciseSet | null | undefined, exerciseType?: string 
   const restMin = set.restMin, restSec = set.restSec;
   if ((isSet(restMin) && (!Number.isFinite(Number(restMin)) || Number(restMin) < 0))
     || (isSet(restSec) && (!Number.isFinite(Number(restSec)) || Number(restSec) < 0 || Number(restSec) >= 60))) return 'PROGRAM_ISSUE_SET_REST';
-  return exerciseType === 'CARDIO' ? 'PROGRAM_ISSUE_SET_DURATION' : 'PROGRAM_ISSUE_SET_REPS';
+  return exerciseType === 'CARDIO' || exerciseType === 'TIME' ? 'PROGRAM_ISSUE_SET_DURATION' : 'PROGRAM_ISSUE_SET_REPS';
 }
 
 export function workoutDayIssue(day: WorkoutDay | null | undefined, dayNumber: number): ProgramIssue | null {
@@ -127,8 +190,8 @@ export function workoutDayIssue(day: WorkoutDay | null | undefined, dayNumber: n
       const exercise = session.exercises[e];
       if (!exercise || !text(exercise.name)) return { key: 'PROGRAM_ISSUE_EXERCISE_NAME', params: { day: dayNumber, exercise: e + 1 } };
       if (!exercise.sets?.length) return { key: 'PROGRAM_ISSUE_NO_SET', params: { day: dayNumber, exercise: e + 1 } };
-      const s = exercise.sets.findIndex((set: ExerciseSet) => !workoutSetValid(set, exercise.type));
-      if (s >= 0) return { key: setIssueKey(exercise.sets[s], exercise.type), params: { day: dayNumber, exercise: e + 1, set: s + 1 } };
+      const s = exercise.sets.findIndex((set: ExerciseSet) => !workoutSetValid(set, setKind(exercise)));
+      if (s >= 0) return { key: setIssueKey(exercise.sets[s], setKind(exercise)), params: { day: dayNumber, exercise: e + 1, set: s + 1 } };
     }
   }
   return null;
@@ -195,6 +258,27 @@ export interface ProgramDaysError {
   code: 'PROGRAM_GAP' | 'PROGRAM_INVALID_DAYS';
   error: string;
   days: number[];
+  /** What to fix and where (same keys as the checks here), when the server knows it. */
+  issue?: { key: string; day: number; exercise?: number; set?: number; meal?: number; food?: number; message?: string };
+}
+
+/**
+ * The message of a day refused by the server, always with what to fix and where: the server's issue translated, else
+ * the day numbers with what to look at.
+ */
+export function refusedDaysMessage(
+  refused: ProgramDaysError,
+  translate: (key: string, params?: any) => string,
+  fallbackKey = 'PROGRAM_SERVER_INVALID_DAYS',
+): string {
+  if (refused.issue?.key) {
+    const text = translate(refused.issue.key, refused.issue);
+    if (text && text !== refused.issue.key) return text;
+  }
+  if (refused.code === 'PROGRAM_INVALID_DAYS' && refused.days?.length) {
+    return translate(fallbackKey, { days: refused.days.join(', ') });
+  }
+  return refused.error;
 }
 
 export function programDaysError(httpError: any): ProgramDaysError | null {

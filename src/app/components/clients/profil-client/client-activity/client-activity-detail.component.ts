@@ -1,3 +1,4 @@
+import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -8,11 +9,14 @@ import {
   NutritionActivity,
   WorkoutActivity,
   findExerciseLog,
+  minSecLabel,
   nutritionDayStatusLabel,
   workoutActivityDuration,
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity';
+import { portionLabel, portionValue } from '../../shared/client-plan-utils';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 /**
  * What the client did on a workout or nutrition day, read-only for the coach (profile dashboard, coach dashboard).
@@ -21,7 +25,7 @@ import {
 @Component({
   selector: 'app-client-activity-detail',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslateModule, MacroChartComponent],
   templateUrl: './client-activity-detail.component.html',
   styleUrls: ['./client-activity.scss', './client-activity-detail.component.scss'],
 })
@@ -33,6 +37,9 @@ export class ClientActivityDetailComponent implements OnChanges {
   @Input() loading = false;
   @Input() notice: string | null = null;
   @Input() showProfileLink = false;
+  /** The client's « Programmes » tab: « Modifier » opens the day in the editor. */
+  @Input() canEdit = false;
+  @Output() edit = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
   @Output() openProfile = new EventEmitter<void>();
@@ -47,8 +54,19 @@ export class ClientActivityDetailComponent implements OnChanges {
     if (changes['nutrition'] && this.nutrition) this.loadNutritionPhotoUrls(this.nutrition);
   }
 
+  /** Ce que le client a ressenti sur l'exercice (Facile / Bien / Dur), s'il l'a dit. */
+  difficultyLabel(log: any): string | null {
+    const lang = this.translate.currentLang;
+    switch (String(log?.difficulty ?? '')) {
+      case 'EASY': return pickText(lang, 'Easy', 'Facile');
+      case 'GOOD': return pickText(lang, 'Just right', 'Bien');
+      case 'HARD': return pickText(lang, 'Hard', 'Dur');
+      default: return null;
+    }
+  }
+
   get dateLocale(): string {
-    return this.translate.currentLang === 'en' ? 'en-US' : 'fr-FR';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   /** Stored meal photos are private: their links are asked for when the day opens. */
@@ -78,7 +96,7 @@ export class ClientActivityDetailComponent implements OnChanges {
             activity.photos.push({
               url: result.photoUrl,
               label: log?.mealName || meal?.name || `Meal ${resolvedMealIndex + 1}`,
-              time: log?.loggedAt || log?.createdAt || '',
+              time: log?.photoAt || log?.loggedAt || log?.createdAt || '',
               mealId,
             });
           }
@@ -111,6 +129,8 @@ export class ClientActivityDetailComponent implements OnChanges {
     if (value === 'SKIPPED' || log?.skipped) return 'Skipped';
     if (value === 'MODIFIED' || log?.modified) return 'Modified';
     if (value === 'OFF_PLAN' || log?.offPlan) return 'Off-plan';
+    // A photo or a note without report: the client did not say whether the plan was followed.
+    if (!value && !log?.asPlanned && !log?.logged) return 'Not logged';
     return 'As planned';
   }
 
@@ -118,9 +138,27 @@ export class ClientActivityDetailComponent implements OnChanges {
     if (!log) return this.translate.instant('NUTRITION_MEAL_NOT_LOGGED');
     const value = String(log?.status || log?.completionMode || '').toUpperCase();
     if (value === 'SKIPPED' || log?.skipped) return this.translate.instant('NUTRITION_MEAL_SKIPPED');
-    if (value === 'MODIFIED' || log?.modified) return this.translate.instant('MODIFIED');
+    if (value === 'MODIFIED' || log?.modified) {
+      // « Modifié · ½ »: the part of the meal the client said he ate.
+      const part = portionLabel(this.nutritionMealPortion(log));
+      return this.translate.instant('MODIFIED') + (part ? ` · ${part}` : '');
+    }
     if (value === 'OFF_PLAN' || log?.offPlan) return this.translate.instant('NUTRITION_ACTIVITY_STATUS_OFF_PLAN');
+    if (!value && !log?.asPlanned && !log?.logged) {
+      const photo = (log?.photoPath && String(log.photoPath) !== 'null') || log?.photoUrl;
+      return this.translate.instant(photo ? 'MEAL_PHOTO_SENT' : 'NUTRITION_MEAL_NOT_LOGGED');
+    }
     return this.translate.instant('AS_PLANNED');
+  }
+
+  /** Part of a « modified » meal eaten (¼, ½, ¾, all); 1 for any other report and the older ones. */
+  nutritionMealPortion(log: any): number {
+    return this.nutritionMealState(log) === 'Modified' ? portionValue(log?.portion) : 1;
+  }
+
+  /** What the client ate of a meal: its planned value times the part eaten. */
+  nutritionMealValue(log: any, meal: any, key: 'calories' | 'protein' | 'carbs' | 'fat'): number {
+    return Math.round(Number(log?.[key] || meal?.[key] || 0) * this.nutritionMealPortion(log));
   }
 
   /* ---------- Workout ---------- */
@@ -149,6 +187,14 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   /** A set as the coach planned it or the client did it: « 10 rép. · 20 kg », or its duration for a timed set. */
   formatActivitySet(set: any, exercise: any): string {
+    // Exercice au temps d'un circuit ou d'un superset : secondes (durationSec).
+    if (String(exercise?.measure || '').toUpperCase() === 'TIME') {
+      const sec = Number(set?.durationSec);
+      if (!Number.isFinite(sec) || sec <= 0) return '—';
+      const weight = Number(set?.weight) > 0
+        ? ` · ${this.formatActivityWeight(set?.weight)} ${this.coachSettingsService.getWeightUnit()}` : '';
+      return `${minSecLabel(0, sec)}${weight}`;
+    }
     const duration = Number(set?.duration);
     const timed = String(exercise?.type || exercise?.exerciseRef?.type || '').toUpperCase() === 'CARDIO'
       || (Number.isFinite(duration) && duration > 0 && !set?.reps);
@@ -156,7 +202,7 @@ export class ClientActivityDetailComponent implements OnChanges {
       if (!Number.isFinite(duration) || duration <= 0) return '—';
       const minutes = Math.floor(duration / 60);
       const seconds = Math.round(duration % 60);
-      return minutes ? `${minutes} min${seconds ? ` ${seconds}s` : ''}` : `${seconds}s`;
+      return minSecLabel(minutes, seconds);
     }
     const reps = set?.reps ?? '—';
     return `${reps} ${this.translate.instant('REPS_SHORT')} · ${this.formatActivityWeight(set?.weight)} ${this.coachSettingsService.getWeightUnit()}`;
@@ -227,7 +273,7 @@ export class ClientActivityDetailComponent implements OnChanges {
   }
 
   formatActivityDate(date: Date): string {
-    return date.toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',

@@ -341,7 +341,7 @@ $blue-dark: #3a9cc2;
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: background 0.15s;
 
   &:hover { background: light-dark(#f9fafb, #171b1f); }
@@ -608,7 +608,7 @@ $blue-dark: #3a9cc2;
   td {
     padding: 1rem 1.25rem;
     border-bottom: 1px solid light-dark(#f3f4f6, #31363c);
-    text-align: left;
+    text-align: start;
     vertical-align: middle;
   }
 
@@ -892,12 +892,12 @@ $blue-dark: #3a9cc2;
 
   li {
     position: relative;
-    padding: 0 0 1rem 1.25rem;
-    border-left: 1px solid light-dark(#dbeafe, #313943);
+    padding-block: 0 1rem; padding-inline: 1.25rem 0;
+    border-inline-start: 1px solid light-dark(#dbeafe, #313943);
 
     &:last-child {
       padding-bottom: 0;
-      border-left-color: transparent;
+      border-inline-start-color: transparent;
     }
   }
 
@@ -927,7 +927,7 @@ $blue-dark: #3a9cc2;
 .invoice-event-dot {
   position: absolute;
   top: 0.2rem;
-  left: -0.3rem;
+  inset-inline-start: -0.3rem;
   width: 0.55rem;
   height: 0.55rem;
   border: 2px solid light-dark(#fff, #2f3339);
@@ -1106,7 +1106,7 @@ $blue-dark: #3a9cc2;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      text-align: right;
+      text-align: end;
 
       &::before {
         content: attr(data-label);
@@ -1114,7 +1114,7 @@ $blue-dark: #3a9cc2;
         font-size: 0.6875rem;
         font-weight: 700;
         letter-spacing: 0.04em;
-        text-align: left;
+        text-align: start;
         text-transform: uppercase;
       }
     }
@@ -1133,8 +1133,8 @@ $blue-dark: #3a9cc2;
 
   .invoice-modal-header,
   .invoice-modal-body {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-inline-start: 1rem;
+    padding-inline-end: 1rem;
   }
 
   .invoice-detail-grid,

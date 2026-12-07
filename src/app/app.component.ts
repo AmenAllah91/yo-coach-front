@@ -6,6 +6,7 @@ import { LoaderService } from "./service/loader.service";
 import { ToastService } from "./service/toast.service";
 import { Router } from "@angular/router";
 import { isPublicCoachHostname } from './config/public-coach-host';
+import { LanguageService } from './service/language.service';
 
 
 @Component({
@@ -17,7 +18,9 @@ export class AppComponent implements OnInit {
   isLoading: Observable<boolean>;
 
   get isInvitationRoute(): boolean {
-    return this.router.url.split('?')[0].startsWith('/invitation/');
+    // The sign-up link and the waiting page too: an archived client may ask another coach to join.
+    const path = this.router.url.split('?')[0];
+    return path.startsWith('/invitation/') || path.startsWith('/join/') || path === '/join-pending';
   }
 
   /** Calls (ringing on every page, call window) only for a signed-in user: nothing on the public pages. */
@@ -30,7 +33,9 @@ export class AppComponent implements OnInit {
     public toastService: ToastService,
     public coachingAccess: CoachingAccessService,
     public accountAccess: AccountAccessService,
-    private router: Router
+    private router: Router,
+    // Created on every page (public ones too): keeps dir/lang of <html> in step with the language (RTL in Arabic).
+    private readonly languageService: LanguageService,
   ) {
     this.isLoading = this.loaderService.loading$;
   }

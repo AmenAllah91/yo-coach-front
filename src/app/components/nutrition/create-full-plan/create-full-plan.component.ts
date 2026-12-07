@@ -1,11 +1,18 @@
+import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
 import { CopiedDayBannerComponent } from '@shared/program-copy/copied-day-banner.component';
 import { ProgramDayClipboardService } from '@shared/program-copy/program-day-clipboard.service';
-import { nutritionCopyController } from '../nutrition-day-copy';
-import { foodPageRange } from '../food-page-range';
-import { NutritionDraftState } from '../nutrition-draft-state';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { mealDayLocked, nutritionCopyController } from '../nutrition-day-copy';
+import { NutritionFix, foodFixKey, goToNutritionFix, nutritionDayFixes, nutritionFixesTitle } from '../nutrition-fixes';
+import { enterToNext } from '@shared/enter-next';
+import { NutritionDraftState, nutritionMealHasContent } from '../nutrition-draft-state';
+import { AfterViewChecked, Component, DoCheck, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
+import { ProgramStructureRailComponent } from '@shared/program-structure-rail/program-structure-rail.component';
+import { nutritionRailWeeks } from '../nutrition-rail';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 import { NutritionClientMode } from '../nutrition-client-mode';
 import { OverlapChoice, ProgramOverflowComponent } from '@shared/components/program-overflow/program-overflow.component';
 import { LockedProgramBannerComponent } from '@shared/components/locked-program-banner/locked-program-banner.component';
@@ -20,36 +27,38 @@ import { NutritionService } from 'app/service/nutrition.service';
 import { ToastService } from 'app/service/toast.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealsService } from 'app/service/meals.service';
+import { finalize } from 'rxjs/operators';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Food, FoodRef, Meal, MealDay, MealPlan } from '@shared/models/MealPlan';
+import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
 import { MealTemplatePickerComponent, MealTemplateSelection } from '../meal-template-picker/meal-template-picker.component';
 import { MealTimeFieldComponent } from '../meal-time-field/meal-time-field.component';
+import { NutritionCalendar } from '../nutrition-calendar';
+import { ProgramCalendarComponent } from '@shared/program-calendar/program-calendar.component';
+import { DayWindowFootComponent, DayWindowHeadComponent, ViewSwitchComponent } from '@shared/program-calendar/day-window-bars.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { WorkoutWeekPanelComponent } from '../../program-library/workout-week-panel.component';
-import { nutritionDayState, nutritionDayValidationMessages, nutritionFoodValidationKey } from '@shared/models/nutrition-publication';
+import { nutritionDayState, nutritionDayValidationMessages } from '@shared/models/nutrition-publication';
 import { lineMacros, lineServing } from '@shared/models/nutrition-math';
-import { FoodServing } from '@shared/models/MealPlan';
-import { FoodServingFormComponent } from '../food-servings/food-serving-form.component';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
+import { sameAmount, sameFood, servingLike, swappedLine } from '../food-servings/food-swap';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import {
   linePortions,
   lineServingIndex,
   lineServingOptions,
-  NEW_SERVING_OPTION,
-  PlanFoodServing,
   setLinePortions,
   setLineServing,
 } from '../food-servings/plan-food-serving';
+import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 
 @Component({
   selector: 'app-create-full-plan',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, WorkoutWeekPanelComponent, FoodServingFormComponent, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent],
+  imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent],
   templateUrl: './create-full-plan.component.html',
-  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss'],
+  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })
-export class CreateFullPlanComponent implements OnInit {
+export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, AfterViewChecked, LeavesUnsavedChanges {
   /** Phones: the week/day structure opens over the page (same as the workout builder). */
   mobileStructureOpen = false;
   /** Used by the toolbar "Save" (through the empty-days check of the draft state) and to retry after it. */
@@ -82,7 +91,8 @@ export class CreateFullPlanComponent implements OnInit {
   durationWeeks = 4;
   private scheduleStartDate = '';
   private scheduleEndDate = '';
-  readonly durationOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+  /** Toutes les durées de 1 à 12 semaines (« Ajouter une semaine » passe de 6 à 7…). */
+  readonly durationOptions = Array.from({ length: 12 }, (_, i) => i + 1);
   pendingDurationWeeks: number | null = null;
   pendingDurationRemovedDays = 0;
   collapsedWeeks = new Set<number>();
@@ -106,6 +116,7 @@ export class CreateFullPlanComponent implements OnInit {
     private dayClipboard: ProgramDayClipboardService,
     private clientService: ClientService,
     public programSchedule: ProgramScheduleService,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   /** A client's plan (route `clients/create-full-plan/:idClient`): dates, client, read-only, P9 (ED-02). */
@@ -113,6 +124,73 @@ export class CreateFullPlanComponent implements OnInit {
     this.nutritionService, this.toastService, this.translate);
   /** « Copier vers… », « Dupliquer la semaine », « Copier le jour » / « Coller sur… » of the day rail. */
   readonly copy = nutritionCopyController(this, 'nutrition:FOODS', (day) => this.recalcDayTargets(day), this.dayClipboard, this.toastService, this.translate);
+
+  /** Le mode Calendrier, le même que l'éditeur de séances (nutrition-calendar.ts, shared/program-calendar). */
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
+
+  /* « À corriger » box by box (nutrition-fixes.ts): the wrong box in red, the day's badge goes to the first one. */
+  readonly foodFixKey = foodFixKey;
+
+  dayFixes(): NutritionFix[] {
+    if (this.draft.readOnly) return [];
+    return nutritionDayFixes(this.selectedDay, null, (key, params) => this.translate.instant(key, params), (meal, index) => this.displayMealName(meal, index));
+  }
+
+  fixesTitle(): string {
+    const colon = String(this.translate.currentLang || '').startsWith('fr') ? ' : ' : ': ';
+    return nutritionFixesTitle(this.dayFixes(), this.translate.instant('FIX_DAY_GO'), colon);
+  }
+
+  goToFix(): void {
+    goToNutritionFix(this.hostEl.nativeElement, this.dayFixes()[0]);
+  }
+
+  /** Entrée: the next box (Maj+Entrée: the previous one), as in the workout editor. */
+  onFieldEnter(event: Event, step: 1 | -1): void {
+    enterToNext(event, '.np-foods__qty input', step);
+  }
+
+  readonly cal = new NutritionCalendar(this, this.hostEl, this.translate, this.confirmDialog, this.toastService);
+  @ViewChild(ProgramCalendarComponent) set calendarRef(calendar: ProgramCalendarComponent | undefined) {
+    this.cal.calendar = calendar;
+  }
+
+  /** « Continuer » created the plan: left with nothing but its name, it is deleted again (nutrition-draft-state.ts). */
+  ngOnDestroy(): void {
+    this.draft.discardIfEmptyNew(this.clientMode.active);
+  }
+
+  ngDoCheck(): void {
+    this.cal.check();
+  }
+
+  /** Le jour ouvert reste visible dans la liste de gauche (défile jusqu'à lui quand il change). */
+  private readonly activeDayRail = new ActiveDayRail(() => this.hostEl.nativeElement);
+
+  ngAfterViewChecked(): void {
+    this.activeDayRail.follow(this.selectedDay, this.mobileStructureOpen);
+  }
+
+  /** La semaine qui contient le jour ouvert (son titre est mis en couleur). */
+  weekHasSelectedDay(week: { days: Array<{ day: MealDay }> }): boolean {
+    return !!this.selectedDay && week.days.some(item => item.day === this.selectedDay);
+  }
+
+  @HostListener('document:keydown.escape')
+  onCalendarEscape(): void {
+    this.cal.escape();
+  }
+
+  /** Les jours ont bougé ou ont été remplacés (calendrier) : les totaux suivent. */
+  afterDaysChanged(): void {
+    this.mealPlan.mealDays = this.days;
+    this.recalcAllDays();
+  }
+
+  /** Une petite fenêtre de l'éditeur est ouverte par-dessus la fenêtre du jour. */
+  editorWindowOpen(): boolean {
+    return this.isTemplateModalOpen || this.isFoodModalOpen;
+  }
   @ViewChild(ProgramOverflowComponent) overflow?: ProgramOverflowComponent;
 
   /** « Décaler » or « Retirer » chosen (P9): the save goes on with it. */
@@ -123,11 +201,7 @@ export class CreateFullPlanComponent implements OnInit {
 
 
   get canCreateTemplate(): boolean {
-    const roles = this.getCurrentRoles();
-
-    console.log('[ADMIN CHECK CURRENT ROLES]', roles);
-
-    return roles.some((role) =>
+    return this.getCurrentRoles().some((role) =>
       role === 'ROLE_ADMIN' ||
       role === 'ADMIN' ||
       role === 'ROLE_SUPER_ADMIN' ||
@@ -243,6 +317,9 @@ export class CreateFullPlanComponent implements OnInit {
     this.scheduleStartDate = this.route.snapshot.queryParamMap.get('startDate') || '';
     this.scheduleEndDate = this.route.snapshot.queryParamMap.get('endDate') || '';
     this.clientMode.init(this.draft, () => this.overflow ? this.overflow.askWhenChecked() : false);
+    // The same fields as the save.
+    this.draft.editedPlan = () => ({ name: this.planName, details: this.planDescription, mealDays: this.days,
+      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate });
 
     if (this.planId) {
       this.loadPlanForEdit(this.planId);
@@ -251,13 +328,52 @@ export class CreateFullPlanComponent implements OnInit {
     }
 
     if (!this.route.snapshot.paramMap.get('id') && !this.route.snapshot.queryParamMap.get('draftId')) {
+      // Created from the « Modèles YoCoach » tab by an admin: a YoCoach template from the start (2026-11-20).
+      if (this.route.snapshot.queryParamMap.get('template') === '1' && this.canCreateTemplate) this.isMealPlanTemplate = true;
       this.durationWeeks = Math.max(1, Math.min(12, Number(this.route.snapshot.queryParamMap.get('durationWeeks')) || 4));
       this.resizeDraftDays(this.durationWeeks, false);
+      const aiDraft = history.state?.aiDraft as NutritionAiDraft | undefined;
+      if (aiDraft?.plan?.mealDays?.length) {
+        this.applyAiDraft(aiDraft);
+      }
       this.selectedDay = this.days[0] || null;
       this.clientMode.refreshDates(this.days);
+      if (aiDraft?.plan?.mealDays?.length) {
+        // IA-54: an AI draft is not saved yet: leaving the page asks first, like any unsaved change.
+        this.draft.forgetContent();
+        return;
+      }
+      this.draft.rememberContent();
+      this.cal.openFromRoute(this.route.snapshot.queryParamMap.get('open'));
       if (this.planName.trim()) this.savePlan();
     }
 }
+
+  /** IA-43 / IA-53: the plan comes from the AI, not saved yet (banner and warnings above it). */
+  aiDraftShown = false;
+  aiWarnings: string[] = [];
+
+  /** IA-43: the AI days replace the empty ones; the first « Enregistrer » creates the plan. */
+  private applyAiDraft(draft: NutritionAiDraft): void {
+    // Not handed over again on a reload of this page (the draft was never saved).
+    history.replaceState({ ...history.state, aiDraft: null }, '');
+    this.planName = draft.plan.name || this.planName;
+    this.planDescription = draft.plan.details || '';
+    this.days = draft.plan.mealDays;
+    this.days.forEach((day) => this.ensureMealUiDefaults(day));
+    this.durationWeeks = this.normalizeDurationWeeks(Math.ceil(this.days.length / 7));
+    this.aiDraftShown = true;
+    this.aiWarnings = draft.warnings || [];
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.draft.hasUnsavedChanges();
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
 
   private normalizeDurationWeeks(value: number): number {
     return Math.max(1, Math.min(Number(value) || 4, 12));
@@ -269,6 +385,11 @@ export class CreateFullPlanComponent implements OnInit {
       this.addDay();
     }
     this.selectedDay = this.days[0] || null;
+  }
+
+  /** Semaines et jours de « Structure du programme » (même composant que l'éditeur de séances). */
+  get railWeeks() {
+    return nutritionRailWeeks(this.draft, this.days, this.nutritionWeeks, this.translate);
   }
 
   get nutritionWeeks(): Array<{ weekNumber: number; days: Array<{ day: MealDay; index: number }> }> {
@@ -299,8 +420,8 @@ export class CreateFullPlanComponent implements OnInit {
   }
 
   loadPlanForEdit(id: string) {
-    this.nutritionService
-      .getNutritionPlanById(id)
+    this.cal
+      .readPlan(id, () => this.nutritionService.getNutritionPlanById(id, this.cal.embedded))
       .subscribe((plan: MealPlan) => {
         this.draft.load(plan);
         this.mealPlan = plan;
@@ -319,6 +440,8 @@ export class CreateFullPlanComponent implements OnInit {
         this.draft.collapsedWeeks.delete(this.draft.selectedWeek(this.days, this.selectedDay));
 
         this.recalcAllDays();
+        this.draft.rememberContent();
+        this.cal.openFromRoute(this.route.snapshot.queryParamMap.get('open'));
       });
   }
 
@@ -444,6 +567,63 @@ export class CreateFullPlanComponent implements OnInit {
     this.recalcAllDays();
   }
 
+  // ---------- « Modifier le programme » (programme déjà créé : plus de carte de réglages) ----------
+
+  planEditOpen = false;
+  planEdit = { name: '', details: '', weeks: 1, visible: false };
+  planEditError = '';
+  /** La durée réduite attend la confirmation (jours retirés) avant l'enregistrement. */
+  private saveAfterDuration = false;
+
+  /** Ouvre la fenêtre avec les valeurs actuelles : rien ne change tant que le coach n'enregistre pas. */
+  openPlanEdit() {
+    this.planEdit = {
+      name: this.planName || '',
+      details: this.planDescription || '',
+      weeks: this.durationWeeks,
+      visible: !!this.isMealPlanTemplate,
+    };
+    this.planEditError = '';
+    this.planEditOpen = true;
+    setTimeout(() => document.getElementById('pePlanName')?.focus());
+  }
+
+  closePlanEdit() {
+    this.planEditOpen = false;
+  }
+
+  savePlanEdit() {
+    const name = (this.planEdit.name || '').trim();
+    if (!name) {
+      this.planEditError = 'PLAN_EDIT_NAME_REQUIRED';
+      document.getElementById('pePlanName')?.focus();
+      return;
+    }
+    this.planName = name;
+    this.planDescription = (this.planEdit.details || '').trim();
+    this.showPlanDescription = !!this.planDescription;
+    if (this.canCreateTemplate && !this.clientMode.active) this.isMealPlanTemplate = this.planEdit.visible;
+    this.planEditOpen = false;
+
+    const weeks = Number(this.planEdit.weeks);
+    if (weeks && weeks !== this.durationWeeks) {
+      this.onDurationWeeksChange(weeks);
+      // Moins de semaines : la confirmation des jours retirés s'affiche, l'enregistrement suit sa réponse.
+      if (this.pendingDurationWeeks) {
+        this.saveAfterDuration = true;
+        return;
+      }
+    }
+    this.draft.saveDraft(this.days, this.savePlanFn);
+  }
+
+  /** Après « Supprimer les jours » ou « Annuler » de la confirmation, le reste de la fenêtre est enregistré. */
+  afterDurationChoice() {
+    if (!this.saveAfterDuration) return;
+    this.saveAfterDuration = false;
+    this.draft.saveDraft(this.days, this.savePlanFn);
+  }
+
   confirmDurationReduction() {
     if (!this.pendingDurationWeeks) return;
     const nextWeeks = this.pendingDurationWeeks;
@@ -466,8 +646,20 @@ export class CreateFullPlanComponent implements OnInit {
     this.pendingDurationRemovedDays = 0;
   }
 
+  /** ⧉ d'une semaine (colonne de gauche) : elle devient la semaine choisie, puis la fenêtre « Dupliquer la semaine » s'ouvre. */
+  duplicateWeek(week: { days: Array<{ day: MealDay }> }, ev?: Event) {
+    ev?.stopPropagation();
+    const days = (week?.days || []).map((item) => item.day);
+    if (!days.length) return;
+    if (!days.includes(this.selectedDay as MealDay)) this.selectDay(days[0]);
+    this.copy.openWeek();
+  }
+
+
   selectDay(day: MealDay) {
     this.selectedDay = day;
+    // Sa semaine s'ouvre dans la liste de gauche, pour qu'on voie où on est.
+    this.draft.collapsedWeeks.delete(this.draft.selectedWeek(this.days, day));
   }
 
   deleteDay(day: MealDay, e: Event) {
@@ -570,12 +762,24 @@ export class CreateFullPlanComponent implements OnInit {
     this.recalcDayTargets(this.selectedDay);
   }
 
-  removeMeal(meal: Meal) {
-    if (!this.selectedDay) return;
-    this.selectedDay.meals = this.selectedDay.meals.filter(
+  async removeMeal(meal: Meal) {
+    const day = this.selectedDay;
+    if (!day) return;
+    // A meal with foods or macros: asked first; an empty one goes at once.
+    if (nutritionMealHasContent(meal)) {
+      const confirmed = await this.confirmDialog.ask({
+        title: 'DELETE_MEAL_ASK_TITLE',
+        text: 'DELETE_MEAL_ASK_TEXT',
+        params: { name: this.displayMealName(meal, Math.max(day.meals.indexOf(meal), 0)) },
+        confirm: 'DELETE',
+        icon: 'trash-2',
+      });
+      if (!confirmed || !day.meals.includes(meal)) return;
+    }
+    day.meals = day.meals.filter(
       (m) => m.id !== meal.id
     );
-    this.recalcDayTargets(this.selectedDay);
+    this.recalcDayTargets(day);
   }
 
   renameMeal(meal: Meal, newName: string) {
@@ -686,7 +890,6 @@ export class CreateFullPlanComponent implements OnInit {
   isRecipeMeal(meal: Meal): boolean {
     return Boolean(
       meal?.template
-      || meal?.coverImage
       || Number(meal?.totalTimeMinutes) > 0
       || (meal?.directions || []).length,
     );
@@ -718,9 +921,18 @@ export class CreateFullPlanComponent implements OnInit {
       .join(', ');
   }
 
+  /** Meals being saved to the library: a second click while the first save runs is ignored (one template, not two). */
+  private readonly savingTemplateMealIds = new Set<string>();
+
   saveMealAsTemplate(meal: Meal) {
+    const key = String(meal.id ?? '');
+    if (this.savingTemplateMealIds.has(key)) return;
+    // The meal can come from the calendar's day window, not only from the selected day.
+    const day = this.days.find((d) => (d.meals || []).includes(meal));
+    const index = Math.max(0, (day?.meals || []).indexOf(meal));
     const payload = {
-      name: meal.name,
+      // « New Meal » / « Meal 1 » are placeholders: the template gets the translated name the coach sees.
+      name: this.displayMealName(meal, index) || this.translate.instant('MEAL_NUMBER', { number: index + 1 }),
       mealType: meal.mealType,
       servings: meal.servings || 1,
       totalTimeMinutes: meal.totalTimeMinutes,
@@ -729,9 +941,13 @@ export class CreateFullPlanComponent implements OnInit {
       foods: meal.foods || [],
     };
 
-    this.mealsService.saveTemplate(payload).subscribe(() => {
-      alert(this.translate.instant('TEMPLATE_SAVED'));
-    });
+    this.savingTemplateMealIds.add(key);
+    this.mealsService.saveTemplate(payload)
+      .pipe(finalize(() => this.savingTemplateMealIds.delete(key)))
+      .subscribe({
+        next: () => this.toastService.success(this.translate.instant('TEMPLATE_SAVED')),
+        error: () => this.toastService.error(this.translate.instant('MEAL_TEMPLATE_SAVE_ERROR')),
+      });
   }
 
   duplicateMealInDay(meal: Meal) {
@@ -784,49 +1000,37 @@ export class CreateFullPlanComponent implements OnInit {
 
   isFoodModalOpen = false;
   mealForModal: Meal | null = null;
-
-  filteredFoods: FoodRef[] = [];
-  foodSearch = '';
-  foodPage = 0;
-  readonly foodPageSize = 3;
-  foodTotalPages = 0;
-  get visibleFoodPages(): Array<number | null> { return foodPageRange(this.foodPage, this.foodTotalPages); }
-
-  foodStep: 'list' | 'detail' = 'list';
-  selectedFood: FoodRef | null = null;
-
-  readonly foodServing = new PlanFoodServing(() => this.canCreateTemplate);
-  readonly newServingOption = NEW_SERVING_OPTION;
-  foodValidationMessage = '';
+  /** « Remplacer »: the line the modal's food takes the place of (null: the modal adds foods). */
+  replacingFood: Food | null = null;
 
   openFoodModal(meal: Meal) {
     if (this.isRecipeMeal(meal)) return;
-    this.foodValidationMessage = '';
     this.mealForModal = meal;
-    this.foodStep = 'list';
-    this.foodSearch = '';
+    this.replacingFood = null;
     this.isFoodModalOpen = true;
   }
 
+  /** « Remplacer » on a food: the Add Food modal, then the chosen food goes in its place with the same amount. */
+  startFoodReplace(food: Food, meal: Meal): void {
+    if (this.isRecipeMeal(meal) || this.draft.readOnly) return;
+    this.openFoodModal(meal);
+    this.replacingFood = food;
+  }
+
+  /** The meal under the Add Food modal's title, named as in the editor (« Repas 2 », not « Meal 2 »). */
+  get mealForModalName(): string {
+    const meal = this.mealForModal;
+    if (!meal) return '';
+    const index = (this.selectedDay?.meals || []).indexOf(meal);
+    return this.displayMealName(meal, Math.max(index, 0));
+  }
+
   closeFoodModal() {
-    this.foodValidationMessage = '';
     this.isFoodModalOpen = false;
     this.mealForModal = null;
-    this.selectedFood = null;
+    this.replacingFood = null;
   }
 
-  filterFoods() {
-    this.foodPage = 0;
-    this.nutritionService
-      .filteredFoods(0, 100, this.foodSearch || '')
-      .subscribe((res) => {
-        this.filteredFoods = [...res.content].sort((a, b) => Number(a.general) - Number(b.general));
-        this.foodTotalPages = Math.ceil(this.filteredFoods.length / this.foodPageSize);
-      });
-  }
-
-  get pagedModalFoods(): FoodRef[] { return this.filteredFoods.slice(this.foodPage * 3, this.foodPage * 3 + 3); }
-  changeFoodPage(page: number) { if (page >= 0 && page < this.foodTotalPages) this.foodPage = page; }
   foodImage(food: FoodRef | Food): string {
     const value = food as any;
     return value?.imageUrl
@@ -884,15 +1088,18 @@ export class CreateFullPlanComponent implements OnInit {
     ));
   }
 
-  toggleCheatMeal(): void {
-    if (!this.selectedDay) return;
-    const cheatMeal = !this.selectedDay.cheatMeal;
-    this.selectedDay.cheatMeal = cheatMeal;
+  async toggleCheatMeal(): Promise<void> {
+    const day = this.selectedDay;
+    if (!day) return;
+    const question = this.draft.freeDayQuestion(this.days, day);
+    if (question && (!(await this.confirmDialog.ask(question)) || this.selectedDay !== day)) return;
+    const cheatMeal = !day.cheatMeal;
+    day.cheatMeal = cheatMeal;
 
     if (cheatMeal) {
-      this.selectedDay.refeedDay = false;
-      this.selectedDay.meals = [];
-      this.selectedDay.dayTargets = {
+      day.refeedDay = false;
+      day.meals = [];
+      day.dayTargets = {
         calories: 0,
         proteinG: 0,
         carbsG: 0,
@@ -903,95 +1110,103 @@ export class CreateFullPlanComponent implements OnInit {
     }
   }
 
-  showFoodDetail(food: FoodRef) {
-    this.foodValidationMessage = '';
-    this.selectedFood = food;
-    this.foodStep = 'detail';
-    this.foodServing.start(food);
-  }
-
-  backToList() {
-    this.foodValidationMessage = '';
-    this.foodStep = 'list';
-    this.selectedFood = null;
-  }
-
-  recomputeAdjusted() {
-    this.foodValidationMessage = '';
-  }
-
-  get adj() {
-    const macros = this.foodServing.macros;
-    return { calories: macros.calories, protein: macros.protein, carbohydrates: macros.carbs, fat: macros.fat };
-  }
-
-  get unitSuggestions(): string[] {
-    return String(this.translate.instant('FOOD_UNIT_SUGGESTIONS')).split(',').map((unit) => unit.trim()).filter(Boolean);
-  }
-
-  createServing(serving: FoodServing): void {
-    this.foodServing.create(serving, (id, draft) => this.nutritionService.addFoodServing(id, draft), (food) => {
-      this.selectedFood = food;
-      this.filteredFoods = this.filteredFoods.map((item) => (item.id === food.id ? food : item));
-    });
-  }
-
-  private showFoodValidation(message: string): void {
-    this.foodValidationMessage = message;
-    this.toastService.error(this.translate.instant('NUTRITION_VALIDATION'), message);
-  }
-
-  /** A food chosen in the shared Add Food modal: added to the meal the modal was opened for. */
+  /** A food chosen in the shared Add Food modal: added to the meal the modal was opened for. The modal stays open
+   *  (keepOpen) for the next food; « Terminé » closes it. */
   onFoodAdded(line: AddedFood): void {
     const meal = this.mealForModal;
     if (!meal) return;
-    meal.foods.push({ id: crypto.randomUUID?.() ?? Date.now().toString(), ...line } as Food);
+    if (this.replacingFood) {
+      void this.replaceFood(meal, this.replacingFood, line);
+      return;
+    }
+    meal.foods.push({ id: this.newFoodId(), ...line } as Food);
     this.recalcMealTargets(meal);
     if (this.selectedDay) {
       this.recalcDayTargets(this.selectedDay);
     }
-    this.closeFoodModal();
   }
 
-  addFoodToMeal() {
-    if (!this.mealForModal) {
-      this.showFoodValidation(this.translate.instant('FOOD_LINE_CHOOSE_MEAL'));
-      return;
-    }
-    if (!this.selectedFood) {
-      this.showFoodValidation(this.translate.instant('FOOD_LINE_SELECT_FOOD'));
-      return;
-    }
+  private newFoodId(): string {
+    return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
 
-    const line = this.foodServing.line(this.translate.instant('FOOD_UNIT_PIECE'));
-    const validationFood: Partial<Food> = {
-      name: this.selectedFood.name,
-      ...line,
-      foodRef: this.selectedFood,
-    };
-    const messageKey = nutritionFoodValidationKey(validationFood);
-    const message = messageKey ? this.translate.instant(messageKey) : '';
-    if (message) {
-      this.showFoodValidation(message);
-      return;
-    }
-    this.foodValidationMessage = '';
-
-    const food: Food = {
-      id: crypto.randomUUID?.() ?? Date.now().toString(),
-      name: this.selectedFood.name,
-      ...line,
-      foodRef: this.selectedFood,
-    };
-
-    this.mealForModal.foods.push(food);
-    this.recalcMealTargets(this.mealForModal);
-
-    if (this.selectedDay) {
-      this.recalcDayTargets(this.selectedDay);
-    }
-
+  /**
+   * The chosen food in the old one's place (same amount when it has the same unit), the totals recomputed. The same
+   * food elsewhere in the plan (days not locked): « Remplacer partout ? », each line keeping its own amount. Undo in the toast.
+   */
+  private async replaceFood(meal: Meal, old: Food, line: AddedFood): Promise<void> {
     this.closeFoodModal();
+    const day = this.selectedDay;
+    const at = meal.foods.indexOf(old);
+    if (at < 0 || !day) return;
+    const first = { id: this.newFoodId(), ...line } as Food;
+    meal.foods.splice(at, 1, first);
+    this.recalcDayTargets(day);
+    const swaps: Array<{ meal: Meal; day: MealDay; before: Food; after: Food }> = [{ meal, day, before: old, after: first }];
+
+    const others = this.otherFoodPlaces(old);
+    // What « Partout » does to the amounts: kept where the new food has the line's unit, else the amount chosen here.
+    const kept = others.filter((place) => servingLike(line.foodRef, place.food).kept).length;
+    const amounts = this.translate.instant(
+      kept === others.length ? 'SWAP_FOOD.AMOUNTS_KEPT' : kept === 0 ? 'SWAP_FOOD.AMOUNTS_NEW' : 'SWAP_FOOD.AMOUNTS_MIXED',
+      { amount: `${Number(line.quantity)} ${line.unit}` },
+    );
+    if (others.length) {
+      const everywhere = await this.confirmDialog.ask({
+        title: 'SWAP_FOOD.EVERYWHERE_TITLE',
+        text: others.length > 1 ? 'SWAP_FOOD.EVERYWHERE_TEXT' : 'SWAP_FOOD.EVERYWHERE_TEXT_ONE',
+        params: { old: old.name, name: line.name, count: others.length, amounts },
+        confirm: 'SWAP_FOOD.EVERYWHERE',
+        cancel: 'SWAP_FOOD.ONLY_HERE',
+        icon: 'refresh-cw',
+        tone: 'primary',
+      });
+      if (everywhere) {
+        const piece = this.translate.instant('FOOD_UNIT_PIECE');
+        for (const place of others) {
+          const index = place.meal.foods.indexOf(place.food);
+          if (index < 0) continue;
+          const after = { id: this.newFoodId(), ...swappedLine(place.food, line, piece) } as Food;
+          place.meal.foods.splice(index, 1, after);
+          this.recalcDayTargets(place.day);
+          swaps.push({ meal: place.meal, day: place.day, before: place.food, after });
+        }
+      }
+    }
+
+    const undo = () => {
+      for (const swap of swaps) {
+        const index = swap.meal.foods.indexOf(swap.after);
+        if (index < 0) continue;
+        swap.meal.foods.splice(index, 1, swap.before);
+        this.recalcDayTargets(swap.day);
+      }
+    };
+    this.toastService.show({
+      type: 'success',
+      title: this.translate.instant('SWAP_FOOD.DONE', { name: line.name }),
+      message: this.translate.instant(
+        swaps.length > 1 ? 'SWAP_FOOD.DONE_MANY' : sameAmount(old, line) ? 'SWAP_FOOD.DONE_ONE' : 'SWAP_FOOD.DONE_RECALC',
+        { count: swaps.length, amounts },
+      ),
+      duration: 8000,
+      actions: [{ label: this.translate.instant('COPY_DAYS.UNDO'), run: undo, icon: 'fa-undo' }],
+    });
+  }
+
+  /** The other lines of this food in the plan, outside recipes and the client's past or followed days. */
+  private otherFoodPlaces(old: Food): Array<{ day: MealDay; meal: Meal; food: Food }> {
+    const places: Array<{ day: MealDay; meal: Meal; food: Food }> = [];
+    for (const day of this.days) {
+      if (day !== this.selectedDay && mealDayLocked(this.clientMode.active, day)) continue;
+      for (const meal of day.meals ?? []) {
+        if (this.isRecipeMeal(meal)) continue;
+        for (const food of meal.foods ?? []) {
+          if (food !== old && sameFood(food, old)) places.push({ day, meal, food });
+        }
+      }
+    }
+    return places;
   }
 
   /* ============================================
@@ -1021,9 +1236,9 @@ export class CreateFullPlanComponent implements OnInit {
     const m = this.computeMealMacros(meal);
     meal.mealTargets = {
       calories: Math.round(m.calories),
-      proteinG: +m.protein.toFixed(1),
-      carbsG: +m.carbs.toFixed(1),
-      fatG: +m.fat.toFixed(1),
+      proteinG: Math.round(m.protein),
+      carbsG: Math.round(m.carbs),
+      fatG: Math.round(m.fat),
     };
   }
 
@@ -1044,14 +1259,23 @@ export class CreateFullPlanComponent implements OnInit {
 
     day.dayTargets = {
       calories: Math.round(totals.calories),
-      proteinG: +totals.protein.toFixed(1),
-      carbsG: +totals.carbs.toFixed(1),
-      fatG: +totals.fat.toFixed(1),
+      proteinG: Math.round(totals.protein),
+      carbsG: Math.round(totals.carbs),
+      fatG: Math.round(totals.fat),
     };
   }
 
   recalcAllDays() {
     this.days.forEach((day) => this.recalcDayTargets(day));
+  }
+
+  /** « Adapter les calories » window (nutrition-scale.ts). */
+  scaleOpen = false;
+
+  /** The quantities changed: each meal and day total is recomputed as after a quantity typed by the coach. */
+  afterScale(days: MealDay[]): void {
+    days.forEach((day) => this.recalcDayTargets(day));
+    this.scaleOpen = false;
   }
 
   /* ============================================
@@ -1095,6 +1319,15 @@ export class CreateFullPlanComponent implements OnInit {
 
   getFoodFat(food: Food) {
     return +this.computeFoodMacros(food).fat.toFixed(1);
+  }
+
+  /** 2026-11-23: « Riz 250 g »: what the coach had planned on a line the client swapped (CE replacedFrom). */
+  replacedLabel(food: Food): string {
+    const planned = (food as any)?.replacedFrom;
+    if (!planned) return '';
+    const quantity = Number(planned.quantity);
+    const amount = Number.isFinite(quantity) && quantity > 0 ? String(Math.round(quantity * 100) / 100) : '';
+    return [planned.name, amount, planned.unit].filter((part) => part !== null && part !== undefined && String(part).trim()).join(' ');
   }
 
 

@@ -53,6 +53,30 @@
   background-color: light-dark(#e5e7eb, #2c3035);
 }
 
+/* « Aujourd'hui » next to the arrows; grey when today is already on the screen. */
+.today-button {
+  margin-inline-start: 4px;
+  padding: 5px 12px;
+  border: 1px solid light-dark(#d9dee5, #34393f);
+  border-radius: 999px;
+  background: light-dark(#ffffff, #1d2125);
+  color: light-dark(#0f6f93, #6abce3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #44b4df;
+    background: light-dark(#e8f6fb, #1b333a);
+  }
+
+  &:disabled {
+    color: light-dark(#94a3b8, #6b7280);
+    cursor: default;
+  }
+}
+
 .header-right {
   display: flex;
   align-items: center;
@@ -91,43 +115,6 @@
 .toggle-button-active {
   background-color: #44b4df;
   color: #ffffff;
-}
-
-/* ========= SELECT CLIENT ========= */
-
-.select-wrapper {
-  position: relative;
-  display: inline-block;
-}
-
-.client-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  border-radius: 999px;
-  border: 2px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#ffffff, #1d2125);
-  padding: 6px 32px 6px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: light-dark(#111827, #e8ecf6);
-  cursor: pointer;
-  outline: none;
-}
-
-.client-select:focus {
-  border-color: #44b4df;
-  box-shadow: 0 0 0 1px rgba(68, 180, 223, 0.4);
-}
-
-.select-arrow {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 11px;
-  color: light-dark(#6b7280, #a7abb4);
-  pointer-events: none;
 }
 
 /* ========= VUE MOIS ========= */
@@ -271,7 +258,7 @@
     transform 0.12s ease,
     background-color 0.15s ease,
     border-color 0.15s ease;
-  border-left: 4px solid transparent;
+  border-inline-start: 4px solid transparent;
   background-color: light-dark(#f9fafb, #171b1f);
 }
 
@@ -442,7 +429,7 @@
 }
 
 .week-column {
-  border-right: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
   border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
   background-color: light-dark(#ffffff, #1d2125);
   display: flex;
@@ -452,7 +439,7 @@
 }
 
 .week-column:last-child {
-  border-right: none;
+  border-inline-end: none;
 }
 
 .week-column.is-today {
@@ -1027,7 +1014,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: light-dark(#f9fafb, #171b1f);
   color: light-dark(#111827, #e8ecf6);
   font-size: 11px;
@@ -1080,7 +1067,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: light-dark(#f9fafb, #171b1f);
   color: light-dark(#111827, #e8ecf6);
   font-size: 11px;
@@ -1194,28 +1181,13 @@
   font-weight: 700;
 }
 
-.client-select {
-  min-width: 136px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
-  border-radius: 6px;
-  padding: 9px 36px 9px 14px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, #64748b 50%),
-    linear-gradient(135deg, #64748b 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 50%,
-    calc(100% - 12px) 50%;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-}
-
 .select-client-state {
   min-height: 420px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  gap: 10px;
+  padding: 32px 20px;
   border: 1px solid light-dark(#dbe2ea, #353a41);
   border-radius: 6px;
   background: light-dark(#ffffff, #1d2125);
@@ -1223,22 +1195,340 @@
   text-align: center;
 }
 
-.select-client-state .material-icons {
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
+.select-client-state__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: light-dark(#0f172a, #ebf0fa);
+}
+
+.select-client-state__hint,
+.select-client-state__note {
+  margin: 0;
+  font-size: 14px;
+}
+
+.select-client-state__note {
+  margin-top: 12px;
+}
+
+.select-client-state__search,
+.client-picker__search {
+  width: 100%;
+  max-width: 360px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #15181c);
+  color: light-dark(#0f172a, #e8ecf6);
+  font-size: 14px;
+  outline: none;
+
+  &:focus {
+    border-color: #41afd8;
+    box-shadow: 0 0 0 2px rgba(65, 175, 216, 0.2);
+  }
+}
+
+.select-client-state__link {
+  font-size: 14px;
+  font-weight: 700;
+  color: light-dark(#0f6f93, #6abce3);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* The clients as cards: one click opens their calendar. */
+.client-cards {
+  width: 100%;
+  max-width: 980px;
+  margin-top: 14px;
+  display: grid;
+  /* auto-fit: the empty columns fold, so 1 card found by the search stays in the middle. */
+  grid-template-columns: repeat(auto-fit, 170px);
+  justify-content: center;
+  gap: 12px;
+}
+
+.client-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 8px;
+  background: light-dark(#ffffff, #1d2125);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #41afd8;
+    background: light-dark(#f2fafd, #1b2a30);
+    transform: translateY(-1px);
+    outline: none;
+  }
+}
+
+.client-card__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: light-dark(#0f172a, #ebf0fa);
+}
+
+.client-card__email {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+/* A client's round photo, or their initials. */
+.picker-avatar {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
   background: light-dark(#e7f6fc, #19333c);
-  color: light-dark(#27a7d4, #3ab4e2);
-  font-size: 24px;
+  color: light-dark(#0f6f93, #6abce3);
+  font-weight: 800;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
-.select-client-state p {
-  margin: 0;
+.picker-avatar--sm {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.picker-avatar--lg {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+}
+
+/* The client at the top right: ‹ photo + name ▾ ›, and its menu with a search. */
+.client-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.client-picker__step {
+  width: 28px;
+  height: 38px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #1d2125);
+  color: light-dark(#4b5563, #bfc5cd);
+  font-size: 18px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #41afd8;
+    color: light-dark(#0f6f93, #6abce3);
+  }
+}
+
+.client-picker__action {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #1d2125);
+  color: light-dark(#0f6f93, #6abce3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 17px;
+  }
+
+  &:hover {
+    border-color: #41afd8;
+    background: light-dark(#e8f6fb, #1b333a);
+  }
+}
+
+/* Below 1600 px the two buttons keep their icon only (the text shows on hover): the header stays on one line. */
+@media (max-width: 1599px) {
+  .client-picker__action {
+    padding: 0 9px;
+  }
+
+  .client-picker__action-text {
+    display: none;
+  }
+}
+
+/* A little space between the client and their two buttons. */
+.client-picker__step + .client-picker__action,
+.client-picker__toggle + .client-picker__action {
+  margin-inline-start: 4px;
+}
+
+.client-picker__toggle {
+  min-width: 160px;
+  max-width: 260px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 0 0; padding-inline: 6px 10px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #1d2125);
+  color: light-dark(#0f172a, #e8ecf6);
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &.is-open {
+    border-color: #41afd8;
+  }
+}
+
+.client-picker__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+.client-picker__chevron {
+  font-size: 12px;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+.client-picker__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border-radius: 8px;
+  background: light-dark(#ffffff, #1d2125);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+
+  .client-picker__search {
+    max-width: none;
+    margin: 0 0 6px;
+  }
+}
+
+.client-picker__list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.client-picker__option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: light-dark(#f1f5f9, #262b31);
+    outline: none;
+  }
+
+  &.is-current {
+    background: light-dark(#e7f6fc, #19333c);
+  }
+}
+
+.client-picker__option-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.client-picker__option-name,
+.client-picker__option-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-picker__option-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: light-dark(#0f172a, #ebf0fa);
+}
+
+.client-picker__option-email {
+  font-size: 12px;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+.client-picker__none {
+  margin: 8px;
+  font-size: 13px;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+@media (max-width: 640px) {
+  .client-picker {
+    width: 100%;
+  }
+
+  .client-picker__toggle {
+    flex: 1;
+    max-width: none;
+  }
+
+  .client-picker__action-text {
+    display: none;
+  }
+
+  .client-picker__menu {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: 100%;
+  }
+
+  .client-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .calendar-month {
@@ -1324,9 +1614,9 @@
 }
 
 .card-workout {
-  border-left: 3px solid #44b4df;
+  border-inline-start: 3px solid #44b4df;
   border-top: 1px solid light-dark(#d9eef7, #2d3a40);
-  border-right: 1px solid light-dark(#d9eef7, #2d3a40);
+  border-inline-end: 1px solid light-dark(#d9eef7, #2d3a40);
   border-bottom: 1px solid light-dark(#d9eef7, #2d3a40);
   background: light-dark(#e9f6fb, #1d323a);
   color: light-dark(#0f2a44, #e2eaf2);
@@ -1334,7 +1624,7 @@
 
 .card-workout.card-program,
 .card-workout.card-rest-day {
-  border-left-color: #44b4df;
+  border-inline-start-color: #44b4df;
   background: light-dark(#e7f6fc, #19333c);
 }
 
@@ -1444,7 +1734,7 @@
 .calendar-week .card-workout:not(.file-range-card),
 .calendar-day .card-workout:not(.file-range-card) {
   border: 1px solid light-dark(#b9e4f4, #264e5b);
-  border-left: 3px solid #44b4df;
+  border-inline-start: 3px solid #44b4df;
   background: light-dark(#e8f7fc, #19333b);
   box-shadow: none;
 }
@@ -1667,6 +1957,68 @@
   font-size: 20px;
 }
 
+/* The kind of a nutrition program: 3 choices side by side (one under the other on a phone), the brand's blue when chosen. */
+.calendar-create-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.calendar-create-kind {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid light-dark(#dbe4ef, #333a43);
+  border-radius: 10px;
+  background: light-dark(#ffffff, #171a1f);
+  color: light-dark(#0f172a, #e6e8eb);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.calendar-create-kind:hover {
+  border-color: #44b4df;
+}
+
+.calendar-create-kind.is-selected {
+  border-color: #44b4df;
+  background: light-dark(#eef8fd, #1b2a33);
+  box-shadow: 0 0 0 1px #44b4df;
+}
+
+.calendar-create-kind__icon {
+  font-size: 20px;
+  color: #44b4df;
+}
+
+.calendar-create-kind__title {
+  padding-inline-end: 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calendar-create-kind__text {
+  color: light-dark(#64748b, #979da5);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.calendar-create-kind__check {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  font-size: 18px;
+  color: light-dark(#94a3b8, #6b7280);
+}
+
+.calendar-create-kind.is-selected .calendar-create-kind__check {
+  color: #44b4df;
+}
+
 @media (max-width: 640px) {
   .calendar-create-date-grid {
     grid-template-columns: 1fr;
@@ -1766,7 +2118,7 @@
 }
 
 .week-grid > .week-column:nth-child(7) {
-  border-right: none;
+  border-inline-end: none;
 }
 
 .week-grid > .week-column > .week-column-header {
@@ -1798,15 +2150,15 @@
   margin: 0;
   padding: 0 8px;
   border: 1px solid var(--band-border);
-  border-left-width: 0;
-  border-right-width: 0;
+  border-inline-start-width: 0;
+  border-inline-end-width: 0;
   border-radius: 0;
   background: var(--band-bg);
   color: var(--band-text);
   font: inherit;
   font-size: 11.5px;
   line-height: 1;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   overflow: hidden;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
@@ -1814,18 +2166,18 @@
 
 /* The program's first day: rounded, a strong edge and « Début ». */
 .cal-band.is-start {
-  margin-left: 6px;
-  border-left: 4px solid var(--band-strong);
-  border-top-left-radius: 7px;
-  border-bottom-left-radius: 7px;
+  margin-inline-start: 6px;
+  border-inline-start: 4px solid var(--band-strong);
+  border-start-start-radius: 7px;
+  border-end-start-radius: 7px;
 }
 
 /* Its last day: rounded and « Fin ». */
 .cal-band.is-end {
-  margin-right: 6px;
-  border-right-width: 1px;
-  border-top-right-radius: 7px;
-  border-bottom-right-radius: 7px;
+  margin-inline-end: 6px;
+  border-inline-end-width: 1px;
+  border-start-end-radius: 7px;
+  border-end-end-radius: 7px;
 }
 
 .cal-band:hover,
@@ -1853,7 +2205,7 @@
 
 .cal-band__flag--end,
 .cal-band > .cal-band__arrow:last-child {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .cal-band__arrow {
@@ -1921,12 +2273,12 @@
   margin: 0 0 12px;
   padding: 12px 14px;
   border: 1px solid var(--band-border);
-  border-left: 4px solid var(--band-strong);
+  border-inline-start: 4px solid var(--band-strong);
   border-radius: 10px;
   background: var(--band-bg);
   color: var(--band-text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -1961,7 +2313,7 @@
 
 .day-file__open {
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--band-strong);
   font-size: 12.5px;
   font-weight: 700;
@@ -2013,7 +2365,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border-right: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
   background: light-dark(#f8fafc, #171a1f);
   color: light-dark(#334155, #d1d7e0);
   font-size: 12px;
@@ -2032,7 +2384,7 @@
   gap: 6px;
   padding: 10px 4px;
   border: 0;
-  border-left: 1px solid light-dark(#eef1f4, #32373c);
+  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
   background: light-dark(#ffffff, #1d2125);
   color: light-dark(#475569, #bfc5ce);
   font: inherit;
@@ -2074,7 +2426,7 @@
   min-width: 0;
   min-height: 64px;
   padding: 6px;
-  border-left: 1px solid light-dark(#eef1f4, #32373c);
+  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
 }
 
 .wr-cell--small {
@@ -2109,7 +2461,7 @@
   color: light-dark(#334155, #d1d7e0);
   font-size: 11px;
   line-height: 1.3;
-  text-align: left;
+  text-align: start;
 }
 
 .wr-card:hover {
@@ -2132,6 +2484,278 @@
   white-space: nowrap;
 }
 
+/*
+ * The client's note on a card: their small photo and a chat bubble (the corner by the photo is sharp, as in a
+ * conversation). It pops in, and lifts a little with the card under the mouse.
+ */
+.wr-note {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  margin-top: 6px;
+  animation: note-in 0.3s ease-out both;
+}
+
+.wr-note__bubble {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid light-dark(#d6eef8, #24414c);
+  border-start-start-radius: 10px; border-start-end-radius: 10px; border-end-end-radius: 10px; border-end-start-radius: 3px;
+  background: light-dark(#f2fafd, #172a31);
+  color: light-dark(#0f3a4d, #d6eef8);
+  font-size: 0.92em;
+  font-weight: 500;
+  line-height: 1.3;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.wr-card:hover .wr-note__bubble {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 148, 189, 0.16);
+}
+
+/* The client's photo, round; their initials on the brand color without one. */
+.note-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #44b4df;
+  box-shadow: 0 0 0 1.5px light-dark(#ffffff, #1d2125);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.note-avatar--md {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+}
+
+/* A note in the day panel: the same message, larger. */
+.note-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 560px;
+  animation: note-in 0.3s ease-out both;
+}
+
+.note-msg--sm {
+  margin-top: 4px;
+}
+
+.note-msg__bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 9px;
+  border: 1px solid light-dark(#d6eef8, #24414c);
+  border-start-start-radius: 12px; border-start-end-radius: 12px; border-end-end-radius: 12px; border-end-start-radius: 3px;
+  background: light-dark(#f2fafd, #172a31);
+  color: light-dark(#0f3a4d, #d6eef8);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.note-msg--md .note-msg__bubble {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.note-msg__head {
+  color: light-dark(#1f87b3, #6abce3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dp-message {
+  margin-top: 10px;
+}
+
+/* « Répondre » next to a note: always there on the large note, on hover for an exercise's (always on touch). */
+.note-msg__reply {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: #1f87b3;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+  .material-icons {
+    font-size: 16px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: light-dark(#d6eef8, #24414c);
+    background: light-dark(#f2fafd, #172a31);
+  }
+}
+
+/* On an exercise's note (a narrow column): the icon alone, so the bubble keeps its width. */
+.note-msg--sm .note-msg__reply {
+  padding: 2px;
+  font-size: 11px;
+  opacity: 0;
+}
+
+.note-msg--sm .note-msg__reply-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.note-msg__bubble {
+  flex: 0 1 auto;
+}
+
+.note-msg--sm .note-msg__bubble {
+  min-width: 64px;
+}
+
+.note-msg--sm:hover .note-msg__reply,
+.note-msg--sm .note-msg__reply:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .note-msg--sm .note-msg__reply {
+    opacity: 1;
+  }
+}
+
+/* A recent note not opened yet: a blue dot on the day (and on the bubble), with a soft pulse. */
+.new-note-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 4px;
+  border-radius: 50%;
+  background: #44b4df;
+  vertical-align: middle;
+  animation: new-note-pulse 2s ease-out infinite;
+}
+
+.wr-note.is-new .wr-note__bubble {
+  position: relative;
+  border-color: #44b4df;
+}
+
+.wr-note.is-new .wr-note__bubble::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #44b4df;
+  box-shadow: 0 0 0 2px light-dark(#ffffff, #1d2125);
+}
+
+@keyframes new-note-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(68, 180, 223, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(68, 180, 223, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(68, 180, 223, 0); }
+}
+
+/* The rows empty all week, in one quiet line under the grid. */
+.wr-empty-rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-top: 1px solid light-dark(#eef2f7, #2b3035);
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+
+  > .material-icons {
+    font-size: 16px;
+  }
+
+  .dp-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+
+    .material-icons {
+      font-size: 15px;
+    }
+  }
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-note,
+  .note-msg {
+    animation: none;
+  }
+
+  .wr-note__bubble,
+  .note-msg__reply {
+    transition: none;
+  }
+
+  .new-note-dot {
+    animation: none;
+  }
+}
+
+.wr-card__notes-list {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.wr-card__note + .wr-card__note::before {
+  content: ' · ';
+}
+
 .wr-card__status {
   display: inline-flex;
   align-items: center;
@@ -2147,7 +2771,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px 3px 5px;
+  padding-block: 3px 3px; padding-inline: 5px 8px;
   border: 1px solid light-dark(#e5e7eb, #34393f);
   border-radius: 999px;
   background: light-dark(#ffffff, #1d2125);
@@ -2315,7 +2939,7 @@
 
 /* « Retirer ce programme »: apart from the others, the missed red on white (the window asks before anything). */
 .dp-button--danger {
-  margin-left: auto;
+  margin-inline-start: auto;
   border-color: light-dark(#f1c9c9, #5e3e3e);
   color: light-dark(#d93a3a, #ff8077);
 }
@@ -2367,7 +2991,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px 3px 6px;
+  padding-block: 3px 3px; padding-inline: 6px 9px;
   border: 1px solid light-dark(#e5e7eb, #34393f);
   border-radius: 999px;
   background: light-dark(#ffffff, #1d2125);
@@ -2377,7 +3001,7 @@
 }
 
 .dp-status {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .dp-grid {
@@ -2409,16 +3033,93 @@
   gap: 8px;
 }
 
+/* The same round badge as the day's card (A, C1, C2…). */
 .dp-exercise__label {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
-  min-width: 26px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: light-dark(#eef7fc, #13191d);
-  color: light-dark(#1f87b3, #59b8e6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: light-dark(#e8f6fb, #1b333a);
+  color: light-dark(#0f6f93, #6abce3);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dp-exercise__label.is-linked {
+  background: #0f94bd;
+  color: #fff;
+}
+
+.dp-exercise__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.dp-exercise__name {
+  font-weight: 600;
+}
+
+/*
+ * A superset / circuit in the day panel, as in the day's card: its kind above it, its badges joined by a line and no
+ * separator inside the group, so it reads as one block.
+ */
+.dp-grid__group {
+  padding: 10px 4px 2px;
+}
+
+.dp-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: #0f94bd;
   font-size: 11px;
   font-weight: 800;
-  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  .material-icons {
+    font-size: 15px;
+  }
+}
+
+.dp-group__hint {
+  margin-inline-start: 4px;
+  color: light-dark(#64748b, #a5abb4);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dp-grid__row.is-linked {
+  position: relative;
+}
+
+.dp-grid__row.is-linked::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 15px; // centre of the 24 px badge, after the row's 4 px padding
+  width: 2px;
+  border-radius: 2px;
+  background: #0f94bd;
+}
+
+.dp-grid__row.is-link-start::before { top: 19px; bottom: 0; }
+.dp-grid__row.is-link-middle::before { top: 0; bottom: 0; }
+.dp-grid__row.is-link-end::before { top: 0; height: 19px; }
+
+.dp-grid__row.is-link-start,
+.dp-grid__row.is-link-middle {
+  border-bottom-color: transparent;
 }
 
 .dp-done {
@@ -2471,7 +3172,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .dp-meal__name {
@@ -2523,7 +3224,7 @@
 }
 
 .dp-link {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -2555,6 +3256,82 @@
   font-size: 12px;
 }
 
+/* « ? »: the help (drag hint, legend), round. */
+.help-button {
+  justify-content: center;
+  width: 32px;
+  padding: 5px 0;
+
+  .material-icons {
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+/*
+ * The day of the week on the right side (large screen): fixed under the app's header, the week moves left to stay
+ * whole next to it. Its title stays at the top while its content scrolls.
+ */
+@media (min-width: 1200px) {
+  .calendar-wrapper.has-side-panel {
+    padding-inline-end: calc(min(480px, 38vw) + 22px);
+  }
+
+  .day-side.is-side {
+    position: fixed;
+    top: 64px;
+    inset-inline-end: 0;
+    bottom: 0;
+    z-index: 1000; // under the chat panel (1100): « Répondre » opens above it
+    width: min(480px, 38vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid light-dark(#e5e7eb, #34393f);
+    background: light-dark(#ffffff, #1d2125);
+    box-shadow: -12px 0 32px rgba(15, 23, 42, 0.1);
+    animation: side-in 0.22s ease-out both;
+
+    .day-panel {
+      min-height: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .day-panel__head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      margin: -16px -18px 6px;
+      padding: 16px 18px 10px;
+      border-bottom: 1px solid light-dark(#eef2f7, #2b3035);
+      background: light-dark(#ffffff, #1d2125);
+    }
+
+    .dp-grid__head,
+    .dp-grid__row {
+      gap: 8px;
+    }
+  }
+}
+
+@keyframes side-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(24px * var(--yc-dir, 1)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-side.is-side {
+    animation: none;
+  }
+}
+
 .dp-button.is-on {
   border-color: #44b4df;
   background: light-dark(#e8f6fb, #1b333a);
@@ -2563,7 +3340,8 @@
 
 /* The detail: wider days (the week scrolls sideways on a small screen), one line per exercise or meal. */
 .week-rows.is-detailed .wr-grid {
-  min-width: 1340px;
+  /* 7 days of at least 133 px: the whole week fits next to the menu on a 1366-1440 px laptop (1340 hid Sunday). */
+  min-width: 1060px;
 }
 
 .wr-line {
@@ -2573,15 +3351,78 @@
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.066));
-  text-align: left;
+  text-align: start;
+}
+
+/* The exercise's letter in a round badge (A, B1, B2…). */
+.wr-line {
+  position: relative;
+  flex-wrap: wrap; // only the « Superset » caption takes a row of its own
+}
+
+.wr-line .wr-line__body {
+  flex: 1 1 0;
 }
 
 .wr-line__label {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
-  min-width: 20px;
-  color: light-dark(#0f94bd, #47b8e2);
-  font-size: 11px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: light-dark(#e8f6fb, #1b333a);
+  color: light-dark(#0f6f93, #6abce3);
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1;
+}
+
+/* Linked exercises (superset, circuit): filled badges joined by a vertical line, no separator between them. */
+.wr-line.is-linked .wr-line__label {
+  background: #0f94bd;
+  color: #fff;
+}
+
+.wr-line.is-linked::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 10px; // centre of the 22 px badge
+  width: 2px;
+  background: #0f94bd;
+  border-radius: 2px;
+}
+
+/* The badge (opaque, above the line) hides its part: the line runs from the first badge (under the « Superset » caption)
+   through the 4 px gap between lines down into the last badge. */
+.wr-line.is-link-start::before { top: 30px; bottom: 0; }
+.wr-line.is-link-middle::before { top: -4px; bottom: 0; }
+.wr-line.is-link-end::before { top: -4px; height: 16px; }
+
+.wr-line.is-link-middle,
+.wr-line.is-link-end {
+  border-top-color: transparent;
+}
+
+/* Above the group's first exercise: « Superset » or « Circuit ». */
+.wr-line__group {
+  flex: 0 0 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #0f94bd;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.wr-line__group .material-icons {
+  font-size: 12px;
 }
 
 .wr-line__body {
@@ -2671,7 +3512,7 @@
 
 /* The month's cards are the week's ones (`.wr-card`, `.wr-chip`); the type's icon tells workout from nutrition. */
 .wr-card__kind {
-  margin-right: 3px;
+  margin-inline-end: 3px;
   color: light-dark(#94a3b8, #8c919a);
   font-size: 13px;
   vertical-align: -2px;
@@ -2683,7 +3524,7 @@
 
 .month-header-rate {
   background: light-dark(#fafcfd, #181b20);
-  border-left: 1px solid light-dark(#dfe4ea, #363a3e);
+  border-inline-start: 1px solid light-dark(#dfe4ea, #363a3e);
 }
 
 .month-rate {
@@ -2766,7 +3607,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px 5px 7px;
+  padding-block: 5px 5px; padding-inline: 7px 10px;
   border: 1px solid light-dark(#e5e7eb, #34393f);
   border-radius: 999px;
   background: light-dark(#ffffff, #1d2125);
@@ -2805,7 +3646,7 @@
 }
 
 .day-panel__focus .dp-link {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* The month on a narrow window: the day numbers and the symbols, the % of each week; files as thin bars. */
@@ -2925,7 +3766,7 @@
 .month-day__head .dp-link {
   display: inline-flex;
   align-items: center;
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 .month-day__head .dp-link .material-icons {
@@ -2969,7 +3810,7 @@
   background: transparent;
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -2989,7 +3830,7 @@
 }
 
 .wl-day__more {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: light-dark(#94a3b8, #8c919a);
   font-size: 20px;
 }
@@ -3006,7 +3847,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -3046,3 +3887,21 @@
     font-weight: 600;
   }
 }
+
+// « Fichiers » (audit PDF/Excel 2026-11-23, lot 3).
+.cal-files {
+  max-width: 920px;
+  margin: 8px auto 24px;
+  padding: 0 4px;
+}
+
+.toggle-button--files {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  .material-icons {
+    font-size: 16px;
+  }
+}
+

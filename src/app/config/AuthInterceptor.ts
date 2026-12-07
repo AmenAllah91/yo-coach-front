@@ -1,6 +1,7 @@
 import { CoachingAccessService } from '../service/coaching-access.service';
 import { AccountAccessService } from '../service/account-access.service';
-import { Injectable } from '@angular/core';
+import { Injectable, Injector } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import {
   HttpEvent,
   HttpHandler,
@@ -12,6 +13,17 @@ import { ToastService } from '../service/toast.service';
 import { SubscriptionNoticeService } from '../service/subscription-notice.service';
 import { Observable, from, switchMap, catchError, finalize, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { TeamSpaceService } from '../service/team-space.service';
+import { environment } from '@env/environment';
+
+/** Team of coaches (TEAM-10): the refusals of the team filter, in the language of the app (English if not loaded). */
+const TEAM_REFUSALS: Record<string, [string, string]> = {
+  TEAM_CLIENT_OUT_OF_SCOPE: ['COACH_TEAM_REFUSED_SCOPE', 'This client is not in your scope.'],
+  TEAM_ACCESS_UNAVAILABLE: ['COACH_TEAM_REFUSED_UNAVAILABLE', 'You no longer have access to this team.'],
+  TEAM_SPACE_REQUIRED: ['COACH_TEAM_REFUSED_SPACE', 'Choose the team you work in.'],
+  TEAM_MODULE_READ_ONLY: ['COACH_TEAM_REFUSED_READ_ONLY', 'You have read-only access to this module.'],
+  TEAM_ACCESS_DENIED: ['COACH_TEAM_REFUSED', 'Access not granted by the head coach.'],
+};
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -29,7 +41,9 @@ export class AuthInterceptor implements HttpInterceptor {
     private coachingAccess: CoachingAccessService,
     private authService: AuthService,
     private subscriptionNotices: SubscriptionNoticeService,
-    private accountAccess: AccountAccessService
+    private accountAccess: AccountAccessService,
+    // Optional: tests build the interceptor by hand (no translation, English message).
+    private injector?: Injector,
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -38,9 +52,15 @@ export class AuthInterceptor implements HttpInterceptor {
 
     let cleanReq = req;
 
+    // Team of coaches (TEAM-10): in a head coach's space every call to the coach API names it.
+    const teamOwner = TeamSpaceService.storedOwnerId();
+    if (teamOwner && environment.baseApiUrl && req.url.startsWith(environment.baseApiUrl) && !req.headers.has('X-Team-Owner')) {
+      cleanReq = cleanReq.clone({ setHeaders: { 'X-Team-Owner': teamOwner } });
+    }
+
     if (skipToast || skipLoader) {
-      cleanReq = req.clone({
-        headers: req.headers
+      cleanReq = cleanReq.clone({
+        headers: cleanReq.headers
           .delete('X-Skip-Toast')
           .delete('X-Skip-Loader')
       });
@@ -54,6 +74,12 @@ export class AuthInterceptor implements HttpInterceptor {
       return next.handle(request).pipe(
         catchError(error => {
           if(this.accountAccess.publishIfRefusal(error.error)) return throwError(()=>error);
+          // Team of coaches (TEAM-10): a refusal of the head coach's settings is explained, not a technical error.
+          const teamCode = error.status === 403 ? String(error.error?.code ?? '') : '';
+          if (teamCode.startsWith('TEAM_') && !skipToast) {
+            this.toastService.error(this.teamRefusal(teamCode));
+            return throwError(() => error);
+          }
           if (error.error?.code === 'CLIENT_ARCHIVED') {
             void this.coachingAccess.markClientArchived();
           }
@@ -96,6 +122,13 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     return handle(cleanReq);
+  }
+
+  private teamRefusal(code: string): string {
+    const [key, fallback] = TEAM_REFUSALS[code] ?? TEAM_REFUSALS['TEAM_ACCESS_DENIED'];
+    // Read at the time of the toast: TranslateService loads its files through HttpClient, which needs this interceptor.
+    const text = this.injector?.get(TranslateService, null)?.instant(key);
+    return text && text !== key ? text : fallback;
   }
 
   private showErrorToast(method: string): void {

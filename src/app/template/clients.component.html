@@ -11,7 +11,7 @@
       <h1>{{ 'CLIENTS' | translate }}</h1>
       <p>{{ 'CLIENTS_SUBTITLE' | translate }}</p>
     </div>
-    <button class="primary-btn" (click)="openAddModal()">
+    <button *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
       <i-feather name="plus"></i-feather>
       {{ 'ADD_CLIENT' | translate }}
     </button>
@@ -28,25 +28,26 @@
           [(ngModel)]="searchTerm"
           (input)="onSearch()">
       </div>
-
     </div>
 
     <div class="status-tabs">
       <button
         class="status-tab active-tab"
-        [class.selected]="!showInvited && statusFilter === 'ACTIVE'"
+        [class.selected]="!showInvited && !showRequests && statusFilter === 'ACTIVE'"
         (click)="setStatusFilter('ACTIVE')">
         {{ 'CLIENT_STATUS_ACTIVE' | translate }} <span>{{ statusCounts.active }}</span>
       </button>
       <button
-        class="status-tab invited-tab"
-        [class.selected]="showInvited"
-        (click)="openInvited()">
-        {{ 'CLIENT_STATUS_INVITED' | translate }} <span>{{ pendingInvitations.length }}</span>
+        *ngIf="!inTeamSpace"
+        class="status-tab waiting-tab"
+        [class.selected]="showRequests || showInvited"
+        [class.has-pending]="(joinRequests?.requests?.length ?? 0) > 0"
+        (click)="openWaiting()">
+        {{ 'WAITING_TAB' | translate }} <span>{{ waitingTabCount }}</span>
       </button>
       <button
         class="status-tab archived-tab"
-        [class.selected]="!showInvited && statusFilter === 'ARCHIVED'"
+        [class.selected]="!showInvited && !showRequests && statusFilter === 'ARCHIVED'"
         (click)="setStatusFilter('ARCHIVED')">
         {{ 'ARCHIVED' | translate }} <span>{{ statusCounts.archived }}</span>
       </button>
@@ -54,17 +55,22 @@
 
     <div class="helper-line">
       <i-feather name="info"></i-feather>
-      {{ (showInvited ? 'INVITED_TAB_HINT' : 'CLIENT_STATUS_TABS_HINT') | translate }}
+      {{ (showRequests ? 'JOIN.REQUESTS_TAB_HINT' : showInvited ? 'INVITED_TAB_HINT'
+          : statusFilter === 'ARCHIVED' ? 'CLIENT_ARCHIVED_TAB_HINT' : 'CLIENT_ACTIVE_TAB_HINT') | translate }}
     </div>
 
-    <!-- Invited: sent but not accepted yet -->
-    <div class="invitation-filters" *ngIf="showInvited">
-      <button type="button" class="invitation-filter" [class.selected]="invitationFilter === 'PENDING'"
-              (click)="setInvitationFilter('PENDING')">
-        {{ 'INVITATION_FILTER_PENDING' | translate }} <span>{{ pendingInvitations.length }}</span>
+    <!-- "Waiting" tab: requests received (sign-up link, waiting list) and invitations sent, not accepted yet -->
+    <div class="invitation-filters" *ngIf="showRequests || showInvited">
+      <button type="button" class="invitation-filter" [class.selected]="showRequests"
+              [class.has-pending]="(joinRequests?.requests?.length ?? 0) > 0" (click)="openRequests()">
+        {{ 'WAITING_FILTER_RECEIVED' | translate }} <span>{{ joinRequests?.requests?.length ?? 0 }}</span>
       </button>
-      <button type="button" class="invitation-filter" [class.selected]="invitationFilter === 'EXPIRED'"
-              (click)="setInvitationFilter('EXPIRED')">
+      <button type="button" class="invitation-filter" [class.selected]="showInvited && invitationFilter === 'PENDING'"
+              (click)="openInvited('PENDING')">
+        {{ 'WAITING_FILTER_SENT' | translate }} <span>{{ pendingInvitations.length }}</span>
+      </button>
+      <button type="button" class="invitation-filter" [class.selected]="showInvited && invitationFilter === 'EXPIRED'"
+              (click)="openInvited('EXPIRED')">
         {{ 'INVITATION_FILTER_EXPIRED' | translate }} <span>{{ expiredInvitations.length }}</span>
       </button>
     </div>
@@ -101,7 +107,7 @@
             </ng-template>
           </div>
           <div class="col-actions invitation-actions">
-            <button type="button" class="action-btn" (click)="resendInvitation(invitation)"
+            <button type="button" class="action-btn" *ngIf="canResend(invitation)" (click)="resendInvitation(invitation)"
                     [disabled]="busyInvitationId === invitation.id" [title]="'RESEND_INVITATION' | translate">
               <i-feather name="send"></i-feather>
             </button>
@@ -123,16 +129,81 @@
       </div>
     </div>
 
-    <div class="clients-table" *ngIf="!showInvited">
+    <!-- Requests: asked through the sign-up link, or waiting list of an invitation that found no free slot -->
+    <ng-container *ngIf="showRequests">
+      <div class="requests-full" *ngIf="joinRequests?.full && (joinRequests?.requests?.length ?? 0) > 0" role="status">
+        <i-feather name="alert-circle"></i-feather>
+        <div>
+          <strong>{{ 'JOIN.FULL_BANNER_TITLE' | translate: { current: joinRequests?.current, limit: joinRequests?.limit } }}</strong>
+          <span>{{ 'JOIN.FULL_BANNER_TEXT' | translate }}</span>
+        </div>
+        <a class="requests-full__cta" routerLink="/subscription">{{ 'JOIN.UPGRADE_PLAN' | translate }}</a>
+      </div>
+
+      <div class="clients-table requests-table">
+        <div class="table-header">
+          <div class="col-client">{{ 'CLIENT' | translate }}</div>
+          <div class="col-workouts">{{ 'JOIN.REQUESTED_ON' | translate }}</div>
+          <div class="col-status">{{ 'STATUS' | translate }}</div>
+          <div class="col-actions"></div>
+        </div>
+        <div class="table-body">
+          <div class="client-row request-row" *ngFor="let request of pendingRequests">
+            <div class="col-client">
+              <div class="client-details">
+                <h4>{{ request.clientName | displayName }}</h4>
+                <p>{{ request.email }}</p>
+                <button type="button" class="request-message" *ngIf="request.message"
+                        [class.expanded]="expandedRequestId === request.id" (click)="toggleRequestMessage(request)"
+                        [attr.aria-expanded]="expandedRequestId === request.id">
+                  <i-feather name="message-square"></i-feather><span>{{ request.message }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="col-workouts">{{ request.createdAt | date:'dd/MM/yyyy' }}</div>
+            <div class="col-status">
+              <span class="status-badge" [class.waitlisted]="request.waitlisted" [class.pending]="!request.waitlisted">
+                {{ (request.waitlisted ? 'JOIN.STATUS_WAITLIST' : 'JOIN.STATUS_NEW') | translate }}
+              </span>
+              <span class="request-source">
+                {{ (request.source === 'INVITATION' ? 'JOIN.SOURCE_INVITATION' : 'JOIN.SOURCE_LINK') | translate }}
+              </span>
+            </div>
+            <div class="col-actions request-actions">
+              <button type="button" class="request-btn request-btn--accept" (click)="acceptRequest(request)"
+                      [disabled]="busyRequestId === request.id">
+                <i-feather name="check"></i-feather>{{ 'JOIN.ACCEPT' | translate }}
+              </button>
+              <button type="button" class="request-btn" (click)="declineRequest(request)"
+                      [disabled]="busyRequestId === request.id">
+                {{ 'JOIN.DECLINE' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <app-scroll-loader [isLoading]="joinRequestsLoading" loadingText="LOADING_CLIENTS"></app-scroll-loader>
+        <div class="no-clients" *ngIf="pendingRequests.length === 0 && !joinRequestsLoading">
+          <p>{{ 'JOIN.NO_REQUESTS' | translate }}</p>
+          <button type="button" class="request-btn" (click)="openAddModal()">
+            <i-feather name="link"></i-feather>{{ 'JOIN.SHARE_MY_LINK' | translate }}
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="clients-table" *ngIf="!showInvited && !showRequests">
       <div class="table-header">
         <div class="col-client">{{ 'CLIENT' | translate }}</div>
-        <div class="col-workouts">{{ 'WORKOUTS_LAST_7_DAYS' | translate }}</div>
+        <div class="col-workouts client-stats-head">
+          <span>{{ 'CLIENT_ADHERENCE' | translate }}</span>
+          <span>{{ 'LAST_ACTIVITY' | translate }}</span>
+        </div>
         <div class="col-status">{{ 'STATUS' | translate }}</div>
         <div class="col-actions"></div>
       </div>
 
       <div class="table-body">
-        <div class="client-row" *ngFor="let client of filteredClients"
+        <div class="client-row" *ngFor="let client of clients"
              (click)="viewProfile(client)"
              (mouseenter)="prefetchProfile(client)"
              (mouseleave)="cancelProfilePrefetch()"
@@ -143,33 +214,40 @@
               <div class="client-avatar">
                 <img
                   [src]="getClientPhoto(client) || ('https://ui-avatars.com/api/?name=' + client.firstName + '+' + client.lastName + '&background=44b4df&color=fff')"
-                  [alt]="client.firstName + ' ' + client.lastName"
+                  [alt]="client.firstName + ' ' + client.lastName | displayName"
                   (error)="onClientPhotoError(client)"
                 >
               </div>
               <div class="client-details">
-                <h4>{{ client.firstName }} {{ client.lastName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span></h4>
+                <h4>{{ client.firstName | displayName }} {{ client.lastName | displayName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span></h4>
                 <p>{{ getClientProgram(client) }}</p>
+                <div class="client-tags" *ngIf="tagsOf(client).length">
+                  <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
+                </div>
+                <!-- Team of coaches (TEAM-09): the coaches of the team who follow this client. -->
+                <p class="client-team" *ngIf="followersOf(client) as names">{{ 'COACH_TEAM_FOLLOWED_BY' | translate:{ names: names } }}</p>
               </div>
             </div>
           </div>
 
           <div class="col-workouts">
-            <div class="workout-calendar">
-              <div
-                class="workout-day"
-                *ngFor="let day of [0,1,2,3,4,5,6]"
-                [class.has-workout]="hasWorkoutOnDay(client, day)">
-                <div class="day-name">{{ getDayName(day) }}</div>
-                <div class="day-number">{{ getDayNumber(day) }}</div>
-              </div>
+            <div class="client-stats" *ngIf="statsOf(client) as stats; else statsPending">
+              <span class="stat-adherence" [attr.data-level]="adherenceLevel(stats)"
+                    [title]="stats.planned ? ('CLIENT_ADHERENCE_DETAIL' | translate: { done: stats.done, planned: stats.planned }) : ('CLIENT_ADHERENCE_NONE' | translate)">
+                <ng-container *ngIf="stats.rate !== null; else noRate">{{ stats.rate }} %</ng-container>
+                <ng-template #noRate>—</ng-template>
+              </span>
+              <span class="stat-last" [class.stat-last--late]="lastActivityLate(stats)">{{ lastActivityLabel(stats) }}</span>
             </div>
+            <ng-template #statsPending><div class="client-stats client-stats--pending" aria-hidden="true"></div></ng-template>
           </div>
 
           <div class="col-status">
             <span class="status-badge" [class]="getClientStatus(client).toLowerCase()">
               {{ getClientStatusLabel(client) }}
             </span>
+            <!-- 2026-11-23: a former client cannot be reactivated by this coach (only removed from the list) -->
+            <span class="former-client-note" *ngIf="client.formerClient">{{ formerClientLabel(client) | translate }}</span>
           </div>
 
           <div class="col-actions">
@@ -185,7 +263,7 @@
                 </button>
 
                 <button
-                  *ngIf="getClientStatus(client) === 'ARCHIVED'"
+                  *ngIf="canReactivate(client)"
                   class="dropdown-item success"
                   (click)="openStatusModal(client, 'ACTIVE', $event)">
                   <i-feather name="rotate-ccw"></i-feather>
@@ -200,8 +278,8 @@
                   {{ 'ARCHIVE_CLIENT' | translate }}
                 </button>
 
-                <button class="dropdown-item delete" (click)="deleteClient(client); $event.stopPropagation()">
-                  <i-feather name="trash-2"></i-feather>
+                <button *ngIf="!client.demo" class="dropdown-item delete" (click)="deleteClient(client); $event.stopPropagation()">
+                  <i-feather name="user-minus"></i-feather>
                   {{ 'DELETE_CLIENT' | translate }}
                 </button>
               </div>
@@ -225,8 +303,16 @@
         <button type="button" class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">&gt;</button>
       </div>
 
-      <div class="no-clients" *ngIf="filteredClients.length === 0 && !isLoading">
-        <p>{{ 'NO_CLIENTS_FOUND' | translate }}</p>
+      <div class="no-clients" *ngIf="clients.length === 0 && !isLoading">
+        <!-- No client yet (no search, active ones): say what to do instead of « Aucun client trouvé ». -->
+        <app-empty-state
+          *ngIf="!searchTerm.trim() && statusFilter === 'ACTIVE'; else noClientFound"
+          icon="users"
+          title="EMPTY_CLIENTS_TITLE"
+          text="EMPTY_CLIENTS_TEXT"
+          actionLabel="ADD_CLIENT"
+          (action)="openAddModal()"></app-empty-state>
+        <ng-template #noClientFound><p>{{ 'NO_CLIENTS_FOUND' | translate }}</p></ng-template>
       </div>
     </div>
   </div>
@@ -241,7 +327,8 @@
   <!-- Delete Client Modal -->
   <app-delete-client-modal
     [isVisible]="showDeleteModal"
-    [clientName]="clientToDelete?.firstName + ' ' + clientToDelete?.lastName"
+    [clientName]="(clientToDelete?.firstName || clientToDelete?.lastName || '').trim() | displayName"
+    [busy]="isRemoving"
     (onClose)="closeDeleteModal()"
     (onConfirm)="confirmDelete()">
   </app-delete-client-modal>
@@ -256,7 +343,7 @@
         <div>
           <h3>{{ getStatusModalTitle() }}</h3>
           <p *ngIf="statusModalClient">
-            {{ statusModalClient.firstName }} {{ statusModalClient.lastName }}
+            {{ statusModalClient.firstName | displayName }} {{ statusModalClient.lastName | displayName }}
           </p>
         </div>
         <button class="modal-close" (click)="closeStatusModal()">

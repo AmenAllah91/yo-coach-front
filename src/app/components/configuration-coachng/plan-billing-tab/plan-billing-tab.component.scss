@@ -91,7 +91,7 @@ p { margin: 0; }
   background: light-dark(#fbfcfe, #1c2024);
   &--right { justify-content: flex-end; }
 }
-.footer-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.footer-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-inline-start: auto; }
 .danger-link { border: 0; background: transparent; color: light-dark(#e11d48, #ff7e86); padding: 0; cursor: pointer; font: inherit; font-size: .8125rem; }
 .danger-link:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -149,3 +149,6 @@ p { margin: 0; }
   .invoice-row { flex-direction: column; align-items: flex-start; }
   .invoice-side { justify-content: flex-start; }
 }
+
+/* AFF-28: invoice reduced by the referral credit */
+.credit-line { color: light-dark(#1d6f8f, #70bcdf); font-size: 12px; white-space: nowrap; }

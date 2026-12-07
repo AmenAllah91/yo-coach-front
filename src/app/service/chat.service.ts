@@ -10,6 +10,13 @@ import {ChatWebsocketService} from "./chat-websocket.service";
 import {ClientService} from "./client.service";
 import {TranslateService} from '@ngx-translate/core';
 
+/** Message to all clients: received, not concerned (archived, paused, not joined), failed. */
+export interface ChatBroadcastResult {
+  sent: number;
+  skipped: number;
+  failed: number;
+}
+
 export interface AutoMessageSequenceDto {
   id: string;
   conversationId: string;
@@ -97,8 +104,20 @@ export class ChatService {
     this.selectedConversationSubject.next(conversation);
   }
 
-  openPanelWithClient(clientId: string): void {
-    if (clientId) this.panelClientSubject.next(clientId);
+  /** Text prepared for the panel's conversation (a client's note quoted from the calendar), taken once. */
+  private panelDraft: string | null = null;
+
+  openPanelWithClient(clientId: string, draft?: string): void {
+    if (!clientId) return;
+    // Kept as is (not trimmed): a quote ends with an empty line where the coach writes.
+    this.panelDraft = draft && draft.trim() ? draft : null;
+    this.panelClientSubject.next(clientId);
+  }
+
+  takePanelDraft(): string | null {
+    const draft = this.panelDraft;
+    this.panelDraft = null;
+    return draft;
   }
 
   requestConversationRefresh(conversationId?: string): void {
@@ -250,6 +269,11 @@ export class ChatService {
 
   createGroupConversation(request: { name: string, memberIds: string[] }): Observable<Conversation> {
     return this.http.post<Conversation>(`${this.apiUrl}/group/conversations`, request);
+  }
+
+  /** One message, received by each client in their own private conversation (clientIds null: every active client). */
+  broadcastToClients(request: { content: string, clientIds: string[] | null }): Observable<ChatBroadcastResult> {
+    return this.http.post<ChatBroadcastResult>(`${this.apiUrl}/broadcast`, request, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   addUserToConversation(conv: Conversation, userId: string): Observable<any> {

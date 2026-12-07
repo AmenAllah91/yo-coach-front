@@ -17,6 +17,7 @@ import {
   programLengthDays,
 } from '@shared/models/program-schedule';
 
+import { displayFullName } from '@shared/models/display-name';
 type AssignmentType = 'workout' | 'nutrition';
 
 /**
@@ -152,7 +153,7 @@ export class ModalAssignToclientComponent implements OnInit {
 
   name(client: Client | undefined): string {
     if (!client) return '';
-    return `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.email || '';
+    return displayFullName(client.firstName, client.lastName) || client.email || '';
   }
 
   initials(client: Client): string {

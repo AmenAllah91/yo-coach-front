@@ -15,6 +15,7 @@ import {
 } from 'app/service/website.service';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type StatusFilter = LeadStatus | '';
 type SourceFilter = LeadSource | '';
@@ -331,7 +332,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   }
 
   private get locale(): string {
-    return this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   private startAction(id: string): void {

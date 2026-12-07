@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, Meta, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../service/language.service';
 import { toWebsiteVideoEmbedUrl } from '../models/website-video';
+import { loadMetaPixel } from '../models/meta-pixel';
+import { pageLanguage } from '../models/page-language';
 import { CoachLandingPreviewComponent } from '../coach-landing-preview/coach-landing-preview.component';
 import { WebsiteService } from '../../../service/website.service';
 
@@ -23,6 +25,7 @@ import { WebsiteService } from '../../../service/website.service';
       *ngIf="!loading && !error && website"
       [publicMode]="true"
       [publicSlug]="website.slug"
+      [language]="website.language"
       [themeKey]="website.themeKey"
       [themeName]="website.themeName"
       [profile]="website.profile"
@@ -67,11 +70,12 @@ import { WebsiteService } from '../../../service/website.service';
     @keyframes public-site-spin { to { transform: rotate(360deg); } }
   `]
 })
-export class PublicWebsiteComponent implements OnInit {
+export class PublicWebsiteComponent implements OnInit, OnDestroy {
   website: any = null;
   loading = true;
   error = false;
   videoEmbedUrl: SafeResourceUrl | null = null;
+  private readonly documentLang = document.documentElement.lang;
 
   constructor(
     private websiteService: WebsiteService,
@@ -93,9 +97,11 @@ export class PublicWebsiteComponent implements OnInit {
     request.subscribe({
       next: (res) => {
         this.website = res;
+        document.documentElement.lang = pageLanguage(res?.language);
         this.videoEmbedUrl = this.buildSafeVideoUrl(res?.video?.url);
         this.loading = false;
         this.describePage(res);
+        loadMetaPixel(res?.metaPixelId);
       },
       error: () => {
         this.error = true;
@@ -104,7 +110,11 @@ export class PublicWebsiteComponent implements OnInit {
     });
   }
 
-  /** Tab title and the text shown when the link is shared (for crawlers that run scripts). */
+  ngOnDestroy(): void {
+    document.documentElement.lang = this.documentLang;
+  }
+
+    /** Tab title and the text shown when the link is shared (for crawlers that run scripts). */
   private describePage(site: any): void {
     const name = site?.profile?.fullName?.trim();
     const headline = [name, site?.profile?.title?.trim()].filter(Boolean).join(' · ');

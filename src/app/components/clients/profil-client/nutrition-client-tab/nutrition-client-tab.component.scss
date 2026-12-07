@@ -147,7 +147,7 @@
 .program-actions {
   display: flex;
   gap: 4px;
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
 .icon-btn {
@@ -241,15 +241,15 @@
 }
 
 .program-card--file {
-  border-left: 4px solid light-dark(#94a3b8, #495669);
+  border-inline-start: 4px solid light-dark(#94a3b8, #495669);
 }
 
 .program-card--pdf {
-  border-left-color: #ef4444;
+  border-inline-start-color: #ef4444;
 }
 
 .program-card--excel {
-  border-left-color: #16a34a;
+  border-inline-start-color: #16a34a;
 }
 
 .program-icon-red {
@@ -329,8 +329,8 @@
   }
 
   .program-status-filter {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-inline-start: 6px;
+    padding-inline-end: 6px;
   }
 
   .program-sort-control {
@@ -501,11 +501,11 @@
 .program-card--file::before {
   content: '';
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: 4px;
-  border-radius: 12px 0 0 12px;
+  border-start-start-radius: 12px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 12px;
   background: #ef4444;
 }
 
@@ -607,7 +607,7 @@
 .file-actions-menu {
   position: absolute;
   top: calc(100% + 10px);
-  right: 0;
+  inset-inline-end: 0;
   width: 260px;
   padding: 10px 0;
   border: 1px solid light-dark(#e4e7ec, #34393f);
@@ -627,7 +627,7 @@
   padding: 11px 18px;
   color: light-dark(#344054, #d2d7e0);
   font-size: 0.92rem;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -673,8 +673,8 @@
   }
 
   .file-actions-menu {
-    left: 0;
-    right: auto;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
   }
 }
 
@@ -800,17 +800,17 @@
 .program-card.program-card-pdf,
 .program-card.program-card-excel,
 .program-card.program-card--file {
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 .program-card::before {
   content: '';
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: 4px;
-  border-radius: 12px 0 0 12px;
+  border-start-start-radius: 12px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 12px;
   background: transparent;
 }
 
@@ -872,7 +872,7 @@
 
 .btn-assign-black i {
   font-size: 18px !important;
-  margin-right: 0 !important;
+  margin-inline-end: 0 !important;
 }
 
 .btn-assign-black:hover {
@@ -926,7 +926,7 @@
 .file-sidebar,.file-main,.cn-day-card{background:light-dark(#fff, #1d2125)!important;border:1px solid light-dark(#d8e3ef, #323b44)!important;border-radius:10px!important;box-shadow:0 10px 28px rgba(15,23,42,.04)!important;}
 .file-sidebar{padding:14px;}.file-main{padding:16px;min-height:280px;}
 .sidebar-heading{display:flex;align-items:center;justify-content:space-between;color:light-dark(#7184a2, #989ea6);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 8px;}
-.sidebar-program{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid transparent;border-radius:8px;background:light-dark(#fff, #1d2125);text-align:left;cursor:pointer;}
+.sidebar-program{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid transparent;border-radius:8px;background:light-dark(#fff, #1d2125);text-align:start;cursor:pointer;}
 .sidebar-program:hover{background:light-dark(#f8fbfd, #171b1f);}.sidebar-program--active{background:light-dark(#eaf7fd, #1c323b)!important;border-color:light-dark(#bde8f7, #274e5a)!important;}.sidebar-title{font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.sidebar-meta{font-size:12px;color:light-dark(#64748b, #a5abb4);font-weight:700;}.sidebar-icon,.file-card-icon{width:34px;height:34px;border-radius:10px;background:light-dark(#eaf7fd, #1c323b);display:inline-flex;align-items:center;justify-content:center;}
 .file-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);}.file-card-title-wrap{display:flex;gap:12px;align-items:flex-start;}.file-card-title-row{display:flex;gap:8px;align-items:center;}.file-card-title-row h2{margin:0;font-size:20px;font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.active-pill,.date-range-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid light-dark(#bde8f7, #274e5a);border-radius:999px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-size:11px;font-weight:900;}.file-card-meta-row{display:flex;flex-wrap:wrap;gap:8px;color:light-dark(#64748b, #a5abb4);font-size:12px;font-weight:700;margin-top:4px;}
 .file-preview-panel{border:1px solid light-dark(#e6e9ee, #34383e);border-radius:10px;background:light-dark(#fbfdff, #1c2024);overflow:hidden;}.file-preview-title{padding:12px 14px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);color:light-dark(#7184a2, #989ea6);font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;}.file-preview-content{background:light-dark(#fff, #1d2125);}.pdf-iframe{width:100%;min-height:640px;border:0;}.excel-table-wrap{overflow:auto;max-height:640px;}.excel-table{width:100%;border-collapse:collapse;background:light-dark(#fff, #1d2125);}.excel-table td,.excel-table th{border:1px solid light-dark(#e6e9ee, #34383e);padding:8px;color:light-dark(#0f172a, #e8ecf6);}.excel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);background:light-dark(#f8fafc, #171a1f);}.file-actions-row{display:flex;justify-content:flex-end;margin-top:14px;}.file-download-btn{height:40px;padding:0 16px;border:1px solid light-dark(#cfeaf7, #2e3b41);border-radius:8px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-weight:900;cursor:pointer;}
@@ -938,7 +938,7 @@
   :host { display: block; color: light-dark(#07152f, #e8edf7); }
   .tab-section-header { flex-direction: row; align-items: center !important; gap: 8px; margin: 6px 0 14px !important; }
   .tab-section-header .section-title { font-size: 17px !important; }
-  .tab-section-header .btn-assign-black { width: auto; margin-left: auto; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; font-size: 10px !important; background: light-dark(#fff, #1d2125) !important; color: light-dark(#07152f, #e8edf7) !important; border: 1px solid light-dark(#dce5ef, #333a42) !important; }
+  .tab-section-header .btn-assign-black { width: auto; margin-inline-start: auto; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; font-size: 10px !important; background: light-dark(#fff, #1d2125) !important; color: light-dark(#07152f, #e8edf7) !important; border: 1px solid light-dark(#dce5ef, #333a42) !important; }
   .workout-filter-tabs { display: none; }
   .program-section { margin-bottom: 16px; }
   .program-section-title { margin: 0 0 9px; font-size: 9px; color: light-dark(#667892, #a2a8b0); }
@@ -948,7 +948,7 @@
   .program-status-filter { min-height: 30px; padding: 0 7px; font-size: 9px; }
   .program-sort-control { min-height: 32px; font-size: 9px; }
   .program-card { padding: 12px 9px; margin-bottom: 8px; border-radius: 9px; background: light-dark(#f5f7fa, #16191e); border-color: light-dark(#e7ebf0, #35383c); }
-  .program-card::before { border-radius: 9px 0 0 9px; width: 2px; }
+  .program-card::before { border-start-start-radius: 9px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 9px; width: 2px; }
   .program-card-top { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; }
   .program-main { align-items: center; gap: 9px; }
   .program-icon { width: 34px; height: 34px; border-radius: 8px; font-size: 14px; }
@@ -958,7 +958,7 @@
   .program-meta { gap: 8px; font-size: 8px; }
   .program-actions { width: auto; }
   .file-action-btn { min-width: 61px; min-height: 31px; padding: 0 8px; border-radius: 6px; font-size: 8px; }
-  .program-progress { margin-top: 9px; padding-left: 43px; }
+  .program-progress { margin-top: 9px; padding-inline-start: 43px; }
   .progress-bar-bg { height: 3px; }
 }
 

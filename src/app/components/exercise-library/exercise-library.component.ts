@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,12 +13,13 @@ import { EnumResponse, Exercise } from '@shared/models/exercice.models';
 import { firstValueFrom } from 'rxjs';
 import { DocumentService } from '../../service/document.service';
 import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-validation';
+import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
 import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-exercise-library',
   standalone: true,
-  imports: [WriteActionDirective, 
+  imports: [WriteActionDirective, YoFallbackDirective, 
     CommonModule,
     FormsModule,
     HttpClientModule,
@@ -67,6 +69,10 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
   imageFile: File | null = null;
   videoFile: File | null = null;
   imagePreview = '';
+  /** The image was taken from the chosen video (shared/media/video-poster.ts), not chosen by the coach. */
+  imageFromVideo = false;
+  /** The picture being taken from the video: the save waits for it. */
+  private posterPending: Promise<void> | null = null;
   uploadedImageUrl = '';
   uploadedVideoUrl = '';
   attachmentErrors: Record<string, string> = {};
@@ -113,15 +119,40 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     this.clearAttachment(kind, false);
     if (!this.attachmentErrors[kind]) {
       if (kind === 'image') { this.imageFile = file; this.imagePreview = URL.createObjectURL(file); }
-      else this.videoFile = file;
+      else {
+        this.videoFile = file;
+        this.posterPending = this.takePosterFrom(file);
+      }
     }
+  }
+
+  /**
+   * No image of the coach's own: the picture of the video becomes the exercise's image, shown in the form
+   * (the coach can still choose another one). A picture taken from an older video is replaced.
+   */
+  private async takePosterFrom(video: File): Promise<void> {
+    const ownImage = (this.imageFile && !this.imageFromVideo) || (this.uploadedImageUrl && !isVideoPoster(this.uploadedImageUrl));
+    const existing = this.getExerciseImageUrl(this.editingExercise);
+    // A YouTube picture belonged to the link the exercise had before: it gives way too.
+    if (ownImage || (existing && !isVideoPoster(existing) && !/img\.youtube\.com\//i.test(existing))) return;
+    const poster = await posterFromVideo(video);
+    // Meanwhile the coach may have chosen an image, or another video.
+    if (!poster || this.videoFile !== video || (this.imageFile && !this.imageFromVideo)) return;
+    this.clearAttachment('image', false);
+    this.imageFile = poster;
+    this.imagePreview = URL.createObjectURL(poster);
+    this.imageFromVideo = true;
   }
 
   clearAttachment(kind: 'image' | 'video', clearError = true) {
     if (kind === 'image') {
       if (this.imagePreview) URL.revokeObjectURL(this.imagePreview);
-      this.imagePreview = ''; this.imageFile = null; this.uploadedImageUrl = '';
-    } else { this.videoFile = null; this.uploadedVideoUrl = ''; }
+      this.imagePreview = ''; this.imageFile = null; this.uploadedImageUrl = ''; this.imageFromVideo = false;
+    } else {
+      this.videoFile = null; this.uploadedVideoUrl = '';
+      // The picture of a video that is no longer there goes with it.
+      if (this.imageFromVideo) this.clearAttachment('image', false);
+    }
     if (clearError) delete this.attachmentErrors[kind];
   }
 
@@ -177,7 +208,10 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
 
   loadCurrentUserAccess() {
     const auth: any = this.authService as any;
+    // The Keycloak token first (synchronous): AuthService.getToken() is async, so the getters below found nothing
+    // and an admin was taken for a coach (no « template for all coaches » box).
     const token =
+      this.keycloakToken(auth) ||
       this.callAuthGetter(auth, ['getValidAccessToken', 'getToken', 'getAccessToken', 'token']) ||
       this.readTokenFromStorage();
 
@@ -243,8 +277,18 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     return '';
   }
 
+  private keycloakToken(auth: any): string {
+    try {
+      const token = auth?.keycloak?.getKeycloakInstance?.()?.token;
+      return typeof token === 'string' ? token : '';
+    } catch {
+      return '';
+    }
+  }
+
   private readTokenFromStorage(): string {
     const keys = [
+      'authToken', // where AuthService stores it
       'access_token',
       'accessToken',
       'token',
@@ -392,6 +436,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     ).trim();
   }
 
+  /** Uploaded files are saved as signed links that expire after 2 hours: show a renewed link instead. */
   private freshUrls = new Map<string, string>();
   freshMediaUrl(stored: string): string {
     if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return stored;
@@ -405,6 +450,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     return stored;
   }
 
+  /** The uploaded MP4 of an exercise (not a YouTube link), with a renewed link. */
   getUploadedVideoUrl(exercise: Exercise | null): string {
     const link = this.getExerciseVideoLink(exercise);
     if (!link || this.getYouTubeVideoId(link) || !/^https?:\/\//i.test(link)) return '';
@@ -431,7 +477,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
   getModalPreviewImage(): string {
     if (this.imagePreview || this.uploadedImageUrl) return this.imagePreview || this.uploadedImageUrl;
     const existingImage = this.getExerciseImageUrl(this.editingExercise);
-    if (existingImage) return existingImage;
+    if (existingImage) return this.freshMediaUrl(existingImage);
     const videoId = this.getYouTubeVideoId(this.videoLink);
 
     if (!videoId) return '';
@@ -569,6 +615,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     this.saveError = '';
     let stage = 'save';
     try {
+      // The picture of the chosen video, if it is still being taken (a few seconds at most).
+      if (this.posterPending) await this.posterPending;
       // Check every page, including exercises not currently displayed.
       const names: string[] = [];
       let page = 0;

@@ -1,20 +1,22 @@
 <div class="cs-preview" [class.cs-preview--public]="publicMode">
   <div class="cs-preview__topbar" *ngIf="!publicMode">
     <div class="cs-preview__topbar-left">
-      <span class="cs-preview__mode">{{ 'PREVIEW_MODE' | translate }}</span>
+      <span class="cs-preview__mode">{{ appText('PREVIEW_MODE') }}</span>
       <span class="cs-preview__theme">{{ themeName }}</span>
     </div>
     <div class="cs-preview__devices" role="group">
-      <button type="button" [class.is-active]="!mobileView" (click)="mobileView = false" [attr.aria-pressed]="!mobileView">{{ 'WB_PREVIEW_DESKTOP' | translate }}</button>
-      <button type="button" [class.is-active]="mobileView" (click)="mobileView = true" [attr.aria-pressed]="mobileView">{{ 'WB_PREVIEW_MOBILE' | translate }}</button>
+      <button type="button" [class.is-active]="!mobileView" (click)="mobileView = false" [attr.aria-pressed]="!mobileView">{{ appText('WB_PREVIEW_DESKTOP') }}</button>
+      <button type="button" [class.is-active]="mobileView" (click)="mobileView = true" [attr.aria-pressed]="mobileView">{{ appText('WB_PREVIEW_MOBILE') }}</button>
     </div>
-    <button type="button" class="cs-preview__close" (click)="closePreview()">{{ 'CLOSE_PREVIEW' | translate }}</button>
+    <button type="button" class="cs-preview__close" (click)="closePreview()">{{ appText('CLOSE_PREVIEW') }}</button>
   </div>
 
   <div class="cs-preview__body">
     <div class="cs-preview__frame" [class.cs-preview__frame--mobile]="mobileView && !publicMode">
       <div
         class="cs"
+        [attr.dir]="pageDir"
+        [attr.lang]="pageLang"
         [ngClass]="rootClasses"
         [style.--c-primary]="colors?.primary"
         [style.--c-secondary]="colors?.secondary"
@@ -36,7 +38,7 @@
           <div class="cs-container cs-nav__inner">
             <a class="cs-nav__brand" href="#" (click)="$event.preventDefault()">
               <span class="cs-nav__mark" aria-hidden="true">{{ initials }}</span>
-              <span class="cs-nav__name">{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</span>
+              <span class="cs-nav__name"><bdi>{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</bdi></span>
             </a>
             <nav class="cs-nav__links" *ngIf="socials.length">
               <a *ngFor="let social of socials" [href]="social.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="social.label" [title]="social.label" class="cs-social">
@@ -62,7 +64,7 @@
             </div>
             <div class="cs-hero__copy">
               <div class="cs-hero__eyebrow" *ngIf="profile?.title">{{ profile.title }}</div>
-              <h1 class="cs-hero__name">{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</h1>
+              <h1 class="cs-hero__name"><bdi>{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</bdi></h1>
               <p class="cs-hero__slogan" *ngIf="profile?.slogan">{{ profile.slogan }}</p>
               <div class="cs-hero__actions">
                 <button *ngIf="cta?.enabled" type="button" class="cs-btn cs-btn--accent cs-btn--large" (click)="scrollToContact()">{{ ctaLabel }}</button>
@@ -116,7 +118,7 @@
               <div class="cs-container">
                 <div class="cs-stats">
                   <div class="cs-stat" *ngFor="let stat of filledStats; trackBy: trackByIndex">
-                    <strong>{{ stat.value }}</strong>
+                    <strong><bdi>{{ stat.value }}</bdi></strong>
                     <span>{{ stat.label }}</span>
                   </div>
                 </div>
@@ -136,7 +138,7 @@
                       <h3>{{ service.title }}</h3>
                       <p *ngIf="service.description">{{ service.description }}</p>
                       <div class="cs-service__foot">
-                        <span class="cs-price" *ngIf="service.price">{{ service.price }}</span>
+                        <span class="cs-price" *ngIf="service.price"><bdi>{{ service.price }}</bdi></span>
                         <button *ngIf="cta?.enabled" type="button" class="cs-btn cs-btn--ghost cs-btn--small" (click)="scrollToContact()">{{ 'WB_SERVICE_CHOOSE' | translate }}</button>
                       </div>
                     </div>
@@ -242,7 +244,7 @@
                     <button type="submit" class="cs-btn cs-btn--accent cs-btn--large cs-form__submit" [disabled]="submittingLead">
                       {{ submittingLead ? ('SENDING' | translate) : leadButtonLabel }}
                     </button>
-                    <p class="cs-form__consent">{{ 'WB_CONSENT_PREFIX' | translate }} <a href="/terms" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a>.</p>
+                    <p class="cs-form__consent">{{ 'WB_CONSENT_PREFIX' | translate }} <a [attr.href]="'/terms?lang=' + pageLang" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a>.</p>
                   </form>
 
                   <div class="cs-form__success" *ngIf="leadSuccess" role="status">
@@ -260,7 +262,7 @@
         <footer class="cs-footer">
           <div class="cs-container cs-footer__inner">
             <div class="cs-footer__brand">
-              <strong>{{ profile?.fullName }}</strong>
+              <strong><bdi>{{ profile?.fullName }}</bdi></strong>
               <span *ngIf="profile?.title">{{ profile.title }}</span>
             </div>
             <div class="cs-footer__socials" *ngIf="socials.length">
@@ -269,8 +271,8 @@
               </a>
             </div>
             <div class="cs-footer__meta">
-              <span>© {{ year }} {{ profile?.fullName }}</span>
-              <a href="/terms" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a>
+              <span>© {{ year }} <bdi>{{ profile?.fullName }}</bdi></span>
+              <a [attr.href]="'/terms?lang=' + pageLang" target="_blank" rel="noopener">{{ 'TERMS_OF_USE' | translate }}</a>
               <span>{{ 'CREATED_WITH' | translate }} <a href="https://yo-coach.app" target="_blank" rel="noopener">YoCoach</a></span>
             </div>
           </div>

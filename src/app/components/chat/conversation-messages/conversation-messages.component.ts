@@ -16,7 +16,9 @@ import {FeatherModule} from "angular-feather";
 import {TranslateModule, TranslateService} from "@ngx-translate/core";
 import {CoachSettingsService} from "../../../service/coach-settings.service";
 import {DocumentService} from "../../../service/document.service";
+import { intlLocale } from '@shared/i18n/app-lang';
 
+import { displayFullName } from '@shared/models/display-name';
 export interface Member { id: string; name: string; avatar: string; }
 
 @Component({
@@ -185,7 +187,7 @@ export class ConversationMessagesComponent implements OnInit, OnDestroy{
   private resolveGroupMembers(memberIds: string[]): void {
     const requests = memberIds.map(id =>
       this.userService.getUserById(id, true, true).pipe(
-        map(user => ({ id, name: user.firstName + ' ' + user.lastName, avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
+        map(user => ({ id, name: displayFullName(user.firstName, user.lastName), avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
         catchError(() => of({ id, name: 'Unknown', avatar: '' }))
       )
     );
@@ -560,7 +562,7 @@ export class ConversationMessagesComponent implements OnInit, OnDestroy{
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfMessageDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const dayDifference = Math.round((startOfToday.getTime() - startOfMessageDay.getTime()) / 86_400_000);
-    const locale = this.translate.currentLang || this.translate.defaultLang || 'fr';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en', 'fr');
     const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
 
     if (dayDifference === 0) return time;

@@ -72,7 +72,7 @@
   }
 
   .upload-text {
-    margin-left: 0.5rem;
+    margin-inline-start: 0.5rem;
 
     p {
       margin: 0 0 0.25rem 0;
@@ -99,8 +99,8 @@
     content: '';
     position: absolute;
     top: 50%;
-    left: 0;
-    right: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
     height: 1px;
     background: light-dark(#e5e7eb, #2c3035);
     z-index: -1;

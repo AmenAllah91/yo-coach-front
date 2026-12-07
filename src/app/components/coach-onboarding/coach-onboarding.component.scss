@@ -19,16 +19,16 @@ button,input,select { font:inherit; }
 .question h2,.section-heading h2 { margin:0 0 14px; font-size:15px; line-height:1.4; font-weight:700; }
 .field-help { color:light-dark(#667085, #a9adb6); font-size:13px; margin:-8px 0 12px; }
 .choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.choice-card { min-height:54px; padding:11px 14px; display:flex; align-items:center; gap:11px; text-align:left; color:light-dark(#344054, #d2d7e0); background:light-dark(#fff, #1d2125); border:1px solid light-dark(#d9e0e7, #353b40); border-radius:10px; cursor:pointer; transition:border-color .15s ease,background .15s ease,box-shadow .15s ease; }
+.choice-card { min-height:54px; padding:11px 14px; display:flex; align-items:center; gap:11px; text-align:start; color:light-dark(#344054, #d2d7e0); background:light-dark(#fff, #1d2125); border:1px solid light-dark(#d9e0e7, #353b40); border-radius:10px; cursor:pointer; transition:border-color .15s ease,background .15s ease,box-shadow .15s ease; }
 .choice-card:hover { border-color:light-dark(#93a4b7, #424a54); }
 .choice-card.selected { border-color:#20afe0; background:light-dark(#f1fbff, #141b1e); box-shadow:0 0 0 1px #20afe0 inset; color:light-dark(#0c5670, #87c8e6); }
 .choice-card > span:nth-child(2),.choice-card > span:first-child:not(.option-icon) { flex:1; }
 .option-icon { width:30px; height:30px; flex:0 0 30px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:light-dark(#f7f9fb, #171a1e); color:light-dark(#7b8796, #969da5); font-size:15px; }
 .option-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; transform:rotate(-45deg); }
 .selected .option-icon { background:light-dark(#fff, #1d2125); color:light-dark(#159fd2, #3ab5e9); }
-.radio { width:17px; height:17px; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:50%; margin-left:auto; flex:0 0 17px; }
+.radio { width:17px; height:17px; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:50%; margin-inline-start:auto; flex:0 0 17px; }
 .selected .radio { border:5px solid #20afe0; background:light-dark(#fff, #1d2125); }
-.checkbox { width:18px; height:18px; display:flex; align-items:center; justify-content:center; margin-left:auto; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:4px; color:transparent; font-size:12px; font-style:normal; }
+.checkbox { width:18px; height:18px; display:flex; align-items:center; justify-content:center; margin-inline-start:auto; border:1.5px solid light-dark(#a8b5c4, #3d4650); border-radius:4px; color:transparent; font-size:12px; font-style:normal; }
 .selected .checkbox { border-color:#20afe0; background:#20afe0; color:#fff; }
 .ranges { grid-template-columns:repeat(7,minmax(0,1fr)); }
 .ranges .choice-card { min-height:46px; }
@@ -56,7 +56,7 @@ small { display:block; color:light-dark(#1597c6, #44b6e7); font-size:12px; margi
 .submit-error { margin:15px 0; padding:12px; border:1px solid light-dark(#fecdca, #633b3a); border-radius:9px; color:light-dark(#b42318, #ff8b7a); background:light-dark(#fef3f2, #1e1616); font-size:13px; }
 .onboarding-footer { min-height:82px; padding:16px 50px; display:flex; align-items:center; gap:14px; border-top:1px solid light-dark(#e6ebf0, #34383c); background:light-dark(#fff, #1d2125); flex:0 0 auto; }
 .primary-btn,.secondary-btn { min-height:48px; padding:0 22px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
-.primary-btn { min-width:170px; margin-left:auto; border:1px solid #101828; background:#101828; color:#fff; display:flex; justify-content:center; align-items:center; gap:10px; }
+.primary-btn { min-width:170px; margin-inline-start:auto; border:1px solid #101828; background:#101828; color:#fff; display:flex; justify-content:center; align-items:center; gap:10px; }
 .primary-btn:disabled { border-color:light-dark(#d0d5dd, #393d43); background:light-dark(#eaecf0, #292d32); color:light-dark(#98a2b3, #8c919a); cursor:not-allowed; }
 .secondary-btn { border:1px solid light-dark(#d0d8e2, #363d45); background:light-dark(#fff, #1d2125); color:light-dark(#344054, #d2d7e0); }
 .answer-status { display:flex; flex-direction:column; font-size:12px; color:light-dark(#98a2b3, #8c919a); }

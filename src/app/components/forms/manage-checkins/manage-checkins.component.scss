@@ -22,6 +22,11 @@ $red-700: light-dark(#b91c1c, #fca5a5);
 $green-100: light-dark(#dcfce7, #0f3822);
 $green-200: light-dark(#bbf7d0, #1d4a31);
 $green-700: light-dark(#15803d, #6ee7a0);
+$amber-500: light-dark(#f59e0b, #fbbf24);
+$amber-700: light-dark(#b45309, #fcd34d);
+// Calm, neutral lines: blue only for what is active or clickable.
+$line: light-dark(#e8eaee, #2c3035);
+$line-soft: light-dark(#f1f3f5, #25292e);
 
 :host {
   display: block;
@@ -61,35 +66,19 @@ svg {
   justify-content: flex-end;
 }
 
-/* ===== Search / filter ===== */
-.search {
-  position: relative;
-  width: 280px;
-  max-width: 100%;
-}
-
-.search-icon {
-  position: absolute;
-  inset: 0 auto 0 0;
-  padding-left: 12px;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  color: $gray-400;
-
-  svg { width: 16px; height: 16px; }
-}
-
-.search-input,
+/* ===== Filters ===== */
 .form-select {
   height: 36px;
-  border: 1px solid $sky-200;
+  max-width: 220px;
+  padding: 0 10px;
+  border: 1px solid $line;
   border-radius: 8px;
   background: light-dark(#fff, #1d2125);
   font-size: 14px;
   color: $gray-900;
   outline: none;
   box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
+  cursor: pointer;
   transition: 150ms ease;
 
   &:focus {
@@ -98,17 +87,196 @@ svg {
   }
 }
 
-.search-input {
-  width: 100%;
-  padding: 0 12px 0 36px;
-
-  &::placeholder { color: $gray-400; }
+/* ===== Client filter: a list of clients with a search inside ===== */
+.client-filter {
+  position: relative;
+  width: 260px;
+  max-width: 100%;
 }
 
-.form-select {
-  max-width: 220px;
-  padding: 0 10px;
+.client-filter-trigger {
+  width: 100%;
+  height: 36px;
+  padding-block: 0; padding-inline: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: light-dark(#fff, #1d2125);
+  color: $gray-500;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
   cursor: pointer;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
+  transition: 150ms ease;
+
+  &:hover { border-color: $gray-300; }
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    border-color: $brand;
+    box-shadow: 0 0 0 1px $brand;
+  }
+  &.has-value { color: $gray-900; }
+}
+
+.client-filter-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-inline-start: 2px;
+  color: $gray-400;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.client-filter-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-filter-chevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: $gray-400;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 150ms ease;
+
+  &.open { transform: rotate(180deg); }
+}
+
+.avatar-xs {
+  width: 24px;
+  height: 24px;
+
+  .avatar-fallback { font-size: 10px; }
+}
+
+.avatar-all {
+  color: $gray-500;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// Shown above the page (CDK overlay), outside the card that would cut it off.
+.client-filter-menu {
+  width: 100%;
+  max-width: calc(100vw - 32px);
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: light-dark(#fff, #1d2125);
+  box-shadow: 0 10px 30px rgba(17, 24, 39, .14);
+  overflow: hidden;
+}
+
+.client-filter-search {
+  margin: 8px;
+  height: 36px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $brand;
+  border-radius: 8px;
+  color: $gray-400;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: $gray-900;
+    font: inherit;
+    font-size: 14px;
+
+    &::placeholder { color: $gray-400; }
+  }
+}
+
+.client-filter-list {
+  max-height: min(320px, calc(100vh - 220px));
+  overflow-y: auto;
+  padding: 0 6px 6px;
+}
+
+.client-option {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: $gray-700;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+
+  &.active { background: $gray-100; }
+  &.selected { color: $brand; font-weight: 600; }
+  &.selected.active { background: $sky-50; }
+}
+
+.client-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-option-check {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.client-filter-empty {
+  margin: 0;
+  padding: 14px 8px;
+  color: $gray-500;
+  font-size: 13px;
+  text-align: center;
 }
 
 /* ===== Notices ===== */
@@ -146,16 +314,25 @@ svg {
 .ck-card {
   margin: clamp(1rem, 1.8vw, 1.35rem) clamp(1.5rem, 2vw, 2rem) clamp(2rem, 3vw, 3rem);
   background: light-dark(#fff, #1d2125);
-  border: 1px solid $sky-200;
+  border: 1px solid $line;
   border-radius: 12px;
-  overflow: hidden;
+  // clip, not hidden: hidden would stop the bar of the ticked check-ins from sticking to the bottom of the screen.
+  overflow: clip;
   box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
 }
 
 /* ===== Tabs ===== */
 .tabs-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 0 20px;
   background: light-dark(#fff, #1d2125);
+  box-shadow: inset 0 -1px 0 $line;
+
+  .header-filters { padding: 8px 0; }
 }
 
 .tabs {
@@ -164,7 +341,6 @@ svg {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  box-shadow: inset 0 -1px 0 $sky-100;
 
   &::-webkit-scrollbar { display: none; }
 }
@@ -185,7 +361,7 @@ svg {
   cursor: pointer;
   transition: 200ms ease;
 
-  &:hover { color: $gray-700; border-bottom-color: $sky-200; }
+  &:hover { color: $gray-700; border-bottom-color: $line; }
   &.active { color: $brand; border-bottom-color: $brand; }
 }
 
@@ -207,18 +383,24 @@ svg {
 
 /* ===== Rows ===== */
 .ck-row {
+  // Width kept for the buttons of the list, so the dates end on one line down the page.
+  --ck-actions: 124px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px 150px 150px;
+  grid-template-columns: minmax(0, 1fr) auto var(--ck-actions);
+  grid-template-areas: "main when actions";
   align-items: center;
   column-gap: 18px;
-  padding: 14px 18px;
-  border-bottom: 1px solid $sky-100;
+  padding: 10px 18px;
+  border-bottom: 1px solid $line-soft;
   cursor: pointer;
   transition: background-color 150ms ease;
 
   &:last-child { border-bottom: 0; }
-  &:hover { background: light-dark(rgba(240, 249, 255, .5), rgba(20, 26, 30, 0.5)); }
+  &:hover { background: light-dark(#fafbfc, rgba(20, 26, 30, 0.5)); }
   &:focus-visible { outline: 2px solid $brand; outline-offset: -2px; }
+  // Late: « Relancer », message, withdraw.
+  &.tab-overdue { --ck-actions: 196px; }
+  &.tab-pending, &.tab-reviewed { --ck-actions: 32px; }
 }
 
 .row-left {
@@ -233,14 +415,25 @@ svg {
   height: 36px;
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid $sky-200;
-  background: $sky-50;
+  border: 1px solid $line;
+  background: $gray-100;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
 
   img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+// In the list the photo opens the client's profile.
+button.avatar {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+
+  &:hover { border-color: $brand; box-shadow: 0 0 0 2px $line; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 }
 
 .avatar-lg {
@@ -251,7 +444,7 @@ svg {
 }
 
 .avatar-fallback {
-  color: $brand;
+  color: $gray-600;
   font-weight: 600;
   font-size: 12px;
 }
@@ -273,10 +466,11 @@ svg {
   text-overflow: ellipsis;
 }
 
+// The check-in's name under the client's: what to open.
 .formType {
-  margin: 0;
+  margin: 1px 0 0;
   font-size: 13px;
-  color: light-dark(#94a3b8, #8c919a);
+  color: $gray-600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -284,22 +478,40 @@ svg {
 
 .when {
   min-width: 0;
+  text-align: end;
 
   p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
+// Blue is kept for what can be clicked: a date is plain text, red only when the client is late.
 .timing {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   color: $gray-700;
 
-  &.timing-overdue { color: $red-600; }
-  &.timing-to_review { color: $brand; }
+  &.timing-overdue, &.timing-missed { font-weight: 500; color: $red-600; }
+  // An answer waiting: grey, orange from 2 days, red from 5 days.
+  // The dot carries the colour; the text stays grey (a long list in red reads like an error page).
+  &.wait-warn, &.wait-late { color: $gray-700; }
+}
+
+.wait-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 999px;
+  vertical-align: 1px;
+  background: $gray-300;
+
+  .wait-warn & { background: $amber-500; }
+  .wait-late & { background: $red-600; }
 }
 
 .date {
   font-size: 12px;
-  color: $gray-400;
+  color: $gray-500;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-cell {
@@ -334,6 +546,28 @@ svg {
   &.upcoming, &.no_due { background: $gray-100; color: $gray-600; border-color: $gray-200; }
 }
 
+// The line under the title: « 5 à traiter · 4 en retard · 2 manqués »
+.ck-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ck-summary-part {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover, &:focus-visible { text-decoration: underline; }
+  &.review { color: $brand; }
+  &.late { color: $red-600; }
+  &.missed { color: $red-700; }
+}
+.ck-summary-sep { color: $gray-400; }
+.ck-streak { font-weight: 600; }
+
 /* ===== Row actions ===== */
 .actions {
   display: flex;
@@ -358,12 +592,44 @@ svg {
   &:hover { background: $brand-hover; }
 }
 
-.row-cta-light {
-  background: $sky-50;
-  color: $brand;
-  border: 1px solid $sky-200;
+.row-cta-open {
+  background: light-dark(#fff, #1d2125);
+  color: $gray-700;
+  border: 1px solid $line;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 
-  &:hover { background: $sky-100; }
+  .ck-row:hover &,
+  .ck-row:focus-visible & { border-color: $brand; color: $brand; }
+  // Same weight as the line rule above, written after it: the text turns white on the blue (it vanished before).
+  .ck-row &:hover,
+  &:hover { background: $brand; border-color: $brand; color: #fff; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+}
+
+.row-cta-light {
+  background: light-dark(#fff, #1d2125);
+  color: $gray-700;
+  border: 1px solid $line;
+
+  &:hover { border-color: $brand; color: $brand; background: light-dark(#fff, #1d2125); }
+}
+
+// « Relancer » (bell), then « Relancé » (tick, green) until tomorrow.
+.row-cta-remind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:disabled { cursor: default; }
+  &:disabled:not(.is-done) { opacity: .55; }
+  &.is-done,
+  &.is-done:hover { border-color: $green-200; color: $green-700; background: light-dark(#fff, #1d2125); }
+}
+
+.cta-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
 }
 
 .action-btn {
@@ -428,8 +694,8 @@ svg {
   align-items: center;
   justify-content: space-between;
   padding: 10px 20px;
-  border-top: 1px solid $sky-100;
-  background: light-dark(rgba(240, 249, 255, .3), transparent);
+  border-top: 1px solid $line-soft;
+  background: transparent;
 }
 
 .results {
@@ -611,266 +877,12 @@ svg {
   flex: 1;
   overflow-y: auto;
   padding: 1.5rem;
+  // The check-in's review row stays on the bottom edge of this scroll box (checkin-detail).
+  --cd-actions-bottom: -1.5rem;
 
   &::-webkit-scrollbar { width: 8px; }
   &::-webkit-scrollbar-track { background: light-dark(#f1f1f1, #13171b); border-radius: 10px; }
   &::-webkit-scrollbar-thumb { background: $gray-300; border-radius: 10px; }
-}
-
-.info-banner {
-  display: flex;
-  gap: .75rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  background: $sky-50;
-  border: 1px solid $sky-200;
-  border-radius: .75rem;
-}
-
-.info-icon {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: .125rem;
-  color: $brand;
-
-  svg { width: 100%; height: 100%; }
-}
-
-.info-title {
-  margin: 0 0 .25rem;
-  font-size: .875rem;
-  font-weight: 600;
-  color: $sky-700;
-}
-
-.info-text {
-  margin: 0;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: $sky-700;
-}
-
-.questions-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.question-block {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.question-label {
-  font-size: .875rem;
-  font-weight: 500;
-  color: $gray-900;
-}
-
-.required-mark {
-  margin-left: .25rem;
-  color: light-dark(#ef4444, #ff7a72);
-}
-
-.help-text {
-  margin: 0;
-  font-size: .75rem;
-  color: $gray-500;
-}
-
-.answer-display {
-  padding: .75rem 1rem;
-  background: $gray-50;
-  border: 1px solid $gray-200;
-  border-radius: .5rem;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: $gray-700;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.answer-empty {
-  color: $gray-400;
-  font-style: italic;
-  border-style: dashed;
-}
-
-.answer-badge {
-  display: inline-flex;
-  padding: .45rem 1rem;
-  border-radius: .5rem;
-  background: $sky-100;
-  border: 1px solid $sky-200;
-  color: $sky-700;
-  font-size: .875rem;
-  font-weight: 500;
-}
-
-.yes-no-display {
-  display: inline-flex;
-  padding: .45rem 1rem;
-  border-radius: .5rem;
-  font-size: .875rem;
-  font-weight: 600;
-
-  &.yes { background: light-dark(#d1fae5, #0a3a27); color: light-dark(#065f46, #85d0b2); border: 1px solid light-dark(#a7f3d0, #1b533e); }
-  &.no { background: $red-100; color: light-dark(#991b1b, #ffa096); border: 1px solid #fca5a5; }
-}
-
-.star-rating-display {
-  display: flex;
-  align-items: center;
-  gap: .25rem;
-}
-
-.star-icon-display {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: $gray-200;
-  stroke: $gray-300;
-  stroke-width: 1.5;
-
-  &.filled { fill: #fbbf24; stroke: #fbbf24; }
-}
-
-.star-score {
-  margin-left: .5rem;
-  font-size: .8125rem;
-  font-weight: 600;
-  color: $gray-500;
-}
-
-/* Questions only (not answered yet) */
-.preview-input,
-.preview-option,
-.preview-button {
-  padding: .7rem 1rem;
-  background: $gray-50;
-  border: 1px dashed $gray-300;
-  border-radius: .5rem;
-  font-size: .875rem;
-  color: $gray-500;
-}
-
-.preview-text { font-style: italic; }
-
-.preview-options {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.preview-option {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-}
-
-.preview-checkbox {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid $gray-300;
-  border-radius: .25rem;
-  flex-shrink: 0;
-}
-
-.preview-yes-no {
-  display: flex;
-  gap: .75rem;
-}
-
-.preview-button {
-  flex: 1;
-  text-align: center;
-  font-weight: 500;
-}
-
-.preview-stars {
-  display: flex;
-  gap: .4rem;
-}
-
-.preview-star {
-  width: 1.75rem;
-  height: 1.75rem;
-  color: $gray-300;
-}
-
-.orphans {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-/* Coach comment */
-.feedback-section {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid $gray-200;
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
-.feedback-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.feedback-label {
-  margin: 0;
-  font-size: .875rem;
-  font-weight: 600;
-  color: $gray-700;
-}
-
-.feedback-textarea {
-  width: 100%;
-  padding: .75rem 1rem;
-  border: 1px solid $gray-300;
-  border-radius: .5rem;
-  font-family: inherit;
-  font-size: .875rem;
-  line-height: 1.5;
-  resize: vertical;
-  transition: all .2s;
-
-  &:focus {
-    outline: none;
-    border-color: $brand;
-    box-shadow: 0 0 0 3px rgba(68, 180, 223, .1);
-  }
-}
-
-.coach-feedback {
-  display: flex;
-  gap: .75rem;
-  padding: 1rem;
-  background: light-dark(#ecfdf5, #173429);
-  border: 1px solid light-dark(#a7f3d0, #1b533e);
-  border-radius: .75rem;
-}
-
-.feedback-icon {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  color: light-dark(#059669, #4fc494);
-
-  svg { width: 100%; height: 100%; stroke-width: 2.5; }
-}
-
-.feedback-text {
-  margin: 0;
-  font-size: .875rem;
-  line-height: 1.5;
-  color: light-dark(#047857, #69c6a1);
-  white-space: pre-wrap;
 }
 
 .ckm-footer {
@@ -939,34 +951,255 @@ svg {
     background: $brand-hover;
     box-shadow: 0 4px 6px -1px rgba(68, 180, 223, .3);
   }
+
+  // « Relancé » in the opened check-in: done for today, not an error.
+  &.is-done:disabled { opacity: 1; cursor: default; background: $green-100; color: $green-700; }
+}
+
+/* ===== Inbox (2026-11-19, one line per check-in since 2026-11-20): preview, missed fold, actions on several ===== */
+.row-main {
+  grid-area: main;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+// Who + which check-in in a fixed column, the answers next to it: one line per check-in.
+.row-main .row-left { flex: 0 0 clamp(180px, 26%, 260px); }
+.ck-row .when { grid-area: when; }
+.ck-row .actions { grid-area: actions; }
+// « Review » starts at the same place on every line, with or without the message button after it.
+.ck-row.tab-to_review .actions { justify-content: flex-start; }
+.ck-row .ck-check { grid-area: check; }
+.ck-row.can-select {
+  grid-template-columns: 22px minmax(0, 1fr) auto var(--ck-actions);
+  grid-template-areas: "check main when actions";
+}
+.ck-row.is-selected { background: light-dark(#f5fafd, #1a2a33); }
+
+// The tick boxes show on hover (or once one is ticked): the list stays calm. Always there on touch screens.
+@media (hover: hover) {
+  .ck-row .ck-check input { opacity: 0; transition: opacity 120ms ease; }
+  .ck-row:hover .ck-check input,
+  .ck-row:focus-within .ck-check input,
+  .ck-row.is-selected .ck-check input,
+  .has-selection .ck-row .ck-check input,
+  .ck-row .ck-check input:focus-visible { opacity: 1; }
+}
+
+.when .ck-badge { margin-top: 4px; }
+
+// Tick boxes
+.ck-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: $brand;
+    cursor: pointer;
+  }
+}
+
+// « Relancer tous (3) »: pushed to the right of the bar, red like the late tab.
+.ck-remind-all {
+  margin-inline-start: auto;
+  &:not(.is-done) { background: $red-100; color: $red-700; border: 1px solid $red-200; }
+  &:not(.is-done):hover:not(:disabled) { background: $red-200; }
+  &.is-done { cursor: default; }
+}
+
+.ck-selectbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-bottom: 1px solid $line-soft;
+  background: transparent;
+  font-size: 13px;
+  color: $gray-600;
+}
+.ck-check-all span { font-weight: 500; color: $gray-700; }
+
+// Answers at a glance
+.ck-preview {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  // One line only: what does not fit is hidden, never cut in the middle of a chip.
+  max-height: 24px;
+  overflow: hidden;
+}
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 220px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid $line;
+  background: $gray-50;
+  font-size: 12px;
+  line-height: 1.4;
+  color: $gray-700;
+}
+.chip-label {
+  min-width: 0;
+  max-width: 110px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: $gray-500;
+}
+.chip-more {
+  border-color: $gray-200;
+  background: $gray-50;
+  color: $gray-500;
+  font-weight: 600;
+}
+.chip-value { font-weight: 600; white-space: nowrap; color: $gray-900; }
+.chip-change { font-weight: 600; color: $gray-500; white-space: nowrap; }
+.chip-alert {
+  border-color: $red-200;
+  background: $red-50;
+  color: $red-700;
+
+  .chip-label { color: $red-700; }
+  .chip-change { color: $red-700; }
+}
+.chip-note {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 420px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: $gray-500;
+
+  svg { flex: 0 0 auto; width: 13px; height: 13px; color: $gray-400; }
+}
+.chip-note-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// Late by more than a week: folded, removable in one click
+.ck-missed {
+  margin: 14px 18px 18px;
+  border: 1px dashed $gray-300;
+  border-radius: 10px;
+  background: light-dark(#fafafa, #1a1d21);
+  overflow: hidden;
+}
+.ck-missed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 0;
+}
+.ck-missed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: $gray-700;
+  cursor: pointer;
+
+  .chevron { width: 16px; height: 16px; transition: transform 150ms ease; }
+  .chevron.open { transform: rotate(90deg); }
+}
+.ck-missed-title { font-size: 14px; font-weight: 600; }
+.ck-missed-hint {
+  margin-block: 4px 12px; margin-inline: 38px 14px;
+  font-size: 12.5px;
+  color: $gray-500;
+}
+.ck-missed-list {
+  border-top: 1px solid $gray-200;
+  background: light-dark(#fff, #1d2125);
+}
+
+.row-cta-danger {
+  background: $red-600;
+
+  &:hover { background: $red-700; }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+.row-cta-ghost-danger {
+  background: transparent;
+  color: $red-700;
+  border: 1px solid $red-200;
+
+  &:hover { background: $red-50; }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+// Actions on the ticked check-ins: stays at the bottom of the screen
+.ck-bulk {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid $line;
+  background: light-dark(#fff, #1d2125);
+  box-shadow: 0 -4px 12px rgba(17, 24, 39, .08);
+
+  .spacer { flex: 1; }
+}
+.ck-bulk-count { font-size: 14px; font-weight: 600; color: $gray-900; }
+.ck-bulk button { white-space: nowrap; }
+.ck-bulk-count { white-space: nowrap; }
+
+// Opened check-in: change since last time, keyboard hint
+.keys-hint {
+  font-size: 12px;
+  color: $gray-400;
 }
 
 /* ===== Responsive ===== */
-@media (max-width: 1100px) {
-  .ck-row { grid-template-columns: minmax(0, 1fr) 150px 120px auto; }
-}
-
 @media (max-width: 900px) {
   .page-header { flex-wrap: wrap; }
   .header-filters { width: 100%; justify-content: flex-start; }
-  .search { flex: 1 1 220px; width: auto; }
+  .client-filter { flex: 1 1 220px; width: auto; }
 
-  // Two lines: who + action, then the timing aligned under the name (and the status in the Waiting tab,
-  // where it says today / upcoming; elsewhere it repeats the tab).
-  .ck-row {
+  // Two lines: who + action, then the timing (and the preview) under the name.
+  .ck-row,
+  .ck-row.can-select {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "who actions"
-      "when badge";
+      "main actions"
+      "when when";
     row-gap: 6px;
 
-    .row-left { grid-area: who; }
-    .actions { grid-area: actions; }
-    .when { grid-area: when; padding-left: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
-    .badge-cell { grid-area: badge; align-items: flex-end; justify-content: center; }
-    .repeat { display: none; }
-    &:not(.tab-pending) .badge-cell { display: none; }
+    .when { padding-inline-start: 48px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: flex-start; text-align: start; }
   }
+  .ck-row.can-select {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check main actions"
+      ". when when";
+  }
+  // The answers go under the name.
+  .row-main { flex-direction: column; align-items: stretch; gap: 6px; }
+  .row-main .row-left { flex: none; }
 }
 
 @media (max-width: 600px) {
@@ -977,6 +1210,7 @@ svg {
   // The four lists as a 2 x 2 grid: all visible, no hidden horizontal scroll.
   .tabs-wrap { padding: 12px; }
   .tabs {
+    width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
@@ -986,7 +1220,7 @@ svg {
   .tab-btn {
     justify-content: space-between;
     padding: 9px 12px;
-    border: 1px solid $sky-200;
+    border: 1px solid $line;
     border-radius: 8px;
     background: light-dark(#fff, #1d2125);
     font-size: 13px;
@@ -995,9 +1229,16 @@ svg {
     &.active { background: $sky-50; border-color: $brand; color: $brand; font-weight: 600; }
   }
 
+  .tabs-wrap .header-filters { width: 100%; padding: 0; }
   .ck-row { padding: 12px; column-gap: 10px; }
   .avatar { width: 34px; height: 34px; }
-  .ck-row .when { padding-left: 46px; }
+  .ck-row .when { padding-inline-start: 46px; }
+  .ck-bulk { padding: 10px 12px; gap: 8px; }
+  .ck-bulk .spacer { display: none; }
+  .ck-bulk-count { flex: 1 1 auto; font-size: 13px; }
+  .ck-bulk .btn-cancel, .ck-bulk .btn-reviewed { padding: .55rem .8rem; }
+  .ck-missed { margin: 12px; }
+  .keys-hint { display: none; }
   .name { font-size: 14.5px; }
   .when .date { display: none; }
   .row-cta { height: 30px; padding: 0 12px; }
@@ -1006,7 +1247,7 @@ svg {
   .ckm-backdrop { padding: 0; align-items: flex-end; }
   .ckm-container { max-height: 94vh; border-radius: 1rem 1rem 0 0; }
   .ckm-header { padding: 1rem; }
-  .ckm-content { padding: 1rem; }
+  .ckm-content { padding: 1rem; --cd-actions-bottom: -1rem; }
   .ckm-footer { padding: .85rem 1rem; }
   // Main action full width on top, the other ones on a line under it.
   .ckm-footer { flex-wrap: wrap; gap: .5rem; }
@@ -1017,3 +1258,24 @@ svg {
   .btn-message .btn-label { display: none; }
   .avatar-lg { display: none; }
 }
+
+// Small phone, late check-ins: the name, then the delay, then « Relancer » and the two buttons under the name.
+// (On one line with the name, the three buttons left about 60px for it.)
+@media (max-width: 480px) {
+  .ck-row.tab-overdue {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "when"
+      "actions";
+  }
+  .ck-row.tab-overdue.can-select {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas:
+      "check main"
+      ". when"
+      ". actions";
+  }
+  .ck-row.tab-overdue .actions { justify-content: flex-start; padding-inline-start: 46px; }
+}
+

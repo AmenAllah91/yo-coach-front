@@ -7,6 +7,12 @@ import {
   CoachSettingsService,
   DemoWorkspaceStatus,
   normalizeDemoWorkspaceStatus,
+  DEFAULT_WELCOME_MESSAGE,
+  WELCOME_MESSAGE_MAX_LENGTH,
+  WorkingHours,
+  WORKING_DAY_KEYS,
+  formatWorkingHours,
+  defaultWorkingHours,
 } from 'app/service/coach-settings.service';
 import { LanguageService } from 'app/service/language.service';
 import { AuthService } from 'app/config/auth.service';
@@ -14,21 +20,25 @@ import { UsersService } from 'app/service/users.service';
 import { DocumentService } from 'app/service/document.service';
 import { ToastrService } from 'ngx-toastr';
 import { PlanBillingTabComponent } from './plan-billing-tab/plan-billing-tab.component';
+import { AiConnectTabComponent } from './ai-connect-tab/ai-connect-tab.component';
 import { FeatherModule } from 'angular-feather';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-configuration-coachng',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, FeatherModule],
+  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })
 export class ConfigurationCoachngComponent implements OnInit {
-  activeTab: 'account' | 'publicProfile' | 'password' | 'plan' | 'notifications' | 'preferences' = 'account';
+  activeTab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences' = 'account';
   isClient = false;
+  /** MCP lot 4: the "ChatGPT / Claude" tab is for coaches only. */
+  isCoach = false;
 
   profile = {
     username: sessionStorage.getItem('username') || localStorage.getItem('username') || '',
@@ -41,14 +51,21 @@ export class ConfigurationCoachngComponent implements OnInit {
 
   browserNotificationsEnabled = false;
 
+  // Grouped (2026-12-06): messages, what the clients do, what to watch. Shown in this order.
   emailNotifications = [
-    { key: 'workoutCompleted', label: 'CLIENT_COMPLETES_WORKOUT', enabled: true },
-    { key: 'measurementAdded', label: 'CLIENT_ADDS_MEASUREMENT', enabled: true },
-    { key: 'progressPictureAdded', label: 'CLIENT_ADDS_PROGRESS_PICTURE', enabled: true },
-    { key: 'messageReceived', label: 'CLIENT_SENDS_MESSAGE', enabled: true },
-    { key: 'checkInSubmitted', label: 'CLIENT_RESPONDS_CHECK_IN', enabled: true },
-    { key: 'programEndingSoon', label: 'PROGRAMS_FINISHING_NEXT_WEEK', enabled: true },
+    { key: 'messageReceived', label: 'CLIENT_SENDS_MESSAGE', group: 'messages', enabled: true },
+    { key: 'workoutCompleted', label: 'CLIENT_COMPLETES_WORKOUT', group: 'activity', enabled: true },
+    { key: 'checkInSubmitted', label: 'CLIENT_RESPONDS_CHECK_IN', group: 'activity', enabled: true },
+    { key: 'measurementAdded', label: 'CLIENT_ADDS_MEASUREMENT', group: 'activity', enabled: true },
+    { key: 'progressPictureAdded', label: 'CLIENT_ADDS_PROGRESS_PICTURE', group: 'activity', enabled: true },
+    { key: 'programEndingSoon', label: 'PROGRAMS_FINISHING_NEXT_WEEK', group: 'watch', enabled: true },
+    { key: 'clientInactive', label: 'CLIENT_INACTIVE_ALERT', group: 'watch', enabled: true },
   ];
+  readonly notificationGroups = [
+    { id: 'messages', title: 'NOTIF_GROUP_MESSAGES' },
+    { id: 'activity', title: 'NOTIF_GROUP_ACTIVITY' },
+    { id: 'watch', title: 'NOTIF_GROUP_WATCH' },
+  ].map(group => ({ ...group, items: this.emailNotifications.filter(item => item.group === group.id) }));
   passwordFormModel = { oldPassword: '', newPassword: '', confirmPassword: '' };
   passwordError = '';
   passwordSuccess = '';
@@ -258,7 +275,9 @@ export class ConfigurationCoachngComponent implements OnInit {
     this.authService.extractRoles().then((roles) => {
       this.isAdmin = roles.includes('ROLE_ADMIN');
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
+      this.isCoach = roles.includes('ROLE_COACH');
       if (this.isClient) this.clientTheme.ensureLoaded();
+      if (!this.isClient) this.loadWorkingHours();
       // A coach: the subscription and the invoices (slow, from YoSales) are asked now, in the background, so the
       // "Plan & Billing" tab shows them at once.
       if (roles.includes('ROLE_COACH') && !this.isAdmin) {
@@ -337,7 +356,7 @@ export class ConfigurationCoachngComponent implements OnInit {
   }
 
   onSave(): void {
-    if (this.saving || !this.hasConfigChanges || this.publicProfileHasErrors || this.preferencesHaveErrors) return;
+    if (this.saving || !this.hasConfigChanges || this.publicProfileHasErrors || this.preferencesHaveErrors || this.welcomeTooLong) return;
     const p = this.config.publicProfile;
     for (const key of ['professionalTitle', 'bio', 'experience', 'location', 'coachingType', 'instagramUrl', 'websiteUrl'] as const) {
       p[key] = (p[key] || '').trim();
@@ -349,6 +368,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     console.log('[COACH SETTINGS] Saving...', this.config);
 
     const payload = this.clone(this.config);
+    payload.welcomeMessage.text = payload.welcomeMessage.text.trim();
     if (!payload.nutrition.autoCreateMeals && this.preferenceNumberError(payload.nutrition.defaultMeals, 1, 10)) {
       payload.nutrition.defaultMeals = this.savedConfig.nutrition.defaultMeals;
     }
@@ -522,13 +542,13 @@ export class ConfigurationCoachngComponent implements OnInit {
   private clientTheme = inject(ClientThemeService);
 
   get clientFr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  ct(en: string, fr: string): string { return this.clientFr ? fr : en; }
+  ct(en: string, fr: string): string { return this.clientFr ? fr : enOrAr(en); }
 
   get clientRows(): { icon: string; title: string; subtitle: string; tab: 'account' | 'password' | 'preferences' }[] {
     const email = (this.profile.email || '').trim();
     return [
-      { icon: 'user', title: this.ct('Account', 'Compte'), subtitle: email || this.ct('Your details', 'Vos informations'), tab: 'account' },
-      { icon: 'key', title: this.ct('Password', 'Mot de passe'), subtitle: this.ct('Change your password', 'Changer votre mot de passe'), tab: 'password' },
+      // The password is in the account section since 2026-12-06.
+      { icon: 'user', title: this.ct('Account', 'Compte'), subtitle: email || this.ct('Your details and password', 'Vos informations et mot de passe'), tab: 'account' },
       { icon: 'sliders', title: this.ct('Preferences', 'Préférences'), subtitle: this.ct('Language and units', 'Langue et unités'), tab: 'preferences' },
     ];
   }
@@ -545,10 +565,89 @@ export class ConfigurationCoachngComponent implements OnInit {
     return this.clientRows.find(row => row.tab === this.activeTab)?.title || this.ct('Settings', 'Paramètres');
   }
 
-  setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'notifications' | 'preferences'): void {
-    this.activeTab = tab;
+  setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences'): void {
+    // The password is part of the account tab since 2026-12-06.
+    this.activeTab = tab === 'password' ? 'account' : tab;
     this.passwordError = '';
     this.passwordSuccess = '';
+  }
+
+  // ── Automatic messages: "Mes horaires" (information only, nothing is blocked) ──
+  readonly workingDayKeys = WORKING_DAY_KEYS;
+
+  /** Preview of what the client sees (profile block and chat notice), following the form as the coach edits it. */
+  get workingHoursPreviewLines(): string[] {
+    return formatWorkingHours(this.workingHours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
+  }
+  workingHours: WorkingHours = defaultWorkingHours();
+  workingHoursSaving = false;
+  workingHoursError = '';
+  workingHoursSaved = false;
+
+  private loadWorkingHours(): void {
+    this.coachSettingsService.getWorkingHours().subscribe({
+      next: (hours) => { if (hours?.days?.length === 7) this.workingHours = this.clone(hours); },
+      error: () => undefined, // the default hours stay on screen
+    });
+  }
+
+  saveWorkingHours(): void {
+    this.workingHoursError = '';
+    this.workingHoursSaved = false;
+    const wrong = this.workingHours.days.find(d => d.open && (!d.start || !d.end || d.end <= d.start));
+    if (wrong) {
+      this.workingHoursError = this.translate.instant('WORKING_HOURS_END_AFTER_START', { day: this.translate.instant(WORKING_DAY_KEYS[wrong.day - 1]) });
+      return;
+    }
+    this.workingHoursSaving = true;
+    let timezone: string | undefined;
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { timezone = undefined; }
+    this.coachSettingsService.saveWorkingHours({ ...this.workingHours, timezone }).subscribe({
+      next: (saved) => {
+        if (saved?.days?.length === 7) this.workingHours = this.clone(saved);
+        this.workingHoursSaving = false;
+        this.workingHoursSaved = true;
+      },
+      error: (err) => {
+        this.workingHoursSaving = false;
+        const body = err?.error;
+        const serverText = typeof body === 'string' ? body : (body?.message || body?.error || '');
+        this.workingHoursError = err?.status === 400 && serverText
+          ? String(serverText)
+          : this.translate.instant('WORKING_HOURS_SAVE_ERROR');
+      },
+    });
+  }
+
+  // ── Automatic messages: welcome message ──
+  readonly welcomeMaxLength = WELCOME_MESSAGE_MAX_LENGTH;
+
+  /** Turning it on with an empty text proposes the default one (the coach edits it before saving). */
+  toggleWelcome(): void {
+    const welcome = this.config.welcomeMessage;
+    welcome.enabled = !welcome.enabled;
+    if (welcome.enabled && !welcome.text.trim()) welcome.text = DEFAULT_WELCOME_MESSAGE;
+  }
+
+  insertFirstName(field: HTMLTextAreaElement): void {
+    const welcome = this.config.welcomeMessage;
+    const start = field.selectionStart ?? welcome.text.length;
+    const end = field.selectionEnd ?? start;
+    welcome.text = (welcome.text.slice(0, start) + '{prenom}' + welcome.text.slice(end)).slice(0, this.welcomeMaxLength);
+    setTimeout(() => {
+      field.focus();
+      field.setSelectionRange(start + 8, start + 8);
+    });
+  }
+
+  /** What the client will read, with an example first name. */
+  get welcomePreview(): string {
+    const text = this.config.welcomeMessage.text.trim() || DEFAULT_WELCOME_MESSAGE;
+    return text.replace(/\{pr[eé]nom\}/g, 'Sami');
+  }
+
+  get welcomeTooLong(): boolean {
+    return this.config.welcomeMessage.text.length > this.welcomeMaxLength;
   }
 
   get hasConfigChanges(): boolean {
@@ -728,7 +827,7 @@ export class ConfigurationCoachngComponent implements OnInit {
   }
 
   private syncNotificationToggles(): void {
-    this.browserNotificationsEnabled = this.config.notifications.enabled === true;
+    this.browserNotificationsEnabled = this.config.notifications.enabled !== false;
     this.emailNotifications.forEach((item) => {
       item.enabled = (this.config.notifications as any)[item.key] !== false;
     });
@@ -871,6 +970,34 @@ export class ConfigurationCoachngComponent implements OnInit {
     });
   }
 
+  /** This browser's permission for the pop-up alerts (only asked on a click, never on its own). */
+  browserPermission: 'granted' | 'denied' | 'default' | 'unsupported' = ConfigurationCoachngComponent.readBrowserPermission();
+
+  private static readBrowserPermission(): 'granted' | 'denied' | 'default' | 'unsupported' {
+    return typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported';
+  }
+
+  get browserPermissionText(): string {
+    switch (this.browserPermission) {
+      case 'granted': return 'NOTIF_BROWSER_GRANTED';
+      case 'denied': return 'NOTIF_BROWSER_DENIED';
+      default: return 'NOTIF_BROWSER_DEFAULT';
+    }
+  }
+
+  askBrowserPermission(): void {
+    if (this.browserPermission === 'unsupported') return;
+    const done = (value: NotificationPermission) => (this.browserPermission = value);
+    try {
+      // Older Safari answers through a callback, the others through a promise.
+      const asked = window.Notification.requestPermission(done);
+      if (asked && typeof asked.then === 'function') asked.then(done).catch(() => (this.browserPermission = ConfigurationCoachngComponent.readBrowserPermission()));
+    } catch {
+      this.browserPermission = ConfigurationCoachngComponent.readBrowserPermission();
+    }
+  }
+
+  /** « All my notifications »: off, the coach is told about nothing (phone, bell, message badges). */
   enableBrowserNotifications(): void {
     if (this.browserNotificationsEnabled) {
       this.browserNotificationsEnabled = false;

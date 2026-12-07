@@ -16,7 +16,7 @@
 /* ===== Layout ===== */
 .np-root{background:var(--np-bg);min-height:100vh;color:var(--np-text);font:14px/1.4 system-ui,Segoe UI,Roboto,Arial,sans-serif;}
 .np-shell{display:flex;min-height:100vh;max-width:1600px;margin-inline:auto}
-.np-aside{width:256px;background:var(--np-white);border-right:1px solid var(--np-border)}
+.np-aside{width:256px;background:var(--np-white);border-inline-end:1px solid var(--np-border)}
 .np-main{flex:1;display:flex;flex-direction:column;min-width:0}
 
 /* Page head */
@@ -48,7 +48,7 @@
 .np-btn--save:hover{background:var(--np-brand)}
 
 .np-iconbtn{width:32px;height:32px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center}
-.np-mini{width:28px;height:28px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center;margin-left:8px}
+.np-mini{width:28px;height:28px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center;margin-inline-start:8px}
 .np-ico{width:18px;height:18px;color:light-dark(#6b7280, #a7abb4)}
 
 /* Labels & inputs */
@@ -97,7 +97,7 @@
 .np-rowbtn:hover{background:light-dark(#f3f4f6, #15181c)}
 
 /* Sticky save */
-.np-sticky{position:sticky;bottom:0;left:0;right:0;padding:16px;background:light-dark(#fff, #1d2125);border-top:1px solid var(--np-border);box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+.np-sticky{position:sticky;bottom:0;inset-inline-start:0;inset-inline-end:0;padding:16px;background:light-dark(#fff, #1d2125);border-top:1px solid var(--np-border);box-shadow:0 -6px 18px rgba(0,0,0,.06)}
 
 /* Headings */
 .np-h5{font-size:22px;font-weight:800;margin:0}
@@ -107,7 +107,7 @@
 /* Mobile: sidebar becomes top-row; card keeps margins; badges wrap 2x2 */
 @media (max-width: 767px){
   .np-shell{flex-direction:column}
-  .np-aside{width:100%;border-right:none;border-bottom:1px solid var(--np-border)}
+  .np-aside{width:100%;border-inline-end:none;border-bottom:1px solid var(--np-border)}
   .np-card{margin:12px}
   .np-pagehead{padding:16px 12px 0}
   .np-badges{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -143,7 +143,7 @@
 }
 
 /* Sidebar list */
-.np-aside{ border-right:1px solid var(--np-border); }
+.np-aside{ border-inline-end:1px solid var(--np-border); }
 .np-day{
   background:light-dark(#fff, #1d2125);
   border:1px solid transparent; /* pas de bord visible au repos */
@@ -442,7 +442,7 @@
 }
 .np-dayhead .np-mini{
   width:18px; height:18px;        /* tout petit crayon */
-  margin-left:6px;
+  margin-inline-start:6px;
   border:none;                    /* pas de pastille */
   background:transparent;
   padding:0;
@@ -479,7 +479,7 @@
 }
 .np-meal__left .np-mini{
   width:18px;height:18px;
-  margin-left:6px;
+  margin-inline-start:6px;
   border:none;background:transparent;
 }
 .np-meal__left .np-mini .np-ico{ color:light-dark(#8aa0b2, #8c949b); }
@@ -564,7 +564,7 @@
 /* bouton X dans l’angle droit du textarea */
 .np-textareaWrap { position: relative; }
 .np-close{
-  position:absolute; top:8px; right:8px;
+  position:absolute; top:8px; inset-inline-end:8px;
   width:24px; height:24px;
   border:1px solid var(--np-border);
   border-radius:6px; background:light-dark(#fff, #1d2125);
@@ -585,14 +585,14 @@
   position: relative;
   background: light-dark(#fff, #1d2125);
   /* on garde la bordure, mais on la rend un poil plus visible */
-  border-right: 1px solid light-dark(#dfe5ee, #353940);
+  border-inline-end: 1px solid light-dark(#dfe5ee, #353940);
 }
 
 /* Option: petit filet supplémentaire très léger (effet comme la capture) */
 .np-aside::after{
   content: "";
   position: absolute;
-  top: 0; right: -1px;
+  top: 0; inset-inline-end: -1px;
   width: 1px; height: 100%;
   background: light-dark(#f1f4f8, #15181c);            /* liseré clair */
   pointer-events: none;
@@ -600,7 +600,7 @@
 
 /* (facultatif) un léger padding côté contenu pour “décoller” du trait */
 .np-main{
-  padding-left: 16px;              /* donne l’espace vu sur la capture */
+  padding-inline-start: 16px;              /* donne l’espace vu sur la capture */
 }
 
 /* Si tu veux un trait horizontal très léger sous la barre de page à droite */
@@ -611,13 +611,13 @@
 }
 /* Séparateur vertical à droite de la sidebar */
 .np-main{
-  border-left: 1px solid light-dark(#dfe5ee, #353940);   /* le trait de séparation */
-  padding-left: 16px;               /* espace visuel côté contenu */
+  border-inline-start: 1px solid light-dark(#dfe5ee, #353940);   /* le trait de séparation */
+  padding-inline-start: 16px;               /* espace visuel côté contenu */
 }
 
 /* Optionnel : renforcer très légèrement la couleur en hover/focus global si tu veux plus visible */
 @media (min-width: 768px){
-  .np-main{ border-left-color: light-dark(#e6e9ee, #34383e); }
+  .np-main{ border-inline-start-color: light-dark(#e6e9ee, #34383e); }
 }
 /* Carte principale : bordure visible + arrondi doux */
 .np-card{
@@ -645,8 +645,8 @@
 
 /* 2) Gouttières cohérentes avec la barre sticky */
 .np-main{
-  padding-left: 16px;
-  padding-right: 16px;   /* ajouté */
+  padding-inline-start: 16px;
+  padding-inline-end: 16px;   /* ajouté */
 }
 .np-card{
   margin:16px 0;         /* plus de marge droite/gauche : on utilise le padding du main */
@@ -670,8 +670,8 @@
 .np-modal__sectionTitle{font-weight:700;color:light-dark(#0f172a, #e8ecf6);margin:6px 0 10px}
 /* Search */
 .np-searchwrap{position:relative}
-.np-searchwrap__ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:light-dark(#9aa3b2, #8c9199)}
-.np-searchwrap__input{padding-left:38px}
+.np-searchwrap__ico{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:light-dark(#9aa3b2, #8c9199)}
+.np-searchwrap__input{padding-inline-start:38px}
 /* Food list */
 .np-foodlist{list-style:none;margin:0;padding:0;border:1px solid light-dark(#eef2f6, #32363c);border-radius:10px;overflow:hidden}
 .np-foodlist__item{padding:14px 14px;border-bottom:1px solid light-dark(#eef2f6, #32363c);cursor:pointer;background:light-dark(#fff, #1d2125)}
@@ -777,7 +777,7 @@
   appearance: none;
   pointer-events: none;
   opacity: 1;
-  padding-right: 40px;
+  padding-inline-end: 40px;
   background:
     linear-gradient(light-dark(#fff, #1d2125),light-dark(#fff, #1d2125)) padding-box,
     url('data:image/svg+xml;utf8,\
@@ -915,7 +915,7 @@
 
   /* Suffixe d’unité (si .np-input--unit + data-unit présents) */
   .np-input--unit{
-    padding-right: 46px;           /* place pour le chip d’unité */
+    padding-inline-end: 46px;           /* place pour le chip d’unité */
     position: relative;
   }
   .np-input--unit[data-unit]{
@@ -924,7 +924,7 @@
   .np-input--unit[data-unit]::after{
     content: attr(data-unit);
     position: absolute;
-    right: 8px; top: 50%;
+    inset-inline-end: 8px; top: 50%;
     transform: translateY(-50%);
     min-width: 34px;
     padding: 4px 8px;
@@ -996,7 +996,7 @@
 /* Suffixe unité à droite de l’input (g / Kcal) */
 .np-input--unit{
   position:relative;
-  padding-right:42px;                    /* place pour l’unité */
+  padding-inline-end:42px;                    /* place pour l’unité */
 }
 .np-input--unit[data-unit]{
   background:
@@ -1006,7 +1006,7 @@
 .np-input--unit[data-unit]::after{
   content: attr(data-unit);
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: light-dark(#9ca3af, #8c9199);
@@ -1027,7 +1027,7 @@
 
 /* on réserve la place pour l’unité */
 .np-unit .np-input {
-  padding-right: 44px;            /* assez large pour 'Kcal' */
+  padding-inline-end: 44px;            /* assez large pour 'Kcal' */
 }
 
 /* puce d’unité collée à droite de l’input */
@@ -1035,12 +1035,12 @@
   content: attr(data-unit);
   position: absolute;
   top: 50%;
-  right: 10px;
+  inset-inline-end: 10px;
   transform: translateY(-50%);
   color: light-dark(#6b7280, #a7abb4);                  /* gris discret */
   background: light-dark(#f9fafb, #171b1f);
-  border-left: 1px solid light-dark(#e5e7eb, #34393f);  /* petit séparateur vertical */
-  padding-left: 8px;
+  border-inline-start: 1px solid light-dark(#e5e7eb, #34393f);  /* petit séparateur vertical */
+  padding-inline-start: 8px;
   min-width: 28px;
   text-align: center;
   font-weight: 600;
@@ -1065,7 +1065,7 @@
 /* === Add-on d’unité collé à droite dans l’input === */
 .np-unit{ position: relative; display:block; }
 .np-unit > .np-input{
-  padding-right: 56px;             /* place pour l’unité */
+  padding-inline-end: 56px;             /* place pour l’unité */
   height: 44px;
 }
 
@@ -1074,23 +1074,23 @@
   content: attr(data-unit);
   position: absolute;
   top: 50%;
-  right: 10px;
+  inset-inline-end: 10px;
   transform: translateY(-50%);
   display:inline-flex; align-items:center; justify-content:center;
   min-width: 38px;
-  padding-left: 10px;              /* espace avant la bordure */
+  padding-inline-start: 10px;              /* espace avant la bordure */
   height: 28px;
   font-weight: 700;
   font-size: 13px;
   color:light-dark(#6b7280, #a7abb4);
   background:light-dark(#fff, #1d2125);
-  border-left:1px solid light-dark(#e5e7eb, #34393f);   /* petit filet séparateur comme la maquette */
+  border-inline-start:1px solid light-dark(#e5e7eb, #34393f);   /* petit filet séparateur comme la maquette */
   pointer-events:none;
 }
 
 /* focus: garder la pastille dans le halo focus de l’input */
 .np-unit:focus-within::after{
-  border-left-color: light-dark(#cfe3ef, #303c43);
+  border-inline-start-color: light-dark(#cfe3ef, #303c43);
 }
 
 /* Optionnel — retirer les flèches des number sur Chrome */
@@ -1108,8 +1108,8 @@
 
 /* (facultatif) si tu veux aussi “masquer” visuellement le raccord arrondi */
 .np-main > .np-card:first-of-type{
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
 }
 
 
@@ -1139,7 +1139,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   width: 32px;
   height: 32px;
   border-radius: 999px;
@@ -1180,7 +1180,7 @@
 
 .program-schedule-label .required {
   color: light-dark(#dc2626, #ff8275);
-  margin-left: 2px;
+  margin-inline-start: 2px;
 }
 
 /* Wrapper input + icône à gauche */
@@ -1192,7 +1192,7 @@
 
 .program-schedule-input-icon {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1207,7 +1207,7 @@
 /* Input en lui-même */
 .program-schedule-input {
   width: 100%;
-  padding: 10px 12px 10px 38px; /* padding-left pour l’icône */
+  padding-block: 10px 10px; padding-inline: 38px 12px; /* padding-left pour l’icône */
   border-radius: 8px;
   border: 1px solid light-dark(#d1d5db, #3a3d42);
   font-size: 0.875rem;
@@ -1351,8 +1351,8 @@
   flex: 1 1 auto;
   width: calc(100% - 256px);
   min-width: 0;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-inline-start: 16px;
+  padding-inline-end: 16px;
 }
 
 .np-card {
@@ -1363,14 +1363,14 @@
 
 .np-pagehead {
   width: 100%;
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
 }
 
 .np-sticky {
   width: 100%;
-  margin-left: 0;
-  margin-right: 0;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
 }
 
 @media (max-width: 767px) {
@@ -1386,8 +1386,8 @@
 
   .np-main {
     width: 100%;
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-inline-start: 12px;
+    padding-inline-end: 12px;
   }
 
   .np-card {
@@ -1452,7 +1452,7 @@
 }
 
 .np-help {
-  margin: 0.55rem 0 0 1.85rem;
+  margin-block: 0.55rem 0; margin-inline: 1.85rem 0;
   color: light-dark(#64748b, #a5abb4);
   font-size: 0.82rem;
   line-height: 1.45;
@@ -1538,8 +1538,8 @@
   flex: 1 1 auto;
   width: calc(100% - 256px);
   min-width: 0;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-inline-start: 16px;
+  padding-inline-end: 16px;
 }
 
 .np-aside {
@@ -1661,7 +1661,7 @@
 .np-card--settings > .np-macro-row {
   background: light-dark(#f6fbff, #171b1f) !important;
   border: 1px solid light-dark(#d9edf7, #2d3a40) !important;
-  border-left: 3px solid #44b4df !important;
+  border-inline-start: 3px solid #44b4df !important;
   border-radius: 8px !important;
   padding: 16px 18px !important;
 }
@@ -1708,7 +1708,7 @@
 .duration-confirm__close {
   position: absolute;
   top: 16px;
-  right: 16px;
+  inset-inline-end: 16px;
   border: 0;
   background: transparent;
   color: light-dark(#64748b, #a5abb4);
@@ -1736,7 +1736,7 @@
 }
 
 .duration-confirm__title {
-  margin: 0 32px 8px 0;
+  margin-block: 0 8px; margin-inline: 0 32px;
   color: light-dark(#0f172a, #e8ecf6);
   font-size: 22px;
   font-weight: 900;
@@ -1789,7 +1789,7 @@
 .np-card--settings > .np-addmeal,
 .np-dayhead ~ .np-link {
   background: light-dark(#f6fbff, #171b1f) !important;
-  border-left: 3px solid #44b4df !important;
+  border-inline-start: 3px solid #44b4df !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   margin: 0 !important;
@@ -1797,22 +1797,22 @@
 
 .np-card--settings > .np-dayhead {
   align-items: center !important;
-  padding: 16px 18px 12px 24px !important;
+  padding-block: 16px 12px !important; padding-inline: 24px 18px !important;
 }
 
 .np-dayhead ~ .np-link {
   display: flex !important;
   width: 100%;
-  padding: 12px 18px 14px 24px !important;
+  padding-block: 12px 14px !important; padding-inline: 24px 18px !important;
 }
 
 .np-card--settings > .np-totals,
 .np-card--settings > .np-macro-row,
 .np-card--settings > .np-grid-2,
 .np-card--settings > .np-addmeal {
-  border-left-width: 3px !important;
-  padding-left: 24px !important;
-  padding-right: 18px !important;
+  border-inline-start-width: 3px !important;
+  padding-inline-start: 24px !important;
+  padding-inline-end: 18px !important;
 }
 
 .np-dayhead .np-h6 {
@@ -1825,9 +1825,9 @@
   margin: 0 !important;
   background: light-dark(#f6fbff, #171b1f) !important;
   border: 1px solid light-dark(#d9edf7, #2d3a40) !important;
-  border-left: 3px solid #44b4df !important;
+  border-inline-start: 3px solid #44b4df !important;
   border-radius: 0 !important;
-  padding: 0 18px 18px 22px !important;
+  padding-block: 0 18px !important; padding-inline: 22px 18px !important;
 }
 
 .builder-rail > .np-dayhead,
@@ -1836,12 +1836,12 @@
 .builder-rail > .np-grid-2,
 .builder-rail > .np-addmeal,
 .builder-rail .np-link {
-  border-left: 0 !important;
+  border-inline-start: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
+  margin-inline-start: 0 !important;
+  margin-inline-end: 0 !important;
 }
 
 .builder-rail > .np-dayhead,
@@ -1849,8 +1849,8 @@
 .builder-rail > .np-macro-row,
 .builder-rail > .np-grid-2,
 .builder-rail > .np-addmeal {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  padding-inline-start: 0 !important;
+  padding-inline-end: 0 !important;
 }
 
 /* PATCH 2026-07-08: nutrition builder top/left aligned with workout reference */
@@ -1880,7 +1880,7 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .np-week-card__chevron {
@@ -1902,3 +1902,15 @@
 .wk-restbox__icon i-feather { width: 40px; height: 40px; }
 .wk-restbox__title { margin: 6px 0 4px; font-size: 20px; font-weight: 800; color: light-dark(#374151, #d1d6df); }
 .wk-restbox__text { max-width: 640px; margin: 0 auto 8px; color: light-dark(#4b5563, #bfc5cd); }
+
+/* Library plan: the clients' copies do not follow the changes made here. */
+.np-copies-note { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; border: 1px solid light-dark(#e1e8f0, #33393f);
+  border-inline-start: 3px solid #44b4df; border-radius: 8px; background: light-dark(#fff, #1d2125); color: inherit; }
+
+/* Day macros as a donut, like MyFitnessPal (2026-11-24). */
+.np-totals.np-totals--chart {
+  display: block;
+  max-width: 520px;
+  padding-top: 6px;
+  padding-bottom: 14px;
+}

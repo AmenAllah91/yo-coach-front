@@ -10,17 +10,33 @@ import { MainLayoutComponent } from './template/layout/app-layout/main-layout/ma
 import { inject } from '@angular/core';
 import { AuthGuard } from '@config/guard/auth.guard';
 import { coachOnboardingChildGuard, coachOnboardingEntryGuard, coachOnboardingGuard } from './config/guard/coach-onboarding.guard';
+import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
+import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 
 const isAuthenticated: CanActivateFn = (route, state) =>
   inject(AuthGuard).isAccessAllowed(route, state);
 
 export const APP_ROUTE: Route[] = [
+  // Team of coaches (TEAM-09): the invitation link (public) and the page of an assistant without team.
+  { path: 'team/join', loadComponent: () => import('./components/team/team-join.component').then((m) => m.TeamJoinComponent) },
+  { path: 'team/none', canActivate: [isAuthenticated], loadComponent: () => import('./components/team/team-none.component').then((m) => m.TeamNoneComponent) },
   { path: 'account-unavailable', canActivate: [isAuthenticated], loadComponent: () => import('./components/account-unavailable/account-unavailable.component').then(m=>m.AccountUnavailableComponent) },
   { path: 'coaching-unavailable', loadComponent: () => import('./components/clients/coaching-unavailable.component').then((m) => m.CoachingUnavailableComponent), canActivate: [isAuthenticated] },
   {
     path: 'invitation/:token',
     loadComponent: () => import('./components/clients/invitation/invitation.component').then((m) => m.InvitationComponent),
+  },
+  {
+    // The coach's sign-up link (no email): the client asks to join, the coach accepts or declines.
+    path: 'join/:token',
+    loadComponent: () => import('./components/clients/join/join.component').then((m) => m.JoinComponent),
+  },
+  {
+    // A client without a coach yet: their request waiting for the coach's answer.
+    path: 'join-pending',
+    loadComponent: () => import('./components/clients/join/join-pending.component').then((m) => m.JoinPendingComponent),
+    canActivate: [isAuthenticated],
   },
   {
     path: 'coach-onboarding',
@@ -41,16 +57,19 @@ export const APP_ROUTE: Route[] = [
   {
     path: '',
     component: MainLayoutComponent,
-    canActivate: [isAuthenticated, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, clientOnboardingGuard],
-    canActivateChild: [accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
+    canActivate: [isAuthenticated, teamSpaceGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, clientOnboardingGuard],
+    canActivateChild: [ownerOnlyChildGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
     children: [
       // "/" has no page: each role goes to its home (the sign-in and the registration send the user back here).
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
+      // Team of coaches (TEAM-09): the head coach's team page.
+      { path: 'team', loadComponent: () => import('./components/team/team.component').then((m) => m.TeamComponent) },
       {path:'admin/subscriptions',canActivate:[adminGuard],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/plans',canActivate:[adminGuard],data:{mode:'plans'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/payments',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},
       {path:'admin/foods',redirectTo:'nutrition/custom-foods',pathMatch:'full'},
       {path:'admin/history',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/history/admin-history.component').then(m=>m.AdminHistoryComponent)},
+      {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
         loadComponent: () => import('./components/admin/coaches/admin-coaches.component').then(m => m.AdminCoachesComponent),
@@ -95,25 +114,60 @@ export const APP_ROUTE: Route[] = [
         path: 'clients/client-nutrition',
         loadComponent: () => import('./components/clients/client-nutrition/client-nutrition.component').then((m) => m.ClientNutritionComponent),
       },
+      // A day of a client's program edited over the client's profile (the « day » outlet of the layout, day-outlet.ts).
+      {
+        path: 'workout/:idClient/:id/:day',
+        outlet: 'day',
+        loadComponent: () => import('./components/program-library/create-workout/create-workout.component').then((m) => m.CreateWorkoutComponent),
+        canDeactivate: [unsavedChangesGuard],
+      },
+      {
+        path: 'full-plan/:idClient/:id/:day',
+        outlet: 'day',
+        loadComponent: () => import('./components/nutrition/create-full-plan/create-full-plan.component').then((m) => m.CreateFullPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
+      },
+      {
+        path: 'macro-plan/:idClient/:id/:day',
+        outlet: 'day',
+        loadComponent: () => import('./components/nutrition/create-macro-plan/create-macro-plan.component').then((m) => m.CreateMacroPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
+      },
+      {
+        path: 'macro-day/:idClient/:id/:day',
+        outlet: 'day',
+        loadComponent: () => import('./components/nutrition/create-macro-plan-total-day/create-macro-plan-total-day.component').then((m) => m.CreateMacroPlanTotalDayComponent),
+        canDeactivate: [unsavedChangesGuard],
+      },
       {
         path: 'workout/program-library',
         loadComponent: () => import('./components/program-library/program-library.component').then((m) => m.ProgramLibraryComponent),
       },
       {
+        // Public templates (2026-11-18): ready-made programs of the admin, shown to every coach, who copies them.
+        path: 'workout/public-templates',
+        loadComponent: () => import('./components/program-library/program-library.component').then((m) => m.ProgramLibraryComponent),
+        data: { tab: 'templates' },
+      },
+      {
         path: 'workout/create-workout',
         loadComponent: () => import('./components/program-library/create-workout/create-workout.component').then((m) => m.CreateWorkoutComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-workout/:idClient',
         loadComponent: () => import('./components/program-library/create-workout/create-workout.component').then((m) => m.CreateWorkoutComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-workout/:idClient/edit/:id',
         loadComponent: () => import('./components/program-library/create-workout/create-workout.component').then((m) => m.CreateWorkoutComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'workout/edit-workout/:id',
         loadComponent: () => import('./components/program-library/create-workout/create-workout.component').then((m) => m.CreateWorkoutComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'calendar',
@@ -130,14 +184,17 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'nutrition/meals',
         loadComponent: () => import('./components/nutrition/meals/meals-list.component').then(m => m.MealsListComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/meals/create',
         loadComponent: () => import('./components/nutrition/meals/meal-editor.component').then(m => m.MealEditorComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/meals/:id',
         loadComponent: () => import('./components/nutrition/meals/meal-editor.component').then(m => m.MealEditorComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/food-replacement-groups',
@@ -148,52 +205,70 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./components/nutrition/nutrition-plans/nutrition-plans.component').then((m) => m.NutritionPlansComponent),
       },
       {
+        // YoCoach templates (2026-11-20): ready-made meal plans of the admin, a tab of the meal plans page.
+        path: 'nutrition/public-templates',
+        loadComponent: () => import('./components/nutrition/nutrition-plans/nutrition-plans.component').then((m) => m.NutritionPlansComponent),
+        data: { tab: 'templates' },
+      },
+      {
         path: 'nutrition/create-macro-plan',
         loadComponent: () => import('./components/nutrition/create-macro-plan/create-macro-plan.component').then((m) => m.CreateMacroPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/create-macro-plan/:id',
         loadComponent: () => import('./components/nutrition/create-macro-plan/create-macro-plan.component').then((m) => m.CreateMacroPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/create-macro-plan-total-day',
         loadComponent: () => import('./components/nutrition/create-macro-plan-total-day/create-macro-plan-total-day.component').then((m) => m.CreateMacroPlanTotalDayComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-macro-plan/:idClient',
         loadComponent: () => import('./components/nutrition/create-macro-plan/create-macro-plan.component').then((m) => m.CreateMacroPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-macro-plan/:idClient/edit/:id',
         loadComponent: () => import('./components/nutrition/create-macro-plan/create-macro-plan.component').then((m) => m.CreateMacroPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-macro-plan-total-day/:idClient',
         loadComponent: () => import('./components/nutrition/create-macro-plan-total-day/create-macro-plan-total-day.component').then((m) => m.CreateMacroPlanTotalDayComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-macro-plan-total-day/:idClient/edit/:id',
         loadComponent: () => import('./components/nutrition/create-macro-plan-total-day/create-macro-plan-total-day.component').then((m) => m.CreateMacroPlanTotalDayComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-full-plan/:idClient',
         loadComponent: () => import('./components/nutrition/create-full-plan/create-full-plan.component').then((m) => m.CreateFullPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients/create-full-plan/:idClient/edit/:id',
         loadComponent: () => import('./components/nutrition/create-full-plan/create-full-plan.component').then((m) => m.CreateFullPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/create-macro-plan-total-day/:id',
         loadComponent: () => import('./components/nutrition/create-macro-plan-total-day/create-macro-plan-total-day.component').then((m) => m.CreateMacroPlanTotalDayComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/create-full-plan',
         loadComponent: () => import('./components/nutrition/create-full-plan/create-full-plan.component').then((m) => m.CreateFullPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/create-full-plan/:id',
         loadComponent: () => import('./components/nutrition/create-full-plan/create-full-plan.component').then((m) => m.CreateFullPlanComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'grow/contact-form',
@@ -208,6 +283,16 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./components/website/website-leads/website-leads.component').then((m) => m.WebsiteLeadsComponent)
       },
       {
+        // A client's payments to their coach (2026-11-30): paid until when, the one waiting, the history.
+        path: 'my-payments',
+        loadComponent: () => import('./components/payments/my-payments/my-payments.component').then((m) => m.MyPaymentsComponent)
+      },
+      {
+        // Clients pay their coach (2026-11-30): Stripe / PayPal of the coach, offers, payments asked.
+        path: 'payments',
+        loadComponent: () => import('./components/payments/coach-payments/coach-payments.component').then((m) => m.CoachPaymentsComponent)
+      },
+      {
         path: 'coach-dashboard',
         loadComponent: () => import('./components/coach-dashboard/coach-dashboard.component').then((m) => m.CoachDashboardComponent),
       },
@@ -219,6 +304,11 @@ export const APP_ROUTE: Route[] = [
         // SUB-37: "My subscription".
         path: 'subscription',
         loadComponent: () => import('./components/my-subscription/my-subscription.component').then(m => m.MySubscriptionComponent),
+      },
+      {
+        // AFF-22 to AFF-27: referral page of the coach.
+        path: 'referral',
+        loadComponent: () => import('./components/referral/referral.component').then(m => m.ReferralComponent),
       },
       {
         // SUB-36: "Pay my invoice" link of the billing emails.
@@ -254,8 +344,10 @@ export const APP_ROUTE: Route[] = [
         path: 'client-dashboard',
         loadComponent: () => import('./components/clients/client-dashboard/client-dashboard.component').then((m) => m.ClientDashboardComponent),
       },{
+        // The old client check-ins page (removed 2026-12-03): an old bookmark opens the page clients use.
         path: 'forms/my-checkins',
-        loadComponent: () => import('./components/forms/my-checkins/my-checkins.component').then((m) => m.MyCheckinsComponent),
+        pathMatch: 'full',
+        redirectTo: 'assignments/me',
       },{
         path: 'forms/manage-checkins',
         loadComponent: () => import('./components/forms/manage-checkins/manage-checkins.component').then((m) => m.ManageCheckinsComponent),
@@ -315,6 +407,16 @@ export const APP_ROUTE: Route[] = [
   {
     path: 'site',
     loadComponent: () => import('./components/website/public-website/public-website.component').then((m) => m.PublicWebsiteComponent)
+  },
+  {
+    // The public buying link of a coach's offer (no sign-in): a new client pays, then joins the coach.
+    path: 'buy/:token',
+    loadComponent: () => import('./components/payments/buy-page/buy-page.component').then((m) => m.BuyPageComponent),
+  },
+  {
+    // A payment link sent by a coach (public, no sign-in): the client pays by card or PayPal.
+    path: 'pay/:token',
+    loadComponent: () => import('./components/payments/pay-page/pay-page.component').then((m) => m.PayPageComponent),
   },
   {
     path: 'contact/:slug',

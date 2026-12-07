@@ -94,6 +94,23 @@
     height: 16px;
   }
 }
+// No network: discreet note, no coloured background (M16).
+.offline-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: light-dark(#5b6472, #a5abb4);
+
+  i-feather,
+  ::ng-deep svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+}
+
 .progress-strip {
   display: flex;
   align-items: center;
@@ -199,6 +216,27 @@
   }
 }
 
+// Titres « Échauffement » et « Séance » au-dessus des exercices.
+.ex-part {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 8px;
+  color: var(--yc-text-secondary, #546175);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+
+  &--warmup { margin-top: 4px; color: var(--yc-primary); }
+
+  i-feather {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .superset-hint {
   display: flex;
   align-items: center;
@@ -216,6 +254,43 @@
     width: 14px;
     height: 14px;
   }
+}
+
+// Superset ou circuit : les exercices liés sont décalés, avec une chaîne à gauche (un maillon par exercice).
+.ex-group--linked {
+  margin: 22px 0 24px;
+  padding-inline-start: 20px;
+
+  .superset-hint,
+  .player-circuit { margin-inline-start: -20px; width: calc(100% + 20px); }
+  .superset-hint { font-weight: 700; }
+  .ex-card { position: relative; padding: 12px 10px; }
+  .ex-card:last-child { margin-bottom: 0; }
+  .ex-card:last-child .ex-chain::after { display: none; }
+}
+
+.ex-chain {
+  position: absolute;
+  inset-inline-start: -21px;
+  top: 30px;
+  bottom: -43px; // jusqu'au maillon de la carte suivante
+  width: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  > i {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--yc-primary);
+    color: var(--yc-button-text, #fff);
+  }
+  i-feather { width: 11px; height: 11px; }
+  &::after { content: ''; flex: 1; border-inline-start: 2px dotted var(--yc-primary); }
 }
 
 .ex-card {
@@ -279,7 +354,7 @@
     padding: 0;
     border: 0;
     background: none;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -494,7 +569,7 @@
 
   small {
     position: absolute;
-    right: 8px;
+    inset-inline-end: 8px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 12px;
@@ -650,7 +725,7 @@
 .menu-pop {
   position: absolute;
   bottom: 58px;
-  left: 0;
+  inset-inline-start: 0;
   min-width: 200px;
   padding: 6px;
   border-radius: 12px;
@@ -663,7 +738,7 @@
     border: 0;
     border-radius: 8px;
     background: none;
-    text-align: left;
+    text-align: start;
     font-size: 14px;
     color: var(--yc-error) !important;
     cursor: pointer;
@@ -770,7 +845,7 @@
 
   &__caption {
     position: absolute;
-    left: 12px;
+    inset-inline-start: 12px;
     bottom: 12px;
     padding: 4px 9px;
     border-radius: 8px;
@@ -783,7 +858,7 @@
   &__close {
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 32px;
     height: 32px;
     border: 0;
@@ -922,13 +997,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 12px 12px 14px;
+  padding-block: 12px 12px; padding-inline: 14px 12px;
 
   &__num {
     flex: none;
     width: 34px;
     height: 34px;
-    margin-right: 4px;
+    margin-inline-end: 4px;
     border-radius: 50%;
     background: light-dark(#f1f5f9, #15181d);
     display: inline-flex;
@@ -968,7 +1043,7 @@
     }
 
     em {
-      margin-left: 6px;
+      margin-inline-start: 6px;
       padding: 1px 6px;
       border-radius: 6px;
       background: light-dark(#fdf2e2, #3c2b10);
@@ -1147,12 +1222,12 @@
     flex: none;
     width: 8px;
     height: 8px;
-    margin: 6px 10px 0 0;
+    margin-block: 6px 0; margin-inline: 0 10px;
     border-radius: 50%;
   }
 
   strong {
-    margin-right: 8px;
+    margin-inline-end: 8px;
     white-space: nowrap;
   }
 }
@@ -1305,6 +1380,58 @@
     color: var(--yc-text-hint);
   }
 
+  // Warm-up apart, superset / circuit titled (audit PDF/Excel 2026-11-23, lot 4).
+  .cw-pdf-note {
+    margin: 0;
+    padding: 8px 12px 0;
+    color: var(--yc-text-secondary);
+    font-size: 12px;
+    white-space: pre-line;
+  }
+
+  .cw-pdf-block {
+    padding-bottom: 6px;
+
+    &--group {
+      margin: 8px 10px;
+      border-inline-start: 3px solid var(--yc-primary);
+      border-radius: 4px;
+      background: var(--yc-selected-tab-bg);
+    }
+
+    &--warmup {
+      margin: 8px 10px;
+      border-inline-start: 3px solid #d97706;
+      border-radius: 4px;
+      background: light-dark(#fffbeb, #33291a);
+    }
+
+    &__title {
+      margin: 0;
+      padding: 7px 12px 0;
+      color: var(--yc-primary);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    &--warmup &__title {
+      color: light-dark(#b45309, #f5b456);
+    }
+  }
+
+  .cw-pdf-ex-note {
+    margin: 2px 12px 0;
+    color: var(--yc-text-secondary);
+    font-size: 11.5px;
+    font-style: italic;
+  }
+
+  tr.cw-pdf-warm td {
+    color: light-dark(#b45309, #f5b456);
+  }
+
   .cw-pdf-ex {
     padding: 8px 12px 0;
     font-weight: 700;
@@ -1312,7 +1439,7 @@
     b {
       display: inline-block;
       min-width: 20px;
-      margin-right: 6px;
+      margin-inline-end: 6px;
       padding: 1px 5px;
       border-radius: 4px;
       background: var(--yc-selected-tab-bg);
@@ -1332,7 +1459,7 @@
       display: table-cell;
       padding: 5px 12px;
       border-top: 1px solid light-dark(#eef1f4, #32373c);
-      text-align: left;
+      text-align: start;
       background: none !important;
     }
 
@@ -1379,9 +1506,108 @@
 
 .set-planned {
   flex-basis: 100%;
-  padding: 0 0 2px 86px;
+  padding-block: 0 2px; padding-inline: 86px 0;
   font-size: 12px;
   color: var(--yc-text-secondary);
+}
+
+// « Dernière fois » : the box above the sets, then the same set last time under each set (green once beaten).
+.last-time {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--yc-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--yc-primary) 6%, transparent);
+  font-size: 13px;
+  line-height: 1.4;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--yc-text-secondary);
+
+    i-feather {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      color: var(--yc-primary);
+    }
+
+    > span:first-of-type {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__feel {
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+
+    &--easy { color: var(--yc-success); }
+    &--good { color: var(--yc-text-secondary); }
+    &--hard { color: var(--yc-error); }
+  }
+
+  &__done {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--yc-text-primary);
+  }
+
+  &__record,
+  &__note {
+    font-size: 12px;
+    color: var(--yc-text-secondary);
+  }
+
+  &__note {
+    font-style: italic;
+  }
+}
+
+.set-last,
+.planned-row__last {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--yc-text-secondary);
+
+  i-feather {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    color: var(--yc-text-hint);
+  }
+
+  &.beats {
+    color: var(--yc-success);
+    font-weight: 600;
+
+    i-feather {
+      color: var(--yc-success);
+    }
+  }
+}
+
+.set-last {
+  flex-basis: 100%;
+  padding-block: 0 2px; padding-inline: 86px 0;
+}
+
+@media (max-width: 420px) {
+  .set-last {
+    padding-inline-start: 72px;
+  }
 }
 
 .set-field.changed {
@@ -1420,13 +1646,13 @@
 
     .set-field {
       height: 38px;
-      padding-right: 34px;
+      padding-inline-end: 34px;
       font-size: 14px;
     }
 
     small {
       position: absolute;
-      right: 8px;
+      inset-inline-end: 8px;
       top: 50%;
       transform: translateY(-50%);
       font-size: 11.5px;
@@ -1448,10 +1674,63 @@
 
 @media (max-width: 420px) {
   .set-planned {
-    padding-left: 72px;
+    padding-inline-start: 72px;
   }
 
   .planned-row__inputs label {
     width: 86px;
   }
 }
+
+// Retour au mode guidé (une série à la fois) pendant la séance.
+.player-resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--yc-primary);
+  color: var(--yc-button-text, #fff);
+  text-align: start;
+  cursor: pointer;
+
+  span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  strong { font-size: 15.5px; font-weight: 700; }
+  small { font-size: 13px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  i-feather { flex: none; width: 20px; height: 20px; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.player-circuit { width: 100%; margin-bottom: 12px; }
+
+// Difficulté ressentie sur un exercice (Facile / Bien / Dur).
+.feel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--yc-text-secondary);
+
+  > span { margin-inline-end: 2px; font-weight: 600; }
+  strong { color: var(--yc-text-primary); }
+}
+
+.feel__chip {
+  padding: 6px 14px;
+  border: 1px solid var(--yc-border);
+  border-radius: 18px;
+  background: var(--yc-surface);
+  color: var(--yc-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.on { border-color: var(--yc-primary); background: var(--yc-primary); color: var(--yc-button-text, #fff); }
+}
+
+@import '../shared/week-list';

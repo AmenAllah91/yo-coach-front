@@ -8,8 +8,16 @@ import { allIcons } from 'angular-feather/icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { MealsService } from 'app/service/meals.service';
 import { NutritionService } from 'app/service/nutrition.service';
+import { defaultServingOf } from '@shared/models/nutrition-math';
 
 const auth = { extractRoles: () => Promise.resolve(['ROLE_COACH']) } as any;
+
+/** A food chosen in the Add Food modal: one serving of its main unit. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function pick(component: AddMealModalComponent, food: any): void {
+  const serving = defaultServingOf(food);
+  component.onFoodPicked({ name: food.name, quantity: serving.size, unit: serving.unit, servingId: serving.id ?? null, serving, foodRef: food });
+}
 
 describe('Meals create and edit validation', () => {
   let component: AddMealModalComponent;
@@ -23,7 +31,7 @@ describe('Meals create and edit validation', () => {
     component = new AddMealModalComponent(nutrition, service, { instant: (key: string) => key } as any, auth);
     component.choose('recipe');
     component.name = ' Lunch ';
-    component.addFood(food);
+    pick(component, food);
   });
 
   it('requires a trimmed title, meal type, ingredients and servings >= 1', () => {
@@ -51,7 +59,7 @@ describe('Meals create and edit validation', () => {
   });
 
   it('prevents adding duplicate database foods and rejects renamed manual duplicates', () => {
-    component.addFood({ ...food }); expect(component.ingredients.length).toBe(1);
+    pick(component, { ...food }); expect(component.ingredients.length).toBe(1);
     component.addManualIngredient();
     Object.assign(component.ingredients[1], { name: ' RICE ', quantity: 1, unit: 'g' });
     expect(component.canSave).toBeFalse(); expect(component.canSaveDraft).toBeFalse();
@@ -124,6 +132,74 @@ describe('Meals create and edit validation', () => {
     expect(component.canSave).toBeTrue(); expect(component.coverImageName).toBe('cover.png');
     select(); component.removeCoverImage(); reader.onload(); expect(component.coverImage).toBeNull();
   });
+
+  it('saves a meal from typed macros only, as one manual line with computed kcal', () => {
+    service.createMeal.and.returnValue(of({}));
+    component.choose('foods'); component.ingredients = [];
+    component.setNutritionSource('macros');
+    expect(component.canSave).toBeFalse();
+    expect(component.macrosError).toBe('MEAL_MACROS_REQUIRED');
+    component.quickMacros.protein = 30; component.quickMacros.carbs = 40; component.quickMacros.fat = 10;
+    expect(component.canSave).toBeTrue();
+    expect(component.nutritionTotal('calories')).toBe(370);
+    component.save();
+    const payload = service.createMeal.calls.mostRecent().args[0];
+    expect(payload.macrosOnly).toBeTrue();
+    expect(payload.foods).toEqual([jasmine.objectContaining({
+      name: 'Lunch', manual: true, quantity: 1, unit: 'portion', calories: 370, protein: 30, carbohydrates: 40, fat: 10,
+    })]);
+  });
+
+  it('types recipe macros per serving and stores the whole recipe, then reopens them per serving', () => {
+    service.saveTemplate.and.returnValue(of({}));
+    component.servings = 4;
+    component.setNutritionSource('macros');
+    // Prefilled from the foods already added (one rice line without values): calories stay computed.
+    expect(component.quickMacros).toEqual({ calories: null, protein: 0, carbs: 0, fat: 0 });
+    component.quickMacros = { calories: 500, protein: 25, carbs: 60, fat: 15 };
+    component.save();
+    const line = service.saveTemplate.calls.mostRecent().args[0].foods[0];
+    expect(line).toEqual(jasmine.objectContaining({ quantity: 4, calories: 2000, protein: 100, carbohydrates: 240, fat: 60 }));
+
+    component.isVisible = true;
+    component.meal = { id: 'r1', name: 'Bowl', template: true, mealType: 'LUNCH', servings: 4, macrosOnly: true, foods: [{ ...line }] };
+    component.ngOnChanges({ meal: new SimpleChange(null, component.meal, false) });
+    expect(component.macrosMode).toBeTrue();
+    expect(component.ingredients).toEqual([]);
+    expect(component.quickMacros).toEqual({ calories: 500, protein: 25, carbs: 60, fat: 15 });
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('computes calories and macro shares until the coach types the calories, and recalculates on demand', () => {
+    component.setNutritionSource('macros');
+    component.quickMacros = { calories: null, protein: 30, carbs: 40, fat: 10 };
+    expect(component.caloriesTyped).toBeFalse();
+    expect([component.macroShare('protein'), component.macroShare('carbs'), component.macroShare('fat')]).toEqual([32, 43, 24]);
+    component.editCalories();
+    expect(component.caloriesTyped).toBeTrue();
+    expect(component.quickMacros.calories).toBe(370);
+    component.quickMacros.calories = 400;
+    expect(component.nutritionTotal('calories')).toBe(400);
+    component.resetCalories();
+    expect(component.caloriesTyped).toBeFalse();
+    expect(component.nutritionTotal('calories')).toBe(370);
+  });
+
+  it('reopens calories that match the macros as computed', () => {
+    component.isVisible = true;
+    component.meal = { id: 'm2', name: 'Plate', mealType: 'LUNCH', macrosOnly: true,
+      foods: [{ manual: true, name: 'Plate', quantity: 1, unit: 'portion', calories: 370, protein: 30, carbohydrates: 40, fat: 10 }] };
+    component.ngOnChanges({ meal: new SimpleChange(null, component.meal, false) });
+    expect(component.caloriesTyped).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('keeps the foods when switching back from typed macros', () => {
+    component.setNutritionSource('macros');
+    component.setNutritionSource('foods');
+    expect(component.ingredients.length).toBe(1);
+    expect(component.canSave).toBeTrue();
+  });
 });
 
 describe('Meal ingredient servings', () => {
@@ -142,7 +218,7 @@ describe('Meal ingredient servings', () => {
     component = new AddMealModalComponent(nutrition, meals, { instant: (key: string) => (key === 'FOOD_UNIT_PIECE' ? 'pièce' : key) } as any, auth);
     component.choose('foods');
     component.name = 'Petit-déjeuner';
-    component.addFood(eggs());
+    pick(component, eggs());
   });
 
   it('starts on the main serving and switches to another one with its own values', () => {
@@ -275,7 +351,7 @@ describe('Meals validation messages after interaction', () => {
     expect(fixture.nativeElement.textContent).not.toContain('TITLE_REQUIRED');
     // Save stays clickable: an incomplete meal shows what to fix instead of a disabled button.
     expect(fixture.nativeElement.querySelector('.button--primary').disabled).toBeFalse();
-    fixture.nativeElement.querySelector('.foods-field--title input').dispatchEvent(new Event('blur'));
+    fixture.nativeElement.querySelector('.field--name input').dispatchEvent(new Event('blur'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('TITLE_REQUIRED');
   });
@@ -289,5 +365,52 @@ describe('Meals validation messages after interaction', () => {
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('MEAL_QUANTITY_POSITIVE');
     expect(fixture.nativeElement.textContent).not.toContain('MEAL_UNIT_REQUIRED');
+  });
+});
+
+describe('Closing the meal editor', () => {
+  let component: AddMealModalComponent;
+  let dialog: jasmine.SpyObj<any>;
+  let closed: number;
+
+  beforeEach(() => {
+    const nutrition = jasmine.createSpyObj('NutritionService', ['getFoodForClient', 'prefetchPickerFoods']);
+    nutrition.getFoodForClient.and.returnValue(of({}));
+    dialog = jasmine.createSpyObj('ConfirmDialogService', ['ask']);
+    component = new AddMealModalComponent(nutrition, {} as any, { instant: (key: string) => key } as any, auth, undefined, undefined, dialog);
+    component.isVisible = true;
+    component.ngOnChanges({ isVisible: new SimpleChange(false, true, true) });
+    closed = 0;
+    component.closed.subscribe(() => closed++);
+  });
+
+  it('closes at once when nothing was typed', async () => {
+    await component.close();
+    expect(dialog.ask).not.toHaveBeenCalled();
+    expect(closed).toBe(1);
+  });
+
+  it('asks before losing what was typed, and keeps it on « Continuer l’édition »', async () => {
+    component.choose('foods');
+    component.name = 'Lunch';
+    dialog.ask.and.returnValue(Promise.resolve(false));
+    await component.close();
+    expect(dialog.ask).toHaveBeenCalled();
+    expect(closed).toBe(0);
+    expect(component.name).toBe('Lunch');
+
+    dialog.ask.and.returnValue(Promise.resolve(true));
+    await component.close();
+    expect(closed).toBe(1);
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('does not count the food details loaded after opening a meal as a change', () => {
+    component.meal = { id: 'm1', name: 'Rice bowl', mealType: 'LUNCH', foods: [{ id: 'l1', quantity: 100, unit: 'g', foodRef: { id: 'rice', name: 'Rice' } }] };
+    component.ngOnChanges({ meal: new SimpleChange(null, component.meal, false) });
+    component.ingredients[0].foodRef = { ...component.ingredients[0].foodRef, imageUrl: 'rice.png', servings: [] };
+    expect(component.hasUnsavedChanges()).toBeFalse();
+    component.ingredients[0].quantity = 2;
+    expect(component.hasUnsavedChanges()).toBeTrue();
   });
 });

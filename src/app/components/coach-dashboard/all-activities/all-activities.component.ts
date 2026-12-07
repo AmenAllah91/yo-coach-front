@@ -20,6 +20,7 @@ import { ActivityListComponent } from '../shared/activity-list.component';
 import { toDateInput } from '../shared/dashboard-format';
 import { ActivityFeedStateService, ActivityFilters } from './activity-feed-state.service';
 
+import { displayFullName } from '@shared/models/display-name';
 const PAGE_SIZE = 20;
 const PERIODS = ['all', '7', '30', '90', 'custom'] as const;
 
@@ -75,7 +76,7 @@ export class AllActivitiesComponent implements OnInit, OnDestroy {
       this.clientService.getActiveClientsForAssignment(coachId, true).subscribe({
         next: (clients) => {
           this.clients = (clients || [])
-            .map((client: any) => ({ id: String(client.id), name: `${client.firstName || ''} ${client.lastName || ''}`.trim() || '—' }))
+            .map((client: any) => ({ id: String(client.id), name: displayFullName(client.firstName, client.lastName) || '—' }))
             .sort((a, b) => a.name.localeCompare(b.name));
           this.cdr.markForCheck();
         },

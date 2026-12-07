@@ -20,7 +20,7 @@
 .workout-activity__exercises { display:flex; align-items:flex-start; flex-direction:column; gap:4px; font-size:12px; }.workout-activity__exercises > span { width:76px; height:6px; overflow:hidden; border-radius:6px; background:light-dark(#edf2f6, #14171b); }.workout-activity__exercises > span i { display:block; height:100%; border-radius:inherit; background:#14b879; }.workout-activity__exercises small { color:#f97316; font-size:10px; }
 .workout-activity__sets,.activity-history-card__sets { display:flex; align-items:flex-start; flex-direction:column; gap:4px; font-size:12px; }.workout-activity__sets strong small,.activity-history-card__sets strong small { color:light-dark(#6c8095, #9ca3ab); font-size:9px; font-weight:500; }.workout-activity__sets > span,.activity-history-card__sets > i { width:116px; height:6px; overflow:hidden; border-radius:6px; background:light-dark(#e7edf2, #292d31); }.workout-activity__sets > span i,.activity-history-card__sets > i b { display:block; height:100%; border-radius:inherit; background:#0ea5e9; }.workout-activity__sets > small,.activity-history-card__sets > small { color:light-dark(#f04b43, #ff796d); font-size:10px; }
 .workout-activity__action,.activity-history-card > button { justify-self:end; min-height:36px; padding:0 14px; border:0; border-radius:8px; background:#091426; color:#fff; font-size:11px; font-weight:700; cursor:pointer; }
-.workout-activity__all { width:100%; min-height:44px; border:0; background:light-dark(#fff, #1d2125); color:light-dark(#008fd0, #43b4f8); font-size:13px; font-weight:700; cursor:pointer; }.workout-activity__all i { margin-left:7px; }.workout-activity__empty { padding:24px; color:light-dark(#718096, #9ca1aa); text-align:center; font-size:13px; }
+.workout-activity__all { width:100%; min-height:44px; border:0; background:light-dark(#fff, #1d2125); color:light-dark(#008fd0, #43b4f8); font-size:13px; font-weight:700; cursor:pointer; }.workout-activity__all i { margin-inline-start:7px; }.workout-activity__empty { padding:24px; color:light-dark(#718096, #9ca1aa); text-align:center; font-size:13px; }
 .activity-modal-backdrop { position:fixed; z-index:1200; inset:0; display:grid; place-items:center; padding:20px; background:rgba(5,16,28,.56); }
 .activity-modal { width:min(1200px,96vw); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; border-radius:16px; background:light-dark(#fff, #1d2125); box-shadow:0 26px 80px rgba(0,0,0,.28); }.activity-modal--detail { width:min(960px,100%); }
 .activity-modal__header { min-height:70px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid light-dark(#e4ebf1, #33383d); }.activity-modal__header > span { display:flex; flex-direction:column; }.activity-modal__header strong { font-size:18px; }.activity-modal__header small { color:light-dark(#718096, #9ca1aa); font-size:11px; }.activity-modal__header button { width:34px; height:34px; border:0; border-radius:50%; background:light-dark(#f2f5f8, #15181d); color:light-dark(#43566b, #bec5cd); font-size:22px; cursor:pointer; }
@@ -67,7 +67,7 @@
 .activity-detail-summary { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }.activity-detail-summary > div { min-height:66px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center; border:1px solid light-dark(#dfe7ee, #333a3f); border-radius:8px; background:light-dark(#f8fafc, #171a1f); }.activity-detail-summary small { color:light-dark(#7b8da1, #949ba3); font-size:10px; }.activity-detail-summary strong { font-size:12px; }
 .activity-note { margin-top:14px; padding:13px 15px; border:1px solid light-dark(#cceafb, #324c59); border-radius:8px; background:light-dark(#eef9fe, #1d3139); color:light-dark(#075f8d, #73bcef); }.activity-note p { margin:5px 0 0; font-size:12px; }.activity-note--missed { border-color:light-dark(#fec9d1, #643941); background:light-dark(#fff4f5, #1e1718); color:light-dark(#b51f3a, #ff888e); }
 .activity-exercise { margin-top:14px; overflow:hidden; border:1px solid light-dark(#dce5ed, #333a40); border-radius:9px; }.activity-exercise > header { min-height:58px; padding:10px 14px; display:flex; align-items:center; gap:10px; }.activity-exercise > header > span:last-child { display:flex; flex-direction:column; }.activity-exercise > header small { color:light-dark(#6e8195, #9ba2aa); font-size:10px; }
-.activity-set-row { min-height:44px; padding:7px 14px; display:grid; grid-template-columns:.7fr 1.2fr 1.2fr .6fr; align-items:center; gap:8px; border-top:1px solid light-dark(#e8eef4, #33383c); color:light-dark(#40566c, #bec6ce); font-size:11px; }.activity-set-row--head { min-height:34px; background:light-dark(#f8fafc, #171a1f); color:light-dark(#8a9ab0, #8f959d); font-size:9px; font-weight:800; text-transform:uppercase; }.activity-set-row em { margin-left:4px; padding:2px 4px; border-radius:4px; background:light-dark(#eef3f7, #14171c); font-size:7px; font-style:normal; }
+.activity-set-row { min-height:44px; padding:7px 14px; display:grid; grid-template-columns:.7fr 1.2fr 1.2fr .6fr; align-items:center; gap:8px; border-top:1px solid light-dark(#e8eef4, #33383c); color:light-dark(#40566c, #bec6ce); font-size:11px; }.activity-set-row--head { min-height:34px; background:light-dark(#f8fafc, #171a1f); color:light-dark(#8a9ab0, #8f959d); font-size:9px; font-weight:800; text-transform:uppercase; }.activity-set-row em { margin-inline-start:4px; padding:2px 4px; border-radius:4px; background:light-dark(#eef3f7, #14171c); font-size:7px; font-style:normal; }
 .activity-coach-note,.activity-client-note,.activity-skip-reason { margin:0; padding:9px 14px; border-top:1px solid light-dark(#e8eef4, #33383c); color:light-dark(#52677d, #b0b7bf); font-size:11px; }.activity-client-note { background:light-dark(#f6fbfe, #171b1f); }.activity-skip-reason { background:light-dark(#fff6f7, #1e1819); color:light-dark(#c72744, #ff838b); }
 
 @media (max-width:760px) {
@@ -87,8 +87,8 @@
 .activity-detail-title > span { display:flex; align-items:center; flex-wrap:nowrap; column-gap:12px; row-gap:0; }
 .activity-detail-title > span > strong { color:light-dark(#07172b, #e7edf6); font-size:16px; line-height:22px; }
 .activity-detail-title > small { margin-top:4px; color:light-dark(#7890a7, #939aa2); font-size:13px; }
-.activity-detail-title .activity-detail-status { margin-left:4px !important; padding:4px 8px; font-size:9px; }
-.activity-detail-title .activity-detail-mode { margin-left:0 !important; padding-left:0; display:inline-flex; align-items:center; gap:5px; border-left:0; color:light-dark(#079ee1, #32b2f7); font-size:10px; font-weight:600; white-space:nowrap; }.activity-detail-title .activity-detail-mode i { font-size:9px; }
+.activity-detail-title .activity-detail-status { margin-inline-start:4px !important; padding:4px 8px; font-size:9px; }
+.activity-detail-title .activity-detail-mode { margin-inline-start:0 !important; padding-inline-start:0; display:inline-flex; align-items:center; gap:5px; border-inline-start:0; color:light-dark(#079ee1, #32b2f7); font-size:10px; font-weight:600; white-space:nowrap; }.activity-detail-title .activity-detail-mode i { font-size:9px; }
 .activity-detail-actions { display:flex !important; flex-direction:row !important; align-items:center; gap:10px; }
 .activity-modal__header .activity-send-message { width:auto; min-width:108px; height:32px; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:6px; background:#091426; color:#fff; font-size:9px; font-weight:700; }
 .activity-modal--detail .activity-modal__body { flex:1; padding:14px 16px 18px; background:light-dark(#f8fafc, #171a1f); }
@@ -104,18 +104,18 @@
 .activity-modal--detail .activity-exercise > header { min-height:40px; padding:8px 10px; gap:8px; }
 .activity-modal--detail .exercise-letter { width:22px; height:22px; flex:0 0 22px; font-size:9px; }
 .activity-modal--detail .activity-exercise > header > strong { color:light-dark(#07172b, #e7edf6); font-size:10px; }
-.activity-exercise-state { margin-left:auto; display:flex; align-items:center; gap:6px; color:light-dark(#00a56d, #3ec489); font-size:12px; font-weight:700; }.activity-exercise-state[data-state='Skipped'] { color:light-dark(#ef3658, #ff7884); }.activity-exercise-state[data-state='Pending'] { color:light-dark(#7b8da1, #949ba3); }.activity-exercise-state[data-state='In progress'] { color:light-dark(#0798d3, #3cb4f1); }
-.activity-exercise-chevron { margin-left:6px; color:light-dark(#9aabbb, #888f96); font-size:8px; }
+.activity-exercise-state { margin-inline-start:auto; display:flex; align-items:center; gap:6px; color:light-dark(#00a56d, #3ec489); font-size:12px; font-weight:700; }.activity-exercise-state[data-state='Skipped'] { color:light-dark(#ef3658, #ff7884); }.activity-exercise-state[data-state='Pending'] { color:light-dark(#7b8da1, #949ba3); }.activity-exercise-state[data-state='In progress'] { color:light-dark(#0798d3, #3cb4f1); }
+.activity-exercise-chevron { margin-inline-start:6px; color:light-dark(#9aabbb, #888f96); font-size:8px; }
 .activity-modal--detail .activity-set-row { min-height:34px; padding:7px 12px; grid-template-columns:42px 82px minmax(120px,1fr) minmax(120px,1fr) 52px 74px; column-gap:10px; align-items:center; font-size:10px; }
 .activity-modal--detail .activity-set-row--head { min-height:28px; color:light-dark(#93a1b7, #8d929a); font-size:7px; }
 .activity-modal--detail .activity-set-row--planned-only { grid-template-columns:42px 82px minmax(220px,1fr) 52px 74px; }
 .activity-modal--detail .activity-set-row span:nth-child(4) { color:light-dark(#009b6c, #49c492); font-weight:700; }
-.activity-exercise-state { flex-wrap:wrap; justify-content:flex-end; }.activity-exercise-state > small { flex-basis:100%; color:light-dark(#536c85, #acb3bb) !important; text-align:right; font-size:9px !important; font-weight:500; }.activity-exercise-state[data-state='Partially completed'] { color:light-dark(#0798d3, #3cb4f1); }.activity-set-status { display:inline-flex; align-items:center; gap:5px; color:light-dark(#00a56d, #3ec489); font-weight:700; }.activity-set-status[data-status='Missed'] { color:light-dark(#ef3658, #ff7884); }.activity-set-status[data-status='Pending'] { color:light-dark(#7b8da1, #949ba3); }.summary-detail { margin-top:2px; color:light-dark(#52677d, #b0b7bf) !important; font-size:8px !important; }
+.activity-exercise-state { flex-wrap:wrap; justify-content:flex-end; }.activity-exercise-state > small { flex-basis:100%; color:light-dark(#536c85, #acb3bb) !important; text-align:end; font-size:9px !important; font-weight:500; }.activity-exercise-state[data-state='Partially completed'] { color:light-dark(#0798d3, #3cb4f1); }.activity-set-status { display:inline-flex; align-items:center; gap:5px; color:light-dark(#00a56d, #3ec489); font-weight:700; }.activity-set-status[data-status='Missed'] { color:light-dark(#ef3658, #ff7884); }.activity-set-status[data-status='Pending'] { color:light-dark(#7b8da1, #949ba3); }.summary-detail { margin-top:2px; color:light-dark(#52677d, #b0b7bf) !important; font-size:8px !important; }
 .activity-modal--detail .activity-set-row em { margin:0; padding:5px 10px; border:1px solid light-dark(#dfe6ec, #343a3e); border-radius:5px; background:light-dark(#f7f9fb, #171a1e); color:light-dark(#8191a4, #9299a1); font-size:11px; }
 .activity-modal--detail .activity-set-row em[data-type='WARM_UP'] { border-color:#f3cf85; background:light-dark(#fff8e8, #372c11); color:#d98d00; }
 .activity-modal--detail .activity-set-row em[data-type='DROP_SET'] { border-color:light-dark(#d8c9ff, #4c3f69); background:light-dark(#f5f1ff, #312b3f); color:light-dark(#6545df, #a8a3ff); }
 .activity-modal--detail .activity-set-row em[data-type='FAILURE'] { border-color:light-dark(#ffc9d2, #643942); background:light-dark(#fff1f3, #3c282b); color:light-dark(#df3455, #ff7c89); }
-.activity-modal--detail .activity-skip-reason { padding:10px 14px; background:light-dark(#fff3f4, #3c282a); color:light-dark(#e02d4c, #ff7d85); }.activity-modal--detail .activity-skip-reason i { margin-right:5px; }
+.activity-modal--detail .activity-skip-reason { padding:10px 14px; background:light-dark(#fff3f4, #3c282a); color:light-dark(#e02d4c, #ff7d85); }.activity-modal--detail .activity-skip-reason i { margin-inline-end:5px; }
 
 /* Nutrition activity */
 .nutrition-activity { margin-top:20px; overflow:hidden; border:1px solid light-dark(#dce5ee, #333a41); border-radius:10px; background:light-dark(#fff, #1d2125); }
@@ -135,7 +135,7 @@
 .nutrition-activity__summary { min-width:0; display:flex; flex-direction:column; gap:7px; }.nutrition-activity__summary > small { overflow:hidden; color:light-dark(#718399, #989fa7); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
 .nutrition-feedback { display:flex; gap:6px; }.nutrition-feedback > span { min-width:53px; padding:6px 7px; display:flex; flex-direction:column; border:1px solid light-dark(#dfe7ee, #333a3f); border-radius:5px; }.nutrition-feedback small { color:light-dark(#52677d, #b0b7bf); font-size:7px; }.nutrition-feedback strong { color:light-dark(#069f70, #46c392); font-size:9px; text-transform:capitalize; }
 .nutrition-activity__action { justify-self:end; min-height:36px; padding:0 14px; border:0; border-radius:7px; background:#091426; color:#fff; font-size:10px; font-weight:700; cursor:pointer; white-space:nowrap; }
-.nutrition-activity__all { width:100%; min-height:44px; border:0; background:light-dark(#fff, #1d2125); color:light-dark(#008fd0, #43b4f8); font-size:11px; font-weight:700; cursor:pointer; }.nutrition-activity__all i { margin-left:7px; }
+.nutrition-activity__all { width:100%; min-height:44px; border:0; background:light-dark(#fff, #1d2125); color:light-dark(#008fd0, #43b4f8); font-size:11px; font-weight:700; cursor:pointer; }.nutrition-activity__all i { margin-inline-start:7px; }
 .nutrition-activity__empty { padding:24px; color:light-dark(#718096, #9ca1aa); text-align:center; font-size:13px; }
 .nutrition-history__columns,.nutrition-history__row { display:grid; grid-template-columns:7% minmax(210px,1.15fr) 15% 12% minmax(220px,1fr) 105px; align-items:center; }.nutrition-history__columns { min-height:44px; color:light-dark(#91a0b5, #8d939b); font-size:10px; font-weight:800; text-transform:uppercase; }.nutrition-history__row { min-height:94px; border-top:1px solid light-dark(#e8eef4, #33383c); }.nutrition-history__row > button { justify-self:end; min-height:34px; padding:0 10px; border:0; border-radius:7px; background:#091426; color:#fff; font-size:9px; font-weight:700; cursor:pointer; }
 
@@ -149,10 +149,10 @@
 .nutrition-report__metrics .nutrition-report__metric-cards > span { min-height:40px; padding:5px 7px; display:grid; grid-template-columns:25px 1fr; align-items:center; gap:6px; border:1px solid light-dark(#e5ebf1, #34383d); border-radius:6px; background:light-dark(#f9fbfd, #181b1f); }.nutrition-report__metric-cards > span > i { width:24px; height:24px; display:grid; place-items:center; border-radius:6px; background:light-dark(#eaf8ff, #1a323c); color:light-dark(#099cd5, #38b4ef); font-size:10px; }.nutrition-report__metric-cards > span:nth-child(2) > i { background:light-dark(#e9faf4, #17352c); color:light-dark(#00a875, #3ac38e); }.nutrition-report__metric-cards > span:nth-child(3) > i { background:light-dark(#fff7e8, #382b12); color:#efa320; }.nutrition-report__metric-cards > span:nth-child(4) > i { background:light-dark(#fff0f2, #3d282b); color:light-dark(#f2445f, #ff7682); }.nutrition-report__metric-cards b { display:flex; flex-direction:column; }
 .nutrition-report__nothing { min-height:158px; display:flex; align-items:center; justify-content:center; flex-direction:column; border:1px dashed light-dark(#cfdae5, #343d46); border-radius:9px; background:light-dark(#fff, #1d2125); color:light-dark(#40536a, #c1c7d0); text-align:center; }.nutrition-report__nothing > span { width:42px; height:42px; margin-bottom:8px; display:grid; place-items:center; border-radius:50%; background:light-dark(#edf3f8, #13171b); color:light-dark(#8fa2b6, #8b939a); }.nutrition-report__nothing strong { font-size:11px; }.nutrition-report__nothing p { width:min(330px,90%); margin:4px 0 0; color:light-dark(#8295aa, #91989f); font-size:9px; line-height:1.4; }
 .nutrition-report__grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(285px,.9fr); gap:18px; }.nutrition-report__meals,.nutrition-report__aside > section { padding:14px 16px; border:1px solid light-dark(#dce5ed, #333a40); border-radius:10px; background:light-dark(#fff, #1d2125); }.nutrition-report h3 { margin:0 0 12px; color:light-dark(#18283b, #e3eaf3); font-size:12px; }
-.nutrition-report__meals article { margin-top:10px; overflow:hidden; border:1px solid light-dark(#dce5ed, #333a40); border-radius:9px; }.nutrition-report__meals article > header { min-height:42px; padding:8px 10px; display:flex; align-items:center; flex-wrap:wrap; gap:7px; border-bottom:1px solid light-dark(#e8edf2, #34383b); }.nutrition-report__meals article header b { width:22px; height:22px; display:grid; place-items:center; border-radius:50%; background:#0aa6e8; color:#fff; font-size:9px; }.nutrition-report__meals article header strong { color:light-dark(#18283b, #e3eaf3); font-size:10px; }.nutrition-report__meals article header em { padding:3px 6px; border-radius:8px; background:light-dark(#eef9ff, #1e313a); color:light-dark(#0888bb, #4fb7ed); font-size:8px; font-style:normal; }.nutrition-report__meals article header em[data-state='Skipped'],.nutrition-report__meals article header em[data-state='Off-plan'] { background:light-dark(#f6f2ff, #312a3e); color:light-dark(#6846c7, #b0a1ff); }.nutrition-report__meals article header em[data-state='Not logged'] { background:light-dark(#f1f4f7, #15181c); color:light-dark(#718096, #9ca1aa); }.nutrition-report__meals article header > span { color:light-dark(#8192a6, #9299a1); font-size:8px; }.nutrition-report__meals article header > span:first-of-type { margin-left:auto; color:light-dark(#354a61, #c8d0d8); font-weight:700; }
-.nutrition-meal__content { padding:10px 12px; display:grid; grid-template-columns:1.15fr 1fr 105px; gap:13px; }.nutrition-meal__content small { color:light-dark(#8ba0b6, #8c939b); font-size:8px; font-weight:800; text-transform:uppercase; }.nutrition-meal__content ul { margin:6px 0 0; padding-left:12px; color:light-dark(#3e5269, #c1c8d1); font-size:10px; }.nutrition-meal__content li { margin:3px 0; }.nutrition-meal__content p { margin:6px 0 0; padding:8px; border-left:2px solid #16a8e0; border-radius:5px; background:light-dark(#f5f9fc, #171a1e); color:light-dark(#50657b, #b1b9c1); font-size:10px; font-style:italic; }.nutrition-meal__content p.is-empty { border:0; background:transparent; color:light-dark(#91a0b4, #8d939b); font-style:normal; }
+.nutrition-report__meals article { margin-top:10px; overflow:hidden; border:1px solid light-dark(#dce5ed, #333a40); border-radius:9px; }.nutrition-report__meals article > header { min-height:42px; padding:8px 10px; display:flex; align-items:center; flex-wrap:wrap; gap:7px; border-bottom:1px solid light-dark(#e8edf2, #34383b); }.nutrition-report__meals article header b { width:22px; height:22px; display:grid; place-items:center; border-radius:50%; background:#0aa6e8; color:#fff; font-size:9px; }.nutrition-report__meals article header strong { color:light-dark(#18283b, #e3eaf3); font-size:10px; }.nutrition-report__meals article header em { padding:3px 6px; border-radius:8px; background:light-dark(#eef9ff, #1e313a); color:light-dark(#0888bb, #4fb7ed); font-size:8px; font-style:normal; }.nutrition-report__meals article header em[data-state='Skipped'],.nutrition-report__meals article header em[data-state='Off-plan'] { background:light-dark(#f6f2ff, #312a3e); color:light-dark(#6846c7, #b0a1ff); }.nutrition-report__meals article header em[data-state='Not logged'] { background:light-dark(#f1f4f7, #15181c); color:light-dark(#718096, #9ca1aa); }.nutrition-report__meals article header > span { color:light-dark(#8192a6, #9299a1); font-size:8px; }.nutrition-report__meals article header > span:first-of-type { margin-inline-start:auto; color:light-dark(#354a61, #c8d0d8); font-weight:700; }
+.nutrition-meal__content { padding:10px 12px; display:grid; grid-template-columns:1.15fr 1fr 105px; gap:13px; }.nutrition-meal__content small { color:light-dark(#8ba0b6, #8c939b); font-size:8px; font-weight:800; text-transform:uppercase; }.nutrition-meal__content ul { margin:6px 0 0; padding-inline-start:12px; color:light-dark(#3e5269, #c1c8d1); font-size:10px; }.nutrition-meal__content li { margin:3px 0; }.nutrition-meal__content p { margin:6px 0 0; padding:8px; border-inline-start:2px solid #16a8e0; border-radius:5px; background:light-dark(#f5f9fc, #171a1e); color:light-dark(#50657b, #b1b9c1); font-size:10px; font-style:italic; }.nutrition-meal__content p.is-empty { border:0; background:transparent; color:light-dark(#91a0b4, #8d939b); font-style:normal; }
 .nutrition-meal__content figure { margin:0; }.nutrition-meal__content img { width:100%; height:64px; object-fit:cover; border-radius:7px; }.nutrition-meal__content figcaption { color:light-dark(#7890a7, #939aa2); font-size:8px; }.nutrition-meal__no-photo { height:64px; display:flex; align-items:center; justify-content:center; flex-direction:column; border:1px dashed light-dark(#d6e0e9, #333b43); border-radius:7px; color:light-dark(#a3b1c1, #868c94); }.nutrition-meal__missing { margin:0; padding:12px; color:light-dark(#8495a8, #91979f); font-size:10px; }.nutrition-report__meals footer { padding-top:12px; color:light-dark(#91a0b4, #8d939b); text-align:center; font-size:9px; }
-.nutrition-report__aside { display:flex; flex-direction:column; gap:12px; }.nutrition-report__aside > section h3 { display:flex; align-items:center; gap:6px; }.nutrition-report__aside > section h3 > small { margin-left:auto; color:light-dark(#91a0b4, #8d939b); font-size:9px; font-weight:400; }.nutrition-report__aside > section > p { margin:0; padding:10px; border-radius:7px; background:light-dark(#f5f7f9, #16191e); color:light-dark(#51667d, #b0b8c0); font-size:10px; line-height:1.5; }.nutrition-report__aside p.is-empty { color:light-dark(#91a0b4, #8d939b); }
+.nutrition-report__aside { display:flex; flex-direction:column; gap:12px; }.nutrition-report__aside > section h3 { display:flex; align-items:center; gap:6px; }.nutrition-report__aside > section h3 > small { margin-inline-start:auto; color:light-dark(#91a0b4, #8d939b); font-size:9px; font-weight:400; }.nutrition-report__aside > section > p { margin:0; padding:10px; border-radius:7px; background:light-dark(#f5f7f9, #16191e); color:light-dark(#51667d, #b0b8c0); font-size:10px; line-height:1.5; }.nutrition-report__aside p.is-empty { color:light-dark(#91a0b4, #8d939b); }
 .nutrition-daily-feedback { display:flex; flex-direction:column; gap:7px; }.nutrition-daily-feedback > span { min-height:49px; padding:8px 10px; display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:9px; border:1px solid light-dark(#e2e9ef, #33393e); border-radius:8px; }.nutrition-daily-feedback > span > i { width:28px; height:28px; display:grid; place-items:center; border-radius:7px; background:light-dark(#fff6e9, #392b16); color:#ff892a; }.nutrition-daily-feedback > span:nth-child(2) > i { background:light-dark(#fff9df, #362d01); color:#e5ae00; }.nutrition-daily-feedback > span:nth-child(3) > i { background:light-dark(#eafbf5, #17342c); color:light-dark(#00ac7d, #34c292); }.nutrition-daily-feedback b { color:light-dark(#283b51, #d6dde6); font-size:10px; }.nutrition-daily-feedback b small { display:block; color:light-dark(#91a0b4, #8d939b); font-size:8px; font-weight:400; }.nutrition-daily-feedback > span > strong { padding:4px 9px; border-radius:99px; background:light-dark(#eafbf5, #17342c); color:light-dark(#009e71, #46c394); font-size:9px; text-transform:capitalize; }
 .nutrition-report__photos { display:flex; flex-wrap:wrap; gap:8px; }.nutrition-report__photos figure { width:98px; margin:0; }.nutrition-report__photos img { width:98px; height:72px; object-fit:cover; border-radius:7px; }.nutrition-report__photos figcaption { color:light-dark(#42576e, #bdc4cd); font-size:9px; }
 .nutrition-report__empty { padding:18px; color:light-dark(#8495a8, #91979f); text-align:center; font-size:10px; }
@@ -163,16 +163,16 @@
   .nutrition-history__columns { display:none; }.nutrition-history__row { padding:12px 0; grid-template-columns:50px 1fr auto; gap:8px; }.nutrition-history__row .nutrition-activity__date { grid-row:1/4; }.nutrition-history__row .nutrition-activity__day { grid-column:2/4; }.nutrition-history__row .nutrition-activity__status { grid-column:2; }.nutrition-history__row .nutrition-activity__meals { grid-column:3; }.nutrition-history__row .nutrition-feedback { grid-column:2/4; }.nutrition-history__row > button { grid-column:3; }
 }
 @media (max-width: 620px) {
-  .nutrition-report-backdrop { padding:0; }.nutrition-report { width:100vw; max-height:100vh; height:100vh; border-radius:0; }.nutrition-report__header,.nutrition-report__body { padding-left:12px; padding-right:12px; }.nutrition-report__message { padding:0 9px; font-size:0; }.nutrition-report__message i { font-size:13px; }.nutrition-report__metrics section > div { grid-template-columns:repeat(2,1fr); }.nutrition-meal__content { grid-template-columns:1fr; }.nutrition-meal__content figure,.nutrition-meal__no-photo { max-width:140px; }
+  .nutrition-report-backdrop { padding:0; }.nutrition-report { width:100vw; max-height:100vh; height:100vh; border-radius:0; }.nutrition-report__header,.nutrition-report__body { padding-inline-start:12px; padding-inline-end:12px; }.nutrition-report__message { padding:0 9px; font-size:0; }.nutrition-report__message i { font-size:13px; }.nutrition-report__metrics section > div { grid-template-columns:repeat(2,1fr); }.nutrition-meal__content { grid-template-columns:1fr; }.nutrition-meal__content figure,.nutrition-meal__no-photo { max-width:140px; }
 }
 
 @media (max-width:760px) {
-  .activity-modal--detail .activity-modal__header { position:relative; min-height:88px; height:auto; padding:12px 44px 12px 12px; align-items:flex-start; flex:0 0 auto; overflow:visible; }
+  .activity-modal--detail .activity-modal__header { position:relative; min-height:88px; height:auto; padding-block:12px 12px; padding-inline:12px 44px; align-items:flex-start; flex:0 0 auto; overflow:visible; }
   .activity-modal--detail .activity-detail-title { width:100%; max-width:100%; gap:5px; overflow:visible; }
   .activity-modal--detail .activity-detail-title > span { width:100%; flex-wrap:nowrap; column-gap:7px; row-gap:0; }
   .activity-modal--detail .activity-detail-title > span > strong { min-width:0; max-width:none; overflow:hidden; font-size:13px; line-height:18px; text-overflow:ellipsis; white-space:nowrap; }
   .activity-modal--detail .activity-detail-title > small { display:block; width:100%; margin-top:3px; overflow:visible; color:light-dark(#7890a7, #939aa2); font-size:8px; line-height:14px; white-space:normal; }
-  .activity-modal--detail .activity-detail-actions { position:absolute; top:10px; right:8px; }
+  .activity-modal--detail .activity-detail-actions { position:absolute; top:10px; inset-inline-end:8px; }
   .activity-detail-actions .activity-send-message { display:none; }
   .activity-modal--detail .activity-detail-summary { grid-template-columns:repeat(2,1fr); }
   .activity-modal--detail .activity-set-row { grid-template-columns:25px 54px 1fr 1fr 34px 48px; padding:5px 7px; gap:3px; font-size:7px; }
@@ -190,16 +190,16 @@
 .activity-modal--detail .activity-detail-summary > div > span strong { font-size:15px; line-height:19px; }
 .activity-modal--detail .activity-detail-summary > div > span small { font-size:10px; line-height:14px; }
 .activity-exercises-heading { min-height:40px; margin-top:12px; padding:0 16px; display:flex; align-items:center; gap:18px; border:1px solid light-dark(#dce5ed, #333a40); border-bottom:0; border-radius:9px 9px 0 0; color:light-dark(#334b63, #c8cfd7); font-size:11px; }
-.activity-exercises-heading > strong { margin-right:auto; color:light-dark(#07172b, #e7edf6); font-size:13px; }
+.activity-exercises-heading > strong { margin-inline-end:auto; color:light-dark(#07172b, #e7edf6); font-size:13px; }
 .activity-exercises-heading > span { display:flex; align-items:center; gap:6px; white-space:nowrap; }
-.activity-exercises-heading > .fa-chevron-up { margin-left:10px; color:light-dark(#486079, #b6bdc5); font-size:8px; }
+.activity-exercises-heading > .fa-chevron-up { margin-inline-start:10px; color:light-dark(#486079, #b6bdc5); font-size:8px; }
 .legend-dot { width:11px; height:11px; display:inline-block; border:2px solid currentColor; border-radius:50%; }.legend-dot--done { color:light-dark(#0baa72, #3bc389); }.legend-dot--partial { color:light-dark(#079ee1, #32b2f7); }.legend-dot--missed { color:light-dark(#ff3152, #ff767d); }
 .activity-modal--detail .activity-exercise { margin-top:0; border-radius:0; border-bottom:0; }
 .activity-modal--detail .activity-exercise:last-child { border-bottom:1px solid light-dark(#dce5ed, #333a40); border-radius:0 0 9px 9px; }
 .activity-modal--detail .activity-exercise > header { min-height:56px; padding:7px 14px; }
 .activity-modal--detail .exercise-letter { width:24px; height:24px; flex:0 0 24px; background:#079ee1; color:#fff; font-size:11px; }
 .activity-exercise-image { width:68px; height:48px; flex:0 0 68px; border-radius:5px; object-fit:cover; background:light-dark(#eef3f7, #14171c); }
-.activity-exercise-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }.activity-exercise-copy > strong { color:light-dark(#07172b, #e7edf6); font-size:13px; }.activity-exercise-copy > small { color:light-dark(#52677d, #b0b7bf); font-size:10px; text-transform:capitalize; }.activity-exercise-copy > small > em { margin-left:7px; padding:2px 7px; border:1px solid light-dark(#bfe8fb, #284d5d); border-radius:10px; background:light-dark(#eef9ff, #1e313a); color:light-dark(#078bc4, #4bb6f1); font-size:8px; font-style:normal; }
+.activity-exercise-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }.activity-exercise-copy > strong { color:light-dark(#07172b, #e7edf6); font-size:13px; }.activity-exercise-copy > small { color:light-dark(#52677d, #b0b7bf); font-size:10px; text-transform:capitalize; }.activity-exercise-copy > small > em { margin-inline-start:7px; padding:2px 7px; border:1px solid light-dark(#bfe8fb, #284d5d); border-radius:10px; background:light-dark(#eef9ff, #1e313a); color:light-dark(#078bc4, #4bb6f1); font-size:8px; font-style:normal; }
 .activity-modal--detail .activity-exercise-state { min-width:160px; font-size:12px; }.activity-modal--detail .activity-exercise-state > small { margin-top:2px; }
 .activity-modal--detail .activity-set-row { min-height:36px; grid-template-columns:54px 110px minmax(150px,1fr) minmax(150px,1fr) 90px 100px; padding:6px 18px; font-size:10px; }
 .activity-modal--detail .activity-set-row--planned-only { grid-template-columns:54px 110px minmax(260px,1fr) 90px 100px; }
@@ -209,7 +209,7 @@
 
 @media (max-width:760px) {
   .activity-modal.activity-modal--detail { width:calc(100vw - 16px); max-height:calc(100vh - 16px); border-radius:10px; }
-  .activity-modal--detail .activity-modal__header { min-height:86px; padding:12px 44px 10px 12px; }
+  .activity-modal--detail .activity-modal__header { min-height:86px; padding-block:12px 10px; padding-inline:12px 44px; }
   .activity-modal--detail .activity-modal__body { padding:8px 10px 14px; }
   .activity-modal--detail .activity-detail-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
   .activity-modal--detail .activity-detail-summary > div { min-height:72px; padding:10px; }
@@ -223,7 +223,7 @@
   .activity-modal--detail .exercise-letter { margin-top:4px; }
   .activity-exercise-image { width:66px; height:56px; flex-basis:66px; }
   .activity-exercise-copy { flex:1; padding-top:5px; }.activity-exercise-copy > strong { font-size:13px; }
-  .activity-modal--detail .activity-exercise-state { min-width:0; margin-left:auto; padding-top:5px; font-size:10px; }
+  .activity-modal--detail .activity-exercise-state { min-width:0; margin-inline-start:auto; padding-top:5px; font-size:10px; }
   .activity-modal--detail .activity-exercise-state > small { flex-basis:100%; font-size:8px !important; }
   .activity-modal--detail .activity-exercise-chevron { padding-top:9px; }
   .activity-modal--detail .activity-set-table { width:100%; overflow-x:auto; }
@@ -246,7 +246,7 @@
 .workout-activity__header,
 .nutrition-activity__header { flex-wrap: wrap; row-gap: 10px; }
 .workout-activity__header .activity-week,
-.nutrition-activity__header .activity-week { min-width: 0; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+.nutrition-activity__header .activity-week { min-width: 0; margin-inline-start: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: end; }
 .workout-activity__header .activity-week > small,
 .nutrition-activity__header .activity-week > small { color: light-dark(#8a9ab0, #8f959d); font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
 .workout-activity__header .activity-week > strong,
@@ -281,7 +281,7 @@
 .nutrition-activity__all { font-size: 13px; }
 
 /* « Toute l'activité »: counts on the filters, labels that fit in French. */
-.activity-filters__count { min-width: 20px; height: 20px; margin-left: 7px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 99px; background: light-dark(rgba(9, 20, 38, .08), rgba(255, 255, 255, 0.072)); font-size: 11px; }
+.activity-filters__count { min-width: 20px; height: 20px; margin-inline-start: 7px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 99px; background: light-dark(rgba(9, 20, 38, .08), rgba(255, 255, 255, 0.072)); font-size: 11px; }
 .activity-filters button.active .activity-filters__count { background: rgba(255, 255, 255, .22); }
 @media (min-width: 761px) {
   .activity-history-columns,
@@ -380,7 +380,7 @@
   .workout-activity__sets > span { width: 100%; }
 }
 @container workout-activity (max-width: 520px) {
-  .workout-activity__header .activity-week { width: 100%; margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; padding-top: 10px; border-top: 1px dashed light-dark(#e3eaf2, #33383f); text-align: left; }
+  .workout-activity__header .activity-week { width: 100%; margin-inline-start: 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; padding-top: 10px; border-top: 1px dashed light-dark(#e3eaf2, #33383f); text-align: start; }
   .workout-activity__row { padding: 12px; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; }
   .workout-activity__date { grid-row: 1 / 7; }
   .workout-activity__workout,
@@ -413,7 +413,7 @@
   .nutrition-activity__summary { grid-column: 2 / 4; }
 }
 @container nutrition-activity (max-width: 520px) {
-  .nutrition-activity__header .activity-week { width: 100%; margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; padding-top: 10px; border-top: 1px dashed light-dark(#e3eaf2, #33383f); text-align: left; }
+  .nutrition-activity__header .activity-week { width: 100%; margin-inline-start: 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; padding-top: 10px; border-top: 1px dashed light-dark(#e3eaf2, #33383f); text-align: start; }
   .nutrition-activity__row { padding: 12px; grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; }
   .nutrition-activity__date { grid-row: 1 / 6; }
   .nutrition-activity__day,
@@ -495,8 +495,56 @@
   .activity-modal--detail .set-cell--rest::before { content: attr(data-label) ' · '; color: light-dark(#8a9ab0, #8f959d); font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
   .activity-modal--detail .set-cell--type em[data-type='REGULAR'] { display: none; }
   .activity-modal--detail .activity-exercise > header { flex-wrap: wrap; }
-  .activity-modal--detail .activity-exercise-state { width: 100%; margin-left: 30px; justify-content: flex-start; }
-  .activity-modal--detail .activity-exercise-state > small { flex-basis: auto; text-align: left; }
+  .activity-modal--detail .activity-exercise-state { width: 100%; margin-inline-start: 30px; justify-content: flex-start; }
+  .activity-modal--detail .activity-exercise-state > small { flex-basis: auto; text-align: start; }
   .activity-modal--detail .activity-set-row em { font-size: 10.5px; }
   .activity-modal--detail .activity-detail-summary > div > span strong { white-space: normal; }
 }
+
+/* The client's meal photo: large enough to compare with the planned meal, opens full size. */
+.nutrition-meal__content figure a { display: block; }
+.nutrition-meal__content figure img { height: 104px; cursor: zoom-in; }
+
+/* Profile dashboard: the client's feed, then « Suivi du programme » (one table at a time). */
+.profile-feed { display: block; }
+// Profile dashboard: « Aujourd'hui » then the activities on the left, weight + pictures in a column on the right.
+.dashboard-overview {
+  display: grid;
+  // Right column (weight, pictures, notes): about a third, between 340px and 440px; the activities take the rest.
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 440px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'today side' 'feed side';
+  gap: 14px;
+  align-items: start;
+}
+.dashboard-overview__today { grid-area: today; }
+.dashboard-overview__side { grid-area: side; }
+.dashboard-overview__side-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+// The feed ends where the right column ends: its card is laid over the row (absolute), so its own length never
+// makes the row taller; the list scrolls inside. At least 420px when the right column is short.
+.dashboard-overview__feed { grid-area: feed; align-self: stretch; position: relative; min-height: 420px; }
+.dashboard-overview__feed > .profile-feed { position: absolute; inset: 0; }
+@media (max-width: 1199px) {
+  .dashboard-overview { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'today' 'side' 'feed'; gap: 10px; }
+  .dashboard-overview__feed { min-height: 0; }
+  .dashboard-overview__feed > .profile-feed { position: static; height: auto; }
+}
+// Between 1200px and 1400px the screen is tight (menu + client list): the right column stays at 340px.
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .dashboard-overview { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+.program-tracking { margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.program-tracking__title { min-width: 0; display: flex; flex-direction: column; }
+.program-tracking__title strong { color: light-dark(#07172b, #e7edf6); font-size: 17px; }
+.program-tracking__title small { color: light-dark(#64748b, #a5abb4); font-size: 12px; }
+.program-tracking__tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: light-dark(#eef2f6, #23272c); }
+.program-tracking__tabs button {
+  min-height: 34px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+  color: light-dark(#52637a, #a5abb4); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px;
+}
+.program-tracking__tabs button i { font-size: 11px; }
+.program-tracking__tabs button.is-active { background: light-dark(#fff, #33383e); color: light-dark(#07172b, #e7edf6); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+.program-tracking__tabs button:focus-visible { outline: 2px solid light-dark(#2b9fcf, #5fbfe6); outline-offset: 1px; }
+.program-tracking + .workout-activity, .program-tracking + .nutrition-activity { margin-top: 10px; }
+.workout-activity__header, .nutrition-activity__header { min-height: 56px; }
+@media (max-width: 560px) { .program-tracking__tabs { width: 100%; } .program-tracking__tabs button { flex: 1; justify-content: center; } }

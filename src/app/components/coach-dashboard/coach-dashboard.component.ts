@@ -1,3 +1,4 @@
+import { TeamSpaceService } from '../../service/team-space.service';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +10,9 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
 import { CoachDashboardService } from '../../service/coach-dashboard.service';
 import { CoachSettingsService } from '../../service/coach-settings.service';
 import { ChatUnreadService } from '../../service/chat-unread.service';
+import { CheckinInboxService } from '../../service/checkin-inbox.service';
 import {
+  ALERT_PAGES,
   DASHBOARD_WIDGETS,
   DashboardAlertType,
   DashboardSummary,
@@ -24,6 +27,7 @@ import { WidgetStateComponent } from './shared/widget-state.component';
 import { AlertDrawerComponent } from './alert-drawer/alert-drawer.component';
 import { CheckinsWidgetComponent } from './checkins-widget/checkins-widget.component';
 import { MessagesWidgetComponent } from './messages-widget/messages-widget.component';
+import { PaymentsWidgetComponent } from './payments-widget/payments-widget.component';
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
 import { FirstStepsComponent } from './first-steps/first-steps.component';
@@ -47,6 +51,7 @@ const STALE_AFTER_MS = 60_000;
     AlertDrawerComponent,
     CheckinsWidgetComponent,
     MessagesWidgetComponent,
+    PaymentsWidgetComponent,
     RecentActivitiesComponent,
     PostCreateAssignComponent,
     FirstStepsComponent,
@@ -56,6 +61,8 @@ const STALE_AFTER_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachDashboardComponent implements OnInit {
+  /** Team of coaches (TEAM-10). */
+  readonly teamSpace = inject(TeamSpaceService);
   readonly widgets = DASHBOARD_WIDGETS;
   readonly alertTypes = TODO_ALERT_TYPES;
   readonly alertIcons = ALERT_ICONS;
@@ -93,6 +100,7 @@ export class CoachDashboardComponent implements OnInit {
     private translate: TranslateService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    private checkinInbox: CheckinInboxService,
   ) {}
 
   ngOnInit(): void {
@@ -132,6 +140,13 @@ export class CoachDashboardComponent implements OnInit {
     });
     this.chatUnread.synced$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((synced) => {
       this.unreadKnown = synced === true;
+      this.cdr.markForCheck();
+    });
+
+    // A client sent a check-in: the counts and the check-ins widget follow at once.
+    this.checkinInbox.submitted$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.loadSummary();
+      this.refreshKey++;
       this.cdr.markForCheck();
     });
 
@@ -187,6 +202,41 @@ export class CoachDashboardComponent implements OnInit {
     return (this.summary?.checkIns.toReview || 0) + (this.summary?.checkIns.overdue || 0);
   }
 
+  /** Workouts done out of planned, last 7 days; null rate: nothing planned. */
+  get adherenceRate(): number | null {
+    return this.summary?.adherence?.rate ?? null;
+  }
+
+  /** Red under 50 %, orange under 75 %, green from 75 %. */
+  get adherenceLevel(): 'low' | 'mid' | 'good' | null {
+    const rate = this.adherenceRate;
+    if (rate === null) return null;
+    return rate < 50 ? 'low' : rate < 75 ? 'mid' : 'good';
+  }
+
+  /** Points gained or lost against the 7 days before (null: nothing to compare). */
+  get adherenceTrend(): { key: string; points: number } | null {
+    const adherence = this.summary?.adherence;
+    if (adherence?.rate == null || adherence.previousRate == null) return null;
+    const points = adherence.rate - adherence.previousRate;
+    if (points === 0) return { key: 'CDASH.KPI.TREND_SAME', points: 0 };
+    return { key: points > 0 ? 'CDASH.KPI.TREND_UP' : 'CDASH.KPI.TREND_DOWN', points: Math.abs(points) };
+  }
+
+  /** "N clients", "N check-ins", "N requests" or "N prospects" under a "To do" category. */
+  countKey(type: DashboardAlertType): string {
+    switch (type) {
+      case 'CHECK_INS_TO_REVIEW':
+        return 'CDASH.N_CHECK_INS';
+      case 'JOIN_REQUESTS':
+        return 'CDASH.N_REQUESTS';
+      case 'NEW_LEADS':
+        return 'CDASH.N_LEADS';
+      default:
+        return 'CDASH.N_CLIENTS';
+    }
+  }
+
   alertCount(type: DashboardAlertType): number {
     return this.summary?.alerts?.[type] ?? 0;
   }
@@ -204,6 +254,12 @@ export class CoachDashboardComponent implements OnInit {
   }
 
   openDrawer(type: DashboardAlertType): void {
+    // Requests and prospects are accepted / handled on their own page.
+    const page = ALERT_PAGES[type];
+    if (page) {
+      void this.router.navigate([page.path], { queryParams: page.queryParams });
+      return;
+    }
     this.drawerType = type;
   }
 

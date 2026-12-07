@@ -4,11 +4,10 @@ import { Observable, Subject, finalize, shareReplay, tap } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../environments/environment';
 import { ToastAction, ToastService } from './toast.service';
+import { forgetAllDayWindowPlans } from '@shared/program-calendar/day-window-prefetch';
 import {
   AssignResult,
   ClientSchedulePreview,
-  PauseResult,
-  PauseView,
   ShiftPreview,
   ShiftResult,
   ProgramKind,
@@ -20,6 +19,7 @@ import {
   failureReasonKey,
   retryable,
 } from '@shared/models/program-schedule';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 export interface SchedulePreviewRequest {
   kind: ProgramKind;
@@ -66,6 +66,8 @@ export interface ClientCalendarPeriod {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   mealPlans: any[];
   checkIns?: CalendarCheckIn[];
+  /** Today for the server (yyyy-MM-dd), the day its rules use; absent from an older server. */
+  today?: string | null;
 }
 
 /** Two days that changed places; `restedDayId`: the day left empty in the middle, made a rest day. */
@@ -74,7 +76,13 @@ export interface CalendarSwapResult {
   restedDayId: string | null;
 }
 
-/** Days copied (day numbers) and the ones that received nothing, with why (OUTSIDE, DONE, PAST, TAKEN, EMPTY_SOURCE). */
+/** Days copied (day numbers) and the ones that received nothing, with why (OUTSIDE, DONE, PAST, TAKEN, EMPTY_SOURCE, INVALID_SOURCE). */
+export interface CalendarRestResult {
+  rested: number[];
+  skipped: { day: number; reason: string }[];
+  undoId: string | null;
+}
+
 export interface CalendarCopyResult {
   copied: number[];
   skipped: { day: number; reason: string }[];
@@ -94,7 +102,10 @@ export class ProgramScheduleService {
   /** Fired after an assignment or an « Annuler ». */
   readonly changed$ = new Subject<void>();
 
-  constructor(private http: HttpClient, private toasts: ToastService, private translate: TranslateService) {}
+  constructor(private http: HttpClient, private toasts: ToastService, private translate: TranslateService) {
+    // First to hear a change: the programs read ahead for the day window are out of date (day-window-prefetch.ts).
+    this.changed$.subscribe(() => forgetAllDayWindowPlans());
+  }
 
   preview(request: SchedulePreviewRequest): Observable<ClientSchedulePreview[]> {
     return this.http.post<ClientSchedulePreview[]>(`${this.url}/preview`, {
@@ -189,7 +200,7 @@ export class ProgramScheduleService {
     });
   }
 
-  /* ---------------- « Décaler la suite » and pause (backlog-programmes.md DS-10/DS-11) ---------------- */
+  /* ---------------- « Décaler la suite » (backlog-programmes.md DS-10) ---------------- */
 
   /** What « Décaler la suite » proposes (without from/days) and would change. */
   shiftPreview(kind: ProgramKind, programId: string, from?: string | null, days?: number | null): Observable<ShiftPreview> {
@@ -199,19 +210,6 @@ export class ProgramScheduleService {
 
   shift(kind: ProgramKind, programId: string, from: string, days: number): Observable<ShiftResult> {
     return this.http.post<ShiftResult>(`${this.url}/shift`, { type: kind, programId, from, days }, { headers: SKIP_LOADER });
-  }
-
-  pausePreview(clientId: string, from: string, to: string, types: ProgramKind[]): Observable<PauseResult> {
-    return this.http.post<PauseResult>(`${this.url}/pause/preview`, { clientId, from, to, types }, { headers: SKIP_LOADER });
-  }
-
-  pause(clientId: string, from: string, to: string, types: ProgramKind[]): Observable<PauseResult> {
-    return this.http.post<PauseResult>(`${this.url}/pause`, { clientId, from, to, types }, { headers: SKIP_LOADER });
-  }
-
-  /** The pause going on or to come for that client, null when none. */
-  currentPause(clientId: string): Observable<PauseView | null> {
-    return this.http.get<PauseView | null>(`${this.url}/pause`, { params: { clientId }, headers: SKIP_LOADER });
   }
 
   undo(undoId: string): Observable<{ removed: number; restored: number }> {
@@ -225,7 +223,7 @@ export class ProgramScheduleService {
     if (!iso) return '';
     const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
     const date = new Date(year, (month || 1) - 1, day || 1);
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     const sameYear = date.getFullYear() === new Date().getFullYear();
     return date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
   };
@@ -234,7 +232,7 @@ export class ProgramScheduleService {
   formatWeekday = (iso: string | null | undefined): string => {
     if (!iso) return '';
     const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
-    const locale = (this.translate.currentLang || this.translate.defaultLang || 'fr').startsWith('en') ? 'en-GB' : 'fr-FR';
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
     return new Date(year, (month || 1) - 1, day || 1).toLocaleDateString(locale, { weekday: 'long' });
   };
 
@@ -261,10 +259,6 @@ export class ProgramScheduleService {
     })));
 
     const actions: ToastAction[] = [];
-    if (result.undoId) {
-      const undoId = result.undoId;
-      actions.push({ label: this.translate.instant('ASSIGN_FLOW.UNDO_ASSIGN'), icon: 'fa-undo', run: () => this.undoNow(undoId, 'ASSIGN') });
-    }
     const again = failed.filter(retryable).map(item => item.clientId);
     if (retry && again.length) {
       actions.push({ label: this.translate.instant('ASSIGN_FLOW.RETRY'), run: () => retry(again) });
@@ -278,8 +272,7 @@ export class ProgramScheduleService {
       title,
       details,
       actions,
-      hint: result.undoId ? this.translate.instant('ASSIGN_FLOW.UNDO_ASSIGN_HINT') : undefined,
-      duration: 15000,
+      duration: actions.length ? 15000 : 8000,
     });
     if (done.length) this.changed$.next();
   }
@@ -336,16 +329,6 @@ export class ProgramScheduleService {
       result.changes.filter(change => change !== own));
   }
 
-  /** After a pause (DS-11): its dates, what moved for each type, « Annuler » (the pause goes too). */
-  announcePause(result: PauseResult, clientName: string): void {
-    const pause = result.pause;
-    const changes = [...(result.changes.WORKOUT || []), ...(result.changes.NUTRITION || [])];
-    this.announceWithUndo(result.undoId,
-      this.translate.instant('ASSIGN_FLOW.PAUSE_DONE', {
-        name: clientName, from: this.formatDate(pause?.fromDate), to: this.formatDate(pause?.toDate),
-      }), changes);
-  }
-
   /* ---------------- quick changes of the calendar (backlog-programmes.md, calendar lot C, C4) ---------------- */
 
   /** Two workout days change places (a workout dragged onto another day); on an empty day, the workout moves there. */
@@ -357,6 +340,12 @@ export class ProgramScheduleService {
   /** Days of the program copied onto its empty days (`from` / `to`: day numbers); `dryRun`: what would be copied. */
   copyDays(programId: string, copies: { from: number; to: number }[], dryRun = false): Observable<CalendarCopyResult> {
     return this.http.post<CalendarCopyResult>(`${this.url}/calendar/copy-days`, { programId, copies, dryRun },
+      { headers: { ...SKIP_LOADER, 'X-Skip-Toast': 'true' } });
+  }
+
+  /** Empty days of the program made rest days (`dayNumbers`: day numbers); a day planned, done or past stays. */
+  restDays(programId: string, dayNumbers: number[]): Observable<CalendarRestResult> {
+    return this.http.post<CalendarRestResult>(`${this.url}/calendar/rest-days`, { programId, dayNumbers },
       { headers: { ...SKIP_LOADER, 'X-Skip-Toast': 'true' } });
   }
 

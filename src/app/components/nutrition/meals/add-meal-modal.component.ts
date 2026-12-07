@@ -23,11 +23,19 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { AuthService } from '@config/auth.service';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import { MealTotalsComponent } from '../meal-totals/meal-totals.component';
+import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { LEAVE_UNSAVED, LeavesUnsavedChanges, SavedContent } from '@config/guard/unsaved-changes.guard';
 
 type BuilderStep = 'choice' | 'foods' | 'recipe';
 type NutritionView = 'whole' | 'serving';
 type MacroKey = 'calories' | 'protein' | 'carbs' | 'fat';
+/** foods: macros computed from the foods. macros: the coach types them (a photo and its macros are enough). */
+type NutritionSource = 'foods' | 'macros';
+type QuickMacros = Record<MacroKey, number | null>;
+/** Unit of the single line that carries typed macros: one serving of the meal. */
+const MACROS_LINE_UNIT = 'portion';
 
 interface IngredientRow {
   id: string;
@@ -49,11 +57,11 @@ interface IngredientRow {
 @Component({
   selector: 'app-add-meal-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, AddFoodModalComponent, MealTotalsComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, AddFoodModalComponent, MealTotalsComponent, MacroChartComponent],
   templateUrl: './add-meal-modal.component.html',
   styleUrls: ['./add-meal-modal.component.scss', '../_nutrition-foods.scss'],
 })
-export class AddMealModalComponent implements OnChanges, OnInit {
+export class AddMealModalComponent implements OnChanges, OnInit, LeavesUnsavedChanges {
   @Input() isVisible = false;
   @Input() meal: any | null = null;
 
@@ -73,11 +81,19 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   directions: string[] = [''];
 
   ingredientPickerOpen = false;
-  foodSearch = '';
-  foods: any[] = [];
-  searchingFoods = false;
 
   nutritionView: NutritionView = 'whole';
+  nutritionSource: NutritionSource = 'foods';
+  /** Typed macros of one serving (the whole meal when it has one serving). */
+  quickMacros: QuickMacros = this.emptyMacros();
+  /** The coach chose to type the calories instead of the value computed from the macros. */
+  editingCalories = false;
+  readonly macroRows: { key: 'protein' | 'carbs' | 'fat'; label: string }[] = [
+    { key: 'protein', label: 'PROTEIN' },
+    { key: 'carbs', label: 'CARBS' },
+    { key: 'fat', label: 'FAT' },
+  ];
+  coverDragOver = false;
   saving = false;
   saveError = '';
   imageError = '';
@@ -86,6 +102,8 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   imageReading = false;
   fieldErrors: Record<string, string> = {};
   private coverReadVersion = 0;
+  /** The meal as opened (or the empty form): closing with something else asks first. */
+  private readonly savedContent = new SavedContent();
 
   draggedIngredientIndex: number | null = null;
   draggedDirectionIndex: number | null = null;
@@ -113,6 +131,7 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     private authService: AuthService,
     private toast?: ToastService,
     private host?: ElementRef<HTMLElement>,
+    private confirmDialog?: ConfirmDialogService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -146,14 +165,14 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   }
 
   get modalTitle(): string {
-    if (this.step === 'choice') return this.translate.instant('CHOOSE_NUTRITION_PLAN_TYPE');
+    if (this.step === 'choice') return this.translate.instant('MEAL_CHOICE_TITLE');
     if (this.isRecipe) return this.translate.instant(this.isEditing ? 'EDIT_MEAL_RECIPE' : 'ADD_MEAL_RECIPE');
     return this.translate.instant(this.isEditing ? 'EDIT_MEAL' : 'CREATE_MEAL');
   }
 
   get modalSubtitle(): string {
     if (this.step === 'choice') {
-      return this.translate.instant('CHOOSE_NUTRITION_PLAN_TYPE_SUBTITLE');
+      return this.translate.instant('MEAL_CHOICE_SUBTITLE');
     }
     if (this.isRecipe) return this.translate.instant('MEAL_RECIPE_SUBTITLE');
     return this.translate.instant('MEAL_WITH_FOODS_SUBTITLE');
@@ -166,6 +185,96 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   get nameError(): string {
     return !this.name.trim() ? 'TITLE_REQUIRED'
       : this.name.trim().length > 100 ? 'MEAL_TITLE_MAX_LENGTH' : '';
+  }
+
+  get macrosMode(): boolean {
+    return this.nutritionSource === 'macros';
+  }
+
+  /** Number of servings the typed macros are multiplied by (a meal with foods has one). */
+  get servingCount(): number {
+    return this.isRecipe ? Math.max(1, Number(this.servings) || 1) : 1;
+  }
+
+  /** Calories from the macros (4 kcal/g of protein and carbs, 9 kcal/g of fat): used when the coach leaves kcal empty. */
+  get computedCalories(): number {
+    const { protein, carbs, fat } = this.quickMacros;
+    return Math.round((Number(protein) || 0) * 4 + (Number(carbs) || 0) * 4 + (Number(fat) || 0) * 9);
+  }
+
+  get caloriesTyped(): boolean {
+    return this.editingCalories || this.quickMacros.calories != null;
+  }
+
+  /** Typed calories start from the computed value; the field gets the focus. */
+  editCalories(): void {
+    if (this.saving) return;
+    this.editingCalories = true;
+    if (this.quickMacros.calories == null) this.quickMacros.calories = this.computedCalories;
+    setTimeout(() => this.host?.nativeElement.querySelector<HTMLInputElement>('#qm-kcal')?.select());
+  }
+
+  resetCalories(): void {
+    if (this.saving) return;
+    this.editingCalories = false;
+    this.quickMacros.calories = null;
+  }
+
+  /** Share of a macro in the calories coming from the macros (protein and carbs 4 kcal/g, fat 9 kcal/g). */
+  macroShare(key: 'protein' | 'carbs' | 'fat'): number {
+    const kcal = (k: 'protein' | 'carbs' | 'fat') => Math.max(0, Number(this.quickMacros[k]) || 0) * (k === 'fat' ? 9 : 4);
+    const total = kcal('protein') + kcal('carbs') + kcal('fat');
+    return total > 0 ? Math.round((kcal(key) * 100) / total) : 0;
+  }
+
+  get macrosError(): string {
+    const keys: MacroKey[] = ['calories', 'protein', 'carbs', 'fat'];
+    if (keys.some((key) => this.numericError(this.quickMacros[key]))) return 'MEAL_NUMBER_NON_NEGATIVE';
+    return keys.some((key) => Number(this.quickMacros[key]) > 0) ? '' : 'MEAL_MACROS_REQUIRED';
+  }
+
+  /**
+   * Switching to typed macros starts from what the foods add up to; the foods stay in memory (not saved)
+   * so switching back keeps them.
+   */
+  setNutritionSource(source: NutritionSource): void {
+    if (this.saving || source === this.nutritionSource) return;
+    this.clearServerErrors();
+    this.nutritionSource = source;
+    const typed = (['calories', 'protein', 'carbs', 'fat'] as MacroKey[]).some((key) => this.quickMacros[key] != null);
+    if (source === 'macros' && !typed && this.ingredients.length) {
+      const perServing = (key: MacroKey) => Math.round((this.foodsTotal(key) / this.servingCount) * 10) / 10;
+      this.quickMacros = {
+        protein: perServing('protein'),
+        carbs: perServing('carbs'),
+        fat: perServing('fat'),
+        calories: null,
+      };
+      const calories = Math.round(this.foodsTotal('calories') / this.servingCount);
+      if (calories !== this.computedCalories) this.quickMacros.calories = calories;
+    }
+  }
+
+  setMealType(value: string): void {
+    if (this.saving) return;
+    this.clearServerErrors();
+    this.mealType = value;
+  }
+
+  changeServings(delta: number): void {
+    if (this.saving) return;
+    const current = Number(this.servings);
+    this.servings = Math.max(1, Math.min(99, Math.round((Number.isFinite(current) && current >= 1 ? current : 1) + delta)));
+  }
+
+  /** Enter on a step adds the next one (or moves to it), so the coach types the recipe without the mouse. */
+  onDirectionEnter(index: number, event: Event): void {
+    event.preventDefault();
+    if (index === this.directions.length - 1) this.addStep();
+    setTimeout(() => {
+      const inputs = this.host?.nativeElement.querySelectorAll<HTMLInputElement>('.direction-row input');
+      inputs?.[index + 1]?.focus();
+    });
   }
 
   get mealTypeError(): string {
@@ -210,10 +319,14 @@ export class AddMealModalComponent implements OnChanges, OnInit {
 
   private validFields(draft: boolean): boolean {
     if (this.imageReading || this.imageError || Object.keys(this.fieldErrors).length) return false;
-    if ((!draft && (this.nameError || this.mealTypeError || !this.ingredients.length))
+    if ((!draft && (this.nameError || this.mealTypeError || (!this.macrosMode && !this.ingredients.length)))
       || this.name.trim().length > 100) return false;
     if (this.isRecipe && ((!draft || this.servings != null) && this.servingsError
       || this.numericError(this.totalTimeMinutes))) return false;
+    if (this.macrosMode) {
+      const error = this.macrosError;
+      return !error || (draft && error === 'MEAL_MACROS_REQUIRED');
+    }
     return this.ingredients.every(item => !this.duplicateIngredient(item)
       && (draft || (!!item.name.trim() && !!item.unit.trim()))
       && ((draft && item.quantity == null) || !this.quantityError(item.quantity))
@@ -230,24 +343,48 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     this.step = step;
     this.nutritionService.prefetchPickerFoods();
     this.ingredientPickerOpen = false;
-    this.foodSearch = '';
-    this.foods = [];
     this.submitted = false;
   }
 
-  backToChoice(): void {
+  async backToChoice(): Promise<void> {
     if (this.saving) return;
     if (this.isEditing) {
-      this.close();
+      await this.close();
       return;
     }
-    this.reset();
+    if (await this.mayDiscard()) this.reset();
   }
 
-  close(): void {
-    if (this.saving) return;
+  /** ✕, « Annuler », the backdrop: what was typed is lost, so it is asked first. */
+  async close(): Promise<void> {
+    if (this.saving || !(await this.mayDiscard())) return;
     this.reset();
     this.closed.emit();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.isVisible && this.savedContent.changed(this.content());
+  }
+
+  private async mayDiscard(): Promise<boolean> {
+    return !this.hasUnsavedChanges() || !this.confirmDialog || this.confirmDialog.ask(LEAVE_UNSAVED);
+  }
+
+  /** What the coach types, without the food details loaded afterwards (photo, servings of the food). */
+  private content(): string {
+    return JSON.stringify({
+      name: this.name,
+      mealType: this.mealType,
+      servings: this.servings,
+      totalTimeMinutes: this.totalTimeMinutes,
+      coverImage: this.coverImage,
+      directions: this.directions,
+      nutritionSource: this.nutritionSource,
+      quickMacros: this.macrosMode ? this.quickMacros : null,
+      ingredients: this.ingredients.map((row) => row.manual
+        ? { name: row.name, quantity: row.quantity, unit: row.unit, calories: row.calories, protein: row.protein, carbs: row.carbs, fat: row.fat }
+        : { food: row.foodRef?.id ?? null, quantity: row.quantity, unit: row.unit, serving: row.servingId ?? null }),
+    });
   }
 
   /** Opens the Add Food modal shared with the meal plans (servings x unit, nutrition values). */
@@ -288,48 +425,6 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   closeIngredientPicker(): void {
     this.foodsTouched = true;
     this.ingredientPickerOpen = false;
-    this.foodSearch = '';
-    this.foods = [];
-  }
-
-  searchFoods(): void {
-    this.searchingFoods = true;
-    this.nutritionService.filteredFoods(0, 12, this.foodSearch.trim()).subscribe({
-      next: (response: any) => {
-        this.foods = Array.isArray(response) ? response : response?.content || [];
-        this.searchingFoods = false;
-      },
-      error: () => {
-        this.foods = [];
-        this.searchingFoods = false;
-      },
-    });
-  }
-
-  addFood(food: any): void {
-    if (!food) return;
-
-    if (this.foodAlreadyAdded(food) || this.saving) return;
-    this.clearServerErrors();
-
-    const row: IngredientRow = {
-      id: this.newId(),
-      name: food.name || '',
-      category: food.category || food.foodGroup || this.translate.instant('FOOD'),
-      quantity: null,
-      unit: '',
-      foodRef: food,
-      calories: null,
-      protein: null,
-      carbs: null,
-      fat: null,
-      manual: false,
-    };
-    this.applyServing(row, defaultServingOf(food));
-    this.ingredients.push(row);
-
-    this.loadFoodDetails();
-    this.closeIngredientPicker();
   }
 
   addManualIngredient(): void {
@@ -396,22 +491,32 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   }
 
   onCoverImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.readCover(file);
+  }
+
+  /** A photo dropped on the photo area. */
+  onCoverDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.coverDragOver = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.readCover(file);
+  }
+
+  private readCover(file: File): void {
     if (this.saving) return;
     this.clearServerErrors();
     this.imageError = '';
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
 
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
       this.imageError = this.translate.instant('IMAGE_FORMAT_ERROR');
-      input.value = '';
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       this.imageError = this.translate.instant('COVER_IMAGE_SIZE_ERROR');
-      input.value = '';
       return;
     }
 
@@ -434,6 +539,12 @@ export class AddMealModalComponent implements OnChanges, OnInit {
       }
       this.coverImage = data;
       this.coverImageName = file.name;
+      // 2026-11-23: a big photo is redrawn at 1024 px, JPEG 0.8: it is copied into every plan day using the meal.
+      if (file.size > 300 * 1024) {
+        void this.shrinkCover(data).then((small) => {
+          if (version === this.coverReadVersion && this.coverImage === data) this.coverImage = small;
+        });
+      }
     };
     reader.onerror = () => {
       if (version !== this.coverReadVersion) return;
@@ -441,7 +552,34 @@ export class AddMealModalComponent implements OnChanges, OnInit {
       this.imageError = this.translate.instant('IMAGE_READ_ERROR');
     };
     reader.readAsDataURL(file);
-    input.value = '';
+  }
+
+  private shrinkCover(data: string): Promise<string> {
+    return new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => {
+        const side = Math.max(image.naturalWidth || 1, image.naturalHeight || 1);
+        const scale = Math.min(1, 1024 / side);
+        const width = Math.max(1, Math.round((image.naturalWidth || 1) * scale));
+        const height = Math.max(1, Math.round((image.naturalHeight || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        if (!context) return resolve(data);
+        context.fillStyle = '#fff'; // a transparent PNG gets a white background
+        context.fillRect(0, 0, width, height);
+        context.drawImage(image, 0, 0, width, height);
+        try {
+          const small = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(small.length < data.length ? small : data);
+        } catch {
+          resolve(data);
+        }
+      };
+      image.onerror = () => resolve(data);
+      image.src = data;
+    });
   }
 
   removeCoverImage(): void {
@@ -463,15 +601,22 @@ export class AddMealModalComponent implements OnChanges, OnInit {
   }
 
   nutritionTotal(key: MacroKey): number {
-    const total = this.ingredients.reduce(
-      (sum, ingredient) => sum + this.ingredientTotal(ingredient, key),
-      0,
-    );
+    const total = this.macrosMode ? this.typedTotal(key) : this.foodsTotal(key);
 
     if (this.isRecipe && this.nutritionView === 'serving') {
       return total / Math.max(1, Number(this.servings) || 1);
     }
     return total;
+  }
+
+  private foodsTotal(key: MacroKey): number {
+    return this.ingredients.reduce((sum, ingredient) => sum + this.ingredientTotal(ingredient, key), 0);
+  }
+
+  /** Typed macros for the whole meal (every serving); empty kcal are computed from the macros. */
+  private typedTotal(key: MacroKey): number {
+    const value = key === 'calories' && this.quickMacros.calories == null ? this.computedCalories : Number(this.quickMacros[key]) || 0;
+    return value * this.servingCount;
   }
 
   save(asDraft = false): void {
@@ -498,8 +643,9 @@ export class AddMealModalComponent implements OnChanges, OnInit {
       next: (result: any) => {
         this.saving = false;
         this.toast?.success(this.translate.instant(recipe ? 'RECIPE_SAVED' : 'MEAL_SAVED'));
-        this.saved.emit(result);
+        // Saved: nothing left to lose when the page then leaves the editor.
         this.reset();
+        this.saved.emit(result);
         this.closed.emit();
       },
       error: (error: any) => {
@@ -516,7 +662,7 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     setTimeout(() => {
       const root = this.host?.nativeElement;
       const target = root?.querySelector<HTMLElement>(
-        '.field-control--invalid, .foods-control--invalid, .is-invalid, .inline-error, .ingredient-validation, small[class*="error"]',
+        '.field-control--invalid, .is-invalid, .inline-error, .ingredient-validation, small[class*="error"]',
       );
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) target.focus({ preventScroll: true });
@@ -543,13 +689,14 @@ export class AddMealModalComponent implements OnChanges, OnInit {
       totalTimeMinutes: this.isRecipe && this.totalTimeMinutes != null
         ? Math.max(0, Number(this.totalTimeMinutes) || 0)
         : null,
-      coverImage: this.isRecipe ? this.coverImage : null,
+      coverImage: this.coverImage,
       directions: this.isRecipe
         ? this.directions.map((step) => step.trim()).filter(Boolean)
         : [],
       template: this.isRecipe,
       draft: this.isRecipe ? asDraft : false,
-      foods: this.ingredients.map((ingredient) => ({
+      macrosOnly: this.macrosMode,
+      foods: this.macrosMode ? this.macrosLines(asDraft) : this.ingredients.map((ingredient) => ({
         id: ingredient.id,
         name: ingredient.name.trim(),
         quantity: ingredient.quantity == null ? null
@@ -568,6 +715,27 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     };
   }
 
+  /**
+   * Typed macros travel as one manual line holding the whole meal (every serving): plans add, scale and total
+   * it like any meal. An empty draft keeps no line.
+   */
+  private macrosLines(asDraft: boolean): any[] {
+    const keys: MacroKey[] = ['calories', 'protein', 'carbs', 'fat'];
+    if (asDraft && keys.every((key) => this.quickMacros[key] == null)) return [];
+    const total = (key: MacroKey) => Math.round(this.typedTotal(key) * 10) / 10;
+    return [{
+      id: this.newId(),
+      name: this.name.trim() || this.translate.instant('MEAL_MACROS_LINE'),
+      quantity: this.servingCount,
+      unit: MACROS_LINE_UNIT,
+      manual: true,
+      calories: Math.round(this.typedTotal('calories')),
+      protein: total('protein'),
+      carbohydrates: total('carbs'),
+      fat: total('fat'),
+    }];
+  }
+
   private loadMeal(meal: any): void {
     this.reset();
     this.nutritionService.prefetchPickerFoods();
@@ -582,6 +750,21 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     this.directions = Array.isArray(meal?.directions) && meal.directions.length
       ? [...meal.directions]
       : [''];
+    const typedLine = meal?.macrosOnly && (meal?.foods || []).length <= 1 ? meal?.foods?.[0] : undefined;
+    if (meal?.macrosOnly && (typedLine === undefined || typedLine?.manual)) {
+      this.nutritionSource = 'macros';
+      const perServing = (value: unknown) => value == null ? null : Math.round((Number(value) / this.servingCount) * 10) / 10;
+      this.quickMacros = {
+        calories: typedLine?.calories == null ? null : Math.round(Number(typedLine.calories) / this.servingCount),
+        protein: perServing(typedLine?.protein),
+        carbs: perServing(typedLine?.carbohydrates ?? typedLine?.carbs),
+        fat: perServing(typedLine?.fat),
+      };
+      // Saved calories equal to the macros (give or take rounding) were computed: they stay computed.
+      if (this.quickMacros.calories != null && Math.abs(this.quickMacros.calories - this.computedCalories) <= 1) this.quickMacros.calories = null;
+      this.savedContent.remember(this.content());
+      return;
+    }
     this.ingredients = (meal?.foods || []).map((food: any) => {
       const ref = food?.foodRef;
       const manual = Boolean(food?.manual) || !ref;
@@ -604,6 +787,7 @@ export class AddMealModalComponent implements OnChanges, OnInit {
       } as IngredientRow;
     });
     this.loadFoodDetails(new Set(this.ingredients.filter((row) => !row.manual && row.foodRef?.id).map((row) => row.foodRef.id)));
+    this.savedContent.remember(this.content());
   }
 
   get unitSuggestions(): string[] {
@@ -712,10 +896,11 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     this.closeServingForm();
     this.directions = [''];
     this.ingredientPickerOpen = false;
-    this.foodSearch = '';
-    this.foods = [];
-    this.searchingFoods = false;
     this.nutritionView = 'whole';
+    this.nutritionSource = 'foods';
+    this.quickMacros = this.emptyMacros();
+    this.editingCalories = false;
+    this.coverDragOver = false;
     this.saving = false;
     this.saveError = '';
     this.imageError = '';
@@ -726,6 +911,11 @@ export class AddMealModalComponent implements OnChanges, OnInit {
     ++this.coverReadVersion;
     this.draggedIngredientIndex = null;
     this.draggedDirectionIndex = null;
+    this.savedContent.remember(this.content());
+  }
+
+  private emptyMacros(): QuickMacros {
+    return { calories: null, protein: null, carbs: null, fat: null };
   }
 
   private nutrient(source: any, ...keys: string[]): number {

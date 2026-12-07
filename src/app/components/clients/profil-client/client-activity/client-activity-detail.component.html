@@ -26,6 +26,9 @@
         <small><i class="far fa-calendar"></i> {{ activity.scheduledDate | date:'EEEE d MMMM':undefined:dateLocale }} · {{ 'WEEK' | translate }} {{ activity.week }} · {{ activity.programName }}</small>
       </div>
       <span class="nutrition-report__actions">
+        <button *ngIf="canEdit" class="nutrition-report__message activity-detail-edit" type="button" (click)="edit.emit()">
+          <i class="fas fa-pencil-alt"></i> <span>{{ 'ACTIVITY_EDIT_NUTRITION' | translate }}</span>
+        </button>
         <button *ngIf="showProfileLink" class="nutrition-report__message activity-detail-profile" type="button" (click)="openProfile.emit()">
           <i class="far fa-user"></i> <span>{{ 'VIEW_PROFILE' | translate }}</span>
         </button>
@@ -50,10 +53,8 @@
         <section *ngIf="activity.totals.calories || activity.totals.protein || activity.totals.carbs || activity.totals.fat">
           <!-- The plan's targets for the day (not what the client ate). -->
           <small>{{ 'DAY_TARGETS' | translate }}</small>
-          <div><span><small>{{ 'CALORIES' | translate }}</small><strong>{{ activity.totals.calories | number:'1.0-0' }} <em>kcal</em></strong></span>
-            <span><small>{{ 'PROTEIN' | translate }}</small><strong>{{ activity.totals.protein | number:'1.0-0' }} <em>g</em></strong></span>
-            <span><small>{{ 'CARBS' | translate }}</small><strong>{{ activity.totals.carbs | number:'1.0-0' }} <em>g</em></strong></span>
-            <span><small>{{ 'FAT' | translate }}</small><strong>{{ activity.totals.fat | number:'1.0-0' }} <em>g</em></strong></span></div>
+          <app-macro-chart class="activity-detail-chart" [calories]="activity.totals.calories" [protein]="activity.totals.protein"
+                           [carbs]="activity.totals.carbs" [fat]="activity.totals.fat"></app-macro-chart>
         </section>
       </div>
 
@@ -73,16 +74,16 @@
                 <b>{{ mealIndex + 1 }}</b><strong>{{ meal.name || (('MEAL' | translate) + ' ' + (mealIndex + 1)) }}</strong>
                 <em [attr.data-state]="nutritionMealState(mealLog)">{{ nutritionMealStateLabel(mealLog) }}</em>
                 <ng-container *ngIf="nutritionMealState(mealLog) !== 'Skipped'">
-                  <span>{{ mealLog.calories || meal.calories || 0 }} kcal</span>
-                  <span>{{ mealLog.protein || meal.protein || 0 }} g {{ 'PROTEIN' | translate }}</span>
-                  <span>{{ mealLog.carbs || meal.carbs || 0 }} g {{ 'CARBS' | translate }}</span>
-                  <span>{{ mealLog.fat || meal.fat || 0 }} g {{ 'FAT' | translate }}</span>
+                  <span>{{ nutritionMealValue(mealLog, meal, 'calories') }} kcal</span>
+                  <span>{{ nutritionMealValue(mealLog, meal, 'protein') }} g {{ 'PROTEIN' | translate }}</span>
+                  <span>{{ nutritionMealValue(mealLog, meal, 'carbs') }} g {{ 'CARBS' | translate }}</span>
+                  <span>{{ nutritionMealValue(mealLog, meal, 'fat') }} g {{ 'FAT' | translate }}</span>
                 </ng-container>
               </header>
               <div class="nutrition-meal__content">
                 <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span></li></ul></div>
                 <div><small><i class="far fa-comment-alt"></i> {{ 'CLIENT_NOTE' | translate }}</small><p [class.is-empty]="!mealLog.note && !mealLog.clientNote">{{ mealLog.note || mealLog.clientNote || ('NO_NOTE' | translate) }}</p></div>
-                <figure *ngIf="mealLog.photoUrl || mealLog.imageUrl; else noMealPhoto"><img [src]="mealLog.photoUrl || mealLog.imageUrl" [alt]="meal.name || ('MEAL_PHOTO' | translate)"><figcaption><i class="far fa-image"></i> {{ 'MEAL_PHOTO' | translate }}</figcaption></figure>
+                <figure *ngIf="mealLog.photoUrl || mealLog.imageUrl; else noMealPhoto"><a [href]="mealLog.photoUrl || mealLog.imageUrl" target="_blank" rel="noopener"><img [src]="mealLog.photoUrl || mealLog.imageUrl" [alt]="meal.name || ('MEAL_PHOTO' | translate)"></a><figcaption><i class="far fa-image"></i> {{ 'MEAL_PHOTO' | translate }}</figcaption></figure>
                 <ng-template #noMealPhoto><div class="nutrition-meal__no-photo"><i class="fas fa-camera"></i><small>{{ 'NO_PHOTO' | translate }}</small></div></ng-template>
               </div>
             </ng-container>
@@ -123,6 +124,9 @@
         <small><i class="far fa-user"></i> {{ clientName }} &nbsp; <i class="far fa-calendar"></i> {{ formatActivityDate(activity.scheduledDate) }} · {{ activity.programName }} · {{ 'WEEK' | translate }} {{ activity.week }} · {{ 'DAY' | translate }} {{ activity.dayInWeek }}</small>
       </span>
       <span class="activity-detail-actions">
+        <button *ngIf="canEdit" class="activity-send-message activity-detail-edit" type="button" (click)="edit.emit()">
+          <i class="fas fa-pencil-alt"></i> <span>{{ 'ACTIVITY_EDIT_WORKOUT' | translate }}</span>
+        </button>
         <button *ngIf="showProfileLink" class="activity-send-message activity-detail-profile" type="button" (click)="openProfile.emit()">
           <i class="far fa-user"></i> <span>{{ 'VIEW_PROFILE' | translate }}</span>
         </button>
@@ -141,6 +145,10 @@
         <div><i class="fas fa-wave-square"></i><span><strong>{{ activity.status === 'MISSED' ? ('NO_ACTIVITY' | translate) : workoutActivityMode(activity) }}</strong><small>{{ 'COMPLETION_MODE' | translate }}</small></span></div>
       </div>
 
+      <div class="activity-note" *ngIf="activity.warmupSkipped">
+        <i class="fas fa-bolt"></i>
+        <span><strong>{{ 'WARM_UP_SKIPPED' | translate }}</strong><p>{{ 'WARM_UP_SKIPPED_HELP' | translate }}</p></span>
+      </div>
       <div class="activity-note" *ngIf="activity.status !== 'MISSED' && activity.overallNote">
         <i class="far fa-file-alt"></i>
         <span><strong>{{ 'CLIENT_NOTE' | translate }}</strong><p>{{ activity.overallNote }}</p></span>
@@ -178,7 +186,7 @@
             <strong>{{ exercise.name || exercise.exerciseRef?.name || ('EXERCISE' | translate) }}</strong>
             <small *ngIf="(exercise.type || exercise.exerciseRef?.type) || exercise.primaryMuscle || exercise.muscle || exercise.exerciseRef?.muscle">
               <ng-container *ngIf="exercise.type || exercise.exerciseRef?.type">{{ ('EXERCISE_TYPE_' + ((exercise.type || exercise.exerciseRef?.type) | uppercase)) | translate }}</ng-container>
-              <em *ngIf="exercise.primaryMuscle || exercise.muscle || exercise.exerciseRef?.muscle">{{ exercise.primaryMuscle || exercise.muscle || exercise.exerciseRef?.muscle }}</em>
+              <em *ngIf="exercise.primaryMuscle || exercise.muscle || exercise.exerciseRef?.muscle">{{ 'EXERCISE_MUSCLE_' + (exercise.primaryMuscle || exercise.muscle || exercise.exerciseRef?.muscle) | translate }}</em>
             </small>
           </span>
           <span class="activity-exercise-state" [attr.data-state]="exerciseActivityState(activity, exercise, exerciseIndex)">
@@ -226,6 +234,7 @@
           <strong>{{ 'COACH_NOTE' | translate }} :</strong> {{ exercise.notes || exercise.description }}
         </p>
         <ng-container *ngIf="workoutActivityLog(activity, exercise, exerciseIndex) as log">
+          <p class="activity-client-note" *ngIf="difficultyLabel(log) as feel"><strong>{{ dateLocale === 'en-US' ? 'Felt' : 'Ressenti' }} :</strong> {{ feel }}</p>
           <p class="activity-client-note" *ngIf="log.note"><strong>{{ 'CLIENT_NOTE' | translate }} :</strong> {{ log.note }}</p>
         </ng-container>
       </article>

@@ -36,7 +36,7 @@
     <p class="error" *ngIf="failed" role="alert">{{ 'COACH_GUIDE.START_ERROR' | translate }}</p>
 
     <button type="button" class="primary-btn" [disabled]="saving" (click)="confirm()">
-      {{ (saving ? 'COACH_GUIDE.PREPARING' : 'COACH_GUIDE.START') | translate }} <span aria-hidden="true">→</span>
+      {{ (saving ? 'COACH_GUIDE.PREPARING' : 'COACH_GUIDE.START') | translate }} <span class="dir-arrow" aria-hidden="true">→</span>
     </button>
   </main>
 </div>

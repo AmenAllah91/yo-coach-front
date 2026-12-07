@@ -65,7 +65,7 @@ export type OverlapChoice = 'SHIFT' | 'REMOVE';
     .po-title { margin: 0; font-size: 18px; font-weight: 600; }
     .po-sub { margin: 0; font-size: 14px; color: light-dark(#475569, #bfc5ce); line-height: 1.5; }
     .po-options { display: grid; gap: 8px; }
-    .po-option { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); text-align: left; font: inherit; cursor: pointer; }
+    .po-option { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); text-align: start; font: inherit; cursor: pointer; }
     .po-option.is-on { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
     .po-radio { width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid light-dark(#cbd5e1, #363e47); flex-shrink: 0; }
     .po-option.is-on .po-radio { border-color: #0c86c8; box-shadow: inset 0 0 0 3px #fff; background: #0c86c8; }

@@ -1,8 +1,8 @@
 .create-program-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 2000; // above the app sidebar (1040) and header (1100)
@@ -19,8 +19,8 @@
 .create-program-container {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: light-dark(#f0f9ff, #1f303b);
   display: flex;
@@ -30,7 +30,7 @@
 .sidebar {
   width: 240px;
   background: light-dark(#f9fafb, #171b1f);
-  border-right: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
   padding: 1.5rem;
   overflow-y: auto;
 

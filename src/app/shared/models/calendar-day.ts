@@ -15,12 +15,16 @@ export interface SetLine {
   weight: number | null;
   /** Minutes (cardio). */
   duration: number | null;
+  /** Secondes (exercice au temps d'un circuit ou d'un superset). */
+  seconds?: number | null;
 }
 
 /** One planned exercise and what the client logged for it. */
 export interface ExerciseReport {
   name: string;
   cardio: boolean;
+  /** Measured in seconds (exercise.measure = 'TIME'). */
+  timed: boolean;
   planned: SetLine[];
   /** The sets the client did (in the planned order); the missed ones are counted apart. */
   done: SetLine[];
@@ -47,7 +51,7 @@ function num(value: unknown): number | null {
 }
 
 function setLine(set: any): SetLine {
-  return { reps: num(set?.reps), weight: num(set?.weight), duration: num(set?.duration) };
+  return { reps: num(set?.reps), weight: num(set?.weight), duration: num(set?.duration), seconds: num(set?.durationSec) };
 }
 
 /**
@@ -59,6 +63,11 @@ function logOf(logs: any[], exercise: any, index: number): any {
   return logs.find((log) => !!exercise?.id && log?.exerciseId === exercise.id)
     || logs.find((log) => String(log?.displayNumber ?? '') === String(index + 1))
     || (byPosition && !byPosition.exerciseId && byPosition.displayNumber == null ? byPosition : null);
+}
+
+/** An exercise measured in seconds (exercise.measure = 'TIME'), as the editor and the player read it. */
+function isTimed(exercise: any): boolean {
+  return String(exercise?.measure || '').toUpperCase() === 'TIME';
 }
 
 function setStatus(actual: any): 'DONE' | 'MISSED' | 'PENDING' {
@@ -95,6 +104,7 @@ export function workoutReport(day: any): WorkoutReport {
     return {
       name: String(exercise?.name || ''),
       cardio: String(exercise?.type || '').toUpperCase() === 'CARDIO',
+      timed: isTimed(exercise),
       planned: plannedSets.map(setLine),
       done,
       missedSets,
@@ -118,6 +128,15 @@ export interface MealReport {
   name: string;
   state: MealState;
   note: string;
+  /** Part of a « modified » meal eaten: « ¼ », « ½ », « ¾ »; '' for the whole meal (or no part given). */
+  part: string;
+}
+
+/** « ¼ », « ½ », « ¾ » for the part of a « modified » meal the client ate; '' for all of it or none given. */
+function mealPart(state: string, portion: unknown): string {
+  const n = portion === null || portion === undefined || portion === '' ? NaN : Number(portion);
+  if (state !== 'MODIFIED' || !Number.isFinite(n) || n <= 0 || n >= 1) return '';
+  return n <= 0.25 ? '¼' : n <= 0.5 ? '½' : '¾';
 }
 
 export interface NutritionReport {
@@ -131,9 +150,29 @@ export interface NutritionReport {
 }
 
 /** The nutrition day's meals with the client's report of each, and how they felt (L2: the client notes no calories). */
+/**
+ * A meal with something planned in it: a food, or macros the coach typed (macros per meal). A meal without either
+ * (« New Meal », even renamed « Déjeuner ») is empty: never shown to the client, never counted (backlog-programmes.md R3).
+ * No tracking mode needed: the same test fits the three kinds of plan.
+ */
+export function mealPlanned(meal: any): boolean {
+  if ((meal?.foods || []).length) return true;
+  const targets = meal?.mealTargets || {};
+  return [targets.calories, targets.proteinG, targets.carbsG, targets.fatG].some((value) => Number(value) > 0);
+}
+
+/** The meals of a day to show and count: the planned ones, and any the client reported (kept, whatever it holds). */
+export function plannedMeals(day: any): any[] {
+  const logs: any[] = Array.isArray(day?.clientMealLogs) ? day.clientMealLogs : [];
+  return (day?.meals || []).filter((meal: any) => {
+    const id = meal?.id ?? meal?._id;
+    return mealPlanned(meal) || (id != null && logs.some((log) => String(log?.mealId) === String(id)));
+  });
+}
+
 export function nutritionReport(day: any): NutritionReport {
   const logs: any[] = Array.isArray(day?.clientMealLogs) ? day.clientMealLogs : [];
-  const meals = (day?.meals || []).map((meal: any): MealReport => {
+  const meals = plannedMeals(day).map((meal: any): MealReport => {
     const id = meal?.id ?? meal?._id;
     const log = logs.find((item) => id != null && String(item?.mealId) === String(id));
     const state = String(log?.status || '').toUpperCase();
@@ -141,6 +180,7 @@ export function nutritionReport(day: any): NutritionReport {
       name: String(meal?.name || '').trim(),
       state: (state === 'AS_PLANNED' || state === 'MODIFIED' || state === 'SKIPPED' ? state : '') as MealState,
       note: String(log?.note || '').trim(),
+      part: mealPart(state, log?.portion),
     };
   });
   return {
@@ -161,9 +201,15 @@ export interface ExerciseLine {
   label: string;
   name: string;
   cardio: boolean;
+  /** Measured in seconds (exercise.measure = 'TIME'). */
+  timed: boolean;
   sets: SetLine[];
   /** Rest after a set (the first set's), in seconds; null when none. */
   restSeconds: number | null;
+  /** Place in a superset / circuit (linked exercises, drawn joined); null for an exercise on its own. */
+  link: 'start' | 'middle' | 'end' | null;
+  /** On the group's first line only: what the group is. */
+  groupKind: 'SUPERSET' | 'CIRCUIT' | null;
 }
 
 function blockLetter(index: number): string {
@@ -195,10 +241,16 @@ export function exerciseLines(day: any): ExerciseLine[] {
     const grouped = !!group && (group === previous || group === next);
     const sets: any[] = exercise?.sets || [];
     const withRest = sets.find((set) => Number(set?.restMin) > 0 || Number(set?.restSec) > 0);
+    const endsHere = !group || group !== next;
     lines.push({
+      link: !grouped ? null : !continues ? 'start' : endsHere ? 'end' : 'middle',
+      groupKind: grouped && !continues
+        ? (String(exercise?.groupType || '').toUpperCase() === 'CIRCUIT' ? 'CIRCUIT' : 'SUPERSET')
+        : null,
       label: grouped ? `${blockLetter(block)}${inBlock}` : blockLetter(block),
       name: String(exercise?.name || '').trim(),
       cardio: String(exercise?.type || '').toUpperCase() === 'CARDIO',
+      timed: isTimed(exercise),
       sets: sets.map(setLine),
       restSeconds: withRest ? (Number(withRest.restMin) || 0) * 60 + (Number(withRest.restSec) || 0) : null,
     });
@@ -208,15 +260,20 @@ export function exerciseLines(day: any): ExerciseLine[] {
 
 /** One meal of a nutrition day: its name, its foods with their quantity, its calories target when it has one. */
 export interface MealLine {
+  /** Its place in the day (1-based), empty meals included: « Repas 3 » stays « Repas 3 ». */
+  number: number;
   name: string;
   foods: string[];
   kcal: number | null;
 }
 
 export function mealLines(day: any): MealLine[] {
-  return (day?.meals || []).map((meal: any): MealLine => {
+  const all: any[] = day?.meals || [];
+  // The same meals as nutritionReport (the day panel reads both side by side).
+  return plannedMeals(day).map((meal: any): MealLine => {
     const kcal = Number(meal?.mealTargets?.calories);
     return {
+      number: all.indexOf(meal) + 1,
       name: String(meal?.name || '').trim(),
       foods: (meal?.foods || [])
         .map((food: any) => {

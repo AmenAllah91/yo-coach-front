@@ -49,8 +49,8 @@
   padding: $card-padding;
   border-bottom: 1px solid $card-border-color;
   background: $gray-50;
-  border-top-left-radius: $card-border-radius;
-  border-top-right-radius: $card-border-radius;
+  border-start-start-radius: $card-border-radius;
+  border-start-end-radius: $card-border-radius;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -82,8 +82,8 @@
   padding: $card-padding;
   border-top: 1px solid $card-border-color;
   background: $gray-50;
-  border-bottom-left-radius: $card-border-radius;
-  border-bottom-right-radius: $card-border-radius;
+  border-end-start-radius: $card-border-radius;
+  border-end-end-radius: $card-border-radius;
 }
 
 // Card Grid

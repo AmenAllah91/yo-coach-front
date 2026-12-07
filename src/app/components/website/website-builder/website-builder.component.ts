@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -13,6 +13,11 @@ import { CoachSettingsService } from '../../../service/coach-settings.service';
 import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner/branding-lock-banner.component';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { toWebsiteVideoEmbedUrl } from '../models/website-video';
+import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog.component';
+import { hasWebsiteTexts, mergeWebsiteAiDraft } from '../models/website-ai';
+import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
+import { WebsiteAiDraft } from '../../../service/website.service';
+import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.service';
 import {
   ButtonStyle, EMPTY_SOCIAL_LINKS, FontPairing, HeroBackground, HeroLayout, Radius, SECTION_KEYS, SectionKey, SiteColors,
   SiteMode, SocialLinks, StatItem, THEME_PRESETS, ThemePreset, WebsiteDesign, ensureWebsiteFontsLoaded, normalizeDesign,
@@ -23,7 +28,7 @@ type DescriptionBlockType = 'text' | 'heading' | 'image';
 
 export type BuilderSection =
   | 'address' | 'domain' | 'theme' | 'sections' | 'profile' | 'video' | 'description' | 'stats' | 'results' | 'services'
-  | 'certificates' | 'testimonials' | 'social' | 'announcement' | 'cta' | 'leadForm';
+  | 'certificates' | 'testimonials' | 'social' | 'announcement' | 'cta' | 'leadForm' | 'tracking';
 
 interface DescriptionBlock {
   id: string;
@@ -111,7 +116,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 @Component({
   selector: 'app-yo-coach-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent],
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })
@@ -127,7 +132,61 @@ export class WebsiteBuilderComponent implements OnInit {
     private coachSettingsService: CoachSettingsService,
     private subscriptionState: CoachSubscriptionStateService,
     private translate: TranslateService,
+    private aiQuotas: AiQuotaService,
   ) {}
+
+  /** IA-21: the AI website (questions in a dialog, draft put in the builder, nothing saved). */
+  @ViewChild(WebsiteAiDialogComponent) aiDialog?: WebsiteAiDialogComponent;
+  aiQuota: AiQuotaStatus | null = null;
+  /** The texts on screen come from the AI and are not saved yet (banner). */
+  aiApplied = false;
+
+  get aiHasTexts(): boolean {
+    return hasWebsiteTexts({ profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks });
+  }
+
+  /** Language of the page's fixed labels, chosen by the coach. A new site starts in the coach's app language. */
+  language: PageLanguage = 'fr';
+  readonly pageLanguages = PAGE_LANGUAGES;
+  readonly pageLanguageNames = PAGE_LANGUAGE_NAMES;
+
+  openAi(): void { this.aiDialog?.open(); }
+
+  /**
+   * IA-21: the AI texts replace the coach's texts (photos, name, testimonials, social links... are kept). The design
+   * preset is applied; a coach who already saved a site keeps their colors (only the layout, fonts and shapes change).
+   */
+  applyAiDraft(draft: WebsiteAiDraft): void {
+    const merged = mergeWebsiteAiDraft(
+      { profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks },
+      draft, () => this.generateId());
+    this.profile = merged.profile;
+    this.services = merged.services;
+    this.cta = merged.cta;
+    this.descriptionBlocks = merged.descriptionBlocks;
+    const preset = this.presets.find((p) => p.key === draft.preset);
+    if (preset) {
+      if (this.hasSavedSite) {
+        this.selectedPresetKey = preset.key;
+        this.design = { ...this.design, ...preset.design };
+        ensureWebsiteFontsLoaded(this.design.font);
+      } else {
+        this.applyPreset(preset);
+      }
+    }
+    this.aiApplied = true;
+    this.activeSection = 'profile';
+    if (this.aiQuota && this.aiQuota.limit !== null) {
+      this.aiQuota = { ...this.aiQuota, used: this.aiQuota.used + 1, remaining: Math.max(0, (this.aiQuota.remaining ?? 0) - 1) };
+    }
+  }
+
+  private loadAiQuota(): void {
+    this.aiQuotas.overview().subscribe({
+      next: (overview) => (this.aiQuota = quotaOf(overview, 'ai.website')),
+      error: () => (this.aiQuota = null), // the server still checks the quota when generating
+    });
+  }
 
   /** SUB-27/29: the whole website is a paid feature. Visible, but nothing can be changed during the trial. */
   brandingLocked = false;
@@ -162,6 +221,7 @@ export class WebsiteBuilderComponent implements OnInit {
         { key: 'leadForm', label: 'WB_SECTION_LEAD_FORM', icon: 'inbox' },
         { key: 'cta', label: 'ACTION_BUTTON', icon: 'mouse-pointer' },
         { key: 'announcement', label: 'ANNOUNCEMENT_BAR', icon: 'volume-2' },
+        { key: 'tracking', label: 'WB_SECTION_TRACKING', icon: 'activity' },
       ],
     },
   ];
@@ -225,6 +285,9 @@ export class WebsiteBuilderComponent implements OnInit {
   socialLinks: SocialLinks = { ...EMPTY_SOCIAL_LINKS };
   stats: StatItem[] = [];
 
+  /** Meta Pixel id as typed (or the whole code copied from Meta: the id is read from it). */
+  metaPixelId = '';
+
   /** Custom domain, as typed; the saved one and its state come from the API. */
   customDomain = '';
   savedCustomDomain = '';
@@ -238,8 +301,10 @@ export class WebsiteBuilderComponent implements OnInit {
   copiedValue = '';
 
   ngOnInit(): void {
-    this.subscriptionState.brandingLocked().subscribe((locked) => (this.brandingLocked = locked));
+    // IA-23: the website has its own yes / no in the plan (no longer the same lock as the app colors).
+    this.subscriptionState.websiteLocked().subscribe((locked) => (this.brandingLocked = locked));
     this.loadWebsiteOrUserData();
+    this.loadAiQuota();
   }
 
   goBack(): void { window.history.back(); }
@@ -318,6 +383,8 @@ export class WebsiteBuilderComponent implements OnInit {
     this.socialLinks = { ...EMPTY_SOCIAL_LINKS, ...(data.socialLinks || {}) };
     this.stats = Array.isArray(data.stats) ? data.stats.map((s: any) => ({ value: s?.value || '', label: s?.label || '' })) : [];
     this.customDomain = data.customDomain || '';
+    this.metaPixelId = data.metaPixelId || '';
+    this.language = pageLanguage(data.language);
     this.services = data.services || [];
     this.results = data.results || [];
     this.certificates = data.certificates || [];
@@ -325,6 +392,7 @@ export class WebsiteBuilderComponent implements OnInit {
   }
 
   loadUserProfile(): void {
+    this.language = pageLanguage(this.translate.currentLang);
     this.userService.getUserById(sessionStorage.getItem('userId')).subscribe({
       next: (user) => {
         const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
@@ -432,6 +500,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'leadForm': return this.leadFields.email || this.leadFields.phone;
       case 'cta': return this.cta.enabled;
       case 'announcement': return this.announcement.enabled && !!this.announcement.message.trim();
+      case 'tracking': return !!this.normalizedPixelId && !this.metaPixelError;
     }
   }
 
@@ -569,6 +638,18 @@ export class WebsiteBuilderComponent implements OnInit {
     return '';
   }
 
+  /** The id alone, even when the coach pasted Meta's whole code (fbq('init', '…') or …?id=…). */
+  get normalizedPixelId(): string {
+    const raw = (this.metaPixelId || '').trim();
+    const fromCode = raw.match(/fbq\(\s*['"]init['"]\s*,\s*['"](\d+)['"]/) || raw.match(/[?&]id=(\d+)/);
+    return fromCode ? fromCode[1] : raw.replace(/\s+/g, '');
+  }
+
+  get metaPixelError(): string {
+    const id = this.normalizedPixelId;
+    return id && !/^\d{10,20}$/.test(id) ? 'WB_PIXEL_INVALID' : '';
+  }
+
   /** The DNS records can only be checked once the domain typed is the one saved. */
   get domainSaved(): boolean {
     return this.hasSavedSite && !!this.savedCustomDomain && this.savedCustomDomain === this.normalizedDomain;
@@ -618,7 +699,7 @@ export class WebsiteBuilderComponent implements OnInit {
   }
 
   get canSave(): boolean {
-    return !this.brandingLocked && !this.saving && !this.uploadingCount && !this.slugError && !this.customDomainError
+    return !this.brandingLocked && !this.saving && !this.uploadingCount && !this.slugError && !this.customDomainError && !this.metaPixelError
       && (this.dirty || !this.hasSavedSite);
   }
 
@@ -650,6 +731,7 @@ export class WebsiteBuilderComponent implements OnInit {
     if (!this.canSave) {
       if (this.slugError) this.activeSection = 'address';
       else if (this.customDomainError) this.activeSection = 'domain';
+      else if (this.metaPixelError) this.activeSection = 'tracking';
       return;
     }
     const payload = this.payload();
@@ -671,6 +753,7 @@ export class WebsiteBuilderComponent implements OnInit {
         if (!this.savedCustomDomain) this.domainCheck = null;
         this.savedSnapshot = this.snapshot();
         this.savedRecently = true;
+        this.aiApplied = false; // the AI texts are now the coach's saved texts
         clearTimeout(this.savedTimer);
         this.savedTimer = setTimeout(() => (this.savedRecently = false), 3000);
       },
@@ -731,6 +814,8 @@ export class WebsiteBuilderComponent implements OnInit {
       socialLinks: this.socialLinks,
       stats: this.filledStats(),
       customDomain: this.normalizedDomain,
+      metaPixelId: this.normalizedPixelId,
+      language: this.language,
       descriptionBlocks: this.filledBlocks(),
       profile: this.profile,
       video: { url: this.video.url.trim() },

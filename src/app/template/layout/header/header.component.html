@@ -9,6 +9,27 @@
 
     <!-- Right side navigation -->
     <div class="header-actions">
+    <!-- Team of coaches (TEAM-10): the space the app works in, when the account has more than one. -->
+    @if(teamSpace.hasChoice()) {
+      <label class="team-space me-3" [title]="'COACH_TEAM_SPACE_LABEL' | translate">
+        <span class="visually-hidden">{{ 'COACH_TEAM_SPACE_LABEL' | translate }}</span>
+        <!-- Phone: a round button with this icon, the phone's own list opens on tap (no room for the list in the header). -->
+        <i-feather name="users" class="team-space__icon" aria-hidden="true"></i-feather>
+        <select [ngModel]="teamSpace.ownerId() ?? ''" (ngModelChange)="openSpace($event)" [attr.aria-label]="'COACH_TEAM_SPACE_LABEL' | translate">
+          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}</option> }
+          @for(team of teamSpace.me()?.teams ?? []; track team.ownerId) {
+            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}</option>
+          }
+        </select>
+      </label>
+    } @else if(teamSpace.active()) {
+      <span class="team-space-badge me-3" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
+    }
+    @if(referralCredit && !teamSpace.isTeamSpace()) {
+      <a class="referral-credit me-3" routerLink="/referral" [title]="'HEADER_REFERRAL_CREDIT' | translate:{ amount: referralCredit }">
+        <i-feather name="gift"></i-feather><span>{{ referralCredit }}</span>
+      </a>
+    }
     <li class="dropdown dropdown-list-toggle list-unstyled me-3" ngbDropdown>
       <a class="nav-link nav-link-lg lang-toggle remove-caret d-flex align-items-center" ngbDropdownToggle>
         @if(flagvalue)
@@ -23,10 +44,10 @@
       <div class="dropdown-menu header-dropdown dropdown-menu-end lang-dropdown-list pullDown" ngbDropdownMenu>
         @for(item of listLang; track item) {
           <a class="dropdown-item lang-item-list"
-             (click)="setLanguage(item.text, item.lang, item.flag)"
+             (click)="chooseLanguage(item)"
              [ngClass]="{'active': langStoreValue === item.lang}">
             <img src="{{item.flag}}" alt="user-image" class="lang-flag me-2">
-            <span class="align-middle">{{ item.text }}</span>
+            <span class="align-middle" [attr.lang]="item.lang">{{ item.text }}</span>
           </a>
         }
       </div>
@@ -62,33 +83,47 @@
       </div>
 
     <div class="dropdown me-3" *ngIf="notificationsEnabled">
-      <a class="nav-link position-relative notification-trigger" id="notificationsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+      <a class="nav-link position-relative notification-trigger" id="notificationsDropdown" data-bs-toggle="dropdown" aria-expanded="false"
+         role="button" [attr.aria-label]="'NOTIFICATIONS' | translate" [title]="'NOTIFICATIONS' | translate">
         <i-feather name="bell" class="bell"></i-feather>
         @if(unreadNotificationCount > 0) {
-          <span class="badge badge-notification notification-pulse">{{unreadNotificationCount}}</span>
+          <span class="badge badge-notification">{{ unreadNotificationCount > 9 ? '9+' : unreadNotificationCount }}</span>
         }
       </a>
       <div class="dropdown-menu dropdown-menu-end notification-menu" aria-labelledby="notificationsDropdown">
         <div class="notification-header">
-          <strong>{{ 'NOTIFICATIONS' | translate }} <span class="header-count">{{unreadNotificationCount}}</span></strong>
-          <button type="button" (click)="markAllNotificationsRead($event)"><i-feather name="check"></i-feather> {{ 'MARK_ALL_AS_READ' | translate }}</button>
+          <strong>{{ 'NOTIFICATIONS' | translate }}@if(unreadNotificationCount > 0) { <span class="header-count">{{unreadNotificationCount}}</span> }</strong>
+          @if(unreadNotificationCount > 0) {
+            <button type="button" (click)="markAllNotificationsRead($event)"><i-feather name="check"></i-feather> {{ 'MARK_ALL_AS_READ' | translate }}</button>
+          }
         </div>
         <div class="notification-scroll">
-          @if(unreadNotifications.length) { <div class="notification-section-title">{{ 'UNREAD' | translate }}</div> }
-          @for(item of unreadNotifications; track item.id) {
-            <button class="notification-item unread" type="button" (click)="openNotification(item)">
-              <span class="type-icon"><i-feather [name]="notificationIcon(item.notificationType)"></i-feather></span>
-              <span class="notification-copy"><strong>{{item.title}}</strong><span>{{item.message}}</span><small class="notification-author">{{notificationInitials(item)}}</small>@if(notificationSourceLabel(item.source); as sourceLabel) { <small class="notification-source">{{sourceLabel}}</small> }</span>
-              <span class="notification-meta">{{notificationTime(item)}}<i></i></span>
-            </button>
-          }
-          @if(olderNotifications.length) { <div class="notification-section-title">{{ 'OLDER' | translate }}</div> }
-          @for(item of olderNotifications; track item.id) {
-            <button class="notification-item" type="button" (click)="openNotification(item)">
-              <span class="type-icon"><i-feather [name]="notificationIcon(item.notificationType)"></i-feather></span>
-              <span class="notification-copy"><strong>{{item.title}}</strong><span>{{item.message}}</span><small class="notification-author">{{notificationInitials(item)}}</small>@if(notificationSourceLabel(item.source); as sourceLabel) { <small class="notification-source">{{sourceLabel}}</small> }</span>
-              <span class="notification-meta">{{notificationTime(item)}}</span>
-            </button>
+          @for(group of notificationGroups; track group.key) {
+            <div class="notification-section-title">{{ group.key | translate }}</div>
+            @for(item of group.items; track item.id) {
+              <button class="notification-item" [class.unread]="!item.seen" type="button" (click)="openNotification(item)">
+                <span class="notification-visual" [ngClass]="'tone-' + notificationTone(item.notificationType)">
+                  @if(notificationPerson(item); as person) {
+                    @if(person.photo) {
+                      <img class="notification-avatar" [src]="person.photo" alt="" loading="lazy">
+                    } @else {
+                      <span class="notification-avatar">{{ person.initials }}</span>
+                    }
+                    <span class="type-icon type-icon--mini"><i-feather [name]="notificationIcon(item.notificationType)"></i-feather></span>
+                  } @else {
+                    <span class="type-icon"><i-feather [name]="notificationIcon(item.notificationType)"></i-feather></span>
+                  }
+                </span>
+                <span class="notification-copy">
+                  <span class="notification-title-row">
+                    <strong>{{notificationTitle(item)}}</strong>
+                    <span class="notification-meta">{{notificationTime(item)}}@if(!item.seen) { <i></i> }</span>
+                  </span>
+                  <span class="notification-message">{{notificationMessage(item)}}</span>
+                  @if(notificationSourceLabel(item.source); as sourceLabel) { <small class="notification-source">{{sourceLabel}}</small> }
+                </span>
+              </button>
+            }
           }
           @if(!notifications.length) { <div class="notification-empty">{{ 'NO_NOTIFICATIONS' | translate }}</div> }
         </div>

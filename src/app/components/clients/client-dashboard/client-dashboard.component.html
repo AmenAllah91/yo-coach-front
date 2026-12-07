@@ -4,7 +4,7 @@
 
     <div *ngIf="status === 'error'" class="home-error" role="alert">
       <p class="yc-subtitle">{{ errorMessage }}</p>
-      <button type="button" class="yc-link" (click)="load()">{{ fr ? 'Réessayer' : 'Retry' }}</button>
+      <button type="button" class="yc-link" (click)="load()">{{ fr ? 'Réessayer' : enOrAr('Retry') }}</button>
     </div>
 
     <ng-container *ngIf="status === 'loaded'">
@@ -14,11 +14,8 @@
         <h1 class="yc-display greeting__title">{{ greeting }}</h1>
       </header>
 
-      <!-- A pause of the follow-up (backlog-programmes.md DS-03) -->
-      <section class="pause-banner" *ngIf="pauseLabel" role="status">
-        <i-feather name="pause-circle"></i-feather>
-        <span>{{ pauseLabel }}</span>
-      </section>
+      <!-- A payment asked by the coach and not paid yet (nothing otherwise). -->
+      <app-payment-banner></app-payment-banner>
 
       <!-- Coach card -->
       <section class="yc-card coach-card">
@@ -27,10 +24,10 @@
           <ng-template #coachInitialsTpl>{{ coachInitials }}</ng-template>
         </span>
         <div class="coach-card__copy">
-          <span class="coach-card__kicker">{{ fr ? 'Votre coach' : 'Your coach' }}</span>
+          <span class="coach-card__kicker">{{ fr ? 'Votre coach' : enOrAr('Your coach') }}</span>
           <strong class="coach-card__name">{{ displayCoachName }}</strong>
           <button type="button" class="coach-card__profile" [disabled]="!coachId" (click)="openCoachProfile()">
-            {{ fr ? 'Voir le profil' : 'View profile' }}
+            {{ fr ? 'Voir le profil' : enOrAr('View profile') }}
           </button>
         </div>
         <button type="button" class="coach-card__message" (click)="openCoachConversation()">
@@ -39,13 +36,16 @@
         </button>
       </section>
 
+      <app-coach-feedback-card *ngIf="unreadFeedback.length" class="coach-feedback" [unread]="unreadFeedback" [fr]="fr"
+                               (seen)="feedbackSeen($event)"></app-coach-feedback-card>
+
       <!-- Today's plan -->
-      <h2 class="section-title">{{ fr ? "Programme d'aujourd'hui" : "Today's plan" }}</h2>
+      <h2 class="section-title">{{ fr ? "Programme d'aujourd'hui" : enOrAr("Today's plan") }}</h2>
 
       <section *ngIf="hasWorkout; else restDay" class="workout-card">
         <div class="workout-card__top">
-          <span>{{ fr ? 'Séance' : 'Workout' }}</span>
-          <span *ngIf="workoutCompleted" class="workout-card__pill">{{ fr ? 'Terminée' : 'Completed' }}</span>
+          <span>{{ fr ? 'Séance' : enOrAr('Workout') }}</span>
+          <span *ngIf="workoutCompleted" class="workout-card__pill">{{ fr ? 'Terminée' : enOrAr('Completed') }}</span>
           <span class="workout-card__spacer"></span>
           <span *ngIf="workoutMinutes > 0">~{{ workoutMinutes }} min</span>
         </div>
@@ -61,13 +61,21 @@
         </button>
       </section>
       <ng-template #restDay>
-        <section class="yc-card rest-card">
+        <button *ngIf="todayWorkoutFile as file" type="button" class="yc-card today-file" (click)="openTodayFile(file, 'workout')">
+          <span class="yc-icon-tile" style="--tile-size: 40px"><i-feather name="file-text"></i-feather></span>
+          <span class="today-file__copy">
+            <strong>{{ todayFileTitle(file) }}</strong>
+            <span>{{ todayFileWeek(file) }}<ng-container *ngIf="file.plan?.name"> · {{ file.plan.name }}</ng-container></span>
+          </span>
+          <span class="today-file__open">{{ fr ? 'Ouvrir' : enOrAr('Open') }}</span>
+        </button>
+        <section *ngIf="!todayWorkoutFile" class="yc-card rest-card">
           <span class="rest-card__tile"><i-feather name="moon"></i-feather></span>
           <div>
-            <h3 class="yc-card-title">{{ fr ? 'Jour de repos' : 'Rest day' }}</h3>
+            <h3 class="yc-card-title">{{ fr ? 'Jour de repos' : enOrAr('Rest day') }}</h3>
             <p class="yc-subtitle">
               {{ fr ? "Pas d'entraînement aujourd'hui. Récupérez bien : dormez, hydratez-vous et bougez doucement."
-                : 'No workout today. Recover well: sleep, hydrate and keep moving gently.' }}
+                : enOrAr('No workout today. Recover well: sleep, hydrate and keep moving gently.') }}
             </p>
           </div>
         </section>
@@ -80,23 +88,31 @@
             <strong class="nutrition-card__title">Nutrition</strong>
             <span *ngIf="nutritionPlanLabel" class="nutrition-card__label">{{ nutritionPlanLabel }}</span>
           </div>
-          <span class="nutrition-card__meals">{{ reportedMeals }}/{{ meals.length }} {{ fr ? 'repas' : 'meals' }}</span>
+          <span class="nutrition-card__meals">{{ reportedMeals }}/{{ meals.length }} {{ fr ? 'repas' : enOrAr('meals') }}</span>
           <i-feather class="chevron" name="chevron-right"></i-feather>
         </div>
         <!-- The same ring and bars as the nutrition day. -->
         <app-nutrition-macros-summary class="nutrition-card__summary" [consumed]="consumed" [target]="target" [fr]="fr">
         </app-nutrition-macros-summary>
         <div *ngIf="nextMealName" class="nutrition-card__next">
-          {{ fr ? 'Prochain : ' : 'Next: ' }}<strong>{{ nextMealName }}</strong>
+          {{ fr ? 'Prochain : ' : enOrAr('Next: ') }}<strong>{{ nextMealName }}</strong>
         </div>
       </button>
       <ng-template #noNutrition>
-        <section class="yc-card no-nutrition-card">
+        <button *ngIf="todayNutritionFile as file" type="button" class="yc-card today-file" (click)="openTodayFile(file, 'nutrition')">
+          <span class="yc-icon-tile" style="--tile-size: 40px"><i-feather name="file-text"></i-feather></span>
+          <span class="today-file__copy">
+            <strong>{{ todayFileTitle(file) }}</strong>
+            <span>{{ todayFileWeek(file) }}<ng-container *ngIf="file.plan?.name"> · {{ file.plan.name }}</ng-container></span>
+          </span>
+          <span class="today-file__open">{{ fr ? 'Ouvrir' : enOrAr('Open') }}</span>
+        </button>
+        <section *ngIf="!todayNutritionFile" class="yc-card no-nutrition-card">
           <span class="yc-icon-tile" style="--tile-color: #1E9E63; --tile-size: 46px"><i-feather name="utensils"></i-feather></span>
           <div>
-            <h3 class="yc-card-title">{{ fr ? 'Pas de plan nutrition' : 'No nutrition plan today' }}</h3>
+            <h3 class="yc-card-title">{{ fr ? 'Pas de plan nutrition' : enOrAr('No nutrition plan today') }}</h3>
             <p class="yc-subtitle">
-              {{ fr ? "Rien de prévu aujourd'hui. Mangez à votre faim et restez hydraté." : 'Nothing planned today. Eat to your hunger and stay hydrated.' }}
+              {{ fr ? "Rien de prévu aujourd'hui. Mangez à votre faim et restez hydraté." : enOrAr('Nothing planned today. Eat to your hunger and stay hydrated.') }}
             </p>
           </div>
         </section>
@@ -104,17 +120,17 @@
 
       <!-- Tasks -->
       <div class="tasks-head">
-        <h2>{{ fr ? 'Tâches' : 'Tasks' }}</h2>
-        <span *ngIf="tasks.length" class="tasks-head__count">{{ doneTasks }}/{{ tasks.length }} {{ fr ? 'faites' : 'done' }}</span>
+        <h2>{{ fr ? 'Tâches' : enOrAr('Tasks') }}</h2>
+        <span *ngIf="tasks.length" class="tasks-head__count">{{ doneTasks }}/{{ tasks.length }} {{ fr ? 'faites' : enOrAr('done') }}</span>
         <span class="tasks-head__spacer"></span>
-        <button type="button" class="yc-link tasks-head__all" (click)="seeAllTasks()">{{ fr ? 'Tout voir' : 'See all' }}</button>
+        <button type="button" class="yc-link tasks-head__all" (click)="seeAllTasks()">{{ fr ? 'Tout voir' : enOrAr('See all') }}</button>
       </div>
 
       <section *ngIf="!tasks.length && !showCheckInRow; else taskList" class="yc-card no-tasks-card">
         <span class="yc-icon-tile" style="--tile-color: var(--yc-success); --tile-size: 44px"><i-feather name="check-circle"></i-feather></span>
         <div>
-          <h3 class="yc-card-title">{{ fr ? 'Aucune tâche prévue aujourd’hui' : 'No tasks scheduled for today' }}</h3>
-          <p class="yc-subtitle">{{ fr ? 'Votre coach n’a assigné aucun check-in, entraînement ou nutrition pour aujourd’hui' : 'Your coach hasn’t assigned any check-in, workout, or nutrition for today' }}</p>
+          <h3 class="yc-card-title">{{ fr ? 'Aucune tâche prévue aujourd’hui' : enOrAr('No tasks scheduled for today') }}</h3>
+          <p class="yc-subtitle">{{ fr ? 'Votre coach n’a assigné aucun check-in, entraînement ou nutrition pour aujourd’hui' : enOrAr('Your coach hasn’t assigned any check-in, workout, or nutrition for today') }}</p>
         </div>
       </section>
       <ng-template #taskList>
@@ -131,10 +147,10 @@
           <button *ngIf="showCheckInRow" type="button" class="checkin-row" (click)="openCheckIn()">
             <span class="checkin-row__tile"><i-feather name="clipboard-list"></i-feather></span>
             <span class="checkin-row__copy">
-              <strong>{{ fr ? 'Check-in' : 'Check-In' }}</strong>
-              <span>{{ fr ? 'Votre check-in est aujourd’hui' : 'Your check-in is today' }}</span>
+              <strong>{{ fr ? 'Check-in' : enOrAr('Check-In') }}</strong>
+              <span>{{ fr ? 'Votre check-in est aujourd’hui' : enOrAr('Your check-in is today') }}</span>
             </span>
-            <span class="checkin-row__action">{{ fr ? 'Remplir' : 'Fill in' }}<i-feather name="chevron-right"></i-feather></span>
+            <span class="checkin-row__action">{{ fr ? 'Remplir' : enOrAr('Fill in') }}<i-feather name="chevron-right"></i-feather></span>
           </button>
         </section>
       </ng-template>
@@ -147,6 +163,7 @@
     *ngIf="showCoachProfile"
     [fr]="fr"
     [name]="displayCoachName"
+    [coachId]="coachId"
     [profile]="coachProfile"
     [loading]="coachProfileLoading"
     (closed)="showCoachProfile = false"

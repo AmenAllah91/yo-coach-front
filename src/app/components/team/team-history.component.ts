@@ -1,0 +1,184 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { firstValueFrom } from 'rxjs';
+import { TeamActivityItem, TeamApiService, TeamMember } from '../../service/team-api.service';
+import { intlLocale } from '../../shared/i18n/app-lang';
+
+export interface HistoryClient {
+  id: string;
+  name: string;
+}
+
+const PAGE_SIZE = 30;
+/** Modules a change can belong to, in the order of the filter. */
+const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'NOTES', 'CLIENTS', 'TEAM'];
+
+/**
+ * Team of coaches (TEAM-16, 2026-11-29): who changed what in the head coach's space, newest first. Every change is kept
+ * by the server (his own once he has a team, and his assistants'); this page lists them for one person, one client or
+ * one module.
+ */
+@Component({
+  selector: 'app-team-history',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, FeatherModule],
+  template: `
+    <section class="history" aria-labelledby="team-history-title">
+      <header class="history-head">
+        <span class="history-icon"><i-feather name="clock" aria-hidden="true"></i-feather></span>
+        <div class="history-heading">
+          <h2 id="team-history-title">{{ 'COACH_TEAM_HISTORY_TITLE' | translate }}</h2>
+          <p>{{ 'COACH_TEAM_HISTORY_HINT' | translate }}</p>
+        </div>
+      </header>
+
+      <div class="filters">
+        <label class="select">
+          <i-feather name="user" aria-hidden="true"></i-feather>
+          <select [(ngModel)]="actorId" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_WHO' | translate">
+            <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_PEOPLE' | translate }}</option>
+            <option *ngIf="ownerId" [ngValue]="ownerId">{{ 'COACH_TEAM_HISTORY_YOU' | translate }}</option>
+            <option *ngFor="let m of people" [ngValue]="m.userId">{{ m.firstName }} {{ m.lastName }}</option>
+          </select>
+        </label>
+        <label class="select">
+          <i-feather name="users" aria-hidden="true"></i-feather>
+          <select [(ngModel)]="clientId" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_CLIENT' | translate">
+            <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_CLIENTS' | translate }}</option>
+            <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+        <label class="select">
+          <i-feather name="layers" aria-hidden="true"></i-feather>
+          <select [(ngModel)]="module" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_MODULE' | translate">
+            <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_MODULES' | translate }}</option>
+            <option *ngFor="let m of modules" [ngValue]="m">{{ moduleLabel(m) | translate }}</option>
+          </select>
+        </label>
+      </div>
+
+      <ol class="items" *ngIf="items.length">
+        <li *ngFor="let item of items">
+          <span class="avatar" [ngClass]="'tone-' + tone(item.actorId)" aria-hidden="true">{{ initials(item.actorName) }}</span>
+          <div class="what">
+            <p class="sentence">
+              <strong>{{ item.actorName || ('COACH_TEAM_HISTORY_SOMEONE' | translate) }}</strong>
+              <span class="badge" *ngIf="item.assistant">{{ 'COACH_TEAM_ROLE_ASSISTANT' | translate }}</span>
+              {{ sentenceKey(item) | translate:{ member: item.targetName || '', client: item.clientName || '' } }}<ng-container *ngIf="item.resource !== 'TEAM_MEMBER'">
+                {{ ('COACH_TEAM_RESOURCE_' + item.resource) | translate }}<span class="name" *ngIf="item.targetName"> « {{ item.targetName }} »</span></ng-container>
+            </p>
+            <p class="meta">
+              <span class="chip" *ngIf="moduleLabel(item.module) as label">{{ label | translate }}</span>
+              <a class="client" *ngIf="item.clientId && item.resource !== 'TEAM_MEMBER'"
+                 [routerLink]="['/clients/profil-client', item.clientId]">
+                <i-feather name="user" aria-hidden="true"></i-feather>{{ item.clientName || ('COACH_TEAM_HISTORY_A_CLIENT' | translate) }}
+              </a>
+              <time class="when" [attr.datetime]="item.at">{{ when(item.at) }}</time>
+            </p>
+          </div>
+        </li>
+      </ol>
+      <div class="empty" *ngIf="!loading && !items.length && !failed">
+        <i-feather name="clock" aria-hidden="true"></i-feather>
+        <p>{{ 'COACH_TEAM_HISTORY_EMPTY' | translate }}</p>
+      </div>
+      <p class="error" *ngIf="failed" role="alert">{{ 'COACH_TEAM_ERR_GENERIC' | translate }}</p>
+      <div class="more" *ngIf="items.length < total">
+        <button type="button" (click)="load(false)" [disabled]="loading">{{ 'COACH_TEAM_HISTORY_MORE' | translate }}</button>
+      </div>
+    </section>`,
+  styleUrls: ['./team-history.component.scss'],
+})
+export class TeamHistoryComponent implements OnChanges {
+  /** The members of the team (filter « who »). */
+  @Input() members: TeamMember[] = [];
+  @Input() clients: HistoryClient[] = [];
+  /** The head coach (« You » in the filter). */
+  @Input() ownerId: string | null = null;
+  /** Opened on one client (from the client's page). */
+  @Input() initialClientId: string | null = null;
+  /** Changes when the team page changed something: the newest events are read again. */
+  @Input() version = 0;
+
+  readonly modules = HISTORY_MODULES;
+  items: TeamActivityItem[] = [];
+  total = 0;
+  loading = false;
+  failed = false;
+  actorId: string | null = null;
+  clientId: string | null = null;
+  module: string | null = null;
+  private page = 0;
+  private request = 0;
+
+  // TranslateService optional: tests build the component by hand (French dates then).
+  constructor(private api: TeamApiService, private translate?: TranslateService) {}
+
+  /** Day and time in the language of the app (Arabic with digits 0-9, as everywhere in the app). */
+  when(at: string): string {
+    const date = new Date(at);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat(intlLocale(this.translate?.currentLang),
+      { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+  }
+
+  /** Members who can have changed something (an invitation not accepted yet has no account). */
+  get people(): TeamMember[] {
+    return this.members.filter((m) => !!m.userId);
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['initialClientId'] && this.initialClientId) this.clientId = this.initialClientId;
+    if (changes['version'] || changes['initialClientId']) void this.load(true);
+  }
+
+  async load(fresh: boolean): Promise<void> {
+    const request = ++this.request;
+    const page = fresh ? 0 : this.page + 1;
+    this.loading = true;
+    this.failed = false;
+    try {
+      const result = await firstValueFrom(this.api.activity({
+        actorId: this.actorId, clientId: this.clientId, module: this.module, page, size: PAGE_SIZE,
+      }));
+      if (request !== this.request) return; // a newer filter was asked meanwhile
+      this.items = fresh ? result.items : [...this.items, ...result.items];
+      this.total = result.total;
+      this.page = page;
+    } catch {
+      if (request === this.request) this.failed = true;
+    } finally {
+      if (request === this.request) this.loading = false;
+    }
+  }
+
+  initials(name: string | null | undefined): string {
+    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
+  }
+
+  /** Same pastel tone as the person's avatar on the team page. */
+  tone(id: string | null | undefined): number {
+    let hash = 0;
+    for (const char of id ?? '') hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    return Math.abs(hash) % 5;
+  }
+
+  /** The verb of the sentence: a team event names its member, a change names what it changed. */
+  sentenceKey(item: TeamActivityItem): string {
+    return item.resource === 'TEAM_MEMBER' ? `COACH_TEAM_EVENT_${item.action}` : `COACH_TEAM_ACTION_${item.action}`;
+  }
+
+  moduleLabel(module: string | null): string | null {
+    switch (module) {
+      case 'TRAINING': case 'NUTRITION': case 'TRACKING': case 'CHAT': case 'NOTES': return `COACH_TEAM_MODULE_${module}`;
+      case 'CLIENTS': return 'COACH_TEAM_HISTORY_MODULE_CLIENTS';
+      case 'TEAM': return 'COACH_TEAM_MENU';
+      default: return null;
+    }
+  }
+}

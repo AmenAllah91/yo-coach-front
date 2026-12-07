@@ -83,7 +83,7 @@
 
   &__local {
     position: absolute;
-    right: 16px;
+    inset-inline-end: 16px;
     bottom: 16px;
     width: 120px;
     height: 160px;
@@ -101,8 +101,8 @@
   &__top {
     position: absolute;
     top: 12px;
-    left: 12px;
-    right: 12px;
+    inset-inline-start: 12px;
+    inset-inline-end: 12px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -186,7 +186,7 @@
 
   /* Reduced to a corner: the user keeps browsing; a click on the picture brings it back full screen. */
   &--mini {
-    inset: auto 20px 20px auto;
+    inset-block: auto 20px; inset-inline: auto 20px;
     width: 300px;
     height: 250px;
     border-radius: 18px;
@@ -215,15 +215,15 @@
     .video-call__local {
       width: 64px;
       height: 86px;
-      right: 8px;
+      inset-inline-end: 8px;
       bottom: 8px;
       border-radius: 10px;
     }
 
     .video-call__top {
       top: 8px;
-      left: 8px;
-      right: 8px;
+      inset-inline-start: 8px;
+      inset-inline-end: 8px;
     }
 
     .video-call__controls {

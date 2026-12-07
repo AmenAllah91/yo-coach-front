@@ -1,5 +1,6 @@
 import { ClientActivity, ClientActivityCategory, DashboardAlertType } from '../../../models/coach-dashboard.model';
 
+import { currentLang, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 /** Display helpers shared by the dashboard widgets and the "All activities" page. */
 
 export function initials(name: string | null | undefined): string {
@@ -12,8 +13,13 @@ export function initials(name: string | null | undefined): string {
     .toUpperCase() || '?';
 }
 
+/**
+ * Locale of the dates of a widget. `lang` may be a language ('ar') or already a locale ('ar-u-nu-latn', given by
+ * `arLocaleOr('en')`); without it (a widget used without its `lang` input), the language shown.
+ */
 export function localeOf(lang: string | undefined): string {
-  return lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const shown = lang ? normalizeLang(lang) : currentLang();
+  return shown === 'en' ? 'en-GB' : intlLocale(shown);
 }
 
 /** yyyy-MM-dd of a local date. */
@@ -67,7 +73,10 @@ export const ALERT_ICONS: Record<DashboardAlertType, string> = {
   ENDING_SOON: 'clock',
   INACTIVE: 'user-minus',
   NO_NUTRITION: 'coffee',
+  JOIN_REQUESTS: 'user-plus',
+  NEW_LEADS: 'inbox',
   CHECK_INS_OVERDUE: 'alert-circle',
+  CHECK_INS_MISSED: 'x-circle',
 };
 
 /** Translation key and parameters of the sentence after the client's name. */
@@ -81,6 +90,12 @@ export function activitySentence(activity: ClientActivity): { key: string; param
       return { key: 'CDASH.ACT.WORKOUT_COMPLETED', params: { title } };
     case 'NUTRITION_DAY_COMPLETED':
       return { key: 'CDASH.ACT.NUTRITION_DAY_COMPLETED', params: { title } };
+    case 'MEAL_PHOTO_ADDED': {
+      // One photo: the meal is named. Several that day: the count, the meals are on the second line.
+      const meal = activity.kinds?.[0] || '';
+      if (count > 1) return { key: 'CDASH.ACT.MEAL_PHOTOS_MANY', params: { count } };
+      return meal ? { key: 'CDASH.ACT.MEAL_PHOTO_ONE', params: { meal } } : { key: 'CDASH.ACT.MEAL_PHOTO', params: {} };
+    }
     case 'CHECK_IN_SUBMITTED':
       return { key: 'CDASH.ACT.CHECK_IN_SUBMITTED', params: { title } };
     case 'FORM_SUBMITTED':
@@ -154,6 +169,10 @@ export function dayLabel(value: string, lang: string | undefined, now = new Date
 export function activityDetail(activity: ClientActivity): { key: string; params: Record<string, unknown> } | null {
   if (activity.category === 'WORKOUT' && activity.total) {
     return { key: 'CDASH.DETAIL.EXERCISES', params: { count: activity.count ?? 0, total: activity.total } };
+  }
+  if (activity.type === 'MEAL_PHOTO_ADDED') {
+    const meals = (activity.kinds || []).join(', ');
+    return (activity.count ?? 0) > 1 && meals ? { key: 'CDASH.DETAIL.MEALS', params: { meals } } : null;
   }
   if (activity.category === 'NUTRITION' && activity.title) {
     return { key: 'CDASH.DETAIL.PLAN', params: { title: activity.title } };

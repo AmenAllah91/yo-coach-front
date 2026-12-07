@@ -2,8 +2,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NutritionService } from 'app/service/nutrition.service';
 import { MacroTrackingMode, Meal, MealDay, MealPlan } from '@shared/models/MealPlan';
 import { nutritionDayState, nutritionMealState } from '@shared/models/nutrition-publication';
-import { ProgramDayState, firstNutritionIssue, nutritionDayStatus, nutritionSummary, programDaysError } from '@shared/models/program-days';
+import { ProgramDayState, firstNutritionIssue, nutritionDayStatus, nutritionSummary, programDaysError, refusedDaysMessage } from '@shared/models/program-days';
 import { isLockedError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { SavedContent } from '@config/guard/unsaved-changes.guard';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /** The builder's translation (TranslateService.instant). */
 export type DraftTranslator = (key: string, params?: Record<string, unknown>) => string;
@@ -14,6 +17,44 @@ export type DraftTranslator = (key: string, params?: Record<string, unknown>) =>
  */
 export function withoutDisplayOnlyFields(plan: MealPlan): MealPlan {
   return JSON.parse(JSON.stringify(plan, (key, value) => (key === 'imageUrl' ? undefined : value)));
+}
+
+/** Filled in by the editor itself (photo links, open descriptions, dates and labels of the days): not a change. */
+const DISPLAY_ONLY_KEYS = new Set(['imageUrl', 'showDescription', 'date', 'dayOfWeek']);
+
+/** What the coach edits (name, settings, days), as text: compared with the saved plan before leaving. */
+export function nutritionContent(plan: Partial<MealPlan>): string {
+  return JSON.stringify({
+    name: plan.name || '',
+    details: plan.details || '',
+    template: Boolean((plan as any).isMealPlanTemplate),
+    days: plan.mealDays || [],
+  }, (key, value) => (DISPLAY_ONLY_KEYS.has(key) ? undefined : value));
+}
+
+/** A macro value other than empty or 0. */
+function someTarget(targets: unknown): boolean {
+  const t = (targets || {}) as Record<string, unknown>;
+  return ['calories', 'proteinG', 'carbsG', 'fatG'].some((key) => Number(t[key]) > 0);
+}
+
+/** A meal with a food, macros above 0, steps or a photo: deleting it is asked first. */
+export function nutritionMealHasContent(meal: Meal | null | undefined): boolean {
+  return !!meal && (!!(meal.foods || []).length || someTarget(meal.mealTargets) || !!(meal.directions || []).length || !!meal.coverImage);
+}
+
+/**
+ * A plan with nothing but its name (2026-11-23): no food, no macros, no free day, no description. « Continuer » on the
+ * first screen creates the plan at once; left like this, the editor deletes it again (never a client's plan).
+ */
+export function isEmptyNutritionPlan(plan: { details?: string | null; mealDays?: MealDay[] | null; days?: MealDay[] | null } | null | undefined): boolean {
+  if (!plan) return false;
+  if (String(plan.details || '').trim()) return false;
+  const days = plan.mealDays || plan.days || [];
+  return days.every((day) => !day || (
+    !day.cheatMeal && !day.refeedDay && !String(day.description || '').trim() && !someTarget(day.dayTargets)
+    && (day.meals || []).every((meal) => !nutritionMealHasContent(meal))
+  ));
 }
 
 /**
@@ -43,6 +84,20 @@ export class NutritionDraftState {
   overlapGuard?: () => boolean | Promise<boolean>;
   /** The guard answered « nothing to ask » for the save being made. */
   private overlapChecked = false;
+  /** What the coach edits, given by the builder (the same fields as its save). */
+  editedPlan?: () => Partial<MealPlan>;
+  /**
+   * After a save: the days the client did while the editor was open (the server kept them, a save never erases them)
+   * are shown done. True when a day changed on the screen.
+   */
+  clientDaysKept?: (saved: MealPlan) => boolean;
+  /** The plan as last loaded or saved: leaving with something else asks first. */
+  private readonly savedContent = new SavedContent();
+  /** The plan this visit of the editor created (« Continuer »), and what its last save sent. */
+  private createdId: string | null = null;
+  private lastSent: string | null = null;
+  /** The editor was left: a save still on its way checks again when it comes back. */
+  private left: { assigned: boolean } | null = null;
 
   constructor(
     private service: NutritionService,
@@ -74,6 +129,34 @@ export class NutritionDraftState {
     this.savedEnd = plan.endDate ? String(plan.endDate).slice(0, 10) : null;
     this.readOnly = isPlanLocked(plan as any, todayIso());
     this.stoppedAt = (plan as any)?.stoppedAt || null;
+  }
+
+  /** Once the plan is loaded (or the days of a new one created): what leaving the builder is compared with. */
+  rememberContent(): void {
+    const edited = this.editedPlan;
+    if (edited) this.savedContent.rememberAfterDisplay(() => nutritionContent(edited()));
+  }
+
+  /** IA-54: a new plan filled by the AI: nothing saved yet, so leaving the builder asks first. */
+  forgetContent(): void {
+    this.savedContent.remember('');
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !this.readOnly && !!this.editedPlan && this.savedContent.changed(nutritionContent(this.editedPlan()));
+  }
+
+  /**
+   * « Jour libre » on a day that has meals or targets: they are removed, so it is asked first (null: nothing to lose).
+   */
+  freeDayQuestion(days: MealDay[], day: MealDay): ConfirmOptions | null {
+    if (day.cheatMeal || nutritionDayStatus(day, this.trackingMode) === 'EMPTY') return null;
+    return {
+      title: 'CONFIRM_ACTION.FREE_DAY_TITLE',
+      text: 'CONFIRM_ACTION.FREE_DAY_TEXT',
+      params: { label: this.tr('DAY_NUMBER', `Day ${days.indexOf(day) + 1}`, { number: days.indexOf(day) + 1 }) },
+      confirm: 'CONFIRM_ACTION.FREE_DAY_CONFIRM',
+    };
   }
 
   /** Empty days before the last filled one, shown by the "empty days" modal (null: closed). */
@@ -166,12 +249,20 @@ export class NutritionDraftState {
     const saveUrl = this.router.url;
     this.saving = true; this.error = '';
     const body = withoutDisplayOnlyFields(payload);
+    // What the coach changes while the save is on its way stays unsaved.
+    const sent = nutritionContent(plan);
     const request = payload.id ? this.service.updateNutritionPlan(body, true, overlap) : this.service.createNutritionPlan(body, true);
     request.subscribe({
       next: saved => {
         this.planId = saved.id || payload.id || this.planId;
+        if (!payload.id && this.planId) this.createdId = this.planId;
+        this.lastSent = sent;
         this.savedAt = new Date();
+        const untouched = !!this.editedPlan && nutritionContent(this.editedPlan()) === sent;
+        this.savedContent.remember(sent);
         this.saving = false;
+        // What the client did meanwhile comes from the server: not a change of the coach.
+        if (this.clientDaysKept?.(saved) && untouched && this.editedPlan) this.savedContent.remember(nutritionContent(this.editedPlan()));
         if (saved?.endDate) this.savedEnd = String(saved.endDate).slice(0, 10);
         this.scheduleAnnouncer?.((saved as any)?.scheduleChanges, (saved as any)?.scheduleUndoId);
 
@@ -185,6 +276,7 @@ export class NutritionDraftState {
             replaceUrl: true,
           });
         }
+        if (this.left) this.discardIfEmptyNew(this.left.assigned);
       },
       error: err => {
         this.saving = false;
@@ -193,15 +285,40 @@ export class NutritionDraftState {
           this.error = this.tr('ASSIGN_FLOW.LOCKED_ERROR', 'This program is finished or was replaced: it can no longer be changed.');
           return;
         }
+        // The client did, meanwhile, a day this save moves or removes: nothing is saved, the page must be read again.
+        if (err?.error?.code === 'DAY_DONE') {
+          this.error = this.tr('PROGRAM_SAVE_DAY_DONE',
+            'Your client did a day that you moved or removed in the meantime. Nothing was saved: reload the page to see it, then make your change again.');
+          return;
+        }
         // A refusal on the day rules (another tab, an older version): same handling as before saving.
         const refused = programDaysError(err);
         if (refused?.code === 'PROGRAM_GAP' && retry) {
           this.openEmptyDays(refused.days, plan.mealDays || [], retry);
           return;
         }
-        this.error = refused?.error || err?.error?.message || 'Unable to save the nutrition plan.';
+        // Always what to fix and where (the day numbers at least), never a bare « Day 1 has an error ».
+        this.error = refused
+          ? refusedDaysMessage(refused, (key, params) => this.tr(key, refused.error, params), 'PROGRAM_SERVER_INVALID_DAYS_NUTRITION')
+          : err?.error?.message || 'Unable to save the nutrition plan.';
       },
     });
+  }
+
+  /**
+   * The editor is left (its ngOnDestroy): the plan this visit created with « Continuer » and saved with nothing but its
+   * name is deleted again, without a message. Never a plan that existed before, has content, or belongs to a client.
+   */
+  discardIfEmptyNew(assigned: boolean): void {
+    this.left = { assigned };
+    // A save on its way: it checks again when it comes back (with what it sent).
+    if (assigned || this.saving || !this.createdId || this.lastSent === null) return;
+    let sent: { details?: string; days?: MealDay[] };
+    try { sent = JSON.parse(this.lastSent); } catch { return; }
+    if (!isEmptyNutritionPlan(sent)) return;
+    const id = this.createdId;
+    this.createdId = null;
+    this.service.deleteNutritionPlan(id, true).subscribe({ error: () => undefined });
   }
 
   /** A nutrition program is 1 to 12 full weeks of 7 days; an older one can have, say, 8 days: what to do, or null. */
@@ -251,6 +368,6 @@ export class NutritionDraftState {
 
   private dateLocale(): string {
     const language = this.localeProvider?.() || (typeof document !== 'undefined' ? document.documentElement.lang : '');
-    return language.toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US';
+    return intlLocale(language, 'en-US');
   }
 }

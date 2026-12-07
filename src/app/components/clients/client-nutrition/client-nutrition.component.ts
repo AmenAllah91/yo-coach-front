@@ -1,56 +1,73 @@
-import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
-import * as XLSX from 'xlsx';
 import { environment } from '@env/environment';
 import { NutritionService } from 'app/service/nutrition.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
 import { FoodReplacementGroupItem, FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
-import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { DocumentService } from 'app/service/document.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CompletionCelebrationComponent } from '../shared/completion-celebration.component';
 import { CelebrationView, nutritionCelebration } from '../shared/celebration';
+import { WeekMark, WeekStripComponent, addDays, mondayOf } from '../shared/week-strip.component';
+import { HistoryTimelineComponent } from '../shared/history-timeline.component';
 import {
   NutritionTotals, capitalizeFirst, clientVisibleMeals, consumedTotals, dateKey, foodMacros, isMealReported,
-  mealMacros, mealReportStatus, planDate, programWeek, targetTotals,
+  mealMacros, mealPortion, mealReportStatus, planDate, portionLabel, programWeek, targetTotals,
 } from '../shared/client-plan-utils';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+
+/** A day with only macros (no meal): one free photo of the day, sent as the meal « day » (CE MealDayServiceImpl.DAY_PHOTO_ID). */
+const DAY_PHOTO = { id: 'day', name: '' };
 
 /** Days during which the client can correct a finished day (ClientDayRules.CLIENT_EDIT_DAYS on the server). */
 const CLIENT_EDIT_DAYS = 7;
 
 type MealStatus = 'AS_PLANNED' | 'MODIFIED' | 'SKIPPED';
 interface DayItem { plan: any; day: any; date: Date; }
-interface FileProgram { plan: any; type: 'PDF' | 'EXCEL'; isCurrent: boolean; }
-interface ReplacementOption { item: FoodReplacementGroupItem; name: string; calories: number; protein: number; carbs: number; fat: number; }
+/** One day of the week shown: its date and what is planned on it (nothing = empty line). */
+interface WeekRow { key: string; date: Date; today: boolean; selected: boolean; items: DayItem[]; }
+interface FileProgram { plan: any; type: 'PDF' | 'EXCEL'; isCurrent: boolean; upcoming: boolean; }
+interface ReplacementOption { item: FoodReplacementGroupItem; groupId?: string; quantity: number; name: string; calories: number; protein: number; carbs: number; fat: number; }
 
 /**
  * Client nutrition, same content and logic as the mobile NutritionScreen and NutritionDetailScreen: month list
- * (upcoming / past), nutrition files, the day page (summary ring, meals with recipe, foods and swaps, meal
+ * (upcoming / past), nutrition files, the day page (macro charts, meals with recipe, foods and swaps, meal
  * reports and photos, daily feedback, complete day / off-plan).
  */
+import { programFileOpenErrorKey } from '@shared/models/program-file-check';
+import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
+import { isoDate } from '@shared/models/program-schedule';
+import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 @Component({
   selector: 'app-client-nutrition',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CompletionCelebrationComponent],
+  imports: [MacroChartComponent, CommonModule, FormsModule, FeatherModule, TranslateModule, ProgramFileViewerComponent, CompletionCelebrationComponent, WeekStripComponent, HistoryTimelineComponent],
   templateUrl: './client-nutrition.component.html',
   styleUrl: './client-nutrition.component.scss',
 })
 export class ClientNutritionComponent implements OnInit, OnDestroy {
   @Input() previewClientId = '';
+  /** The tab to open first (the coach's « Voir comme mon client » on a file: « Fichiers »). */
+  @Input() startTab: 'program' | 'files' = 'program';
   @Input() previewMode = false;
 
-  view: 'list' | 'files' | 'file' | 'day' = 'list';
+  view: 'list' | 'history' | 'files' | 'file' | 'day' = 'list';
   loading = true;
   error = '';
   upcoming = true;
   month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  /** Week shown in the list (its Monday) and the day opened in it. Display only. */
+  weekStart = mondayOf(new Date());
+  selectedDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   plans: any[] = [];
-  filesEnabled = false;
+  /** The program files given by the coach are always shown (audit PDF/Excel, G1): a failed settings read hid them. */
+  filesEnabled = true;
   toast: { message: string; tone: 'success' | 'error' | 'info' } | null = null;
 
   // Day page
@@ -73,6 +90,12 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   reportMeal: any | null = null;
   reportStatus: MealStatus = 'AS_PLANNED';
   reportNote = '';
+  readonly dayPhoto = DAY_PHOTO;
+  /** Part of a « modified » meal eaten: ¼, ½, ¾ or all (1, the default). */
+  reportPortion = 1;
+  readonly portionOptions: { value: number; label: string }[] = [
+    { value: 0.25, label: '¼' }, { value: 0.5, label: '½' }, { value: 0.75, label: '¾' }, { value: 1, label: '' },
+  ];
 
   // Food swap sheet
   loadingSwapFoodId: string | null = null;
@@ -86,19 +109,9 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
 
   // Files
   openedFile: FileProgram | null = null;
-  fileLoading = false;
-  fileError = '';
-  excelSheets: string[] = [];
-  excelSheet = '';
-  excelRows: any[][] = [];
-  excelHeaders: string[] = [];
-  pdfCurrentPage = 1;
-  pdfTotalPages = 0;
-  pdfZoom = 100;
-  @ViewChild('pdfCanvas') pdfCanvas?: ElementRef<HTMLCanvasElement>;
-  private pdfDocument: any = null;
-  private pdfRenderTask: any = null;
-  private workbook: XLSX.WorkBook | null = null;
+  private fileReturnView: 'list' | 'files' = 'files';
+  fileDoneBusy: string | null = null;
+  private startTabPicked = false;
 
   private clientId = sessionStorage.getItem('userId') || '';
   private initialDayId = '';
@@ -113,7 +126,6 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     private nutritionService: NutritionService,
     private mealplanDayService: MealplanDayService,
     private replacementGroups: FoodReplacementGroupsService,
-    private coachSettings: CoachSettingsService,
     private documents: DocumentService,
     private translate: TranslateService,
     private route: ActivatedRoute,
@@ -121,8 +133,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -144,7 +156,6 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.subscriptions.unsubscribe();
     this.plansRequest?.unsubscribe();
-    this.revokeFile();
     document.body.classList.remove('client-workout-detail-open');
   }
 
@@ -163,7 +174,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
           this.plans = [...full].sort((a, b) =>
             (planDate(b.createdAt)?.getTime() ?? -Infinity) - (planDate(a.createdAt)?.getTime() ?? -Infinity));
           this.loading = false;
-          this.loadCoachSettings();
+          this.pickStartTab();
           this.openInitialTarget();
         }));
       },
@@ -181,25 +192,21 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
       : of(plan)));
   }
 
-  private loadCoachSettings(): void {
-    const coachId = this.plans.map(plan => String(plan?.coach?.id || plan?.coachId || '').trim()).find(Boolean);
-    if (!coachId) { this.filesEnabled = false; return; }
-    this.subscriptions.add(this.coachSettings.getConfigForCoach(coachId, true).pipe(catchError(() => of(null))).subscribe(config => {
-      const nutrition: any = (config as any)?.nutrition;
-      this.filesEnabled = !!config && nutrition?.nutritionFileEnabled !== false;
-    }));
-  }
-
   private openInitialTarget(): void {
     if (this.openedInitial || this.view === 'day') return;
     if (this.initialPlanId) {
       const plan = this.plans.find(item => item.id === this.initialPlanId);
       if (plan) {
         this.openedInitial = true;
-        if (this.isFileProgram(plan)) { this.view = 'files'; return; }
+        if (this.isFileProgram(plan)) {
+          // From the home card: the file itself opens (« Retour » comes back to the week).
+          const file = this.filePrograms.find(item => item.plan.id === plan.id);
+          if (file) this.openFile(file); else this.view = 'files';
+          return;
+        }
         const first = plan.mealDays?.[0];
         const focus = planDate(plan.startDate) || (first ? this.dayDate(plan, first) : null);
-        if (focus) this.month = new Date(focus.getFullYear(), focus.getMonth(), 1);
+        if (focus) { this.month = new Date(focus.getFullYear(), focus.getMonth(), 1); this.showWeekOf(focus); }
         const day = this.initialDayId ? (plan.mealDays || []).find((d: any) => d.id === this.initialDayId) : first;
         if (day) this.openDay({ plan, day, date: this.dayDate(plan, day) || this.today });
         return;
@@ -308,6 +315,142 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.month = new Date(this.month.getFullYear(), this.month.getMonth() + delta, 1);
   }
 
+  // -------------------------------------------------------------------------
+  // Week view: the same days and statuses, shown one week at a time (display only)
+  // -------------------------------------------------------------------------
+  /** Monday to Sunday of the week shown, each with its planned days. */
+  get weekRows(): WeekRow[] {
+    const items = this.dayItems;
+    const today = this.today.getTime();
+    const selected = dateKey(this.selectedDate);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(this.weekStart, index);
+      const key = dateKey(date);
+      return { key, date, today: date.getTime() === today, selected: key === selected, items: items.filter(item => dateKey(item.date) === key) };
+    });
+  }
+
+  weekIsEmpty(rows: WeekRow[]): boolean { return rows.every(row => !row.items.length); }
+
+  /** Mark under each day of the strip: ✓ completed, a dot for a planned day (orange when a past day was not finished). */
+  get weekMarks(): Record<string, WeekMark> {
+    const marks: Record<string, WeekMark> = {};
+    const rank: WeekMark[] = ['late', 'planned', 'off', 'done'];
+    const today = this.today.getTime();
+    for (const row of this.weekRows) {
+      for (const item of row.items) {
+        const status = this.dayStatus(item);
+        const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'OFF_PLAN' ? 'off' : item.date.getTime() < today ? 'late' : 'planned';
+        if (!marks[row.key] || rank.indexOf(mark) < rank.indexOf(marks[row.key])) marks[row.key] = mark;
+      }
+    }
+    return marks;
+  }
+
+  /** Same rule as preparingNext, for the week shown instead of the month. */
+  get preparingNextWeek(): boolean {
+    const today = this.today.getTime();
+    const weekStart = this.weekStart.getTime();
+    const weekEnd = addDays(this.weekStart, 6).getTime();
+    return this.plans.some(plan => {
+      if (this.isFileProgram(plan)) return false;
+      const end = planDate(plan?.endDate);
+      if (!end || end.getTime() < today) return false;
+      const days = (plan.mealDays || []).map((day: any) => this.dayDate(plan, day)?.getTime()).filter((time: any) => Number.isFinite(time));
+      const after = days.length ? Math.max(...days) + 86_400_000 : (planDate(plan?.startDate)?.getTime() ?? today);
+      const from = Math.max(after, today);
+      return from <= end.getTime() && from <= weekEnd && end.getTime() >= weekStart;
+    });
+  }
+
+  shiftWeek(delta: number): void { this.showWeekOf(addDays(this.weekStart, delta * 7), false); }
+  goToday(): void { this.showWeekOf(this.today); }
+
+  /** Shows the week of `date`. The day opened in it: `date` itself, or today / the first planned day when browsing. */
+  private showWeekOf(date: Date, select = true): void {
+    this.weekStart = mondayOf(date);
+    if (select) { this.selectedDate = date; return; }
+    const rows = this.weekRows;
+    this.selectedDate = (rows.find(row => row.today) ?? rows.find(row => row.items.length) ?? rows[0]).date;
+  }
+
+  /** A day of the strip (or of the list) is picked: it opens in the list and comes into view. */
+  selectDate(date: Date): void {
+    this.selectedDate = date;
+    const key = dateKey(date);
+    setTimeout(() => document.querySelector(`.cn [data-day="${key}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0);
+  }
+
+  weekdayLabel(date: Date): string { return new Intl.DateTimeFormat(this.locale, { weekday: 'short' }).format(date).toUpperCase(); }
+  trackByRow = (_: number, row: WeekRow) => row.key;
+
+  /** The day shown in full under the strip (today at first, or the day picked in the strip). */
+  focusRow(rows: WeekRow[]): WeekRow { return rows.find(row => row.selected) ?? rows.find(row => row.today) ?? rows[0]; }
+  /** The other days of the week that have something planned: one short line each. */
+  otherRows(rows: WeekRow[]): WeekRow[] { return rows.filter(row => !row.selected && row.items.length); }
+
+  /** « Today · Tue, Nov 17 » / « Aujourd’hui · mar. 17 nov. », or the date alone for another day. */
+  focusLabel(row: WeekRow): string {
+    const date = new Intl.DateTimeFormat(this.locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(row.date);
+    return row.today ? `${this.t('Today', 'Aujourd’hui')} · ${date}` : capitalizeFirst(date);
+  }
+
+  /** « 4 meals · 2,100 kcal » for the short lines. */
+  shortMeta(item: DayItem): string {
+    return `${this.mealsCount(this.meals(item).length)} · ${this.formatNumber(this.target(item).calories)} kcal`;
+  }
+
+  /** The focus card shows no chip for a simply planned day (the date above already says it). */
+  showsFocusChip(item: DayItem): boolean {
+    const status = this.dayStatus(item);
+    return item.date.getTime() < this.today.getTime() || ['COMPLETED', 'OFF_PLAN', 'IN_PROGRESS'].includes(status);
+  }
+
+
+  // -------------------------------------------------------------------------
+  // History: the days up to today on a timeline, under the week strip (display only)
+  // -------------------------------------------------------------------------
+  /** Day the client last opened from the history: the timeline comes back on it. */
+  historyDay: Date | null = null;
+  private dayOpenedFrom: 'list' | 'history' = 'list';
+
+  openHistory(): void { this.historyDay = null; this.view = 'history'; window.scrollTo({ top: 0 }); }
+
+  /** Today and before, by day ("2026-11-16"): what is planned later stays on the main page. */
+  get historyByDay(): Record<string, DayItem[]> {
+    const today = this.today.getTime();
+    const byDay: Record<string, DayItem[]> = {};
+    for (const item of this.dayItems) {
+      if (item.date.getTime() <= today) (byDay[dateKey(item.date)] ||= []).push(item);
+    }
+    return byDay;
+  }
+
+  historyFirstDay(byDay: Record<string, DayItem[]>): Date {
+    const first = Object.keys(byDay).sort()[0];
+    return (first ? planDate(first) : null) ?? this.today;
+  }
+
+  openDayFromHistory(item: DayItem): void {
+    this.dayOpenedFrom = 'history';
+    this.historyDay = item.date;
+    this.openDay(item);
+  }
+
+  historyMarks(byDay: Record<string, DayItem[]>): Record<string, WeekMark> {
+    const marks: Record<string, WeekMark> = {};
+    const rank: WeekMark[] = ['late', 'planned', 'off', 'done'];
+    const today = this.today.getTime();
+    for (const [key, items] of Object.entries(byDay)) {
+      for (const item of items) {
+        const status = this.dayStatus(item);
+        const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'OFF_PLAN' ? 'off' : item.date.getTime() < today ? 'late' : 'planned';
+        if (!marks[key] || rank.indexOf(mark) < rank.indexOf(marks[key])) marks[key] = mark;
+      }
+    }
+    return marks;
+  }
+
   isToday(item: DayItem): boolean { return item.date.getTime() === this.today.getTime(); }
   highlighted(item: DayItem): boolean {
     const status = this.dayStatus(item);
@@ -381,29 +524,36 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   // Files (mobile _filesEntry / _openFilesPage)
   // -------------------------------------------------------------------------
   isFileProgram(plan: any): boolean {
-    const mode = String(plan?.nutritionPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-    return mode === 'FILE' || ['PDF', 'EXCEL', 'XLS', 'XLSX'].includes(type) || !!plan?.fileName || !!plan?.fileUrl;
+    return isFilePlan(plan);
   }
 
   private fileType(plan: any): 'PDF' | 'EXCEL' {
     const type = String(plan?.resourceType || '').toUpperCase();
     if (['XLS', 'XLSX', 'EXCEL'].includes(type)) return 'EXCEL';
     if (type === 'PDF') return 'PDF';
-    const combined = [plan?.originalFileName || plan?.fileName, plan?.fileContentType, plan?.fileUrl].map(v => String(v || '').toLowerCase()).join(' ');
-    if (combined.includes('pdf')) return 'PDF';
-    return /xlsx|xls|excel|spreadsheet/.test(combined) ? 'EXCEL' : 'PDF';
+    const name = String(plan?.originalFileName || plan?.fileName || '').toLowerCase().trim();
+    if (/\.xlsx?$/.test(name)) return 'EXCEL';
+    if (name.endsWith('.pdf')) return 'PDF';
+    return /spreadsheet|excel/.test(String(plan?.fileContentType || '').toLowerCase()) ? 'EXCEL' : 'PDF';
   }
 
+  /** Started and not ended (its real end when another program took its place). A future file is « À venir ». */
   private isCurrentFile(plan: any): boolean {
-    const end = planDate(plan?.endDate);
-    return !end || end.getTime() >= this.today.getTime();
+    const start = planDate(plan?.startDate);
+    const end = planDate(plan?.stoppedAt) || planDate(plan?.endDate);
+    const today = this.today.getTime();
+    return (!start || start.getTime() <= today) && (!end || end.getTime() >= today);
+  }
+
+  private isUpcomingFile(plan: any): boolean {
+    const start = planDate(plan?.startDate);
+    return !!start && start.getTime() > this.today.getTime();
   }
 
   get filePrograms(): FileProgram[] {
     if (!this.filesEnabled) return [];
     return this.plans.filter(plan => this.isFileProgram(plan))
-      .map(plan => ({ plan, type: this.fileType(plan), isCurrent: this.isCurrentFile(plan) }) as FileProgram)
+      .map(plan => ({ plan, type: this.fileType(plan), isCurrent: this.isCurrentFile(plan), upcoming: this.isUpcomingFile(plan) }) as FileProgram)
       .sort((a, b) => {
         if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
         const ad = (planDate(a.plan.startDate) || planDate(a.plan.createdAt) || new Date(0)).getTime();
@@ -412,7 +562,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
       });
   }
   get currentFiles(): FileProgram[] { return this.filePrograms.filter(file => file.isCurrent); }
-  get historyFiles(): FileProgram[] { return this.filePrograms.filter(file => !file.isCurrent); }
+  get upcomingFiles(): FileProgram[] { return this.filePrograms.filter(file => file.upcoming); }
+  get historyFiles(): FileProgram[] { return this.filePrograms.filter(file => !file.isCurrent && !file.upcoming); }
   get filesSummary(): string {
     const n = this.filePrograms.length; const active = this.currentFiles.length; const s = n > 1 ? 's' : '';
     return this.fr ? `${n} document${s} de votre coach${active > 0 ? ` · ${active} actif${active > 1 ? 's' : ''}` : ''}`
@@ -434,81 +585,76 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  openFile(file: FileProgram): void { this.openedFile = file; this.view = 'file'; this.loadFile(); }
-  closeFile(): void { this.revokeFile(); this.openedFile = null; this.view = 'files'; }
+  /** The file opens in the shared viewer (audit PDF/Excel 2026-11-23, lot 2): sharp PDF, Excel read here. */
+  /** A client with only PDF / Excel programs lands on « Fichiers ». */
+  private pickStartTab(): void {
+    if (this.startTabPicked || this.view !== 'list') return;
+    this.startTabPicked = true;
+    if (!this.filePrograms.length) return;
+    // No program built in the app running or to come, but a file is: the files open first (2026-11-24).
+    const builderLive = this.builderPlans.some(plan => this.isCurrentFile(plan) || this.isUpcomingFile(plan));
+    const fileLive = this.currentFiles.length > 0 || this.upcomingFiles.length > 0;
+    if (this.startTab === 'files' || !this.builderPlans.length || (!builderLive && fileLive)) this.view = 'files';
+  }
 
-  private revokeFile(): void { this.pdfDocument = null; this.workbook = null; }
+  /** The programs built in the app (not a PDF / Excel). */
+  get builderPlans(): any[] { return this.plans.filter(plan => !this.isFileProgram(plan)); }
 
-  private loadFile(): void {
-    const file = this.openedFile;
-    if (!file) return;
-    this.revokeFile();
-    this.fileLoading = true;
-    this.fileError = '';
-    this.subscriptions.add(this.nutritionService.downloadNutritionFile(file.plan).subscribe({
-      next: async (blob: Blob) => {
-        try {
-          if (file.type === 'EXCEL') {
-            this.workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array' });
-            this.excelSheets = this.workbook.SheetNames || [];
-            this.showExcelSheet(this.excelSheets[0] || '');
-          } else {
-            const pdf = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-            const pdfjs: any = await import('pdfjs-dist');
-            pdfjs.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.min.mjs';
-            this.pdfDocument = await pdfjs.getDocument({ data: await pdf.arrayBuffer() }).promise;
-            this.pdfTotalPages = this.pdfDocument.numPages || 0;
-            this.pdfCurrentPage = 1;
-            setTimeout(() => this.renderPdfPage(), 0);
-          }
-        } catch (error: any) {
-          this.fileError = this.t(`Could not open file: ${error?.message || error}`, `Impossible d’ouvrir le fichier : ${error?.message || error}`);
-        }
-        this.fileLoading = false;
+  /** « Programme » | « Fichiers » only when the client has both; one kind alone is shown without tabs (2026-11-24). */
+  get showPlanTabs(): boolean { return this.filePrograms.length > 0 && this.builderPlans.length > 0; }
+
+  /** « Votre coach vous a envoyé 2 fichiers. » under an empty week. */
+  get filesSentLine(): string {
+    const n = this.filePrograms.length;
+    return n > 1 ? this.t(`Your coach sent you ${n} files.`, `Votre coach vous a envoyé ${n} fichiers.`)
+      : this.t('Your coach sent you a file.', 'Votre coach vous a envoyé un fichier.');
+  }
+
+  openFiles(): void { this.view = 'files'; }
+
+  /** Opened from the files list or from a day card: « Retour » goes back there. */
+  openFile(file: FileProgram): void {
+    this.fileReturnView = this.view === 'list' ? 'list' : 'files';
+    this.openedFile = file;
+    this.view = 'file';
+  }
+  closeFile(): void { this.openedFile = null; this.view = this.fileReturnView; }
+
+  /** Week N of M of a file program today. */
+  fileWeek(file: FileProgram): { week: number; weeks: number } | null {
+    return fileProgramWeek(file.plan, isoDate(new Date()));
+  }
+
+  fileDoneCount(file: FileProgram): number {
+    return new Set<string>((file.plan.fileDoneDates || []).map((d: string) => String(d).slice(0, 10))).size;
+  }
+
+  isFileDoneToday(file: FileProgram): boolean {
+    const today = isoDate(new Date());
+    return (file.plan.fileDoneDates || []).some((d: string) => String(d).slice(0, 10) === today);
+  }
+
+  /** « J'ai fait » on a file program (audit PDF/Excel 2026-11-23, lot 3): shown at once, undone if the server refuses. */
+  toggleFileDone(file: FileProgram): void {
+    if (this.fileDoneBusy || !file.plan?.id) return;
+    const today = isoDate(new Date());
+    const before: string[] = [...(file.plan.fileDoneDates || [])];
+    const done = !this.isFileDoneToday(file);
+    file.plan.fileDoneDates = done ? [...before, today] : before.filter(d => String(d).slice(0, 10) !== today);
+    this.fileDoneBusy = file.plan.id;
+    this.subscriptions.add(this.nutritionService.markNutritionFileDay(file.plan.id, today, done).subscribe({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      next: (plan: any) => {
+        this.fileDoneBusy = null;
+        if (plan?.fileDoneDates) file.plan.fileDoneDates = plan.fileDoneDates;
       },
-      error: (error: any) => {
-        this.fileLoading = false;
-        this.fileError = this.t(`Could not open file: ${error?.message || error}`, `Impossible d’ouvrir le fichier : ${error?.message || error}`);
+      error: () => {
+        this.fileDoneBusy = null;
+        file.plan.fileDoneDates = before;
+        this.showToast(this.t('Could not save. Please try again.', 'Enregistrement impossible. Réessayez.'), 'error');
       },
     }));
   }
-
-  showExcelSheet(name: string): void {
-    this.excelSheet = name;
-    const sheet = this.workbook?.Sheets[name];
-    if (!sheet) { this.excelHeaders = []; this.excelRows = []; return; }
-    const rows = (XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' }) as any[][])
-      .filter(row => row.some(cell => String(cell || '').trim() !== '')).slice(0, 200);
-    const columns = Math.min(26, Math.max(1, ...rows.map(row => row.length)));
-    this.excelHeaders = Array.from({ length: columns }, (_, index) => String.fromCharCode(65 + index));
-    this.excelRows = rows.map(row => Array.from({ length: columns }, (_, index) => row[index] ?? ''));
-  }
-
-  async renderPdfPage(): Promise<void> {
-    const canvas = this.pdfCanvas?.nativeElement;
-    if (!this.pdfDocument || !canvas) return;
-    try { this.pdfRenderTask?.cancel(); } catch { /* finished already */ }
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    const page = await this.pdfDocument.getPage(this.pdfCurrentPage);
-    const available = Math.max(280, (canvas.parentElement?.clientWidth || 800) - 16);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: (available / base.width) * (this.pdfZoom / 100) });
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    this.pdfRenderTask = page.render({ canvasContext: context, viewport });
-    try { await this.pdfRenderTask.promise; } catch { /* cancelled by a newer render */ }
-    this.pdfRenderTask = null;
-  }
-
-  pdfPage(delta: number): void {
-    const next = this.pdfCurrentPage + delta;
-    if (next < 1 || (this.pdfTotalPages && next > this.pdfTotalPages)) return;
-    this.pdfCurrentPage = next;
-    this.renderPdfPage();
-  }
-
-  pdfZoomBy(delta: number): void { this.pdfZoom = Math.min(200, Math.max(50, this.pdfZoom + delta)); this.renderPdfPage(); }
 
   downloadFile(file: FileProgram): void {
     this.subscriptions.add(this.nutritionService.downloadNutritionFile(file.plan).subscribe({
@@ -522,7 +668,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         this.showToast(this.t(`File downloaded: ${link.download}`, `Fichier téléchargé : ${link.download}`), 'success');
       },
-      error: (error: any) => this.showToast(this.t(`Could not download file: ${error?.message || error}`, `Impossible de télécharger le fichier : ${error?.message || error}`), 'error'),
+      error: (error: any) => this.showToast(this.translate.instant(programFileOpenErrorKey(error, true)), 'error'),
     }));
   }
 
@@ -539,6 +685,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.expandedMeal = clientVisibleMeals(day).length ? 0 : null;
     this.editing = false;
     this.view = 'day';
+    // The free photo of a day with only macros has the same id on every day.
+    this.mealPhotoUrls.delete(DAY_PHOTO.id);
     if (!this.previewMode) document.body.classList.add('client-workout-detail-open');
     window.scrollTo({ top: 0 });
     this.loadFoodImages();
@@ -550,7 +698,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     if (this.feedbackTimer) { clearTimeout(this.feedbackTimer); this.feedbackTimer = null; this.sendFeedback(); }
     this.item = null;
     this.editing = false;
-    this.view = 'list';
+    this.view = this.dayOpenedFrom;
+    this.dayOpenedFrom = 'list';
     document.body.classList.remove('client-workout-detail-open');
     this.load();
   }
@@ -564,16 +713,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   get isMacroTotalDay(): boolean { return this.visibleMeals.length === 0; }
   get reported(): number { return this.visibleMeals.filter(meal => isMealReported(this.day, meal)).length; }
   get dayTarget(): NutritionTotals { return targetTotals(this.day); }
-  get consumed(): NutritionTotals {
-    if (this.isMacroTotalDay) {
-      const t = this.day?.dayTargets || {};
-      return { calories: Number(t.calories || 0), protein: Number(t.proteinG || 0), carbs: Number(t.carbsG || 0), fat: Number(t.fatG || 0) };
-    }
-    return consumedTotals(this.day);
-  }
-  ratio(value: number, goal: number): number { return goal > 0 ? Math.min(Math.max(value / goal, 0), 1) : 0; }
-  /** Stroke offset of the calories ring (r = 47, circumference ≈ 295.3). */
-  ringOffset(value: number, goal: number): number { return 295.3 * (1 - this.ratio(value, goal)); }
+  /** A day with only macros (no meal) has nothing to count: only its target is shown, never a « consumed ». */
+  get consumed(): NutritionTotals { return consumedTotals(this.day); }
 
   get headerTitle(): string {
     if (!this.item) return '';
@@ -592,7 +733,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const description = String(this.day?.description || '').trim();
     if (description) return description;
     const t = this.day?.dayTargets || {};
-    const p = Number(t.proteinG || 0); const c = Number(t.carbsG || 0); const f = Number(t.fatG || 0);
+    // Compared in kcal (P×4, G×4, L×9), not in grams: 90 g of fat weigh more than 160 g of protein.
+    const p = Number(t.proteinG || 0) * 4; const c = Number(t.carbsG || 0) * 4; const f = Number(t.fatG || 0) * 9;
     if (p >= c && p >= f) return this.t('High Protein', 'Riche en protéines');
     if (c <= p && c <= f) return this.t('Low Carb', 'Faible en glucides');
     if (f >= p && f >= c) return this.t('Higher Fat', 'Plus riche en lipides');
@@ -616,7 +758,10 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const status = this.mealStatus(meal);
     switch (status) {
       case 'AS_PLANNED': return { label: this.t('As planned', 'Comme prévu'), color: '#1E8E4E' };
-      case 'MODIFIED': return { label: this.t('Modified', 'Modifié'), color: '#D97706' };
+      case 'MODIFIED': {
+        const part = portionLabel(mealPortion(this.day, meal));
+        return { label: this.t('Modified', 'Modifié') + (part ? ` · ${part}` : ''), color: '#D97706' };
+      }
       case 'SKIPPED': return { label: this.t('Skipped', 'Sauté'), color: 'var(--yc-text-secondary)' };
       default: return { label: status, color: 'var(--yc-text-secondary)' };
     }
@@ -628,8 +773,9 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   mealNote(meal: any): string { return String(this.mealLog(meal)?.note ?? meal?.note ?? '').trim(); }
   hasPhoto(meal: any): boolean { return !!String(this.mealLog(meal)?.photoPath ?? meal?.photoPath ?? '').trim() || this.mealPhotoUrls.has(meal.id); }
 
+  /** A photo alone no longer makes a recipe: any meal can have one. */
   isRecipe(meal: any): boolean {
-    return !!String(meal?.coverImage || '').trim() || Number(meal?.totalTimeMinutes || 0) > 0
+    return meal?.template === true || Number(meal?.totalTimeMinutes || 0) > 0
       || this.directions(meal).length > 0 || (meal?.tags || []).length > 0;
   }
   directions(meal: any): string[] { return (meal?.directions || []).map((step: any) => String(step ?? '').trim()).filter(Boolean); }
@@ -638,15 +784,18 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const time = Number(meal?.totalTimeMinutes || 0);
     const servings = Number(meal?.servings || 0);
     if (time > 0) chips.push({ icon: 'clock', text: `${this.number(time)} min` });
-    if (servings > 0) chips.push({ icon: 'users', text: this.fr ? `${this.number(servings)} portion${servings > 1 ? 's' : ''}` : `${this.number(servings)} serving${servings > 1 ? 's' : ''}` });
+    if (servings > 0) chips.push({ icon: 'users', text: this.fr ? `${this.number(servings)} portion${servings > 1 ? 's' : ''}` : enOrAr(`${this.number(servings)} serving${servings > 1 ? 's' : ''}`) });
     for (const tag of meal?.tags || []) chips.push({ icon: 'tag', text: String(tag) });
     return chips;
   }
 
+  /** Meal described by its macros only: its single line is the macros typed by the coach, not a food. */
+  macrosOnly(meal: any): boolean { return meal?.macrosOnly === true; }
+
   foodsLabel(meal: any): string {
     const n = (meal?.foods || []).length;
-    if (!n) return '';
-    return ` · ${this.fr ? `${n} aliment${n > 1 ? 's' : ''}` : `${n} food${n > 1 ? 's' : ''}`}`;
+    if (!n || this.macrosOnly(meal)) return '';
+    return ` · ${this.fr ? `${n} aliment${n > 1 ? 's' : ''}` : enOrAr(`${n} food${n > 1 ? 's' : ''}`)}`;
   }
 
   foodMacros(food: any): NutritionTotals { return foodMacros(food); }
@@ -681,7 +830,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   private loadMealPhotos(): void {
     const item = this.item;
     if (!item) return;
-    for (const meal of item.day.meals || []) {
+    const meals = [...(item.day.meals || []), ...(clientVisibleMeals(item.day).length ? [] : [DAY_PHOTO])];
+    for (const meal of meals) {
       if (!String(this.mealLog(meal)?.photoPath ?? meal?.photoPath ?? '').trim()) continue;
       this.subscriptions.add(this.mealplanDayService.getMealPhotoUrl(item.plan.id, item.day.id, meal.id).pipe(catchError(() => of(null))).subscribe(result => {
         if (result?.photoUrl) this.mealPhotoUrls.set(meal.id, this.absolute(result.photoUrl));
@@ -694,7 +844,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     for (const meal of this.day?.meals || []) {
       const cover = String(meal?.coverImage || '').trim();
       if (!cover || this.coverUrls.has(cover)) continue;
-      if (cover.startsWith('http') && !cover.includes('X-Amz')) { this.coverUrls.set(cover, cover); continue; }
+      // Photo saved by the meal editor as an image data URL: shown as it is.
+      if (cover.startsWith('data:image/') || (cover.startsWith('http') && !cover.includes('X-Amz'))) { this.coverUrls.set(cover, cover); continue; }
       this.subscriptions.add(this.documents.refreshStoredFileUrl(cover).pipe(catchError(() => of(cover.startsWith('http') ? cover : ''))).subscribe(url => {
         if (url) this.coverUrls.set(cover, String(url).trim());
       }));
@@ -729,11 +880,12 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.reportStatus = (this.mealStatus(meal) as MealStatus) || 'AS_PLANNED';
     if (!['AS_PLANNED', 'MODIFIED', 'SKIPPED'].includes(this.reportStatus)) this.reportStatus = 'AS_PLANNED';
     this.reportNote = this.mealNote(meal);
+    this.reportPortion = mealPortion(this.day, meal);
   }
 
   get reportTitle(): string {
     const name = String(this.reportMeal?.name || '');
-    return this.fr ? `Rapport · ${capitalizeFirst(name)}` : `Report ${name.toLowerCase()}`;
+    return this.fr ? `Rapport · ${capitalizeFirst(name)}` : enOrAr(`Report ${name.toLowerCase()}`);
   }
 
   /** Optimistic: the report shows at once and comes back if the request fails. */
@@ -747,7 +899,9 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const note = this.reportNote.trim();
     const logs: any[] = [...(day.clientMealLogs || [])];
     const index = logs.findIndex(log => String(log?.mealId) === String(meal.id));
-    const next = { ...(index >= 0 ? logs[index] : {}), mealId: meal.id, status: this.reportStatus, note };
+    const next: any = { ...(index >= 0 ? logs[index] : {}), mealId: meal.id, status: this.reportStatus, note };
+    // The part eaten only goes with a « modified » meal (the server drops it otherwise).
+    if (this.reportStatus === 'MODIFIED') next.portion = this.reportPortion; else delete next.portion;
     if (index >= 0) logs[index] = next; else logs.push(next);
     day.clientMealLogs = logs;
     // A correction of a finished day keeps its status (completed, off-plan): only an open day becomes in progress.
@@ -774,17 +928,19 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
         this.loadingSwapFoodId = null;
         const originalName = String(food?.name || food?.foodRef?.name || '').trim().toLowerCase();
         const originalRef = this.foodRefId(food);
-        const options = (groups || []).flatMap(group => group.foods || []).filter(option =>
+        const options = (groups || []).flatMap(group => (group.foods || []).map(option => ({ option, groupId: group.id }))).filter(({ option }) =>
           !(originalRef && option.foodRefId === originalRef) && String(option.name || '').trim().toLowerCase() !== originalName);
         if (!options.length) { this.showToast(this.t('No replacement foods found', 'Aucun aliment de remplacement trouvé')); return; }
         this.swapMeal = meal;
         this.swapFood = food;
         this.swapSelected = null;
-        this.swapOptions = options.map(option => {
+        this.swapOptions = options.map(({ option, groupId }) => {
           const serving = Number(option.servingSize) > 0 ? Number(option.servingSize) : 100;
-          const factor = Number(option.quantity ?? 100) / serving;
+          // 2026-11-23: the quantity CE will give (scaled on the planned one: rice 250 g → pasta 250 g, not the 100 g of the group).
+          const quantity = Number(option.adjustedQuantity ?? option.quantity ?? 100);
+          const factor = quantity / serving;
           return {
-            item: option, name: option.name ? capitalizeFirst(option.name) : 'Food',
+            item: option, groupId, quantity, name: option.name ? capitalizeFirst(option.name) : 'Food',
             calories: Math.round(Number(option.energy || 0) * factor), protein: Math.round(Number(option.protein || 0) * factor),
             carbs: Math.round(Number(option.carbohydrates || 0) * factor), fat: Math.round(Number(option.fat || 0) * factor),
           };
@@ -805,7 +961,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.replacingFoodId = food.id;
     this.subscriptions.add(this.nutritionService.replaceAssignedMealFood(item.plan.id, item.day.id, meal.id, food.id, {
       replacementFoodRefId: option.item.foodRefId, servingId: option.item.servingId ?? null,
-      quantity: option.item.quantity, unit: option.item.unit,
+      quantity: option.quantity, unit: option.item.unit, groupId: option.groupId ?? null,
     }).subscribe({
       next: (updatedPlan: any) => {
         this.replacingFoodId = null;
@@ -912,7 +1068,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const n = this.unreportedMeals.length;
     return this.fr
       ? `${n} repas non signalé${n > 1 ? 's seront enregistrés' : ' sera enregistré'} « comme prévu ».`
-      : `${n} meal${n > 1 ? 's' : ''} not reported will be saved “as planned”.`;
+      : enOrAr(`${n} meal${n > 1 ? 's' : ''} not reported will be saved “as planned”.`);
   }
 
   /** Complete day = the plan was followed: unreported meals are confirmed first, then logged AS_PLANNED. */
@@ -988,12 +1144,16 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     const preview = document.querySelector('.cn-pdf-document');
     if (!preview) return;
     const win = window.open('', '_blank', 'width=960,height=800');
-    if (!win) return;
+    if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'), 'error'); return; }
     const title = String(this.item?.plan?.name || 'nutrition-plan').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
+    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 250);
+    // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
+    let printed = false;
+    const print = () => { if (!printed) { printed = true; win.print(); } };
+    win.addEventListener('load', () => setTimeout(print, 50));
+    setTimeout(print, 1500);
   }
 
   // -------------------------------------------------------------------------
@@ -1018,5 +1178,7 @@ const PDF_PRINT_STYLES = `
   .cn-pdf-day h2{margin:0;padding:9px 12px;background:#1e9e63;color:#fff;font-size:12px}
   .cn-pdf-totals{padding:8px 12px;font-size:11px;color:#546175;border-bottom:1px solid #eef1f4}
   .cn-pdf-meal{padding:8px 12px 2px;font-size:12px;font-weight:700}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:5px 12px;border-top:1px solid #eef1f4;text-align:left}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:5px 12px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  .cn-pdf-empty{margin:0;padding:12px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
+  .cn-pdf-intro{color:#546175;line-height:1.5;white-space:pre-line}
 `;

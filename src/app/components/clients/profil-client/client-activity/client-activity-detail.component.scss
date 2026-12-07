@@ -5,8 +5,15 @@
 .activity-modal__header .activity-detail-profile,
 .nutrition-report__actions .activity-detail-profile { border:1px solid light-dark(#cfd9e3, #353d45); background:light-dark(#fff, #1d2125); color:light-dark(#091426, #e8eef7); }
 
+// « Modifier la séance » (client's « Programmes » tab): the main action, dark like the tab's « Modifier ».
+.activity-modal__header .activity-detail-edit,
+.nutrition-report__actions .activity-detail-edit { border:1px solid #0f172a; background:#0f172a; color:#fff; }
+
 .activity-modal--notice { width:min(440px,calc(100vw - 28px)); }
 .activity-notice { padding:22px 20px; display:flex; flex-direction:column; align-items:flex-start; gap:14px; }
 .activity-notice p { margin:0; color:light-dark(#43566b, #bec5cd); font-size:14px; }
-.activity-notice p i { margin-right:6px; color:light-dark(#0798d3, #3cb4f1); }
+.activity-notice p i { margin-inline-end:6px; color:light-dark(#0798d3, #3cb4f1); }
 .activity-notice .activity-send-message { width:auto; height:34px; padding:0 14px; display:flex; align-items:center; gap:6px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; }
+
+// The day's targets as a donut, like MyFitnessPal (2026-11-24).
+.activity-detail-chart { max-width:440px; margin-top:10px; }

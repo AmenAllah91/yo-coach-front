@@ -1,22 +1,68 @@
-import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
+import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subscription, catchError, of } from 'rxjs';
-import * as XLSX from 'xlsx';
+import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, of, tap } from 'rxjs';
 import { WorkoutService } from 'app/service/workout.service';
+import { DocumentService } from 'app/service/document.service';
 import { WorkoutDayService } from 'app/service/workout-day.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CompletionCelebrationComponent } from '../shared/completion-celebration.component';
 import { CelebrationView, workoutCelebration } from '../shared/celebration';
+import { PlayerRun, PlayerRunGroup, WorkoutPlayerComponent } from './workout-player.component';
+import { NumberOnlyDirective } from 'app/shared/number-only.directive';
+import { WeekMark, WeekStripComponent, addDays, mondayOf } from '../shared/week-strip.component';
+import { HistoryTimelineComponent } from '../shared/history-timeline.component';
 import {
   allExercises, capitalizeFirst, dateKey, estimatedWorkoutMinutes, exerciseCardImage, isRestDay, nothingToLog, planDate,
   programWeek, workoutDayTitle, youtubeVideoId,
 } from '../shared/client-plan-utils';
+import {
+  LocalWorkoutDraft, clearLocalDraft, elapsedSince, isNetworkError, localDraftNeeded, readLocalDraft, workoutDayKey,
+  writeLocalDraft,
+} from './workout-local-draft';
+import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
+import { ExerciseHistoryService } from 'app/service/exercise-history.service';
+import {
+  ExerciseLastTime, ExerciseMetric, HistorySet, HistoryWords, exerciseHistoryKey, historySetText, lastSetsFor,
+  metricText, sessionDoneLine, sessionForOccurrence, setBeatsLastTime,
+} from '@shared/models/exercise-history';
+import { yearIfOther } from '@shared/models/date-year';
+
+/** « Dernière fois » d'un exercice du jour, déjà écrit pour l'écran (calculé une fois quand la réponse arrive). */
+interface LastTimeView {
+  /** « 10 nov. » */
+  date: string;
+  /** « 60 kg × 8, 8, 6 » */
+  done: string;
+  feel: string | null;
+  feelTone: 'easy' | 'good' | 'hard' | null;
+  /** Le meilleur chiffre d'avant, seulement quand la dernière fois était en dessous (« 65 kg »). */
+  record: string | null;
+  note: string | null;
+  metric: ExerciseMetric;
+  /** En face de chaque série du jour : la série de la dernière fois, et son texte court. */
+  previous: (HistorySet | null)[];
+  sets: (string | null)[];
+}
+
+/** One request of the day's save queue (M15): sent one after the other, in the order they were asked. */
+interface DaySave {
+  seq: number;
+  kind: 'draft' | 'final';
+  planId: string;
+  dayKey: string;
+  payload: any;
+  ok?: (response: unknown) => void;
+  failed?: (error: any) => void;
+  /** Not sent: a newer draft or the end of the day follows. */
+  skipped?: () => void;
+}
 
 /** Days during which the client can correct a finished workout (ClientDayRules.CLIENT_EDIT_DAYS on the server). */
 const CLIENT_EDIT_DAYS = 7;
@@ -29,12 +75,14 @@ interface DayItem { plan: any; day: any; date: Date; }
 
 interface RunSet {
   setNumber: number; reps: number | null; duration: number | null; weight: number | null;
+  /** Secondes, pour un exercice au temps (exercise.measure = 'TIME'). */
+  durationSec?: number | null;
   restMin: number | null; restSec: number | null; type: string | null; status: SetStatus;
 }
 
 /** What the coach planned for a set (never sent back: the server keeps the program as it is). A weight of 0 or
  *  nothing means « not set »; a cardio duration falls back on the exercise's. */
-interface PlannedSet { reps: number | null; duration: number | null; weight: number | null; }
+interface PlannedSet { reps: number | null; duration: number | null; durationSec?: number | null; weight: number | null; }
 
 /** Run state of one exercise of the opened day (mobile _ExerciseRunData). */
 interface RunExercise {
@@ -46,36 +94,58 @@ interface RunExercise {
   skipped: boolean;
   note: string;
   showNote: boolean;
+  /** Ce que le client a ressenti sur l'exercice (pour que le coach règle la charge) : '' tant qu'il n'a rien dit. */
+  difficulty: ExerciseDifficulty | '';
 }
 
-interface ExerciseGroup { label: string; isSuperset: boolean; letters: string[]; exercises: RunExercise[]; }
+type ExerciseDifficulty = 'EASY' | 'GOOD' | 'HARD';
 
-interface FileProgram { plan: any; type: 'PDF' | 'EXCEL'; isCurrent: boolean; }
+interface ExerciseGroup {
+  label: string; isSuperset: boolean; letters: string[]; exercises: RunExercise[];
+  /** Circuit : tours = nombre de séries ; repos du groupe en secondes (null = anciennes séances). */
+  isCircuit?: boolean; rounds?: number; rest?: number | null;
+}
+
+/** One day of the week shown: its date and what is planned on it (nothing = empty line). */
+interface WeekRow { key: string; date: Date; today: boolean; selected: boolean; items: DayItem[]; }
+
+interface FileProgram { plan: any; type: 'PDF' | 'EXCEL'; isCurrent: boolean; upcoming: boolean; }
 
 /**
  * Client workouts, same content and logic as the mobile WorkoutScreen, WorkoutDetailScreen and
  * ExerciseDetailScreen: month list (upcoming / past), program files, the day run (timer, set by set
  * tracking, log as completed, missed) and the exercise page.
  */
+import { programFileOpenErrorKey } from '@shared/models/program-file-check';
+import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
+import { isoDate } from '@shared/models/program-schedule';
+import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { PdfDay, workoutPdfDays } from '../shared/workout-pdf';
+import { displayFullName } from '@shared/models/display-name';
 @Component({
   selector: 'app-client-workouts',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CompletionCelebrationComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ProgramFileViewerComponent, CompletionCelebrationComponent, WorkoutPlayerComponent, NumberOnlyDirective, WeekStripComponent, HistoryTimelineComponent, YoFallbackDirective],
   templateUrl: './client-workouts.component.html',
   styleUrl: './client-workouts.component.scss',
 })
 export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   @Input() previewClientId = '';
+  /** The tab to open first (the coach's « Voir comme mon client » on a file: « Fichiers »). */
+  @Input() startTab: 'program' | 'files' = 'program';
   @Input() previewMode = false;
 
-  view: 'list' | 'files' | 'file' | 'day' = 'list';
+  view: 'list' | 'history' | 'files' | 'file' | 'day' = 'list';
   loading = true;
   error = '';
   upcoming = true;
   month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  /** Week shown in the list (its Monday) and the day opened in it. Display only. */
+  weekStart = mondayOf(new Date());
+  selectedDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   plans: any[] = [];
   showExerciseWeight = true;
-  workoutFilesEnabled = false;
+  workoutFilesEnabled = true;
   toast: { message: string; tone: 'success' | 'error' | 'info' } | null = null;
 
   // Opened day
@@ -104,20 +174,9 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   // Files
   openedFile: FileProgram | null = null;
-  fileLoading = false;
-  fileError = '';
-  fileBlobUrl: string | null = null;
-  excelSheets: string[] = [];
-  excelSheet = '';
-  excelRows: any[][] = [];
-  excelHeaders: string[] = [];
-  pdfCurrentPage = 1;
-  pdfTotalPages = 0;
-  pdfZoom = 100;
-  @ViewChild('pdfCanvas') pdfCanvas?: ElementRef<HTMLCanvasElement>;
-  private pdfDocument: any = null;
-  private pdfRenderTask: any = null;
-  private workbook: XLSX.WorkBook | null = null;
+  private fileReturnView: 'list' | 'files' = 'files';
+  fileDoneBusy: string | null = null;
+  private startTabPicked = false;
 
   private clientId = sessionStorage.getItem('userId') || '';
   private initialDayId = '';
@@ -128,8 +187,26 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private hasPendingDraft = false;
+  /** M14: the timer counts from the real clock (Date.now()), not from ticks (a sleeping tab stops them). */
+  private runningSince: number | null = null;
+  private runningFrom = 0;
+  /**
+   * M15: drafts and the end of the workout go one after the other, in order (a slow draft never lands after
+   * « Terminer »). A draft already followed by a newer draft or by the end of the same day is not sent.
+   */
+  private readonly saveQueue = new Subject<DaySave>();
+  private saveSeq = 0;
+  private readonly latestDraft = new Map<string, number>();
+  private readonly latestFinal = new Map<string, number>();
+  /** M16: drafts of this device being sent again (one at a time per day). */
+  private readonly resending = new Set<string>();
+  /** M16: a draft is kept on this device, waiting for the network (small note under the timer). */
+  offlineSaved = false;
+  private destroyed = false;
   private subscriptions = new Subscription();
   private plansRequest?: Subscription;
+
+  private readonly documents = inject(DocumentService);
 
   constructor(
     private workoutService: WorkoutService,
@@ -139,11 +216,15 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private route: ActivatedRoute,
     private theme: ClientThemeService,
-  ) {}
+    private exerciseHistories: ExerciseHistoryService,
+  ) {
+    // Not tied to the page's subscriptions: what was asked before leaving still reaches the server, in order.
+    this.saveQueue.pipe(concatMap(job => this.send(job))).subscribe();
+  }
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
-  t(en: string, fr: string): string { return this.fr ? fr : en; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
+  t(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
 
   ngOnInit(): void {
     this.theme.ensureLoaded();
@@ -163,11 +244,14 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.hasPendingDraft && this.canEditWorkout) this.saveProgress();
+    this.destroyed = true;
+    // The requests already asked still go (in order); nothing new comes after.
+    this.saveQueue.complete();
     this.stopTimer();
     [this.draftTimer, this.noticeTimer, this.toastTimer].forEach(timer => timer && clearTimeout(timer));
     this.subscriptions.unsubscribe();
     this.plansRequest?.unsubscribe();
-    this.revokeFile();
+    this.lastTimesRequest?.unsubscribe();
     document.body.classList.remove('client-workout-detail-open');
   }
 
@@ -183,10 +267,14 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       next: plans => {
         this.plans = this.plansOfCurrentCoach((plans as any[]) || []);
         this.loading = false;
+        // M16: what this device kept while offline is shown and sent again before anything opens.
+        this.resendLocalDrafts();
         this.loadCoachSettings();
+        this.pickStartTab();
         this.openInitialTarget();
       },
-      error: err => { this.loading = false; this.error = err?.message || this.somethingWentWrong; },
+      // Never the raw English text of the HTTP error.
+      error: () => { this.loading = false; this.error = this.somethingWentWrong; },
     });
   }
 
@@ -220,10 +308,13 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   /** Program files and the weight column follow the coach's settings. */
   private loadCoachSettings(): void {
     const coachId = this.plans.map(plan => String(plan?.coach?.id || '').trim()).find(Boolean);
-    if (!coachId) { this.workoutFilesEnabled = false; return; }
+    // The program files given by the coach are always shown (audit PDF/Excel, G1): before, a settings read that failed
+    // (or the coach turning the option off) hid them from the client.
+    if (!coachId) return;
     this.subscriptions.add(this.coachSettings.getConfigForCoach(coachId, true).pipe(catchError(() => of(null))).subscribe(config => {
-      this.workoutFilesEnabled = !!config && config.workout?.workoutFileEnabled !== false;
       this.showExerciseWeight = config ? config.workout?.showExerciseWeight !== false : true;
+      // « Dernière fois » already written with the weights: written again with this setting (and the coach's unit).
+      this.buildLastTimeViews();
     }));
   }
 
@@ -234,10 +325,15 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       const plan = this.plans.find(item => item.id === this.initialPlanId);
       if (plan) {
         this.openedInitial = true;
-        if (this.isFileProgram(plan)) { this.view = 'files'; return; }
+        if (this.isFileProgram(plan)) {
+          // From the home card: the file itself opens (« Retour » comes back to the week).
+          const file = this.filePrograms.find(item => item.plan.id === plan.id);
+          if (file) this.openFile(file); else this.view = 'files';
+          return;
+        }
         const first = plan.workoutDays?.[0];
         const focus = planDate(plan.startDate) || (first ? this.scheduledDate(plan, first) : null);
-        if (focus) this.month = new Date(focus.getFullYear(), focus.getMonth(), 1);
+        if (focus) { this.month = new Date(focus.getFullYear(), focus.getMonth(), 1); this.showWeekOf(focus); }
         const day = this.initialDayId ? (plan.workoutDays || []).find((d: any) => d.id === this.initialDayId) : first;
         if (day) this.openDay({ plan, day, date: this.scheduledDate(plan, day) });
         return;
@@ -327,6 +423,150 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     this.month = new Date(this.month.getFullYear(), this.month.getMonth() + delta, 1);
   }
 
+  // -------------------------------------------------------------------------
+  // Week view: the same days and statuses, shown one week at a time (display only)
+  // -------------------------------------------------------------------------
+  /** Monday to Sunday of the week shown, each with its planned days. */
+  get weekRows(): WeekRow[] {
+    const items = this.dayItems;
+    const today = this.today.getTime();
+    const selected = dateKey(this.selectedDate);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(this.weekStart, index);
+      const key = dateKey(date);
+      return { key, date, today: date.getTime() === today, selected: key === selected, items: items.filter(item => dateKey(item.date) === key) };
+    });
+  }
+
+  weekIsEmpty(rows: WeekRow[]): boolean { return rows.every(row => !row.items.length); }
+
+  /** Mark under each day of the strip: ✓ done, ✗ missed, a dot when there is a workout (late in orange). */
+  get weekMarks(): Record<string, WeekMark> {
+    const marks: Record<string, WeekMark> = {};
+    const rank: WeekMark[] = ['late', 'planned', 'missed', 'done'];
+    for (const row of this.weekRows) {
+      for (const item of row.items) {
+        const status = this.dayStatus(item);
+        if (status === 'NOTHING') continue;
+        const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'MISSED' ? 'missed' : status === 'OVERDUE' ? 'late' : 'planned';
+        if (!marks[row.key] || rank.indexOf(mark) < rank.indexOf(marks[row.key])) marks[row.key] = mark;
+      }
+    }
+    return marks;
+  }
+
+  /** Same rule as preparingNext, for the week shown instead of the month. */
+  get preparingNextWeek(): boolean {
+    const today = this.today.getTime();
+    const weekStart = this.weekStart.getTime();
+    const weekEnd = addDays(this.weekStart, 6).getTime();
+    return this.plans.some(plan => {
+      if (this.isFileProgram(plan)) return false;
+      const end = planDate(plan?.endDate);
+      const days = (plan.workoutDays || []).map((day: any) => this.scheduledDate(plan, day).getTime());
+      if (!end || end.getTime() < today) return false;
+      const after = days.length ? Math.max(...days) + 86_400_000 : (planDate(plan?.startDate)?.getTime() ?? today);
+      const from = Math.max(after, today);
+      return from <= end.getTime() && from <= weekEnd && end.getTime() >= weekStart;
+    });
+  }
+
+  shiftWeek(delta: number): void { this.showWeekOf(addDays(this.weekStart, delta * 7), false); }
+  goToday(): void { this.showWeekOf(this.today); }
+
+  /** Shows the week of `date`. The day opened in it: `date` itself, or today / the first planned day when browsing. */
+  private showWeekOf(date: Date, select = true): void {
+    this.weekStart = mondayOf(date);
+    if (select) { this.selectedDate = date; return; }
+    const rows = this.weekRows;
+    this.selectedDate = (rows.find(row => row.today) ?? rows.find(row => row.items.length) ?? rows[0]).date;
+  }
+
+  /** A day of the strip (or of the list) is picked: it opens in the list and comes into view. */
+  selectDate(date: Date): void {
+    this.selectedDate = date;
+    const key = dateKey(date);
+    setTimeout(() => document.querySelector(`.cw [data-day="${key}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0);
+  }
+
+  weekdayLabel(date: Date): string { return new Intl.DateTimeFormat(this.locale, { weekday: 'short' }).format(date).toUpperCase(); }
+  trackByRow = (_: number, row: WeekRow) => row.key;
+
+  /** The day shown in full under the strip (today at first, or the day picked in the strip). */
+  focusRow(rows: WeekRow[]): WeekRow { return rows.find(row => row.selected) ?? rows.find(row => row.today) ?? rows[0]; }
+  /** The other days of the week that have something planned: one short line each. */
+  otherRows(rows: WeekRow[]): WeekRow[] { return rows.filter(row => !row.selected && row.items.length); }
+
+  /** « Today · Tue, Nov 17 » / « Aujourd’hui · mar. 17 nov. », or the date alone for another day. */
+  focusLabel(row: WeekRow): string {
+    const date = new Intl.DateTimeFormat(this.locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(row.date);
+    return row.today ? `${this.t('Today', 'Aujourd’hui')} · ${date}` : capitalizeFirst(date);
+  }
+
+  /** Sets of the day, warm-ups left out (as in the workout totals). */
+  setsCount(item: DayItem): number {
+    const sets = this.exercises(item).flatMap(exercise => Array.isArray(exercise?.sets) ? exercise.sets : []);
+    const regular = sets.filter(set => this.normalizedType(set?.type) !== 'WARM_UP');
+    return (regular.length ? regular : sets).length;
+  }
+
+  /** « 7 exercises · 52 min · 18 sets » for the short lines. */
+  shortMeta(item: DayItem): string {
+    const parts = [this.exercisesCount(item)];
+    if (this.minutes(item) > 0) parts.push(`${this.minutes(item)} min`);
+    const sets = this.setsCount(item);
+    if (sets) parts.push(`${sets} ${this.t(sets > 1 ? 'sets' : 'set', sets > 1 ? 'séries' : 'série')}`);
+    return parts.join(' · ');
+  }
+
+  /** The focus card only shows a chip when the day is not simply planned (done, missed, late, in progress). */
+  showsFocusChip(item: DayItem): boolean { return !['PENDING', 'NOT_STARTED'].includes(this.dayStatus(item)); }
+
+
+  // -------------------------------------------------------------------------
+  // History: the days up to today on a timeline, under the week strip (display only)
+  // -------------------------------------------------------------------------
+  /** Day the client last opened from the history: the timeline comes back on it. */
+  historyDay: Date | null = null;
+  private dayOpenedFrom: 'list' | 'history' = 'list';
+
+  openHistory(): void { this.historyDay = null; this.view = 'history'; window.scrollTo({ top: 0 }); }
+
+  /** Today and before, by day ("2026-11-16"): what is planned later stays on the main page. */
+  get historyByDay(): Record<string, DayItem[]> {
+    const today = this.today.getTime();
+    const byDay: Record<string, DayItem[]> = {};
+    for (const item of this.dayItems) {
+      if (item.date.getTime() <= today) (byDay[dateKey(item.date)] ||= []).push(item);
+    }
+    return byDay;
+  }
+
+  historyFirstDay(byDay: Record<string, DayItem[]>): Date {
+    const first = Object.keys(byDay).sort()[0];
+    return (first ? planDate(first) : null) ?? this.today;
+  }
+
+  openDayFromHistory(item: DayItem): void {
+    this.dayOpenedFrom = 'history';
+    this.historyDay = item.date;
+    this.openDay(item);
+  }
+
+  historyMarks(byDay: Record<string, DayItem[]>): Record<string, WeekMark> {
+    const marks: Record<string, WeekMark> = {};
+    const rank: WeekMark[] = ['late', 'planned', 'missed', 'done'];
+    for (const [key, items] of Object.entries(byDay)) {
+      for (const item of items) {
+        const status = this.dayStatus(item);
+        if (status === 'NOTHING') continue;
+        const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'MISSED' ? 'missed' : status === 'OVERDUE' ? 'late' : 'planned';
+        if (!marks[key] || rank.indexOf(mark) < rank.indexOf(marks[key])) marks[key] = mark;
+      }
+    }
+    return marks;
+  }
+
   isToday(item: DayItem): boolean { return item.date.getTime() === this.today.getTime(); }
 
   /** Persisted status, or OVERDUE for a past day that was never resolved. */
@@ -353,9 +593,9 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
         if (logged && logged[0] > 0 && logged[0] < logged[1] && item.day?.clientCompletionMode !== 'ALREADY_COMPLETED') {
           return { label: `${this.t('Partial', 'Partielle')} · ${logged[0]}/${logged[1]}`, color: '#D97706' };
         }
-        return { label: this.t('Completed', 'Terminé'), color: '#1E8E4E' };
+        return { label: this.t('Done', 'Terminé'), color: '#1E8E4E', icon: 'check' };
       }
-      case 'MISSED': return { label: this.t('Missed', 'Manqué'), color: '#D93A3A' };
+      case 'MISSED': return { label: this.t('Missed', 'Manqué'), color: '#D93A3A', icon: 'x' };
       case 'OVERDUE': return { label: this.t('Overdue', 'En retard'), color: '#D99100' };
       case 'NOTHING': return isRestDay(item.day) ? { label: this.t('Rest day', 'Repos'), color: '#7455D9' }
         : { label: this.t('No exercise', 'Aucun exercice'), color: 'var(--yc-text-secondary)' };
@@ -420,12 +660,17 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       return known[0] >= known[known.length - 1] ? `${format(max)}–${format(min)}` : `${format(min)}–${format(max)}`;
     };
     const planned = sets.map(set => this.plannedOf(exercise, set));
+    if (String(exercise?.measure || '').toUpperCase() === 'TIME') {
+      const seconds = range(planned.map(set => set.durationSec ?? null), n => String(n));
+      if (!seconds) return this.setsWord(exercise, sets.length);
+      return sets.length > 1 ? `${sets.length} × ${seconds} s` : `${seconds} s`;
+    }
     if (exercise?.type === 'CARDIO') {
       const minutes = range(planned.map(set => set.duration), n => String(n));
-      if (!minutes) return this.t(`${sets.length} sets`, `${sets.length} séries`);
+      if (!minutes) return this.setsWord(exercise, sets.length);
       return sets.length > 1 ? `${sets.length} × ${minutes} min` : `${minutes} min`;
     }
-    const parts = [this.t(`${sets.length} set${sets.length > 1 ? 's' : ''}`, `${sets.length} série${sets.length > 1 ? 's' : ''}`)];
+    const parts = [this.setsWord(exercise, sets.length)];
     const reps = range(planned.map(set => set.reps), n => String(n));
     if (reps) parts.push(`${reps} ${this.t('reps', 'rép.')}`);
     const weight = this.showExerciseWeight ? range(planned.map(set => set.weight), n => this.displayWeight(n)) : null;
@@ -467,16 +712,23 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     }
     const previous = item.day.status;
     item.day.status = status;
-    this.subscriptions.add(this.workoutDayService.updateWorkoutDay({
-      id: item.day.id, status, ...(item.day.dayNumber != null ? { dayNumber: item.day.dayNumber } : {}),
-    }, item.plan.id).subscribe({
-      next: () => this.showToast(status === 'MISSED' ? this.t('Workout marked as missed', 'Entraînement marqué comme manqué')
-        : this.t('Workout reset to pending', 'Entraînement remis en attente'), status === 'MISSED' ? 'error' : 'success'),
-      error: (error) => {
-        item.day.status = previous;
-        this.showToast(this.serverMessage(error) ?? this.t('Failed to update', 'Échec de la mise à jour'), 'error');
+    const dayKey = workoutDayKey(item.day);
+    // The client's choice replaces what this device kept (it must not come back as « in progress »).
+    clearLocalDraft(this.storage, item.plan.id, dayKey);
+    // In the same queue as the drafts (M15): after them, never before.
+    this.enqueue({
+      kind: 'final', planId: item.plan.id, dayKey,
+      payload: { id: item.day.id, status, ...(item.day.dayNumber != null ? { dayNumber: item.day.dayNumber } : {}) },
+      ok: () => {
+        if (this.destroyed) return;
+        this.showToast(status === 'MISSED' ? this.t('Workout marked as missed', 'Entraînement marqué comme manqué')
+          : this.t('Workout reset to pending', 'Entraînement remis en attente'), status === 'MISSED' ? 'error' : 'success');
       },
-    }));
+      failed: (error) => {
+        item.day.status = previous;
+        if (!this.destroyed) this.showToast(this.serverMessage(error), 'error');
+      },
+    });
   }
 
   get statusOptions(): { value: 'COMPLETED' | 'MISSED' | 'PENDING'; icon: string; color: string; label: string; hint: string }[] {
@@ -495,15 +747,13 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   // Program files (mobile _buildFilesEntry / _openFilesPage)
   // -------------------------------------------------------------------------
   isFileProgram(plan: any): boolean {
-    const mode = String(plan?.workoutPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-    return mode === 'FILE' || ['PDF', 'EXCEL', 'XLS', 'XLSX'].includes(type);
+    return isFilePlan(plan);
   }
 
   get filePrograms(): FileProgram[] {
     if (!this.workoutFilesEnabled) return [];
     const files = this.plans.filter(plan => this.isFileProgram(plan)).map(plan => ({
-      plan, type: this.fileType(plan), isCurrent: this.isCurrentFile(plan),
+      plan, type: this.fileType(plan), isCurrent: this.isCurrentFile(plan), upcoming: this.isUpcomingFile(plan),
     }) as FileProgram);
     return files.sort((a, b) => {
       if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
@@ -513,7 +763,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     });
   }
   get currentFiles(): FileProgram[] { return this.filePrograms.filter(file => file.isCurrent); }
-  get historyFiles(): FileProgram[] { return this.filePrograms.filter(file => !file.isCurrent); }
+  get upcomingFiles(): FileProgram[] { return this.filePrograms.filter(file => file.upcoming); }
+  get historyFiles(): FileProgram[] { return this.filePrograms.filter(file => !file.isCurrent && !file.upcoming); }
 
   get filesSummary(): string {
     const n = this.filePrograms.length; const active = this.currentFiles.length; const s = n > 1 ? 's' : '';
@@ -521,15 +772,28 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       : `${n} document${s} from your coach${active > 0 ? ` · ${active} active` : ''}`;
   }
 
+  /** Started and not ended (its real end when another program took its place). A future file is « À venir ». */
   private isCurrentFile(plan: any): boolean {
-    const end = planDate(plan?.endDate);
-    return !end || end.getTime() >= this.today.getTime();
+    const start = planDate(plan?.startDate);
+    const end = planDate(plan?.stoppedAt) || planDate(plan?.endDate);
+    const today = this.today.getTime();
+    return (!start || start.getTime() <= today) && (!end || end.getTime() >= today);
   }
 
+  private isUpcomingFile(plan: any): boolean {
+    const start = planDate(plan?.startDate);
+    return !!start && start.getTime() > this.today.getTime();
+  }
+
+  /** The stored type first, then the extension: « Programme Excel.pdf » is a PDF (audit PDF/Excel 2026-11-23). */
   private fileType(plan: any): 'PDF' | 'EXCEL' {
-    const combined = [plan?.resourceType, plan?.originalFileName, plan?.fileName, plan?.fileUrl, plan?.fileContentType]
-      .map(value => String(value || '').toLowerCase()).join(' ');
-    return /xlsx|xls|excel|spreadsheet/.test(combined) ? 'EXCEL' : 'PDF';
+    const type = String(plan?.resourceType || '').toUpperCase();
+    if (['XLS', 'XLSX', 'EXCEL'].includes(type)) return 'EXCEL';
+    if (type === 'PDF') return 'PDF';
+    const name = String(plan?.originalFileName || plan?.fileName || '').toLowerCase().trim();
+    if (/\.xlsx?$/.test(name)) return 'EXCEL';
+    if (name.endsWith('.pdf')) return 'PDF';
+    return /spreadsheet|excel/.test(String(plan?.fileContentType || '').toLowerCase()) ? 'EXCEL' : 'PDF';
   }
 
   fileMeta(file: FileProgram): string {
@@ -551,103 +815,78 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   fileDates(file: FileProgram): string {
     const start = planDate(file.plan.startDate); const end = planDate(file.plan.endDate);
     const format = (date: Date) => new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
-    return `${start ? format(start) : ''}${end ? ` → ${format(end)}` : ''}`;
+    return `${start ? format(start) : ''}${end ? ` ${rangeArrow()} ${format(end)}` : ''}`;
+  }
+
+  /** A client with only PDF / Excel programs lands on « Fichiers ». */
+  private pickStartTab(): void {
+    if (this.startTabPicked || this.view !== 'list') return;
+    this.startTabPicked = true;
+    if (!this.filePrograms.length) return;
+    // No program built in the app running or to come, but a file is: the files open first (2026-11-24).
+    const builderLive = this.builderPlans.some(plan => this.isCurrentFile(plan) || this.isUpcomingFile(plan));
+    const fileLive = this.currentFiles.length > 0 || this.upcomingFiles.length > 0;
+    if (this.startTab === 'files' || !this.builderPlans.length || (!builderLive && fileLive)) this.view = 'files';
+  }
+
+  /** The programs built in the app (not a PDF / Excel). */
+  get builderPlans(): any[] { return this.plans.filter(plan => !this.isFileProgram(plan)); }
+
+  /** « Programme » | « Fichiers » only when the client has both; one kind alone is shown without tabs (2026-11-24). */
+  get showPlanTabs(): boolean { return this.filePrograms.length > 0 && this.builderPlans.length > 0; }
+
+  /** « Votre coach vous a envoyé 2 fichiers. » under an empty week. */
+  get filesSentLine(): string {
+    const n = this.filePrograms.length;
+    return n > 1 ? this.t(`Your coach sent you ${n} files.`, `Votre coach vous a envoyé ${n} fichiers.`)
+      : this.t('Your coach sent you a file.', 'Votre coach vous a envoyé un fichier.');
   }
 
   openFiles(): void { this.view = 'files'; }
 
+  /** The file opens in the shared viewer (audit PDF/Excel 2026-11-23, lot 2): sharp PDF, Excel read here. */
+  /** Opened from the files list or from a day card: « Retour » goes back there. */
   openFile(file: FileProgram): void {
+    this.fileReturnView = this.view === 'list' ? 'list' : 'files';
     this.openedFile = file;
     this.view = 'file';
-    this.loadFile();
+  }
+  closeFile(): void { this.openedFile = null; this.view = this.fileReturnView; }
+
+  /** Week N of M of a file program today. */
+  fileWeek(file: FileProgram): { week: number; weeks: number } | null {
+    return fileProgramWeek(file.plan, isoDate(new Date()));
   }
 
-  closeFile(): void { this.revokeFile(); this.openedFile = null; this.view = 'files'; }
-
-  private revokeFile(): void {
-    if (this.fileBlobUrl) URL.revokeObjectURL(this.fileBlobUrl);
-    this.fileBlobUrl = null;
-    this.pdfDocument = null;
-    this.workbook = null;
+  fileDoneCount(file: FileProgram): number {
+    return new Set<string>((file.plan.fileDoneDates || []).map((d: string) => String(d).slice(0, 10))).size;
   }
 
-  private loadFile(): void {
-    const file = this.openedFile;
-    if (!file) return;
-    this.revokeFile();
-    this.fileLoading = true;
-    this.fileError = '';
-    this.subscriptions.add(this.workoutService.getWorkoutFileBlob(file.plan).subscribe({
-      next: async blob => {
-        try {
-          if (file.type === 'EXCEL') {
-            this.workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array' });
-            this.excelSheets = this.workbook.SheetNames || [];
-            this.excelSheet = this.excelSheets[0] || '';
-            this.showExcelSheet(this.excelSheet);
-            if (!this.excelRows.length) this.fileError = this.t('This Excel file is empty or unreadable.', 'Ce fichier Excel est vide ou illisible.');
-          } else {
-            const pdf = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-            this.fileBlobUrl = URL.createObjectURL(pdf);
-            const pdfjs: any = await import('pdfjs-dist');
-            pdfjs.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.min.mjs';
-            this.pdfDocument = await pdfjs.getDocument({ data: await pdf.arrayBuffer() }).promise;
-            this.pdfTotalPages = this.pdfDocument.numPages || 0;
-            this.pdfCurrentPage = 1;
-            setTimeout(() => this.renderPdfPage(), 0);
-          }
-        } catch {
-          this.fileError = file.type === 'EXCEL'
-            ? this.t('Unable to display a preview of this Excel file.', 'Impossible d’afficher un aperçu de ce fichier Excel.')
-            : this.t('Unable to load this workout file.', 'Impossible de charger ce fichier d’entraînement.');
-        }
-        this.fileLoading = false;
+  isFileDoneToday(file: FileProgram): boolean {
+    const today = isoDate(new Date());
+    return (file.plan.fileDoneDates || []).some((d: string) => String(d).slice(0, 10) === today);
+  }
+
+  /** « J'ai fait » on a file program (audit PDF/Excel 2026-11-23, lot 3): shown at once, undone if the server refuses. */
+  toggleFileDone(file: FileProgram): void {
+    if (this.fileDoneBusy || !file.plan?.id) return;
+    const today = isoDate(new Date());
+    const before: string[] = [...(file.plan.fileDoneDates || [])];
+    const done = !this.isFileDoneToday(file);
+    file.plan.fileDoneDates = done ? [...before, today] : before.filter(d => String(d).slice(0, 10) !== today);
+    this.fileDoneBusy = file.plan.id;
+    this.subscriptions.add(this.workoutService.markWorkoutFileDay(file.plan.id, today, done).subscribe({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      next: (plan: any) => {
+        this.fileDoneBusy = null;
+        if (plan?.fileDoneDates) file.plan.fileDoneDates = plan.fileDoneDates;
       },
       error: () => {
-        this.fileLoading = false;
-        this.fileError = this.t('Unable to load this workout file.', 'Impossible de charger ce fichier d’entraînement.');
+        this.fileDoneBusy = null;
+        file.plan.fileDoneDates = before;
+        this.showToast(this.t('Could not save. Please try again.', 'Enregistrement impossible. Réessayez.'), 'error');
       },
     }));
-  }
-
-  showExcelSheet(name: string): void {
-    this.excelSheet = name;
-    const sheet = this.workbook?.Sheets[name];
-    if (!sheet) { this.excelHeaders = []; this.excelRows = []; return; }
-    const rows = (XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' }) as any[][])
-      .filter(row => row.some(cell => String(cell || '').trim() !== '')).slice(0, 200);
-    const columns = Math.min(26, Math.max(1, ...rows.map(row => row.length)));
-    this.excelHeaders = Array.from({ length: columns }, (_, index) => String.fromCharCode(65 + index));
-    this.excelRows = rows.map(row => Array.from({ length: columns }, (_, index) => row[index] ?? ''));
-  }
-
-  async renderPdfPage(): Promise<void> {
-    const canvas = this.pdfCanvas?.nativeElement;
-    if (!this.pdfDocument || !canvas) return;
-    try { this.pdfRenderTask?.cancel(); } catch { /* finished already */ }
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    const page = await this.pdfDocument.getPage(this.pdfCurrentPage);
-    const available = Math.max(280, (canvas.parentElement?.clientWidth || 800) - 16);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: (available / base.width) * (this.pdfZoom / 100) });
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    this.pdfRenderTask = page.render({ canvasContext: context, viewport });
-    try { await this.pdfRenderTask.promise; } catch { /* cancelled by a newer render */ }
-    this.pdfRenderTask = null;
-  }
-
-  pdfPage(delta: number): void {
-    const next = this.pdfCurrentPage + delta;
-    if (next < 1 || (this.pdfTotalPages && next > this.pdfTotalPages)) return;
-    this.pdfCurrentPage = next;
-    this.renderPdfPage();
-  }
-
-  pdfZoomBy(delta: number): void {
-    this.pdfZoom = Math.min(200, Math.max(50, this.pdfZoom + delta));
-    this.renderPdfPage();
   }
 
   downloadFile(file: FileProgram): void {
@@ -663,7 +902,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         this.showToast(this.t(`Downloaded: ${link.download}`, `Téléchargé : ${link.download}`), 'success');
       },
-      error: () => this.showToast(this.t('Unable to load this workout file.', 'Impossible de charger ce fichier d’entraînement.'), 'error'),
+      error: (error: any) => this.showToast(this.translate.instant(programFileOpenErrorKey(error, true)), 'error'),
     }));
   }
 
@@ -685,6 +924,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       : (persisted === 'OVERDUE' || (isPast && ['IN_PROGRESS', 'PAUSED', 'PENDING'].includes(persisted))) ? 'OVERDUE'
       : (persisted === 'IN_PROGRESS' || persisted === 'PAUSED') ? persisted as RunStatus : 'NOT_STARTED';
     this.buildRunData();
+    this.loadLastTimes();
     this.showLogCompletedNotice = false;
     this.showMenu = false;
     this.exercisePage = null;
@@ -695,12 +935,107 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     window.scrollTo({ top: 0 });
   }
 
+  // -------------------------------------------------------------------------
+  // « Dernière fois » (mobile _lastTimes): what the client did the last time, above the sets and under each set
+  // -------------------------------------------------------------------------
+  private lastTimes = new Map<string, ExerciseLastTime>();
+  private lastTimeViews = new Map<string, LastTimeView>();
+  private lastTimesRequest?: Subscription;
+
+  /** Read when a day opens. Nothing shows until it comes, or if it fails: the workout works without it. */
+  private loadLastTimes(): void {
+    this.lastTimesRequest?.unsubscribe();
+    this.lastTimes = new Map();
+    this.lastTimeViews = new Map();
+    const item = this.item;
+    // The coach's preview of the client app has no client logged in: nothing to read.
+    if (!item || this.previewMode || nothingToLog(item.day) || !item.day?.id) return;
+    this.lastTimesRequest = this.exerciseHistories
+      .myLastTimes(String(item.day.id), item.plan?.id ? String(item.plan.id) : null)
+      .subscribe({
+        next: list => {
+          if (this.item !== item) return;
+          this.lastTimes = new Map(list.map(entry => [entry.key, entry]));
+          this.buildLastTimeViews();
+        },
+        error: () => undefined,
+      });
+  }
+
+  private buildLastTimeViews(): void {
+    this.lastTimeViews = new Map();
+    if (!this.item || !this.lastTimes.size) return;
+    const words: HistoryWords = { fr: this.fr, weight: kg => `${this.displayWeight(kg)} ${this.weightUnit}` };
+    const exercises = allExercises(this.item.day);
+    for (const run of this.runExercises) {
+      const key = exerciseHistoryKey(run.exercise?.name);
+      const lastTime = this.lastTimes.get(key);
+      if (!lastTime) continue;
+      // The same exercise twice in the workout: the 2nd squat faces the 2nd squat of last time.
+      let occurrence = 0;
+      for (const exercise of exercises) {
+        if (exerciseHistoryKey(exercise?.name) === key) occurrence += 1;
+        if (exercise === run.exercise) break;
+      }
+      const session = sessionForOccurrence(lastTime.last, Math.max(occurrence, 1));
+      if (!session) continue;
+      const showWeight = this.showExerciseWeight && !this.isCardio(run);
+      const metric: ExerciseMetric = !showWeight && lastTime.metric === 'WEIGHT' ? 'REPS' : lastTime.metric;
+      const done = sessionDoneLine(session, metric, words);
+      if (!done) continue;
+      const feel = this.difficulties.find(item => item.value === session.difficulty);
+      const lastValue = lastTime.last.value;
+      const record = metric === lastTime.metric && lastTime.best != null && lastValue != null && lastTime.best > lastValue + 0.01
+        ? metricText(lastTime.best, metric, words) : null;
+      const [year, month, day] = String(session.date).split('-').map(Number);
+      const date = new Date(year, (month || 1) - 1, day || 1);
+      const note = String(session.note ?? '').trim();
+      const previous = lastSetsFor(run.sets.map(set => this.normalizedType(set.type)), session);
+      this.lastTimeViews.set(run.key, {
+        date: date.toLocaleDateString(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(date) }),
+        done,
+        feel: feel ? this.t(feel.en, feel.fr) : null,
+        feelTone: feel ? (feel.value.toLowerCase() as 'easy' | 'good' | 'hard') : null,
+        record,
+        note: note ? (this.fr ? `« ${note} »` : `“${note}”`) : null,
+        metric,
+        previous,
+        sets: previous.map(set => (set ? historySetText(set, metric, words, showWeight) : null)),
+      });
+    }
+  }
+
+  lastTimeOf(run: RunExercise): LastTimeView | null {
+    return this.lastTimeViews.get(run.key) ?? null;
+  }
+
+  /** This set last time, in short (« 60 kg × 8 »); null for a warm-up or a set not done last time. */
+  lastSetText(run: RunExercise, index: number): string | null {
+    return this.lastTimeViews.get(run.key)?.sets[index] ?? null;
+  }
+
+  /** The set done today beats the same set last time (shown in green). */
+  beatsLast(run: RunExercise, index: number): boolean {
+    const view = this.lastTimeViews.get(run.key);
+    const previous = view?.previous[index];
+    const set = run.sets[index];
+    if (!view || !previous || !set) return false;
+    return setBeatsLastTime({
+      done: set.status === 'COMPLETED',
+      // Weights hidden by the coach: only the repetitions (or the time) are compared.
+      weight: this.showExerciseWeight && !this.isCardio(run) ? set.weight : previous.weight,
+      reps: set.reps, duration: set.duration, durationSec: set.durationSec,
+    }, previous, view.metric);
+  }
+
   backToList(): void {
     if (this.hasPendingDraft && this.canEditWorkout) this.saveProgress();
     this.stopTimer();
     this.item = null;
     this.exercisePage = null;
-    this.view = 'list';
+    this.player = null;
+    this.view = this.dayOpenedFrom;
+    this.dayOpenedFrom = 'list';
     document.body.classList.remove('client-workout-detail-open');
     this.load();
   }
@@ -721,18 +1056,24 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       const isSuperset = members.length > 1;
       const label = `${groupIndex}`;
       const letters = members.map((_, index) => `${label}${String.fromCharCode(65 + index)}`);
-      const group: ExerciseGroup = { label, isSuperset, letters, exercises: [] };
+      const isCircuit = !!id && String(members[0]?.groupType || '').toUpperCase() === 'CIRCUIT';
+      const group: ExerciseGroup = {
+        label, isSuperset: isSuperset || isCircuit, letters, exercises: [], isCircuit,
+        rounds: Math.max(0, ...members.map((m: any) => m?.sets?.length || 0)),
+        rest: this.toInt(members[0]?.groupRestSec),
+      };
       members.forEach((exercise, index) => {
-        const key = isSuperset ? `${label}.${index + 1}` : label;
+        const key = group.isSuperset ? `${label}.${index + 1}` : label;
         // By exercise first, by its number only for a log without id (a reordered program must not swap logs).
         const log = logs.find(item => !!exercise?.id && String(item?.exerciseId ?? '') === String(exercise.id))
           ?? logs.find(item => !item?.exerciseId && String(item?.displayNumber ?? '') === key);
         const legacy: SetStatus = log?.completed === true ? 'COMPLETED' : log?.skipped === true ? 'MISSED' : 'PENDING';
         const savedSets: any[] = Array.isArray(log?.sets) ? log.sets : [];
         const run: RunExercise = {
-          key, displayLabel: isSuperset ? letters[index] : label, exercise,
+          key, displayLabel: group.isSuperset ? letters[index] : label, exercise,
           completed: log?.completed === true, skipped: log?.skipped === true,
           note: String(log?.note ?? ''), showNote: !!String(log?.note ?? '').trim(),
+          difficulty: (['EASY', 'GOOD', 'HARD'].includes(String(log?.difficulty)) ? log.difficulty : '') as ExerciseDifficulty | '',
           sets: (exercise?.sets || []).map((source: any, setIndex: number) => {
             const setNumber = Number(source?.setNumber) || setIndex + 1;
             const saved = savedSets.find(item => Number(item?.setNumber) === setNumber);
@@ -742,6 +1083,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
               setNumber,
               reps: this.toInt(saved?.reps) ?? planned.reps,
               duration: this.toInt(saved?.duration) ?? planned.duration,
+              durationSec: this.toInt(saved?.durationSec) ?? planned.durationSec ?? null,
               weight: this.positive(saved?.weight) ?? planned.weight,
               restMin: this.toInt(saved?.restMin) ?? this.toInt(source?.restMin),
               restSec: this.toInt(saved?.restSec) ?? this.toInt(source?.restSec),
@@ -779,6 +1121,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     return {
       reps: this.toInt(source?.reps),
       duration: this.toInt(source?.duration) ?? this.toInt(exercise?.duration),
+      durationSec: this.toInt(source?.durationSec),
       weight: this.positive(source?.weight),
     };
   }
@@ -790,6 +1133,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   /** « 10 rép. · 20 kg », « 10 rép. », « 30 min », « — »: what the coach planned for this set. */
   plannedText(run: RunExercise, index: number): string {
     const planned = this.planned(run, index);
+    if (this.isTime(run)) return planned.durationSec != null ? `${planned.durationSec} s` : '—';
     if (this.isCardio(run)) return planned.duration != null ? `${planned.duration} min` : '—';
     const parts = [planned.reps != null ? `${planned.reps} ${this.t('reps', 'rép.')}` : '—'];
     if (this.showExerciseWeight && planned.weight != null) parts.push(`${this.displayWeight(planned.weight)} ${this.weightUnit}`);
@@ -798,6 +1142,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   /** What the client did, in the same words: « 8 rép. · 22,5 kg ». */
   doneText(run: RunExercise, set: RunSet): string {
+    if (this.isTime(run)) return set.durationSec != null ? `${set.durationSec} s` : '—';
     if (this.isCardio(run)) return set.duration != null ? `${set.duration} min` : '—';
     const parts = [set.reps != null ? `${set.reps} ${this.t('reps', 'rép.')}` : '—'];
     if (this.showExerciseWeight && set.weight != null) parts.push(`${this.displayWeight(set.weight)} ${this.weightUnit}`);
@@ -809,6 +1154,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const set = run.sets[index];
     const planned = this.planned(run, index);
     if (field === 'weight') return set.weight != null && set.weight !== planned.weight;
+    if (this.isTime(run)) return set.durationSec != null && set.durationSec !== planned.durationSec;
     return this.isCardio(run) ? set.duration != null && set.duration !== planned.duration : set.reps != null && set.reps !== planned.reps;
   }
   private normalizeStatus(value: any): SetStatus {
@@ -847,9 +1193,18 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   get canEditWorkout(): boolean { return ['IN_PROGRESS', 'PAUSED', 'LOG_WORKOUT', 'EDIT'].includes(this.runStatus); }
   get isFinished(): boolean { return this.runStatus === 'COMPLETED' || this.runStatus === 'ALREADY_COMPLETED'; }
-  get totalSets(): number { return this.runExercises.reduce((sum, run) => sum + run.sets.length, 0); }
-  get doneSets(): number { return this.runExercises.reduce((sum, run) => sum + this.count(run, 'COMPLETED'), 0); }
-  get missedSets(): number { return this.runExercises.reduce((sum, run) => sum + this.count(run, 'MISSED'), 0); }
+  /** Les séries d'échauffement ne comptent pas dans les totaux (sauf si la séance n'a que des échauffements). */
+  private get countedSets(): RunSet[] {
+    const all = this.runExercises.flatMap(run => run.sets);
+    const regular = all.filter(set => this.normalizedType(set.type) !== 'WARM_UP');
+    return regular.length ? regular : all;
+  }
+  private counted(status: SetStatus): number { return this.countedSets.filter(set => set.status === status).length; }
+  get totalSets(): number { return this.countedSets.length; }
+  get doneSets(): number { return this.counted('COMPLETED'); }
+  get missedSets(): number { return this.counted('MISSED'); }
+  /** Séries en attente du total affiché (sans les échauffements) ; `pendingSets` garde toutes les séries à renseigner. */
+  get pendingCountedSets(): number { return this.counted('PENDING'); }
   get pendingSets(): number { return this.runExercises.reduce((sum, run) => sum + this.count(run, 'PENDING'), 0); }
   get reviewedExercises(): number { return this.runExercises.filter(run => this.exerciseStatus(run) === 'COMPLETED').length; }
   get progress(): number { return this.totalSets ? Math.min((this.doneSets + this.missedSets) / this.totalSets, 1) : 0; }
@@ -868,6 +1223,9 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
 
   get dayHeaderTitle(): string { return this.item ? workoutDayTitle(this.item.day, this.fr) : ''; }
+
+  /** The description the coach wrote for this day (rest notes too). */
+  get dayCoachText(): string | null { return this.clean((this.item?.day as any)?.description); }
   get dayHeaderSubtitle(): string {
     if (!this.item) return '';
     const date = new Intl.DateTimeFormat(this.locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(this.item.date);
@@ -898,7 +1256,55 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   isWarmup(run: RunExercise): boolean {
     return run.sets.length > 0 && run.sets.every(set => this.normalizedType(set.type) === 'WARM_UP');
   }
-  isCardio(run: RunExercise): boolean { return run.exercise?.type === 'CARDIO'; }
+  /** Bloc « Échauffement » : les exercices d'échauffement (seuls, pas dans un groupe) placés tout en haut de la séance. */
+  get warmupGroups(): number {
+    let n = 0;
+    while (n < this.groups.length && !this.groups[n].isSuperset && this.groups[n].exercises.length > 0
+      && this.groups[n].exercises.every(run => this.isWarmup(run))) n += 1;
+    return n;
+  }
+
+  isCardio(run: RunExercise): boolean { return run.exercise?.type === 'CARDIO' && !this.isTime(run); }
+
+  /** Exercice au temps (circuit « 30 s ») : la valeur est en secondes. */
+  isTime(run: RunExercise): boolean { return String(run.exercise?.measure || '').toUpperCase() === 'TIME'; }
+
+  amountValue(run: RunExercise, set: RunSet): number | null {
+    return (this.isTime(run) ? set.durationSec : this.isCardio(run) ? set.duration : set.reps) ?? null;
+  }
+
+  amountHeader(run: RunExercise): string {
+    return this.isTime(run) ? this.t('SEC', 'SEC') : this.isCardio(run) ? this.t('MIN', 'MIN') : this.t('REPS', 'RÉP.');
+  }
+
+  amountUnit(run: RunExercise): string {
+    return this.isTime(run) ? 's' : this.isCardio(run) ? 'min' : '';
+  }
+
+  /** « 3 séries », ou « 3 tours » pour un exercice de circuit. */
+  setsWord(exercise: any, n: number): string {
+    const circuit = !!exercise?.supersetGroupId && String(exercise?.groupType || '').toUpperCase() === 'CIRCUIT';
+    const s = n > 1 ? 's' : '';
+    return circuit ? this.t(`${n} round${s}`, `${n} tour${s}`) : this.t(`${n} set${s}`, `${n} série${s}`);
+  }
+
+  /** « Circuit · 3 tours · 1 → 2 → 3, repos 60 s entre les tours », « Superset · alternez 2A → 2B, repos 90 s après la paire ». */
+  groupHint(group: ExerciseGroup): string {
+    const rest = group.rest != null ? `${group.rest} s` : '';
+    if (group.isCircuit) {
+      // Mêmes repères que les cartes (3A, 3B, 3C) et que l'appli mobile.
+      const order = group.letters.join(' → ');
+      return this.t(
+        `Circuit · ${group.rounds} round${group.rounds === 1 ? '' : 's'} · ${order}${rest ? `, rest ${rest} between rounds` : ''}`,
+        `Circuit · ${group.rounds} tour${group.rounds === 1 ? '' : 's'} · ${order}${rest ? `, repos ${rest} entre les tours` : ''}`,
+      );
+    }
+    const order = group.letters.join(' → ');
+    return this.t(
+      `Superset · alternate ${order}, rest ${rest ? rest + ' ' : ''}after the pair`,
+      `Superset · alternez ${order}, repos ${rest ? rest + ' ' : ''}après la paire`,
+    );
+  }
   hasVideo(run: RunExercise): boolean { return !!this.videoLink(run); }
   coachNote(run: RunExercise): string | null { return this.clean(run.exercise?.coachNote ?? run.exercise?.notes) ?? this.clean(run.exercise?.exerciseRef?.coachNote); }
 
@@ -956,7 +1362,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   onAmountInput(run: RunExercise, set: RunSet, value: string): void {
     const n = parseInt(String(value), 10);
-    if (this.isCardio(run)) set.duration = Number.isFinite(n) ? n : null;
+    if (this.isTime(run)) set.durationSec = Number.isFinite(n) ? n : null;
+    else if (this.isCardio(run)) set.duration = Number.isFinite(n) ? n : null;
     else set.reps = Number.isFinite(n) ? n : null;
     this.scheduleDraftSave();
   }
@@ -980,6 +1387,87 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
 
   startWorkout(): void { this.setRunStatus('IN_PROGRESS'); }
+
+  // -------------------------------------------------------------------------
+  // Mode guidé : une série à la fois (mobile WorkoutPlayerScreen), sur les mêmes séries que la page.
+  // -------------------------------------------------------------------------
+  player: { groups: PlayerRunGroup[]; startGroup: number | null; getReady: boolean } | null = null;
+
+  /** Le mode guidé démarre (ou reprend) la séance : jamais un autre jour, ni dans l'aperçu du coach. */
+  get canOpenPlayer(): boolean {
+    return !this.previewMode && !this.isFutureDay && !this.nothingToDo && ['NOT_STARTED', 'IN_PROGRESS', 'PAUSED'].includes(this.runStatus);
+  }
+
+  openPlayer(startGroup: number | null = null): void {
+    if (!this.canOpenPlayer || this.saving) return;
+    // Premier démarrage : compte à rebours « Préparez-vous ! » avant la première série.
+    const getReady = this.runStatus === 'NOT_STARTED';
+    if (this.runStatus !== 'IN_PROGRESS') this.setRunStatus('IN_PROGRESS');
+    const warmups = this.warmupGroups;
+    this.player = {
+      startGroup,
+      getReady,
+      groups: this.groups.map((group, index) => ({
+        warmup: index < warmups,
+        grouped: group.isSuperset, circuit: !!group.isCircuit, restSec: group.rest ?? null,
+        exercises: group.exercises.map(run => ({
+          key: run.key, displayLabel: run.displayLabel, exercise: run.exercise, sets: run.sets,
+          planned: run.sets.map((_, index) => this.planned(run, index)),
+          cardio: this.isCardio(run), timed: this.isTime(run), hasVideo: this.hasVideo(run),
+        })),
+      })),
+    };
+  }
+
+  playerSetStatus(event: { run: PlayerRun; index: number; status: SetStatus }): void {
+    const run = this.runExercises.find(item => item.key === event.run.key);
+    if (!run) return;
+    run.sets[event.index].status = event.status;
+    this.recalculate(run);
+    this.scheduleDraftSave();
+  }
+
+  playerPaused(paused: boolean): void { this.setRunStatus(paused ? 'PAUSED' : 'IN_PROGRESS'); }
+
+  // -------------------------------------------------------------------------
+  // Difficulté ressentie : une question par exercice, une fois ses séries passées.
+  // -------------------------------------------------------------------------
+  readonly difficulties: { value: ExerciseDifficulty; en: string; fr: string }[] = [
+    { value: 'EASY', en: 'Easy', fr: 'Facile' },
+    { value: 'GOOD', en: 'Just right', fr: 'Bien' },
+    { value: 'HARD', en: 'Hard', fr: 'Dur' },
+  ];
+
+  /** La question vient quand l'exercice est fini (plus de série en attente, au moins une faite). */
+  canRate(run: RunExercise): boolean {
+    return this.count(run, 'PENDING') === 0 && this.count(run, 'COMPLETED') > 0;
+  }
+
+  setDifficulty(run: RunExercise, value: ExerciseDifficulty): void {
+    run.difficulty = run.difficulty === value ? '' : value;
+    this.scheduleDraftSave();
+  }
+
+  difficultyLabel(run: RunExercise): string {
+    const found = this.difficulties.find(item => item.value === run.difficulty);
+    return found ? this.t(found.en, found.fr) : '';
+  }
+
+  playerOpenExercise(playerRun: PlayerRun): void {
+    const run = this.runExercises.find(item => item.key === playerRun.key);
+    if (run) this.openExercise(run, this.hasVideo(run), true);
+  }
+
+  closePlayer(finish: boolean): void {
+    this.player = null;
+    if (finish) this.finishWorkout();
+  }
+
+  /** Nom de l'exercice où le client s'est arrêté (bandeau « Continuer série par série »). */
+  get currentExerciseName(): string {
+    const run = this.runExercises.find(item => item.key === this.currentKey);
+    return run ? this.exerciseName(run) : '';
+  }
   togglePause(): void { this.setRunStatus(this.runStatus === 'IN_PROGRESS' ? 'PAUSED' : 'IN_PROGRESS'); }
 
   enterLogCompletedMode(): void {
@@ -1082,6 +1570,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (!this.item) return;
     this.overallNote = this.item.day.overallWorkoutNote || '';
     this.buildRunData();
+    // New run objects: « Dernière fois » is matched to them again (the answer read at opening is kept).
+    this.buildLastTimeViews();
     this.runStatus = this.editStartedFrom || 'COMPLETED';
     this.editStartedFrom = null;
   }
@@ -1134,8 +1624,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     const n = this.pendingSets;
     const pending = this.fr
       ? `${n} série${n > 1 ? 's sont encore en attente et seront marquées' : ' est encore en attente et sera marquée'} comme manquée${n > 1 ? 's' : ''}.`
-      : `${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`;
-    if (this.doneSets > 0 || this.runExercises.some(run => !run.sets.length && run.completed)) return pending;
+      : enOrAr(`${n} set${n > 1 ? 's are' : ' is'} still pending and will be marked as missed.`);
+    if (!this.nothingDone) return pending;
     return `${pending} ${this.t('No set was done: the workout will be saved as missed.', 'Aucune série faite : la séance sera enregistrée comme manquée.')}`;
   }
 
@@ -1158,6 +1648,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   // Saving (mobile _saveProgress / _scheduleDraftSave / _updateStatus)
   private payload(status: string, alreadyCompleted: boolean): any {
     const day = this.item!.day;
+    this.tick(); // the time at this very moment (M14)
     return {
       id: day.id,
       status,
@@ -1171,11 +1662,12 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
         skipped: run.skipped,
         exerciseStatus: this.exerciseStatus(run),
         note: run.note.trim(),
+        ...(run.difficulty ? { difficulty: run.difficulty } : {}),
         // The plan of each set is kept with the result (as the mobile app does): the coach compares planned and done
         // even after changing the program.
         sets: run.sets.map((set, index) => {
           const planned = this.planned(run, index);
-          return { ...set, plannedReps: planned.reps, plannedDuration: planned.duration, plannedWeight: planned.weight };
+          return { ...set, plannedReps: planned.reps, plannedDuration: planned.duration, plannedDurationSec: planned.durationSec ?? null, plannedWeight: planned.weight };
         }),
       })),
       ...(day.dayNumber != null ? { dayNumber: day.dayNumber } : {}),
@@ -1198,14 +1690,117 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (this.draftTimer) clearTimeout(this.draftTimer);
     const payload = this.payload('IN_PROGRESS', false);
     this.applyToDay(payload);
-    // Not tied to the page: a save sent while leaving it must still reach the server. A refusal is said (a network
-    // hiccup is not: the next change sends everything again).
-    this.workoutDayService.updateWorkoutDay(payload, this.item.plan.id).subscribe({
-      error: (error) => {
-        const reason = error?.status >= 400 && error?.status < 500 ? this.serverMessage(error) : null;
-        if (reason) this.showToast(reason, 'error');
+    this.sendDraft(this.item.plan.id, workoutDayKey(this.item.day), payload);
+  }
+
+  /**
+   * A draft: kept on this device first (M16), then sent in the queue (M15). Not tied to the page: a save sent while
+   * leaving it must still reach the server. A refusal is said; no network: the copy waits (note « Enregistré sur cet
+   * appareil »), sent again when the network is back or when the page opens again.
+   */
+  private sendDraft(planId: string, dayKey: string, payload: any): void {
+    const draft: LocalWorkoutDraft = { planId, dayKey, savedAt: Date.now(), payload };
+    writeLocalDraft(this.storage, draft);
+    this.enqueue({
+      kind: 'draft', planId, dayKey, payload,
+      ok: () => {
+        clearLocalDraft(this.storage, planId, dayKey, draft.savedAt);
+        if (!this.destroyed) this.offlineSaved = false;
+      },
+      failed: (error) => {
+        if (isNetworkError(error) || error?.status >= 500) {
+          if (!this.destroyed) this.offlineSaved = isNetworkError(error);
+          return;
+        }
+        // Refused for good (7 days over, day not reached…): the copy would be refused again.
+        clearLocalDraft(this.storage, planId, dayKey, draft.savedAt);
+        if (!this.destroyed && error?.status >= 400 && error?.status < 500) this.showToast(this.serverMessage(error), 'error');
       },
     });
+  }
+
+  private enqueue(job: Omit<DaySave, 'seq'>): void {
+    const seq = ++this.saveSeq;
+    (job.kind === 'draft' ? this.latestDraft : this.latestFinal).set(job.dayKey, seq);
+    this.saveQueue.next({ ...job, seq });
+  }
+
+  private send(job: DaySave): Observable<unknown> {
+    // A newer draft, or the end of this workout, follows in the queue: this one is old already (not sent).
+    if (job.kind === 'draft'
+      && ((this.latestDraft.get(job.dayKey) ?? 0) > job.seq || (this.latestFinal.get(job.dayKey) ?? 0) > job.seq)) {
+      job.skipped?.();
+      return EMPTY;
+    }
+    return this.workoutDayService.updateWorkoutDay(job.payload, job.planId).pipe(
+      tap({ next: response => job.ok?.(response), error: error => job.failed?.(error) }),
+      catchError(() => EMPTY),
+    );
+  }
+
+  /** localStorage, or null when the browser refuses it (every read and write is in a try/catch). */
+  private get storage(): Storage | null {
+    try {
+      return typeof localStorage === 'undefined' ? null : localStorage;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * M16: the drafts this device kept that the server does not have: shown at once in the days, then sent again. A
+   * day finished on the server (or done further on another device) keeps the server's version: the copy is dropped.
+   */
+  private resendLocalDrafts(): void {
+    if (this.previewMode) return;
+    const store = this.storage;
+    if (!store) return;
+    for (const plan of this.plans) {
+      if (!plan?.id) continue;
+      for (const day of plan.workoutDays || []) {
+        const dayKey = workoutDayKey(day);
+        const kept = readLocalDraft(store, plan.id, dayKey);
+        if (!kept) continue;
+        const id = `${plan.id}.${dayKey}`;
+        if (!localDraftNeeded(kept, day)) {
+          if (!this.resending.has(id)) clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+          continue;
+        }
+        const sent = kept.payload;
+        Object.assign(day, {
+          status: sent.status, workoutElapsedSeconds: sent.workoutElapsedSeconds,
+          clientCompletionMode: sent.clientCompletionMode, overallWorkoutNote: sent.overallWorkoutNote,
+          clientExerciseLogs: sent.clientExerciseLogs,
+        });
+        if (this.resending.has(id)) continue;
+        this.resending.add(id);
+        this.enqueue({
+          kind: 'draft', planId: plan.id, dayKey, payload: sent,
+          ok: () => {
+            this.resending.delete(id);
+            clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+            if (!this.destroyed) this.offlineSaved = false;
+          },
+          failed: (error) => {
+            this.resending.delete(id);
+            if (isNetworkError(error) || error?.status >= 500) {
+              if (!this.destroyed && isNetworkError(error)) this.offlineSaved = true;
+              return;
+            }
+            clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+          },
+          skipped: () => this.resending.delete(id),
+        });
+      }
+    }
+  }
+
+  /** Back online: what waits on this device goes now. */
+  @HostListener('window:online')
+  onBackOnline(): void {
+    if (this.destroyed) return;
+    if (this.item && this.hasPendingDraft && this.canEditWorkout) this.saveProgress();
+    this.resendLocalDrafts();
   }
 
   scheduleDraftSave(): void {
@@ -1223,10 +1818,27 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (this.draftTimer) clearTimeout(this.draftTimer);
     this.hasPendingDraft = false;
     this.saving = true;
+    const item = this.item;
+    const planId = item.plan.id;
+    const dayKey = workoutDayKey(item.day);
+    const live = this.runStatus === 'IN_PROGRESS' || this.runStatus === 'PAUSED';
     const payload = this.payload(status, alreadyCompleted);
-    this.subscriptions.add(this.workoutDayService.updateWorkoutDay(payload, this.item.plan.id).subscribe({
-      next: () => {
+    if (status === 'PENDING') {
+      // « Annuler l'entraînement »: what this device kept is dropped too.
+      clearLocalDraft(this.storage, planId, dayKey);
+    } else if (live) {
+      // A live workout ended without network: its sets stay on this device (as a draft) until the end is sent.
+      writeLocalDraft(this.storage, { planId, dayKey, savedAt: Date.now(), payload: { ...payload, status: 'IN_PROGRESS' } });
+    }
+    // In the queue (M15): after the drafts already asked, never before; one end only (`saving`).
+    this.enqueue({
+      kind: 'final', planId, dayKey, payload,
+      ok: () => {
+        clearLocalDraft(this.storage, planId, dayKey);
+        if (this.destroyed) return;
         this.saving = false;
+        this.offlineSaved = false;
+        if (this.item !== item) return;
         this.applyToDay(payload);
         this.runStatus = status === 'COMPLETED' ? (alreadyCompleted ? 'ALREADY_COMPLETED' : 'COMPLETED')
           : status === 'PENDING' ? 'NOT_STARTED' : status;
@@ -1236,13 +1848,19 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
           : status === 'MISSED' ? this.t('Workout saved as missed', 'Entraînement enregistré comme manqué')
           : this.t('Workout saved', 'Entraînement enregistré'), 'success');
       },
-      error: (error) => {
+      failed: (error) => {
+        if (this.destroyed) return;
         this.saving = false;
-        // A refusal of the server says why (e.g. the 7 days to correct a workout are over).
-        const reason = error?.status >= 400 && error?.status < 500 ? this.serverMessage(error) : null;
-        this.showToast(reason ?? this.t('Unable to save workout. Please try again.', 'Impossible d’enregistrer l’entraînement. Veuillez réessayer.'), 'error');
+        if (isNetworkError(error)) {
+          this.offlineSaved = live;
+          this.showToast(this.t('No connection: the workout is not saved yet. Try again when you are back online.',
+            'Pas de connexion : la séance n’est pas encore enregistrée. Réessayez dès le retour du réseau.'), 'error');
+          return;
+        }
+        // A refusal of the server says why (e.g. the 7 days to correct a workout are over), in the client's language.
+        this.showToast(this.serverMessage(error), 'error');
       },
-    }));
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1270,34 +1888,65 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     this.backToList();
   }
 
+  /** M14: counts from the real clock, like the guided player: right after a locked screen or a tab in the background. */
   private startTimer(): void {
     this.stopTimer();
-    this.timer = setInterval(() => { if (this.runStatus === 'IN_PROGRESS') this.elapsedSeconds += 1; }, 1000);
+    this.runningSince = Date.now();
+    this.runningFrom = this.elapsedSeconds;
+    this.timer = setInterval(() => this.tick(), 1000);
   }
-  private stopTimer(): void { if (this.timer) clearInterval(this.timer); this.timer = null; }
+
+  /** The time now; a pause that came without stopping the timer is not counted. */
+  private tick(): void {
+    if (this.runningSince === null) return;
+    if (this.runStatus !== 'IN_PROGRESS') {
+      this.runningFrom = this.elapsedSeconds;
+      this.runningSince = Date.now();
+      return;
+    }
+    this.elapsedSeconds = elapsedSince(this.runningFrom, this.runningSince, Date.now());
+  }
+
+  private stopTimer(): void {
+    this.tick();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.runningSince = null;
+  }
+
+  /** Back to the tab: the timer shows the right time at once (the interval slept). */
+  @HostListener('document:visibilitychange')
+  onVisible(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') this.tick();
+  }
 
   // -------------------------------------------------------------------------
   // Exercise page (mobile ExerciseDetailScreen)
   // -------------------------------------------------------------------------
-  openExercise(run: RunExercise, autoplay = false): void {
+  /** Fiche ouverte depuis la séance guidée : seulement la vidéo, le nom et les textes (pas les séries). */
+  exerciseSimple = false;
+
+  openExercise(run: RunExercise, autoplay = false, simple = false): void {
     if (this.saving) return;
     this.exercisePage = run;
+    this.exerciseSimple = simple;
     this.startedFromExercise = false;
     this.stopVideo();
     if (autoplay && this.hasVideo(run)) this.playVideo();
     window.scrollTo({ top: 0 });
   }
 
-  closeExercise(): void { this.stopVideo(); this.exercisePage = null; }
+  closeExercise(): void { this.stopVideo(); this.exercisePage = null; this.exerciseSimple = false; }
 
   private videoLink(run: RunExercise): string | null { return this.clean(run.exercise?.exerciseRef?.videoLink) ?? this.clean(run.exercise?.videoLink ?? run.exercise?.youtubeUrl ?? run.exercise?.videoUrl); }
   youtubeId(run: RunExercise): string | null { const link = this.videoLink(run); return link ? youtubeVideoId(link) : null; }
-  uploadedVideo(run: RunExercise): string | null { return this.youtubeId(run) ? null : this.videoLink(run); }
+  // Files sent to our server are links valid 2 hours: renewed for display (DocumentService.freshUrl).
+  uploadedVideo(run: RunExercise): string | null { const link = this.youtubeId(run) ? null : this.videoLink(run); return link ? this.documents.freshUrl(link) : null; }
 
   thumbnail(run: RunExercise): string | null {
     const image = this.clean(run.exercise?.imageUrl ?? run.exercise?.image ?? run.exercise?.thumbnailUrl) ?? this.clean(run.exercise?.exerciseRef?.imageUrl);
     const id = this.youtubeId(run);
-    return image ?? (id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null);
+    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
   }
 
   playVideo(): void {
@@ -1399,14 +2048,20 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   // -------------------------------------------------------------------------
   // PDF of the program (web print preview, mobile "Export PDF")
   // -------------------------------------------------------------------------
-  get pdfDays(): { date: Date; day: any }[] {
-    if (!this.item) return [];
-    return (this.item.plan.workoutDays || []).map((day: any) => ({ date: this.scheduledDate(this.item!.plan, day), day }))
-      .sort((a: { date: Date }, b: { date: Date }) => a.date.getTime() - b.date.getTime());
-  }
+  /** The days of the PDF, worked out when the preview opens (audit PDF/Excel 2026-11-23, lot 4). */
+  pdfPlanDays: PdfDay[] = [];
 
-  pdfExercises(day: any): any[] { return allExercises(day); }
-  pdfLabels(day: any): string[] { return this.exerciseLabels({ plan: this.item?.plan, day, date: new Date() }); }
+  openPdfPreview(): void {
+    if (!this.item) return;
+    const plan = this.item.plan;
+    this.pdfPlanDays = workoutPdfDays(plan, {
+      fr: this.fr,
+      dateOf: day => this.scheduledDate(plan, day),
+      weight: kg => this.displayWeight(kg),
+      showWeight: this.showExerciseWeight,
+    });
+    this.showPdfPreview = true;
+  }
   formatLongDate(date: Date | null): string {
     return date ? new Intl.DateTimeFormat(this.locale, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }).format(date) : '—';
   }
@@ -1418,35 +2073,63 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
   get pdfClientName(): string {
     const client = this.item?.plan?.client || {};
-    return `${client.firstName || client.firstname || ''} ${client.lastName || client.lastname || ''}`.trim() || this.t('Client', 'Client');
+    return displayFullName(client.firstName || client.firstname, client.lastName || client.lastname) || this.t('Client', 'Client');
   }
 
   downloadPdf(): void {
     const preview = document.querySelector('.cw-pdf-document');
     if (!preview) return;
     const win = window.open('', '_blank', 'width=960,height=800');
-    if (!win) return;
+    if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED')); return; }
     const title = (this.item?.plan?.name || 'workout-program').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
+    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 250);
+    // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
+    let printed = false;
+    const print = () => { if (!printed) { printed = true; win.print(); } };
+    win.addEventListener('load', () => setTimeout(print, 50));
+    setTimeout(print, 1500);
   }
 
   // -------------------------------------------------------------------------
   private get somethingWentWrong(): string { return this.t('Something went wrong', 'Une erreur est survenue'); }
 
-  /** The reason the server gave (Spring error body or a plain message), if any. */
-  private serverMessage(error: any): string | null {
+  /**
+   * M19: why the server refused, in the client's language. Known codes (ProgramScheduleException) and known texts are
+   * translated; anything else gives a general message, never the server's raw English (« Forbidden »…).
+   */
+  private serverMessage(error: any): string {
     const body = error?.error;
-    const text = typeof body === 'string' ? body : body?.message || body?.detail || body?.error;
-    const value = String(text ?? '').trim();
-    if (!value) return null;
-    if (/7 days|7 jours|no longer|plus être/i.test(value)) {
+    let parsed = body;
+    if (typeof body === 'string') {
+      try { parsed = JSON.parse(body); } catch { parsed = null; }
+    }
+    switch (String(parsed?.code || '')) {
+      case 'DAY_DONE':
+        return this.t('This workout is already done: it can no longer change.', 'Cette séance est déjà faite : elle ne peut plus changer.');
+      case 'DAY_PAST':
+        return this.t('This day is past: it can no longer change.', 'Ce jour est passé : il ne peut plus changer.');
+      case 'PLAN_CHANGED':
+        return this.t('Your program changed in the meantime. Open the workout again to see the latest version.',
+          'Votre programme a changé entre-temps. Rouvrez la séance pour voir la dernière version.');
+      case 'PROGRAM_LOCKED':
+        return this.t('This program is finished or was replaced: it can no longer change.',
+          'Ce programme est terminé ou a été remplacé : il ne peut plus changer.');
+      case 'DAY_OUTSIDE_PROGRAM':
+        return this.t('This day is outside your program.', 'Ce jour est en dehors de votre programme.');
+    }
+    const text = String((typeof body === 'string' ? body : body?.message || body?.detail || body?.error) ?? '').trim();
+    if (/7 days|7 jours|no longer be changed|corrections are possible|plus être/i.test(text)) {
       return this.t('This workout can no longer be corrected (7 days after its date).', 'Cette séance ne peut plus être corrigée (7 jours après sa date).');
     }
-    if (/not started yet/i.test(value)) return this.t('This workout is planned for a later day.', 'Cette séance est prévue pour un autre jour.');
-    return value;
+    if (/not started yet/i.test(text)) return this.t('This workout is planned for a later day.', 'Cette séance est prévue pour un autre jour.');
+    if (/no exercise/i.test(text)) return this.t('This workout has no exercise: there is nothing to save.', 'Cette séance n’a pas d’exercice : il n’y a rien à enregistrer.');
+    if (error?.status === 404) return this.t('This workout no longer exists. Reload the page.', 'Cette séance n’existe plus. Rechargez la page.');
+    if (error?.status === 401 || error?.status === 403) {
+      return this.t('You cannot change this workout.', 'Vous ne pouvez pas modifier cette séance.');
+    }
+    return this.t('Unable to save workout. Please try again.', 'Impossible d’enregistrer l’entraînement. Veuillez réessayer.');
   }
 
   showToast(message: string, tone: 'success' | 'error' | 'info' = 'info'): void {
@@ -1470,6 +2153,13 @@ const PDF_PRINT_STYLES = `
   .cw-pdf-day{margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;break-inside:avoid}
   .cw-pdf-day h2{margin:0;padding:9px 12px;background:#0c86c8;color:#fff;font-size:12px}.cw-pdf-day.rest h2{background:#f4f6f9;color:#0f1b2d}
   .cw-pdf-rest{padding:14px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:left}th{color:#7d889b;font-size:9px;text-transform:uppercase}
-  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-right:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
+  .cw-pdf-note{margin:0;padding:8px 12px 0;color:#546175;font-size:10.5px;line-height:1.45;white-space:pre-line}
+  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-inline-start:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
+  .cw-pdf-block--warmup{margin:8px 10px;border-inline-start:3px solid #d97706;border-radius:4px;background:#fffbeb}
+  .cw-pdf-block__title{margin:0;padding:7px 12px 0;color:#0c86c8;font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  .cw-pdf-block--warmup .cw-pdf-block__title{color:#b45309}
+  .cw-pdf-ex-note{margin:2px 12px 0;color:#546175;font-size:10px;font-style:italic}
+  tr.cw-pdf-warm td{color:#b45309}
+  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-inline-end:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
 `;

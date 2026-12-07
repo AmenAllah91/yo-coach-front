@@ -5,7 +5,7 @@
     "changeOrigin": true
   },
   "/auth": {
-    "target": "https://login.yo-coach.app",
+    "target": "https://login-int.yo-coach.app",
     "secure": false,
     "changeOrigin": true,
     "pathRewrite": {"^/auth" : ""}

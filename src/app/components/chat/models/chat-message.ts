@@ -4,6 +4,9 @@ export type ChatMessageDeliveryStatus = 'sending' | 'sent' | 'failed';
 export interface ChatMessage {
   id: string;
   senderId: string;
+  /** Team of coaches (TEAM-07): set when an assistant of the head coach wrote the message. */
+  senderName?: string | null;
+  senderRole?: 'ASSISTANT' | string | null;
   content: string;
   createdAt: string;
   conversationId: string;

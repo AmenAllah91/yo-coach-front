@@ -18,6 +18,7 @@ import {ChatMessage} from "../../../components/chat/models/chat-message";
 import {Notification} from "../../../models/notification";
 import {ChatPanelComponent} from "../../../components/chat/chat-panel/chat-panel.component";
 import {WebsocketService} from "../../../service/websocket.service";
+import {CheckinInboxService} from "../../../service/checkin-inbox.service";
 import {ChatWebsocketService} from "../../../service/chat-websocket.service";
 import {NotificationService} from "../../../service/notification.service";
 import {CoachSettingsService} from "../../../service/coach-settings.service";
@@ -26,6 +27,11 @@ import {getTimeAgo} from "../../../models/notification";
 import {Subject, timer} from "rxjs";
 import {takeUntil} from "rxjs/operators";
 import {ThemeMode, ThemeModeService} from "../../../core/service/theme-mode.service";
+import {CoachSubscriptionStateService} from "../../../service/coach-subscription-state.service";
+import {formatMoney} from "../../../service/referral.service";
+import { currentLang, isRtlLang } from '@shared/i18n/app-lang';
+import { TeamSpaceService } from '../../../service/team-space.service';
+import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 
 @Component({
   selector: 'app-header',
@@ -75,6 +81,8 @@ export class HeaderComponent implements OnInit, OnDestroy, AfterViewInit {
     private chatService: ChatService,
     private coachSettingsService: CoachSettingsService,
     public themeMode: ThemeModeService,
+    private subscriptionState: CoachSubscriptionStateService,
+    public teamSpace: TeamSpaceService,
   ) {
 const lang = localStorage.getItem('lang') || 'fr';
 this.translate.use(lang);}
@@ -95,6 +103,8 @@ this.translate.use(lang);}
   notificationsEnabled = true;
   private notificationPreferences: any = null;
   private isCoach = false;
+  /** AFF-22: referral credit of the coach shown in the header ("" when none). */
+  referralCredit = '';
   private readonly destroy$ = new Subject<void>();
 
 
@@ -112,7 +122,8 @@ this.translate.use(lang);}
 
   listLang = [
     { text: 'English', flag: 'assets/images/flags/us.jpg', lang: 'en' },
-    { text: 'french', flag: 'assets/images/flags/french.jpg', lang: 'fr' },
+    { text: 'Français', flag: 'assets/images/flags/french.jpg', lang: 'fr' },
+    { text: 'العربية', flag: 'assets/images/flags/arabic.svg', lang: 'ar' },
   ];
 
 
@@ -121,16 +132,22 @@ this.translate.use(lang);}
     this.authService.extractRoles().then((roles) => {
       this.isCoach = roles.includes('ROLE_COACH');
       if (!this.isCoach) return;
+      this.subscriptionState.states$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe((state) => {
+          const amount = Number(state?.referralCreditAvailable ?? 0);
+          this.referralCredit = amount > 0 ? formatMoney(amount, state?.referralCreditCurrency ?? 'TND') : '';
+        });
       this.coachSettingsService.configChanges$
         .pipe(takeUntil(this.destroy$))
         .subscribe((config) => this.applyNotificationSetting(config.notifications));
       this.coachSettingsService.loadConfig(true).subscribe({
-        error: () => this.applyNotificationSetting({ enabled: false }),
+        error: () => this.applyNotificationSetting({ enabled: true }),
       });
     });
 
     const savedLang = localStorage.getItem('lang')?localStorage.getItem('lang'):'fr';
-    const langItem = this.listLang.find(item => item.lang===savedLang)
+    const langItem = this.listLang.find(item => item.lang===savedLang) ?? this.listLang[1];
     this.setLanguage(langItem.text,langItem.lang,langItem.flag)
     this.langStoreValue = localStorage.getItem('lang') as string;
     const val = this.listLang.filter((x) => x.lang === this.langStoreValue);
@@ -147,19 +164,23 @@ this.translate.use(lang);}
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.getMessagesNotifs());
     this.webSocketService.notification$.pipe(takeUntil(this.destroy$)).subscribe((data) => {
+      // A check-in sent: the menu badge and the dashboard follow at once (even with this notification type hidden).
+      if (data?.notificationType === 'CHECK_IN_SUBMITTED' && this.isCoach) {
+        this.injector.get(CheckinInboxService).checkInSubmitted();
+      }
       if (!data || !this.notificationTypeEnabled(data.notificationType)) return;
 
       setTimeout(() => {
         const notif = new Notification(data);
         this.notifications = [notif, ...this.notifications.filter(item => item.id !== notif.id)];
         if (typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
-          const browserNotification = new window.Notification(notif.title || 'Yo Coach', {
-            body: notif.message || '',
+          const browserNotification = new window.Notification(this.notificationTitle(notif) || 'Yo Coach', {
+            body: this.notificationMessage(notif) || '',
           });
           browserNotification.onclick = () => {
             window.focus();
             if (notif.redirectUrl) {
-              this.router.navigateByUrl(notif.redirectUrl);
+              this.openRedirect(notif.redirectUrl);
             }
             browserNotification.close();
           };
@@ -207,6 +228,16 @@ this.translate.use(lang);}
       .pipe(takeUntil(this.destroy$))
       .subscribe(clientId => this.openClientConversation(clientId));
 
+  }
+
+  /**
+   * Language picked in the menu. Going to or from Arabic reloads the page: the date pipes (LOCALE_ID) and the
+   * Material components read the direction once, when the app starts.
+   */
+  chooseLanguage(item: { text: string; lang: string; flag: string }): void {
+    const wasRtl = isRtlLang(this.langStoreValue);
+    this.setLanguage(item.text, item.lang, item.flag);
+    if (wasRtl !== isRtlLang(item.lang)) window.location.reload();
   }
 
   setLanguage(text: string, lang: string, flag: string) {
@@ -303,8 +334,8 @@ this.translate.use(lang);}
   }
 
   private applyNotificationSetting(preferences: any): void {
-    this.notificationPreferences = preferences || { enabled: false };
-    this.notificationsEnabled = this.notificationPreferences.enabled === true;
+    this.notificationPreferences = preferences || { enabled: true };
+    this.notificationsEnabled = this.notificationPreferences.enabled !== false;
     if (!this.notificationsEnabled) {
       this.clearHeaderNotifications();
     } else {
@@ -363,9 +394,6 @@ this.translate.use(lang);}
     return this.notifications.filter(item => !item.seen);
   }
 
-  get olderNotifications(): Notification[] {
-    return this.notifications.filter(item => item.seen);
-  }
 
   get unreadNotificationCount(): number {
     return this.unreadNotifications.length;
@@ -373,9 +401,26 @@ this.translate.use(lang);}
 
   notificationTime(item: Notification): string {
     const elapsedSeconds = Math.floor((Date.now() - item.createdAt.getTime()) / 1000);
+    if (currentLang() === 'ar') {
+      // « الآن », « قبل 5 دقائق », « أمس », « قبل 3 أيام »: Arabic words, digits 0-9.
+      if (elapsedSeconds < 60) return 'الآن';
+      const format = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto', style: 'short' });
+      if (elapsedSeconds < 3600) return format.format(-Math.floor(elapsedSeconds / 60), 'minute');
+      if (elapsedSeconds < 86400) return format.format(-Math.floor(elapsedSeconds / 3600), 'hour');
+      return format.format(-Math.floor(elapsedSeconds / 86400), 'day');
+    }
     if (elapsedSeconds < 60) return "à l'instant";
     return getTimeAgo(item.createdAt)
       .replace('minutes ago', 'min').replace('hours ago', 'h').replace('days ago', 'j');
+  }
+
+  /** The server writes notifications in French: in Arabic, shown in Arabic (notification-ar.ts). */
+  notificationTitle(item: Notification): string {
+    return currentLang() === 'ar' ? arabicNotificationTitle(item.title) : item.title;
+  }
+
+  notificationMessage(item: Notification): string {
+    return currentLang() === 'ar' ? arabicNotificationMessage(item.message) : item.message;
   }
 
   notificationIcon(type: string): string {
@@ -390,34 +435,62 @@ this.translate.use(lang);}
       BODY_MEASUREMENTS_UPDATED: 'maximize-2', PROGRAM_ENDING_SOON: 'calendar',
       PROGRAM_ASSIGNED: 'clipboard', PROGRAM_UPDATED: 'edit-3', WORKOUT_DUE_TODAY: 'activity',
       CHECK_IN_DUE: 'check-square', WORKOUT_OVERDUE: 'alert-circle',
-      NUTRITION_DAY_OVERDUE: 'calendar', CHECK_IN_OVERDUE: 'alert-circle', CHECK_IN_REVIEWED: 'message-circle'
+      NUTRITION_DAY_OVERDUE: 'calendar', CHECK_IN_OVERDUE: 'alert-circle', CHECK_IN_REVIEWED: 'message-circle',
+      JOIN_REQUEST_RECEIVED: 'user-plus', JOIN_REQUEST_ACCEPTED: 'user-check', JOIN_SLOT_AVAILABLE: 'unlock',
+      REFERRAL_UPDATE: 'gift'
     };
     return icons[type] || 'bell';
   }
 
   notificationSourceLabel(source?: string): string {
     const labels: Record<string, string> = {
-      FORMULAIRE_CONTACT: 'Depuis le formulaire de contact',
-      SITE_WEB: 'Depuis le site web'
+      FORMULAIRE_CONTACT: currentLang() === 'ar' ? 'من نموذج التواصل' : 'Depuis le formulaire de contact',
+      SITE_WEB: currentLang() === 'ar' ? 'من الموقع الإلكتروني' : 'Depuis le site web'
     };
     return source ? labels[source] || '' : '';
   }
 
-  notificationInitials(item: Notification): string {
-    const message = (item.message || '').trim();
-    const sender = message
-      .split(/\s+(?:vous\s+)?a\s+/i)[0]
-      .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\s'-]/g, '')
-      .trim();
-    const words = sender.split(/\s+/).filter(Boolean);
+  /** Notifications grouped by day (today / yesterday / earlier), newest first. */
+  get notificationGroups(): { key: string; items: Notification[] }[] {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const startOfYesterday = new Date(startOfToday);
+    startOfYesterday.setDate(startOfYesterday.getDate() - 1);
 
-    if (words.length >= 2) {
-      return `${words[0][0]}${words[1][0]}`.toUpperCase();
-    }
-    if (words.length === 1) {
-      return words[0].slice(0, 2).toUpperCase();
-    }
-    return 'YO';
+    const groups = [
+      { key: 'NOTIF_GROUP_TODAY', items: [] as Notification[] },
+      { key: 'NOTIF_GROUP_YESTERDAY', items: [] as Notification[] },
+      { key: 'NOTIF_GROUP_EARLIER', items: [] as Notification[] }
+    ];
+    [...this.notifications]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .forEach(item => {
+        const time = item.createdAt.getTime();
+        const index = time >= startOfToday.getTime() ? 0 : time >= startOfYesterday.getTime() ? 1 : 2;
+        groups[index].items.push(item);
+      });
+    return groups.filter(group => group.items.length);
+  }
+
+  /** Colour family of a notification, the same as the dashboard's "À traiter" cards. */
+  notificationTone(type: string): 'danger' | 'warning' | 'success' | 'info' {
+    if (!type) return 'info';
+    if (type === 'WORKOUT_MISSED' || type.endsWith('_OVERDUE')) return 'danger';
+    if (type === 'PROGRAM_ENDING_SOON' || type === 'CHECK_IN_DUE' || type === 'WORKOUT_DUE_TODAY'
+      || type === 'JOIN_SLOT_AVAILABLE' || type.endsWith('_REMINDER')) return 'warning';
+    if (type.endsWith('_COMPLETED') || type === 'PROGRESS_ADDED' || type === 'BODY_MEASUREMENTS_UPDATED'
+      || type === 'JOIN_REQUEST_ACCEPTED') return 'success';
+    return 'info';
+  }
+
+  /** The person behind a notification (photo, else initials). Null when unknown or when it is the coach himself. */
+  notificationPerson(item: Notification): { photo?: string; initials?: string } | null {
+    if (!item.authorId || item.authorId === this.userId) return null;
+    if (item.authorPhoto) return { photo: item.authorPhoto };
+    const words = (item.authorName || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return null;
+    const initials = words.length >= 2 ? `${words[0][0]}${words[1][0]}` : words[0].slice(0, 2);
+    return { initials: initials.toUpperCase() };
   }
 
   markAllNotificationsRead(event: Event): void {
@@ -467,7 +540,21 @@ this.translate.use(lang);}
       this.router.navigate(['/tasks'], { queryParams: { itemId: item.entityId } });
       return;
     }
-    if (item.redirectUrl) this.router.navigateByUrl(item.redirectUrl);
+    if (item.redirectUrl) this.openRedirect(item.redirectUrl);
+  }
+
+  /** Team of coaches (TEAM-10): a link naming a head coach's team (`teamOwner=`) opens that space first. */
+  private openRedirect(redirectUrl: string): void {
+    const [path, query = ''] = redirectUrl.split('?');
+    const params = new URLSearchParams(query);
+    const owner = params.get('teamOwner');
+    params.delete('teamOwner');
+    const target = params.toString() ? `${path}?${params}` : path;
+    if (owner && owner !== this.teamSpace.ownerId()) {
+      this.teamSpace.open(owner, target || '/');
+      return;
+    }
+    this.router.navigateByUrl(target || '/');
   }
 
   private getNotificationQueryParam(url: string | undefined, name: string): string | null {
@@ -515,4 +602,9 @@ this.translate.use(lang);}
   }
 
   protected readonly sessionStorage = sessionStorage;
+
+  /** Team of coaches (TEAM-10): opens another space; the app loads again in it. */
+  openSpace(ownerId: string): void {
+    this.teamSpace.open(ownerId ? ownerId : null, '/');
+  }
 }

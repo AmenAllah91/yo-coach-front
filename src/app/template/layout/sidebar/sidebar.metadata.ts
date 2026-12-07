@@ -10,6 +10,12 @@ export interface RouteInfo {
   badgeClass: string;
   roles?:string[] ;
   submenu?: RouteInfo[];
+  /** Other pages that light this entry (e.g. the « Photos » tab of « Progress »). */
+  activeOn?: string[];
   isExpanded?: boolean;
   isActive?: boolean;
+  /** Team of coaches (TEAM-10): shown in a team space only when this module is opened to the assistant. */
+  module?: 'TRAINING' | 'NUTRITION' | 'TRACKING' | 'CHAT' | 'NOTES';
+  /** Team of coaches (TEAM-10): the head coach's own page, never shown in a team space. */
+  ownerOnly?: boolean;
 }

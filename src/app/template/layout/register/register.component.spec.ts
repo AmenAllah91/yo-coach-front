@@ -2,6 +2,7 @@ import { FormBuilder } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
 
 import { RegisterComponent } from './register.component';
+import { RegistrationRequestError } from '../../../service/register.service';
 
 describe('RegisterComponent', () => {
   let component: RegisterComponent;
@@ -9,6 +10,7 @@ describe('RegisterComponent', () => {
   let authService: jasmine.SpyObj<any>;
   let onboardingService: jasmine.SpyObj<any>;
   let router: jasmine.SpyObj<any>;
+  let createdComponents: RegisterComponent[] = [];
 
   function create(query: Record<string, string>): RegisterComponent {
     const created = new RegisterComponent(
@@ -18,24 +20,42 @@ describe('RegisterComponent', () => {
       authService,
       { snapshot: { queryParamMap: { get: (key: string) => query[key] ?? null } } } as any,
       router,
-      { use: () => undefined, instant: (key: string) => key } as any,
+      // The key, followed by its parameters when there are some (to check them).
+      { use: () => undefined, instant: (key: string, params?: object) => params ? `${key}:${JSON.stringify(params)}` : key } as any,
       { getCurrentLanguage: () => 'en' } as any
     );
     created.ngOnInit();
+    createdComponents.push(created);
     return created;
   }
 
+  /** Email confirmation (2026-12-06): the form sends the code, then the code typed creates the account. */
+  function submitAndConfirm(c: RegisterComponent, code = '123456'): void {
+    c.onSubmit();
+    c.codeControl.setValue(code);
+    c.confirmCode();
+  }
+
   beforeEach(() => {
-    registerService = jasmine.createSpyObj('RegisterService', ['registerUser']);
+    registerService = jasmine.createSpyObj('RegisterService', ['registerUser', 'sendEmailCode']);
+    registerService.sendEmailCode.and.returnValue(of(undefined));
     authService = jasmine.createSpyObj('AuthService', ['login']);
     authService.login.and.returnValue(Promise.resolve());
-    onboardingService = jasmine.createSpyObj('SubscriptionOnboardingService', ['onboard', 'getPlans']);
+    onboardingService = jasmine.createSpyObj('SubscriptionOnboardingService', ['onboard', 'getPlans', 'checkReferralCode']);
+    onboardingService.checkReferralCode.and.returnValue(of({ status: 'VALID', firstName: 'Khalil', initial: 'B.' }));
+    localStorage.removeItem('yocoach.referral');
     onboardingService.getPlans.and.returnValue(of([]));
     router = jasmine.createSpyObj('Router', ['navigate']);
     router.navigate.and.returnValue(Promise.resolve(true));
 
     // By default an invited client: the only sign-up without a plan.
     component = create({ invitationToken: 'tok' });
+  });
+
+  afterEach(() => {
+    // The countdown of « Send the code again » runs on a timer.
+    createdComponents.forEach(c => c.ngOnDestroy());
+    createdComponents = [];
   });
 
   it('enforces the username boundaries after trimming', () => {
@@ -110,14 +130,16 @@ describe('RegisterComponent', () => {
       confirmPassword: 'Letters 123!'
     });
 
-    component.onSubmit();
+    submitAndConfirm(component);
 
+    expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'coach@example.com', login: 'coach', lang: 'en' });
     expect(registerService.registerUser).toHaveBeenCalledOnceWith(jasmine.objectContaining({
       login: 'coach',
       firstName: 'Yo',
       lastName: 'Coach',
       email: 'coach@example.com',
-      authorities: ['ROLE_CLIENT']
+      authorities: ['ROLE_CLIENT'],
+      emailCode: '123456'
     }));
     expect(authService.login).toHaveBeenCalledOnceWith(
       `${window.location.origin}/invitation/tok?accept=1`,
@@ -135,6 +157,7 @@ describe('RegisterComponent', () => {
 
     component.onSubmit();
 
+    expect(registerService.sendEmailCode).not.toHaveBeenCalled();
     expect(registerService.registerUser).not.toHaveBeenCalled();
     expect(onboardingService.onboard).not.toHaveBeenCalled();
   });
@@ -151,12 +174,12 @@ describe('RegisterComponent', () => {
       confirmPassword: 'Letters 123!'
     });
 
-    component.onSubmit();
+    submitAndConfirm(component);
 
     expect(registerService.registerUser).not.toHaveBeenCalled();
     expect(onboardingService.onboard).toHaveBeenCalledOnceWith(jasmine.objectContaining({
       planId: 42,
-      user: jasmine.objectContaining({ authorities: ['ROLE_COACH'] })
+      user: jasmine.objectContaining({ authorities: ['ROLE_COACH'], emailCode: '123456' })
     }));
 
     expect(authService.login).toHaveBeenCalledOnceWith(
@@ -177,10 +200,12 @@ describe('RegisterComponent', () => {
       confirmPassword: 'Letters 123!'
     });
 
-    component.onSubmit();
+    submitAndConfirm(component);
+    component.confirmCode();
     component.onSubmit();
 
     expect(registerService.registerUser).toHaveBeenCalledTimes(1);
+    expect(registerService.sendEmailCode).toHaveBeenCalledTimes(1);
   });
 
   it('places exact uniqueness errors under their fields', () => {
@@ -197,15 +222,17 @@ describe('RegisterComponent', () => {
       throwError(() => new Error('This username is already in use.'))
     );
     component.signupForm.patchValue(validValues);
-    component.onSubmit();
+    submitAndConfirm(component);
     expect(component.signupForm.get('username')?.hasError('serverConflict')).toBeTrue();
+    expect(component.step).toBe('form');
 
     registerService.registerUser.and.returnValue(
       throwError(() => new Error('An account already exists with this email.'))
     );
     component.signupForm.patchValue(validValues);
-    component.onSubmit();
+    submitAndConfirm(component);
     expect(component.signupForm.get('email')?.hasError('serverConflict')).toBeTrue();
+    expect(component.step).toBe('form');
   });
 
   describe('refusal codes, read before the generic 409 / 429', () => {
@@ -218,7 +245,7 @@ describe('RegisterComponent', () => {
       onboardingService.onboard.and.returnValue(throwError(() => error));
       const c = create({ planId: '42' });
       c.signupForm.patchValue(coach);
-      c.onSubmit();
+      submitAndConfirm(c);
       return c;
     }
 
@@ -243,6 +270,257 @@ describe('RegisterComponent', () => {
         .toBe('USER_ALREADY_EXISTS');
       expect(submitWith({ status: 409, error: { code: 'SUBSCRIPTION_ALREADY_RUNNING' } }).generalError)
         .toBe('UNEXPECTED_ERROR_RETRY');
+    });
+  });
+
+  describe('email confirmation (2026-12-06)', () => {
+    const client = {
+      username: 'client', firstName: 'Yo', lastName: 'Client', email: 'client@example.com',
+      password: 'Letters 123!', confirmPassword: 'Letters 123!'
+    };
+
+    beforeEach(() => component.signupForm.patchValue(client));
+
+    it('sends a code to the address first, then creates the account with it', () => {
+      registerService.registerUser.and.returnValue(of(undefined));
+
+      component.onSubmit();
+
+      expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'client@example.com', login: 'client', lang: 'en' });
+      expect(registerService.registerUser).not.toHaveBeenCalled();
+      expect(component.step).toBe('code');
+      expect(component.codeSentTo).toBe('client@example.com');
+      expect(component.resendIn).toBe(60);
+
+      component.codeControl.setValue(' 123 456 ');
+      component.confirmCode();
+
+      expect(registerService.registerUser).toHaveBeenCalledOnceWith(jasmine.objectContaining({ emailCode: '123456' }));
+    });
+
+    it('a code that is not 6 digits is refused without asking the server', () => {
+      component.onSubmit();
+      component.codeControl.setValue('12a4');
+      component.confirmCode();
+
+      expect(component.codeError).toBe('EMAIL_CODE_REQUIRED');
+      expect(registerService.registerUser).not.toHaveBeenCalled();
+    });
+
+    it('a wrong code stays on the code step and says how many tries are left', () => {
+      registerService.registerUser.and.returnValue(throwError(() => new RegistrationRequestError(
+        'This code is not correct.', 400, 'EMAIL_CODE_INVALID', { code: 'EMAIL_CODE_INVALID', attemptsLeft: 3 })));
+
+      submitAndConfirm(component, '654321');
+
+      expect(component.step).toBe('code');
+      expect(component.codeError).toBe('EMAIL_CODE_INVALID:{"count":3}');
+      expect(component.generalError).toBeNull();
+      expect(authService.login).not.toHaveBeenCalled();
+    });
+
+    it('a coach gets the same answers from the sign-up with a plan', () => {
+      onboardingService.onboard.and.returnValue(throwError(() => ({ status: 400, error: { code: 'EMAIL_CODE_INVALID', attemptsLeft: 2 } })));
+      const coach = create({ planId: '42' });
+      coach.signupForm.patchValue(client);
+
+      submitAndConfirm(coach, '654321');
+
+      expect(coach.codeError).toBe('EMAIL_CODE_INVALID:{"count":2}');
+    });
+
+    it('an expired code empties the field and asks for a new one', () => {
+      registerService.registerUser.and.returnValue(throwError(() => new RegistrationRequestError(
+        'This code is no longer valid: ask for a new one.', 400, 'EMAIL_CODE_EXPIRED')));
+
+      submitAndConfirm(component);
+
+      expect(component.step).toBe('code');
+      expect(component.codeError).toBe('EMAIL_CODE_EXPIRED');
+      expect(component.codeControl.value).toBe('');
+    });
+
+    it('another refusal at the end stays on the code step', () => {
+      registerService.registerUser.and.returnValue(throwError(() => new RegistrationRequestError('down', 503)));
+
+      submitAndConfirm(component);
+
+      expect(component.step).toBe('code');
+      expect(component.generalError).toBe('UNEXPECTED_ERROR_RETRY');
+      expect(component.codeError).toBeNull();
+    });
+
+    it('a username taken at the end brings back the form, and the code already sent is kept', () => {
+      registerService.registerUser.and.returnValue(throwError(() => new Error('This username is already in use.')));
+
+      submitAndConfirm(component);
+
+      expect(component.step).toBe('form');
+      expect(component.signupForm.get('username')?.hasError('serverConflict')).toBeTrue();
+
+      registerService.registerUser.and.returnValue(of(undefined));
+      component.signupForm.patchValue({ username: 'client2' });
+      component.onSubmit();
+
+      expect(component.step).toBe('code');
+      expect(component.codeControl.value).toBe('123456');
+      component.confirmCode();
+      expect(registerService.sendEmailCode).toHaveBeenCalledTimes(1);
+      expect(registerService.registerUser.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+        login: 'client2', emailCode: '123456'
+      }));
+    });
+
+    it('the same address gets no second code; a changed address gets one', () => {
+      component.onSubmit();
+      component.editEmail();
+      expect(component.step).toBe('form');
+
+      component.onSubmit();
+      expect(component.step).toBe('code');
+      expect(registerService.sendEmailCode).toHaveBeenCalledTimes(1);
+
+      component.editEmail();
+      component.signupForm.patchValue({ email: 'other@example.com' });
+      component.onSubmit();
+      expect(registerService.sendEmailCode).toHaveBeenCalledTimes(2);
+      expect(component.codeSentTo).toBe('other@example.com');
+    });
+
+    it('« Send the code again » waits for the countdown, then sends a new code', () => {
+      jasmine.clock().install();
+      try {
+        component.onSubmit();
+        component.resendCode();
+        expect(registerService.sendEmailCode).toHaveBeenCalledTimes(1);
+
+        jasmine.clock().tick(59_000);
+        expect(component.resendIn).toBe(1);
+        jasmine.clock().tick(1_000);
+        expect(component.resendIn).toBe(0);
+
+        component.resendCode();
+        expect(registerService.sendEmailCode).toHaveBeenCalledTimes(2);
+        expect(component.codeNotice).toBe('EMAIL_CODE_RESENT');
+        expect(component.resendIn).toBe(60);
+      } finally {
+        component.ngOnDestroy();
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('a code sent less than a minute ago opens the code step with the time left', () => {
+      registerService.sendEmailCode.and.returnValue(throwError(() => ({
+        status: 429, error: { code: 'EMAIL_CODE_TOO_SOON', retryAfter: 42 }
+      })));
+
+      component.onSubmit();
+
+      expect(component.step).toBe('code');
+      expect(component.resendIn).toBe(42);
+      expect(component.generalError).toBeNull();
+    });
+
+    it('an address already used is shown under its field before any code', () => {
+      registerService.sendEmailCode.and.returnValue(throwError(() => ({
+        status: 409, error: { error: 'An account already exists with this email.' }
+      })));
+
+      component.onSubmit();
+
+      expect(component.step).toBe('form');
+      expect(component.signupForm.get('email')?.hasError('serverConflict')).toBeTrue();
+    });
+
+    it('too many codes, or an email that could not leave, are explained', () => {
+      registerService.sendEmailCode.and.returnValue(throwError(() => ({ status: 429, error: { code: 'EMAIL_CODE_LIMIT' } })));
+      component.onSubmit();
+      expect(component.generalError).toBe('EMAIL_CODE_LIMIT');
+
+      registerService.sendEmailCode.and.returnValue(throwError(() => ({ status: 503, error: { code: 'EMAIL_CODE_NOT_SENT' } })));
+      component.onSubmit();
+      expect(component.generalError).toBe('EMAIL_CODE_NOT_SENT');
+
+      registerService.sendEmailCode.and.returnValue(throwError(() => ({ status: 429, error: { code: 'TOO_MANY_EMAIL_CODES' } })));
+      component.onSubmit();
+      expect(component.generalError).toBe('PLEASE_TRY_AGAIN_LATER');
+      expect(component.step).toBe('form');
+    });
+  });
+
+  describe('referral code of a coach sign-up (AFF-10)', () => {
+    const coach = {
+      username: 'coach', firstName: 'Yo', lastName: 'Coach', email: 'coach@example.com',
+      password: 'Letters 123!', confirmPassword: 'Letters 123!'
+    };
+    afterEach(() => localStorage.removeItem('yocoach.referral'));
+
+    it('fills the code of the link, checks it and sends it with the sign-up', () => {
+      onboardingService.onboard.and.returnValue(of({}));
+      const c = create({ planId: '42', ref: 'khalil-7f3k' });
+      expect(c.referralCode).toBe('KHALIL-7F3K');
+      expect(c.referralStatus).toBe('valid');
+      expect(c.referrerName).toBe('Khalil B.');
+      c.signupForm.patchValue(coach);
+      submitAndConfirm(c);
+      expect(onboardingService.onboard.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+        planId: 42, referralCode: 'KHALIL-7F3K', referralSource: 'LINK'
+      }));
+    });
+
+    it('keeps the code of the link through the detour by the plans page', () => {
+      create({ ref: 'KHALIL-7F3K' });
+      expect(router.navigate).toHaveBeenCalledWith(['/plans-landing'], { replaceUrl: true });
+      expect(create({ planId: '42' }).referralCode).toBe('KHALIL-7F3K');
+    });
+
+    it('a typed code replaces the code of the link', () => {
+      onboardingService.onboard.and.returnValue(of({}));
+      const c = create({ planId: '42', ref: 'KHALIL-7F3K' });
+      c.onReferralInput('amel-2b9c');
+      c.checkReferralCode();
+      expect(onboardingService.checkReferralCode).toHaveBeenCalledWith('AMEL-2B9C');
+      c.signupForm.patchValue(coach);
+      submitAndConfirm(c);
+      expect(onboardingService.onboard.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+        referralCode: 'AMEL-2B9C', referralSource: 'CODE'
+      }));
+    });
+
+    it('an invalid or unchecked code never blocks the sign-up', () => {
+      onboardingService.onboard.and.returnValue(of({}));
+      onboardingService.checkReferralCode.and.returnValue(of({ status: 'INVALID' }));
+      const c = create({ planId: '42', ref: 'NOBODY-1234' });
+      expect(c.referralStatus).toBe('invalid');
+      c.onReferralInput('a b');
+      c.checkReferralCode();
+      expect(c.referralStatus).toBe('invalid');
+      c.signupForm.patchValue(coach);
+      expect(c.signupForm.valid).toBeTrue();
+      submitAndConfirm(c);
+      expect(onboardingService.onboard).toHaveBeenCalled();
+      expect(onboardingService.onboard.calls.mostRecent().args[0].referralCode).toBeUndefined();
+
+      onboardingService.checkReferralCode.and.returnValue(throwError(() => ({ status: 503 })));
+      c.onReferralInput('KHALIL-7F3K');
+      c.checkReferralCode();
+      expect(c.referralStatus).toBe('unverified');
+    });
+
+    it('a removed code is not sent and is forgotten', () => {
+      onboardingService.onboard.and.returnValue(of({}));
+      const c = create({ planId: '42', ref: 'KHALIL-7F3K' });
+      c.removeReferral();
+      c.signupForm.patchValue(coach);
+      submitAndConfirm(c);
+      expect(onboardingService.onboard.calls.mostRecent().args[0].referralCode).toBeUndefined();
+      expect(create({ planId: '42' }).referralCode).toBe('');
+    });
+
+    it('an invited client never sees nor sends a referral code', () => {
+      const c = create({ invitationToken: 'tok', ref: 'KHALIL-7F3K' });
+      expect(c.referralCode).toBe('');
+      expect(onboardingService.checkReferralCode).not.toHaveBeenCalled();
     });
   });
 });

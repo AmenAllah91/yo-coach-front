@@ -56,11 +56,11 @@
 @media (min-width: 64rem) {
   // Collapsed desktop sidebar is a 4rem icon rail.
   .navbar {
-    padding-left: 5rem;
+    padding-inline-start: 5rem;
   }
 
   .navbar.sidebar-expanded {
-    padding-left: 15rem;
+    padding-inline-start: 15rem;
   }
 }
   /* Agent Session Toggle */
@@ -81,8 +81,8 @@
       position: absolute;
       cursor: pointer;
       top: 0;
-      left: 0;
-      right: 0;
+      inset-inline-start: 0;
+      inset-inline-end: 0;
       bottom: 0;
       background-color: rgba(255, 255, 255, 0.3); // More visible
       border-radius: 26px;
@@ -92,7 +92,7 @@
         content: "";
         position: absolute;
         top: 2px;
-        left: 2px;
+        inset-inline-start: 2px;
         bottom: 2px;
         width: 22px;
         background-color: light-dark(white, #1d2125);
@@ -105,7 +105,7 @@
     input:checked + .form-switch-label {
       background-color: #4CAF50;
       &::before {
-        transform: translateX(26px);
+        transform: translateX(calc(26px * var(--yc-dir, 1)));
       }
     }
   }
@@ -165,7 +165,7 @@
       color: light-dark(black, #edf0f4);
       font-size: 0.9375rem;
       font-weight: 250;
-      margin-left: 0.5rem;
+      margin-inline-start: 0.5rem;
     }
   }
 
@@ -210,11 +210,11 @@
 .lang-toggle::after {
   content: '';
   display: inline-block;
-  margin-left: 0.35em;
+  margin-inline-start: 0.35em;
   vertical-align: middle;
   border-top: 0.4em solid black; /* flèche noire */
-  border-right: 0.3em solid transparent;
-  border-left: 0.3em solid transparent;
+  border-inline-end: 0.3em solid transparent;
+  border-inline-start: 0.3em solid transparent;
 }
   /* Notifications */
   .nav-link {
@@ -240,7 +240,7 @@
     .badge-notification {
       position: absolute;
       top: -2px;
-      right: -2px;
+      inset-inline-end: -2px;
       background: #ef4444;
       color: white;
       border-radius: 10px;
@@ -275,12 +275,12 @@
 .notification-header strong { font-size: 20px; }
 .notification-header button { color: light-dark(#65758e, #a4aab3); font-weight: 600; display: flex; gap: 7px; align-items: center; }
 .notification-header button i-feather { width: 18px; }
-.header-count { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; margin-left: 6px; border-radius: 50%; background: #10a7e2; color: #fff; font-size: 14px; }
+.header-count { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; margin-inline-start: 6px; border-radius: 50%; background: #10a7e2; color: #fff; font-size: 14px; }
 .notification-scroll { max-height: 540px; overflow-y: auto; background: light-dark(#fff, #1d2125); }
 .notification-section-title { padding: 10px 20px; background: light-dark(#f7f9fc, #171a1e); color: light-dark(#91a0b8, #8d929b); font-size: 13px; font-weight: 700; }
-.notification-item { width: 100%; min-height: 104px; padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr auto; gap: 16px; text-align: left; border-bottom: 1px solid light-dark(#edf1f5, #32373c); background: light-dark(#fff, #1d2125); }
+.notification-item { width: 100%; min-height: 104px; padding: 16px 20px; display: grid; grid-template-columns: 48px 1fr auto; gap: 16px; text-align: start; border-bottom: 1px solid light-dark(#edf1f5, #32373c); background: light-dark(#fff, #1d2125); }
 .notification-item:hover { background: light-dark(#f7fbfe, #171b1f); }
-.notification-item.unread { border-left: 4px solid #13a8e5; padding-left: 16px; background: light-dark(#f8fbff, #181b1f); }
+.notification-item.unread { border-inline-start: 4px solid #13a8e5; padding-inline-start: 16px; background: light-dark(#f8fbff, #181b1f); }
 .type-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: light-dark(#eaf7fd, #10191e); color: light-dark(#069fdc, #32b3f2); }
 .type-icon i-feather { width: 23px; height: 23px; }
 .notification-copy { min-width: 0; display: flex; flex-direction: column; color: light-dark(#4f6079, #b5bbc4); line-height: 1.35; }
@@ -367,12 +367,12 @@
 
   .notification-item {
     padding: 0.75rem 1rem;
-    border-left: 3px solid transparent;
+    border-inline-start: 3px solid transparent;
     transition: all 0.2s;
 
     &.notification-unseen {
       background-color: light-dark(#f8fafc, #171a1f);
-      border-left-color: #000000;
+      border-inline-start-color: #000000;
     }
 
     &:hover {
@@ -417,8 +417,8 @@
 .modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
@@ -447,8 +447,8 @@
       background: light-dark(white, #1d2125);
       border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
       padding: 1.25rem 1.5rem;
-      border-top-left-radius: 16px;
-      border-top-right-radius: 16px;
+      border-start-start-radius: 16px;
+      border-start-end-radius: 16px;
 
       &.bg-success {
         background-color: #4ade80 !important;
@@ -464,7 +464,7 @@
         background-size: 0.75rem;
         opacity: 0.7;
         padding: 0.75rem;
-        margin: -0.375rem -0.375rem -0.375rem auto;
+        margin-block: -0.375rem -0.375rem; margin-inline: auto -0.375rem;
 
         &:hover {
           opacity: 1;
@@ -512,8 +512,8 @@
       background: light-dark(white, #1d2125);
       border-top: 1px solid light-dark(#e5e7eb, #34393f);
       padding: 1.25rem 1.5rem;
-      border-bottom-left-radius: 16px;
-      border-bottom-right-radius: 16px;
+      border-end-start-radius: 16px;
+      border-end-end-radius: 16px;
 
       .btn {
         padding: 0.625rem 1.25rem;
@@ -610,172 +610,283 @@
 }
 @media(max-width: 440px){
   .dropdown-menu{
-    left:-3rem;
+    inset-inline-start:-3rem;
   }
   .notification-menu{
-    left:-7rem;
+    inset-inline-start:-7rem;
   }
 }
 
-/* Final notification design — intentionally placed last to override legacy rules. */
+/* Final notification design — intentionally placed last to override legacy rules.
+   Bell = same size as the theme button (40 px); panel 400 px wide, compact rows (~76 px). */
 #notificationsDropdown.notification-trigger {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
-  border: 2px solid #20abe8;
+  border: 1px solid light-dark(#e3e8ef, #33393f);
   border-radius: 50%;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #22272c);
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
 
-  .bell { width: 23px; height: 23px; stroke: light-dark(#263750, #dae0e9) !important; }
+  &:hover { background: light-dark(#f5f8fb, #2a2f35); }
+  &.show,
+  &[aria-expanded="true"] {
+    border-color: var(--yc-primary, #12a8e4);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--yc-primary, #12a8e4) 18%, transparent);
+  }
+
+  .bell { width: 20px; height: 20px; stroke: light-dark(#263750, #e8ecef) !important; }
   .badge-notification {
-    top: -7px;
-    right: -5px;
-    min-width: 24px;
-    height: 24px;
-    padding: 0 6px;
+    top: -4px;
+    inset-inline-end: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
     display: grid;
     place-items: center;
-    border: 2px solid light-dark(#fff, #2f3339);
+    border: 2px solid light-dark(#fff, #1d2125);
     border-radius: 999px;
-    background: #12a8e4;
-    font-size: 12px;
+    background: #e5484d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    animation: none;
   }
 }
 
 .notification-menu {
-  width: min(474px, calc(100vw - 24px));
+  width: min(400px, calc(100vw - 24px));
   max-height: none;
   padding: 0;
   overflow: hidden;
   border: 1px solid light-dark(#dfe7f0, #333940);
   border-radius: 12px;
   background: light-dark(#fff, #1d2125);
-  box-shadow: 0 18px 45px rgba(23, 39, 64, .16);
+  box-shadow: 0 14px 40px rgba(23, 39, 64, .16);
 
   .notification-header {
-    min-height: 78px;
-    padding: 20px;
+    min-height: 52px;
+    padding: 12px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     background: light-dark(#fff, #1d2125);
     border-bottom: 1px solid light-dark(#edf1f5, #32373c);
 
-    strong { color: light-dark(#172033, #e6ebf4); font-size: 19px; font-weight: 800; }
+    strong {
+      display: flex;
+      align-items: center;
+      color: light-dark(#172033, #e6ebf4);
+      font-size: 16px;
+      font-weight: 700;
+    }
     button {
       padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
       border: 0;
       background: transparent;
-      color: light-dark(#65758e, #a4aab3);
-      font-size: 14px;
-      font-weight: 700;
+      color: var(--yc-primary, #168de2);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+
+      &:hover { text-decoration: underline; }
+      i-feather { width: 14px; height: 14px; }
     }
   }
 
   .header-count {
-    min-width: 28px;
-    height: 28px;
-    margin-left: 6px;
+    min-width: 20px;
+    height: 20px;
+    margin-inline-start: 8px;
+    padding: 0 6px;
     display: inline-grid;
     place-items: center;
     border-radius: 999px;
-    background: #12a8e4;
-    color: #fff;
-    font-size: 14px;
+    background: light-dark(#fdecec, #3a1f21);
+    color: light-dark(#c9353a, #ff8a8d);
+    font-size: 12px;
+    font-weight: 700;
   }
 
   .notification-scroll {
-    max-height: 548px;
+    max-height: min(70vh, 560px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: light-dark(#fff, #1d2125);
-    scrollbar-color: #888 transparent;
-    scrollbar-width: auto;
+    /* Chrome/Edge ignore ::-webkit-scrollbar as soon as scrollbar-width is set (and then keep the arrows). */
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: light-dark(#cfd7e2, #444a52) transparent;
+    }
+
+    &::-webkit-scrollbar { width: 6px; }
+    &::-webkit-scrollbar-button { display: none; height: 0; }
+    &::-webkit-scrollbar-track { background: transparent; }
+    &::-webkit-scrollbar-thumb { border-radius: 999px; background: light-dark(#cfd7e2, #444a52); }
   }
 
   .notification-section-title {
-    padding: 10px 20px;
-    background: light-dark(#f7f9fc, #171a1e);
-    color: light-dark(#91a0b8, #8d929b);
-    font-size: 13px;
-    font-weight: 800;
+    padding: 8px 16px 6px;
+    background: light-dark(#fff, #1d2125);
+    color: light-dark(#8a97ab, #8d929b);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
   }
 
   .notification-item {
     width: 100%;
-    min-height: 112px;
-    padding: 16px 20px;
+    min-height: 0;
+    padding: 10px 16px;
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 16px;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
     border: 0;
-    border-bottom: 1px solid light-dark(#edf1f5, #32373c);
+    border-bottom: 1px solid light-dark(#f1f4f8, #2b3035);
     background: light-dark(#fff, #1d2125);
-    text-align: left;
+    text-align: start;
+    transition: background-color .15s ease;
 
-    &:hover { background: light-dark(#f7fbfe, #171b1f); }
+    &:hover { background: light-dark(#f6f8fb, #23282d); }
     &.unread {
-      padding-left: 16px;
-      border-left: 4px solid #13a8e5;
-      background: light-dark(#f8fbff, #181b1f);
+      background: light-dark(#f3f9fe, #1a2229);
+      &:hover { background: light-dark(#eaf4fc, #1f2830); }
     }
   }
 
-  .type-icon {
-    width: 48px;
-    height: 48px;
+  /* Left visual: client photo/initials with a small type icon, or the type icon alone. */
+  .notification-visual {
+    --tone: #1f9be0;
+    --tone-bg: light-dark(#e8f5fd, #142530);
+    position: relative;
+    width: 36px;
+    height: 36px;
+
+    &.tone-danger  { --tone: light-dark(#d9363e, #ff7a7f); --tone-bg: light-dark(#fdecec, #34191b); }
+    &.tone-warning { --tone: light-dark(#d97706, #f5a524); --tone-bg: light-dark(#fff4e5, #33260f); }
+    &.tone-success { --tone: light-dark(#16a34a, #4ade80); --tone-bg: light-dark(#e9f8ef, #13291b); }
+  }
+
+  .notification-avatar {
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: light-dark(#eaf7fd, #10191e);
-    color: light-dark(#069fdc, #32b3f2);
-
-    i-feather { width: 23px; height: 23px; }
+    object-fit: cover;
+    background: light-dark(#e6ebf2, #2c3238);
+    color: light-dark(#33415c, #d6dce4);
+    font-size: 13px;
+    font-weight: 700;
   }
+
+  .type-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tone-bg);
+    color: var(--tone);
+
+    i-feather { width: 18px; height: 18px; }
+
+    &--mini {
+      position: absolute;
+      inset-inline-end: -4px;
+      bottom: -4px;
+      width: 20px;
+      height: 20px;
+      border: 2px solid light-dark(#fff, #1d2125);
+      background: var(--tone);
+      color: #fff;
+
+      i-feather { width: 11px; height: 11px; stroke-width: 2.5; }
+    }
+  }
+
+  .notification-item.unread .type-icon--mini { border-color: light-dark(#f3f9fe, #1a2229); }
 
   .notification-copy {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    color: light-dark(#4f6079, #b5bbc4);
-    font-size: 15px;
-    line-height: 1.35;
-
-    strong { margin-bottom: 3px; color: light-dark(#172033, #e6ebf4); font-size: 16px; font-weight: 800; }
-  }
-
-  .notification-author {
-    width: 26px;
-    height: 26px;
-    margin-top: 10px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #12a8e4;
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-  }
-
-  .notification-source { margin-top: 5px; color: light-dark(#8b9ab1, #8f959d); }
-  .notification-meta {
-    padding-top: 2px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    color: light-dark(#8fa0ba, #8d929b);
+    gap: 2px;
+    color: light-dark(#5b6b82, #aab1bb);
     font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .notification-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    strong {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: light-dark(#172033, #e6ebf4);
+      font-size: 14px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .notification-item.unread .notification-title-row strong { font-weight: 700; }
+
+  .notification-message {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .notification-source { color: light-dark(#8b9ab1, #8f959d); font-size: 12px; }
+
+  .notification-meta {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: light-dark(#8fa0ba, #8d929b);
+    font-size: 12px;
     white-space: nowrap;
 
-    i { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: #12a8e4; }
+    i { width: 8px; height: 8px; border-radius: 50%; background: var(--yc-primary, #12a8e4); }
   }
+
+  .notification-empty { padding: 40px 16px; font-size: 13px; }
 }
 
+/* Under the bell, toward the content: its end edge on the bell's (right in French, left in Arabic). */
+.notification-menu.dropdown-menu-end {
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+}
+
+/* Phone: the panel takes the whole width under the header. */
 @media (max-width: 520px) {
   .notification-menu {
-    width: calc(100vw - 16px);
-    right: -64px;
+    position: fixed !important;
+    top: 72px !important;
+    inset-inline-start: 8px !important;
+    inset-inline-end: 8px !important;
+    width: auto;
+    margin: 0 !important;
+    transform: none !important;
   }
 }
 
@@ -832,7 +943,7 @@
 
   .header-actions > .dropdown,
   .header-actions > li {
-    margin-right: 0 !important;
+    margin-inline-end: 0 !important;
   }
 
   .header-actions .lang-toggle {
@@ -847,7 +958,7 @@
   .header-actions .lang-toggle .lang-flag {
     width: 28px;
     height: 28px;
-    margin-right: 4px !important;
+    margin-inline-end: 4px !important;
     border-radius: 3px;
   }
 
@@ -890,7 +1001,7 @@
   }
 
   .user-profile.dropdown-toggle::after {
-    margin-left: 2px;
+    margin-inline-start: 2px;
   }
 }
 
@@ -968,7 +1079,7 @@
   color: light-dark(#0f1b2d, #e8ecef);
   font-size: 0.9rem;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   i-feather {
@@ -1003,5 +1114,73 @@
 
   .is-active & {
     visibility: visible;
+  }
+}
+
+/* AFF-22: referral credit of the coach */
+.referral-credit { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: light-dark(#e8f7fd, #19333c);
+  color: light-dark(#1d6f8f, #70bcdf); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.referral-credit i-feather { width: 15px; height: 15px; }
+@media (max-width: 575px) { .referral-credit span { display: none; } }
+
+// Team of coaches (TEAM-10): space selector and badge.
+.team-space { position: relative; }
+.team-space__icon { display: none; }
+.team-space select {
+  border: 1px solid light-dark(#cbd5e1, #3b4148);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: light-dark(white, #14171b);
+  color: inherit;
+  max-width: 220px;
+}
+.team-space-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: light-dark(#eef6ff, #16263a);
+  white-space: nowrap;
+}
+
+// Phone (TEAM-10): the header is already full (language, theme, messages, notifications). The selector becomes a round
+// button like the theme one, the phone's own list opens on tap; the badge is cut to the room left, whole on hover.
+@media (max-width: 768px) {
+  .team-space {
+    flex: none;
+    margin: 0 !important;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid light-dark(#e3e8ef, #33393f);
+    border-radius: 50%;
+    background: light-dark(#fff, #22272c);
+    color: light-dark(#263750, #e8ecef);
+    &:focus-within { outline: 2px solid #44b4df; outline-offset: 2px; }
+  }
+  .team-space__icon { display: block; width: 20px; height: 20px; }
+  .team-space select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  // The badge shrinks to the room left (the menu and the icons keep one line), the whole text on hover.
+  .navbar .container-fluid:has(.team-space-badge) { flex-wrap: nowrap; }
+  .header-actions:has(.team-space-badge) { min-width: 0; }
+  .team-space-badge {
+    flex: 0 1 auto;
+    margin: 0 !important;
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

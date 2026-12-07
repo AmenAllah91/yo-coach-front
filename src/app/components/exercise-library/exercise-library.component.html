@@ -86,15 +86,14 @@
             <div class="exercise-thumb">
               <img
                 *ngIf="getExerciseThumbnail(exercise); else exerciseIcon"
+                appYoFallback
                 [src]="getExerciseThumbnail(exercise)"
                 [alt]="exercise.name"
                 loading="lazy"
               />
 
               <ng-template #exerciseIcon>
-                <div class="exercise-thumb-fallback">
-                  <i-feather name="activity"></i-feather>
-                </div>
+                <div class="exercise-thumb-fallback yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
               </ng-template>
 
               <div class="thumb-play" *ngIf="getExerciseVideoLink(exercise)">
@@ -204,14 +203,13 @@
               <div class="video-preview">
                 <img
                   *ngIf="getSelectedExercise() && getExerciseThumbnail(getSelectedExercise()!); else placeholder"
+                  appYoFallback
                   [src]="getExerciseThumbnail(getSelectedExercise()!)"
                   [alt]="getExerciseName()"
                 />
 
                 <ng-template #placeholder>
-                  <div class="video-placeholder">
-                    <i-feather name="play-circle" size="64"></i-feather>
-                  </div>
+                  <div class="video-placeholder yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
                 </ng-template>
 
                 <div class="preview-play" *ngIf="getExerciseVideoLink(getSelectedExercise())">
@@ -327,6 +325,7 @@
               <span>{{ 'ADD_IMAGE' | translate }}</span>
             </ng-template>
           </div>
+          <p class="image-from-video" *ngIf="imageFromVideo">{{ 'EX_IMAGE_FROM_VIDEO' | translate }}</p>
         </div>
 
         <small>JPG / PNG / WEBP · 10 MB max</small>
@@ -424,6 +423,8 @@
         </div>
         </fieldset>
         <p class="field-error" *ngIf="saveError" role="alert">{{ saveError | translate }}</p>
+        <!-- The programs already made hold a copy of this exercise: it does not change there. -->
+        <p class="exercise-copies-note" *ngIf="editingExercise" role="note">{{ 'LIBRARY_COPIES_EXERCISE' | translate }}</p>
       </div>
 
       <div class="modal-footer">

@@ -25,13 +25,13 @@
 }
 
 .assign-card--form {
-  text-align: left;
+  text-align: start;
 }
 
 .assign-close {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   width: 34px;
   height: 34px;
   border: 0;

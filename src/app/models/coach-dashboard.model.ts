@@ -7,9 +7,12 @@ export type DashboardAlertType =
   | 'ENDING_SOON'
   | 'INACTIVE'
   | 'NO_NUTRITION'
-  | 'CHECK_INS_OVERDUE';
+  | 'JOIN_REQUESTS'
+  | 'NEW_LEADS'
+  | 'CHECK_INS_OVERDUE'
+  | 'CHECK_INS_MISSED';
 
-/** The six categories of the "To do" section, in display order (two columns). */
+/** The categories of the "To do" section, in display order (two columns). */
 export const TODO_ALERT_TYPES: DashboardAlertType[] = [
   'EXPIRED_PROGRAMS',
   'NO_PROGRAM',
@@ -17,11 +20,19 @@ export const TODO_ALERT_TYPES: DashboardAlertType[] = [
   'ENDING_SOON',
   'INACTIVE',
   'NO_NUTRITION',
+  'JOIN_REQUESTS',
+  'NEW_LEADS',
 ];
 
-export type DashboardWidgetKey = 'KPIS' | 'TODO' | 'ACTIVITIES' | 'CHECK_INS' | 'MESSAGES';
+/** Categories handled on their own page (no drawer): requests tab of the client list, website prospects. */
+export const ALERT_PAGES: Partial<Record<DashboardAlertType, { path: string; queryParams?: Record<string, string> }>> = {
+  JOIN_REQUESTS: { path: '/clients', queryParams: { tab: 'requests' } },
+  NEW_LEADS: { path: '/websites/leads' },
+};
 
-export const DASHBOARD_WIDGETS: DashboardWidgetKey[] = ['KPIS', 'TODO', 'ACTIVITIES', 'CHECK_INS', 'MESSAGES'];
+export type DashboardWidgetKey = 'KPIS' | 'TODO' | 'ACTIVITIES' | 'CHECK_INS' | 'MESSAGES' | 'PAYMENTS';
+
+export const DASHBOARD_WIDGETS: DashboardWidgetKey[] = ['KPIS', 'TODO', 'ACTIVITIES', 'CHECK_INS', 'MESSAGES', 'PAYMENTS'];
 
 /** Preference key hiding one "To do" category. */
 export function alertWidgetKey(type: DashboardAlertType): string {
@@ -37,11 +48,34 @@ export interface DashboardSummary {
   today: string;
   activeClients: { count: number; limit: number | null; newLast30Days: number | null };
   clientsToWatch: { count: number; noProgram: number; expiredPrograms: number; inactive: number; overdueCheckIns: number };
-  checkIns: { toReview: number; overdue: number };
+  /**
+   * Same counts as the menu badge and the check-ins page (active clients only): overdue = late by 1 to 7 days,
+   * missed = late by more than 7 days (absent from an older server).
+   */
+  checkIns: { toReview: number; overdue: number; missed?: number };
   /** Distinct clients in at least one "To do" category. */
   todoClients: number;
   alerts: Partial<Record<DashboardAlertType, number>>;
   preferences: DashboardPreferences;
+  /** Workouts done out of planned, last 7 days (absent from an older server). */
+  adherence?: DashboardAdherence;
+}
+
+/** {@code rate} / {@code previousRate}: percentages, null when nothing was planned. */
+export interface DashboardAdherence {
+  done: number;
+  planned: number;
+  rate: number | null;
+  previousRate: number | null;
+}
+
+/** Columns of the client list: last activity and adherence over the last 4 weeks. */
+export interface DashboardClientStats {
+  clientId: string;
+  lastActivityAt: string | null;
+  done: number;
+  planned: number;
+  rate: number | null;
 }
 
 export interface DashboardAlertItem {
@@ -78,6 +112,7 @@ export type ClientActivityType =
   | 'WORKOUT_COMPLETED'
   | 'WORKOUT_PARTIAL'
   | 'NUTRITION_DAY_COMPLETED'
+  | 'MEAL_PHOTO_ADDED'
   | 'CHECK_IN_SUBMITTED'
   | 'FORM_SUBMITTED'
   | 'PROGRESS_PHOTOS_ADDED'
@@ -103,6 +138,9 @@ export interface ClientActivity {
   weight?: number;
   refId?: string;
   parentRefId?: string;
+  /** Meal photos: the last photo sent that day (signed link) and the note written with it. */
+  photoUrl?: string;
+  note?: string;
 }
 
 export interface ClientActivityPage {

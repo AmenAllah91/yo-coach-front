@@ -27,6 +27,7 @@
             ],
             "tsConfig": "tsconfig.app.json",
             "allowedCommonJsDependencies": [
+              "qrcode",
               "svg-gauge",
               "echarts",
               "chart.js",
@@ -46,6 +47,11 @@
             "assets": [
               "src/favicon.ico",
               "src/assets",
+              {
+                "glob": "**/*",
+                "input": "src/.well-known",
+                "output": "/.well-known"
+              },
               {
                 "glob": "pdf.worker.min.mjs",
                 "input": "node_modules/pdfjs-dist/build",
@@ -80,7 +86,7 @@
                 {
                   "type": "initial",
                   "maximumWarning": "4mb",
-                  "maximumError": "10mb"
+                  "maximumError": "6mb"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -106,7 +112,7 @@
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.development.ts"
+                  "with" : "src/environments/environment.development.ts"
                 }
               ]
             },
@@ -133,7 +139,7 @@
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.integration.ts"
+                  "with" : "src/environments/environment.integration.ts"
                 }
               ],
               "outputHashing": "all"
@@ -152,6 +158,7 @@
                 }
               ]
             }
+
           },
           "defaultConfiguration": "production"
         },

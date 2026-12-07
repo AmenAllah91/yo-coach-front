@@ -1,4 +1,5 @@
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
+import { DayOutletKind, openDayOutlet } from '@shared/program-calendar/day-outlet';
 import { NutritionPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
@@ -10,6 +11,7 @@ import {
   EventEmitter,
   OnChanges,
   SimpleChanges,
+  HostListener,
 } from '@angular/core';
 import { Observable, finalize } from 'rxjs';
 import { DestroyRef, inject as injectService } from '@angular/core';
@@ -20,27 +22,28 @@ import { CalendarCheckIn, ProgramScheduleService } from 'app/service/program-sch
 import { ClientTasksService, TaskCalendarItem } from 'app/service/client-tasks.service';
 import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
 import {
-  ExerciseLine, MealLine, NutritionReport, WorkoutReport, checkInTone, exerciseLines, mealLines, nutritionReport, tasksTone,
+  ExerciseLine, MealLine, NutritionReport, WorkoutReport, checkInTone, exerciseLines, mealLines, nutritionReport, plannedMeals, tasksTone,
   workoutReport,
 } from '@shared/models/calendar-day';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { DayCopy } from '@shared/program-copy/program-day-copy';
-import { ClientPauseModalComponent } from '@shared/components/client-pause-modal/client-pause-modal.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { ToastService } from 'app/service/toast.service';
-import { ClientSchedulePreview, OverviewItem, changeSentence, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { ClientSchedulePreview, OverviewItem, changeSentence, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
 import { mealDayActive, workoutDayActive } from '@shared/models/client-day-activity';
 import { CalendarFile, FileBand, arrangeFiles, weekBands } from '@shared/models/calendar-files';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClientService } from 'app/service/client.service';
-import { Router } from '@angular/router';
+import { ChatService } from 'app/service/chat.service';
+import { Router, RouterLink } from '@angular/router';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { WorkoutPlan } from '@shared/models/workout.models';
 import { MealDay, MealPlan } from '@shared/models/MealPlan';
 import { lineMacros } from '@shared/models/nutrition-math';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 interface ExerciseSet {
   id: string;
@@ -142,6 +145,10 @@ interface CalendarWeek {
   rate?: number | null;
 }
 
+/** « Détail | Résumé », kept on this browser: one choice for the week, one for the month. */
+const WEEK_DETAIL_KEY = 'yo-coach.calendar-detail';
+const MONTH_DETAIL_KEY = 'yo-coach.calendar-detail-month';
+
 /** Where the calendar was before opening an editor, to come back to the same month (sessionStorage). */
 const CALENDAR_PLACE_KEY = 'yo-coach.calendar-place';
 
@@ -150,6 +157,9 @@ interface Client {
   name?: string;
   firstName?: string;
   lastName?: string;
+  email?: string;
+  image?: string;
+  avatarUrl?: string;
 }
 
 interface NutritionMeal {
@@ -193,6 +203,24 @@ interface NutritionProgram {
   raw?: any;
 }
 
+/** What the client wrote: on the whole day (label '') or on one exercise / meal (its name). */
+interface ClientNote {
+  label: string;
+  text: string;
+}
+
+/** Notes the coach has opened (this browser): no blue dot on them any more. */
+const SEEN_NOTES_KEY = 'yo-coach.calendar.seen-notes';
+/** Older notes never get the dot (the first visit would light up every past day). */
+const NEW_NOTE_DAYS = 14;
+
+/** A short stable key for a note (it is stored, not its text). */
+function noteHash(text: string): string {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
 /** A cell of the week in rows (lot C, L1): its title, one line under it, its status. */
 interface WeekCell<T> {
   item: T;
@@ -202,6 +230,10 @@ interface WeekCell<T> {
   /** The detail of the day (as a coach's program sheet): its exercises, or its meals. */
   exercises?: ExerciseLine[];
   meals?: MealLine[];
+  /** What the client wrote on the workout (its overall note, then each exercise's note), shown on the card. */
+  notes?: ClientNote[];
+  /** A recent note the coach has not opened yet (blue dot). */
+  notesNew?: boolean;
   /** A workout that can be dragged onto another day (not done, not past, program not stopped: K1, C4). */
   movable?: boolean;
 }
@@ -219,6 +251,8 @@ interface WeekRowDay {
   tasksDone: number;
   tasksTone: string | null;
   checkIns: CalendarCheckIn[];
+  /** The client wrote something recent the coach has not opened yet (blue dot on the day). */
+  unreadNote: boolean;
   /** A file band covers the day (nothing else to add under it). */
   workoutCovered: boolean;
   nutritionCovered: boolean;
@@ -234,6 +268,10 @@ interface WeekPlan {
   /** Grid rows of a type: one per file band, then the cells. */
   workoutRows: string;
   nutritionRows: string;
+  /** Rows with nothing all week: folded into one line under the grid (nutrition can be opened to add some). */
+  emptyNutrition: boolean;
+  emptyTasks: boolean;
+  emptyCheckIns: boolean;
 }
 
 /** « Ce jour-là » (lot C, L2-L3): what was planned that day face to what the client did. */
@@ -260,16 +298,21 @@ interface DayDetail {
   focus: DaySubject | null;
 }
 
-type CalendarViewMode = 'month' | 'week' | 'day';
+/** « Fichiers »: the PDF / Excel programs, in their own tab (audit PDF/Excel 2026-11-23, lot 3). */
+type CalendarViewMode = 'month' | 'week' | 'day' | 'files';
 type CalendarType = 'workout' | 'nutrition';
 
+import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
+import { isFilePlan } from '@shared/models/program-file-check';
+import { displayFullName, displayName } from '@shared/models/display-name';
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, AssignScheduleComponent, AssignConfirmComponent,
-    ProgramShiftModalComponent, CopyDaysModalComponent, ClientPauseModalComponent, RemoveProgramConfirmComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
+    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent],
   templateUrl: './calendar-clients.component.html',
-  styleUrl: './calendar-clients.component.scss',
+  styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],
 })
 export class CalendarClientsComponent implements OnInit, OnChanges {
 
@@ -286,6 +329,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /** The coach's settings (K4): PDF / Excel programs are shown for a type only when files are used for it. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  viewerFile: { plan: any; kind: 'workout' | 'nutrition' } | null = null;
   workoutFileEnabled = true;
   nutritionFileEnabled = true;
   private settingsKnown = false;
@@ -320,6 +365,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   createProgramStartDate = '';
   readonly createProgramDurationOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12];
   createProgramSaving = false;
+  /** A nutrition program created here: its kind (full meal plan, targets of the day, targets per meal), as in the library. */
+  createProgramKind: NutritionPlanKind = 'FOODS';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   workoutPrograms: any[] = [];
@@ -369,6 +416,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   @Input() embeddedCoachId: string | null = null;
   /** The client's name inside their profile (the calendar has no list of clients there). */
   @Input() embeddedClientName = '';
+  /** The client's photo inside their profile: shown next to what they wrote (notes as messages). */
+  @Input() embeddedClientPhoto = '';
   @Input() hideClientFilter = false;
   /** A file band clicked: the client profile opens it as its tab does. Alone, the calendar opens it itself. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -399,6 +448,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     private coachSettingsService: CoachSettingsService,
     private translate: TranslateService,
     private profileCache: ClientProfileCacheService,
+    private chatService: ChatService,
   ) {}
 
   ngOnInit(): void {
@@ -419,12 +469,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     }
 
     this.restorePlace();
+    // From the menu: the client seen last time (the calendar opened on « Choisir un client » at every visit).
+    if (!this.embeddedClientId && !this.hideClientFilter && !this.selectedClient) this.selectedClient = this.lastClient();
     this.loadCalendar();
     if (!this.hideClientFilter) {
       this.getClients();
     }
-    // A program assigned, moved, shifted or paused from a tab: the calendar reads its months again.
-    this.programSchedule.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadCalendar());
+    // A program assigned, moved or shifted from a tab: the calendar reads its months again.
+    this.programSchedule.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshCalendar());
     // A phone-sized window: the compact month and the week as a list (CC-24).
     const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
     if (media) {
@@ -436,6 +488,258 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       media.addEventListener('change', onChange);
       this.destroyRef.onDestroy(() => media.removeEventListener('change', onChange));
     }
+    // A large screen: the day of the week opens on the right side, next to the week (not under it).
+    const large = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 1200px)') : null;
+    if (large) {
+      this.wide = large.matches;
+      const onLarge = (event: MediaQueryListEvent) => (this.wide = event.matches);
+      large.addEventListener('change', onLarge);
+      this.destroyRef.onDestroy(() => large.removeEventListener('change', onLarge));
+    }
+    this.countHelpVisit();
+  }
+
+  /** A screen of 1200 px or more (the side panel fits next to the week). */
+  wide = false;
+
+  /** The day panel of the week on the right side (large screen); elsewhere it stays under the week. */
+  get sidePanel(): boolean {
+    return this.wide && !this.narrow && this.currentView === 'week' && !!this.dayDetail;
+  }
+
+  /** Échap closes the side panel (not while one of its windows is open: Échap closes that window). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.clientMenuOpen) {
+      this.closeClientMenu();
+      return;
+    }
+    if (this.cardMenu || this.pick || this.copyWeekMenu) {
+      this.cardMenu = null;
+      this.pick = null;
+      this.copyWeekMenu = false;
+      return;
+    }
+    if (this.sidePanel && !this.removeTarget && !this.shiftTarget && !this.copyWeek) this.closeDay();
+  }
+
+  /* ---- The same actions as the editors' calendar and the client's profile (shared/program-calendar) ---- */
+
+  /** The ⋮ of a card open (its day and kind). */
+  cardMenu: { kind: CalendarType; item: WorkoutProgram | NutritionProgram } | null = null;
+  /** A workout day picked for « Déplacer », « Copier vers… » or « Copier un jour ici »: the next card clicked is the other day. */
+  pick: { mode: 'MOVE' | 'COPY_TO' | 'COPY_FROM'; kind: CalendarType; item: WorkoutProgram | NutritionProgram } | null = null;
+
+  @HostListener('document:click')
+  closeCardMenu(): void {
+    this.cardMenu = null;
+    this.copyWeekMenu = false;
+    this.clientMenuOpen = false;
+  }
+
+  private outletKind(kind: CalendarType, item: WorkoutProgram | NutritionProgram): DayOutletKind {
+    if (kind === 'workout') return 'workout';
+    const planKind = (item as NutritionProgram).planKind;
+    return planKind === 'DAY_MACROS' ? 'macro-day' : planKind === 'MEAL_MACROS' ? 'macro-plan' : 'full-plan';
+  }
+
+  /** The day's window over this calendar (the editor's day, as everywhere); the calendar is read again after a save. */
+  openDayWindow(kind: CalendarType, item: WorkoutProgram | NutritionProgram): void {
+    if (!item.programId || !item.dayNumber || !this.selectedClient) return;
+    openDayOutlet(this.router, this.outletKind(kind, item), this.selectedClient, item.programId, item.dayNumber);
+  }
+
+  /** A click on a card: its window (a past nutrition day: its report in the day panel); while picking: the other day. */
+  onCardClick(kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
+    if (this.pick) {
+      this.pickDay(kind, item);
+      return;
+    }
+    if (!item.programId || (kind === 'nutrition' && date < todayIso())) {
+      this.selectDay(date, kind);
+      return;
+    }
+    this.openDayWindow(kind, item);
+  }
+
+  toggleCardMenu(kind: CalendarType, item: WorkoutProgram | NutritionProgram, event: Event): void {
+    event.stopPropagation();
+    this.cardMenu = this.isMenuOpen(item) ? null : { kind, item };
+  }
+
+  /** The day panel builds its days again on each display: a day is known by its id and date. */
+  private sameDay(a: { id?: string; date?: string } | null | undefined, b: { id?: string; date?: string }): boolean {
+    return !!a && a.id === b.id && a.date === b.date;
+  }
+
+  isMenuOpen(item: WorkoutProgram | NutritionProgram): boolean {
+    return this.sameDay(this.cardMenu?.item, item);
+  }
+
+  /** The ⋮ of a card: the same as the client's profile (moves and copies saved at once, with « Annuler »). */
+  cardMenuItems(kind: CalendarType, item: WorkoutProgram | NutritionProgram, inDay = false): { type: string; label: string; icon: string }[] {
+    const t = (key: string) => this.translate.instant(`CLIENT_PROGRAMS.${key}`);
+    const items: { type: string; label: string; icon: string }[] = [];
+    if (!item.programId) return items;
+    const empty = !!(item as { emptyDay?: boolean }).emptyDay;
+    items.push({ type: 'edit', label: kind === 'workout' ? t(empty ? 'DAY_CREATE' : 'DAY_EDIT') : (empty ? this.ht('Fill the day', 'Remplir le jour') : this.ht('Edit the day', 'Modifier le jour')), icon: 'edit' });
+    // The same quick changes for a workout and a nutrition day (a free day is the rest day of nutrition).
+    const changeable = !this.isLocked(kind, item);
+    if (empty && changeable) {
+      items.push({ type: 'copyHere', label: t('DAY_COPY_HERE'), icon: 'content_copy' });
+      items.push(kind === 'workout'
+        ? { type: 'rest', label: t('DAY_SET_REST'), icon: 'bedtime' }
+        : { type: 'rest', label: this.ht('Make it a free day', 'Mettre en jour libre'), icon: 'flag' });
+    } else if (!empty && changeable) {
+      items.push({ type: 'move', label: t('DAY_MOVE'), icon: 'open_with' });
+      items.push({ type: 'copyTo', label: t('DAY_COPY_TO'), icon: 'content_copy' });
+    } else if (!empty) {
+      items.push({ type: 'copyTo', label: t('DAY_COPY_TO'), icon: 'content_copy' });
+    }
+    items.push({ type: 'day', label: this.ht('See the day', 'Voir la journée'), icon: 'calendar_view_day' });
+    // In the day panel: « Ouvrir dans l'éditeur » is already its main button, and the day is the one shown.
+    return inDay ? items.filter((entry) => entry.type !== 'edit' && entry.type !== 'day') : items;
+  }
+
+  cardAction(type: string, kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
+    this.cardMenu = null;
+    switch (type) {
+      case 'edit': this.openDayWindow(kind, item); break;
+      case 'day': this.selectDay(date, kind); break;
+      case 'move': this.startPick('MOVE', kind, item, date); break;
+      case 'copyTo': this.startPick('COPY_TO', kind, item, date); break;
+      case 'copyHere': this.startPick('COPY_FROM', kind, item, date); break;
+      case 'rest': this.restDay(kind, item); break;
+    }
+  }
+
+  /** The other day is chosen on a week (or the month): from the day view, its week opens, the panel closes. */
+  private startPick(mode: 'MOVE' | 'COPY_TO' | 'COPY_FROM', kind: CalendarType, item: WorkoutProgram | NutritionProgram, date: string): void {
+    if (this.currentView === 'day') {
+      const parsed = this.parseCalendarDate(date);
+      if (parsed) this.currentDate = parsed;
+      this.setView('week');
+    }
+    if (this.sidePanel) this.closeDay();
+    this.pick = { mode, kind, item };
+  }
+
+  get pickText(): string {
+    switch (this.pick?.mode) {
+      case 'MOVE': return this.pick?.kind === 'nutrition'
+        ? this.ht('Click the day where this day goes (Escape: cancel).', 'Cliquez sur le jour où mettre ce jour (Échap : annuler).')
+        : this.ht('Click the day where the workout goes (Escape: cancel).', 'Cliquez sur le jour où mettre la séance (Échap : annuler).');
+      case 'COPY_TO': return this.ht('Click the empty day to copy it to (Escape: cancel).', 'Cliquez sur le jour vide où la copier (Échap : annuler).');
+      case 'COPY_FROM': return this.ht('Click the day to copy here (Escape: cancel).', 'Cliquez sur le jour à copier ici (Échap : annuler).');
+      default: return '';
+    }
+  }
+
+  /** While picking: can this day be chosen (same program; past or started days do not change)? */
+  isPickTarget(item: WorkoutProgram | NutritionProgram, kind: CalendarType = 'workout'): boolean {
+    const pick = this.pick;
+    if (!pick || kind !== pick.kind || this.sameDay(pick.item, item) || item.programId !== pick.item.programId) return false;
+    switch (pick.mode) {
+      case 'MOVE': return !this.isLocked(kind, item);
+      case 'COPY_TO': return !!item.emptyDay && !this.isLocked(kind, item);
+      case 'COPY_FROM': return !item.emptyDay;
+    }
+  }
+
+  pickState(item: WorkoutProgram | NutritionProgram, kind: CalendarType = 'workout'): 'target' | 'source' | 'dim' | null {
+    if (!this.pick) return null;
+    if (kind === this.pick.kind && this.sameDay(this.pick.item, item)) return 'source';
+    return this.isPickTarget(item, kind) ? 'target' : 'dim';
+  }
+
+  private pickDay(kind: CalendarType, target: WorkoutProgram | NutritionProgram): void {
+    const pick = this.pick;
+    if (!pick || !this.isPickTarget(target, kind) || !pick.item.programId) return;
+    this.pick = null;
+    const date = (value: string) => (this.parseCalendarDate(value) || new Date())
+      .toLocaleDateString(this.calendarLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (pick.mode === 'MOVE') {
+      this.movingDay = true;
+      this.programSchedule.swapDays(pick.item.programId, this.dayIdOf(kind, pick.item), this.dayIdOf(kind, target))
+        .pipe(finalize(() => (this.movingDay = false)))
+        .subscribe({
+          next: (result) => {
+            const title = target.emptyDay
+              ? this.translate.instant('CALENDAR_DAY_MOVED', { date: date(target.date) })
+              : this.translate.instant('CALENDAR_DAYS_SWAPPED', { first: date(pick.item.date), second: date(target.date) });
+            const details = result.restedDayId ? [this.translate.instant('CALENDAR_LEFT_REST', { date: date(pick.item.date) })] : [];
+            this.programSchedule.announceCalendarChange(result.undoId, title, details);
+          },
+          error: (err) => this.toast.error(this.calendarChangeError(err)),
+        });
+      return;
+    }
+    const copy = pick.mode === 'COPY_TO'
+      ? { from: pick.item.dayNumber!, to: target.dayNumber! }
+      : { from: target.dayNumber!, to: pick.item.dayNumber! };
+    const to = pick.mode === 'COPY_TO' ? target : pick.item;
+    this.programSchedule.copyDays(pick.item.programId, [copy]).subscribe({
+      next: (result) => {
+        if (!result.copied.length) {
+          this.toast.error(this.translate.instant('CALENDAR_CHANGE_ERROR'));
+          return;
+        }
+        this.programSchedule.announceCalendarChange(result.undoId,
+          this.translate.instant('CLIENT_PROGRAMS.COPIED_TO', { date: date(to.date) }));
+      },
+      error: (err) => this.toast.error(this.calendarChangeError(err)),
+    });
+  }
+
+  /** « Jour de repos » of an empty day, saved at once (with « Annuler »). */
+  private restDay(kind: CalendarType, item: WorkoutProgram | NutritionProgram): void {
+    if (!item.programId || !item.dayNumber) return;
+    this.programSchedule.restDays(item.programId, [item.dayNumber]).subscribe({
+      next: (result) => {
+        if (!result.rested.length) {
+          this.toast.error(this.translate.instant('CLIENT_PROGRAMS.REST_NOTHING'));
+          return;
+        }
+        const when = (this.parseCalendarDate(item.date) || new Date())
+          .toLocaleDateString(this.calendarLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+        this.programSchedule.announceCalendarChange(result.undoId, kind === 'workout'
+          ? this.translate.instant('CLIENT_PROGRAMS.RESTED_ONE', { date: when })
+          : this.ht(`${when} is a free day`, `Le ${when} est un jour libre`));
+      },
+      error: (err) => this.toast.error(this.calendarChangeError(err)),
+    });
+  }
+
+  /* ---- The help (drag hint, legend of the symbols): shown the first 3 visits, then behind a « ? » button. ---- */
+
+  helpOpen = true;
+
+  private countHelpVisit(): void {
+    try {
+      const visits = Number(localStorage.getItem('yo-coach.calendar-visits')) || 0;
+      localStorage.setItem('yo-coach.calendar-visits', String(visits + 1));
+      this.helpOpen = visits < 3;
+    } catch {
+      // No storage: the help stays shown.
+    }
+  }
+
+  toggleHelp(): void {
+    this.helpOpen = !this.helpOpen;
+  }
+
+  /** « Aujourd'hui »: the period of the view that holds today. */
+  goToday(): void {
+    this.currentDate = new Date();
+    this.showPeriod();
+  }
+
+  /** Today is already on the screen: « Aujourd'hui » has nothing to do. */
+  get showsToday(): boolean {
+    const today = todayIso();
+    if (this.currentView === 'day') return this.currentDayString === today;
+    if (this.currentView === 'week') return this.getWeekDates().some((date) => this.formatDateToYYYYMMDD(date) === today);
+    return this.monthKey(this.currentDate) === this.monthKey(new Date());
   }
 
   goBack(): void { window.history.back(); }
@@ -488,7 +792,32 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   onClientChange(clientId: string): void {
     this.selectedClient = clientId;
+    this.rememberClient(clientId);
     this.loadCalendar();
+  }
+
+  /* ---- The client seen last time in the calendar of the menu, kept in this browser (one per coach). ---- */
+
+  private get lastClientKey(): string {
+    return `yo-coach.calendar-client.${this.coachId || ''}`;
+  }
+
+  private lastClient(): string {
+    try {
+      return localStorage.getItem(this.lastClientKey) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  private rememberClient(clientId: string): void {
+    if (this.embeddedClientId || this.hideClientFilter) return;
+    try {
+      if (clientId) localStorage.setItem(this.lastClientKey, clientId);
+      else localStorage.removeItem(this.lastClientKey);
+    } catch {
+      // No storage: the calendar opens on « Choisir un client ».
+    }
   }
 
   getClients(): void {
@@ -497,12 +826,107 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       .subscribe({
         next: (res) => {
           // Active clients only (backlog-programmes.md A1): the calendar creates programs for the one selected.
-          this.clients = (res || []).filter((client: any) => (client?.clientStatus ?? 'ACTIVE') === 'ACTIVE');
+          this.clients = (res || [])
+            .filter((client: any) => (client?.clientStatus ?? 'ACTIVE') === 'ACTIVE')
+            // A → Z: the cards of the empty page, the menu and ‹ › follow this order.
+            .sort((a: Client, b: Client) => this.clientName(a).localeCompare(this.clientName(b), undefined, { sensitivity: 'base' }));
+          this.clientsLoaded = true;
+          // The client kept from last time is gone (archived, another coach): back to « Choisir un client ».
+          if (!this.embeddedClientId && this.selectedClient && !this.clients.some((client) => client.id === this.selectedClient)) {
+            this.onClientChange('');
+          } else if (this.selectedClient) {
+            this.rememberClient(this.selectedClient);
+          }
         },
         error: (err) => {
           console.error('Error loading clients', err);
+          this.clientsLoaded = true;
         },
       });
+  }
+
+  /* ---- Choosing the client (the calendar of the menu): cards on the empty page, a menu with search and photos, ‹ ›. ---- */
+
+  /** The list of clients arrived (the empty page says « Chargement… » before). */
+  clientsLoaded = false;
+  clientMenuOpen = false;
+  /** The search typed in the menu or above the cards. */
+  clientQuery = '';
+
+  /** The clients whose name or email holds the search (all of them without one). */
+  get filteredClients(): Client[] {
+    const query = this.normalize(this.clientQuery);
+    if (!query) return this.clients;
+    return this.clients.filter((client) => this.normalize(`${this.clientName(client)} ${client.email || ''}`).includes(query));
+  }
+
+  /** « Sami » finds « Sâmi »: no case, no accents. */
+  private normalize(text: string): string {
+    return (text || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  }
+
+  clientName(client: Client): string {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return displayFullName(client?.firstName, client?.lastName) || displayName((client as any)?.name) || client?.email || '';
+  }
+
+  /** A client's photo, '' when none or broken (the initials show instead). */
+  clientPhotoOf(client: Client): string {
+    const url = String(client?.avatarUrl || client?.image || '').trim();
+    return url && url.toLowerCase() !== 'not found' && !this.failedPhotos.has(url) ? url : '';
+  }
+
+  clientInitialsOf(client: Client): string {
+    return this.clientName(client)
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || '?';
+  }
+
+  get selectedClientRecord(): Client | undefined {
+    return this.clients.find((client) => client.id === this.selectedClient);
+  }
+
+  toggleClientMenu(event: Event): void {
+    event.stopPropagation();
+    this.cardMenu = null;
+    this.copyWeekMenu = false;
+    this.clientMenuOpen = !this.clientMenuOpen;
+    this.clientQuery = '';
+    // The search field takes the keyboard at once: the coach types the first letters.
+    if (this.clientMenuOpen) setTimeout(() => (document.querySelector('.client-picker__search') as HTMLInputElement | null)?.focus());
+  }
+
+  closeClientMenu(): void {
+    this.clientMenuOpen = false;
+    this.clientQuery = '';
+  }
+
+  chooseClient(client: Client): void {
+    this.closeClientMenu();
+    if (!client?.id || client.id === this.selectedClient) return;
+    this.onClientChange(client.id);
+  }
+
+  /** Enter in a search field: the first client found. */
+  chooseFirstFound(): void {
+    const first = this.filteredClients[0];
+    if (first) this.chooseClient(first);
+  }
+
+  /** ‹ › next to the client: the one before / after in the list (from the last one back to the first). */
+  stepClient(step: -1 | 1): void {
+    const count = this.clients.length;
+    if (count < 2) return;
+    const index = this.clients.findIndex((client) => client.id === this.selectedClient);
+    const next = this.clients[(index + step + count) % count];
+    if (next) this.chooseClient(next);
+  }
+
+  trackClient(_: number, client: Client): string | undefined {
+    return client.id;
   }
 
   /* ---- Reading by month (backlog-programmes.md, calendar lot B): the months on the screen, then the month before and
@@ -521,11 +945,21 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private tasksByMonth = new Map<string, TaskCalendarItem[]>();
   private checkInsByMonth = new Map<string, CalendarCheckIn[]>();
   private readGeneration = 0;
+  /**
+   * While the same client's months are read again (after a change): the new plans go here, and the screen keeps the
+   * old ones until every month on the screen has arrived (no blank calendar, no blink).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private freshPlans: { workout: Map<string, any>; meal: Map<string, any> } | null = null;
   /** A month on the screen is being read (after the first one): a thin bar says it, the grid stays. */
   periodLoading = false;
+  /** The error messages shown now (one of each at most). */
+  private tasksErrorToast: string | null = null;
+  private calendarErrorToast: string | null = null;
 
-  /** Everything again from the server: another client, or after a change made here or elsewhere. */
+  /** Everything again from the server, screen emptied first: another client (or the first load). */
   loadCalendar(): void {
+    this.freshPlans = null;
     this.readGeneration++;
     this.monthsRead.clear();
     this.monthsReading.clear();
@@ -537,6 +971,23 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const hasClient = !!this.selectedClient && this.selectedClient !== 'all';
     this.workoutsLoaded = this.nutritionLoaded = !hasClient;
     this.applyPlans();
+    this.readPeriod();
+  }
+
+  /**
+   * The same client, after a change made here or elsewhere: every month is read again, but the screen keeps what it
+   * shows until the new data of its months has arrived (the thin bar says it is reading).
+   */
+  refreshCalendar(): void {
+    if (!this.selectedClient || this.selectedClient === 'all' || !this.programsLoaded) {
+      this.loadCalendar();
+      return;
+    }
+    this.readGeneration++;
+    this.monthsRead.clear();
+    this.monthsReading.clear();
+    this.monthsFailed.clear();
+    this.freshPlans = { workout: new Map(), meal: new Map() };
     this.readPeriod();
   }
 
@@ -582,13 +1033,26 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const from = `${month}-01`;
     const to = this.formatDateToYYYYMMDD(new Date(year, monthNumber, 0));
     // The tasks and habits come by the tasks' own read, side by side: their row fills in when they arrive.
-    this.tasksApi.calendar(this.selectedClient, from, to, true).subscribe({
+    // Its own message only (with « Réessayer »), once for the month shown: the months around are read silently.
+    this.tasksApi.calendar(this.selectedClient, from, to, true, true).subscribe({
       next: (tasks) => {
         if (generation !== this.readGeneration) return;
         this.tasksByMonth.set(month, tasks?.items || []);
         this.updateMonthGrid();
       },
-      error: (err) => console.error('Error loading the client tasks', err),
+      error: (err) => {
+        console.error('Error loading the client tasks', err);
+        // An empty Tasks row would read « no tasks »: say it could not be read, with « Réessayer ».
+        if (neighbour || generation !== this.readGeneration) return;
+        // One message at a time: a week over two months (or a « Réessayer » that fails again) must not pile them up.
+        if (this.tasksErrorToast) this.toast.remove(this.tasksErrorToast);
+        this.tasksErrorToast = this.toast.show({
+          type: 'error',
+          title: this.translate.instant('CALENDAR_TASKS_LOAD_ERROR'),
+          actions: [{ label: this.translate.instant('RETRY'), run: () => this.refreshCalendar() }],
+          duration: 10000,
+        });
+      },
     });
     this.programSchedule.calendar(this.selectedClient, from, to).subscribe({
       next: (period) => {
@@ -596,10 +1060,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.monthsReading.delete(month);
         this.monthsFailed.delete(month);
         this.monthsRead.add(month);
-        (period?.workoutPlans || []).forEach((plan) => plan?.id && this.workoutPlansById.set(plan.id, plan));
-        (period?.mealPlans || []).forEach((plan) => plan?.id && this.mealPlansById.set(plan.id, plan));
+        const workoutPlans = this.freshPlans?.workout || this.workoutPlansById;
+        const mealPlans = this.freshPlans?.meal || this.mealPlansById;
+        (period?.workoutPlans || []).forEach((plan) => plan?.id && workoutPlans.set(plan.id, plan));
+        (period?.mealPlans || []).forEach((plan) => plan?.id && mealPlans.set(plan.id, plan));
         this.checkInsByMonth.set(month, period?.checkIns || []);
-        this.applyPlans();
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(period?.today || ''))) this.serverToday = String(period.today).slice(0, 10);
+        if (!this.freshPlans) this.applyPlans();
         this.afterRead();
       },
       error: (err) => {
@@ -608,10 +1075,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.monthsFailed.add(month);
         console.error('Error loading the client calendar', err);
         if (!neighbour) {
-          this.toast.show({
+          if (this.calendarErrorToast) this.toast.remove(this.calendarErrorToast);
+          this.calendarErrorToast = this.toast.show({
             type: 'error',
             title: this.translate.instant('CALENDAR_LOAD_ERROR'),
-            actions: [{ label: this.translate.instant('RETRY'), run: () => this.loadCalendar() }],
+            actions: [{ label: this.translate.instant('RETRY'), run: () => this.refreshCalendar() }],
             duration: 10000,
           });
         }
@@ -623,6 +1091,16 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Once no month of the screen is being read: the screen is ready, the months around are read in the background. */
   private afterRead(): void {
     if (this.monthsOnScreen().some((month) => this.monthsReading.has(month))) return;
+    if (this.freshPlans) {
+      // Every month on the screen is back: the new plans replace the old ones at once. A month that failed keeps the
+      // old plans (its error says so, with « Réessayer »).
+      if (!this.monthsOnScreen().some((month) => this.monthsFailed.has(month))) {
+        this.workoutPlansById = this.freshPlans.workout;
+        this.mealPlansById = this.freshPlans.meal;
+      }
+      this.freshPlans = null;
+      this.applyPlans();
+    }
     this.workoutsLoaded = this.nutritionLoaded = true;
     this.periodLoading = false;
     this.readNeighbours();
@@ -665,7 +1143,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private planRanges(plans: any[], endOf: (plan: any, start: string) => string | null): PlanRange[] {
-    const today = todayIso();
+    const today = this.ruleToday;
     return plans.flatMap((plan) => {
       const start = this.toCalendarDateOnly(plan?.startDate);
       if (!plan?.id || !start) return [];
@@ -715,27 +1193,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private isBackendFileWorkoutPlan(plan: any): boolean {
-    const mode = String(plan?.workoutPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-    const hasInteractiveDays =
-      Array.isArray(plan?.workoutDays) && plan.workoutDays.length > 0;
-
-    // Interactive programs can carry stale file metadata after being copied or
-    // assigned. Their workout days are the authoritative signal.
-    if (mode === 'NORMAL' || hasInteractiveDays) {
-      return false;
-    }
-
-    return (
-      mode === 'FILE' ||
-      type === 'PDF' ||
-      type === 'EXCEL' ||
-      type === 'XLS' ||
-      type === 'XLSX' ||
-      !!plan?.fileName ||
-      !!plan?.originalFileName ||
-      !!plan?.fileUrl
-    );
+    return isFilePlan(plan);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -953,25 +1411,16 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
 
   addDays(dateStr: string, days: number): string {
-    const d = new Date(dateStr);
+    // A local day: `new Date('2026-11-23')` is midnight UTC, the 22nd in the evening for a coach in America (every
+    // card of the calendar was then drawn one day too early).
+    const d = this.parseCalendarDate(dateStr) || new Date(dateStr);
     d.setDate(d.getDate() + days);
     return this.formatDateToYYYYMMDD(d);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private isFileNutritionPlan(plan: any): boolean {
-    const mode = String(plan?.nutritionPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-    return (
-      mode === 'FILE' ||
-      type === 'PDF' ||
-      type === 'EXCEL' ||
-      type === 'XLS' ||
-      type === 'XLSX' ||
-      !!plan?.fileName ||
-      !!plan?.originalFileName ||
-      !!plan?.fileUrl
-    );
+    return isFilePlan(plan);
   }
 
   mapBackendToNutritionPrograms(plans: any[]): NutritionProgram[] {
@@ -979,7 +1428,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
     plans.forEach((plan) => {
       this.nutritionDays(plan).forEach((day: any) => {
-        const hasMeals = !!day.meals && day.meals.length > 0;
+        // Only meals with something in them: a day of empty meals is still a day to fill (backlog-programmes.md R3).
+        const hasMeals = plannedMeals(day).length > 0;
 
         const hasTargets =
           !!day.dayTargets &&
@@ -1015,7 +1465,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
           return;
         }
 
-        const meals: NutritionMeal[] = (day.meals || []).map(
+        const meals: NutritionMeal[] = plannedMeals(day).map(
           (meal: any, i: number) => ({
             id: meal.id || `${plan.id}-meal-${i}`,
             name: meal.name || `Meal ${i + 1}`,
@@ -1134,7 +1584,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   private get calendarLocale(): string {
-    return this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return intlLocale(this.translate.currentLang, 'en-US');
   }
 
   getWeekDates(): Date[] {
@@ -1263,13 +1713,36 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       day.nutritionCovered = nutrition.covered[col];
     });
     const rows = (lanes: number) => [...Array.from({ length: lanes }, () => '30px'), 'minmax(64px, auto)'].join(' ');
+    // Another week: an empty nutrition row opened by « + Nutrition » folds again.
+    if (dates[0] !== this.weekShown) {
+      this.weekShown = dates[0];
+      this.nutritionRowOpened = false;
+    }
     return {
       days,
       workoutBands: workout.bands,
       nutritionBands: nutrition.bands,
       workoutRows: rows(workout.lanes),
       nutritionRows: rows(nutrition.lanes),
+      emptyNutrition: !nutrition.bands.length && days.every((day) => !day.nutrition.length),
+      emptyTasks: days.every((day) => !day.tasks.length),
+      emptyCheckIns: days.every((day) => !day.checkIns.length),
     };
+  }
+
+  /** The first day of the week drawn (to fold the nutrition row again on another week). */
+  private weekShown = '';
+  /** « + Nutrition » clicked on a week without nutrition: its row shows, with its « + » per day. */
+  nutritionRowOpened = false;
+
+  /** The rows of the week with nothing in them, said in one line under the grid (« Rien cette semaine : ... »). */
+  emptyRowsText(plan: WeekPlan): string {
+    const names = [
+      plan.emptyNutrition && !this.nutritionRowOpened ? 'CALENDAR_ROW_NUTRITION' : null,
+      plan.emptyTasks ? 'CALENDAR_ROW_TASKS' : null,
+      plan.emptyCheckIns ? 'CALENDAR_ROW_CHECKINS' : null,
+    ].filter((key): key is string => !!key).map((key) => this.translate.instant(key));
+    return names.length ? this.translate.instant('CALENDAR_EMPTY_ROWS', { rows: names.join(' · ') }) : '';
   }
 
   /** A day's cards (the week and the month show the same): its program days, its tasks and check-ins. */
@@ -1278,14 +1751,17 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const checkIns = this.checkInsByDate.get(dateString) || [];
     const tasks = (this.tasksByDate.get(dateString) || [])
       .filter((task) => !(task.taskType === 'FORM' && checkIns.some((checkIn) => checkIn.id === task.formAssignmentId)));
+    const workout = (this.workoutByDate.get(dateString) || []).map((item) => this.workoutCell(item, dateString));
+    const nutrition = (this.nutritionByDate.get(dateString) || []).map((item) => this.nutritionCell(item, dateString));
     return {
       date,
       dateString,
       dayNumber: date.getDate(),
       isToday: this.isToday(date),
       weekdayLabel: date.toLocaleDateString(this.calendarLocale, { weekday: 'short' }),
-      workout: (this.workoutByDate.get(dateString) || []).map((item) => this.workoutCell(item, dateString)),
-      nutrition: (this.nutritionByDate.get(dateString) || []).map((item) => this.nutritionCell(item, dateString)),
+      workout,
+      nutrition,
+      unreadNote: [...workout, ...nutrition].some((cell) => cell.notesNew),
       tasks,
       tasksDone: tasks.filter((task) => task.status === 'DONE').length,
       tasksTone: tasksTone(tasks),
@@ -1301,22 +1777,31 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private workoutCell(item: WorkoutProgram, date: string): WeekCell<WorkoutProgram> {
     const status = this.calendarDayStatus(item, date, true);
     let meta = this.calendarWorkoutMeta(item);
-    if (item.done && !item.restDay) {
-      const report = workoutReport(item.raw);
+    const report = item.restDay ? null : workoutReport(item.raw);
+    if (item.done && report) {
       // Nothing ticked (finished without checking the exercises): « 0/2 faits » next to « Terminée » would mislead.
       if (report.exercises.length && report.loggedExercises > 0) {
         meta = this.translate.instant('CALENDAR_EXERCISES_DONE', { done: report.doneExercises, total: report.exercises.length });
       }
     }
+    const notes = report ? this.workoutNotes(report) : [];
     return {
       item,
       title: item.restDay ? this.translate.instant('CLIENT_PROGRAMS.REST_TITLE_WORKOUT') : this.calendarWorkoutName(item),
       meta,
       status,
       exercises: item.restDay ? [] : exerciseLines(item.raw),
+      notes,
+      notesNew: this.notesUnread(date, notes),
       // A workout or a rest day moves; an empty day has nothing to move (a workout is dropped onto it).
       movable: !!item.programId && !item.emptyDay && !this.isDayLocked(item),
     };
+  }
+
+  /** The client's notes in full, for the card's tooltip (the card cuts them after a few lines). */
+  notesTitle(notes: { label: string; text: string }[]): string {
+    const head = this.translate.instant('CALENDAR_CLIENT_NOTE');
+    return `${head}\n${notes.map((note) => (note.label ? `${note.label} : ` : '') + note.text).join('\n')}`;
   }
 
   /** A nutrition cell: the day's target, the meals the client reported (or the macros), its status. */
@@ -1325,20 +1810,93 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const meta = report.reported
       ? this.translate.instant('CALENDAR_MEALS_REPORTED', { done: report.reported, total: report.meals.length })
       : this.calendarMacros(item);
+    const notes = this.nutritionNotes(report);
     return {
       item,
       title: this.calendarNutritionTitle(item),
       meta,
       status: this.calendarDayStatus(item, date, false),
       meals: item.cheatMeal ? [] : mealLines(item.raw),
+      notes,
+      notesNew: this.notesUnread(date, notes),
+      // As a workout: a day with meals or a free day moves; an empty day receives (2026-11-23).
+      movable: !!item.programId && !item.emptyDay && !this.isLocked('nutrition', item),
     };
+  }
+
+  /* ---- The client's notes: as messages, a blue dot until the coach opens the day, « Répondre » in the chat. ---- */
+
+  private workoutNotes(report: WorkoutReport): ClientNote[] {
+    return [
+      ...(report.note ? [{ label: '', text: report.note }] : []),
+      ...report.exercises.filter((exercise) => exercise.note).map((exercise) => ({ label: exercise.name, text: exercise.note })),
+    ];
+  }
+
+  private nutritionNotes(report: NutritionReport): ClientNote[] {
+    return [
+      ...(report.note ? [{ label: '', text: report.note }] : []),
+      ...report.meals.filter((meal) => meal.note)
+        .map((meal) => ({ label: meal.name || this.translate.instant('CALENDAR_MEAL'), text: meal.note })),
+    ];
+  }
+
+  private seenNotes = this.readSeenNotes();
+
+  private readSeenNotes(): Set<string> {
+    try {
+      const list = JSON.parse(localStorage.getItem(SEEN_NOTES_KEY) || '[]');
+      return new Set(Array.isArray(list) ? list.map(String) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  private noteKey(date: string, note: ClientNote): string {
+    return `${this.selectedClient}|${date}|${noteHash(`${note.label}|${note.text}`)}`;
+  }
+
+  /** A note of the last 14 days the coach has not opened in the day panel yet. */
+  private notesUnread(date: string, notes: ClientNote[]): boolean {
+    if (!notes.length || date > todayIso() || date < this.addDays(todayIso(), -NEW_NOTE_DAYS)) return false;
+    return notes.some((note) => !this.seenNotes.has(this.noteKey(date, note)));
+  }
+
+  /** The day panel shows these notes: they are read (the dots go out at once). */
+  private markNotesSeen(date: string, notes: ClientNote[]): void {
+    const fresh = notes.map((note) => this.noteKey(date, note)).filter((key) => !this.seenNotes.has(key));
+    if (!fresh.length) return;
+    fresh.forEach((key) => this.seenNotes.add(key));
+    try {
+      localStorage.setItem(SEEN_NOTES_KEY, JSON.stringify([...this.seenNotes].slice(-500)));
+    } catch {
+      // No storage: read for this visit only.
+    }
+    const days = [
+      ...(this.weekPlan?.days || []),
+      ...this.monthWeeks.flatMap((week) => week.days).map((day) => day?.plan).filter((plan): plan is WeekRowDay => !!plan),
+    ].filter((day) => day.dateString === date);
+    days.forEach((day) => {
+      [...day.workout, ...day.nutrition].forEach((cell) => cell.notesNew = this.notesUnread(date, cell.notes || []));
+      day.unreadNote = [...day.workout, ...day.nutrition].some((cell) => cell.notesNew);
+    });
+  }
+
+  /** « Répondre » on a note: the chat panel opens on the client, the note quoted in the field, the coach writes under it. */
+  replyToNote(date: string, text: string, label = ''): void {
+    if (!this.selectedClient) return;
+    const day = (this.parseCalendarDate(date) || new Date())
+      .toLocaleDateString(this.calendarLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const quote = this.translate.instant(label ? 'CALENDAR_REPLY_QUOTE_ON' : 'CALENDAR_REPLY_QUOTE', { date: day, label, text });
+    this.chatService.openPanelWithClient(String(this.selectedClient), `${quote}\n\n`);
   }
 
   /** The files of one type, when the coach's settings use them for it (K4). */
   private visibleFilesOf(type: CalendarType): CalendarFile[] {
-    if (!this.settingsKnown || !this.selectedClient) return [];
-    if (type === 'workout') return this.workoutFileEnabled ? this.workoutFiles : [];
-    return this.nutritionFileEnabled ? this.nutritionFiles : [];
+    // The PDF / Excel programs have their own tab « Fichiers » (audit PDF/Excel 2026-11-23, lot 3, the coach's choice):
+    // they are no longer drawn in the cells, the week list or the day panel, among the programs built in the app.
+    void type;
+    return [];
   }
 
   /** « Ce jour-là » (lot C, L2-L3): every program day, file, task and check-in of that date, with what the client did. */
@@ -1352,6 +1910,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     // The row clicked in the week: only its subject (the day view and a click on the day itself: everything).
     const focus = this.currentView === 'week' ? this.dayFocus : null;
     const shows = (subject: DaySubject) => !focus || focus === subject;
+    // The notes shown here are read: their blue dot goes out.
+    this.markNotesSeen(date, [
+      ...(shows('workout') ? this.workoutByDate.get(date) || [] : [])
+        .filter((item) => !item.restDay).flatMap((item) => this.workoutNotes(workoutReport(item.raw))),
+      ...(shows('nutrition') ? this.nutritionByDate.get(date) || [] : [])
+        .flatMap((item) => this.nutritionNotes(nutritionReport(item.raw))),
+    ]);
     return {
       date,
       focus,
@@ -1384,28 +1949,109 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /* ---- The detail of the days (as a coach's program sheet) and the quick changes (lot C, C4). ---- */
 
   /** The week shows each day's exercises and meals; off, one line per day (the coach's choice, kept on this browser). */
-  weekDetailed = this.readDetailChoice();
+  weekDetailed = this.readDetailChoice(WEEK_DETAIL_KEY, true);
+  /** The month: its own choice, the summary by default (the detail made a month two screens high). */
+  monthDetailed = this.readDetailChoice(MONTH_DETAIL_KEY, false);
 
-  private readDetailChoice(): boolean {
+  /** « Détail | Résumé » of the view shown (the week and the month each keep theirs). */
+  get cardsDetailed(): boolean {
+    return this.currentView === 'month' ? this.monthDetailed : this.weekDetailed;
+  }
+
+  private readDetailChoice(key: string, fallback: boolean): boolean {
     try {
-      return localStorage.getItem('yo-coach.calendar-detail') !== 'off';
+      const saved = localStorage.getItem(key);
+      return saved === 'on' ? true : saved === 'off' ? false : fallback;
     } catch {
-      return true;
+      return fallback;
     }
   }
 
-  toggleWeekDetail(): void {
-    this.weekDetailed = !this.weekDetailed;
+  ht(en: string, fr: string): string {
+    return pickText(this.translate.currentLang, en, fr);
+  }
+
+  /** yyyy-MM-dd of today (past days drawn paler). */
+  get todayString(): string {
+    return todayIso();
+  }
+
+  /** Today for the server, sent with each month read (null: an older server). */
+  private serverToday: string | null = null;
+
+  /**
+   * Today for the rules of the days (a past day no longer moves, receives a copy nor rests): the server's day, since
+   * the server decides. On the coach's computer it may be another day around midnight (another time zone): the screen
+   * then offered a move the server refused. « Aujourd'hui » on the screen stays the coach's own day.
+   */
+  private get ruleToday(): string {
+    return this.serverToday || todayIso();
+  }
+
+  /** « Cartes : Détail | Résumé » (the same control as the editors' calendar), for the view shown. */
+  setCardsDetail(on: boolean): void {
+    const month = this.currentView === 'month';
+    if (month) this.monthDetailed = on;
+    else this.weekDetailed = on;
     try {
-      localStorage.setItem('yo-coach.calendar-detail', this.weekDetailed ? 'on' : 'off');
+      localStorage.setItem(month ? MONTH_DETAIL_KEY : WEEK_DETAIL_KEY, on ? 'on' : 'off');
     } catch {
       // No storage: the choice lasts until the page closes.
     }
   }
 
+  /* ---- « Relancer »: a missed day or a week at 0 % of the last 7 days, the chat opens with a message to edit. ---- */
+
+  /** A missed workout or nutrition day of the last 7 days (an older one is no longer worth a message). */
+  canNudge(cell: { status?: { tone?: string } }, date: string): boolean {
+    return cell?.status?.tone === 'missed' && this.isRecentDay(date);
+  }
+
+  /** A week at 0 % in the month that holds one of the last 7 days. */
+  canNudgeWeek(week: { rate?: number | null; days: (CalendarDay | null)[] }): boolean {
+    return week?.rate === 0 && week.days.some((day) => !!day && this.isRecentDay(day.dateString));
+  }
+
+  nudgeDay(kind: CalendarType, date: string, cell: { title?: string }): void {
+    const key = kind === 'workout' ? 'CALENDAR_NUDGE_WORKOUT' : 'CALENDAR_NUDGE_NUTRITION';
+    this.openNudge(this.translate.instant(key, { name: this.clientFirstName, title: cell?.title || '', day: this.weekdayText(date) }));
+  }
+
+  nudgeWeek(): void {
+    this.openNudge(this.translate.instant('CALENDAR_NUDGE_WEEK', { name: this.clientFirstName }));
+  }
+
+  private openNudge(text: string): void {
+    if (!this.selectedClient) return;
+    this.cardMenu = null;
+    this.chatService.openPanelWithClient(String(this.selectedClient), text);
+  }
+
+  /** From 7 days ago to today (the server's day). */
+  private isRecentDay(date: string): boolean {
+    const today = this.ruleToday;
+    if (!date || date > today) return false;
+    const from = new Date(`${today}T12:00:00`);
+    from.setDate(from.getDate() - 7);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return date >= `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`;
+  }
+
+  /** « mercredi 19 » / « Wednesday 19 ». */
+  private weekdayText(date: string): string {
+    const day = new Date(`${date}T12:00:00`);
+    if (isNaN(day.getTime())) return date;
+    return day.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), { weekday: 'long', day: 'numeric' });
+  }
+
+  /** « Salut Sami »: the client's first name. */
+  private get clientFirstName(): string {
+    return (this.selectedClientRecord?.firstName || this.getSelectedClientName().split(/\s+/)[0] || '').trim();
+  }
+
   /** « 3 × 10 · 60 kg · repos 2 min », « 20 min ». */
   exerciseText(line: ExerciseLine): string {
-    const sets = this.setsText(line.sets, line.cardio);
+    const sets = this.setsText(line.sets, line.cardio, line.timed);
     if (!line.restSeconds) return sets;
     const minutes = Math.floor(line.restSeconds / 60);
     const seconds = line.restSeconds % 60;
@@ -1420,16 +2066,20 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /* Drag a workout onto another day of its program (C4): the two days change places; on an empty day it moves there. */
-  dragging: WorkoutProgram | null = null;
+  dragging: WorkoutProgram | NutritionProgram | null = null;
+  /** The row of the dragged day (a day moves inside its program, so inside its row). */
+  dragKind: CalendarType = 'workout';
   dropDate: string | null = null;
+  dropKind: CalendarType = 'workout';
   movingDay = false;
 
-  onDayDragStart(event: DragEvent, cell: WeekCell<WorkoutProgram>): void {
-    if (!cell.movable || this.movingDay) {
+  onDayDragStart(event: DragEvent, cell: WeekCell<WorkoutProgram | NutritionProgram>, kind: CalendarType = 'workout'): void {
+    if (!cell.movable || this.movingDay || this.pick) {
       event.preventDefault();
       return;
     }
     this.dragging = cell.item;
+    this.dragKind = kind;
     event.dataTransfer?.setData('text/plain', cell.item.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
   }
@@ -1439,33 +2089,47 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.dropDate = null;
   }
 
-  /** The day of the dragged workout's program on that date, when the workout can go there (K1-K3, C4). */
-  private dropTargetOf(day: WeekRowDay): WorkoutProgram | null {
+  /** The day of the dragged day's program on that date, in its row, when it can go there (K1-K3, C4). */
+  private dropTargetOf(day: WeekRowDay, kind: CalendarType): WorkoutProgram | NutritionProgram | null {
     const moving = this.dragging;
-    if (!moving || day.dateString === moving.date || day.dateString < todayIso()) return null;
-    const target = day.workout.find((cell) => cell.item.programId === moving.programId)?.item || null;
-    return target && !this.isDayLocked(target) ? target : null;
+    if (!moving || kind !== this.dragKind || day.dateString === moving.date || day.dateString < this.ruleToday) return null;
+    const cells: WeekCell<WorkoutProgram | NutritionProgram>[] = kind === 'workout' ? day.workout : day.nutrition;
+    const target = cells.find((cell) => cell.item.programId === moving.programId)?.item || null;
+    return target && !this.isLocked(kind, target) ? target : null;
   }
 
-  onDayDragOver(event: DragEvent, day: WeekRowDay): void {
-    if (!this.dropTargetOf(day)) return;
+  onDayDragOver(event: DragEvent, day: WeekRowDay, kind: CalendarType = 'workout'): void {
+    if (!this.dropTargetOf(day, kind)) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
     this.dropDate = day.dateString;
+    this.dropKind = kind;
   }
 
   onDayDragLeave(day: WeekRowDay): void {
     if (this.dropDate === day.dateString) this.dropDate = null;
   }
 
-  onDayDrop(event: DragEvent, day: WeekRowDay): void {
+  /** The id of a day for the server (a nutrition empty day has a calendar id of its own). */
+  private dayIdOf(kind: CalendarType, item: WorkoutProgram | NutritionProgram): string {
+    return kind === 'nutrition' ? (item as NutritionProgram).dayId || item.id : item.id;
+  }
+
+  /** A day not done, not past, in a program not stopped: it can move, receive a copy, rest. */
+  isLocked(kind: CalendarType, item: WorkoutProgram | NutritionProgram): boolean {
+    if (kind === 'workout') return this.isDayLocked(item as WorkoutProgram);
+    return !!item.done || (!!item.date && item.date < this.ruleToday)
+      || this.nutritionRanges.some((range) => range.programId === item.programId && range.locked);
+  }
+
+  onDayDrop(event: DragEvent, day: WeekRowDay, kind: CalendarType = 'workout'): void {
     event.preventDefault();
     const moving = this.dragging;
-    const target = this.dropTargetOf(day);
+    const target = this.dropTargetOf(day, kind);
     this.onDayDragEnd();
     if (!moving?.programId || !target) return;
     this.movingDay = true;
-    this.programSchedule.swapDays(moving.programId, moving.id, target.id)
+    this.programSchedule.swapDays(moving.programId, this.dayIdOf(kind, moving), this.dayIdOf(kind, target))
       .pipe(finalize(() => (this.movingDay = false)))
       .subscribe({
         next: (result) => {
@@ -1493,32 +2157,69 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /* « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window, onto empty days only (the user's choice). */
-  copyWeek: { programId: string; dayCount: number; sourceWeek: number; filled: boolean[]; locked: boolean[] } | null = null;
+  copyWeek: { kind: CalendarType; programId: string; dayCount: number; sourceWeek: number; filled: boolean[]; locked: boolean[] } | null = null;
+  /** A workout program and a nutrition plan in the week shown: the button asks which one to copy. */
+  copyWeekMenu = false;
 
-  /** The workout program of the week shown (the one with the most days in it), with its days as the window reads them. */
-  openCopyWeek(): void {
+  /** The program of that type in the week shown that can still change (the one with the most days in it). */
+  private copyWeekProgram(kind: CalendarType): PlanRange | null {
     const days = this.getWeekDates().map((date) => this.formatDateToYYYYMMDD(date));
-    const today = todayIso();
-    const program = this.workoutRanges
+    return (kind === 'workout' ? this.workoutRanges : this.nutritionRanges)
       .filter((range) => !range.locked && range.start <= days[6] && days[0] <= range.end)
       .sort((a, b) => days.filter((date) => b.start <= date && date <= b.end).length
-        - days.filter((date) => a.start <= date && date <= a.end).length)[0];
-    const plan = program ? this.workoutPlansById.get(program.programId) : null;
+        - days.filter((date) => a.start <= date && date <= a.end).length)[0] || null;
+  }
+
+  /** « Copier une semaine »: the workout week or the nutrition week; with both in the week shown, the coach chooses. */
+  onCopyWeekClick(event: Event): void {
+    event.stopPropagation();
+    const kinds = (['workout', 'nutrition'] as CalendarType[]).filter((kind) => !!this.copyWeekProgram(kind));
+    if (kinds.length > 1) {
+      this.copyWeekMenu = !this.copyWeekMenu;
+      return;
+    }
+    this.openCopyWeek(kinds[0] || 'workout');
+  }
+
+  /** The program of the week shown, with its days as the copy window reads them (filled, locked). */
+  openCopyWeek(kind: CalendarType = 'workout'): void {
+    this.copyWeekMenu = false;
+    const days = this.getWeekDates().map((date) => this.formatDateToYYYYMMDD(date));
+    const today = this.ruleToday;
+    const program = this.copyWeekProgram(kind);
+    const plan = program ? (kind === 'workout' ? this.workoutPlansById : this.mealPlansById).get(program.programId) : null;
     if (!program || !plan) {
       this.toast.info(this.translate.instant('CALENDAR_COPY_NO_PROGRAM'));
       return;
     }
-    const dayCount = Math.max((plan.workoutDays || []).length, this.daysBetween(program.start, program.end) + 1);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dayAt = (index: number) => (plan.workoutDays || []).find((day: any) => Number(day?.dayNumber) === index + 1);
-    const filled = Array.from({ length: dayCount }, (_, index) => {
-      const day = dayAt(index);
-      return !!day && (day.restDay === true || workoutReport(day).exercises.length > 0);
-    });
-    const locked = Array.from({ length: dayCount }, (_, index) =>
-      this.addDays(program.start, index) < today || workoutDayActive(dayAt(index)));
+    let filled: boolean[];
+    let locked: boolean[];
+    let dayCount: number;
+    if (kind === 'workout') {
+      dayCount = Math.max((plan.workoutDays || []).length, this.daysBetween(program.start, program.end) + 1);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const dayAt = (index: number) => (plan.workoutDays || []).find((day: any) => Number(day?.dayNumber) === index + 1);
+      filled = Array.from({ length: dayCount }, (_, index) => {
+        const day = dayAt(index);
+        return !!day && (day.restDay === true || workoutReport(day).exercises.length > 0);
+      });
+      locked = Array.from({ length: dayCount }, (_, index) =>
+        this.addDays(program.start, index) < today || workoutDayActive(dayAt(index)));
+    } else {
+      // The days of the plan as the calendar shows them (a free day is filled, a day without meal nor target is empty).
+      const items = this.nutritionPrograms.filter((item) => item.programId === program.programId);
+      const dayAt = (index: number) => items.find((item) => Number(item.dayNumber) === index + 1);
+      dayCount = Math.max(items.length, this.daysBetween(program.start, program.end) + 1);
+      filled = Array.from({ length: dayCount }, (_, index) => {
+        const item = dayAt(index);
+        return !!item && !item.emptyDay;
+      });
+      locked = Array.from({ length: dayCount }, (_, index) =>
+        this.addDays(program.start, index) < today || !!dayAt(index)?.done);
+    }
     const first = days[0] < program.start ? program.start : days[0];
     this.copyWeek = {
+      kind,
       programId: program.programId,
       dayCount,
       sourceWeek: Math.floor(this.daysBetween(program.start, first) / 7) + 1,
@@ -1535,7 +2236,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       copies.map((copy) => ({ from: (copy.from ?? 0) + 1, to: copy.to + 1 })))
       .subscribe({
         next: (result) => {
-          const start = this.workoutRanges.find((range) => range.programId === target.programId)?.start || '';
+          const start = (target.kind === 'workout' ? this.workoutRanges : this.nutritionRanges)
+            .find((range) => range.programId === target.programId)?.start || '';
           const date = (day: number) => (this.parseCalendarDate(this.addDays(start, day - 1)) || new Date())
             .toLocaleDateString(this.calendarLocale, { weekday: 'short', day: 'numeric', month: 'short' });
           const details = result.skipped
@@ -1549,9 +2251,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       });
   }
 
-  /** « Mettre en pause » the client from the calendar (the window of the client's tabs, DS-11). */
-  showPause = false;
-
   /** A day of the week clicked: its panel opens under the week (again: it closes). */
   /**
    * A day of the week clicked: its card or chip shows only that subject under the week (`focus`), the day itself
@@ -1562,8 +2261,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.selectedDate = same ? null : date;
     this.dayFocus = same ? null : focus;
     this.dayDetail = this.selectedDate ? this.buildDayDetail(this.selectedDate) : null;
-    if (this.selectedDate) {
-      // Once drawn: the panel comes into view (it is under the week).
+    if (this.selectedDate && !this.sidePanel) {
+      // Once drawn: the panel comes into view (it is under the week; on the side, it is already in view).
       setTimeout(() => document.querySelector('.day-panel')?.scrollIntoView({ behavior: 'smooth', block: this.narrow ? 'start' : 'nearest' }));
     }
   }
@@ -1589,9 +2288,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** The workout day in the program's editor (L4): changed there, or read there when done or past (K1). */
   openWorkoutEditor(item: WorkoutProgram): void {
-    if (item.programId && this.selectedClient) {
-      this.openEditor(['/clients/create-workout', this.selectedClient, 'edit', item.programId], item.dayNumber);
-    }
+    // The day's window over this calendar (« Tout le programme » in it opens the editor's page).
+    this.openDayWindow('workout', item);
   }
 
   /** « Décaler la suite » of the program of that day: the window of the client's tabs. */
@@ -1605,7 +2303,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   onShiftSaved(): void {
     this.shiftTarget = null;
-    this.loadCalendar();
+    this.refreshCalendar();
   }
 
   /** A program not stopped nor finished: its days can still move (A9). */
@@ -1647,8 +2345,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         // The calendar reads its months again, the client's tabs too.
         this.programSchedule.changed$.next();
       },
-      error: () => {
+      error: (error) => {
         this.removing = false;
+        // The client already trained in it: the server keeps it (its history), and says so.
+        if (target.kind === 'workout' && isHasActivityError(error)) {
+          this.removeTarget = null;
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          return;
+        }
         this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
       },
     });
@@ -1672,6 +2376,18 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /** « Envoyer un message »: the client's Discussion tab. */
+  /** « Fiche » next to the client: their profile (the calendar remembers its place for the way back). */
+  openClientProfile(): void {
+    if (!this.selectedClient) return;
+    this.rememberPlace();
+    void this.router.navigate(['/clients/profil-client', this.selectedClient]);
+  }
+
+  /** « Message » next to the client: the chat opens over the calendar, which stays as it is. */
+  messageClient(): void {
+    if (this.selectedClient) this.chatService.openPanelWithClient(String(this.selectedClient));
+  }
+
   sendMessage(): void {
     if (this.profileAction.observed) {
       this.profileAction.emit({ type: 'chat' });
@@ -1681,18 +2397,33 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     void this.router.navigate(['/clients/profil-client', this.selectedClient], { queryParams: { tab: 'chat' } });
   }
 
-  /** « 4 × 8 · 60 kg », « 8, 8, 7 · 62 kg », « 20 min ». */
-  setsText(lines: { reps: number | null; weight: number | null; duration: number | null }[], cardio: boolean): string {
+  /** « 4 × 8 · 60 kg », « 8, 8, 7 · 62 kg », « 20 min », « 3 × 30 s · 10 kg ». */
+  setsText(lines: { reps: number | null; weight: number | null; duration: number | null; seconds?: number | null }[], cardio: boolean, timed = false): string {
     if (!lines.length) return '';
+    // Exercice au temps (measure = TIME, ou ancienne donnée sans répétitions) : secondes, même si un ancien nombre de
+    // répétitions est resté dans la série. Un cardio au temps sans secondes garde ses minutes (plus bas).
+    const hasSeconds = lines.some((line) => line.seconds != null && line.seconds > 0);
+    if ((timed && hasSeconds) || lines.every((line) => line.reps == null && line.seconds != null)) {
+      const secs = lines.map((line) => (line.seconds == null ? '–' : String(line.seconds)));
+      const text = secs.every((value) => value === secs[0])
+        ? `${lines.length > 1 ? `${lines.length} × ` : ''}${secs[0]} s`
+        : `${secs.join(', ')} s`;
+      return text + this.weightText(lines);
+    }
     if (cardio) {
       const minutes = lines.reduce((sum, line) => sum + (line.duration || 0), 0);
       return minutes ? `${lines.length > 1 ? `${lines.length} × ` : ''}${Math.round(minutes / lines.length)} min` : `${lines.length}`;
     }
     const reps = lines.map((line) => (line.reps == null ? '–' : String(line.reps)));
     const sameReps = reps.every((value) => value === reps[0]);
+    return (sameReps ? `${lines.length} × ${reps[0]}` : reps.join(', ')) + this.weightText(lines);
+  }
+
+  /** « · 60 kg » : the heaviest set, or nothing. */
+  private weightText(lines: { weight: number | null }[]): string {
     const weights = lines.map((line) => line.weight).filter((weight): weight is number => weight != null && weight > 0);
-    const weight = weights.length ? ` · ${Math.max(...weights)} ${this.weightUnitLabel}` : '';
-    return (sameReps ? `${lines.length} × ${reps[0]}` : reps.join(', ')) + weight;
+    // Converted weights (lb ↔ kg) come with many decimals: « 6.8 kg », not « 6.8038855501505315 kg ».
+    return weights.length ? ` · ${Math.round(Math.max(...weights) * 10) / 10} ${this.weightUnitLabel}` : '';
   }
 
   exerciseStateText(state: string): string {
@@ -1886,6 +2617,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** A day of the month clicked: the day view opens on it (« Ce jour-là »). */
   openDay(date: string): void {
+    // While a day is being picked, the cell's click is for the card under it (onCardClick).
+    if (this.pick) return;
     if (this.narrow && this.currentView === 'month') {
       this.selectedDate = date;
       this.monthDay = this.monthDayOf(date);
@@ -2005,21 +2738,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.openFile.emit({ type: kind, programId: file.programId, plan: file.plan });
       return;
     }
-    const popup = window.open('', '_blank');
-    const blob$: Observable<Blob> = kind === 'workout'
-      ? this.workoutService.getWorkoutFileBlob(file.plan)
-      : this.nutritionService.downloadNutritionFile(file.plan);
-    blob$.subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        if (popup) popup.location.href = url;
-        else window.open(url, '_blank');
-      },
-      error: () => {
-        popup?.close();
-        this.toast.error(this.translate.instant('COULD_NOT_PREVIEW_FILE'));
-      },
-    });
+    // The calendar alone shows the file in the shared viewer (audit PDF/Excel 2026-11-23, lot 2).
+    this.viewerFile = { plan: file.plan, kind: kind === 'workout' ? 'workout' : 'nutrition' };
   }
 
   hasSelectedClient(): boolean {
@@ -2046,13 +2766,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * editor keeps the client's rules (a day done or past is read-only) and its « Retour » comes back here.
    */
   viewNutrition(n: NutritionProgram): void {
-    if (!n.programId || !this.selectedClient) return;
-    const editor = n.planKind === 'MEAL_MACROS'
-      ? 'create-macro-plan'
-      : n.planKind === 'DAY_MACROS'
-        ? 'create-macro-plan-total-day'
-        : 'create-full-plan';
-    this.openEditor(['/clients', editor, this.selectedClient, 'edit', n.programId], n.dayNumber);
+    // The day's window over this calendar (« Tout le programme » in it opens the editor's page).
+    this.openDayWindow('nutrition', n);
   }
 
   /** The program's editor on that day; « Retour » comes back to this calendar, on the same month. */
@@ -2064,7 +2779,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** A day the client already did something on, or a past day, is read in the editor (K1, as the editor does). */
   isDayLocked(item: WorkoutProgram): boolean {
     return !!item.done
-      || (!!item.date && item.date < todayIso())
+      || (!!item.date && item.date < this.ruleToday)
       || this.workoutRanges.some((range) => range.programId === item.programId && range.locked);
   }
 
@@ -2151,7 +2866,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.toast.info(this.translate.instant('ASSIGN_FLOW.LOCKED_ERROR'));
       return;
     }
-    if (dateStr < todayIso()) {
+    if (dateStr < this.ruleToday) {
       this.toast.info(this.translate.instant('CALENDAR_DAY_PAST'));
       return;
     }
@@ -2162,7 +2877,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.viewNutrition({ programId: program.programId, planKind: program.planKind, dayNumber } as NutritionProgram);
       return;
     }
-    this.openEditor(['/clients/create-workout', this.selectedClient, 'edit', program.programId], dayNumber);
+    this.openDayWindow('workout', { programId: program.programId, dayNumber } as WorkoutProgram);
   }
 
   openCreateProgramModal(dateStr: string): void {
@@ -2176,6 +2891,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     // A day in the past cannot start a program (A2): it starts today.
     this.createProgramStartDate = dateStr && dateStr >= todayIso() ? dateStr : todayIso();
     this.createProgramSaving = false;
+    this.createProgramKind = this.createProgramKinds[0]?.kind || 'FOODS';
     this.createProgramPreviews = {};
     this.createProgramConfirmRows = null;
     this.createProgramConfirmed = false;
@@ -2213,6 +2929,21 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return Math.max(1, Math.min(weeks, 52));
   }
 
+  /** The nutrition kinds the coach allows (Paramètres), in the library's order. */
+  get createProgramKinds(): { kind: NutritionPlanKind; title: string; text: string; icon: string }[] {
+    const kinds: { kind: NutritionPlanKind; title: string; text: string; icon: string }[] = [];
+    if (this.coachSettingsService.canCreateFullMealPlan()) {
+      kinds.push({ kind: 'FOODS', title: 'FULL_MEAL_PLAN', text: 'FULL_MEAL_PLAN_DESCRIPTION', icon: 'restaurant_menu' });
+    }
+    if (this.coachSettingsService.canCreateMacroDailyPlan()) {
+      kinds.push({ kind: 'DAY_MACROS', title: 'MACRO_TOTAL_DAY_PLAN', text: 'MACRO_TOTAL_DAY_DESCRIPTION', icon: 'today' });
+    }
+    if (this.coachSettingsService.canCreateMacroEachMealPlan()) {
+      kinds.push({ kind: 'MEAL_MACROS', title: 'MACRO_EACH_MEAL_PLAN', text: 'MACRO_EACH_MEAL_DESCRIPTION', icon: 'pie_chart' });
+    }
+    return kinds;
+  }
+
   get canCreateCalendarProgram(): boolean {
     return !!this.createProgramName.trim()
       && !!this.createProgramStartDate
@@ -2246,11 +2977,51 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return client || { id: this.selectedClient };
   }
 
+  /** Photos whose link did not answer: the initials show instead. */
+  private failedPhotos = new Set<string>();
+
+  /** The selected client's photo (profile input, else the list of clients), '' when none or broken. */
+  get clientPhoto(): string {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const client: any = this.clients.find((item) => item.id === this.selectedClient);
+    const url = String(this.embeddedClientPhoto || client?.avatarUrl || client?.image || '').trim();
+    return url && url.toLowerCase() !== 'not found' && !this.failedPhotos.has(url) ? url : '';
+  }
+
+  onClientPhotoError(url: string): void {
+    this.failedPhotos.add(url);
+  }
+
+  /** « KA » for Khalil Arfaoui: the avatar without a photo. */
+  get clientInitials(): string {
+    return this.getSelectedClientName()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('');
+  }
+
+  /** Under « Superset » / « Circuit » in the day panel: « 2 exercices enchaînés », « 3 exercices · 3 tours ». */
+  groupHint(lines: ExerciseLine[], start: number): string {
+    const group: ExerciseLine[] = [];
+    for (let i = start; i < lines.length; i++) {
+      if (!lines[i]?.link) break;
+      group.push(lines[i]);
+      if (lines[i].link === 'end') break;
+    }
+    const count = this.translate.instant('CALENDAR_GROUP_COUNT', { count: group.length });
+    const rounds = Math.max(0, ...group.map((line) => line.sets.length));
+    return lines[start]?.groupKind === 'CIRCUIT' && rounds > 1
+      ? `${count} · ${this.translate.instant('CALENDAR_GROUP_ROUNDS', { count: rounds })}`
+      : count;
+  }
+
   getSelectedClientName(): string {
     const client = this.clients.find((item) => item.id === this.selectedClient);
     const name = client
-      ? `${client.firstName || ''} ${client.lastName || ''}`.trim() || client.name
-      : this.embeddedClientName.trim();
+      ? displayFullName(client.firstName, client.lastName) || displayName(client.name)
+      : displayName(this.embeddedClientName.trim());
     return name || this.translate.instant('CLIENT');
   }
 
@@ -2316,7 +3087,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       startDate,
       endDate: this.createProgramEndDate,
       date: null,
-      trackingMode: null,
+      // The kind chosen: the same tracking mode as the library's 3 editors (the calendar then opens the right one).
+      trackingMode: this.createProgramKind === 'DAY_MACROS' ? 'TOTAL_FOR_DAY' : this.createProgramKind === 'MEAL_MACROS' ? 'EACH_MEAL' : null,
       mealDays,
       coach: null,
       client: this.getSelectedClientRef(),
@@ -2368,12 +3140,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** After a change made here: the months are read again (and the profile's copy of the plans is out of date). */
   private reloadWorkouts(): void {
     if (this.selectedClient) this.profileCache.forget('workouts', this.selectedClient);
-    this.loadCalendar();
+    this.refreshCalendar();
   }
 
   private reloadNutrition(): void {
     if (this.selectedClient) this.profileCache.forget('nutrition', this.selectedClient);
-    this.loadCalendar();
+    this.refreshCalendar();
   }
 
 }

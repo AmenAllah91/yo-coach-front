@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CheckinInsights } from 'app/components/clients/shared/celebration';
 import { environment } from '@env/environment';
+import { AnswerPhoto } from '../../../models/forms.model';
 
 export type AssignmentStatus =
   | 'ASSIGNED'
@@ -27,6 +29,11 @@ export interface FormAssignment {
   coachName?: string | null;
   /** When the client read the current comment (null: new comment). */
   feedbackSeenAt?: string | null;
+  /** Answers in progress (page by page) and the part the client was on: they resume there. */
+  draftAnswers?: any[] | null;
+  draftSectionId?: string | null;
+  /** Last « Relancer » by the coach (one a day). */
+  nudgedAt?: string | null;
 }
 export interface BulkAssignResult {
   created: FormAssignment[];
@@ -48,6 +55,60 @@ export interface AssignFormRequest {
   dueDate?: string | null;
   endDate?: string | null;   // ✅ ADD THIS
 }
+/** The coach's check-in inbox (CE CheckinInboxService, 2026-11-19). Late = 1 to 7 days, missed = more than 7 days. */
+export interface CheckinInboxCounts {
+  toReview: number;
+  overdue: number;
+  missed: number;
+  sent: number;
+}
+
+/** One short answer on a row: « Poids 72,4 », « Sommeil 2/5 ». */
+export interface CheckinPreviewItem {
+  questionId: string;
+  label: string;
+  /** PHOTO: number = how many photos (2026-12-03). */
+  kind: 'NUMBER' | 'RATING' | 'YES_NO' | 'CHOICE' | 'PHOTO';
+  value: string;
+  number?: number | null;
+  maxStars?: number | null;
+  previous?: number | null;
+  /** A low rating (2 / 5 or less). */
+  alert: boolean;
+}
+
+export interface CheckinPreviewDelta {
+  questionId: string;
+  label: string;
+  kind: 'NUMBER' | 'RATING';
+  current: number;
+  previous: number;
+  previousAt?: string;
+  maxStars?: number | null;
+}
+
+export interface CheckinPreview {
+  assignmentId: string;
+  items: CheckinPreviewItem[];
+  /** The client's first free-text answer, shortened. */
+  note?: string | null;
+  alert: boolean;
+  deltas: CheckinPreviewDelta[];
+  /** The previous check-in's pictures for each PHOTO question answered with some (to compare, 2026-12-03). */
+  photosBefore?: CheckinPhotosBefore[] | null;
+}
+
+export interface CheckinPhotosBefore {
+  questionId: string;
+  previousAt: string | null;
+  photos: AnswerPhoto[];
+}
+
+export interface CheckinBulkResult {
+  done: number;
+  failed: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AssignmentsApiService {
   private readonly baseUrl = `${environment.baseApiUrl}/api/v1/assignments`;
@@ -61,6 +122,42 @@ export class AssignmentsApiService {
 
   listByForm(formId: string): Observable<FormAssignment[]> {
     return this.http.get<FormAssignment[]>(`${this.baseUrl}/by-form/${formId}`);
+  }
+
+  // The inbox routes (2026-11-19) are read in the background and an older server answers 404: the page then works
+  // without them, so no error toast and no global loader.
+  private static readonly QUIET = { 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' };
+
+  ownerCounts(): Observable<CheckinInboxCounts> {
+    return this.http.get<CheckinInboxCounts>(`${this.baseUrl}/owner/counts`, { headers: AssignmentsApiService.QUIET });
+  }
+
+  ownerPreviews(ids: string[]): Observable<Record<string, CheckinPreview>> {
+    let params = new HttpParams();
+    ids.forEach(id => (params = params.append('ids', id)));
+    return this.http.get<Record<string, CheckinPreview>>(`${this.baseUrl}/owner/previews`, {
+      params, headers: AssignmentsApiService.QUIET,
+    });
+  }
+
+  bulkReview(ids: string[]): Observable<CheckinBulkResult> {
+    return this.http.post<CheckinBulkResult>(`${this.baseUrl}/owner/bulk-review`, { ids }, {
+      headers: { 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  bulkCancel(ids: string[]): Observable<CheckinBulkResult> {
+    return this.http.post<CheckinBulkResult>(`${this.baseUrl}/owner/bulk-cancel`, { ids }, {
+      headers: { 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /** « Relancer »: notifies the client about a check-in not answered yet (409 if already done today). */
+  nudge(assignmentId: string): Observable<FormAssignment> {
+    return this.http.post<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/nudge`, null, {
+      // The profile says itself what went wrong (already reminded today, notifications down).
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
   }
 
   cancel(assignmentId: string): Observable<void> {
@@ -83,10 +180,13 @@ export class AssignmentsApiService {
     sortBy = 'assignedAt',
     direction: 'ASC' | 'DESC' = 'DESC',
     status?: AssignmentStatus,
-    skipLoader = false
+    skipLoader = false,
+    statuses: AssignmentStatus[] = []
   ) {
-    const params: any = { page, size, sortBy, direction };
-    if (status) params.status = status;
+    let params = new HttpParams().set('page', page).set('size', size).set('sortBy', sortBy).set('direction', direction);
+    if (status) params = params.set('status', status);
+    // Repeated: the backend takes several statuses at once (client "Submitted" tab: SUBMITTED and REVIEWED).
+    statuses.forEach(value => { params = params.append('status', value); });
     return this.http.get<PageResponse<FormAssignment>>(`${this.baseUrl}/me/page`, {
       params,
       headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
@@ -128,13 +228,19 @@ export class AssignmentsApiService {
     assigneeId?: string,
     statuses: AssignmentStatus[] = [],
     search?: string,
-    skipLoader = false
+    skipLoader = false,
+    /** Lists only: the server leaves out the frozen questions and the answers in progress (rows show names only). */
+    summary = false,
+    /** The check-ins page: active clients only (archived left out), as the badge and the dashboard count them. */
+    activeClients = false
   ): Observable<PageResponse<FormAssignment>> {
     let params = new HttpParams()
       .set('page', page)
       .set('size', size)
       .set('sortBy', sortBy)
       .set('direction', direction);
+    if (summary) params = params.set('summary', 'true');
+    if (activeClients) params = params.set('activeClients', 'true');
 
     if (assigneeId) params = params.set('assigneeId', assigneeId);
     statuses.forEach((status) => {
@@ -168,9 +274,30 @@ export class AssignmentsApiService {
       { feedback }
     );
   }
+  /** Change since the previous check-in of the form and the on-time streak (« Check-in sent » screen). */
+  getInsights(assignmentId: string): Observable<CheckinInsights> {
+    return this.http.get<CheckinInsights>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/insights`, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /** The client's on-time check-in streak (CE is the single source). */
+  getMyStreak(): Observable<{ streak: number }> {
+    return this.http.get<{ streak: number }>(`${this.baseUrl}/me/streak`, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
+  }
+
   /** The client opened the coach's comment: the "New" badge goes away. */
   markFeedbackSeen(assignmentId: string): Observable<FormAssignment> {
     return this.http.post<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/feedback-seen`, null, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /** Keeps the client's answers in progress and the part they are on (silent: saved while they answer). */
+  saveDraft(assignmentId: string, answers: any[], sectionId: string | null): Observable<FormAssignment> {
+    return this.http.put<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/draft`, { answers, sectionId }, {
       headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
     });
   }

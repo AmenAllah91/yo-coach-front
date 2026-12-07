@@ -17,12 +17,17 @@ export type QuestionTypeBE =
   | 'SIGNATURE'
   | 'MEDIA'
   | 'DATE'
-  | 'PROGRESS_PHOTO';
+  | 'PROGRESS_PHOTO'
+  | 'PHOTO';
 
 export interface OptionItemBE {
   id: string;
   label: string;
 }
+
+/** Body measurements a number question can fill (Progrès → Mensurations). */
+export type CheckinMeasurement = 'BODYWEIGHT' | 'WAIST';
+export const CHECKIN_MEASUREMENTS: readonly CheckinMeasurement[] = ['BODYWEIGHT', 'WAIST'];
 
 export interface QuestionBE {
   id: string;
@@ -31,6 +36,35 @@ export interface QuestionBE {
   required: boolean;
   order: number;
   options?: OptionItemBE[] | null;
+  /** MULTIPLE_CHOICE only: the client can tick several answers. */
+  multiple?: boolean | null;
+  /** STAR_RATING: 5 (stars) or 10 (a scale from 1 to 10). */
+  maxStars?: number | null;
+  /** TEXT only: LONG (several lines) or NUMBER; none = short answer. */
+  textFormat?: 'LONG' | 'NUMBER' | null;
+  /** NUMBER only: the answer is also saved in the client's body measurements (2026-12-03). */
+  measurement?: CheckinMeasurement | null;
+  /** The part (page) it belongs to. */
+  sectionId?: string | null;
+  /** Shown only when this is met. */
+  condition?: ShowConditionBE | null;
+}
+
+/** "Show if [question] is [answer]": `yes` for a yes/no question, `optionIds` for a choice. */
+export interface ShowConditionBE {
+  questionId: string;
+  yes?: boolean | null;
+  optionIds?: string[] | null;
+}
+
+/** A part of a check-in: one page for the client. */
+export interface FormSectionBE {
+  id: string;
+  title: string;
+  description?: string | null;
+  /** The coach's word when the client finishes the part. */
+  endMessage?: string | null;
+  condition?: ShowConditionBE | null;
 }
 
 export interface FormSchedule {
@@ -42,6 +76,14 @@ export interface FormSchedule {
   monthlyDay?: number;
 }
 
+/** Who a check-in reaches now (GET /forms/{id}/usage): told to the coach while editing it. */
+export interface FormUsage {
+  clients: number;
+  scheduledClients: number;
+  nextSendAt: string | null;
+  openCheckins: number;
+}
+
 export interface FormDetails {
   id?: string;
   title: string;
@@ -50,6 +92,8 @@ export interface FormDetails {
   createdAt?: string;
   updatedAt?: string;
   questions: QuestionBE[];
+  /** Parts in page order; none: one page. */
+  sections?: FormSectionBE[] | null;
   schedule?: FormSchedule;
   showInSignup?: boolean;
 }
@@ -88,7 +132,8 @@ export class FormsApiService {
   private userUrl = `${environment.baseApiUrl}/clients/clients`;
   constructor(private http: HttpClient) {}
 
-  getMyFormsPage(page: number, size: number, status?: FormStatus, excludeArchived?: boolean, clientId?: string | null, skipLoader = false) {
+  /** includeUnfinished: with excludeArchived, also lists the check-ins still "to finish" (UNSAVED); pickers that send leave it off. */
+  getMyFormsPage(page: number, size: number, status?: FormStatus, excludeArchived?: boolean, clientId?: string | null, skipLoader = false, includeUnfinished = false) {
     let params = new HttpParams()
       .set('page', page)
       .set('size', size)
@@ -97,6 +142,7 @@ export class FormsApiService {
 
     if (status) params = params.set('status', status);
     if (excludeArchived) params = params.set('excludeArchived', 'true');
+    if (includeUnfinished) params = params.set('includeUnfinished', 'true');
     if (clientId) params = params.set('clientId', clientId);
     return this.http.get<PageResponse<Form>>(`${this.baseUrl}/page`, { params, headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
@@ -115,13 +161,20 @@ export class FormsApiService {
   getForOwner(formId: string): Observable<FormDetails> {
     return this.http.get<FormDetails>(`${this.baseUrl}/${encodeURIComponent(formId)}/owner`);
   }
-  getFormById(formId: string, silent = false): Observable<FormDetails> {
-    return this.http.get<FormDetails>(`${this.baseUrl}/${encodeURIComponent(formId)}`, silent ? {
-      headers: {
-        'X-Skip-Toast': 'true',
-        'X-Skip-Loader': 'true'
-      }
-    } : {});
+
+  /** Who this check-in reaches now (clients, next automatic send, check-ins not filled in): a quiet extra, never a toast. */
+  getUsage(formId: string): Observable<FormUsage> {
+    return this.http.get<FormUsage>(`${this.baseUrl}/${encodeURIComponent(formId)}/usage`, {
+      headers: { 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' },
+    });
+  }
+  /** With `assignmentId`: the questions as that check-in was answered, even if the form was edited since. */
+  getFormById(formId: string, silent = false, assignmentId?: string | null): Observable<FormDetails> {
+    const params = assignmentId ? new HttpParams().set('assignmentId', assignmentId) : undefined;
+    return this.http.get<FormDetails>(`${this.baseUrl}/${encodeURIComponent(formId)}`, {
+      params,
+      ...(silent ? { headers: { 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' } } : {}),
+    });
   }
   createForm(payload: FormDetails): Observable<FormDetails> {
     const publishError = this.getPublishValidationError(payload);
@@ -175,9 +228,9 @@ export class FormsApiService {
       }
     }
 
+    // No frequency means automatic sending is off: the editor sends `schedule: {}` for that, so there is nothing to check.
     const schedule = payload.schedule;
-    if (!schedule) return null;
-    if (!schedule.frequency) return 'An automatic check-in schedule requires a reminder frequency.';
+    if (!schedule?.frequency) return null;
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(schedule.time ?? '')) return 'An automatic check-in schedule requires a valid send time.';
 
     if (schedule.frequency === 'WEEKLY' && !(schedule.daysOfWeek?.length)) {
@@ -200,10 +253,14 @@ export class FormsApiService {
     return this.http.get<UserDto[]>(`${this.userUrl}`);
   }
 
+  /**
+   * Before a send: a saved check-in (PUBLISHED, or an old DRAFT) is sent as it is, there is no publish step.
+   * Only one still "to finish" (UNSAVED) is saved first, which checks it is complete.
+   */
   ensurePublished(formId: string) {
     return this.getForOwner(formId).pipe(
       switchMap((details) => {
-        if (details.status === 'PUBLISHED') return of(null);
+        if (details.status === 'PUBLISHED' || details.status === 'DRAFT') return of(null);
 
         return this.updateForm(formId, {
           ...details,

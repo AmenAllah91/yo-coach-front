@@ -1,3 +1,4 @@
+import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -12,17 +13,34 @@ import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { ClientTasksService, TaskCalendarItem } from 'app/service/client-tasks.service';
 import { CoachPublicProfile, CoachSettingsService } from 'app/service/coach-settings.service';
 import { DocumentService } from 'app/service/document.service';
-import { ProgramScheduleService } from 'app/service/program-schedule.service';
-import { PauseView, addDaysIso, parseIso, todayIso } from '@shared/models/program-schedule';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { AssignmentsApiService, FormAssignment } from 'app/components/forms/services/assignments-api.service';
+import { CoachFeedbackCardComponent } from 'app/components/forms/coach-feedback-card/coach-feedback-card.component';
 import { ClientTaskRowComponent } from '../shared/client-task-row.component';
 import { CoachProfileSheetComponent } from '../shared/coach-profile-sheet.component';
 import { NutritionMacrosSummaryComponent } from '../shared/nutrition-macros-summary.component';
 import { isHabit, isTaskDone, openClientTask } from '../shared/client-task-utils';
+import { fileProgramWeek, isFilePlan, programFileTypeOfPlan } from '@shared/models/program-file-check';
+import { isoDate } from '@shared/models/program-schedule';
+import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+
+/** A file program covering today (audit PDF/Excel 2026-11-23, G3). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface TodayFile { plan: any; type: 'PDF' | 'EXCEL'; week: number; weeks: number; }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function todayFileOf(plans: any[], today: Date): TodayFile | null {
+  const day = isoDate(today);
+  for (const plan of plans || []) {
+    if (!isFilePlan(plan)) continue;
+    const week = fileProgramWeek(plan, day);
+    if (week) return { plan, type: programFileTypeOfPlan(plan), ...week };
+  }
+  return null;
+}
 import {
   allExercises, capitalizeFirst, clientVisibleMeals, consumedTotals, dateKey, estimatedWorkoutMinutes, findPlanDay,
-  initials, isMealReported, isRestDay, planDate, programWeek, targetTotals, titleCase, workoutDayTitle,
+  initials, instantDay, isMealReported, isRestDay, planDate, programWeek, targetTotals, titleCase, workoutDayTitle,
   workoutSetCount, workoutThumbnails,
 } from '../shared/client-plan-utils';
 
@@ -42,11 +60,14 @@ let HOME_SNAPSHOT: {
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent],
+  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
   templateUrl: './client-dashboard.component.html',
   styleUrl: './client-dashboard.component.scss',
 })
 export class ClientDashboardComponent implements OnInit, OnDestroy {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   status: 'loading' | 'loaded' | 'error' = 'loading';
   errorMessage = '';
   firstName = '';
@@ -54,15 +75,17 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   todayWorkoutItem: PlanDayItem | null = null;
   todayNutritionItem: PlanDayItem | null = null;
+  todayWorkoutFile: TodayFile | null = null;
+  todayNutritionFile: TodayFile | null = null;
   todayCheckIn: FormAssignment | null = null;
+  /** Sent check-ins whose coach comment is not read yet, newest first (« Votre coach a répondu »). */
+  unreadFeedback: FormAssignment[] = [];
   coach: HomeCoach | null = null;
   todayHabits: TaskCalendarItem[] = [];
   todayTasks: TaskCalendarItem[] = [];
   toggling = new Set<string>();
   unreadMessages = 0;
 
-  /** A pause of the follow-up going on or to come (backlog-programmes.md DS-03). */
-  pause: PauseView | null = null;
   coachProfile: CoachPublicProfile | null = null;
   coachPhotoUrl = '';
   coachPhotoFailed = false;
@@ -88,25 +111,10 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     private documents: DocumentService,
     private assignments: AssignmentsApiService,
     private theme: ClientThemeService,
-    private schedule: ProgramScheduleService,
   ) {}
 
-  /** « Pause jusqu'au … » instead of empty days (DS-03); a pause to come is announced. */
-  get pauseLabel(): string {
-    const pause = this.pause;
-    if (!pause) return '';
-    const day = (iso: string) => parseIso(iso).toLocaleDateString(this.locale, { weekday: 'long', day: 'numeric', month: 'long' });
-    const resume = day(addDaysIso(pause.toDate, 1));
-    if (pause.fromDate <= todayIso()) {
-      return this.fr ? `Votre suivi est en pause jusqu'au ${day(pause.toDate)} : reprise le ${resume}.`
-        : `Your follow-up is paused until ${day(pause.toDate)}: it resumes on ${resume}.`;
-    }
-    return this.fr ? `Pause prévue du ${day(pause.fromDate)} au ${day(pause.toDate)} : reprise le ${resume}.`
-      : `Pause planned from ${day(pause.fromDate)} to ${day(pause.toDate)}: it resumes on ${resume}.`;
-  }
-
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
-  private get locale(): string { return this.fr ? 'fr-FR' : 'en-US'; }
+  private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
 
   async ngOnInit(): Promise<void> {
     this.theme.ensureLoaded();
@@ -145,16 +153,22 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
     // Tasks are requested in parallel but applied after the main dashboard: a slow task endpoint must never
     // keep Home on a spinner, and a failure leaves the rest usable.
-    // The pause is read on its own: a failure never keeps Home from showing.
-    this.loadSubscriptions.add(this.schedule.currentPause(this.clientId).pipe(catchError(() => of(null)))
-      .subscribe(pause => (this.pause = pause)));
     const tasks$ = this.tasksApi.calendar(this.clientId, dateKey(today), dateKey(today), true).pipe(
       timeout(10_000), map(response => response.items || []), catchError(() => of([] as TaskCalendarItem[])));
 
+    // Like the tasks: after the dashboard, a failure keeps what was shown.
+    const feedback$ = this.assignments.pageMyAssignments(0, 10, 'reviewedAt', 'DESC', undefined, true, ['SUBMITTED', 'REVIEWED']).pipe(
+      timeout(10_000),
+      map(page => (page?.content || []).filter(item => !!String(item.coachFeedback || '').trim() && !item.feedbackSeenAt)),
+      catchError(() => of(null)));
+
     const workout$ = this.workoutService.getWorkoutPlansByClient(this.clientId).pipe(
-      map(plans => findPlanDay(plans as any[], 'workoutDays', today)));
+      map(plans => ({ item: findPlanDay(plans as any[], 'workoutDays', today), file: todayFileOf(plans as any[], today) })));
     const nutrition$ = this.nutritionService.getNutritionPlanByClientId(this.clientId).pipe(
-      map(plans => findPlanDay(Array.isArray(plans) ? plans : [], 'mealDays', today)));
+      map(plans => {
+        const list = Array.isArray(plans) ? plans : [];
+        return { item: findPlanDay(list, 'mealDays', today), file: todayFileOf(list, today) };
+      }));
     const checkIn$ = this.assignments.pageMyAssignments(0, 20, 'assignedAt', 'DESC', undefined, true).pipe(map(page => this.checkInDueToday(page?.content || [])));
     const coach$ = this.chatService.getConversations(0, 10).pipe(
       map(page => {
@@ -169,8 +183,10 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       .pipe(timeout(20_000)).subscribe({
       next: result => {
         if (request !== this.loadRequest) return;
-        this.todayWorkoutItem = result.workout;
-        this.todayNutritionItem = result.nutrition;
+        this.todayWorkoutItem = result.workout.item;
+        this.todayNutritionItem = result.nutrition.item;
+        this.todayWorkoutFile = result.workout.file;
+        this.todayNutritionFile = result.nutrition.file;
         this.todayCheckIn = result.checkIn;
         this.coach = result.coach ?? this.coachFromPlans();
         this.status = 'loaded';
@@ -180,6 +196,10 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
           if (request !== this.loadRequest) return;
           this.splitTasks(items);
           this.saveSnapshot();
+        }));
+        this.loadSubscriptions.add(feedback$.subscribe(items => {
+          if (request !== this.loadRequest || !items) return;
+          this.unreadFeedback = items;
         }));
       },
       error: error => {
@@ -206,7 +226,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   private checkInDueToday(items: FormAssignment[]): FormAssignment | null {
     const today = dateKey(new Date());
     return items.find(item => item.status !== 'SUBMITTED' && item.status !== 'CANCELED' && item.status !== 'REVIEWED'
-      && !!item.dueAt && dateKey(planDate(item.dueAt) || new Date(0)) === today) || null;
+      && !!item.dueAt && dateKey(instantDay(item.dueAt) || new Date(0)) === today) || null;
   }
 
   private coachFromPlans(): HomeCoach | null {
@@ -224,7 +244,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     if (this.coach?.name.trim()) return titleCase(this.coach.name);
     const coach = this.todayWorkoutItem?.plan?.coach;
     const name = `${coach?.firstName || ''} ${coach?.lastName || ''}`.trim();
-    return name ? titleCase(name) : (this.fr ? 'Votre coach' : 'Your Coach');
+    return name ? titleCase(name) : (this.fr ? 'Votre coach' : enOrAr('Your Coach'));
   }
 
   get coachInitials(): string { return initials(this.displayCoachName); }
@@ -258,8 +278,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   // -------------------------------------------------------------------------
   get greeting(): string {
     const hour = new Date().getHours();
-    const word = hour < 12 ? (this.fr ? 'Bonjour' : 'Good morning')
-      : hour < 18 ? (this.fr ? 'Bon après-midi' : 'Good afternoon') : (this.fr ? 'Bonsoir' : 'Good evening');
+    const word = hour < 12 ? (this.fr ? 'Bonjour' : enOrAr('Good morning'))
+      : hour < 18 ? (this.fr ? 'Bon après-midi' : enOrAr('Good afternoon')) : (this.fr ? 'Bonsoir' : enOrAr('Good evening'));
     return this.firstName ? `${word}, ${this.firstName}` : word;
   }
 
@@ -285,18 +305,18 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   get workoutSubtitle(): string {
     const item = this.todayWorkoutItem!;
     const week = programWeek(item.plan?.startDate, planDate(item.day?.date) || new Date());
-    return `${capitalizeFirst(item.plan?.name)} · ${this.fr ? 'Semaine' : 'Week'} ${week}`;
+    return `${capitalizeFirst(item.plan?.name)} · ${this.fr ? 'Semaine' : enOrAr('Week')} ${week}`;
   }
   get workoutCounts(): string {
     const exercises = allExercises(this.todayWorkoutItem?.day).length;
     const sets = workoutSetCount(this.todayWorkoutItem?.day);
     const plural = exercises > 1 ? 's' : '';
-    return this.fr ? `${exercises} exercice${plural} · ${sets} séries` : `${exercises} exercise${plural} · ${sets} sets`;
+    return this.fr ? `${exercises} exercice${plural} · ${sets} séries` : enOrAr(`${exercises} exercise${plural} · ${sets} sets`);
   }
   get workoutButtonLabel(): string {
-    if (this.workoutCompleted) return this.fr ? 'Voir la séance' : 'View workout';
-    if (this.workoutInProgress) return this.fr ? 'Reprendre la séance' : 'Continue workout';
-    return this.fr ? 'Commencer la séance' : 'Start workout';
+    if (this.workoutCompleted) return this.fr ? 'Voir la séance' : enOrAr('View workout');
+    if (this.workoutInProgress) return this.fr ? 'Reprendre la séance' : enOrAr('Continue workout');
+    return this.fr ? 'Commencer la séance' : enOrAr('Start workout');
   }
 
   openWorkout(): void {
@@ -321,6 +341,22 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   get nextMealName(): string {
     const next = this.meals.find(meal => !isMealReported(this.todayNutritionItem?.day, meal));
     return next ? capitalizeFirst(next.name) : '';
+  }
+
+  /** A file program of today: its page opens the file directly. */
+  openTodayFile(file: TodayFile, kind: 'workout' | 'nutrition'): void {
+    void this.router.navigate([kind === 'workout' ? '/clients/client-workouts' : '/clients/client-nutrition'], {
+      queryParams: { planId: file.plan?.id || null },
+    });
+  }
+
+  todayFileTitle(file: TodayFile): string {
+    if (this.fr) return file.type === 'EXCEL' ? 'Programme Excel de votre coach' : 'Programme PDF de votre coach';
+    return file.type === 'EXCEL' ? 'Excel program from your coach' : 'PDF program from your coach';
+  }
+
+  todayFileWeek(file: TodayFile): string {
+    return this.fr ? `Semaine ${file.week} sur ${file.weeks}` : enOrAr(`Week ${file.week} of ${file.weeks}`);
   }
 
   openNutrition(): void {
@@ -357,13 +393,19 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       error: () => {
         this.toggling.delete(habit.occurrenceId);
         if (previous) this.todayHabits = this.todayHabits.map(item => item.occurrenceId === habit.occurrenceId ? previous : item);
-        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : 'Could not update the habit.');
+        this.showToast(this.fr ? "Impossible de mettre à jour l'habitude." : enOrAr('Could not update the habit.'));
       },
     }));
   }
 
   openTask(task: TaskCalendarItem): void { void openClientTask(this.router, task); }
   seeAllTasks(): void { void this.router.navigate(['/tasks']); }
+
+  /** The client read the comment: the card goes at once, the server keeps the date. */
+  feedbackSeen(item: FormAssignment): void {
+    this.unreadFeedback = this.unreadFeedback.filter(other => other.id !== item.id);
+    this.assignments.markFeedbackSeen(item.id).subscribe({ error: () => {} });
+  }
 
   openCheckIn(): void {
     void this.router.navigate(['/assignments/me'], { queryParams: { assignmentId: this.todayCheckIn?.id || null } });
@@ -390,7 +432,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   // -------------------------------------------------------------------------
-  private get somethingWentWrong(): string { return this.fr ? 'Une erreur est survenue' : 'Something went wrong'; }
+  private get somethingWentWrong(): string { return this.fr ? 'Une erreur est survenue' : enOrAr('Something went wrong'); }
 
   private showToast(message: string): void {
     this.toast = message;

@@ -48,7 +48,7 @@
   border-radius: 12px;
   background: light-dark(#fff, #1d2125);
   color: light-dark(#0f172a, #e8ecf6);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 
@@ -111,7 +111,7 @@
 }
 
 .as-retry {
-  margin-left: auto;
+  margin-inline-start: auto;
   border: none;
   background: transparent;
   padding: 2px 4px;

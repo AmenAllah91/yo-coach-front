@@ -1,0 +1,156 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { FeatherModule } from 'angular-feather';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Subject, forkJoin, takeUntil } from 'rxjs';
+import {
+  ClientPayment,
+  ClientPayments,
+  ClientPaymentsService,
+  CoachOffer,
+  PaymentAccount,
+} from 'app/service/client-payments.service';
+import { PaymentFormat, copyText } from '../../../payments/payment-format';
+
+/**
+ * « Paiements » tab of a client's profile (2026-11-30): paid until when, the payment waiting, the history, and
+ * « Demander un paiement » (the link goes in the client's chat; the money to the coach's own Stripe or PayPal).
+ */
+@Component({
+  selector: 'app-client-payments-tab',
+  standalone: true,
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, RouterModule],
+  templateUrl: './client-payments-tab.component.html',
+  styleUrls: ['./client-payments-tab.component.scss'],
+})
+export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
+  @Input() clientId = '';
+  @Input() clientName = '';
+  /** An archived client: the history only, nothing can be asked. */
+  @Input() archived = false;
+
+  readonly format: PaymentFormat;
+
+  data: ClientPayments | null = null;
+  offers: CoachOffer[] = [];
+  account: PaymentAccount | null = null;
+  loading = true;
+  error = '';
+  notice = '';
+
+  asking = false;
+  chosenOfferId = '';
+  /** A price for this client only (empty: the offer's price). */
+  customPrice: number | null = null;
+  sending = false;
+
+  private destroy$ = new Subject<void>();
+
+  constructor(private payments: ClientPaymentsService, private translate: TranslateService) {
+    this.format = new PaymentFormat(translate);
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['clientId'] && this.clientId) this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.error = '';
+    forkJoin({
+      data: this.payments.forClient(this.clientId),
+      offers: this.payments.offers(),
+      account: this.payments.account(),
+    }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: ({ data, offers, account }) => {
+        this.data = data;
+        this.offers = offers;
+        this.account = account;
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  get canReceive(): boolean {
+    return !!this.account && (this.account.stripeConnected || this.account.paypalConnected);
+  }
+
+  /** Offers the client can pay with what the coach linked (PayPal alone takes some currencies only). */
+  get payableOffers(): CoachOffer[] {
+    const account = this.account;
+    if (!account) return [];
+    return this.offers.filter((offer) => account.stripeConnected
+      || (account.paypalConnected && account.paypalCurrencies.includes(offer.currency)));
+  }
+
+  get stateLabel(): string {
+    const data = this.data;
+    if (!data) return '';
+    switch (data.state) {
+      case 'PAID': return this.translate.instant('PAY_STATE_PAID', { date: this.format.date(data.paidUntil) });
+      case 'PENDING': return this.translate.instant('PAY_STATE_PENDING');
+      case 'EXPIRED': return this.translate.instant('PAY_STATE_EXPIRED', { date: this.format.date(data.paidUntil) });
+      default: return this.translate.instant('PAY_STATE_NONE');
+    }
+  }
+
+  startAsking(): void {
+    this.notice = '';
+    this.error = '';
+    this.asking = true;
+    this.chosenOfferId = this.payableOffers[0]?.id || '';
+    this.customPrice = null;
+  }
+
+  get chosenOffer(): CoachOffer | undefined {
+    return this.offers.find((offer) => offer.id === this.chosenOfferId);
+  }
+
+  get customPriceValid(): boolean {
+    return this.customPrice === null || (this.customPrice as unknown) === '' || Number(this.customPrice) >= 1;
+  }
+
+  send(): void {
+    if (!this.chosenOfferId || this.sending || !this.customPriceValid) return;
+    this.sending = true;
+    const price = this.customPrice === null || (this.customPrice as unknown) === '' ? null : Number(this.customPrice);
+    const offerPrice = Number(this.chosenOffer?.amount);
+    this.payments.requestPayment(this.clientId, this.chosenOfferId, true, price !== null && price !== offerPrice ? price : null)
+      .pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.sending = false;
+        this.asking = false;
+        this.notice = this.translate.instant('PAY_REQUEST_SENT');
+        this.load();
+      },
+      error: () => {
+        this.sending = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
+  }
+
+  async copyLink(payment: ClientPayment): Promise<void> {
+    if (!payment.payUrl) return;
+    this.notice = this.translate.instant((await copyText(payment.payUrl)) ? 'PAY_LINK_COPIED' : 'PAY_ERROR');
+  }
+
+  cancel(payment: ClientPayment): void {
+    if (!window.confirm(this.translate.instant('PAY_CANCEL_REQUEST_CONFIRM'))) return;
+    this.payments.cancelRequest(payment.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => this.load(),
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
+  }
+}

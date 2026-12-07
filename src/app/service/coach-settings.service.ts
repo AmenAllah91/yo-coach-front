@@ -43,6 +43,8 @@ export interface CoachSettingsConfig {
     weightUnit?: 'kg' | 'lbs';
     distanceUnit?: 'km' | 'miles';
     measurementUnit?: 'cm' | 'in';
+    /** How the program editors open (workouts and nutrition); the coach can still switch on the editor's page. */
+    programEditorView?: 'list' | 'calendar';
   };
   notifications: {
     enabled: boolean;
@@ -52,9 +54,18 @@ export interface CoachSettingsConfig {
     messageReceived: boolean;
     checkInSubmitted: boolean;
     programEndingSoon: boolean;
+    /** « Ahmed n'a rien fait depuis 7 jours » (2026-11-18). */
+    clientInactive?: boolean;
   };
   publicProfile: CoachPublicProfile;
+  /** Sent in the chat, in the coach's name, when a new client finishes the onboarding. "{prenom}": first name. */
+  welcomeMessage: { enabled: boolean; text: string };
 }
+
+/** Text proposed in Settings; also used by the server when the coach leaves the text blank. */
+export const DEFAULT_WELCOME_MESSAGE =
+  'Bienvenue {prenom} ! 🎉 Ravi de t’accompagner. Je regarde tes réponses et je reviens vers toi très vite 💪';
+export const WELCOME_MESSAGE_MAX_LENGTH = 1000;
 
 export interface CoachPublicProfile {
   professionalTitle: string;
@@ -103,6 +114,55 @@ export function normalizeDemoWorkspaceStatus(status: Record<string, any> | null)
     (key.startsWith('demo') && typeof value === 'number' && value > 0)) ||
     Object.entries(result).some(([key, value]) => key !== 'active' && Number(value) > 0);
   return result;
+}
+
+/** "Mes horaires": one day of the coach's working hours (1 = Monday … 7 = Sunday, times "HH:mm"). */
+export interface WorkingHoursDay {
+  day: number;
+  open: boolean;
+  start: string;
+  end: string;
+}
+
+/** Working hours of a coach: information only (clients see them, nothing is blocked). */
+export interface WorkingHours {
+  enabled: boolean;
+  timezone?: string;
+  days: WorkingHoursDay[];
+  /** Computed by the server in the coach's time zone. */
+  availableNow?: boolean;
+}
+
+/** Translation keys of the short day names, Monday first (index = day - 1). */
+export const WORKING_DAY_KEYS = ['DAY_MON', 'DAY_TUE', 'DAY_WED', 'DAY_THU', 'DAY_FRI', 'DAY_SAT', 'DAY_SUN'];
+
+export function defaultWorkingHours(): WorkingHours {
+  return {
+    enabled: false,
+    days: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, open: day <= 5, start: '09:00', end: '18:00' })),
+    availableNow: true,
+  };
+}
+
+/** Open days grouped when consecutive days have the same hours: [{ from: 1, to: 5, start: '09:00', end: '18:00' }]. */
+export function groupWorkingDays(hours: WorkingHours | null | undefined): { from: number; to: number; start: string; end: string }[] {
+  const groups: { from: number; to: number; start: string; end: string }[] = [];
+  const days = [...(hours?.days || [])].sort((a, b) => a.day - b.day);
+  for (const d of days) {
+    if (!d.open) continue;
+    const last = groups[groups.length - 1];
+    if (last && last.to === d.day - 1 && last.start === d.start && last.end === d.end) last.to = d.day;
+    else groups.push({ from: d.day, to: d.day, start: d.start, end: d.end });
+  }
+  return groups;
+}
+
+/** Lines like "Lun – Ven : 09:00 – 18:00"; `dayLabel` gives the short name of a day (1 = Monday). */
+export function formatWorkingHours(hours: WorkingHours | null | undefined, dayLabel: (day: number) => string): string[] {
+  return groupWorkingDays(hours).map(g => {
+    const days = g.from === g.to ? dayLabel(g.from) : `${dayLabel(g.from)} – ${dayLabel(g.to)}`;
+    return `${days} : ${g.start} – ${g.end}`;
+  });
 }
 
 @Injectable({
@@ -182,6 +242,38 @@ export class CoachSettingsService {
     );
   }
 
+  /** "Mes horaires" of the signed-in coach. */
+  getWorkingHours(): Observable<WorkingHours> {
+    return this.http.get<WorkingHours>(`${this.baseUrl}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  saveWorkingHours(hours: WorkingHours): Observable<WorkingHours> {
+    const payload: WorkingHours = {
+      enabled: !!hours.enabled,
+      timezone: hours.timezone,
+      days: hours.days.map(d => ({ day: d.day, open: !!d.open, start: d.start, end: d.end })),
+    };
+    return this.http.put<WorkingHours>(`${this.baseUrl}/working-hours`, payload).pipe(
+      tap(() => this.coachHours.clear()),
+    );
+  }
+
+  /** Working hours of another coach (client pages): kept one minute, so "available now" stays fresh. */
+  private readonly coachHours = new Map<string, { at: number; hours$: Observable<WorkingHours> }>();
+
+  getWorkingHoursForCoach(coachId: string): Observable<WorkingHours> {
+    const known = this.coachHours.get(coachId);
+    if (known && Date.now() - known.at < 60_000) return known.hours$;
+    const hours$ = this.http
+      .get<WorkingHours>(`${this.baseUrl}/coach/${coachId}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(
+        tap({ error: () => this.coachHours.delete(coachId) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.coachHours.set(coachId, { at: Date.now(), hours$ });
+    return hours$;
+  }
+
   getDemoWorkspaceStatus(): Observable<DemoWorkspaceStatus> {
     // Background information on the settings page: no full-screen loader.
     return this.http.get<DemoWorkspaceStatus>(`${this.demoWorkspaceUrl}/status`, { headers: { 'X-Skip-Loader': 'true' } })
@@ -239,15 +331,17 @@ export class CoachSettingsService {
         weightUnit: 'kg',
         distanceUnit: 'km',
         measurementUnit: 'cm',
+        programEditorView: 'list',
       },
       notifications: {
-        enabled: false,
+        enabled: true,
         workoutCompleted: true,
         measurementAdded: true,
         progressPictureAdded: true,
         messageReceived: true,
         checkInSubmitted: true,
         programEndingSoon: true,
+        clientInactive: true,
       },
       publicProfile: {
         professionalTitle: '', bio: '', specialties: [], experience: '',
@@ -256,6 +350,7 @@ export class CoachSettingsService {
         introductionVisible: true, expertiseVisible: true,
         practicalDetailsVisible: true, socialLinksVisible: true,
       },
+      welcomeMessage: { enabled: false, text: '' },
     };
   }
 
@@ -269,6 +364,11 @@ export class CoachSettingsService {
 
   getMeasurementUnit(): 'cm' | 'in' {
     return this.getConfig().defaults.measurementUnit === 'in' ? 'in' : 'cm';
+  }
+
+  /** Settings › Preferences: the view a program editor opens with (« Liste » unless the coach chose « Calendrier »). */
+  getProgramEditorView(): 'list' | 'calendar' {
+    return this.getConfig().defaults.programEditorView === 'calendar' ? 'calendar' : 'list';
   }
 
   convertWeightFromKg(value: number | null | undefined): number | null {
@@ -404,6 +504,7 @@ export class CoachSettingsService {
         weightUnit: (config.defaults as any)?.weightUnit === 'lbs' ? 'lbs' : 'kg',
         distanceUnit: (config.defaults as any)?.distanceUnit === 'miles' ? 'miles' : 'km',
         measurementUnit: (config.defaults as any)?.measurementUnit === 'in' ? 'in' : 'cm',
+        programEditorView: (config.defaults as any)?.programEditorView === 'calendar' ? 'calendar' : 'list',
       },
       notifications: {
         ...defaults.notifications,
@@ -415,6 +516,10 @@ export class CoachSettingsService {
         specialties: [...(config.publicProfile?.specialties || [])],
         certifications: [...(config.publicProfile?.certifications || [])],
         languages: [...(config.publicProfile?.languages || [])],
+      },
+      welcomeMessage: {
+        enabled: config.welcomeMessage?.enabled === true,
+        text: config.welcomeMessage?.text || '',
       },
     };
   }
