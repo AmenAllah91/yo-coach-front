@@ -128,7 +128,13 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
 
   confirmImport(): void {
     if (!this.canConfirmImport || !this.importPreview) return;
-    const foods = this.importPreview.foods.filter((food) => food.valid).map((food) => ({ name: food.name, servings: food.servings }));
+    const foods = this.importPreview.foods.filter((food) => food.valid).map((food) => ({
+      name: food.name,
+      servings: food.servings,
+      ...(food.nameEn ? { nameEn: food.nameEn } : {}),
+      ...(food.category ? { category: food.category } : {}),
+      ...(food.tags ? { tags: food.tags } : {}),
+    }));
     this.importing = true;
     this.importError = '';
     this.nutritionService.importFoods(foods).subscribe({

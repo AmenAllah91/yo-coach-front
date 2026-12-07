@@ -315,7 +315,7 @@ export class NutritionService {
     return this.http.get<Food>(`${environment.baseApiUrl}/api/food-ref/client-view/${id}`, { headers }).pipe(map(result => this.fromFoodApi(result)));
   }
 
-  importFoods(foods: { name: string; servings: FoodServing[] }[]): Observable<any> {
+  importFoods(foods: { name: string; servings: FoodServing[]; nameEn?: string; category?: string; tags?: string[] }[]): Observable<any> {
     return this.http.post(`${environment.baseApiUrl}/api/food-ref/import`, foods);
   }
 
