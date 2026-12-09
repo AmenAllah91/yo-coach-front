@@ -26,7 +26,8 @@
                class="inv-logo__img" />
         </div>
 
-        <!-- Texte invitation -->
+        <!-- Texte invitation ; the first name typed by the coach (2026-12-09), when there is one -->
+        <p class="inv-hello" *ngIf="invitation.clientFirstName">{{ 'INVITATION_HELLO_NAME' | translate: { name: invitation.clientFirstName } }}</p>
         <h1 class="inv-title">
           <strong>{{ invitation.coachName }}</strong>
           {{ 'INVITED_TO_YOCOACH_APP' | translate }}

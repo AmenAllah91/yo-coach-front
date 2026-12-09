@@ -27,7 +27,7 @@ export const items: RouteInfo[] = [
   },
   {
     path: '/calendar',
-    title: 'CALENDAR',
+    title: 'CALENDAR_CLIENT_MENU',
     iconType: 'feather',
     icon: 'calendar-days',
     class: '',

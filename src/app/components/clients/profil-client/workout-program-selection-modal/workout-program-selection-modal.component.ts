@@ -39,6 +39,12 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
   /** A start to propose (the first day of a gap on the client's calendar). */
   @Input() initialStart: string | null = null;
   @Input() workoutFileEnabled = true;
+  /**
+   * Opened straight from the client file (2026-12-09): « + Créer un nouveau … » on top of the list (this text key),
+   * and « Annuler » closes instead of going back to a choice window.
+   */
+  @Input() createLabel = '';
+  @Output() createClick = new EventEmitter<void>();
 
   // ===== Outputs =====
   @Output() closed = new EventEmitter<void>();
@@ -184,6 +190,12 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
     if (this.assigning) return;
     this.resetState();
     this.backClicked.emit();
+  }
+
+  createNew(): void {
+    if (this.assigning) return;
+    this.resetState();
+    this.createClick.emit();
   }
 
   assign(): void {

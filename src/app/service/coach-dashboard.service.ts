@@ -12,6 +12,7 @@ import {
   DashboardPage,
   DashboardPreferences,
   DashboardSummary,
+  DashboardWatchedClient,
 } from '../models/coach-dashboard.model';
 
 /** Coach dashboard endpoints. The coach is always the signed-in user (never sent). */
@@ -53,6 +54,11 @@ export class CoachDashboardService {
     let params = new HttpParams();
     ids.forEach((id) => (params = params.append('ids', id)));
     return this.http.get<DashboardClientStats[]>(`${this.baseUrl}/client-stats`, { params, headers: this.widgetHeaders });
+  }
+
+  /** « Clients à surveiller »: the clients of the dashboard figure, each with why (2026-12-09 server). */
+  getClientsToWatch(): Observable<DashboardWatchedClient[]> {
+    return this.http.get<DashboardWatchedClient[]>(`${this.baseUrl}/clients-to-watch`, { headers: this.widgetHeaders });
   }
 
   savePreferences(preferences: DashboardPreferences): Observable<DashboardPreferences> {

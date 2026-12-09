@@ -12,6 +12,8 @@ interface InvitationView {
   coachName: string;
   gymName: string;
   status: string;
+  /** The first name typed by the coach (2026-12-09); absent for older invitations or an older server. */
+  clientFirstName?: string | null;
 }
 
 @Component({
