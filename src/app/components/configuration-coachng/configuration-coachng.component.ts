@@ -30,7 +30,6 @@ import { ToastrService } from 'ngx-toastr';
 import { PlanBillingTabComponent } from './plan-billing-tab/plan-billing-tab.component';
 import { AiConnectTabComponent } from './ai-connect-tab/ai-connect-tab.component';
 import { FeatherModule } from 'angular-feather';
-import { ActivatedRoute } from '@angular/router';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
@@ -162,8 +161,6 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
 
   /** Grouped under three headings (2026-12-09); the tab ids stay the same. */
   tabGroups = this.buildTabGroups();
-  /** /configuration?tab=publicProfile (guide « Compléter votre profil », 2026-12-09) opens that tab. */
-  private readonly route = inject(ActivatedRoute);
 
   private buildTabGroups(): { title: string; tabs: { id: SettingsTab; label: string }[] }[] {
     const tab = (id: Exclude<SettingsTab, 'password'>) => ({ id, label: TAB_LABELS[id] });

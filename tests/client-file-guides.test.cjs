@@ -11,7 +11,8 @@ test('the guide step « Compléter votre profil » opens Réglages › Ma prése
   const guide = read('src/app/components/coach-dashboard/first-steps/first-steps.component.ts');
   assert.ok(guide.includes("case 'PROFILE': void this.router.navigate(['/configuration'], { queryParams: { tab: 'publicProfile' } });"));
   const settings = read('src/app/components/configuration-coachng/configuration-coachng.component.ts');
-  assert.ok(settings.includes("this.route.snapshot.queryParamMap.get('tab')"), 'the settings page opens the tab of the address');
+  assert.ok(settings.includes("requestedSettingsTab(query.get('tab')"), 'the settings page opens the tab of the address');
+  assert.ok(/type SettingsTab = [^;]*'publicProfile'/.test(settings), '« Ma présentation » is a tab the address can name');
 });
 
 test('the menu names the calendar of one client', () => {
