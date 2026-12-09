@@ -31,6 +31,7 @@ import { programFileOpenErrorKey, programFileProblem, programFileSaveName, progr
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
+import { isRowOpen } from '@shared/row-click';
 @Component({
   selector: 'app-program-library',
   standalone: true,
@@ -417,6 +418,19 @@ export class ProgramLibraryComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
+
+  /** « Ouvrir en un clic » : un programme a son éditeur, un fichier s'ouvre ; un modèle public se copie d'abord. */
+  canOpenProgram(program: WorkoutPlan): boolean {
+    return !!program.id && (this.isFileProgram(program) || !this.readOnlyTemplates);
+  }
+
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Ouvrir le fichier »). */
+  openProgram(program: WorkoutPlan, event?: Event): void {
+    if (!this.canOpenProgram(program) || !isRowOpen(event)) return;
+    this.openDropdownId = null;
+    if (this.isFileProgram(program)) this.openProgramFile(program);
+    else this.editProgram(program.id!);
+  }
 
   editProgram(id: string) {
     // The list already holds the whole program: the editor shows it at once instead of loading it again.

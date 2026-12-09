@@ -33,6 +33,7 @@ import { ProgramCalendarComponent } from '@shared/program-calendar/program-calen
 import { DayWindowFootComponent, DayWindowHeadComponent, ViewSwitchComponent } from '@shared/program-calendar/day-window-bars.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
+import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 
 @Component({
   selector: 'app-create-macro-plan-total-day',
@@ -47,7 +48,7 @@ import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-d
     FormsModule,
     DragDropModule,
     TranslateModule,
-    EmptyDaysModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent],
+    EmptyDaysModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ModalAssignToclientComponent],
   templateUrl: './create-macro-plan-total-day.component.html',
   styleUrls: ['./create-macro-plan-total-day.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })

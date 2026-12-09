@@ -80,7 +80,9 @@
         <div class="mobile-form-state" *ngIf="loading()">{{ 'LOADING' | translate }}</div>
         <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ('NO_FORMS_FOUND' | translate) }}</div>
 
-        <article class="mobile-form-row" *ngFor="let f of shownForms(); trackBy: trackById">
+        <article class="mobile-form-row" *ngFor="let f of shownForms(); trackBy: trackById"
+                 [class.is-openable]="canOpenForm()" [attr.tabindex]="canOpenForm() ? 0 : null"
+                 (click)="openForm(f, $event)" (keydown.enter)="openForm(f, $event)">
           <div class="mobile-form-copy">
             <div class="mobile-form-heading">
               <div class="mobile-form-title">{{ f.title || ('UNTITLED' | translate) }}</div>
@@ -146,7 +148,9 @@
             </td>
           </tr>
 
-          <tr *ngFor="let f of shownForms(); trackBy: trackById">
+          <tr *ngFor="let f of shownForms(); trackBy: trackById"
+              [class.is-openable]="canOpenForm()" [attr.tabindex]="canOpenForm() ? 0 : null"
+              (click)="openForm(f, $event)" (keydown.enter)="openForm(f, $event)">
             <td>
               <div class="form-title">
                 {{ f.title || ('UNTITLED' | translate) }}

@@ -51,11 +51,13 @@ import {
   setLineServing,
 } from '../food-servings/plan-food-serving';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
+import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
+import { NutritionMealCopy } from '../nutrition-meal-copy';
 
 @Component({
   selector: 'app-create-full-plan',
   standalone: true,
-  imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent],
+  imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, ModalAssignToclientComponent],
   templateUrl: './create-full-plan.component.html',
   styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })
@@ -125,6 +127,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.nutritionService, this.toastService, this.translate);
   /** « Copier vers… », « Dupliquer la semaine », « Copier le jour » / « Coller sur… » of the day rail. */
   readonly copy = nutritionCopyController(this, 'nutrition:FOODS', (day) => this.recalcDayTargets(day), this.dayClipboard, this.toastService, this.translate);
+  /** « Copier ce repas vers d'autres jours » (2026-12-09). */
+  readonly mealCopy = new NutritionMealCopy(this, (day) => this.recalcDayTargets(day), this.toastService, this.translate);
 
   /** Le mode Calendrier, le même que l'éditeur de séances (nutrition-calendar.ts, shared/program-calendar). */
   private readonly hostEl = inject(ElementRef<HTMLElement>);
