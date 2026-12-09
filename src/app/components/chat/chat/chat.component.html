@@ -72,9 +72,19 @@
            <div class="chat-item__preview">{{ getLastMessageText(conv) }}</div>
         </div>
 
-        <button *ngIf="canCreateChats" class="chat-item__more" type="button" (click)="$event.stopPropagation()">
-          <i-feather name="more-vertical"></i-feather>
-        </button>
+        <!-- 2026-12-09: the « ⋮ » did nothing; it opens the client file (one-to-one conversations with a client). -->
+        <div *ngIf="canCreateChats && clientFileIdOf(conv) as clientId" class="chat-item__menu" (click)="$event.stopPropagation()">
+          <button class="chat-item__more" type="button" aria-haspopup="menu" [attr.aria-expanded]="menuConversationId === conv.id"
+                  [attr.aria-label]="'CHAT_CONVERSATION_ACTIONS' | translate" [title]="'CHAT_CONVERSATION_ACTIONS' | translate"
+                  (click)="toggleConversationMenu(conv)">
+            <i-feather name="more-vertical"></i-feather>
+          </button>
+          <div *ngIf="menuConversationId === conv.id" class="chat-item__popover" role="menu">
+            <button type="button" role="menuitem" (click)="openClientFile(clientId)">
+              <i-feather name="user"></i-feather>{{ 'CHAT_OPEN_CLIENT_FILE' | translate }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </aside>

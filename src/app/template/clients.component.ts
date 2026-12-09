@@ -19,6 +19,7 @@ import { UsersService } from '../service/users.service';
 import { ClientProfileCacheService } from '../service/client-profile-cache.service';
 import { CoachInvitation, InvitationService } from '../service/invitation.service';
 import { ToastService } from '../service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CoachJoinRequest, CoachJoinRequests, JoinRequestService } from '../service/join-request.service';
 import { CoachDashboardService } from '../service/coach-dashboard.service';
 import { ClientNotesService } from '../service/client-notes.service';
@@ -200,8 +201,19 @@ export class ClientsComponent implements OnInit, OnDestroy {
     });
   }
 
-  declineRequest(request: CoachJoinRequest): void {
-    if (this.busyRequestId || !confirm(this.translate.instant('JOIN.DECLINE_CONFIRM', { name: request.clientName }))) return;
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async declineRequest(request: CoachJoinRequest): Promise<void> {
+    if (this.busyRequestId) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.DECLINE_REQUEST_TITLE',
+      text: 'CONFIRM_ACTION.DECLINE_REQUEST_TEXT',
+      params: { name: request.clientName },
+      confirm: 'JOIN.DECLINE',
+      icon: 'user-x',
+    });
+    if (!confirmed || this.busyRequestId) return;
     this.busyRequestId = request.id;
     this.joinRequestService.decline(request.id).subscribe({
       next: () => {
@@ -339,8 +351,17 @@ export class ClientsComponent implements OnInit, OnDestroy {
     });
   }
 
-  cancelInvitation(invitation: CoachInvitation): void {
-    if (this.busyInvitationId || !confirm(this.translate.instant('CANCEL_INVITATION_CONFIRM', { email: invitation.email }))) return;
+  async cancelInvitation(invitation: CoachInvitation): Promise<void> {
+    if (this.busyInvitationId) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.CANCEL_INVITATION_TITLE',
+      text: 'CONFIRM_ACTION.CANCEL_INVITATION_TEXT',
+      params: { email: invitation.email },
+      confirm: 'CANCEL_INVITATION',
+      cancel: 'CONFIRM_ACTION.KEEP',
+      icon: 'mail',
+    });
+    if (!confirmed || this.busyInvitationId) return;
     this.busyInvitationId = invitation.id;
     this.invitationService.deleteInvitationByToken(invitation.token).subscribe({
       next: () => {
@@ -950,13 +971,13 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.workoutPlanService.createWorkoutPlan(workoutPlan).subscribe({
       next: (plan) => {
         console.log('Workout plan created:', plan);
-        alert(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
+        this.toastService.success(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
           name: displayFullName(client.firstName, client.lastName),
         }));
       },
       error: (error) => {
         console.error('Error creating workout plan:', error);
-        alert(this.translate.instant('CREATE_WORKOUT_PLAN_ERROR'));
+        this.toastService.error(this.translate.instant('CREATE_WORKOUT_PLAN_ERROR'));
       },
     });
   }

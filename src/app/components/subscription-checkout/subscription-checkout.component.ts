@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostBinding, Input, OnDestroy, OnInit } from '@angular/core';
 import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -38,6 +38,9 @@ import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/compo
   styleUrl: './subscription-checkout.component.scss',
 })
 export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
+  /** Shown inside Réglages › Abonnement (2026-12-09, the one subscription page): no title, no « already active » box. */
+  @HostBinding('class.embedded') @Input() embedded = false;
+
   loading = true;
   loadError = false;
   paying = false;

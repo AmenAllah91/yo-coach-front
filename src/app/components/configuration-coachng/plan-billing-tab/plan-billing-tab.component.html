@@ -48,6 +48,13 @@
     </div>
   </div>
 
+  <!-- 2026-12-09: the one « Abonnement » page: the plans right here (every « upgrade / change » button leads here). -->
+  <ng-container *ngIf="plansShown as block">
+    <h2 [id]="plansAnchor" class="plans-title">{{ (block === 'change' ? 'MY_SUB_OTHER_PLANS' : 'CHECKOUT_TITLE') | translate }}</h2>
+    <app-subscription-checkout *ngIf="block === 'checkout'" [embedded]="true"></app-subscription-checkout>
+    <app-change-plan *ngIf="block === 'change'" [embedded]="true" [preselect]="preselectPlanId"></app-change-plan>
+  </ng-container>
+
   <!-- AFF-28: referral credit -->
   <app-referral-credit-card [state]="state"></app-referral-credit-card>
 
