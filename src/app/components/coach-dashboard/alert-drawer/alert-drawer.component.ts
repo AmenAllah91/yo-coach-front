@@ -20,7 +20,8 @@ import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, switchMap, catchError, of, map } from 'rxjs';
 import { CoachDashboardService } from '../../../service/coach-dashboard.service';
-import { DashboardAlertItem, DashboardAlertType, WidgetStatus } from '../../../models/coach-dashboard.model';
+import { DashboardAlertItem, DashboardAlertType, WidgetStatus, alertTextKey } from '../../../models/coach-dashboard.model';
+import { DEFAULT_INACTIVE_DAYS } from '@shared/models/coach-defaults';
 import { WidgetStateComponent } from '../shared/widget-state.component';
 import { ALERT_ICONS, avatarTone, initials, relativeTime, shortDate } from '../shared/dashboard-format';
 
@@ -39,7 +40,13 @@ const PAGE_SIZE = 20;
 export class AlertDrawerComponent implements OnChanges {
   @Input() type: DashboardAlertType | null = null;
   @Input() lang: string | undefined;
+  /** The coach's « inactif » limit (Settings › Notifications, 2026-12-09), named in that category's text. */
+  @Input() inactiveDays = DEFAULT_INACTIVE_DAYS;
   @Output() closed = new EventEmitter<void>();
+
+  get hintKey(): string {
+    return this.type ? alertTextKey(this.type, 'HINT') : '';
+  }
 
   @ViewChild('panel') panel?: ElementRef<HTMLElement>;
 

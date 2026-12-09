@@ -9,6 +9,7 @@ import { NutritionFix, targetFixKey, goToNutritionFix, nutritionDayFixes, nutrit
 import { enterToNext } from '@shared/enter-next';
 import { NutritionDraftState } from '../nutrition-draft-state';
 import { AfterViewChecked, Component, DoCheck, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
 import { ProgramStructureRailComponent } from '@shared/program-structure-rail/program-structure-rail.component';
 import { nutritionRailWeeks } from '../nutrition-rail';
@@ -83,6 +84,8 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
   isEditMode = false;
   userid = sessionStorage.getItem('userId');
   trackByDay = (_: number, d: MealDay) => d.id;
+  /** Settings › Preferences › « Durée d'un nouveau programme » (2026-12-09). */
+  private readonly coachSettings = inject(CoachSettingsService);
 
   constructor(
     private router: Router,
@@ -344,7 +347,7 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
     if (!this.route.snapshot.paramMap.get('id') && !this.route.snapshot.queryParamMap.get('draftId')) {
       // Created from the « Modèles YoCoach » tab by an admin: a YoCoach template from the start (2026-11-20).
       if (this.route.snapshot.queryParamMap.get('template') === '1' && this.canCreateTemplate) this.isMealPlanTemplate = true;
-      this.durationWeeks = Math.max(1, Math.min(12, Number(this.route.snapshot.queryParamMap.get('durationWeeks')) || 4));
+      this.durationWeeks = Math.max(1, Math.min(12, Number(this.route.snapshot.queryParamMap.get('durationWeeks')) || this.coachSettings.getProgramWeeks()));
       this.resizeDraftDays(this.durationWeeks, false);
       this.selectedDay = this.days[0] || null;
       this.clientMode.refreshDates(this.days);
