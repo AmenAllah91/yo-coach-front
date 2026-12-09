@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { PlanBillingTabComponent } from './plan-billing-tab.component';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
@@ -7,6 +7,7 @@ describe('PlanBillingTabComponent (settings, same as My subscription)', () => {
   let stateService: jasmine.SpyObj<any>;
   let billing: jasmine.SpyObj<any>;
   let router: jasmine.SpyObj<any>;
+  let states: Subject<CoachSubscriptionState | null>;
   const translate = { instant: (key: string) => key } as any;
 
   const active: CoachSubscriptionState = {
@@ -27,6 +28,8 @@ describe('PlanBillingTabComponent (settings, same as My subscription)', () => {
 
   beforeEach(() => {
     stateService = jasmine.createSpyObj('CoachSubscriptionStateService', ['refresh']);
+    states = new Subject<CoachSubscriptionState | null>();
+    stateService.states$ = states.asObservable();
     billing = jasmine.createSpyObj('CoachBillingService', ['getInvoices', 'initiateInvoicePayment']);
     billing.getInvoices.and.returnValue(of(invoices));
     router = jasmine.createSpyObj('Router', ['navigate']);
@@ -68,12 +71,31 @@ describe('PlanBillingTabComponent (settings, same as My subscription)', () => {
     expect(c.pendingChange).toEqual({ plan: 'Starter', date: '15/11/2026' });
   });
 
-  it('offers the paid plan during the trial', () => {
+  it('offers the paid plan during the trial, listed on the page itself (one subscription page)', () => {
     const c = create({ ...active, status: 'TRIAL', trialEndsAt: '2026-10-20T23:00:00Z' });
 
     expect(c.isTrial).toBeTrue();
     expect(c.canChangePlan).toBeFalse();
+    expect(c.plansShown).toBe('checkout');
     c.reactivate();
-    expect(router.navigate).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('lists the other plans of a paying coach and selects the suggested one there', () => {
+    const c = create(active);
+
+    expect(c.plansShown).toBe('change');
+    c.changePlan(4);
+    expect(c.preselectPlanId).toBe(4);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('follows a change made in the plans block', () => {
+    const c = create(active);
+
+    states.next({ ...active, pendingPlanChange: { planId: 4, planName: 'Starter', effectiveAt: '2026-11-14T23:00:00Z' } });
+
+    expect(c.pendingChange).toEqual({ plan: 'Starter', date: '15/11/2026' });
+    c.ngOnDestroy();
   });
 });

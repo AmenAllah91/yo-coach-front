@@ -1,5 +1,5 @@
 <section class="checkout">
-  <header class="checkout-heading">
+  <header *ngIf="!embedded" class="checkout-heading">
     <h1>{{ 'CHECKOUT_TITLE' | translate }}</h1>
     <p>{{ 'CHECKOUT_SUBTITLE' | translate }}</p>
   </header>
@@ -16,7 +16,7 @@
 
   <ng-container *ngIf="!loading && !loadError && state">
     <!-- Already paying: nothing to start here. -->
-    <div *ngIf="!canPay" class="state-box">
+    <div *ngIf="!canPay && !embedded" class="state-box">
       <i-feather name="check-circle" class="state-icon"></i-feather>
       <p>{{ (state.status === 'PAST_DUE' ? 'CHECKOUT_PAST_DUE' : 'CHECKOUT_ALREADY_ACTIVE') | translate }}</p>
       <button type="button" class="btn-secondary" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>

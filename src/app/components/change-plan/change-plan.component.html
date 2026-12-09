@@ -1,5 +1,5 @@
 <section class="change-plan">
-  <header class="heading">
+  <header *ngIf="!embedded" class="heading">
     <button type="button" class="back" (click)="backToSubscription()">
       <i-feather name="arrow-left"></i-feather>{{ 'CHANGE_PLAN_BACK' | translate }}
     </button>

@@ -1,5 +1,6 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -69,6 +70,8 @@ export class TeamComponent implements OnInit {
   historyClientId: string | null = null;
   /** Read again by the history after a change made on this page. */
   version = 0;
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   constructor(public api: TeamApiService, private auth: AuthService, private clientService: ClientService,
               private translate: TranslateService, private route: ActivatedRoute, private location: Location) {}
@@ -227,7 +230,14 @@ export class TeamComponent implements OnInit {
   async remove(member: TeamMember): Promise<void> {
     this.menuFor = null;
     const name = this.nameOf(member);
-    if (!window.confirm(this.translate.instant('COACH_TEAM_REMOVE_CONFIRM', { name }))) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.REMOVE_TEAM_MEMBER_TITLE',
+      text: 'CONFIRM_ACTION.REMOVE_TEAM_MEMBER_TEXT',
+      params: { name },
+      confirm: 'REMOVE',
+      icon: 'user-x',
+    });
+    if (!confirmed) return;
     await this.run(this.api.remove(member.id));
   }
 

@@ -65,10 +65,10 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   actionError = '';
   /** Audit 2026-11-27: payment down (payment incident): the coach was let in without paying. */
   actionNotice = '';
-  private destroy$ = new Subject<void>();
+  protected destroy$ = new Subject<void>();
 
   constructor(
-    private stateService: CoachSubscriptionStateService,
+    protected stateService: CoachSubscriptionStateService,
     private billing: CoachBillingService,
     private translate: TranslateService,
     private router: Router,
