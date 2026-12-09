@@ -7,10 +7,13 @@
       </svg>
     </button>
     <div class="np-toolbar__title">
-      <h1>{{ (readOnly ? 'ASSIGN_FLOW.READONLY_TITLE_WORKOUT' : isEditMode ? 'EDIT_WORKOUT_PLAN' : 'CREATE_WORKOUT_PLAN') | translate }}</h1>
+      <!-- À qui est ce programme (2026-12-09) : « Programme de Julie » pour sa copie, « Bibliothèque » pour le modèle. -->
+      <h1 *ngIf="clientName && !readOnly; else plainTitle">{{ 'CLIENT_PROGRAM_TITLE' | translate: { name: clientName } }}</h1>
+      <ng-template #plainTitle><h1>{{ (readOnly ? 'ASSIGN_FLOW.READONLY_TITLE_WORKOUT' : isEditMode ? 'EDIT_WORKOUT_PLAN' : 'CREATE_WORKOUT_PLAN') | translate }}</h1></ng-template>
       <p class="np-toolbar__meta" *ngIf="!planLoading">
+        <span class="np-toolbar__name np-toolbar__where" *ngIf="!isClientMode">{{ 'EDITOR_LIBRARY_TAG' | translate }}</span>
         <span class="np-toolbar__name" *ngIf="workoutPlan.name?.trim()">{{ workoutPlan.name }}</span>
-        <span class="np-toolbar__name" *ngIf="clientName">{{ clientName }}</span>
+        <span class="np-toolbar__name" *ngIf="clientName && readOnly">{{ clientName }}</span>
         <span *ngIf="isClientMode; else libraryCount">{{ programSchedule.formatDate(startDate) }} – {{ programSchedule.formatDate(endDate) }}</span>
         <ng-template #libraryCount><span>{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: workoutWeeks.length, days: days.length } }}</span></ng-template>
       </p>
@@ -28,6 +31,12 @@
     >
       <i-feather name="edit-2" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'PLAN_EDIT_BUTTON' | translate }}</span>
+    </button>
+    <!-- « Attribuer » sans repasser par la liste (2026-12-09) ; d'abord enregistrer, sinon le client recevrait l'ancienne version. -->
+    <button type="button" class="np-toolbar__edit" *ngIf="canAssign" [disabled]="unsaved || savingDraft" (click)="assignOpen = true"
+            [title]="(unsaved ? 'EDITOR_ASSIGN_SAVE_FIRST' : 'ASSIGN_TO_CLIENTS') | translate" [attr.aria-label]="'ASSIGN_TO_CLIENTS' | translate">
+      <i-feather name="users" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'ASSIGN' | translate }}</span>
     </button>
     <button type="button" class="np-toolbar__weeks" (click)="toggleMobileStructure()" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>
@@ -1825,3 +1834,15 @@
     </div>
   </div>
 </div>
+
+<app-modal-assign-toclient
+  *ngIf="assignOpen && canAssign"
+  [programName]="workoutPlan.name"
+  [program]="workoutPlan"
+  [assignmentType]="'workout'"
+  [showEndDate]="false"
+  [durationDays]="days.length || 1"
+  (closeModal)="assignOpen = false"
+  (cancel)="assignOpen = false"
+  (assigned)="onAssignedFromEditor()"
+></app-modal-assign-toclient>

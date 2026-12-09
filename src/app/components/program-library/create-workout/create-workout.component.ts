@@ -55,6 +55,8 @@ import { CalendarDayAction, ProgramCalendarComponent } from '@shared/program-cal
 import { arLocaleOr, intlLocale, normalizeLang, pickText } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
+import { markAssignedInEditor } from '@shared/assigned-in-editor';
+import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -95,7 +97,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -354,6 +356,21 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   get isClientMode(): boolean {
     return !!this.clientId;
+  }
+
+  /** « Attribuer » dans l'éditeur (2026-12-09) : un programme de la bibliothèque déjà enregistré (pas un modèle public). */
+  get canAssign(): boolean {
+    return !!this.workoutPlan?.id && this.isEditMode && !this.isClientMode && !this.embedded && !this.readOnly
+      && !this.planLoading && !this.planLoadError && !this.isVisibleToOthers && !this.workoutPlan.isWorkoutPlanTemplate;
+  }
+
+  /** La fenêtre « Attribuer aux clients » ouverte depuis l'éditeur. */
+  assignOpen = false;
+
+  /** Attribué : la liste ne le proposera pas une 2e fois au retour. */
+  onAssignedFromEditor(): void {
+    this.assignOpen = false;
+    markAssignedInEditor(this.workoutPlan?.id);
   }
 
   get clientName(): string {

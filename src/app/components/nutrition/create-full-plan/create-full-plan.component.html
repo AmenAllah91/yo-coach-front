@@ -7,10 +7,13 @@
       </svg>
     </button>
     <div class="np-toolbar__title">
-      <h1>{{ (draft.readOnly ? 'ASSIGN_FLOW.READONLY_TITLE_NUTRITION' : draft.hasPlan ? 'EDIT_NUTRITION_PLAN' : 'CREATE_NUTRITION_PLAN') | translate }}</h1>
+      <!-- À qui est ce plan (2026-12-09) : « Nutrition de Julie » pour sa copie, « Bibliothèque » pour le modèle. -->
+      <h1 *ngIf="clientMode.clientName && !draft.readOnly; else plainTitle">{{ 'CLIENT_NUTRITION_TITLE' | translate: { name: clientMode.clientName } }}</h1>
+      <ng-template #plainTitle><h1>{{ (draft.readOnly ? 'ASSIGN_FLOW.READONLY_TITLE_NUTRITION' : draft.hasPlan ? 'EDIT_NUTRITION_PLAN' : 'CREATE_NUTRITION_PLAN') | translate }}</h1></ng-template>
       <p class="np-toolbar__meta">
+        <span class="np-toolbar__name np-toolbar__where" *ngIf="!clientMode.active">{{ 'EDITOR_LIBRARY_TAG' | translate }}</span>
         <span class="np-toolbar__name" *ngIf="planName?.trim()">{{ planName }}</span>
-        <span class="np-toolbar__name" *ngIf="clientMode.clientName">{{ clientMode.clientName }}</span>
+        <span class="np-toolbar__name" *ngIf="clientMode.clientName && draft.readOnly">{{ clientMode.clientName }}</span>
         <span *ngIf="clientMode.active; else libraryCount">{{ programSchedule.formatDate(clientMode.startDate) }} – {{ programSchedule.formatDate(clientMode.endDate) }}</span>
         <ng-template #libraryCount><span>{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</span></ng-template>
       </p>
@@ -27,6 +30,12 @@
             [title]="'NUTRITION_SCALE.HINT' | translate" [attr.aria-label]="'NUTRITION_SCALE.BUTTON' | translate">
       <i-feather name="sliders" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'NUTRITION_SCALE.BUTTON' | translate }}</span>
+    </button>
+    <!-- « Attribuer » sans repasser par la liste (2026-12-09) ; d'abord enregistrer, sinon le client recevrait l'ancienne version. -->
+    <button type="button" class="np-toolbar__edit" *ngIf="draft.canAssign(clientMode.active, cal.embedded)" [disabled]="cal.unsaved || draft.saving"
+            (click)="draft.openAssign()" [title]="(cal.unsaved ? 'EDITOR_ASSIGN_SAVE_FIRST' : 'ASSIGN_TO_CLIENTS') | translate" [attr.aria-label]="'ASSIGN_TO_CLIENTS' | translate">
+      <i-feather name="users" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'ASSIGN' | translate }}</span>
     </button>
     <button type="button" class="np-toolbar__weeks" (click)="mobileStructureOpen = !mobileStructureOpen" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>
@@ -502,6 +511,10 @@
                       <i-feather name="copy" class="np-ico"></i-feather>
                       {{ 'DUPLICATE_MEAL' | translate }}
                     </button>
+                    <button class="np-dropdown__item" *ngIf="mealCopy.canCopy(meal)" (click)="mealCopy.open(meal); activeMealMenuId=null">
+                      <i-feather name="calendar" class="np-ico"></i-feather>
+                      {{ 'COPY_MEAL_TO_DAYS' | translate }}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -908,3 +921,28 @@
   (closed)="scaleOpen = false"
   (scaled)="afterScale($event)"
 ></app-scale-calories-dialog>
+
+<app-modal-assign-toclient
+  *ngIf="draft.assignPlan as plan"
+  [programName]="plan.name || ''"
+  [program]="plan"
+  [assignmentType]="'nutrition'"
+  [showEndDate]="false"
+  [durationDays]="days.length || 1"
+  (closeModal)="draft.assignPlan = null"
+  (cancel)="draft.assignPlan = null"
+  (assigned)="draft.onAssigned()"
+></app-modal-assign-toclient>
+
+<!-- « Copier ce repas vers d'autres jours » (2026-12-09) -->
+<app-copy-days-modal
+  *ngIf="mealCopy.meal as meal"
+  mode="meal"
+  [mealName]="meal.name"
+  [dayCount]="days.length"
+  [sourceIndex]="mealCopy.sourceIndex"
+  [filled]="mealCopy.filled"
+  [locked]="mealCopy.locked"
+  (close)="mealCopy.close()"
+  (confirm)="mealCopy.confirm($event)"
+></app-copy-days-modal>

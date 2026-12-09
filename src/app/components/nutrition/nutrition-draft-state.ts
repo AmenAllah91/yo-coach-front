@@ -7,6 +7,7 @@ import { isLockedError, isPlanLocked, todayIso } from '@shared/models/program-sc
 import { ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { SavedContent } from '@config/guard/unsaved-changes.guard';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { markAssignedInEditor } from '@shared/assigned-in-editor';
 
 /** The builder's translation (TranslateService.instant). */
 export type DraftTranslator = (key: string, params?: Record<string, unknown>) => string;
@@ -117,6 +118,25 @@ export class NutritionDraftState {
   /** The plan exists on the server (created, or opened for edit): the page title says "Edit". */
   get hasPlan(): boolean {
     return !!(this.planId || this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId'));
+  }
+
+  /** « Attribuer » dans l'éditeur (2026-12-09) : un plan de la bibliothèque déjà enregistré (pas un modèle public). */
+  canAssign(clientActive: boolean, embedded: boolean): boolean {
+    return !!this.currentPlanId && !this.readOnly && !clientActive && !embedded && !(this.editedPlan?.() as any)?.isMealPlanTemplate;
+  }
+
+  /** Le plan montré dans la fenêtre « Attribuer aux clients » (pris une fois, à l'ouverture). */
+  assignPlan: (Partial<MealPlan> & { id: string }) | null = null;
+
+  openAssign(): void {
+    const id = this.currentPlanId;
+    if (id) this.assignPlan = { ...(this.editedPlan?.() || {}), id };
+  }
+
+  /** Attribué : la liste ne le proposera pas une 2e fois au retour. */
+  onAssigned(): void {
+    markAssignedInEditor(this.assignPlan?.id);
+    this.assignPlan = null;
   }
 
   /** The plan's id on the server, once created or opened. */

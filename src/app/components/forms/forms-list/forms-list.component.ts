@@ -15,6 +15,7 @@ import { EMPTY, Subject } from 'rxjs';
 import { catchError, exhaustMap, finalize, switchMap, takeUntil, tap } from 'rxjs/operators';
 
 import { displayFullName } from '@shared/models/display-name';
+import { isRowOpen } from '@shared/row-click';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -272,6 +273,19 @@ export class FormsListComponent implements OnInit, OnDestroy {
   /** Started by the editor's autosave and never saved by the coach: shown as "to finish", not sent. */
   isUnfinished(form: Form): boolean {
     return (form.status ?? '').toUpperCase() === 'UNSAVED';
+  }
+
+  /** « Ouvrir en un clic » : un check-in actif s'ouvre dans l'éditeur ; un archivé se désarchive d'abord. */
+  canOpenForm(): boolean {
+    return this.viewMode() === 'active';
+  }
+
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Continuer la création »). */
+  openForm(form: Form, event?: Event): void {
+    if (!form?.id || !this.canOpenForm() || !isRowOpen(event)) return;
+    this.closeActions();
+    if (this.isUnfinished(form)) this.continueCreating(form);
+    else this.onEditGuarded(form);
   }
 
   /** A saved check-in is always editable: answers already received keep the questions they were given (frozen by the back). */

@@ -36,6 +36,7 @@ const PLAN_KIND_ICONS: Record<NutritionPlanKind, string> = {
 import { programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
+import { isRowOpen } from '@shared/row-click';
 @Component({
   selector: 'app-nutrition-plans',
   standalone: true,
@@ -861,6 +862,18 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
     const ownerId = this.getPlanOwnerId(plan);
 
     return !!currentUserId && !!ownerId && currentUserId === ownerId;
+  }
+
+  /** « Ouvrir en un clic » : un plan a son éditeur, un fichier s'ouvre ; un modèle public se copie d'abord. */
+  canOpenPlan(plan: NutritionPlan): boolean {
+    return this.isFilePlan(plan) || !(this.readOnlyTemplates || (this.isTemplatePlan(plan) && !this.isAdmin));
+  }
+
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Ouvrir le fichier »). */
+  openPlan(plan: NutritionPlan, event?: Event): void {
+    if (!this.canOpenPlan(plan) || !isRowOpen(event)) return;
+    if (this.isFilePlan(plan)) this.openProgramFile(plan);
+    else this.editPlan(plan);
   }
 
   editPlan(plan: NutritionPlan) {
