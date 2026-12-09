@@ -1149,6 +1149,56 @@ $lg: 768px;
   .delete-account-modal__confirm:hover:not(:disabled) { background: #d97706; border-color: #d97706; }
 }
 
+// Change of the e-mail address (2026-12-09): the code window, in the colours of the page (not the red of a deletion).
+.email-code-modal {
+  .delete-account-modal__icon { background: light-dark(#e6f8fe, #10303a); color: $accent; }
+  > p strong { color: light-dark(#10213b, #e5ebf4); word-break: break-all; }
+}
+.email-code-modal__note { margin: .5rem 0 0; color: light-dark(#58708e, #a9afb7); font-size: .8125rem; }
+.email-code-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  margin-top: 1.1rem;
+  text-align: start;
+
+  label { font-size: .8125rem; font-weight: 600; color: light-dark(#10213b, #e5ebf4); }
+  input {
+    width: 100%;
+    min-height: 44px;
+    padding: .55rem .75rem;
+    border: 1px solid light-dark(#bfcfe0, #374049);
+    border-radius: 5px;
+    box-sizing: border-box;
+    background: light-dark(#fff, #1d2125);
+    color: light-dark(#10213b, #e5ebf4);
+    font: inherit;
+    font-size: 1.1rem;
+    letter-spacing: .3em;
+    text-align: center;
+
+    &:focus { outline: none; border-color: $accent; box-shadow: 0 0 0 3px rgba(1, 188, 245, .18); }
+    &[aria-invalid='true'] { border-color: light-dark(#d92d20, #ff8271); }
+  }
+  .field-error { color: light-dark(#d92d20, #ff8271); font-size: 12px; line-height: 1.35; }
+  .field-error, .account-hint, .email-code-modal__notice { margin: 0; }
+  .delete-account-modal__actions { margin-top: .9rem; }
+}
+.email-code-modal__notice { color: light-dark(#047857, #6ee7b7); font-size: .8125rem; }
+.email-code-modal__resend {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: light-dark(#0284c7, $accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: .8125rem;
+  text-decoration: underline;
+
+  &:disabled { color: light-dark(#58708e, #a9afb7); cursor: default; text-decoration: none; }
+}
+
 @keyframes delete-modal-fade-in { from { opacity: 0; } }
 @keyframes delete-modal-slide-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
