@@ -3265,7 +3265,7 @@
   "ENABLE_NOTIFICATIONS": "Activer les notifications",
   "ENABLE_NOTIFICATIONS_DESCRIPTION": "Recevez des notifications lorsque vos clients terminent des activités importantes.",
   "NOTIF_ALL_TITLE": "Toutes mes notifications",
-  "NOTIF_ALL_HINT": "Coupé, YoCoach ne vous prévient plus : rien sur votre téléphone, rien de nouveau dans la cloche, pas de fenêtre dans ce navigateur. Vos messages arrivent toujours dans Messages.",
+  "NOTIF_ALL_HINT": "Coupé, YoCoach ne vous dérange plus : rien sur votre téléphone, pas de fenêtre dans ce navigateur. Les notifications arrivent quand même dans la cloche, sans bruit. Vos messages arrivent toujours dans Messages.",
   "NOTIF_BROWSER_TITLE": "Alertes sur ce navigateur",
   "NOTIF_BROWSER_ALLOW": "Autoriser ce navigateur",
   "NOTIF_BROWSER_GRANTED": "Autorisé : les alertes s'affichent sur cet ordinateur.",

@@ -3265,7 +3265,7 @@
   "ENABLE_NOTIFICATIONS": "Enable Notifications",
   "ENABLE_NOTIFICATIONS_DESCRIPTION": "Receive notifications when your clients complete important activities.",
   "NOTIF_ALL_TITLE": "All my notifications",
-  "NOTIF_ALL_HINT": "When off, YoCoach no longer tells you anything: nothing on your phone, nothing new in the bell, no pop-up in this browser. Your messages still arrive in Messages.",
+  "NOTIF_ALL_HINT": "When off, YoCoach no longer disturbs you: nothing on your phone, no pop-up in this browser. Notifications still reach the bell, quietly. Your messages still arrive in Messages.",
   "NOTIF_BROWSER_TITLE": "Alerts in this browser",
   "NOTIF_BROWSER_ALLOW": "Allow this browser",
   "NOTIF_BROWSER_GRANTED": "Allowed: alerts show on this computer.",
