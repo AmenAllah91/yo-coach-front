@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -17,7 +17,7 @@ import {
   defaultWorkingHours,
   mealsPerNewDay,
 } from 'app/service/coach-settings.service';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { LeavesUnsavedChanges, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
 import { LanguageService } from 'app/service/language.service';
 import { AuthService } from 'app/config/auth.service';
@@ -60,7 +60,7 @@ export const SETTINGS_HELP = {
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })
-export class ConfigurationCoachngComponent implements OnInit, LeavesUnsavedChanges {
+export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   activeTab: SettingsTab = 'account';
   isClient = false;
   /** MCP lot 4: the "ChatGPT / Claude" tab is for coaches only. */
@@ -107,6 +107,13 @@ export class ConfigurationCoachngComponent implements OnInit, LeavesUnsavedChang
   };
   isSavingAccount = false;
   accountServerErrors: Partial<Record<'username' | 'email', string>> = {};
+  /**
+   * Change of the e-mail address (2026-12-09): it is also the sign-in address, so « Enregistrer » sends a code to the
+   * new one and this step (a small window) changes it once the code is typed. Null when no change is waiting.
+   */
+  emailChange: { email: string; code: string; error: string; notice: string; busy: 'sending' | 'confirming' | null } | null = null;
+  emailChangeResendIn = 0;
+  private emailChangeTimer: ReturnType<typeof setInterval> | null = null;
   isDeletingAccount = false;
   showDeleteAccountModal = false;
   showRemovePhotoModal = false;
@@ -540,7 +547,8 @@ export class ConfigurationCoachngComponent implements OnInit, LeavesUnsavedChang
       const ok = results.every(Boolean);
       const single = tabs.length === 1 ? tabs[0] : null;
       if (ok) {
-        this.showPopup('success', single === 'publicProfile' ? 'PUBLIC_PROFILE_SAVED'
+        // A new address waits for its code: the code window says what comes next.
+        if (!this.emailChange) this.showPopup('success', single === 'publicProfile' ? 'PUBLIC_PROFILE_SAVED'
           : single === 'preferences' ? 'COACH_SETTINGS_SAVED_SUCCESS_MESSAGE' : 'ACCOUNT_CHANGES_SAVED');
       } else {
         this.showPopup('error', single === 'publicProfile' ? 'PUBLIC_PROFILE_SAVE_ERROR'
@@ -1054,42 +1062,173 @@ export class ConfigurationCoachngComponent implements OnInit, LeavesUnsavedChang
     });
   }
 
+  /**
+   * The names are saved with the current address. Since 2026-12-09 a new address is not saved here: it is also the
+   * sign-in address, so a code goes to it first and the code window changes it (sign-in and profile together).
+   */
   private saveAccountRequest(): Observable<boolean> {
     const currentUserId = this.currentUserId || sessionStorage.getItem('userId') || '';
     if (!currentUserId) return of(false);
     this.isSavingAccount = true;
     this.accountServerErrors = {};
-    const normalizedProfile = {
-      username: this.savedProfile.username,
-      firstName: this.profile.firstName.trim(),
-      lastName: this.profile.lastName.trim(),
-      email: this.profile.email.trim(),
-      photoName: this.profile.photoName,
-    };
-    return this.usersService.updateUser(currentUserId, {
-      login: normalizedProfile.username,
-      firstName: normalizedProfile.firstName,
-      lastName: normalizedProfile.lastName,
-      email: normalizedProfile.email,
+    const firstName = this.profile.firstName.trim();
+    const lastName = this.profile.lastName.trim();
+    const newEmail = this.profile.email.trim();
+    const namesChanged = firstName !== this.savedProfile.firstName.trim() || lastName !== this.savedProfile.lastName.trim();
+    const emailChanged = newEmail.toLowerCase() !== this.savedProfile.email.trim().toLowerCase();
+    const names$: Observable<boolean> = !namesChanged ? of(true) : this.usersService.updateUser(currentUserId, {
+      login: this.savedProfile.username,
+      firstName,
+      lastName,
+      email: this.savedProfile.email,
     } as any).pipe(
       map(() => {
-        this.profile = normalizedProfile;
-        localStorage.setItem('firstName', normalizedProfile.firstName);
-        localStorage.setItem('lastName', normalizedProfile.lastName);
-        localStorage.setItem('email', normalizedProfile.email);
-        this.savedProfile = { ...normalizedProfile };
+        this.profile = { ...this.profile, firstName, lastName };
+        this.savedProfile = { ...this.savedProfile, firstName, lastName };
+        localStorage.setItem('firstName', firstName);
+        localStorage.setItem('lastName', lastName);
+        return true;
+      }),
+      catchError(() => of(false)),
+    );
+    // The same address in other capitals or with spaces is the same address: the field shows the saved one again.
+    if (!emailChanged) this.profile = { ...this.profile, email: this.savedProfile.email };
+    return names$.pipe(
+      switchMap((namesSaved) => !namesSaved || !emailChanged ? of(namesSaved) : this.emailCodeRequest(newEmail)),
+      map((ok) => {
         this.isSavingAccount = false;
+        return ok;
+      }),
+    );
+  }
+
+  /** Sends the code to the new address; true when the code window opens, false with the reason under the field. */
+  private emailCodeRequest(email: string): Observable<boolean> {
+    return this.usersService.sendEmailChangeCode(email, this.languageService.getCurrentLanguage()).pipe(
+      map(() => {
+        this.openEmailChange(email);
         return true;
       }),
       catchError((error) => {
-        this.isSavingAccount = false;
-        const details = JSON.stringify(error?.error ?? error ?? '').toLowerCase();
-        if (details.includes('email')) {
-          this.accountServerErrors = { email: this.translate.instant('ACCOUNT_EMAIL_IN_USE') };
+        if (this.serverCode(error) === 'EMAIL_CODE_TOO_SOON') {
+          // A code left for this address less than a minute ago: it is still the one to type.
+          this.openEmailChange(email, Number(error?.error?.retryAfter) || 60);
+          return of(true);
         }
+        this.accountServerErrors = { email: this.emailChangeError(error) };
         return of(false);
       }),
     );
+  }
+
+  private openEmailChange(email: string, resendIn = 60): void {
+    this.emailChange = { email, code: '', error: '', notice: '', busy: null };
+    this.startEmailChangeCountdown(resendIn);
+  }
+
+  /** « Renvoyer le code » of the code window. */
+  resendEmailChangeCode(): void {
+    const step = this.emailChange;
+    if (!step || step.busy || this.emailChangeResendIn > 0) return;
+    step.busy = 'sending';
+    step.error = '';
+    step.notice = '';
+    this.usersService.sendEmailChangeCode(step.email, this.languageService.getCurrentLanguage()).subscribe({
+      next: () => {
+        step.busy = null;
+        step.code = '';
+        step.notice = this.translate.instant('EMAIL_CODE_RESENT');
+        this.startEmailChangeCountdown(60);
+      },
+      error: (error) => {
+        step.busy = null;
+        if (this.serverCode(error) === 'EMAIL_CODE_TOO_SOON') {
+          this.startEmailChangeCountdown(Number(error?.error?.retryAfter) || 60);
+          return;
+        }
+        step.error = this.emailChangeError(error);
+      },
+    });
+  }
+
+  /** The code typed: the address changes (sign-in and profile), or the window says why not. */
+  confirmEmailChange(): void {
+    const step = this.emailChange;
+    if (!step || step.busy) return;
+    const code = step.code.replace(/\s/g, '');
+    step.notice = '';
+    if (!/^\d{6}$/.test(code)) {
+      step.error = this.translate.instant('EMAIL_CODE_REQUIRED');
+      return;
+    }
+    step.busy = 'confirming';
+    step.error = '';
+    this.usersService.confirmEmailChange(step.email, code).subscribe({
+      next: (user: any) => {
+        const email = (user?.email || step.email).trim();
+        this.profile = { ...this.profile, email };
+        this.savedProfile = { ...this.savedProfile, email };
+        localStorage.setItem('email', email);
+        this.closeEmailChange(false);
+        this.showPopup('success', 'ACCOUNT_EMAIL_CHANGED');
+      },
+      error: (error) => {
+        step.busy = null;
+        const serverCode = this.serverCode(error);
+        if (serverCode === 'EMAIL_CODE_INVALID') {
+          const left = Number(error?.error?.attemptsLeft);
+          step.error = this.translate.instant('EMAIL_CODE_INVALID', { count: Number.isFinite(left) ? left : 1 });
+          return;
+        }
+        if (serverCode === 'EMAIL_CODE_EXPIRED' || serverCode === 'EMAIL_CODE_REQUIRED') step.code = '';
+        step.error = this.emailChangeError(error);
+      },
+    });
+  }
+
+  /** Closes the code window; « Annuler » also puts the current address back in the field. */
+  closeEmailChange(restoreAddress = true): void {
+    if (this.emailChange?.busy === 'confirming') return;
+    this.emailChange = null;
+    this.stopEmailChangeCountdown();
+    if (restoreAddress) this.profile = { ...this.profile, email: this.savedProfile.email };
+  }
+
+  private serverCode(error: any): string {
+    return String(error?.error?.code ?? '');
+  }
+
+  /** The text of a refusal of the change of address (codes of the server, see EmailChangeService). */
+  private emailChangeError(error: any): string {
+    const keys: Record<string, string> = {
+      EMAIL_IN_USE: 'ACCOUNT_EMAIL_IN_USE',
+      EMAIL_INVALID: 'ACCOUNT_EMAIL_INVALID',
+      EMAIL_CODE_REQUIRED: 'EMAIL_CODE_REQUIRED',
+      EMAIL_CODE_EXPIRED: 'EMAIL_CODE_EXPIRED',
+      EMAIL_CODE_LIMIT: 'EMAIL_CODE_LIMIT',
+      EMAIL_CODE_NOT_SENT: 'EMAIL_CODE_NOT_SENT',
+      TOO_MANY_EMAIL_CODES: 'PLEASE_TRY_AGAIN_LATER',
+    };
+    return this.translate.instant(keys[this.serverCode(error)] || 'ACCOUNT_EMAIL_CHANGE_FAILED');
+  }
+
+  private startEmailChangeCountdown(seconds: number): void {
+    this.stopEmailChangeCountdown();
+    this.emailChangeResendIn = Math.max(0, Math.ceil(seconds));
+    if (!this.emailChangeResendIn) return;
+    this.emailChangeTimer = setInterval(() => {
+      this.emailChangeResendIn = Math.max(0, this.emailChangeResendIn - 1);
+      if (!this.emailChangeResendIn) this.stopEmailChangeCountdown();
+    }, 1000);
+  }
+
+  private stopEmailChangeCountdown(): void {
+    if (this.emailChangeTimer) clearInterval(this.emailChangeTimer);
+    this.emailChangeTimer = null;
+  }
+
+  ngOnDestroy(): void {
+    this.stopEmailChangeCountdown();
   }
 
   onProfilePhotoSelected(event: Event): void {
