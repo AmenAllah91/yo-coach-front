@@ -28,6 +28,7 @@ import {
   validateCheckInParts,
 } from './check-in-form-validation';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { LeavesUnsavedChanges, warnBeforeUnload } from '../../../config/guard/unsaved-changes.guard';
 import {
   availableStarters,
   CheckInStarter,
@@ -103,7 +104,7 @@ type SaveStatus = 'UNSAVED' | 'DRAFT' | 'PUBLISHED';
   templateUrl: './create-form.component.html',
   styleUrl: './create-form.component.scss'
 })
-export class CreateFormComponent implements OnInit, OnDestroy {
+export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   private api = inject(FormsApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -123,7 +124,8 @@ export class CreateFormComponent implements OnInit, OnDestroy {
   isLoading = false;
   isSaving = false;
   isAutoSaving = false;
-  hasUnsavedChanges = false;
+  /** Something changed since the last save (or autosave). */
+  pendingChanges = false;
   hasLoadedInitialData = false;
   private isLeaving = false;
 
@@ -211,7 +213,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (form) => {
             this.patchFromBackend(form);
-            this.hasUnsavedChanges = false;
+            this.pendingChanges = false;
           },
           error: () => this.router.navigate(['/forms'])
         });
@@ -226,7 +228,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
       debounceTime(900),
       takeUntil(this.destroy$),
       filter(() => this.hasLoadedInitialData),
-      filter(() => this.hasUnsavedChanges),
+      filter(() => this.pendingChanges),
       filter(() => !this.isSaving && !this.isAutoSaving)
     ).subscribe(() => {
       this.autoSave();
@@ -242,7 +244,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.hasUnsavedChanges && !this.isSaving && !this.isAutoSaving && !this.isSaved) {
+    if (this.pendingChanges && !this.isSaving && !this.isAutoSaving && !this.isSaved) {
       this.autoSave();
     }
 
@@ -285,7 +287,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
       this.refreshValidationIssues();
     }
 
-    this.hasUnsavedChanges = true;
+    this.pendingChanges = true;
     this.autoSaveSubject.next();
   }
 
@@ -296,7 +298,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     const payload = this.buildPayload('UNSAVED');
 
     this.isAutoSaving = true;
-    this.hasUnsavedChanges = false;
+    this.pendingChanges = false;
 
     const req$ = this.formId
       ? this.api.updateForm(this.formId, payload)
@@ -306,7 +308,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
       .pipe(
         finalize(() => (this.isAutoSaving = false)),
         catchError((err) => {
-          this.hasUnsavedChanges = true;
+          this.pendingChanges = true;
           console.error('Auto-save error:', err);
           return of(null);
         })
@@ -347,17 +349,29 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Leaving the editor (unsavedChangesGuard on its routes): a saved check-in keeps its changes for the Save button, so
+   * leaving with changes asks first. A check-in never saved is autosaved when leaving (ngOnDestroy): nothing to ask.
+   */
+  hasUnsavedChanges(): boolean {
+    return this.isSaved && this.pendingChanges && !this.isSaving;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosingTab(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
   back(): void {
     if (this.isSaved) {
-      if (this.hasUnsavedChanges && !confirm(this.translate.instant('CHECKIN_LEAVE_WITHOUT_SAVING'))) return;
-      this.hasUnsavedChanges = false;
+      // The route guard asks before losing the changes (same window as the program editors).
       this.router.navigate(['/forms'], { queryParams: { tab: 'active' } });
       return;
     }
 
     this.isLeaving = true;
 
-    if (this.hasUnsavedChanges && !this.isSaving && !this.isAutoSaving) {
+    if (this.pendingChanges && !this.isSaving && !this.isAutoSaving) {
       this.autoSave();
     }
 
@@ -1145,7 +1159,7 @@ export class CreateFormComponent implements OnInit, OnDestroy {
     const usageBefore = this.isSaved ? this.usage : null;
 
     this.isSaving = true;
-    this.hasUnsavedChanges = false;
+    this.pendingChanges = false;
 
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
     const clientId = this.route.snapshot.queryParamMap.get('clientId');
@@ -1185,12 +1199,15 @@ export class CreateFormComponent implements OnInit, OnDestroy {
             return;
           }
 
+          // A check-in started here (« Nouveau »): the list offers to assign it (Settings › Préférences, 2026-12-09).
+          const isNew = !this.route.snapshot.paramMap.get('id');
           this.router.navigate(['/forms'], {
-            queryParams: { tab: 'active' }
+            queryParams: { tab: 'active' },
+            ...(isNew && createdId ? { state: { assignAfterCreate: { type: 'checkin', item: created } } } : {}),
           });
         },
         error: (err) => {
-          this.hasUnsavedChanges = true;
+          this.pendingChanges = true;
           console.error(err);
           alert(this.translate.instant('SAVE_FORM_ERROR'));
         }

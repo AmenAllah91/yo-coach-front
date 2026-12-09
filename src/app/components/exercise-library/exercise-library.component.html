@@ -295,13 +295,13 @@
   <div
     class="modal-overlay"
     [class.show]="showCreateModal"
-    (click)="closeCreateModal()"
+    (click)="requestCloseCreateModal()"
   >
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2>{{ (editingExercise ? 'EDIT_CUSTOM_EXERCISE' : 'CREATE_CUSTOM_EXERCISE') | translate }}</h2>
 
-        <button class="close-btn" (click)="closeCreateModal()">
+        <button class="close-btn" (click)="requestCloseCreateModal()">
           <i-feather name="x"></i-feather>
         </button>
       </div>
@@ -428,7 +428,7 @@
       </div>
 
       <div class="modal-footer">
-        <button class="cancel-btn" (click)="closeCreateModal()">{{ 'CANCEL' | translate }}</button>
+        <button class="cancel-btn" (click)="requestCloseCreateModal()">{{ 'CANCEL' | translate }}</button>
 
         <button class="create-btn primary" [disabled]="!canSave" (click)="createExercise()" [attr.aria-busy]="isSaving">
           {{ (editingExercise ? 'UPDATE_EXERCISE' : 'CREATE_EXERCISE') | translate }}

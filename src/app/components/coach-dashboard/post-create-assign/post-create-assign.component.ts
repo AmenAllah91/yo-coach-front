@@ -1,10 +1,12 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssignVisibilityNoteComponent } from '@shared/components/assign-visibility-note/assign-visibility-note.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
-import { catchError, finalize, of, switchMap } from 'rxjs';
+import { Observable, catchError, filter, finalize, map, of, switchMap } from 'rxjs';
 import { ClientService } from '../../../service/client.service';
 import { WorkoutService } from '../../../service/workout.service';
 import { NutritionService } from '../../../service/nutrition.service';
@@ -14,6 +16,8 @@ import { FormsApiService } from '../../forms/services/forms-api.service';
 import { toDateInput } from '../shared/dashboard-format';
 
 import { displayFullName } from '@shared/models/display-name';
+import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-days';
+import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -27,8 +31,10 @@ interface ClientOption {
 }
 
 /**
- * "Assign now?" after creating a workout, nutrition plan or check-in from the dashboard quick actions
- * (navigation state {@code assignAfterCreate}, behaviour of the previous dashboard kept as is).
+ * "Assign now?" after creating a workout, nutrition plan or check-in. On the dashboard: from its « Nouveau » menu
+ * (navigation state {@code assignAfterCreate}). With {@code watchCreations} (once, in the main layout, 2026-12-09):
+ * after creating one from its own page (Programmes, Plans nutrition, Check-ins), on the way back to the list. Each
+ * follows its switch in Settings › Préférences.
  */
 @Component({
   selector: 'app-post-create-assign',
@@ -39,6 +45,12 @@ interface ClientOption {
 })
 export class PostCreateAssignComponent implements OnInit {
   @Output() assigned = new EventEmitter<void>();
+  /** Watch the editors left (whole app) instead of reading the dashboard's navigation state. */
+  @Input() watchCreations = false;
+
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly destroyRef = inject(DestroyRef);
 
   pendingAssign: PendingAssign | null = null;
   showPrompt = false;
@@ -65,22 +77,95 @@ export class PostCreateAssignComponent implements OnInit {
 
   ngOnInit(): void {
     this.coachId = sessionStorage.getItem('userId') || '';
+    if (this.watchCreations) {
+      this.watchEditors();
+      return;
+    }
+    this.offerFromNavigationState();
+  }
+
+  /** The item the page was opened with (dashboard « Nouveau », a new check-in back on its list). */
+  private offerFromNavigationState(): void {
     const created = history.state?.assignAfterCreate;
     if (!created?.type || !created?.item) return;
-    history.replaceState({}, document.title, window.location.pathname);
+    history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    this.offer(created.type, of(created.item));
+  }
 
-    // The coach's quick-action options decide whether to ask (cached settings are used when they cannot be read).
+  /**
+   * The program or plan an editor created during this visit, read from its address; offered when the coach comes back
+   * to its list or to the dashboard, dropped when they go anywhere else.
+   */
+  private watchEditors(): void {
+    let created: CreatedItem | null = null;
+    const stop = this.location.onUrlChange((url) => {
+      const id = createdWorkoutId(this.router.url, url);
+      if (id) created = { type: 'workout', id };
+    });
+    this.destroyRef.onDestroy(stop);
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
+      .subscribe((end) => {
+        const url = end.urlAfterRedirects;
+        const nutritionId = createdNutritionId(url);
+        if (nutritionId) {
+          created = { type: 'nutrition', id: nutritionId };
+          return;
+        }
+        // A new check-in: its editor comes back to the list with it (the dashboard reads its own).
+        if (isReturnPage('checkin', url)) this.offerFromNavigationState();
+        if (!created || isEditorPage(created.type, url)) return;
+        // Created from the dashboard « Nouveau » menu (or a client's profile): the editor comes back with the item in
+        // its navigation state and that page asks itself; asking here too would open the question twice.
+        const state = this.router.getCurrentNavigation()?.extras?.state ?? history.state;
+        if (state?.assignAfterCreate) {
+          created = null;
+          return;
+        }
+        const left = created;
+        created = null;
+        if (isReturnPage(left.type, url)) this.offer(left.type, this.libraryItem(left));
+      });
+  }
+
+  /** The program as saved, only when it is still a library program with something in it (else nothing to assign). */
+  private libraryItem(created: CreatedItem): Observable<any> {
+    const request: Observable<any> = created.type === 'workout'
+      ? this.workoutService.getWorkoutById(created.id, true)
+      : this.nutritionService.getNutritionPlanById(created.id, true);
+    return request.pipe(
+      map((item) => (PostCreateAssignComponent.worthAssigning(created.type, item) ? item : null)),
+      catchError(() => of(null)), // deleted meanwhile (an empty new plan is removed when its editor is left)
+    );
+  }
+
+  private static worthAssigning(type: AssignType, item: any): boolean {
+    if (!item?.id || item.client || item.isWorkoutPlanTemplate || item.isMealPlanTemplate) return false;
+    if (String(item.workoutPlanMode || item.nutritionPlanMode || '').toUpperCase() === 'FILE') return true;
+    return type === 'workout'
+      ? (item.workoutDays || []).some((day: any) => workoutDayStatus(day) === 'FILLED')
+      : (item.mealDays || []).some((day: any) => nutritionDayStatus(day, item.trackingMode) === 'FILLED');
+  }
+
+  /** The coach's quick-action options decide whether to ask (cached settings are used when they cannot be read). */
+  private offer(type: AssignType, item$: Observable<any>): void {
+    if (this.pendingAssign || this.showProgramModal) return;
     this.coachSettingsService
       .loadConfig(true)
-      .pipe(catchError(() => of(this.coachSettingsService.getConfig())))
-      .subscribe((config) => {
-        const quickActions = config.quickActions;
-        const enabled =
-          (created.type === 'workout' && quickActions.assignAfterWorkout) ||
-          (created.type === 'nutrition' && quickActions.assignAfterNutrition) ||
-          (created.type === 'checkin' && quickActions.assignAfterCheckIn);
-        if (!enabled) return;
-        this.pendingAssign = { type: created.type, item: created.item };
+      .pipe(
+        catchError(() => of(this.coachSettingsService.getConfig())),
+        switchMap((config) => {
+          const quickActions = config.quickActions;
+          const enabled =
+            (type === 'workout' && quickActions.assignAfterWorkout) ||
+            (type === 'nutrition' && quickActions.assignAfterNutrition) ||
+            (type === 'checkin' && quickActions.assignAfterCheckIn);
+          return enabled ? item$ : of(null);
+        }),
+      )
+      .subscribe((item) => {
+        if (!item || this.pendingAssign) return;
+        this.pendingAssign = { type, item };
         this.showPrompt = true;
       });
   }

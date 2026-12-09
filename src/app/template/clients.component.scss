@@ -668,6 +668,29 @@
   color: light-dark(#64748b, #a5abb4);
 }
 
+.no-clients.load-error {
+  p { margin: 0 0 6px; }
+
+  .load-error-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: light-dark(#111827, #f3f4f6);
+  }
+
+  .retry-btn {
+    margin-top: 12px;
+    min-height: 36px;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 6px;
+    background: light-dark(#020c20, #f3f4f6);
+    color: light-dark(#ffffff, #020c20);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
 /* ═══════════════════════════════════════════
    RESPONSIVE
 ═══════════════════════════════════════════ */

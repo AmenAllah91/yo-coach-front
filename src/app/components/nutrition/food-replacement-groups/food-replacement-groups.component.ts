@@ -27,7 +27,7 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { ToastService } from 'app/service/toast.service';
 import { DeleteConfirmModalComponent } from '../delete-confirm-modal/delete-confirm-modal.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
-import { LEAVE_UNSAVED } from '@config/guard/unsaved-changes.guard';
+import { LEAVE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 
 
 type ViewMode = 'LIST' | 'EDITOR';
@@ -46,7 +46,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
   templateUrl: './food-replacement-groups.component.html',
   styleUrls: ['./food-replacement-groups.component.scss', './_replacement-add-modal.scss', './_replacement-editor.scss'],
 })
-export class FoodReplacementGroupsComponent implements OnInit, OnDestroy {
+export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   goBack(): void { window.history.back(); }
 
   view: ViewMode = 'LIST';
@@ -372,6 +372,16 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy {
 
   get editorChanged(): boolean {
     return this.view === 'EDITOR' && this.editorContent() !== this.editorOpened;
+  }
+
+  /** Leaving the page (menu, browser back) while a group has changes asks first (unsavedChangesGuard on the route). */
+  hasUnsavedChanges(): boolean {
+    return this.editorChanged && !this.saving;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosingTab(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
   }
 
   /** « Annuler » and the back arrow: asks first when the group would lose a change. */

@@ -90,50 +90,12 @@ $lg: 768px;
     button { flex: 0 0 auto; min-height: 44px; }
   }
 
-  .public-profile-panel {
-    padding-bottom: 88px;
-  }
-
   .public-profile-heading {
     flex-direction: column;
     gap: 12px;
 
     h2 { font-size: 20px; font-weight: 500; }
     p { font-size: 13px; line-height: 1.45; }
-
-    .cs-header__actions {
-      position: fixed;
-      z-index: 20;
-      inset-inline-end: 0;
-      bottom: 0;
-      inset-inline-start: 0;
-      width: auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      align-items: center;
-      justify-content: stretch;
-      gap: 6px;
-      padding: 10px 12px max(10px, env(safe-area-inset-bottom));
-      background: light-dark(rgba(255, 255, 255, .96), rgba(29, 33, 37, 0.96));
-      border-top: 1px solid $gray-200;
-      box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
-      backdrop-filter: blur(12px);
-
-      .unsaved-label {
-        min-width: 0;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        font-size: 11px;
-        line-height: 1.15;
-      }
-
-      .btn {
-        min-width: 0;
-        padding: 9px 8px;
-        font-size: 11px;
-        white-space: nowrap;
-      }
-    }
   }
 
   .public-profile-layout { gap: 14px; }
@@ -1515,4 +1477,178 @@ $lg: 768px;
   .working-hours__row { flex-wrap: nowrap; gap: .35rem; }
   .working-hours__day { width: 4.4rem; flex-shrink: 0; }
   .working-hours__time { flex: 1 1 0; width: auto; min-width: 0; padding: 0 .35rem; }
+}
+
+// ════════════════════════════════════════════════════
+//  2026-12-09 : un seul « Enregistrer », onglets groupés, rappels aux clients, aide
+// ════════════════════════════════════════════════════
+
+// Onglets sous trois titres ; un point = des changements pas encore enregistrés.
+.settings-tabs {
+  align-items: flex-end;
+  gap: 2rem;
+}
+.settings-tabs__group { display: flex; flex-direction: column; flex: 0 0 auto; }
+.settings-tabs__heading {
+  padding-top: .25rem;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: light-dark(#6b7f98, #8f9bab);
+}
+.settings-tabs__row { display: flex; gap: 1.25rem; }
+.settings-tabs__dot {
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  margin-inline-start: .3rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+@media (max-width: $md) {
+  .settings-tabs { gap: 1.25rem; }
+  .settings-tabs__row { gap: 1rem; }
+}
+
+// La barre en bas de page : ce qui n'est pas enregistré, Annuler, Enregistrer.
+.settings-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  margin-top: .5rem;
+  padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom));
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: light-dark(rgba(255, 255, 255, .97), rgba(29, 33, 37, .97));
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+  backdrop-filter: blur(12px);
+}
+.settings-save-bar__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .5rem;
+  min-width: 0;
+  font-size: .8125rem;
+  color: $gray-700;
+
+  strong { color: $gray-900; }
+}
+.settings-save-bar__fix {
+  flex-basis: 100%;
+  color: light-dark(#b42318, #ff8271);
+}
+.settings-save-bar__tab {
+  margin-inline-start: .35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.settings-save-bar__actions { display: flex; gap: .5rem; margin-inline-start: auto; }
+@media (max-width: $md) {
+  .settings-save-bar { margin-inline: -12px; border-radius: 0; border-inline: 0; }
+  .settings-save-bar__actions { width: 100%; .btn { flex: 1 1 0; } }
+}
+
+// Préférences : un mot d'aide sous un réglage ; les unités côte à côte.
+.preferences-panel {
+  .prefs-hint { margin: 0; font-size: .75rem; line-height: 1.45; color: $gray-500; }
+  .prefs-item--units { grid-column: span 2; }
+  .prefs-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: .2rem; }
+
+  @media (max-width: 600px) {
+    .prefs-item--units { grid-column: 1 / -1; }
+  }
+}
+
+// Séries et répétitions : grisées quand « Pré-remplir » est coupé.
+.workout-selects--off {
+  opacity: .5;
+
+  .select:disabled { cursor: not-allowed; }
+}
+
+// Un nouveau plan commence avec [N] repas par jour.
+.meals-per-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  padding-top: .875rem;
+  border-top: 1px solid $gray-100;
+  font-size: .875rem;
+  color: $gray-700;
+
+  label { margin: 0; font-weight: 600; }
+  .select { width: 4.5rem; min-height: 38px; text-align: center; }
+}
+.meals-per-day__error { flex-basis: 100%; }
+
+// Nom d'utilisateur : lu seulement.
+.input--readonly {
+  background: light-dark(#f3f6f9, #22272c);
+  color: $gray-500;
+  cursor: default;
+}
+
+// Rappels envoyés à vos clients.
+.reminders-card__list { display: flex; flex-direction: column; }
+.reminders-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .7rem 0;
+
+  & + & { border-top: 1px solid $gray-100; }
+}
+.reminders-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  min-width: 0;
+
+  strong { font-size: .875rem; font-weight: 600; color: $gray-900; }
+}
+.reminders-card__example {
+  font-size: .78rem;
+  font-style: italic;
+  color: light-dark(#58708e, #a9afb7);
+}
+.reminders-card__footer { margin: .2rem 0 0; font-size: .78rem; }
+
+// « Mes rappels » of a client (Préférences): the same rows, a plain description under each name.
+.my-reminders__intro { margin: 0; }
+.my-reminders__hint {
+  font-size: .78rem;
+  color: light-dark(#58708e, #a9afb7);
+}
+
+// Aide : les mêmes liens que dans l'app.
+.help-card { display: flex; flex-direction: column; padding: .3rem 1.1rem; }
+.help-card__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 0;
+  color: $gray-900;
+  font-size: .875rem;
+  text-decoration: none;
+
+  & + & { border-top: 1px solid $gray-100; }
+  small { color: $gray-500; font-size: .78rem; overflow-wrap: anywhere; }
+  &:hover span:first-child { color: $accent; }
 }

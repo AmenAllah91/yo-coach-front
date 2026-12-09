@@ -58,6 +58,7 @@ import { TeamSpaceService } from '../../../service/team-space.service';
 import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
 import { ClientTagsComponent } from './overview/client-tags.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
+import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { yearIfOther } from '@shared/models/date-year';
 import { displayFullName } from '@shared/models/display-name';
@@ -682,38 +683,22 @@ export class ProfilClientComponent {
     return items.length ? items[items.length - 1].value : null;
   }
 
-  get weightLost(): number | null {
-    if (this.startWeight === null || this.currentWeight === null) {
-      return null;
-    }
+  /** The way to the goal weight, for a loss as well as a gain (weight-goal.ts). */
+  get weightGoal(): WeightGoalProgress {
+    return weightGoalProgress(this.startWeight, this.currentWeight, this.clientTargetWeight);
+  }
 
-    return Math.max(0, this.startWeight - this.currentWeight);
+  /** Change since the first weigh-in (below 0: lost). */
+  get weightChange(): number | null {
+    return this.weightGoal.change;
   }
 
   get weightToGoal(): number | null {
-    if (this.currentWeight === null || this.clientTargetWeight === null) {
-      return null;
-    }
-
-    return Math.max(0, this.currentWeight - this.clientTargetWeight);
+    return this.weightGoal.remaining;
   }
 
   get weightProgress(): number {
-    if (
-      this.startWeight === null ||
-      this.currentWeight === null ||
-      this.clientTargetWeight === null
-    ) {
-      return 0;
-    }
-
-    const total = this.startWeight - this.clientTargetWeight;
-    if (total <= 0) {
-      return 0;
-    }
-
-    const completed = this.startWeight - this.currentWeight;
-    return Math.min(100, Math.max(0, Math.round((completed / total) * 100)));
+    return this.weightGoal.percent;
   }
 
   get clientObjective(): string {

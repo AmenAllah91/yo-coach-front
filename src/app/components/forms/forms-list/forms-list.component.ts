@@ -18,6 +18,14 @@ import { displayFullName } from '@shared/models/display-name';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
+/** While searching, every template of the tab is loaded at once (a coach has a few dozen) and filtered here. */
+const SEARCH_POOL_SIZE = 1000;
+
+/** « Bilan » finds « bilan », « Séance » finds « seance »: no case, no accents. */
+export function formSearchText(value: string | null | undefined): string {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
 @Component({
   selector: 'app-forms-list',
   standalone: true,
@@ -46,6 +54,18 @@ export class FormsListComponent implements OnInit, OnDestroy {
   readonly pageData = signal<PageResponse<Form> | null>(null);
 
   readonly forms = computed(() => this.pageData()?.content ?? []);
+
+  /** « Rechercher un formulaire… »: the text typed (the search of the « Assign » window is searchTerm). */
+  readonly formSearch = signal('');
+  /** Every template of the tab, loaded for the search (null: not loaded). */
+  private readonly searchPool = signal<Form[] | null>(null);
+  readonly searching = computed(() => !!formSearchText(this.formSearch()));
+  /** The templates shown: the page, or every template of the tab whose name holds the text typed. */
+  readonly shownForms = computed(() => {
+    const term = formSearchText(this.formSearch());
+    if (!term) return this.forms();
+    return (this.searchPool() ?? []).filter((form) => formSearchText(form.title || form.name).includes(term));
+  });
   readonly totalPages = computed(() => this.pageData()?.totalPages ?? 0);
   readonly totalElements = computed(() => this.pageData()?.totalElements ?? 0);
 
@@ -143,8 +163,18 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Typing in the search: the templates of the tab are loaded once, then filtered as the coach types. */
+  onFormSearch(value: string): void {
+    const wasSearching = this.searching();
+    this.formSearch.set(value);
+    if (this.searching() === wasSearching) return;
+    this.searchPool.set(null);
+    this.loadPage();
+  }
+
   setViewMode(mode: FormsViewMode): void {
     this.viewMode.set(mode);
+    this.searchPool.set(null);
     this.pageIndex.set(0);
     this.closeActions();
     this.loadPage();
@@ -159,13 +189,17 @@ export class FormsListComponent implements OnInit, OnDestroy {
     // Active = every check-in not archived, the unfinished ones included (tagged "to finish").
     const archived = mode === 'archived';
     const status: FormStatus | undefined = archived ? ('ARCHIVED' as FormStatus) : undefined;
+    const searching = this.searching();
+    const page = searching ? 0 : this.pageIndex();
+    const size = searching ? SEARCH_POOL_SIZE : this.pageSize();
 
     this.api
-      .getMyFormsPage(this.pageIndex(), this.pageSize(), status, !archived, undefined, true, !archived) // the page shows its own loading state
+      .getMyFormsPage(page, size, status, !archived, undefined, true, !archived) // the page shows its own loading state
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          this.pageData.set(res);
+          if (searching) this.searchPool.set(res?.content ?? []);
+          else this.pageData.set(res);
           this.loading.set(false);
         },
         error: (err) => {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -10,11 +10,15 @@ import { ClientOnboardingService } from '../../service/client-onboarding.service
 import { LanguageService } from '../../service/language.service';
 import { APP_STORE_URL, PLAY_STORE_URL, mobilePlatform } from '../../config/app-store-links';
 import { CLIENT_OBJECTIVES, isClientObjective } from '../../models/client-objective';
+import { httpErrorKey } from '../../shared/models/http-error-message';
 
 /** Remembered for the tab: the client chose to go on with the onboarding on the web. */
 const CONTINUE_ON_WEB_KEY = 'clientOnboardingOnWeb';
 /** Remembered for the tab: the welcome screen was passed. */
 const WELCOME_SEEN_KEY = 'clientOnboardingWelcomeSeen';
+const KG_TO_LBS = 2.2046226218;
+/** Highest weight accepted by the server: 500 kg (about 1100 lb). */
+const MAX_WEIGHT = { kg: 500, lbs: 1100 };
 
 /** Same rules as the server: a real date, between 10 and 120 years ago. */
 function birthDateValidator(control: AbstractControl): ValidationErrors | null {
@@ -39,6 +43,13 @@ function phoneValidator(control: AbstractControl): ValidationErrors | null {
 export class ClientOnboardingComponent implements OnInit {
   state?: ClientOnboardingState;
   loading = true; saving = false; loadError = false; submitError = '';
+  /** « Continuer » was pressed with something missing: every missing field shows its message. */
+  submitted = false;
+  /**
+   * Unit of the weights typed on the profile step, which comes before the units step: preselected from the current
+   * unit, sent in kg (the server's unit). Choosing lb here also preselects lb on the units step.
+   */
+  weightEntryUnit: 'kg' | 'lbs' = 'kg';
   step: ClientOnboardingStep = 'language';
   readonly languageForm: FormGroup;
   readonly profileForm: FormGroup;
@@ -56,21 +67,29 @@ export class ClientOnboardingComponent implements OnInit {
   readonly playStoreUrl = PLAY_STORE_URL;
   readonly platform = mobilePlatform();
 
-  constructor(private fb: FormBuilder, private onboarding: ClientOnboardingService, private languages: LanguageService, private router: Router) {
+  /** A weight given must be between 1 and the highest weight, in the unit chosen next to the fields. */
+  private readonly weightRange = (control: AbstractControl): ValidationErrors | null => {
+    if (control.value === null || control.value === undefined || control.value === '') return null;
+    const value = Number(control.value);
+    return value >= 1 && value <= MAX_WEIGHT[this.weightEntryUnit] ? null : { weight: true };
+  };
+
+  constructor(private fb: FormBuilder, private onboarding: ClientOnboardingService, private languages: LanguageService, private router: Router, private host: ElementRef<HTMLElement>) {
     this.languageForm = fb.group({ language: [languages.languageCodeToName(languages.getCurrentLanguage()), Validators.required] });
     this.profileForm = fb.group({
       birthDate: ['', [Validators.required, birthDateValidator]],
       gender: ['', Validators.required],
       // 2026-11-23: the phone and the goal weight are optional (a value given is still checked).
       phoneNumber: ['', [phoneValidator]],
-      currentWeight: [null, [Validators.required, Validators.min(1), Validators.max(500)]],
-      goalWeight: [null, [Validators.min(1), Validators.max(500)]],
+      currentWeight: [null, [Validators.required, this.weightRange]],
+      goalWeight: [null, [this.weightRange]],
       mainObjective: ['', Validators.required],
     });
     const locale = String(navigator.language || '').toUpperCase();
     const imperial = locale.endsWith('-US');
     const miles = imperial || locale.endsWith('-GB');
     this.unitsForm = fb.group({ weightUnit: [imperial ? 'lbs' : 'kg', Validators.required], distanceUnit: [miles ? 'miles' : 'km', Validators.required], measurementUnit: [imperial ? 'in' : 'cm', Validators.required] });
+    this.weightEntryUnit = imperial ? 'lbs' : 'kg';
   }
 
   ngOnInit(): void { this.load(); }
@@ -90,7 +109,22 @@ export class ClientOnboardingComponent implements OnInit {
   }
   selectUnit(field: string, value: string): void { this.unitsForm.get(field)?.setValue(value); }
   selectProfile(field: string, value: string): void { this.profileForm.get(field)?.setValue(value); this.profileForm.get(field)?.markAsTouched(); }
-  invalid(field: string): boolean { const control = this.profileForm.get(field); return !!control && control.invalid && control.touched; }
+  /** A missing field shows its message once « Continuer » was pressed; a wrong value as soon as the field is left. */
+  invalid(field: string): boolean {
+    const control = this.profileForm.get(field);
+    if (!control?.invalid) return false;
+    return this.submitted || (control.touched && !control.hasError('required'));
+  }
+  /** kg or lb next to the weight fields; the units step is preselected the same way (until it is done). */
+  setWeightEntryUnit(unit: 'kg' | 'lbs'): void {
+    this.weightEntryUnit = unit;
+    if (!this.state?.completedSteps?.includes('units')) this.unitsForm.patchValue({ weightUnit: unit });
+    this.profileForm.get('currentWeight')?.updateValueAndValidity();
+    this.profileForm.get('goalWeight')?.updateValueAndValidity();
+  }
+  get weightUnitLabel(): string { return this.weightEntryUnit === 'lbs' ? 'lb' : 'kg'; }
+  weightExample(goal = false): string { return this.weightEntryUnit === 'lbs' ? (goal ? '145' : '160') : (goal ? '65' : '72'); }
+  get maxWeight(): number { return MAX_WEIGHT[this.weightEntryUnit]; }
   get maxBirthDate(): string { const d = new Date(); d.setFullYear(d.getFullYear() - 10); return d.toISOString().slice(0, 10); }
   setAnswer(question: QuestionBE, value: any): void { this.formAnswers[question.id] = value; }
   /** A choice with several answers: a tap ticks or unticks (none ticked: no answer). */
@@ -105,12 +139,18 @@ export class ClientOnboardingComponent implements OnInit {
   }
   answer(question: QuestionBE): any { return this.formAnswers[question.id]; }
   stars(question: QuestionBE): number[] { return Array.from({length: Number((question as any).maxStars || 5)}, (_, i) => i + 1); }
-  formValid(): boolean { return this.questions.every(q => !q.required || this.answer(q) !== undefined && this.answer(q) !== null && this.answer(q) !== ''); }
+  formValid(): boolean { return this.questions.every(q => !this.unanswered(q)); }
+  /** A required question without an answer, shown once « Continuer » was pressed. */
+  missingAnswer(q: QuestionBE): boolean { return this.submitted && this.unanswered(q); }
+  private unanswered(q: QuestionBE): boolean { const value = this.answer(q); return !!q.required && (value === undefined || value === null || value === ''); }
 
+  /** Never greyed for a missing field: the first one is shown, outlined in red with its message, and nothing is sent. */
   continue(): void {
+    if (this.saving) return;
     this.submitError = ''; this.currentForm?.markAllAsTouched();
-    if (this.saving || (this.currentForm?.invalid ?? !this.formValid())) return;
+    if (this.currentForm ? this.currentForm.invalid : !this.formValid()) { this.submitted = true; this.showFirstMissing(); return; }
     let payload: any = this.currentForm?.getRawValue() || { answers: this.questions.filter(q => this.answer(q) !== undefined).map(q => this.toAnswer(q, this.answer(q))) };
+    if (this.step === 'profile') payload = { ...payload, currentWeight: this.toKg(payload.currentWeight), goalWeight: this.toKg(payload.goalWeight) };
     const savingStep = this.step as Exclude<ClientOnboardingStep, 'completed'>;
     this.saving = true;
     this.onboarding.saveStep(savingStep, payload).pipe(finalize(() => this.saving = false)).subscribe({ next: state => {
@@ -118,9 +158,13 @@ export class ClientOnboardingComponent implements OnInit {
       if (state.completed && this.state?.profileUpdate) { this.goToDashboard(); return; }
       if (state.completed) { this.appOffer = 'done'; window.scrollTo({top: 0, behavior: 'smooth'}); return; }
       this.apply(state); window.scrollTo({top: 0, behavior: 'smooth'});
-    }, error: error => this.submitError = String(error?.error?.error || error?.error?.message || 'ONBOARDING_SAVE_ERROR') });
+    }, error: error => {
+      // The steps moved on elsewhere (in the app, another tab): resume at the right step.
+      if (Number(error?.status) === 409) { this.load(true); return; }
+      this.submitError = httpErrorKey(error, 'ONBOARDING_SAVE_ERROR');
+    } });
   }
-  back(): void { if (this.index > 0 && !this.saving) this.step = this.steps[this.index - 1]; }
+  back(): void { if (this.index > 0 && !this.saving) { this.step = this.steps[this.index - 1]; this.submitted = false; this.submitError = ''; } }
   startOnboarding(): void {
     try { sessionStorage.setItem(WELCOME_SEEN_KEY, '1'); } catch {}
     this.welcome = false;
@@ -131,6 +175,24 @@ export class ClientOnboardingComponent implements OnInit {
     this.appOffer = null;
   }
   goToDashboard(): void { this.router.navigate(['/client-dashboard']); }
+  private showFirstMissing(): void {
+    setTimeout(() => {
+      const field = this.host.nativeElement.querySelector<HTMLElement>('.has-error');
+      if (!field) return;
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    });
+  }
+  /** The weights are kept in kg by the server. */
+  private toKg(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const weight = Number(value);
+    return this.weightEntryUnit === 'lbs' ? Math.round(weight / KG_TO_LBS * 100) / 100 : weight;
+  }
+  private fromKg(value: number | null | undefined): number | null {
+    if (value === null || value === undefined) return null;
+    return this.weightEntryUnit === 'lbs' ? Math.round(value * KG_TO_LBS * 10) / 10 : value;
+  }
   private toAnswer(q: QuestionBE, value: any): any {
     const answer: any = { questionId: q.id, type: q.type };
     if (q.type === 'MULTIPLE_CHOICE' && Array.isArray(value)) { answer.selectedOptionIds = value; answer.selectedOptionId = value[0] ?? null; }
@@ -143,20 +205,21 @@ export class ClientOnboardingComponent implements OnInit {
   }
   private apply(state: ClientOnboardingState): void {
     if (state.completed) { this.router.navigate(['/client-dashboard']); return; }
-    this.state = state; this.step = state.currentStep;
+    this.state = state; this.step = state.currentStep; this.submitted = false;
     let onWeb = false, welcomeSeen = false;
     try { onWeb = sessionStorage.getItem(CONTINUE_ON_WEB_KEY) === '1'; welcomeSeen = sessionStorage.getItem(WELCOME_SEEN_KEY) === '1'; } catch {}
     const firstVisit = !state.completedSteps?.length && !state.profileUpdate;
     if ((firstVisit || state.profileUpdate) && !welcomeSeen) this.welcome = true;
     if (firstVisit && !onWeb) this.appOffer = 'start';
     this.languageForm.patchValue({language: state.language || 'English'});
-    this.profileForm.patchValue({
-      birthDate: state.birthDate || '', gender: state.gender || '', phoneNumber: state.phoneNumber || '',
-      currentWeight: state.currentWeight, goalWeight: state.goalWeight,
-      mainObjective: isClientObjective(state.mainObjective) ? state.mainObjective : '',
-    });
     if (state.completedSteps?.includes('units')) {
       this.unitsForm.patchValue({weightUnit: state.weightUnit || 'kg', distanceUnit: state.distanceUnit || 'km', measurementUnit: state.measurementUnit || 'cm'});
     }
+    this.weightEntryUnit = this.unitsForm.value.weightUnit === 'lbs' ? 'lbs' : 'kg';
+    this.profileForm.patchValue({
+      birthDate: state.birthDate || '', gender: state.gender || '', phoneNumber: state.phoneNumber || '',
+      currentWeight: this.fromKg(state.currentWeight), goalWeight: this.fromKg(state.goalWeight),
+      mainObjective: isClientObjective(state.mainObjective) ? state.mainObjective : '',
+    });
   }
 }

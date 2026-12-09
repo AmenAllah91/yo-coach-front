@@ -3,9 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
+  ClientRemindersSettings,
   CoachSettingsConfig,
   CoachSettingsService,
   DemoWorkspaceStatus,
+  MyRemindersSettings,
   normalizeDemoWorkspaceStatus,
   DEFAULT_WELCOME_MESSAGE,
   WELCOME_MESSAGE_MAX_LENGTH,
@@ -13,7 +15,10 @@ import {
   WORKING_DAY_KEYS,
   formatWorkingHours,
   defaultWorkingHours,
+  mealsPerNewDay,
 } from 'app/service/coach-settings.service';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { LeavesUnsavedChanges, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
 import { LanguageService } from 'app/service/language.service';
 import { AuthService } from 'app/config/auth.service';
 import { UsersService } from 'app/service/users.service';
@@ -25,7 +30,28 @@ import { FeatherModule } from 'angular-feather';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
-import { enOrAr } from '@shared/i18n/app-lang';
+import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
+
+type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
+/** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
+type EditableTab = 'account' | 'publicProfile' | 'preferences' | 'automaticMessages' | 'notifications';
+
+const TAB_LABELS: Record<Exclude<SettingsTab, 'password'>, string> = {
+  account: 'ACCOUNT',
+  publicProfile: 'PUBLIC_PROFILE',
+  plan: 'PLAN_AND_BILLING',
+  aiConnect: 'AI_CONNECT.TAB',
+  preferences: 'PREFERENCES',
+  automaticMessages: 'AUTO_MESSAGES',
+  notifications: 'NOTIFICATIONS',
+};
+
+/** Same links as the phone app's settings (coach_settings_hub_screen.dart, chat_safety.dart). */
+export const SETTINGS_HELP = {
+  supportEmail: 'yocoach.support@gmail.com',
+  privacyUrl: 'https://yo-coach.app/privacy',
+  termsUrl: 'https://yo-coach.app/terms',
+};
 
 @Component({
   selector: 'app-configuration-coachng',
@@ -34,8 +60,8 @@ import { enOrAr } from '@shared/i18n/app-lang';
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })
-export class ConfigurationCoachngComponent implements OnInit {
-  activeTab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences' = 'account';
+export class ConfigurationCoachngComponent implements OnInit, LeavesUnsavedChanges {
+  activeTab: SettingsTab = 'account';
   isClient = false;
   /** MCP lot 4: the "ChatGPT / Claude" tab is for coaches only. */
   isCoach = false;
@@ -109,7 +135,80 @@ export class ConfigurationCoachngComponent implements OnInit {
   };
 
   private savePopupTimer: any = null;
+  /** The message of the success / error toast (a translation key). */
+  popupMessage = 'COACH_SETTINGS_SAVED_SUCCESS_MESSAGE';
   private currentUserId = '';
+  /** The account is being deleted: leaving the page asks nothing. */
+  private leaving = false;
+
+  readonly help = SETTINGS_HELP;
+
+  /** Grouped under three headings (2026-12-09); the tab ids stay the same. */
+  tabGroups = this.buildTabGroups();
+
+  private buildTabGroups(): { title: string; tabs: { id: SettingsTab; label: string }[] }[] {
+    const tab = (id: Exclude<SettingsTab, 'password'>) => ({ id, label: TAB_LABELS[id] });
+    // A client has two tabs, without headings.
+    if (this.isClient) return [{ title: '', tabs: [tab('account'), tab('preferences')] }];
+    return [
+      { title: 'SETTINGS_GROUP_ACCOUNT', tabs: [tab('account'), tab('publicProfile'), tab('plan')] },
+      { title: 'SETTINGS_GROUP_WORK', tabs: [tab('preferences'), tab('automaticMessages'), tab('notifications')] },
+      { title: 'SETTINGS_GROUP_CONNECTIONS', tabs: this.isCoach ? [tab('aiConnect')] : [] },
+    ].filter((group) => group.tabs.length > 0);
+  }
+
+  /** « Rappels envoyés à vos clients » (Messages automatiques): one switch each, with what the client receives. */
+  readonly clientReminderItems: { key: keyof ClientRemindersSettings; label: string; example: string }[] = [
+    { key: 'workoutToday', label: 'CLIENT_REMINDER_WORKOUT_TODAY', example: 'CLIENT_REMINDER_WORKOUT_TODAY_EXAMPLE' },
+    { key: 'workoutOverdue', label: 'CLIENT_REMINDER_WORKOUT_OVERDUE', example: 'CLIENT_REMINDER_WORKOUT_OVERDUE_EXAMPLE' },
+    { key: 'nutritionOverdue', label: 'CLIENT_REMINDER_NUTRITION_OVERDUE', example: 'CLIENT_REMINDER_NUTRITION_OVERDUE_EXAMPLE' },
+    { key: 'checkInOverdue', label: 'CLIENT_REMINDER_CHECK_IN_OVERDUE', example: 'CLIENT_REMINDER_CHECK_IN_OVERDUE_EXAMPLE' },
+    { key: 'taskOverdue', label: 'CLIENT_REMINDER_TASK_OVERDUE', example: 'CLIENT_REMINDER_TASK_OVERDUE_EXAMPLE' },
+  ];
+
+  toggleClientReminder(key: keyof ClientRemindersSettings): void {
+    this.config.clientReminders[key] = !this.config.clientReminders[key];
+  }
+
+  /**
+   * Client › Préférences › « Mes rappels » (2026-12-09): the reminders this client receives on his phone. Saved with
+   * the page's « Enregistrer », like his language and units. Not the coach's « Rappels envoyés à vos clients ».
+   */
+  readonly myReminderItems: { key: keyof MyRemindersSettings; label: string; hint: string }[] = [
+    { key: 'workouts', label: 'MY_REMINDERS_WORKOUTS', hint: 'MY_REMINDERS_WORKOUTS_HINT' },
+    { key: 'nutrition', label: 'MY_REMINDERS_NUTRITION', hint: 'MY_REMINDERS_NUTRITION_HINT' },
+    { key: 'checkIns', label: 'MY_REMINDERS_CHECK_INS', hint: 'MY_REMINDERS_CHECK_INS_HINT' },
+    { key: 'tasks', label: 'MY_REMINDERS_TASKS', hint: 'MY_REMINDERS_TASKS_HINT' },
+  ];
+
+  toggleMyReminder(key: keyof MyRemindersSettings): void {
+    this.config.myReminders[key] = !this.config.myReminders[key];
+  }
+
+  // « Ma présentation »: the choices are shown translated, the values stored stay the server's (English).
+  readonly experienceOptions = [
+    { value: '< 1 year', label: 'PUBLIC_PROFILE_EXPERIENCE_LESS_1' },
+    { value: '1-2 years', label: 'PUBLIC_PROFILE_EXPERIENCE_1_2' },
+    { value: '3-5 years', label: 'PUBLIC_PROFILE_EXPERIENCE_3_5' },
+    { value: '6-10 years', label: 'PUBLIC_PROFILE_EXPERIENCE_6_10' },
+    { value: '10+ years', label: 'PUBLIC_PROFILE_EXPERIENCE_10_PLUS' },
+  ];
+  readonly coachingTypeOptions = [
+    { value: 'Online', label: 'PUBLIC_PROFILE_COACHING_ONLINE' },
+    { value: 'In-person', label: 'PUBLIC_PROFILE_COACHING_IN_PERSON' },
+    { value: 'Hybrid', label: 'PUBLIC_PROFILE_COACHING_HYBRID' },
+  ];
+
+  /** A stored value of the profile, as the coach reads it (an older free value is shown as it is). */
+  profileChoiceLabel(value: string | null | undefined): string {
+    const known = [...this.experienceOptions, ...this.coachingTypeOptions].find((option) => option.value === value);
+    if (known) return known.label;
+    return this.publicProfileLanguages.includes(String(value)) ? `PUBLIC_PROFILE_LANGUAGE_${String(value).toUpperCase()}` : String(value ?? '');
+  }
+
+  profileLanguagesText(languages: string[]): string {
+    return languages.map((language) => this.translate.instant(this.profileChoiceLabel(language))).join(', ');
+  }
 
   private readonly supportedPublicPhotoTypes = new Set([
     'image/jpeg',
@@ -217,16 +316,16 @@ export class ConfigurationCoachngComponent implements OnInit {
     if (instagram) {
       if (instagram.startsWith('@')) {
         if (!/^@[A-Za-z0-9._]{1,30}$/.test(instagram)) {
-          errors['instagramUrl'] = 'Instagram handle is invalid.';
+          errors['instagramUrl'] = this.translate.instant('PUBLIC_PROFILE_INSTAGRAM_ERROR');
         }
       } else {
         try {
           const url = new URL(instagram);
           if (url.protocol !== 'https:' || !['instagram.com', 'www.instagram.com'].includes(url.hostname.toLowerCase()) || url.username || url.password) {
-            errors['instagramUrl'] = 'Instagram must be a valid https:// Instagram URL.';
+            errors['instagramUrl'] = this.translate.instant('PUBLIC_PROFILE_INSTAGRAM_ERROR');
           }
         } catch {
-          errors['instagramUrl'] = 'Instagram must be a valid https:// Instagram URL.';
+          errors['instagramUrl'] = this.translate.instant('PUBLIC_PROFILE_INSTAGRAM_ERROR');
         }
         if (instagram.length > 255) {
           errors['instagramUrl'] = 'Instagram URL must be 255 characters or less.';
@@ -239,10 +338,10 @@ export class ConfigurationCoachngComponent implements OnInit {
       try {
         const url = new URL(website);
         if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) {
-          errors['websiteUrl'] = 'Website must use http:// or https://.';
+          errors['websiteUrl'] = this.translate.instant('PUBLIC_PROFILE_WEBSITE_ERROR');
         }
       } catch {
-        errors['websiteUrl'] = 'Website must be a valid URL.';
+        errors['websiteUrl'] = this.translate.instant('PUBLIC_PROFILE_WEBSITE_ERROR');
       }
       if (website.length > 2048) {
         errors['websiteUrl'] = 'Website cannot exceed 2048 characters.';
@@ -276,6 +375,7 @@ export class ConfigurationCoachngComponent implements OnInit {
       this.isAdmin = roles.includes('ROLE_ADMIN');
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
       this.isCoach = roles.includes('ROLE_COACH');
+      this.tabGroups = this.buildTabGroups();
       if (this.isClient) this.clientTheme.ensureLoaded();
       if (!this.isClient) this.loadWorkingHours();
       // A coach: the subscription and the invoices (slow, from YoSales) are asked now, in the background, so the
@@ -294,7 +394,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     this.config = this.clone(cached);
     this.savedConfig = this.clone(cached);
     this.refreshPublicPhoto(cached.publicProfile.photoUrl);
-    this.syncNotificationToggles();
+    this.syncFormFields();
     this.loading = false;
 
     this.coachSettingsService.loadConfig(true).subscribe({
@@ -304,7 +404,7 @@ export class ConfigurationCoachngComponent implements OnInit {
         this.config = this.clone(config);
         this.savedConfig = this.clone(config);
         if (photoChanged) this.refreshPublicPhoto(config.publicProfile.photoUrl);
-        this.syncNotificationToggles();
+        this.syncFormFields();
       },
       error: () => undefined, // the cached settings stay on screen
     });
@@ -343,81 +443,152 @@ export class ConfigurationCoachngComponent implements OnInit {
     });
   }
 
-  onCancel(): void {
-    this.config = this.clone(this.savedConfig);
-    this.refreshPublicPhoto(this.config.publicProfile.photoUrl);
-    this.syncNotificationToggles();
+  // ── One « Enregistrer » for the whole page (2026-12-09) ──
+  // Each tab says whether it has changes (a dot on the tab, the bar at the bottom names them); the bar saves them all:
+  // the settings, « Mes horaires » (its own address) and the account. The password keeps its own button (an action).
+  // The language applies once saved, like everything else.
 
-    const langCode = this.languageService.languageNameToCode(
-      this.config.defaults.language,
-    );
+  readonly editableTabs: EditableTab[] = ['account', 'publicProfile', 'preferences', 'automaticMessages', 'notifications'];
 
-    this.languageService.setLanguage(langCode);
+  tabLabel(tab: SettingsTab): string {
+    return TAB_LABELS[tab === 'password' ? 'account' : tab];
   }
 
-  onSave(): void {
-    if (this.saving || !this.hasConfigChanges || this.publicProfileHasErrors || this.preferencesHaveErrors || this.welcomeTooLong) return;
-    const p = this.config.publicProfile;
-    for (const key of ['professionalTitle', 'bio', 'experience', 'location', 'coachingType', 'instagramUrl', 'websiteUrl'] as const) {
-      p[key] = (p[key] || '').trim();
+  private same(a: unknown, b: unknown): boolean {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  tabHasChanges(tab: SettingsTab): boolean {
+    const now = this.config;
+    const saved = this.savedConfig;
+    switch (tab) {
+      case 'account':
+        return this.hasAccountChanges;
+      case 'publicProfile':
+        return !this.same(now.publicProfile, saved.publicProfile);
+      case 'notifications':
+        return !this.same(now.notifications, saved.notifications);
+      case 'automaticMessages':
+        return !this.same(now.welcomeMessage, saved.welcomeMessage)
+          || !this.same(now.clientReminders, saved.clientReminders)
+          || this.workingHoursChanged;
+      case 'preferences':
+        // « Mes rappels » is in the client's preferences (the coach never changes it).
+        return !this.same([now.defaults, now.workout, now.nutrition, now.quickActions, now.myReminders],
+          [saved.defaults, saved.workout, saved.nutrition, saved.quickActions, saved.myReminders]);
+      default:
+        return false;
     }
+  }
+
+  get changedTabs(): EditableTab[] {
+    return this.editableTabs.filter((tab) => this.tabHasChanges(tab));
+  }
+
+  /** The tabs with something to fix before saving (the bar names them; « Enregistrer » opens the first one). */
+  get saveBlockers(): EditableTab[] {
+    const blocked: EditableTab[] = [];
+    if (this.hasAccountChanges && Object.keys(this.accountValidationErrors).length) blocked.push('account');
+    // The server checks the whole profile on every save of the settings.
+    if (this.hasConfigChanges && this.publicProfileHasErrors) blocked.push('publicProfile');
+    if (this.tabHasChanges('preferences') && this.preferencesHaveErrors) blocked.push('preferences');
+    if (this.tabHasChanges('automaticMessages') && (this.welcomeTooLong || !!this.workingHoursProblem)) blocked.push('automaticMessages');
+    return blocked;
+  }
+
+  /** Leaving the page (link, back, tab closed) with something not saved asks first (unsavedChangesGuard). */
+  hasUnsavedChanges(): boolean {
+    return !this.leaving && this.changedTabs.length > 0;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
+  cancelAll(): void {
+    if (this.saving) return;
+    this.config = this.clone(this.savedConfig);
+    this.refreshPublicPhoto(this.config.publicProfile.photoUrl);
+    this.syncFormFields();
+    this.cancelProfile();
+    this.workingHours = this.clone(this.savedWorkingHours);
+    this.workingHoursError = '';
+  }
+
+  saveAll(): void {
+    if (this.saving || this.uploadingPublicPhoto) return;
+    const tabs = this.changedTabs;
+    if (!tabs.length) return;
+    const blocked = this.saveBlockers;
+    if (blocked.length) {
+      this.setActiveTab(blocked[0]);
+      return;
+    }
+    const languageBefore = this.savedConfig.defaults.language;
+    const requests: Observable<boolean>[] = [];
+    if (this.hasConfigChanges) requests.push(this.saveConfigRequest());
+    if (this.workingHoursChanged) requests.push(this.saveWorkingHoursRequest());
+    if (this.hasAccountChanges) requests.push(this.saveAccountRequest());
+    if (!requests.length) return;
     this.saving = true;
     this.showSaveSuccessPopup = false;
     this.showSaveErrorPopup = false;
 
-    console.log('[COACH SETTINGS] Saving...', this.config);
-
-    const payload = this.clone(this.config);
-    payload.welcomeMessage.text = payload.welcomeMessage.text.trim();
-    if (!payload.nutrition.autoCreateMeals && this.preferenceNumberError(payload.nutrition.defaultMeals, 1, 10)) {
-      payload.nutrition.defaultMeals = this.savedConfig.nutrition.defaultMeals;
-    }
-    if (!payload.workout.autoFillDefaults) {
-      if (this.preferenceNumberError(payload.workout.workoutSets, 1, 20)) {
-        payload.workout.workoutSets = this.savedConfig.workout.workoutSets;
+    forkJoin(requests).subscribe((results) => {
+      this.saving = false;
+      const ok = results.every(Boolean);
+      const single = tabs.length === 1 ? tabs[0] : null;
+      if (ok) {
+        this.showPopup('success', single === 'publicProfile' ? 'PUBLIC_PROFILE_SAVED'
+          : single === 'preferences' ? 'COACH_SETTINGS_SAVED_SUCCESS_MESSAGE' : 'ACCOUNT_CHANGES_SAVED');
+      } else {
+        this.showPopup('error', single === 'publicProfile' ? 'PUBLIC_PROFILE_SAVE_ERROR'
+          : single === 'account' ? 'ACCOUNT_SAVE_ERROR' : 'SETTINGS_SAVE_PARTIAL_ERROR');
       }
-      if (this.preferenceNumberError(payload.workout.workoutReps, 1, 100)) {
-        payload.workout.workoutReps = this.savedConfig.workout.workoutReps;
-      }
-      if (this.preferenceNumberError(payload.workout.cardioSets, 1, 20)) {
-        payload.workout.cardioSets = this.savedConfig.workout.cardioSets;
-      }
-      if (this.preferenceNumberError(payload.workout.cardioMinutes, 1, 300)) {
-        payload.workout.cardioMinutes = this.savedConfig.workout.cardioMinutes;
-      }
-    }
-
-    this.coachSettingsService.saveConfig(payload).subscribe({
-      next: (saved) => {
-        console.log('[COACH SETTINGS] Saved successfully', saved);
-
-        this.config = this.clone(saved);
-        this.savedConfig = this.clone(saved);
-
-        const langCode = this.languageService.languageNameToCode(
-          saved.defaults.language,
-        );
-
-        this.languageService.setLanguage(langCode);
-
-        this.saving = false;
-        this.showPopup('success');
-      },
-      error: (err) => {
-        console.error('[COACH SETTINGS] Save failed', err);
-
-        this.saving = false;
-        this.showPopup('error');
-      },
+      this.applySavedLanguage(languageBefore);
     });
   }
 
-  onLanguageChange(): void {
-    const langCode = this.languageService.languageNameToCode(
-      this.config.defaults.language,
-    );
+  /**
+   * The language chosen here applies once it is saved. To or from Arabic the page is reloaded, like the header's menu
+   * (dates and some components read the direction at start), unless something else is still not saved.
+   */
+  private applySavedLanguage(before: string): void {
+    const after = this.savedConfig.defaults.language;
+    if (after === before) return;
+    const wasRtl = isRtlLang(this.languageService.getCurrentLanguage());
+    const code = this.languageService.languageNameToCode(after);
+    this.languageService.setLanguage(code);
+    if (wasRtl !== isRtlLang(code) && !this.hasUnsavedChanges()) window.location.reload();
+  }
 
-    this.languageService.setLanguage(langCode);
+  private saveConfigRequest(): Observable<boolean> {
+    const p = this.config.publicProfile;
+    for (const key of ['professionalTitle', 'bio', 'experience', 'location', 'coachingType', 'instagramUrl', 'websiteUrl'] as const) {
+      p[key] = (p[key] || '').trim();
+    }
+    const payload = this.clone(this.config);
+    payload.welcomeMessage.text = payload.welcomeMessage.text.trim();
+    // Numbers of a switched-off option are not used: a wrong one is not sent, the saved one stays.
+    if (!payload.workout.autoFillDefaults) {
+      if (this.preferenceNumberError(payload.workout.workoutSets, 1, 20)) payload.workout.workoutSets = this.savedConfig.workout.workoutSets;
+      if (this.preferenceNumberError(payload.workout.workoutReps, 1, 100)) payload.workout.workoutReps = this.savedConfig.workout.workoutReps;
+      if (this.preferenceNumberError(payload.workout.cardioSets, 1, 20)) payload.workout.cardioSets = this.savedConfig.workout.cardioSets;
+      if (this.preferenceNumberError(payload.workout.cardioMinutes, 1, 300)) payload.workout.cardioMinutes = this.savedConfig.workout.cardioMinutes;
+    }
+    return this.coachSettingsService.saveConfig(payload).pipe(
+      map((saved) => {
+        this.config = this.clone(saved);
+        this.savedConfig = this.clone(saved);
+        this.syncFormFields();
+        return true;
+      }),
+      catchError((err) => {
+        console.error('[COACH SETTINGS] Save failed', err);
+        return of(false);
+      }),
+    );
   }
 
   toggleFullMealPlan(): void {
@@ -434,9 +605,32 @@ export class ConfigurationCoachngComponent implements OnInit {
       !this.config.nutrition.macroPlanMeal;
   }
 
-  toggleAutoCreateMeals(): void {
-    this.config.nutrition.autoCreateMeals =
-      !this.config.nutrition.autoCreateMeals;
+  /**
+   * « Un nouveau plan commence avec [N] repas par jour » (2026-12-09): one number for « Repas affichés par défaut » and
+   * « Créer automatiquement les repas ». Both editors (web and mobile) create N meals with the switch on, one meal with
+   * it off: N = 1 means the same. The server keeps its two fields (1 to 10).
+   */
+  mealsInput = '3';
+
+  onMealsInputChange(value: unknown): void {
+    this.mealsInput = String(value ?? '').trim();
+    if (this.preferenceNumberError(this.mealsInput, 1, 10)) return;
+    const count = Number(this.mealsInput);
+    const saved = this.savedConfig.nutrition;
+    if (count === mealsPerNewDay(saved)) {
+      // Back to what is saved (the editors do the same): no change to save.
+      this.config.nutrition.autoCreateMeals = saved.autoCreateMeals;
+      this.config.nutrition.defaultMeals = saved.defaultMeals;
+      return;
+    }
+    this.config.nutrition.autoCreateMeals = true;
+    this.config.nutrition.defaultMeals = String(count);
+  }
+
+  /** What the form shows that is not the settings themselves (switch states, the meals number). */
+  private syncFormFields(): void {
+    this.syncNotificationToggles();
+    this.mealsInput = String(mealsPerNewDay(this.config.nutrition));
   }
 
   toggleAssignAfterNutrition(): void {
@@ -549,7 +743,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     return [
       // The password is in the account section since 2026-12-06.
       { icon: 'user', title: this.ct('Account', 'Compte'), subtitle: email || this.ct('Your details and password', 'Vos informations et mot de passe'), tab: 'account' },
-      { icon: 'sliders', title: this.ct('Preferences', 'Préférences'), subtitle: this.ct('Language and units', 'Langue et unités'), tab: 'preferences' },
+      { icon: 'sliders', title: this.ct('Preferences', 'Préférences'), subtitle: this.translate.instant('CLIENT_PREFERENCES_ROW_SUBTITLE'), tab: 'preferences' },
     ];
   }
 
@@ -565,7 +759,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     return this.clientRows.find(row => row.tab === this.activeTab)?.title || this.ct('Settings', 'Paramètres');
   }
 
-  setActiveTab(tab: 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences'): void {
+  setActiveTab(tab: SettingsTab): void {
     // The password is part of the account tab since 2026-12-06.
     this.activeTab = tab === 'password' ? 'account' : tab;
     this.passwordError = '';
@@ -580,43 +774,58 @@ export class ConfigurationCoachngComponent implements OnInit {
     return formatWorkingHours(this.workingHours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
   }
   workingHours: WorkingHours = defaultWorkingHours();
-  workingHoursSaving = false;
+  /** As last loaded or saved: the page's save sends the hours only when they changed. */
+  savedWorkingHours: WorkingHours = defaultWorkingHours();
   workingHoursError = '';
-  workingHoursSaved = false;
 
   private loadWorkingHours(): void {
     this.coachSettingsService.getWorkingHours().subscribe({
-      next: (hours) => { if (hours?.days?.length === 7) this.workingHours = this.clone(hours); },
+      next: (hours) => {
+        if (hours?.days?.length !== 7) return;
+        const untouched = !this.workingHoursChanged;
+        this.savedWorkingHours = this.clone(hours);
+        if (untouched) this.workingHours = this.clone(hours);
+      },
       error: () => undefined, // the default hours stay on screen
     });
   }
 
-  saveWorkingHours(): void {
-    this.workingHoursError = '';
-    this.workingHoursSaved = false;
+  private hoursContent(hours: WorkingHours): string {
+    return JSON.stringify({ enabled: !!hours.enabled, days: (hours.days || []).map(d => [d.day, !!d.open, d.start, d.end]) });
+  }
+
+  get workingHoursChanged(): boolean {
+    return this.hoursContent(this.workingHours) !== this.hoursContent(this.savedWorkingHours);
+  }
+
+  /** An open day that ends before it starts (the message names the day), or ''. */
+  get workingHoursProblem(): string {
     const wrong = this.workingHours.days.find(d => d.open && (!d.start || !d.end || d.end <= d.start));
-    if (wrong) {
-      this.workingHoursError = this.translate.instant('WORKING_HOURS_END_AFTER_START', { day: this.translate.instant(WORKING_DAY_KEYS[wrong.day - 1]) });
-      return;
-    }
-    this.workingHoursSaving = true;
+    return wrong
+      ? this.translate.instant('WORKING_HOURS_END_AFTER_START', { day: this.translate.instant(WORKING_DAY_KEYS[wrong.day - 1]) })
+      : '';
+  }
+
+  private saveWorkingHoursRequest(): Observable<boolean> {
+    this.workingHoursError = '';
     let timezone: string | undefined;
     try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { timezone = undefined; }
-    this.coachSettingsService.saveWorkingHours({ ...this.workingHours, timezone }).subscribe({
-      next: (saved) => {
-        if (saved?.days?.length === 7) this.workingHours = this.clone(saved);
-        this.workingHoursSaving = false;
-        this.workingHoursSaved = true;
-      },
-      error: (err) => {
-        this.workingHoursSaving = false;
+    return this.coachSettingsService.saveWorkingHours({ ...this.workingHours, timezone }).pipe(
+      map((saved) => {
+        const hours = saved?.days?.length === 7 ? saved : { ...this.workingHours, timezone };
+        this.workingHours = this.clone(hours);
+        this.savedWorkingHours = this.clone(hours);
+        return true;
+      }),
+      catchError((err) => {
         const body = err?.error;
         const serverText = typeof body === 'string' ? body : (body?.message || body?.error || '');
         this.workingHoursError = err?.status === 400 && serverText
           ? String(serverText)
           : this.translate.instant('WORKING_HOURS_SAVE_ERROR');
-      },
-    });
+        return of(false);
+      }),
+    );
   }
 
   // ── Automatic messages: welcome message ──
@@ -654,12 +863,9 @@ export class ConfigurationCoachngComponent implements OnInit {
     return JSON.stringify(this.config) !== JSON.stringify(this.savedConfig);
   }
 
-  get publicProfileSaveDisabled(): boolean {
-    return this.saving || this.uploadingPublicPhoto || !this.hasConfigChanges || this.publicProfileHasErrors;
-  }
-
+  /** The username is not changed here (the server keeps it: it is the sign-in name). */
   get hasAccountChanges(): boolean {
-    return ['username', 'firstName', 'lastName', 'email'].some(
+    return ['firstName', 'lastName', 'email'].some(
       (key) => String((this.profile as any)[key] ?? '').trim() !== String((this.savedProfile as any)[key] ?? '').trim(),
     );
   }
@@ -674,9 +880,10 @@ export class ConfigurationCoachngComponent implements OnInit {
     event.preventDefault();
   }
 
+  /** {@code enabled} false: the number is greyed out and not used, so not checked (a wrong one is not sent). */
   preferenceNumberError(value: unknown, min: number, max: number, enabled = true): string {
     const normalized = String(value ?? '').trim();
-    if (!enabled && !normalized) return '';
+    if (!enabled) return '';
     const parsed = Number(normalized);
     if (!/^\d+$/.test(normalized) || !Number.isInteger(parsed) || parsed < min || parsed > max) {
       return this.translate.instant('COACH_SETTINGS_NUMBER_RANGE_ERROR', { min, max });
@@ -685,10 +892,9 @@ export class ConfigurationCoachngComponent implements OnInit {
   }
 
   get preferencesHaveErrors(): boolean {
-    const nutrition = this.config.nutrition;
     const workout = this.config.workout;
     return Boolean(
-      this.preferenceNumberError(nutrition.defaultMeals, 1, 10, nutrition.autoCreateMeals) ||
+      this.preferenceNumberError(this.mealsInput, 1, 10) ||
       this.preferenceNumberError(workout.workoutSets, 1, 20, workout.autoFillDefaults) ||
       this.preferenceNumberError(workout.workoutReps, 1, 100, workout.autoFillDefaults) ||
       this.preferenceNumberError(workout.cardioSets, 1, 20, workout.autoFillDefaults) ||
@@ -696,21 +902,11 @@ export class ConfigurationCoachngComponent implements OnInit {
     );
   }
 
-  get preferencesSaveDisabled(): boolean {
-    return this.saving || this.loading || !this.hasConfigChanges || this.preferencesHaveErrors || this.publicProfileHasErrors;
-  }
-
   get accountValidationErrors(): Partial<Record<'username' | 'firstName' | 'lastName' | 'email', string>> {
     const errors: Partial<Record<'username' | 'firstName' | 'lastName' | 'email', string>> = {};
-    const username = this.profile.username.trim();
     const firstName = this.profile.firstName.trim();
     const lastName = this.profile.lastName.trim();
     const email = this.profile.email.trim();
-
-    if (!username) errors.username = this.translate.instant('ACCOUNT_USERNAME_REQUIRED');
-    else if (username.length < 3) errors.username = this.translate.instant('ACCOUNT_USERNAME_MIN_LENGTH');
-    else if (username.length > 50) errors.username = this.translate.instant('ACCOUNT_USERNAME_MAX_LENGTH');
-    else if (!/^[A-Za-z0-9._-]+$/.test(username)) errors.username = this.translate.instant('ACCOUNT_USERNAME_INVALID');
 
     if (!firstName) errors.firstName = this.translate.instant('ACCOUNT_FIRST_NAME_REQUIRED');
     else if (firstName.length > 100) errors.firstName = this.translate.instant('ACCOUNT_FIRST_NAME_MAX_LENGTH');
@@ -723,10 +919,6 @@ export class ConfigurationCoachngComponent implements OnInit {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = this.translate.instant('ACCOUNT_EMAIL_INVALID');
 
     return { ...errors, ...this.accountServerErrors };
-  }
-
-  get accountSaveDisabled(): boolean {
-    return this.isSavingAccount || !this.hasAccountChanges || Object.keys(this.accountValidationErrors).length > 0;
   }
 
   get hasPasswordChanges(): boolean {
@@ -862,46 +1054,42 @@ export class ConfigurationCoachngComponent implements OnInit {
     });
   }
 
-  saveProfile(): void {
+  private saveAccountRequest(): Observable<boolean> {
     const currentUserId = this.currentUserId || sessionStorage.getItem('userId') || '';
-    if (!currentUserId || this.accountSaveDisabled) return;
+    if (!currentUserId) return of(false);
     this.isSavingAccount = true;
     this.accountServerErrors = {};
     const normalizedProfile = {
-      username: this.profile.username.trim(),
+      username: this.savedProfile.username,
       firstName: this.profile.firstName.trim(),
       lastName: this.profile.lastName.trim(),
       email: this.profile.email.trim(),
       photoName: this.profile.photoName,
     };
-    this.usersService.updateUser(currentUserId, {
+    return this.usersService.updateUser(currentUserId, {
       login: normalizedProfile.username,
       firstName: normalizedProfile.firstName,
       lastName: normalizedProfile.lastName,
       email: normalizedProfile.email,
-    } as any).subscribe({
-      next: () => {
+    } as any).pipe(
+      map(() => {
         this.profile = normalizedProfile;
-        localStorage.setItem('username', normalizedProfile.username);
         localStorage.setItem('firstName', normalizedProfile.firstName);
         localStorage.setItem('lastName', normalizedProfile.lastName);
         localStorage.setItem('email', normalizedProfile.email);
         this.savedProfile = { ...normalizedProfile };
         this.isSavingAccount = false;
-        this.showPopup('success');
-      },
-      error: (error) => {
+        return true;
+      }),
+      catchError((error) => {
         this.isSavingAccount = false;
         const details = JSON.stringify(error?.error ?? error ?? '').toLowerCase();
         if (details.includes('email')) {
           this.accountServerErrors = { email: this.translate.instant('ACCOUNT_EMAIL_IN_USE') };
-        } else if (details.includes('username') || details.includes('login') || details.includes('userexists')) {
-          this.accountServerErrors = { username: this.translate.instant('ACCOUNT_USERNAME_IN_USE') };
-        } else {
-          this.showPopup('error');
         }
-      },
-    });
+        return of(false);
+      }),
+    );
   }
 
   onProfilePhotoSelected(event: Event): void {
@@ -916,11 +1104,11 @@ export class ConfigurationCoachngComponent implements OnInit {
     input.value = '';
     if (!file || !currentUserId) return;
     if (!this.supportedPublicPhotoTypes.has(file.type)) {
-      this.toastr.warning('Unsupported image format.');
+      this.toastr.warning(this.translate.instant('PUBLIC_PHOTO_FORMAT_ERROR'));
       return;
     }
     if (file.size >= 5 * 1024 * 1024) {
-      this.toastr.warning('Image must be smaller than 5 MB.');
+      this.toastr.warning(this.translate.instant('PUBLIC_PHOTO_SIZE_ERROR'));
       return;
     }
     this.uploadingPublicPhoto = true;
@@ -933,9 +1121,9 @@ export class ConfigurationCoachngComponent implements OnInit {
       },
       error: (error) => {
         this.uploadingPublicPhoto = false;
-        if (error?.status === 413) this.toastr.warning('Image must be smaller than 5 MB.');
-        else if (String(error?.error || '').includes('400 × 400')) this.toastr.warning('Image must be at least 400 × 400 px.');
-        else this.toastr.warning('Unsupported image format.');
+        if (error?.status === 413) this.toastr.warning(this.translate.instant('PUBLIC_PHOTO_SIZE_ERROR'));
+        else if (String(error?.error || '').includes('400 × 400')) this.toastr.warning(this.translate.instant('PUBLIC_PHOTO_DIMENSIONS_ERROR'));
+        else this.toastr.warning(this.translate.instant('PUBLIC_PHOTO_FORMAT_ERROR'));
       },
     });
   }
@@ -997,7 +1185,10 @@ export class ConfigurationCoachngComponent implements OnInit {
     }
   }
 
-  /** « All my notifications »: off, the coach is told about nothing (phone, bell, message badges). */
+  /**
+   * « All my notifications »: off, the server sends the coach no notification at all (phone, bell) and this site shows
+   * no pop-up. The bell and the message badges of the site stay (header), with what is already there.
+   */
   enableBrowserNotifications(): void {
     if (this.browserNotificationsEnabled) {
       this.browserNotificationsEnabled = false;
@@ -1036,6 +1227,7 @@ export class ConfigurationCoachngComponent implements OnInit {
     this.isDeletingAccount = true;
     this.usersService.deleteMyAccount().subscribe({
       next: () => {
+        this.leaving = true;
         sessionStorage.clear();
         this.authService.logout();
       },
@@ -1068,10 +1260,11 @@ export class ConfigurationCoachngComponent implements OnInit {
 
   private demoStatusRevision = 0;
 
-  private showPopup(type: 'success' | 'error'): void {
+  private showPopup(type: 'success' | 'error', message?: string): void {
     if (this.savePopupTimer) {
       clearTimeout(this.savePopupTimer);
     }
+    this.popupMessage = message || (type === 'success' ? 'COACH_SETTINGS_SAVED_SUCCESS_MESSAGE' : 'COACH_SETTINGS_SAVED_ERROR_MESSAGE');
 
     this.showSaveSuccessPopup = type === 'success';
     this.showSaveErrorPopup = type === 'error';
