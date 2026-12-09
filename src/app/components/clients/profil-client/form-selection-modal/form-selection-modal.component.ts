@@ -35,6 +35,12 @@ export class FormSelectionModalComponent implements OnChanges {
   @Input() clientId: string | null = null;
   @Output() closeModal = new EventEmitter<void>();
   @Output() backClick = new EventEmitter<void>();
+  /**
+   * Opened straight from the client file (2026-12-09): « + Créer un nouveau … » on top of the list (this text key),
+   * and « Annuler » closes instead of going back to a choice window.
+   */
+  @Input() createLabel = '';
+  @Output() createClick = new EventEmitter<void>();
 
   @Output() assignForm = new EventEmitter<{
     form: Form;
