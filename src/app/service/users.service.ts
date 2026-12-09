@@ -107,6 +107,22 @@ export class UsersService {
     return this.http.get<UserStatsDto>(`${this.userServiceUrl}/api/users/admin/stats`);
   }
 
+  /**
+   * Change of one's e-mail address, step 1 (2026-12-09): a 6-digit code goes to the new address. The address is also the
+   * sign-in address: it changes only once the code is typed back ({@link confirmEmailChange}). The page shows every
+   * refusal itself ({code, error, retryAfter} of the server): no generic error popup.
+   */
+  sendEmailChangeCode(email: string, lang: string): Observable<void> {
+    return this.http.post<void>(`${this.userServiceUrl}/api/users/me/email-code`, { email, lang },
+      { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
+  /** Step 2: the code typed back; the account signs in with the new address from then on. */
+  confirmEmailChange(email: string, code: string): Observable<UserDto> {
+    return this.http.post<UserDto>(`${this.userServiceUrl}/api/users/me/email`, { email, code },
+      { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
   updateUser(id: string, user: Partial<UserDto>): Observable<UserDto> {
     return this.http.put<UserDto>(`${this.userServiceUrl}/api/users/${id}`, user);
   }

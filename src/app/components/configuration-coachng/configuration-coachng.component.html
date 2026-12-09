@@ -1041,6 +1041,33 @@
 </div>
 </div>
 
+<!-- Change of the e-mail address (2026-12-09): the code sent to the new address; then the sign-in uses it too. -->
+<div class="delete-account-modal-backdrop" *ngIf="emailChange as step">
+  <section class="delete-account-modal email-code-modal" role="dialog" aria-modal="true" aria-labelledby="emailCodeModalTitle" aria-describedby="emailCodeModalText">
+    <button class="delete-account-modal__close" type="button" [disabled]="step.busy === 'confirming'" [attr.aria-label]="'CLOSE' | translate" (click)="closeEmailChange()">×</button>
+    <div class="delete-account-modal__icon" aria-hidden="true"><i-feather name="mail"></i-feather></div>
+    <h2 id="emailCodeModalTitle">{{ 'ACCOUNT_EMAIL_CODE_TITLE' | translate }}</h2>
+    <p id="emailCodeModalText">{{ 'ACCOUNT_EMAIL_CODE_SENT_TO' | translate }} <strong dir="ltr">{{ step.email }}</strong></p>
+    <p class="email-code-modal__note">{{ 'ACCOUNT_EMAIL_CODE_NOTE' | translate }}</p>
+    <form class="email-code-modal__form" (ngSubmit)="confirmEmailChange()">
+      <label for="emailChangeCode">{{ 'EMAIL_CODE_LABEL' | translate }}</label>
+      <input id="emailChangeCode" name="emailChangeCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+             [(ngModel)]="step.code" (ngModelChange)="step.error = ''" [attr.aria-invalid]="!!step.error"
+             [attr.aria-describedby]="step.error ? 'emailChangeCodeError' : 'emailChangeCodeHelp'" />
+      <p *ngIf="step.error" id="emailChangeCodeError" class="field-error" role="alert">{{ step.error }}</p>
+      <p *ngIf="!step.error && step.notice" class="email-code-modal__notice" role="status">{{ step.notice }}</p>
+      <p *ngIf="!step.error && !step.notice" id="emailChangeCodeHelp" class="account-hint">{{ 'EMAIL_CODE_HELP' | translate }}</p>
+      <button class="email-code-modal__resend" type="button" [disabled]="emailChangeResendIn > 0 || !!step.busy" (click)="resendEmailChangeCode()">
+        {{ emailChangeResendIn > 0 ? ('EMAIL_CODE_RESEND_IN' | translate:{ seconds: emailChangeResendIn }) : ('EMAIL_CODE_RESEND' | translate) }}
+      </button>
+      <div class="delete-account-modal__actions">
+        <button class="btn btn--outline" type="button" [disabled]="step.busy === 'confirming'" (click)="closeEmailChange()">{{ 'CANCEL' | translate }}</button>
+        <button class="btn btn--save-dark" type="submit" [disabled]="!!step.busy">{{ (step.busy === 'confirming' ? 'SAVING' : 'ACCOUNT_EMAIL_CODE_CONFIRM') | translate }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+
 <div class="delete-account-modal-backdrop" *ngIf="showRemovePhotoModal" (click)="closeRemovePhotoModal()">
   <section class="delete-account-modal remove-photo-modal" role="dialog" aria-modal="true" aria-labelledby="removePhotoModalTitle" aria-describedby="removePhotoModalDescription" (click)="$event.stopPropagation()">
     <button class="delete-account-modal__close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeRemovePhotoModal()">×</button>
