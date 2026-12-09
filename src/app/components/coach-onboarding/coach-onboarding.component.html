@@ -1,7 +1,7 @@
 <div class="onboarding-shell">
   <header class="page-header">
     <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
-    <div><strong>{{ 'COACH_ONBOARDING.STEP' | translate }} {{ activeStepIndex + 1 }} of 3</strong><span>— {{ ['COACH_ONBOARDING.STEP_BUSINESS','COACH_ONBOARDING.STEP_LOCATION','COACH_ONBOARDING.STEP_UNITS'][activeStepIndex] | translate }}</span></div>
+    <div><strong>{{ 'COACH_ONBOARDING.STEP_OF' | translate: { step: activeStepIndex + 1, total: 3 } }}</strong><span>— {{ ['COACH_ONBOARDING.STEP_BUSINESS','COACH_ONBOARDING.STEP_LOCATION','COACH_ONBOARDING.STEP_UNITS'][activeStepIndex] | translate }}</span></div>
   </header>
   <div class="progress-track"><span [style.width.%]="progressPercent"></span></div>
 
@@ -11,7 +11,7 @@
   <article *ngIf="!loading && !loadError" class="onboarding-card" [class.units-card]="activeStepIndex === 2">
     <main class="step-content">
       <form *ngIf="activeStepIndex === 0" [formGroup]="businessForm" novalidate>
-        <div class="title-block"><h1>{{ 'COACH_ONBOARDING.BUSINESS_TITLE' | translate }}</h1><p>{{ 'COACH_ONBOARDING.BUSINESS_SUBTITLE' | translate }}</p></div>
+        <div class="title-block"><h1>{{ 'COACH_ONBOARDING.BUSINESS_TITLE' | translate }}</h1><p>{{ 'COACH_ONBOARDING.BUSINESS_SUBTITLE' | translate }}</p><p class="optional-note">{{ 'COACH_ONBOARDING.BUSINESS_OPTIONAL' | translate }}</p></div>
 
         <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ROLE' | translate }}</h2><div class="choice-grid">
           <button *ngFor="let option of coachRoles" type="button" class="choice-card" [class.selected]="isSelected('coachRole', option.value)" (click)="select('coachRole', option.value)"><span *ngIf="option.icon" class="option-icon"><svg *ngIf="option.icon === 'dumbbell'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3.5 9v6M18 7v10M20.5 9v6M6 12h12"/></svg><i *ngIf="option.icon !== 'dumbbell'" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="radio"></i></button>
@@ -28,7 +28,7 @@
         <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.MANAGEMENT_HEADING' | translate }}</h2></div>
         <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.MANAGEMENT' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ALL' | translate }}</p><div class="choice-grid">
           <button *ngFor="let option of managementTools" type="button" class="choice-card" [class.selected]="isSelected('managementTools', option.value)" (click)="toggleMulti('managementTools', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
-        </div><div class="field-error" *ngIf="businessForm.hasError('managementRequired') && businessForm.touched">{{ 'COACH_ONBOARDING.SELECT_AT_LEAST_ONE' | translate }}</div>
+        </div>
           <div *ngIf="isSelected('managementTools','COACHING_SOFTWARE')" class="nested-field"><label for="coachingSoftware">{{ 'COACH_ONBOARDING.SOFTWARE_QUESTION' | translate }}</label><input id="coachingSoftware" class="field-control" formControlName="coachingSoftware" autocomplete="off" [placeholder]="'COACH_ONBOARDING.SOFTWARE_PLACEHOLDER' | translate" /></div>
           <div *ngIf="isSelected('managementTools','OTHER')" class="nested-field"><label>{{ 'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate }}</label><input class="field-control" formControlName="managementOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></div>
         </section>
@@ -65,9 +65,9 @@
     </main>
 
     <footer class="onboarding-footer">
-      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_7_ANSWERED' | translate }}</strong><span>{{ 7 - answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.LEFT' | translate }}</span></div>
-      <span class="autosave" *ngIf="activeStepIndex === 1">✓ {{ 'COACH_ONBOARDING.AUTOSAVE' | translate }}</span>
-      <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ('COACH_ONBOARDING.CONTINUE' | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button>
+      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_7_ANSWERED' | translate }}</strong><span>{{ 'COACH_ONBOARDING.OPTIONAL' | translate }}</span></div>
+      <!-- 2026-12-09: no « progress saved automatically » line: each step is saved by this button only. -->
+      <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ((skipsBusinessQuestions ? 'COACH_ONBOARDING.SKIP' : 'COACH_ONBOARDING.CONTINUE') | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>
   </article>
 </div>

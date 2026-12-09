@@ -149,3 +149,21 @@ test('confirmations: the converted questions have their texts in the three langu
   // The client's request page is outside the main layout: it holds its own question window.
   assert.match(read('src/app/components/clients/join/join-pending.component.html'), /<app-confirm-dialog><\/app-confirm-dialog>/);
 });
+
+test('coach sign-up: the seven business questions are optional and nothing claims an automatic save', () => {
+  const component = read('src/app/components/coach-onboarding/coach-onboarding.component.ts');
+  const business = component.slice(component.indexOf('this.businessForm = this.fb.group('), component.indexOf('this.locationForm ='));
+  assert.doesNotMatch(business, /Validators\.required/, 'no business question is required');
+  assert.doesNotMatch(component, /managementRequired|goalsRequired/);
+  const html = read('src/app/components/coach-onboarding/coach-onboarding.component.html');
+  assert.doesNotMatch(html, /COACH_ONBOARDING\.AUTOSAVE/, '« Votre progression est enregistrée automatiquement » was not true');
+  assert.doesNotMatch(html, / of 3</, 'the step counter is translated');
+  assert.match(html, /skipsBusinessQuestions \? 'COACH_ONBOARDING\.SKIP'/);
+  const fr = JSON.parse(read('src/assets/i18n/fr.json')).COACH_ONBOARDING;
+  assert.equal(fr.SKIP, 'Passer');
+  assert.equal(fr.STEP_OF.replace('{{step}}', '1').replace('{{total}}', '3'), 'Étape 1 sur 3');
+  for (const lang of ['en', 'ar']) {
+    const texts = JSON.parse(read(`src/assets/i18n/${lang}.json`)).COACH_ONBOARDING;
+    for (const key of ['SKIP', 'STEP_OF', 'OPTIONAL', 'BUSINESS_OPTIONAL']) assert.ok(texts[key], `${lang}: ${key}`);
+  }
+});
