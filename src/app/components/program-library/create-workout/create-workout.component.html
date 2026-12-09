@@ -15,7 +15,7 @@
         <span class="np-toolbar__name" *ngIf="workoutPlan.name?.trim()">{{ workoutPlan.name }}</span>
         <span class="np-toolbar__name" *ngIf="clientName && readOnly">{{ clientName }}</span>
         <span *ngIf="isClientMode; else libraryCount">{{ programSchedule.formatDate(startDate) }} – {{ programSchedule.formatDate(endDate) }}</span>
-        <ng-template #libraryCount><span>{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: workoutWeeks.length, days: days.length } }}</span></ng-template>
+        <ng-template #libraryCount><span>{{ (workoutWeeks.length === 1 ? 'WEEKS_DAYS_COUNT_ONE' : 'WEEKS_DAYS_COUNT') | translate:{ weeks: workoutWeeks.length, days: days.length } }}</span></ng-template>
       </p>
     </div>
     <!-- Deux façons de voir le programme : la liste (remplir un jour) ou le calendrier (tout voir, ranger les jours). -->
@@ -104,9 +104,20 @@
           <ng-container *ngFor="let w of aiWarnings"> · {{ ('AI_WORKOUT_WARNING_' + w) | translate }}</ng-container>
         </p>
       </div>
-      <!-- Library program given to clients: they each have a copy, changes here do not reach them. -->
+      <!-- Library program given to clients: they each have a copy, changes here do not reach them. Their names (2026-12-09),
+           each opening the client's program; the number only when the server does not give the names yet. -->
       <div class="np-ai" *ngIf="!clientId && libraryCopies > 0" role="status">
-        <p><span aria-hidden="true">ℹ</span> {{ (libraryCopies === 1 ? 'LIBRARY_COPIES_PROGRAM_ONE' : 'LIBRARY_COPIES_PROGRAM_MANY') | translate: { count: libraryCopies } }}</p>
+        <ng-container *ngIf="libraryCopyLinks.count; else copiesCountOnly">
+          <p><span aria-hidden="true">ℹ</span> {{ (libraryCopyLinks.count === 1 ? 'LIBRARY_COPIES_NAMES_ONE' : 'LIBRARY_COPIES_NAMES_MANY') | translate: { count: libraryCopyLinks.count } }}</p>
+          <p class="np-copies">
+            <a class="np-copies__link" *ngFor="let copy of libraryCopyLinks.shown" [routerLink]="copy.link"
+               [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}</a>
+            <span class="np-copies__more" *ngIf="libraryCopyLinks.more">{{ 'LIBRARY_COPIES_MORE' | translate: { count: libraryCopyLinks.more } }}</span>
+          </p>
+        </ng-container>
+        <ng-template #copiesCountOnly>
+          <p><span aria-hidden="true">ℹ</span> {{ (libraryCopies === 1 ? 'LIBRARY_COPIES_PROGRAM_ONE' : 'LIBRARY_COPIES_PROGRAM_MANY') | translate: { count: libraryCopies } }}</p>
+        </ng-template>
       </div>
       <!-- A finished or stopped client program (A9): read-only, « Dupliquer » to reuse it. -->
       <div class="np-locked" *ngIf="readOnly" role="status">
@@ -134,7 +145,7 @@
       <section class="np-card np-card--settings" *ngIf="!isEditMode" [attr.inert]="readOnly ? '' : null">
         <div class="np-settings-kicker">
           <span class="np-settings-kicker__dot"></span>
-          <span>{{ 'GLOBAL_PLAN_SETTINGS' | translate }}</span><span class="np-settings-summary" *ngIf="planSettingsCollapsed">{{ workoutPlan.name }} · {{ durationWeeks }} {{ 'WEEKS' | translate }}<ng-container *ngIf="isClientMode"> · {{ programSchedule.formatDate(startDate) }} – {{ programSchedule.formatDate(endDate) }}</ng-container></span>
+          <span>{{ 'GLOBAL_PLAN_SETTINGS' | translate }}</span><span class="np-settings-summary" *ngIf="planSettingsCollapsed">{{ workoutPlan.name }} · {{ durationWeeks }} {{ (durationWeeks === 1 ? 'WEEK' : 'WEEKS') | translate }}<ng-container *ngIf="isClientMode"> · {{ programSchedule.formatDate(startDate) }} – {{ programSchedule.formatDate(endDate) }}</ng-container></span>
           <button type="button" class="np-link np-settings-toggle" (click)="planSettingsCollapsed = !planSettingsCollapsed">
             {{ (planSettingsCollapsed ? 'WORKOUT_SHOW' : 'WORKOUT_HIDE') | translate }}
             <i-feather [name]="planSettingsCollapsed ? 'chevron-down' : 'chevron-up'" class="np-ico"></i-feather>
@@ -144,12 +155,12 @@
         <ng-container *ngIf="!planSettingsCollapsed">
 
         <div class="np-field np-plan-title">
-          <label class="np-label">{{ 'PLAN_TITLE' | translate }} <span class="np-danger">*</span></label>
+          <label class="np-label">{{ 'PROGRAM_NAME' | translate }} <span class="np-danger">*</span></label>
           <input
             class="np-input"
             type="text"
             [(ngModel)]="workoutPlan.name"
-            [placeholder]="'PLAN_NAME' | translate"
+            [placeholder]="'WORKOUT_PROGRAM_NAME_EXAMPLE' | translate"
           />
         </div>
 
@@ -256,7 +267,6 @@
         (addWeek)="addWeek()"
         (deleteWeek)="deleteWeek($event)"
         (duplicateWeek)="onCalendarDuplicateWeek($event)"
-        (repeatWeek)="onCalendarDuplicateWeek($event, true)"
         (dayAction)="onCalendarDayAction($event)"
         (detailedChange)="setCalendarDetailed($event)"
       ></app-program-calendar>
@@ -739,7 +749,7 @@
                             <i-feather [name]="last.kind === 'LAST' ? 'clock' : last.state === 'DONE' ? 'check-circle' : 'minus-circle'" class="wkex-last__ico"></i-feather>
                             <ng-container *ngIf="last.kind === 'LAST'">{{ ht('Last time', 'Dernière fois') }}</ng-container>
                             <ng-container *ngIf="last.kind === 'DAY' && last.state === 'DONE'">{{ ht('Client did', 'Fait par le client') }}</ng-container>
-                            <ng-container *ngIf="last.state === 'SKIPPED'">{{ ht('Skipped by the client', 'Passé par le client') }}</ng-container>
+                            <ng-container *ngIf="last.state === 'SKIPPED'">{{ 'EXERCISE_LAST_SKIPPED' | translate }}</ng-container>
                             <ng-container *ngIf="last.state === 'NOT_LOGGED'">{{ ht('Not logged by the client', 'Pas noté par le client') }}</ng-container>
                             · {{ last.date }}
                           </span>
@@ -1399,7 +1409,18 @@
 
           <div *ngIf="loading" class="wkloader">{{ 'LOADING_EXERCISES' | translate }}</div>
 
-          <ul class="wkdrawer__list" *ngIf="!loading">
+          <!-- « Créer « squat bulgare » » (2026-12-09), like a food in nutrition: the short form takes the list's place. -->
+          <app-exercise-quick-create
+            *ngIf="facade.quickExerciseOpen"
+            [name]="quickExerciseName || searchQuery"
+            [type]="typeFilter"
+            [muscle]="muscleFilter"
+            [equipment]="equipmentFilter"
+            (created)="onQuickExerciseCreated($event)"
+            (cancelled)="facade.quickExerciseOpen = false"
+          ></app-exercise-quick-create>
+
+          <ul class="wkdrawer__list" *ngIf="!loading && !facade.quickExerciseOpen">
             <li
               class="wkdrawer__item"
               [class.is-added]="isExerciseAdded(ex)"
@@ -1464,7 +1485,14 @@
             </li>
           </ul>
 
-          <div class="wkdrawer__pagination" *ngIf="totalPages > 1 && !loading" role="navigation" aria-label="Exercise pages">
+          <ng-container *ngIf="!loading && !facade.quickExerciseOpen">
+            <p class="wkdrawer__empty" *ngIf="!exerciseDatabase.length">{{ 'NO_EXERCISES_FOUND' | translate }}</p>
+            <button type="button" class="wkdrawer__create-row" *ngIf="quickExerciseName as name" (click)="facade.quickExerciseOpen = true">
+              <span aria-hidden="true">+</span>{{ 'EXERCISE_QUICK_CREATE_ROW' | translate:{ name: name } }}
+            </button>
+          </ng-container>
+
+          <div class="wkdrawer__pagination" *ngIf="totalPages > 1 && !loading && !facade.quickExerciseOpen" role="navigation" aria-label="Exercise pages">
             <button
               type="button"
               class="wkdrawer__pageNav"
@@ -1703,7 +1731,7 @@
 
     <div class="np-modal__body np-planedit__body">
       <div class="np-field">
-        <label class="np-label" for="npPlanEditName">{{ 'PLAN_TITLE' | translate }} <span class="np-danger">*</span></label>
+        <label class="np-label" for="npPlanEditName">{{ 'PROGRAM_NAME' | translate }} <span class="np-danger">*</span></label>
         <input
           id="npPlanEditName"
           class="np-input"
@@ -1713,7 +1741,7 @@
           autocomplete="off"
           [(ngModel)]="planEdit.name"
           (ngModelChange)="planEditError = ''"
-          [placeholder]="'PLAN_NAME' | translate"
+          [placeholder]="'WORKOUT_PROGRAM_NAME_EXAMPLE' | translate"
         />
         <p class="np-planedit__error" *ngIf="planEditError" role="alert">{{ planEditError | translate }}</p>
       </div>

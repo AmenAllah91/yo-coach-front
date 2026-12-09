@@ -58,7 +58,10 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked, OnIn
   @Output() addWeek = new EventEmitter<void>();
   @Output() deleteWeek = new EventEmitter<number>();
   @Output() duplicateWeek = new EventEmitter<CalendarWeek<T>>();
-  /** « Répéter sur les semaines suivantes »: the copy window, the following weeks already chosen. */
+  /**
+   * No longer sent (2026-12-09): the week's ⋯ has one entry, « Copier la semaine vers… » (duplicateWeek). Kept so the
+   * editors that still listen to it need no change.
+   */
   @Output() repeatWeek = new EventEmitter<CalendarWeek<T>>();
   @Output() dayAction = new EventEmitter<{ type: CalendarDayAction; day: T }>();
   @Output() detailedChange = new EventEmitter<boolean>();
@@ -221,11 +224,6 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked, OnIn
   onDuplicateWeek(week: CalendarWeek<T>): void {
     this.weekMenu = null;
     this.duplicateWeek.emit(week);
-  }
-
-  onRepeatWeek(week: CalendarWeek<T>): void {
-    this.weekMenu = null;
-    this.repeatWeek.emit(week);
   }
 
   onDeleteWeek(week: number): void {

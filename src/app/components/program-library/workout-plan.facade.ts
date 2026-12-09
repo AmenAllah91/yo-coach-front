@@ -605,6 +605,17 @@ export class WorkoutPlanFacade {
     this.loadExercisesFromAPI();
   }
 
+  /** « Créer « … » » of the exercise panel is open (its short form takes the list's place). */
+  quickExerciseOpen = false;
+
+  /** An exercise just created from the panel: shown first in the list, ready to be added like the others. */
+  addCreatedExercise(created: Exercise): Exercise {
+    const exercise = this.normalizeExerciseForDrawer(created);
+    this.exerciseDatabase = [exercise, ...this.exerciseDatabase.filter((item) => !exercise.id || item.id !== exercise.id)];
+    this.totalExercises += 1;
+    return exercise;
+  }
+
   nextPage() {
     if (this.page + 1 < this.totalPages) {
       this.page++;
@@ -642,6 +653,7 @@ export class WorkoutPlanFacade {
 
   closeExerciseSelector() {
     this.showExerciseSelector = false;
+    this.quickExerciseOpen = false;
     this.addTargetGroup = null;
     this.addTargetWarmup = false;
     this.replaceTarget = null;

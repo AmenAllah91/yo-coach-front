@@ -2,7 +2,7 @@
   <div class="np-aside__head">
     <button type="button" class="np-mobile-structure-close" (click)="closePanel.emit()" [attr.aria-label]="'CLOSE_WEEKS' | translate"><i-feather name="x" class="np-ico"></i-feather></button>
     <h2 class="np-h6">{{ 'PROGRAM_STRUCTURE' | translate }}</h2>
-    <p class="np-aside__sub">{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: weeks.length, days: days.length } }}</p>
+    <p class="np-aside__sub">{{ (weeks.length === 1 ? 'WEEKS_DAYS_COUNT_ONE' : 'WEEKS_DAYS_COUNT') | translate:{ weeks: weeks.length, days: days.length } }}</p>
     <button type="button" class="np-link" (click)="toggleAll.emit()">
       <i-feather [name]="allExpanded ? 'minimize-2' : 'maximize-2'" class="np-ico"></i-feather>
       {{ (allExpanded ? 'COLLAPSE_ALL' : 'EXPAND_ALL') | translate }}
@@ -35,8 +35,8 @@
         class="np-week-card__dup"
         *ngIf="!readOnly && days.length > 7"
         [disabled]="!week.ready"
-        [title]="'COPY_DAYS.BUTTON_DUPLICATE_WEEK' | translate"
-        [attr.aria-label]="'COPY_DAYS.BUTTON_DUPLICATE_WEEK' | translate"
+        [title]="'COPY_DAYS.BUTTON_COPY_WEEK_TO' | translate"
+        [attr.aria-label]="'COPY_DAYS.BUTTON_COPY_WEEK_TO' | translate"
         (click)="weekDuplicate.emit({ week: week.week, event: $event })"
       >
         <i-feather name="copy" class="np-week-card__dupico"></i-feather>

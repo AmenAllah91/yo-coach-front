@@ -906,3 +906,65 @@
 
 /* L'image vient de la vidéo choisie (shared/media/video-poster.ts). */
 .image-from-video { margin: 6px 0 0; font-size: 12px; color: light-dark(#64748b, #9ea4ad); text-align: center; }
+
+/* « Tous / Mes exercices » (2026-12-09). */
+.owner-filter {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 1rem;
+  padding: 3px;
+  border: 1px solid light-dark(#cfd7e3, #363d46);
+  border-radius: 8px;
+  background: light-dark(#ffffff, #1d2125);
+}
+.owner-filter__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: light-dark(#475569, #bfc5ce);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    background: light-dark(#e8f6fd, #173040);
+    color: light-dark(#0b6a96, #8fd3f3);
+  }
+  &:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
+}
+.owner-filter__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: light-dark(#f1f5f9, #2a2f35);
+  font-size: 11px;
+  text-align: center;
+}
+.owner-filter--picker { margin: 0 12px 8px; }
+
+.no-exercises__create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid #22aaf0;
+  border-radius: 8px;
+  background: #22aaf0;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  i-feather { width: 16px; height: 16px; }
+}
+
+/* La ligne sous « Type d'exercice » : à quoi sert le type (« Musculation » / « Force »). */
+.field-hint { color: light-dark(#5f6b7a, #a7abb4); font-size: 12px; margin: 5px 0 0; }
+.delete-error { margin-top: 12px; text-align: center; }

@@ -27,7 +27,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
           <div class="cd__headText">
             <h2 id="cd-title" class="cd__title">
               <ng-container [ngSwitch]="mode">
-                <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.TITLE_WEEK' | translate:{ week: sourceWeek } }}</ng-container>
+                <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.TITLE_WEEK_TO' | translate:{ week: sourceWeek } }}</ng-container>
                 <ng-container *ngSwitchCase="'paste'">{{ 'COPY_DAYS.TITLE_PASTE' | translate }}</ng-container>
                 <ng-container *ngSwitchCase="'meal'">{{ 'COPY_DAYS.TITLE_MEAL' | translate:{ meal: mealName } }}</ng-container>
                 <ng-container *ngSwitchDefault>{{ 'COPY_DAYS.TITLE_DAY' | translate:{ week: weekOf(sourceIndex ?? 0), day: ((sourceIndex ?? 0) % 7) + 1 } }}</ng-container>

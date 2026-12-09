@@ -14,7 +14,9 @@ import { firstValueFrom } from 'rxjs';
 import { DocumentService } from '../../service/document.service';
 import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-validation';
 import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ToastService } from 'app/service/toast.service';
+import { ExerciseOwnerFilter, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 
@@ -179,6 +181,11 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   selectedEquipment = '';
   selectedMuscle = '';
   selectedType = '';
+  /** « Tous / Mes exercices »: every exercise, or only the ones the coach created. */
+  ownerFilter: ExerciseOwnerFilter = 'ALL';
+  /** The delete being sent, and why it was refused (shown in its window). */
+  deleting = false;
+  deleteError = '';
 
   currentUserId = '';
   isRoleAdmin = false;
@@ -191,6 +198,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     private location: Location,
     private hostElement: ElementRef<HTMLElement>,
     private confirmDialog: ConfirmDialogService,
+    private toast: ToastService,
+    private translate: TranslateService,
   ) {}
 
   ngOnInit() {
@@ -697,12 +706,14 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
         videoLink: this.uploadedVideoUrl || this.videoLink.trim(), description: this.exerciseDescription,
         createdBy: this.editingExercise?.createdBy || null, imageUrl, thumbnailUrl: imageUrl,
       };
+      const updated = !!this.editingExercise;
       await firstValueFrom(this.editingExercise
         ? this.exerciseService.updateExercise(this.editingExercise.id!, exercise)
         : this.exerciseService.createExercise(exercise));
       this.isSaving = false;
       this.closeCreateModal();
       this.loadAllExercises();
+      this.toast.success(this.translate.instant(updated ? 'EXERCISE_UPDATED' : 'EXERCISE_CREATED'));
     } catch (error: any) {
       if (stage !== 'save') {
         if (stage === 'image') this.uploadedImageUrl = '';
@@ -761,30 +772,42 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     }
 
     this.exerciseToDelete = exercise;
+    this.deleteError = '';
     this.showDeleteModal = true;
   }
 
   confirmDelete() {
-    if (this.exerciseToDelete) {
+    if (this.exerciseToDelete && !this.deleting) {
       if (!this.canManageExercise(this.exerciseToDelete)) {
         console.warn('Delete blocked: current user is not the owner of this exercise');
         this.closeDeleteModal();
         return;
       }
 
+      this.deleting = true;
+      this.deleteError = '';
       this.exerciseService.deleteExercise(this.exerciseToDelete.id!).subscribe({
         next: () => {
+          this.deleting = false;
           this.loadAllExercises();
           this.closeDeleteModal();
+          this.toast.success(this.translate.instant('EXERCISE_DELETED'));
         },
-        error: (error) => console.error('Error deleting exercise:', error),
+        error: (error) => {
+          // The window stays open with the reason: the coach can try again or cancel.
+          this.deleting = false;
+          console.error('Error deleting exercise:', error);
+          this.deleteError = 'EXERCISE_DELETE_FAILED';
+        },
       });
     }
   }
 
   closeDeleteModal() {
+    if (this.deleting) return;
     this.showDeleteModal = false;
     this.exerciseToDelete = null;
+    this.deleteError = '';
   }
 
   getEquipmentTranslationKey(value: string | null | undefined): string {
@@ -800,28 +823,25 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   applyFilters() {
-    const q = this.searchTerm.trim().toLowerCase();
-
-    this.filteredExercises = this.allExercises.filter((exercise) => {
-      const matchesSearch =
-        !q ||
-        exercise.name.toLowerCase().includes(q) ||
-        exercise.equipment?.toLowerCase().includes(q) ||
-        exercise.muscle?.toLowerCase().includes(q) ||
-        exercise.type?.toLowerCase().includes(q);
-
-      const matchesEquipment =
-        !this.selectedEquipment || exercise.equipment === this.selectedEquipment;
-
-      const matchesMuscle =
-        !this.selectedMuscle || exercise.muscle === this.selectedMuscle;
-
-      const matchesType = !this.selectedType || exercise.type === this.selectedType;
-
-      return matchesSearch && matchesEquipment && matchesMuscle && matchesType;
-    });
+    this.filteredExercises = filterExercises(this.allExercises, {
+      search: this.searchTerm,
+      equipment: this.selectedEquipment,
+      muscle: this.selectedMuscle,
+      type: this.selectedType,
+      owner: this.ownerFilter,
+    }, (exercise) => this.isCustomExercise(exercise));
 
     this.clearSelectionIfFilteredOut();
+  }
+
+  setOwnerFilter(owner: ExerciseOwnerFilter) {
+    this.ownerFilter = owner;
+    this.applyFilters();
+  }
+
+  /** The line under « Type d'exercice »: what the chosen type is for (« Musculation » and « Force » told apart). */
+  get typeHintKey(): string {
+    return exerciseTypeHintKey(this.exerciseType);
   }
 
   onSearch() {
