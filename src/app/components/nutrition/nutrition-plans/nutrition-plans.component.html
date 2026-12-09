@@ -92,7 +92,9 @@
       </div>
 
       <div class="table-body">
-        <div class="program-row" *ngFor="let plan of filteredPlans; trackBy: trackByProgram">
+        <div class="program-row" *ngFor="let plan of filteredPlans; trackBy: trackByProgram"
+             [class.is-openable]="canOpenPlan(plan)" [attr.tabindex]="canOpenPlan(plan) ? 0 : null"
+             (click)="openPlan(plan, $event)" (keydown.enter)="openPlan(plan, $event)">
           <div class="col-program">
             <div class="program-info">
               <div class="program-icon" [ngClass]="'program-icon--' + getPlanKind(plan).toLowerCase()" [attr.title]="getPlanTypeLabel(plan)">

@@ -53,7 +53,8 @@
       <div class="col-actions">{{ 'ACTIONS' | translate }}</div>
     </div>
 
-    <div class="table-row" *ngFor="let m of meals" [class.table-row--pending]="m.pending" [attr.aria-busy]="m.pending || null">
+    <div class="table-row is-openable" *ngFor="let m of meals" [class.table-row--pending]="m.pending" [attr.aria-busy]="m.pending || null"
+         [attr.tabindex]="m.pending ? null : 0" (click)="openMeal(m, $event)" (keydown.enter)="openMeal(m, $event)">
       <div class="col-title">
         <span class="meal-thumb" [class.meal-thumb--recipe]="isRecipe(m)" aria-hidden="true">
           {{ (m.name || '?').charAt(0).toUpperCase() }}

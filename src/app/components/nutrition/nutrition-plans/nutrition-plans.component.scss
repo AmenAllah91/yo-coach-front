@@ -2180,3 +2180,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* « Ouvrir en un clic » (2026-12-09) : toute la ligne ouvre le plan, comme « Actions ▾ → Modifier ». */
+.program-row.is-openable { cursor: pointer; }
+.program-row.is-openable:hover .program-name,
+.program-row.is-openable:focus-visible .program-name { text-decoration: underline; text-underline-offset: 3px; }
+.program-row.is-openable:focus-visible { outline: 2px solid #44b4df; outline-offset: -2px; }

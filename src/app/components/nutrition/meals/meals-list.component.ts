@@ -13,6 +13,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { totalMacros } from '@shared/models/nutrition-math';
 import { ToastService } from 'app/service/toast.service';
 import { LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
+import { isRowOpen } from '@shared/row-click';
 
 @Component({
   selector: 'app-meals-list',
@@ -176,6 +177,12 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   toggleDropdown(id: string, event: Event): void {
     event.stopPropagation();
     this.activeMealMenuId = this.activeMealMenuId === id ? null : id;
+  }
+
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (pas pendant un enregistrement). */
+  openMeal(meal: any, event?: Event): void {
+    if (!meal?.id || meal.pending || !isRowOpen(event)) return;
+    this.editMeal(meal);
   }
 
   editMeal(meal: any): void {

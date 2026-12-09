@@ -5640,7 +5640,17 @@
     "BANNER_CANCEL": "Annuler la copie",
     "DONE_ONE": "1 jour mis à jour",
     "DONE": "{{count}} jours mis à jour",
-    "UNDO": "Annuler"
+    "UNDO": "Annuler",
+    "TITLE_MEAL": "Copier « {{meal}} » vers d'autres jours",
+    "SUB_MEAL": "Sur chaque jour choisi, « {{meal}} » remplace le repas du même nom, ou le repas vide à la même place ; sinon il s'ajoute. Les autres repas ne bougent pas.",
+    "LEGEND_HAS_MEAL": "A déjà « {{meal}} »",
+    "LEGEND_MEAL_LOCKED": "Jour libre ou jour passé (non modifié)",
+    "MEAL_DAY_LOCKED": "Jour libre ou jour passé : non modifié",
+    "OVERWRITE_MEAL_ONE": "« {{meal}} » sera remplacé sur 1 jour.",
+    "OVERWRITE_MEAL": "« {{meal}} » sera remplacé sur {{count}} jours.",
+    "MEAL_DONE_ONE": "« {{meal}} » copié sur 1 jour",
+    "MEAL_DONE": "« {{meal}} » copié sur {{count}} jours",
+    "MEAL_DONE_HINT": "Pensez à enregistrer le plan."
   },
   "UNSAVED_LEAVE": {
     "TITLE": "Quitter sans enregistrer ?",
@@ -6691,5 +6701,12 @@
     "OWN_AI": "C'est l'IA de votre abonnement ChatGPT ou Claude : ces demandes ne comptent pas dans vos générations IA YoCoach.",
     "MENUS_CHANGE": "Les noms des menus peuvent changer selon votre version de ChatGPT ou de Claude. Selon votre abonnement, cette option peut ne pas être proposée.",
     "CLIENT_ID": "Si un identifiant client (OAuth Client ID) est demandé :"
-  }
+  },
+  "EDITOR_ASSIGN_SAVE_FIRST": "Enregistrez d'abord vos changements, puis assignez.",
+  "CLIENT_PROGRAM_TITLE": "Programme de {{name}}",
+  "CLIENT_NUTRITION_TITLE": "Nutrition de {{name}}",
+  "EDITOR_LIBRARY_TAG": "Bibliothèque",
+  "COPY_MEAL_TO_DAYS": "Copier ce repas vers d'autres jours",
+  "EDITOR_ASSIGN_BUTTON": "Assigner",
+  "EDITOR_ASSIGN_HINT": "Assigner à des clients"
 }

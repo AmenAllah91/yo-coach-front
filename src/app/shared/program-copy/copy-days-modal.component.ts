@@ -4,13 +4,14 @@ import { FeatherModule } from 'angular-feather';
 import { TranslateModule } from '@ngx-translate/core';
 import { DAYS_PER_WEEK, DayCopy, weekCopies } from './program-day-copy';
 
-export type CopyDaysMode = 'day' | 'week' | 'paste';
+export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
 
 /**
  * Picks where a day (or a week) is copied, in one click per target:
  *  - day: the selected day onto other days (or kept for another program),
  *  - week: a whole week onto other weeks (its empty days are not copied),
- *  - paste: the day kept from another program onto several days.
+ *  - paste: the day kept from another program onto several days,
+ *  - meal: one meal of the selected day onto other days (« Copier ce repas vers d'autres jours », 2026-12-09).
  * Past days of a client's program are locked: their history is not overwritten.
  */
 @Component({
@@ -28,6 +29,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
               <ng-container [ngSwitch]="mode">
                 <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.TITLE_WEEK' | translate:{ week: sourceWeek } }}</ng-container>
                 <ng-container *ngSwitchCase="'paste'">{{ 'COPY_DAYS.TITLE_PASTE' | translate }}</ng-container>
+                <ng-container *ngSwitchCase="'meal'">{{ 'COPY_DAYS.TITLE_MEAL' | translate:{ meal: mealName } }}</ng-container>
                 <ng-container *ngSwitchDefault>{{ 'COPY_DAYS.TITLE_DAY' | translate:{ week: weekOf(sourceIndex ?? 0), day: ((sourceIndex ?? 0) % 7) + 1 } }}</ng-container>
               </ng-container>
             </h2>
@@ -35,6 +37,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
               <ng-container [ngSwitch]="mode">
                 <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.SUB_WEEK' | translate }}</ng-container>
                 <ng-container *ngSwitchCase="'paste'">{{ sourceLabel }}</ng-container>
+                <ng-container *ngSwitchCase="'meal'">{{ 'COPY_DAYS.SUB_MEAL' | translate:{ meal: mealName } }}</ng-container>
                 <ng-container *ngSwitchDefault>{{ 'COPY_DAYS.SUB_DAY' | translate }}</ng-container>
               </ng-container>
             </p>
@@ -53,7 +56,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
             <button type="button" class="cd__chip" *ngIf="sourceIndex !== null && weekCount > 1" (click)="selectSameWeekday()">
               {{ 'COPY_DAYS.SAME_DAY_EVERY_WEEK' | translate:{ day: (sourceIndex % 7) + 1 } }}
             </button>
-            <button type="button" class="cd__chip" (click)="selectEmptyDays()">{{ 'COPY_DAYS.EMPTY_DAYS' | translate }}</button>
+            <button type="button" class="cd__chip" *ngIf="mode !== 'meal'" (click)="selectEmptyDays()">{{ 'COPY_DAYS.EMPTY_DAYS' | translate }}</button>
             <button type="button" class="cd__chip" (click)="selectAll()">{{ 'COPY_DAYS.ALL_DAYS' | translate }}</button>
           </ng-template>
           <button type="button" class="cd__chip cd__chip--ghost" *ngIf="selected.size" (click)="selected.clear()">{{ 'COPY_DAYS.CLEAR' | translate }}</button>
@@ -97,7 +100,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
                   [class.is-locked]="isLocked(index) && index !== sourceIndex"
                   [disabled]="index === sourceIndex || isLocked(index)"
                   [attr.aria-pressed]="selected.has(index)"
-                  [attr.title]="dayTitle(index, week) | translate:{ week: week, day: (index % 7) + 1 }"
+                  [attr.title]="dayTitle(index, week) | translate:{ week: week, day: (index % 7) + 1, meal: mealName }"
                   (click)="toggle(index)"
                 >
                   <!-- The copied day shows as the source, even when it is past (copying from it changes nothing). -->
@@ -108,8 +111,8 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
               </div>
             </div>
             <div class="cd__legend">
-              <span><span class="cd__dot cd__dot--legend"></span>{{ 'COPY_DAYS.LEGEND_FILLED' | translate }}</span>
-              <span *ngIf="hasLocked"><i-feather name="lock" class="cd__lock cd__lock--legend"></i-feather>{{ 'COPY_DAYS.LEGEND_PAST' | translate }}</span>
+              <span><span class="cd__dot cd__dot--legend"></span>{{ (mode === 'meal' ? 'COPY_DAYS.LEGEND_HAS_MEAL' : 'COPY_DAYS.LEGEND_FILLED') | translate:{ meal: mealName } }}</span>
+              <span *ngIf="hasLocked"><i-feather name="lock" class="cd__lock cd__lock--legend"></i-feather>{{ (mode === 'meal' ? 'COPY_DAYS.LEGEND_MEAL_LOCKED' : 'COPY_DAYS.LEGEND_PAST') | translate }}</span>
             </div>
           </ng-template>
         </div>
@@ -121,7 +124,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste';
           </p>
           <p class="cd__warn" *ngIf="overwriteCount" role="status">
             <i-feather name="alert-triangle"></i-feather>
-            {{ (overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_ONE' : 'COPY_DAYS.OVERWRITE') | translate:{ count: overwriteCount } }}
+            {{ overwriteKey | translate:{ count: overwriteCount, meal: mealName } }}
           </p>
           <div class="cd__actions">
             <button type="button" class="cd__link" *ngIf="mode === 'day'" (click)="keep.emit()">
@@ -237,6 +240,8 @@ export class CopyDaysModalComponent implements OnChanges {
   @Input() filled: boolean[] = [];
   /** Past days of a client's program: never targets. */
   @Input() locked: boolean[] = [];
+  /** Meal copied (mode meal): « filled » then means « already has a meal of this name » (it is replaced). */
+  @Input() mealName = '';
   /** Day kept from another program (mode paste). */
   @Input() sourceLabel = '';
   /**
@@ -296,6 +301,11 @@ export class CopyDaysModalComponent implements OnChanges {
     return this.emptyOnly ? 0 : this.copies.filter((copy) => this.filled[copy.to]).length;
   }
 
+  get overwriteKey(): string {
+    if (this.mode === 'meal') return this.overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_MEAL_ONE' : 'COPY_DAYS.OVERWRITE_MEAL';
+    return this.overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_ONE' : 'COPY_DAYS.OVERWRITE';
+  }
+
   /** Days already planned that the copy leaves alone (empty days only). */
   get keptCount(): number {
     return this.emptyOnly ? this.asked.filter((copy) => this.filled[copy.to]).length : 0;
@@ -313,7 +323,8 @@ export class CopyDaysModalComponent implements OnChanges {
 
   dayTitle(index: number, _week: number): string {
     if (index === this.sourceIndex) return 'COPY_DAYS.SOURCE';
-    return this.isLocked(index) ? 'COPY_DAYS.PAST_DAY' : 'COPY_DAYS.DAY_OF_WEEK';
+    if (!this.isLocked(index)) return 'COPY_DAYS.DAY_OF_WEEK';
+    return this.mode === 'meal' ? 'COPY_DAYS.MEAL_DAY_LOCKED' : 'COPY_DAYS.PAST_DAY';
   }
 
   daysOf(week: number): number[] {

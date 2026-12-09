@@ -5641,7 +5641,17 @@
     "BANNER_CANCEL": "إلغاء النسخ",
     "DONE_ONE": "تم تحديث 1 يوم",
     "DONE": "تم تحديث {{count}} أيام",
-    "UNDO": "تراجع"
+    "UNDO": "تراجع",
+    "TITLE_MEAL": "نسخ «{{meal}}» إلى أيام أخرى",
+    "SUB_MEAL": "في كل يوم مختار، تحلّ «{{meal}}» محل الوجبة التي تحمل الاسم نفسه، أو الوجبة الفارغة في المكان نفسه؛ وإلا فتُضاف. الوجبات الأخرى لا تتغير.",
+    "LEGEND_HAS_MEAL": "فيه «{{meal}}» من قبل",
+    "LEGEND_MEAL_LOCKED": "يوم حر أو يوم مضى (لا يتغير)",
+    "MEAL_DAY_LOCKED": "يوم حر أو يوم مضى: لا يتغير",
+    "OVERWRITE_MEAL_ONE": "ستُستبدل «{{meal}}» في يوم واحد.",
+    "OVERWRITE_MEAL": "ستُستبدل «{{meal}}» في {{count}} أيام.",
+    "MEAL_DONE_ONE": "نُسخت «{{meal}}» إلى يوم واحد",
+    "MEAL_DONE": "نُسخت «{{meal}}» إلى {{count}} أيام",
+    "MEAL_DONE_HINT": "لا تنسَ حفظ الخطة."
   },
   "UNSAVED_LEAVE": {
     "TITLE": "المغادرة دون حفظ؟",
@@ -6692,5 +6702,12 @@
     "OWN_AI": "هذا هو الذكاء الاصطناعي الخاص باشتراكك في ChatGPT أو Claude: هذه الطلبات لا تُحتسب ضمن توليدات الذكاء الاصطناعي في YoCoach.",
     "MENUS_CHANGE": "قد تتغير أسماء القوائم حسب إصدار ChatGPT أو Claude لديك. وحسب اشتراكك، قد لا يكون هذا الخيار متاحًا.",
     "CLIENT_ID": "إذا طُلب منك معرّف العميل (OAuth Client ID):"
-  }
+  },
+  "EDITOR_ASSIGN_SAVE_FIRST": "احفظ تغييراتك أولاً، ثم أسند.",
+  "CLIENT_PROGRAM_TITLE": "برنامج {{name}}",
+  "CLIENT_NUTRITION_TITLE": "تغذية {{name}}",
+  "EDITOR_LIBRARY_TAG": "المكتبة",
+  "COPY_MEAL_TO_DAYS": "نسخ هذه الوجبة إلى أيام أخرى",
+  "EDITOR_ASSIGN_BUTTON": "إسناد",
+  "EDITOR_ASSIGN_HINT": "إسناد إلى العملاء"
 }
