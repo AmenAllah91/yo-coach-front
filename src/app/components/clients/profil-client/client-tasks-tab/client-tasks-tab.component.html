@@ -15,6 +15,23 @@
     </button>
   </header>
 
+  <!-- « Assigner à plusieurs clients »: sending to the other clients, then who did not get it (2026-12-09). -->
+  <div class="tasks-several" *ngIf="several" role="status">
+    <ng-container *ngIf="several.running; else severalResult">
+      <i-feather name="loader"></i-feather>
+      <span>{{ 'TASKS_SEVERAL_PROGRESS' | translate: { done: several.done, total: several.total } }}</span>
+    </ng-container>
+    <ng-template #severalResult>
+      <i-feather name="alert-triangle"></i-feather>
+      <span>
+        <ng-container *ngIf="several.ok">{{ 'TASKS_SEVERAL_PARTIAL' | translate: { done: several.ok, total: several.total } }}</ng-container>
+        {{ (severalFailedNames.more ? 'TASKS_SEVERAL_NOT_FOR_MORE' : 'TASKS_SEVERAL_NOT_FOR') | translate: { names: severalFailedNames.names, count: severalFailedNames.more } }}
+      </span>
+      <button type="button" class="tasks-btn-primary tasks-btn-primary--sm" (click)="retryOtherClients()">{{ 'TASKS_SEVERAL_RETRY' | translate }}</button>
+      <button type="button" class="tasks-icon-btn" (click)="closeSeveral()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+    </ng-template>
+  </div>
+
   <!-- Calendar controls -->
   <div class="tasks-toolbar">
     <div class="tasks-nav">
@@ -302,6 +319,10 @@
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: habit, offKey: 'TASKS_REMINDER_OFF' }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: habit, id: 'habit' }"></ng-container>
 
+        <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
+        <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
+          [(picked)]="otherClients"></app-task-other-clients>
+
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
           <button type="submit" class="tasks-btn-primary">{{ 'TASKS_SAVE_HABIT' | translate }}</button>
@@ -356,6 +377,10 @@
 
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: generalTask, offKey: 'TASKS_REMINDER_OFF_TASK' }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: generalTask, id: 'general' }"></ng-container>
+
+        <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
+        <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
+          [(picked)]="otherClients"></app-task-other-clients>
 
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
@@ -434,6 +459,10 @@
 
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: progressTask, offKey: 'TASKS_REMINDER_AT_TIME', onKey: 'TASKS_REMINDER_AT_TIME', optional: true }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: progressTask, id: 'progress', labelKey: 'TASKS_ALLOW_COMMENTS', hintKey: 'TASKS_ALLOW_COMMENTS_HINT' }"></ng-container>
+
+        <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
+        <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
+          [(picked)]="otherClients"></app-task-other-clients>
 
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
@@ -531,6 +560,10 @@
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: metricsTask, id: 'metrics', labelKey: 'TASKS_ALLOW_COMMENTS', hintKey: 'TASKS_ALLOW_COMMENTS_HINT' }"></ng-container>
 
         <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
+
+        <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
+        <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
+          [(picked)]="otherClients"></app-task-other-clients>
 
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>

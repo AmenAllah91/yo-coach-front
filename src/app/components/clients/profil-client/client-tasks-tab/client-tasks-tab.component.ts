@@ -7,7 +7,10 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { finalize, switchMap } from 'rxjs/operators';
+import { catchError, concatMap, finalize, map, switchMap } from 'rxjs/operators';
+import { Observable, from, of } from 'rxjs';
+import { TaskOtherClientsComponent } from './task-other-clients.component';
+import { PickedClient, SendResult, namesLine, sendSummary } from './task-several-clients.rules';
 import { ClientTaskPayload, ClientTasksService, ClientTaskType, HabitPayload, HabitUnit, TaskCalendarItem, TaskCalendarResponse } from 'app/service/client-tasks.service';
 import { ProgressPose } from 'app/components/progress-pictures-module/add-progress-picture-modal/add-progress-picture-modal.component';
 import { MANUAL_MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
@@ -43,7 +46,7 @@ const TYPE_TO_KIND: Record<ClientTaskType, TaskKind> = { GENERAL: 'general', CLI
 const KIND_TO_TYPE: Partial<Record<TaskKind, ClientTaskType>> = { general: 'GENERAL', progress: 'CLIENT_PROGRESS', metrics: 'BODY_METRICS', form: 'FORM' };
 const WEEK_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
+@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent, TaskOtherClientsComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
 export class ClientTasksTabComponent implements OnChanges {
   @Input() clientId = '';
   @Input() archived = false;
@@ -53,6 +56,11 @@ export class ClientTasksTabComponent implements OnChanges {
     return false;
   }
   @Input() clientName = '';
+  /** « Assigner à plusieurs clients » (2026-12-09): the other clients ticked in the creation window. */
+  otherClients: PickedClient[] = [];
+  /** Sending to the other clients, one after the other; failed: the ones who did not get it (to try again). */
+  several: { total: number; done: number; running: boolean; failed: PickedClient[]; ok: number } | null = null;
+  private severalRequest: ((clientId: string) => Observable<unknown>) | null = null;
   /** « Envoyer un check-in »: check-ins are sent from their own list (2026-12-09), not as a task. */
   @Output() sendCheckin = new EventEmitter<void>();
   readonly today = startOfDay(new Date());
@@ -256,7 +264,7 @@ export class ClientTasksTabComponent implements OnChanges {
       error: () => { this.toast.error(this.translate.instant('TASK_DELETE_ERROR')); this.refresh(true); },
     });
   }
-  openCreateTask(date?: Date): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.modalDate = date || this.today; this.modalStep = 'type'; }
+  openCreateTask(date?: Date): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = date || this.today; this.modalStep = 'type'; }
   chooseTaskType(option: TaskTypeOption): void {
     if (option.kind === 'habit') { this.habitSearch = ''; this.modalStep = 'habits'; return; }
     this.selectedTaskType = KIND_TO_TYPE[option.kind] || 'GENERAL'; this.advancedOpen = false;
@@ -277,6 +285,7 @@ export class ClientTasksTabComponent implements OnChanges {
     const payload: ClientTaskPayload = { clientId: this.clientId, type: this.selectedTaskType, title: this.generalTask.title.trim(), instructions: this.generalTask.instructions.trim(), date: this.generalTask.date, reminderEnabled: this.generalTask.reminder, reminderTime: this.generalTask.reminder ? this.generalTask.reminderTime : undefined, allowClientComment: this.generalTask.allowComments, formId: this.generalTask.formId || undefined };
     if (!this.editingId) {
       const kind = TYPE_TO_KIND[payload.type];
+      this.alsoForOtherClients((clientId) => this.api.createTask({ ...payload, clientId }));
       this.createInBackground(this.api.createTask(payload), this.showPending(payload.title, kind, kind === 'form' ? 'Form' : 'General task', [payload.date]));
       return;
     }
@@ -427,6 +436,7 @@ export class ClientTasksTabComponent implements OnChanges {
     if (!this.editingId) {
       this.taskSaving = false;
       const kind = TYPE_TO_KIND[type];
+      this.alsoForOtherClients((clientId) => this.api.createTask({ ...payload, clientId }));
       this.createInBackground(this.api.createTask(payload), this.showPending(payload.title, kind, kind === 'progress' ? 'Progress Pictures' : 'Body Metrics', [payload.date]));
       return;
     }
@@ -452,6 +462,7 @@ export class ClientTasksTabComponent implements OnChanges {
     const payload: HabitPayload = { clientId: this.clientId, name: this.habit.name.trim(), goalValue: this.habit.goalValue, unit: this.habit.unit as HabitUnit, customUnit: this.habit.unit === 'CUSTOM' ? this.habit.customUnit.trim() : undefined, startDate: this.habit.startDate, endDate: this.habit.endDate || null, repeatType: this.habit.repeat, weekDays: this.habit.repeat === 'WEEKLY' ? WEEK_DAYS.filter((_, i) => this.habit.repeatDays[i]) : [], reminderEnabled: this.habit.reminder, reminderTime: this.habit.reminder ? this.habit.reminderTime : undefined, allowClientComment: this.habit.allowComments };
     if (!this.editingId) {
       const dates = this.habitDates(payload.startDate, payload.endDate || null, payload.repeatType, payload.weekDays || []);
+      this.alsoForOtherClients((clientId) => this.api.createHabit({ ...payload, clientId }));
       this.createInBackground(this.api.createHabit(payload), this.showPending(payload.name, 'habit', `${payload.goalValue ?? ''} ${payload.unit === 'CUSTOM' ? payload.customUnit || '' : payload.unit}`.trim(), dates));
       return;
     }
@@ -459,6 +470,56 @@ export class ClientTasksTabComponent implements OnChanges {
   }
   closeModal(): void { this.modalStep = null; this.editingId = null; }
   sendCheckinFromTasks(): void { this.closeModal(); this.sendCheckin.emit(); }
+
+  /** The same task or habit for the other clients ticked: one creation per client, one after the other. */
+  private alsoForOtherClients(create: (clientId: string) => Observable<unknown>): void {
+    const others = this.otherClients.filter((client) => client.id !== this.clientId);
+    this.otherClients = [];
+    if (!others.length) return;
+    this.severalRequest = create;
+    this.sendToOtherClients(others);
+  }
+
+  private sendToOtherClients(clients: PickedClient[]): void {
+    const create = this.severalRequest;
+    if (!create || !clients.length) return;
+    const results: SendResult[] = [];
+    this.several = { total: clients.length, done: 0, running: true, failed: [], ok: 0 };
+    from(clients).pipe(
+      concatMap((client) => create(client.id).pipe(
+        map(() => ({ ...client, ok: true })),
+        catchError(() => of({ ...client, ok: false })),
+      )),
+    ).subscribe({
+      next: (result) => {
+        results.push(result);
+        if (this.several) this.several = { ...this.several, done: results.length };
+      },
+      complete: () => {
+        const summary = sendSummary(results);
+        if (summary.allOk) {
+          this.several = null;
+          this.toast.success(this.translate.instant(summary.done === 1 ? 'TASKS_SEVERAL_DONE_ONE' : 'TASKS_SEVERAL_DONE_MANY', { count: summary.done }));
+          return;
+        }
+        this.several = { total: summary.total, done: summary.total, running: false, failed: summary.failed, ok: summary.done };
+      },
+    });
+  }
+
+  /** « Réessayer pour ces clients »: only the ones who did not get it. */
+  retryOtherClients(): void {
+    if (this.several && !this.several.running && this.several.failed.length) this.sendToOtherClients(this.several.failed);
+  }
+
+  closeSeveral(): void {
+    if (this.several?.running) return;
+    this.several = null;
+  }
+
+  get severalFailedNames(): { names: string; more: number } {
+    return namesLine(this.several?.failed || []);
+  }
   @HostListener('document:click') @HostListener('window:resize') onOutsideInteraction(): void { if (this.taskMenu) this.closeTaskMenu(); this.measurementPickerOpen = false; }
   @HostListener('window:scroll') onWindowScroll(): void { if (this.taskMenu) this.closeTaskMenu(); }
   @HostListener('document:keydown.escape') onEscape(): void { if (this.taskMenu) this.closeTaskMenu(); else if (this.measurementPickerOpen) this.measurementPickerOpen = false; else if (this.modalStep) this.closeModal(); }

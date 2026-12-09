@@ -660,6 +660,24 @@ i-feather {
   }
 }
 
+/* « Assigner à plusieurs clients »: progress, then who did not get it. */
+.tasks-several {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid light-dark(#fde2c4, #5a3b1c);
+  border-radius: 10px;
+  background: light-dark(#fff8ef, #2a2017);
+  color: light-dark(#7c3a0a, #f3c48e);
+  font-size: 13px;
+
+  > i-feather { width: 18px; height: 18px; flex: 0 0 auto; }
+  > span { flex: 1; min-width: 200px; }
+}
+
 /* « Envoyer un check-in »: under the kinds, the whole width. */
 .task-type-checkin {
   grid-column: 1 / -1;
