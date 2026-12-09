@@ -721,8 +721,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       payload: { id: item.day.id, status, ...(item.day.dayNumber != null ? { dayNumber: item.day.dayNumber } : {}) },
       ok: () => {
         if (this.destroyed) return;
-        this.showToast(status === 'MISSED' ? this.t('Workout marked as missed', 'Entraînement marqué comme manqué')
-          : this.t('Workout reset to pending', 'Entraînement remis en attente'), status === 'MISSED' ? 'error' : 'success');
+        this.showToast(status === 'MISSED' ? this.t('Workout marked as missed', 'Séance marquée comme manquée')
+          : this.t('Workout reset to pending', 'Séance remise en attente'), status === 'MISSED' ? 'error' : 'success');
       },
       failed: (error) => {
         item.day.status = previous;
@@ -1332,7 +1332,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   setTypeChip(set: RunSet): { text: string; color: string } | null {
     switch (this.normalizedType(set.type)) {
       case 'WARM_UP': return { text: this.t('Warm-up', 'Échauf.'), color: '#D97706' };
-      case 'DROP_SET': return { text: 'Drop set', color: '#7455D9' };
+      case 'DROP_SET': return { text: this.t('Drop set', 'Dégressive'), color: '#7455D9' };
       case 'FAILURE': return { text: this.t('Failure', 'Échec'), color: '#D93A3A' };
       default: return null;
     }
@@ -1844,9 +1844,9 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
           : status === 'PENDING' ? 'NOT_STARTED' : status;
         // Celebrated once the server has it; a refusal or an error never is (no « Workout saved » under it).
         if (celebrate && status === 'COMPLETED') { this.celebration = this.celebrationView(alreadyCompleted); return; }
-        this.showToast(status === 'PENDING' ? this.t('Workout cancelled', 'Entraînement annulé')
-          : status === 'MISSED' ? this.t('Workout saved as missed', 'Entraînement enregistré comme manqué')
-          : this.t('Workout saved', 'Entraînement enregistré'), 'success');
+        this.showToast(status === 'PENDING' ? this.t('Workout cancelled', 'Séance annulée')
+          : status === 'MISSED' ? this.t('Workout saved as missed', 'Séance enregistrée comme manquée')
+          : this.t('Workout saved', 'Séance enregistrée'), 'success');
       },
       failed: (error) => {
         if (this.destroyed) return;
@@ -2039,7 +2039,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   exerciseSetTypeLabel(set: RunSet): string | null {
     switch (this.normalizedType(set.type)) {
       case 'WARM_UP': return this.t('Warm up', 'Échauffement');
-      case 'DROP_SET': return 'Drop set';
+      case 'DROP_SET': return this.t('Drop set', 'Série dégressive');
       case 'FAILURE': return this.t('To failure', 'Jusqu’à l’échec');
       default: return null;
     }

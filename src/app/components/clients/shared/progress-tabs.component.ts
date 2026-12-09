@@ -16,7 +16,7 @@ import { enOrAr } from '@shared/i18n/app-lang';
   template: `
     <nav class="yc-segmented progress-tabs" role="tablist" [attr.aria-label]="fr ? 'Progression' : enOrAr('Progress')">
       <a role="tab" routerLink="/body-measurements" [class.active]="active === 'measurements'" [attr.aria-selected]="active === 'measurements'">
-        <i-feather name="activity"></i-feather>{{ fr ? 'Mesures' : enOrAr('Measurements') }}
+        <i-feather name="activity"></i-feather>{{ fr ? 'Mensurations' : enOrAr('Measurements') }}
       </a>
       <a role="tab" routerLink="/progress-pictures" [class.active]="active === 'pictures'" [attr.aria-selected]="active === 'pictures'">
         <i-feather name="camera"></i-feather>{{ fr ? 'Photos' : enOrAr('Photos') }}

@@ -808,7 +808,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     const title = day.title?.trim() && day.title.trim() !== 'Main Session' ? day.title.trim() : '';
     const draft = this.ht(
       `Hi${name ? ' ' + name : ''} 👋 I saw your ${title ? '« ' + title + ' » ' : ''}workout on ${weekday} wasn't done. Everything OK? We can move it to another day if you need.`,
-      `Salut${name ? ' ' + name : ''} 👋 J’ai vu que ta séance ${title ? '« ' + title + ' » ' : ''}de ${weekday} n’a pas été faite. Tout va bien ? Si besoin, on la déplace à un autre jour.`,
+      `Bonjour${name ? ' ' + name : ''} 👋 J’ai vu que votre séance ${title ? '« ' + title + ' » ' : ''}de ${weekday} n’a pas été faite. Tout va bien ? Si besoin, on la déplace à un autre jour.`,
     );
     this.emit({ type: 'message', draft });
   }

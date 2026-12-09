@@ -32,7 +32,7 @@ describe('CreateFormComponent question kinds', () => {
     }).compileComponents();
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('fr', {
-      PHOTO_QUESTION_LABEL: 'Photos de progrès',
+      PHOTO_QUESTION_LABEL: 'Photos de progression',
       CHECKIN_MULTIPLE_ANSWERS: 'Plusieurs réponses possibles',
       CHECKIN_SCALE_1_10: 'Note de 1 à 10',
     });
@@ -47,7 +47,7 @@ describe('CreateFormComponent question kinds', () => {
     component.showQuestionSidebar = true;
     fixture.detectChanges();
     const item = Array.from(el().querySelectorAll<HTMLButtonElement>('.question-type-item'))
-      .find(button => button.textContent?.includes('Photos de progrès'));
+      .find(button => button.textContent?.includes('Photos de progression'));
     expect(item).toBeDefined();
 
     item!.click();

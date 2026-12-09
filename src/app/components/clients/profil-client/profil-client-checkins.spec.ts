@@ -59,7 +59,7 @@ describe('ProfilClientComponent check-ins list', () => {
     expect(reviewedOnly.selectedCheckinKey).toBe('ok-1');
   });
 
-  it('after « Traité, suivant », the next one to review is shown and the list follows', () => {
+  it('after « Relu, suivant », the next one to review is shown and the list follows', () => {
     const c = page();
     c.selectedCheckinKey = 'r-new';
     expect(c.nextToReview?.id).toBe('r-old');

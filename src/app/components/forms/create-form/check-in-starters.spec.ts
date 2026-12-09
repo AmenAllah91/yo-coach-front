@@ -1,8 +1,8 @@
 import { availableStarters, CHECK_IN_STARTERS, defaultStarterPicks, starterQuestions } from './check-in-starters';
 
 const WORDS: Record<string, string> = {
-  CHECKIN_STARTER_Q_WEEK: "Comment s'est passée ta semaine ?",
-  CHECKIN_STARTER_Q_NUTRITION: 'As-tu suivi ton plan alimentaire ?',
+  CHECKIN_STARTER_Q_WEEK: "Comment s'est passée votre semaine ?",
+  CHECKIN_STARTER_Q_NUTRITION: 'Avez-vous suivi votre plan nutrition ?',
   CHECKIN_STARTER_OPT_PERFECT: 'Parfaitement',
   CHECKIN_STARTER_OPT_MOSTLY: 'La plupart du temps',
   CHECKIN_STARTER_OPT_PARTLY: 'Partiellement',
@@ -31,7 +31,7 @@ describe('check-in ready-made questions', () => {
     const questions = starterQuestions(CHECK_IN_STARTERS.slice(), new Set(['weight', 'nutrition', 'sleep']), t, newId);
 
     expect(questions.map(q => q.type)).toEqual(['multiple-choice', 'number', 'star-rating']);
-    expect(questions[0].text).toBe('As-tu suivi ton plan alimentaire ?');
+    expect(questions[0].text).toBe('Avez-vous suivi votre plan nutrition ?');
     expect(questions[0].options).toEqual(['Parfaitement', 'La plupart du temps', 'Partiellement', 'Pas du tout']);
     expect(new Set(questions[0].optionIds).size).toBe(4);
     expect(questions[1].text).toBe('Poids (kg)');

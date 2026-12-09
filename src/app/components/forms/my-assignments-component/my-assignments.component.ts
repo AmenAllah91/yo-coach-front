@@ -488,7 +488,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       if (String(item.coachFeedback || '').trim()) {
         return { label: this.t('Coach replied', 'Le coach a répondu'), color: 'var(--yc-primary)', icon: 'message-circle' };
       }
-      return { label: item.status === 'REVIEWED' ? this.t('Reviewed', 'Revu') : this.t('Submitted', 'Soumis'), color: '#1E8E4E', icon: 'check' };
+      return { label: item.status === 'REVIEWED' ? this.t('Reviewed', 'Relu') : this.t('Submitted', 'Envoyé'), color: '#1E8E4E', icon: 'check' };
     }
     return this.dueChip(item);
   }
@@ -509,7 +509,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       const date = value ? new Date(value) : null;
       return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat(this.locale, { month: 'short', day: 'numeric' }).format(date) : '';
     };
-    if (submitted) { const d = format(item.submittedAt); return d ? `${this.t('Submitted on', 'Soumis le')} ${d}` : ''; }
+    if (submitted) { const d = format(item.submittedAt); return d ? `${this.t('Submitted on', 'Envoyé le')} ${d}` : ''; }
     const d = format(item.assignedAt);
     return d ? `${this.t('Assigned', 'Assigné le')} ${d}` : '';
   }
@@ -592,7 +592,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
             this.opening = false;
           }
         },
-        error: () => { this.opening = false; this.formError = this.t('Unable to load the form', 'Impossible de charger le formulaire'); },
+        error: () => { this.opening = false; this.formError = this.t('Unable to load the form', 'Impossible de charger le check-in'); },
       });
     });
   }
@@ -818,7 +818,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (this.viewMode) {
       const date = this.selected?.submittedAt ? new Date(this.selected.submittedAt) : null;
       return date && !Number.isNaN(date.getTime())
-        ? `${this.t('Submitted', 'Soumis')}: ${new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date)}` : '';
+        ? `${this.t('Submitted', 'Envoyé')}: ${new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date)}` : '';
     }
     const total = this.shownQuestions.length;
     return this.fr
