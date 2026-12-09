@@ -35,6 +35,8 @@ export interface NutritionCalendarEditor {
   selectDay(day: MealDay): void;
   onDurationWeeksChange(weeks: number): void;
   toggleCheatMeal(): void | Promise<void>;
+  /** « Vider le jour » : le jour reste à sa place (jamais retiré). */
+  clearDay(): void | Promise<void>;
   goBack(): void;
   /** After the days were replaced or moved: totals, `mealPlan.mealDays`… (the dates are refreshed here). */
   afterDaysChanged?(): void;
@@ -293,6 +295,7 @@ export class NutritionCalendar {
     this.select(event.day);
     if (event.type === 'copy') this.editor.copy.openDay();
     else if (event.type === 'rest') this.editor.toggleCheatMeal();
+    else if (event.type === 'clear') this.editor.clearDay();
   }
 
   /** `repeat`: « Répéter sur les semaines suivantes » (the same window, every week after this one chosen). */

@@ -3,7 +3,8 @@ import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.com
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
 import { CopiedDayBannerComponent } from '@shared/program-copy/copied-day-banner.component';
 import { ProgramDayClipboardService } from '@shared/program-copy/program-day-clipboard.service';
-import { nutritionCopyController } from '../nutrition-day-copy';
+import { mealDayLocked, nutritionCopyController } from '../nutrition-day-copy';
+import { minimumWeeksKept } from '@shared/models/program-days';
 import { NutritionFix, targetFixKey, goToNutritionFix, nutritionDayFixes, nutritionFixesTitle } from '../nutrition-fixes';
 import { enterToNext } from '@shared/enter-next';
 import { NutritionDraftState, nutritionMealHasContent } from '../nutrition-draft-state';
@@ -370,7 +371,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
   /** Semaines et jours de « Structure du programme » (même composant que l'éditeur de séances). */
   get railWeeks() {
-    return nutritionRailWeeks(this.draft, this.days, this.nutritionWeeks, this.translate);
+    return nutritionRailWeeks(this.draft, this.days, this.nutritionWeeks, this.translate, (day) => mealDayLocked(this.clientMode.active, day));
   }
 
   get nutritionWeeks(): Array<{ weekNumber: number; days: Array<{ day: MealDay; index: number }> }> {
@@ -460,18 +461,26 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
     this.days.push(newDay);
     this.selectedDay = newDay;
+    this.addDefaultMeals();
+    this.clientMode.refreshDates(this.days);
+  }
 
+  /** Les repas d'un jour neuf (réglage du coach : nombre de repas créés d'office, sinon un seul) au jour ouvert. */
+  private addDefaultMeals(): void {
     const defaultMealsCount = this.coachSettingsService.getDefaultMealsCount();
     const autoCreateMeals = this.coachSettingsService.getConfig().nutrition.autoCreateMeals;
-
-    if (autoCreateMeals) {
-      for (let i = 0; i < defaultMealsCount; i++) {
-        this.addMeal();
-      }
-    } else {
+    const count = autoCreateMeals ? defaultMealsCount : 1;
+    for (let i = 0; i < count; i++) {
       this.addMeal();
     }
-    this.clientMode.refreshDates(this.days);
+  }
+
+  /**
+   * Programme d'un client : le moins de semaines possible. Une semaine déjà commencée (jour passé ou suivi par le
+   * client) ne se supprime pas, ni par sa 🗑 ni en raccourcissant la durée.
+   */
+  get minimumWeeks(): number {
+    return minimumWeeksKept(this.days, (day) => mealDayLocked(this.clientMode.active, day));
   }
 
   onDurationWeeksChange(value: number) {
@@ -479,6 +488,19 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
     const currentWeeks = this.normalizeDurationWeeks(Math.ceil((this.days.length || 1) / 7));
     const targetDays = nextWeeks * 7;
     const selectedId = this.selectedDay?.id;
+
+    // A week already started stays: said at once (the server would refuse the save), the list keeps its value.
+    const minimum = this.minimumWeeks;
+    if (targetDays < this.days.length && nextWeeks < minimum) {
+      this.toastService.show({
+        type: 'warning',
+        title: this.translate.instant('PLAN_SHORTEN_LOCKED_TITLE'),
+        message: this.translate.instant('PLAN_EDIT_WEEK_STARTED', { week: minimum }),
+      });
+      this.durationWeeks = nextWeeks;
+      setTimeout(() => (this.durationWeeks = this.days.length % 7 ? 0 : currentWeeks));
+      return;
+    }
 
     if (targetDays < this.days.length) {
       this.pendingDurationWeeks = nextWeeks;
@@ -531,6 +553,11 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
       document.getElementById('pePlanName')?.focus();
       return;
     }
+    // Moins de semaines que la dernière semaine commencée : la fenêtre reste ouverte, le message est sous la durée.
+    if (Number(this.planEdit.weeks) < this.minimumWeeks) {
+      document.getElementById('pePlanWeeks')?.focus();
+      return;
+    }
     this.planName = name;
     this.planDescription = (this.planEdit.details || '').trim();
     this.showPlanDescription = !!this.planDescription;
@@ -577,18 +604,6 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   cancelDurationReduction() {
     this.pendingDurationWeeks = null;
     this.pendingDurationRemovedDays = 0;
-  }
-
-  deleteDay(day: MealDay, event: Event) {
-    event.stopPropagation();
-    if (this.days.length <= 1) return;
-
-    const i = this.days.findIndex((d) => d.id === day.id);
-    this.days.splice(i, 1);
-
-    this.days.forEach((d, idx) => (d.dayOfWeek = `Day ${idx + 1}`));
-    this.selectedDay = this.days[Math.max(0, i - 1)];
-    this.clientMode.refreshDates(this.days);
   }
 
   onDropDay(event: CdkDragDrop<MealDay[]>) {
@@ -665,6 +680,25 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
     } else if (!day.meals?.length) {
       this.addMeal();
     }
+  }
+
+  /** « Vider le jour » : possible sur ce jour (rempli, pas libre, pas déjà fait par le client). */
+  get canClearDay(): boolean {
+    const day = this.selectedDay;
+    return this.draft.canClearDay(day, !!day && mealDayLocked(this.clientMode.active, day));
+  }
+
+  /** « Vider le jour » : ses repas repartent comme ceux d'un jour neuf, le jour reste à sa place ; toujours demandé. */
+  async clearDay(): Promise<void> {
+    const day = this.selectedDay;
+    if (!day || !this.canClearDay) return;
+    if (!(await this.confirmDialog.ask(this.draft.clearDayQuestion(this.days, day))) || this.selectedDay !== day) return;
+    day.refeedDay = false;
+    day.meals = [];
+    day.dayTargets = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    this.renamingMeal = null;
+    this.addDefaultMeals();
+    this.updateDayTotals(day);
   }
 
   addMeal() {

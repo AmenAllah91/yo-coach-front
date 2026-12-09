@@ -58,6 +58,30 @@ describe('Nutrition builder: unsaved changes and free days', () => {
     expect(question?.params).toEqual({ label: 'DAY_NUMBER 1' });
   });
 
+  it('« Vider le jour » : only a filled day, never a free, empty or client-done one, always asked', () => {
+    const filled = { id: 'd', cheatMeal: false, meals: [{ id: 'm', name: 'Midi', foods: [{ name: 'Riz', quantity: 100, unit: 'g' }] }] } as any;
+    const empty = { id: 'e', cheatMeal: false, meals: [{ id: 'm2', name: 'Meal 1', foods: [] }] } as any;
+    expect(draft.canClearDay(filled, false)).toBeTrue();
+    expect(draft.canClearDay(filled, true)).toBeFalse();
+    expect(draft.canClearDay(empty, false)).toBeFalse();
+    expect(draft.canClearDay(days[0], false)).toBeFalse();
+    expect(draft.canClearDay(null, false)).toBeFalse();
+    draft.readOnly = true;
+    expect(draft.canClearDay(filled, false)).toBeFalse();
+    const question = draft.clearDayQuestion([empty, filled], filled);
+    expect(question.title).toBe('CONFIRM_ACTION.CLEAR_MEAL_DAY_TITLE');
+    expect(question.text).toBe('CONFIRM_ACTION.CLEAR_MEAL_DAY_TEXT');
+    expect(question.params).toEqual({ label: 'DAY_NUMBER 2' });
+  });
+
+  it('« Vider le jour » of a macros-per-day plan: its targets go back to zero', () => {
+    const perDay = new NutritionDraftState(service, route, 'TOTAL_FOR_DAY', () => 'fr', router);
+    const day = { id: 'd', cheatMeal: false, meals: [], dayTargets: { calories: 2000, proteinG: 150, carbsG: 200, fatG: 67 } } as any;
+    expect(perDay.canClearDay(day, false)).toBeTrue();
+    expect(perDay.canClearDay({ ...day, dayTargets: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 } }, false)).toBeFalse();
+    expect(perDay.clearDayQuestion([day], day).text).toBe('CONFIRM_ACTION.CLEAR_TARGETS_DAY_TEXT');
+  });
+
   it('compares the edited fields only', () => {
     const a = nutritionContent({ name: 'A', details: '', mealDays: [{ dayOfWeek: 'Day 1', showDescription: true, meals: [] } as any] });
     const b = nutritionContent({ name: 'A', details: '', mealDays: [{ dayOfWeek: 'Day 3', showDescription: false, meals: [] } as any] });

@@ -302,17 +302,7 @@
         </span>
               </button>
 
-              <!-- Delete seulement dans le day sélectionné -->
-              <button
-                *ngIf="i !== 0 && selectedDay?.id === d.id"
-                type="button"
-                class="np-mobile-day__delete"
-                [title]="'DELETE' | translate"
-                [attr.aria-label]="'DELETE_DAY' | translate"
-                (click)="deleteDay(d, $event)"
-              >
-                <i-feather name="trash-2" class="np-ico"></i-feather>
-              </button>
+              <!-- Un jour ne se retire jamais (les jours suivants changeraient de jour de la semaine) : « Vider la séance » dans le ⋮ du jour. -->
 
               <!-- Drag seulement depuis cette petite poignée -->
               <button
@@ -424,11 +414,6 @@
                           [disabled]="!selectedWorkoutSession?.exercises?.length" (click)="dayMenuOpen = false; clearDay()">
                     <i-feather name="x-circle" class="wkdaymenu__ico"></i-feather>
                     {{ 'DAY_MENU_CLEAR' | translate }}
-                  </button>
-                  <button type="button" role="menuitem" class="wkdaymenu__item wkdaymenu__item--danger" *ngIf="days.length > 1"
-                          (click)="dayMenuOpen = false; deleteDay(selectedDay)">
-                    <i-feather name="trash-2" class="wkdaymenu__ico"></i-feather>
-                    {{ 'DAY_MENU_DELETE' | translate }}
                   </button>
                 </div>
               </div>
@@ -1738,14 +1723,20 @@
 
       <div class="np-field">
         <label class="np-label" for="npPlanEditWeeks">{{ 'DURATION_WEEKS' | translate }} <span class="np-danger">*</span></label>
-        <select id="npPlanEditWeeks" class="np-input" name="planEditWeeks" [(ngModel)]="planEdit.weeks">
+        <select id="npPlanEditWeeks" class="np-input" name="planEditWeeks" [(ngModel)]="planEdit.weeks" [class.is-invalid]="planEdit.weeks < minimumWeeks">
           <option *ngFor="let option of durationOptions" [ngValue]="option">
             {{ 'DURATION_OPTION' | translate:{ weeks: option, days: option * 7 } }}
           </option>
         </select>
-        <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
-          {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+        <!-- Une semaine déjà commencée ne se supprime pas : dit dès le choix, « Enregistrer » ne ferme pas. -->
+        <p class="np-planedit__error" *ngIf="planEdit.weeks < minimumWeeks; else shorterHelp" role="alert">
+          {{ 'PLAN_EDIT_WEEK_STARTED' | translate:{ week: minimumWeeks } }}
         </p>
+        <ng-template #shorterHelp>
+          <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
+            {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+          </p>
+        </ng-template>
       </div>
 
       <app-client-program-dates

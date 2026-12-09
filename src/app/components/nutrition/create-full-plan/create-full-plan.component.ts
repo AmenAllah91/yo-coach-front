@@ -4,6 +4,7 @@ import { ClientProgramDatesComponent } from '@shared/components/client-program-d
 import { CopiedDayBannerComponent } from '@shared/program-copy/copied-day-banner.component';
 import { ProgramDayClipboardService } from '@shared/program-copy/program-day-clipboard.service';
 import { mealDayLocked, nutritionCopyController } from '../nutrition-day-copy';
+import { minimumWeeksKept } from '@shared/models/program-days';
 import { NutritionFix, foodFixKey, goToNutritionFix, nutritionDayFixes, nutritionFixesTitle } from '../nutrition-fixes';
 import { enterToNext } from '@shared/enter-next';
 import { NutritionDraftState, nutritionMealHasContent } from '../nutrition-draft-state';
@@ -389,7 +390,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   /** Semaines et jours de « Structure du programme » (même composant que l'éditeur de séances). */
   get railWeeks() {
-    return nutritionRailWeeks(this.draft, this.days, this.nutritionWeeks, this.translate);
+    return nutritionRailWeeks(this.draft, this.days, this.nutritionWeeks, this.translate, (day) => mealDayLocked(this.clientMode.active, day));
   }
 
   get nutritionWeeks(): Array<{ weekNumber: number; days: Array<{ day: MealDay; index: number }> }> {
@@ -543,11 +544,32 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.clientMode.refreshDates(this.days);
   }
 
+  /**
+   * Programme d'un client : le moins de semaines possible. Une semaine déjà commencée (jour passé ou suivi par le
+   * client) ne se supprime pas, ni par sa 🗑 ni en raccourcissant la durée.
+   */
+  get minimumWeeks(): number {
+    return minimumWeeksKept(this.days, (day) => mealDayLocked(this.clientMode.active, day));
+  }
+
   onDurationWeeksChange(value: number) {
     const nextWeeks = this.normalizeDurationWeeks(value);
     const currentWeeks = this.normalizeDurationWeeks(Math.ceil((this.days.length || 1) / 7));
     const targetDays = nextWeeks * 7;
     const selectedId = this.selectedDay?.id;
+
+    // A week already started stays: said at once (the server would refuse the save), the list keeps its value.
+    const minimum = this.minimumWeeks;
+    if (targetDays < this.days.length && nextWeeks < minimum) {
+      this.toastService.show({
+        type: 'warning',
+        title: this.translate.instant('PLAN_SHORTEN_LOCKED_TITLE'),
+        message: this.translate.instant('PLAN_EDIT_WEEK_STARTED', { week: minimum }),
+      });
+      this.durationWeeks = nextWeeks;
+      setTimeout(() => (this.durationWeeks = this.days.length % 7 ? 0 : currentWeeks));
+      return;
+    }
 
     if (targetDays < this.days.length) {
       this.pendingDurationWeeks = nextWeeks;
@@ -597,6 +619,11 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     if (!name) {
       this.planEditError = 'PLAN_EDIT_NAME_REQUIRED';
       document.getElementById('pePlanName')?.focus();
+      return;
+    }
+    // Moins de semaines que la dernière semaine commencée : la fenêtre reste ouverte, le message est sous la durée.
+    if (Number(this.planEdit.weeks) < this.minimumWeeks) {
+      document.getElementById('pePlanWeeks')?.focus();
       return;
     }
     this.planName = name;
@@ -660,18 +687,6 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.selectedDay = day;
     // Sa semaine s'ouvre dans la liste de gauche, pour qu'on voie où on est.
     this.draft.collapsedWeeks.delete(this.draft.selectedWeek(this.days, day));
-  }
-
-  deleteDay(day: MealDay, e: Event) {
-    e.stopPropagation();
-    if (this.days.length <= 1) return;
-
-    const index = this.days.indexOf(day);
-    this.days.splice(index, 1);
-    this.selectedDay = this.days[Math.max(0, index - 1)] || null;
-    this.clientMode.refreshDates(this.days);
-
-    this.recalcAllDays();
   }
 
   onDropDay(event: CdkDragDrop<MealDay[]>) {
@@ -1108,6 +1123,26 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       this.activeMealMenuId = null;
       this.renamingMeal = null;
     }
+  }
+
+  /** « Vider le jour » : possible sur ce jour (rempli, pas libre, pas déjà fait par le client). */
+  get canClearDay(): boolean {
+    const day = this.selectedDay;
+    return this.draft.canClearDay(day, !!day && mealDayLocked(this.clientMode.active, day));
+  }
+
+  /** « Vider le jour » : ses repas repartent comme ceux d'un jour neuf, le jour reste à sa place ; toujours demandé. */
+  async clearDay(): Promise<void> {
+    const day = this.selectedDay;
+    if (!day || !this.canClearDay) return;
+    if (!(await this.confirmDialog.ask(this.draft.clearDayQuestion(this.days, day))) || this.selectedDay !== day) return;
+    const empty = this.makeEmptyDay();
+    day.refeedDay = false;
+    day.meals = empty.meals;
+    day.dayTargets = empty.dayTargets;
+    this.activeMealMenuId = null;
+    this.renamingMeal = null;
+    this.recalcDayTargets(day);
   }
 
   /** A food chosen in the shared Add Food modal: added to the meal the modal was opened for. The modal stays open

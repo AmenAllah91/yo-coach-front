@@ -746,21 +746,6 @@ export class WorkoutPlanFacade {
     this.syncPlanDays();
   }
 
-  deleteDay(d: WorkoutDay, ev?: Event) {
-    ev?.stopPropagation();
-
-    if (this.days.length <= 1) return;
-
-    const idx = this.days.indexOf(d);
-    this.days.splice(idx, 1);
-
-    if (this.selectedDay === d) {
-      this.selectedDay = this.days[Math.max(0, idx - 1)] || null;
-    }
-
-    this.syncPlanDays();
-  }
-
   togglePlanDescription() {
     this.showPlanDescription = !this.showPlanDescription;
   }

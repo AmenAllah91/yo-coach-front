@@ -1938,7 +1938,6 @@
     white-space: nowrap;
   }
 
-  .np-mobile-day__delete,
   .np-mobile-day__drag {
     width: 18px;
     height: 28px;
@@ -1950,12 +1949,6 @@
     justify-content: center;
     cursor: pointer;
     flex: 0 0 auto;
-  }
-
-  .np-mobile-day__delete .np-ico {
-    width: 13px;
-    height: 13px;
-    color: light-dark(#94a3b8, #8c919a);
   }
 
   .np-mobile-day__drag .np-ico {
@@ -2016,7 +2009,6 @@
     max-width: 35px;
   }
 
-  .np-mobile-day__delete,
   .np-mobile-day__drag {
     width: 13px;
   }
@@ -3367,10 +3359,6 @@
     gap: 0 !important;
   }
 
-  .np-root .np-card--day .wk-kebab {
-    display: none !important;
-  }
-
   .np-root .np-card--day .builder-rail > .np-link {
     display: inline-flex !important;
     width: auto !important;
@@ -3662,15 +3650,15 @@
 }
 
 /* Menu « ⋮ » du jour */
-.wkdaymenu { position: relative; }
-.wkdaymenu__list { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; padding: 6px;
+/* Le ⋮ reste au bout de l'en-tête, même quand l'en-tête passe sur deux lignes : son menu s'ouvre vers l'intérieur, dans l'écran. */
+.wkdaymenu { position: relative; margin-inline-start: auto; }
+.wkdaymenu__list { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; max-width: calc(100vw - 32px); padding: 6px;
   border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 10px; background: light-dark(#fff, #1d2125);
   box-shadow: 0 10px 30px rgba(15, 23, 42, .14); }
 .wkdaymenu__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
   background: none; color: light-dark(#0f172a, #e8ecf6); font-size: 13.5px; text-align: start; cursor: pointer; }
 .wkdaymenu__item:hover:not(:disabled) { background: light-dark(#f1f5f9, #262b31); }
 .wkdaymenu__item:disabled { opacity: .45; cursor: default; }
-.wkdaymenu__item--danger { color: light-dark(#dc2626, #ff7a72); }
 .wkdaymenu__ico { width: 15px; height: 15px; display: inline-flex; flex: none; }
 .wkset1__label .wkgrp-unit { text-transform: uppercase; letter-spacing: .3px; }
 

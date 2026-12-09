@@ -250,7 +250,7 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "Improve performance": "تحسين أدائي",
   "In progress": "قيد التنفيذ",
   "Ingredients": "المكونات",
-  "It has past days or days the client already started.": "يحتوي على أيام مضت أو أيام بدأها العميل بالفعل.",
+  "It has past days or days the client already started. Its days to come can still be changed.": "يحتوي على أيام مضت أو أيام بدأها العميل بالفعل. لا يزال بالإمكان تغيير أيامه القادمة.",
   "Its {0} filled day(s) will be removed. The next weeks move up.": "ستُزال أيامه المعبّأة ({0}). وستتقدم الأسابيع التالية.",
   "Join the call": "الانضمام إلى المكالمة",
   "JPG or PNG": "JPG أو PNG",

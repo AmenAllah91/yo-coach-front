@@ -41,16 +41,19 @@
       >
         <i-feather name="copy" class="np-week-card__dupico"></i-feather>
       </button>
-      <!-- « Supprimer la semaine » : la même action que le ⋯ d'une semaine du calendrier (toujours demandé avant). -->
+      <!-- « Supprimer la semaine » : la même action que le ⋯ d'une semaine du calendrier (toujours demandé avant).
+           Une semaine déjà commencée (jours passés ou faits par le client) reste : grisée avec un cadenas, le clic dit pourquoi. -->
       <button
         type="button"
         class="np-week-card__del"
+        [class.is-locked]="week.locked"
         *ngIf="!readOnly && canDeleteWeek && weeks.length > 1"
-        [title]="deleteWeekLabel"
+        [title]="week.locked ? ('WEEK_LOCKED_HINT' | translate) : deleteWeekLabel"
         [attr.aria-label]="deleteWeekLabel + ' ' + (wi + 1)"
+        [attr.aria-disabled]="week.locked ? 'true' : null"
         (click)="$event.stopPropagation(); weekDelete.emit(wi + 1)"
       >
-        <i-feather name="trash-2" class="np-week-card__dupico"></i-feather>
+        <i-feather [name]="week.locked ? 'lock' : 'trash-2'" class="np-week-card__dupico"></i-feather>
       </button>
 
       <ng-container *ngIf="!week.collapsed">

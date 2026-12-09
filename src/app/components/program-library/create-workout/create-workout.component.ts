@@ -18,7 +18,7 @@ import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray } from '@angular/
 import { canMoveExercise, groupMembers, groupTypeOf, isGroupStart, measureOf, warmupCount } from '@shared/models/exercise-groups';
 import { WorkoutPlanFacade } from '../workout-plan.facade';
 import { workoutDayState } from '@shared/models/workout-publication';
-import { ProgramDayState, ProgramSummary, SetField, firstWorkoutIssue, programDaysError, refusedDaysMessage, setKind, workoutDayStatus, workoutSetProblems, workoutSummary } from '@shared/models/program-days';
+import { ProgramDayState, ProgramSummary, SetField, firstWorkoutIssue, minimumWeeksKept, programDaysError, refusedDaysMessage, setKind, workoutDayStatus, workoutSetProblems, workoutSummary } from '@shared/models/program-days';
 import {
   WorkoutDay,
   WorkoutPlan,
@@ -1128,22 +1128,27 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   /** Semaines et jours de « Structure du programme » (composant commun avec les éditeurs nutrition). */
   get railWeeks(): RailWeek<{ label: string; days: WorkoutDay[] }, WorkoutDay>[] {
     const today = todayIso();
-    return this.workoutWeeks.map((week) => ({
-      week,
-      key: week.label,
-      label: this.getWeekDisplayLabel(week.label),
-      range: this.isClientMode ? this.getWeekDateRange(week) : '',
-      ready: this.getWeekReadyCount(week.days),
-      collapsed: this.isWeekCollapsed(week.label),
-      days: week.days.map((d) => ({
+    return this.workoutWeeks.map((week) => {
+      const days = week.days.map((d) => ({
         day: d,
         id: d.id,
         title: this.getDayDisplayTitle(d),
         date: this.isClientMode ? this.getRailDateLabel(d) : '',
         state: this.dayRailState(d),
         locked: this.isDayLocked(d, today),
-      })),
-    }));
+      }));
+      return {
+        week,
+        key: week.label,
+        label: this.getWeekDisplayLabel(week.label),
+        range: this.isClientMode ? this.getWeekDateRange(week) : '',
+        ready: this.getWeekReadyCount(week.days),
+        collapsed: this.isWeekCollapsed(week.label),
+        days,
+        // Une semaine déjà commencée ne se supprime pas (cadenas sur sa 🗑, comme dans le calendrier).
+        locked: days.some((d) => d.locked),
+      };
+    });
   }
 
   /**
@@ -1175,10 +1180,32 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return Math.max(1, Math.min(Number(value) || 4, Math.max(this.maxWeeks, this.days.length ? weeksOfDays(this.days.length) : 0)));
   }
 
+  /**
+   * Programme d'un client : le moins de semaines possible. Une semaine déjà commencée (jour passé ou fait par le
+   * client) ne se supprime pas, ni par sa 🗑 ni en raccourcissant la durée.
+   */
+  get minimumWeeks(): number {
+    const today = todayIso();
+    return minimumWeeksKept(this.days, (d) => this.isDayLocked(d, today));
+  }
+
   onDurationWeeksChange(value: number) {
     const nextWeeks = this.normalizeDurationWeeks(value);
     // The real length (not capped): fewer weeks than now always asks first.
     const currentWeeks = weeksOfDays(this.days.length || 1);
+
+    // A week already started stays: said at once (the server would refuse the save), the list keeps its value.
+    const minimum = this.minimumWeeks;
+    if (nextWeeks < currentWeeks && nextWeeks < minimum) {
+      this.toast.show({
+        type: 'warning',
+        title: this.translate.instant('PLAN_SHORTEN_LOCKED_TITLE'),
+        message: this.translate.instant('PLAN_EDIT_WEEK_STARTED', { week: minimum }),
+      });
+      this.durationWeeks = nextWeeks;
+      setTimeout(() => (this.durationWeeks = currentWeeks));
+      return;
+    }
 
     if (nextWeeks < currentWeeks) {
       this.pendingDurationWeeks = nextWeeks;
@@ -1244,6 +1271,11 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       document.getElementById('npPlanEditName')?.focus();
       return;
     }
+    // Moins de semaines que la dernière semaine commencée : la fenêtre reste ouverte, le message est sous la durée.
+    if (this.normalizeDurationWeeks(this.planEdit.weeks) < this.minimumWeeks) {
+      document.getElementById('npPlanEditWeeks')?.focus();
+      return;
+    }
     this.workoutPlan.name = name;
     this.workoutPlan.details = this.planEdit.details.trim();
     this.facade.showPlanDescription = !!this.workoutPlan.details;
@@ -1286,27 +1318,6 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   duplicateSelectedDay() {
     this.facade.duplicateSelectedDay();
-    this.refreshDates();
-  }
-
-  /** The following days move up by one: always asked. */
-  async deleteDay(d: WorkoutDay, ev?: Event) {
-    ev?.stopPropagation();
-    if (this.days.length <= 1) return;
-    // A day the client already did stays (the server would refuse it): said at once instead of after the save.
-    if (this.isClientMode && workoutDayActive(d)) {
-      this.toast.info(this.translate.instant('WORKOUT_DAY_LOCKED_TITLE'), this.translate.instant('WORKOUT_DAY_LOCKED_HINT'));
-      return;
-    }
-    const confirmed = await this.confirmDialog.ask({
-      title: 'CONFIRM_ACTION.DELETE_DAY_TITLE',
-      text: 'CONFIRM_ACTION.DELETE_DAY_TEXT',
-      params: { label: this.weekDayLabel(d) },
-      confirm: 'DELETE',
-      icon: 'trash-2',
-    });
-    if (!confirmed || !this.days.includes(d)) return;
-    this.facade.deleteDay(d);
     this.refreshDates();
   }
 
@@ -2605,7 +2616,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       this.toast.show({
         type: 'warning',
         title: this.ht('This week cannot be deleted', 'Cette semaine ne peut pas être supprimée'),
-        message: this.ht('It has past days or days the client already started.', 'Elle a des jours passés ou déjà commencés par le client.'),
+        message: this.ht(
+          'It has past days or days the client already started. Its days to come can still be changed.',
+          'Elle a des jours passés ou déjà commencés par le client. Ses jours à venir peuvent encore être changés.',
+        ),
       });
       return;
     }
@@ -2653,7 +2667,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return true;
   }
 
-  /** Menu « ⋮ » du jour (Copier, Jour de repos, Vider la séance, Supprimer le jour). */
+  /** Menu « ⋮ » du jour (Copier, Jour de repos, Vider la séance) : un jour ne se retire jamais, il se vide. */
   dayMenuOpen = false;
 
   toggleDayMenu(ev: Event) {
