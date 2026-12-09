@@ -19,6 +19,7 @@ import { CheckinUntilFieldComponent } from '../checkin-until-field/checkin-until
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
+import { DEFAULT_SEND_TIME } from '../schedule-rhythm';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -160,6 +161,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
   /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (2026-12-09; before: an end date was required). */
   until: UntilChoice = defaultUntil();
   untilTouched = false;
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  scheduledTimeValue = DEFAULT_SEND_TIME;
 
   userId = sessionStorage.getItem('userId');
 
@@ -506,6 +509,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.scheduledDateValue = '';
     this.until = defaultUntil();
     this.untilTouched = false;
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
 
     this.loadUsers();
   }
@@ -590,6 +594,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     if (!this.scheduleEnabled) {
       this.scheduledDateValue = '';
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
     }
   }
 
@@ -634,6 +639,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
             assigneeIds: ids,
             dueDate,
             ...(hasSchedule ? untilFields(this.until) : { endDate: null }),
+            ...(!hasSchedule && this.scheduleEnabled && this.scheduledDateValue
+              ? { sendTime: this.scheduledTimeValue || DEFAULT_SEND_TIME } : {}),
           })
         )
       )

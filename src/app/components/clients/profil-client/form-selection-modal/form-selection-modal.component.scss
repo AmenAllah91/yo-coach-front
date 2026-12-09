@@ -395,6 +395,17 @@
   margin-inline-start: 24px;
 }
 
+// The date and the hour it leaves, side by side (2026-12-09).
+.am-date-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: 24px;
+
+  .am-date-wrap { flex: 1 1 150px; margin-inline-start: 0; }
+  .am-time-wrap { flex: 0 1 130px; }
+}
+
 .am-date-icon {
   position: absolute;
   inset-inline-start: 10px;

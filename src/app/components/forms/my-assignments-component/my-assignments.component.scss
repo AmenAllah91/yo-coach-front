@@ -929,6 +929,24 @@
 .wk-row.locked { cursor: default; }
 app-history-timeline .assignment-card { margin-bottom: 0; }
 
+// The next check-in to come (2026-12-09): plain information, not an action.
+.next-checkin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid light-dark(#e5e7eb, #2c3136);
+  border-radius: 12px;
+  background: light-dark(#f9fafb, #1a1e22);
+  color: light-dark(#4b5563, #b4bac2);
+  font-size: 13px;
+
+  i-feather { width: 16px; height: 16px; flex: none; }
+  span { flex: 1; min-width: 0; }
+  strong { font-weight: 600; color: light-dark(#111827, #e8eaed); }
+}
+
 // One line under the week strip: how many check-ins are late before this week, opens the latest one.
 .late-line {
   display: flex;

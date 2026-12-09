@@ -650,8 +650,14 @@
         <div class="ck-plans">
           <p class="ck-plan" *ngFor="let s of plannedItems">
             <i class="far fa-clock" aria-hidden="true"></i>
-            <span>{{ 'PROFILE_CHECKINS.AUTO_SEND' | translate: { title: s.formTitle, frequency: midSentence(scheduleFrequencyLabel(s)) } }}</span>
-            <span *ngIf="plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
+            <!-- Sent once on a date (2026-12-09): « Prévu le … », not « envoyé une fois » (read as already sent) -->
+            <ng-container *ngIf="isRepeating(s); else plannedOnceTpl">
+              <span>{{ 'PROFILE_CHECKINS.AUTO_SEND' | translate: { title: s.formTitle, frequency: midSentence(scheduleFrequencyLabel(s)) } }}</span>
+              <span *ngIf="plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
+            </ng-container>
+            <ng-template #plannedOnceTpl>
+              <span>{{ 'PROFILE_CHECKINS.PLANNED_ONCE' | translate: { title: s.formTitle, date: plannedSendDate(s) } }}</span>
+            </ng-template>
             <span aria-hidden="true">·</span>
             <button type="button" class="ck-link" (click)="openScheduleDetail(s)">{{ 'PROFILE_CHECKINS.AUTO_SEND_EDIT' | translate }}</button>
           </p>
@@ -1023,9 +1029,9 @@
       <div>
         <div class="modal-title-row">
           <h2 class="modal-title">{{ selectedSchedule.formTitle }}</h2>
-          <span class="freq-badge" *ngIf="selectedSchedule.schedule?.frequency">
+          <span class="freq-badge" *ngIf="isRepeating(selectedSchedule)">
             <i class="fas fa-sync-alt"></i>
-            {{ ('FREQUENCY_' + (selectedSchedule.schedule.frequency | uppercase)) | translate }}
+            {{ ('FREQUENCY_' + (selectedSchedule.schedule!.frequency! | uppercase)) | translate }}
           </span>
         </div>
       </div>
@@ -1038,9 +1044,9 @@
           <i class="far fa-clock"></i> {{ 'SCHEDULE_CONFIGURATION' | translate }}
         </h4>
         <div class="schedule-config-grid">
-          <div class="config-item" *ngIf="selectedSchedule.schedule?.frequency">
+          <div class="config-item">
             <span class="config-label">{{ 'FREQUENCY' | translate }}</span>
-            <span class="config-value">{{ ('FREQUENCY_' + (selectedSchedule.schedule.frequency | uppercase)) | translate }}</span>
+            <span class="config-value">{{ isRepeating(selectedSchedule) ? (('FREQUENCY_' + (selectedSchedule.schedule!.frequency! | uppercase)) | translate) : ('SCHED.ONE_TIME_DETAIL' | translate) }}</span>
           </div>
 
           <div class="config-item" *ngIf="selectedSchedule.schedule?.daysOfWeek?.length">
@@ -1057,14 +1063,15 @@
             </span>
           </div>
 
+          <!-- When the next one leaves, with its hour (2026-12-09: was « Échéance » and the day only) -->
           <div class="config-item">
-            <span class="config-label">{{ 'DUE' | translate }}</span>
+            <span class="config-label">{{ (isRepeating(selectedSchedule) ? 'SCHED.NEXT_SEND' : 'SCHED.SENDS_ON') | translate }}</span>
             <span class="config-value">
-              <i class="far fa-calendar-alt"></i> {{ selectedSchedule.dueAt | date:'dd/MM/yyyy' }}
+              <i class="far fa-calendar-alt"></i> {{ plannedSendDate(selectedSchedule) }}
             </span>
           </div>
 
-          <div class="config-item">
+          <div class="config-item" *ngIf="isRepeating(selectedSchedule)">
             <span class="config-label">{{ 'SCHED.ENDS' | translate }}</span>
             <span class="config-value">{{ selectedSchedule.stopAt ? (selectedSchedule.stopAt | date:'dd/MM/yyyy') : ('SCHED.NO_END' | translate) }}</span>
           </div>

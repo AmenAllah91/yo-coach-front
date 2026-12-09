@@ -55,14 +55,27 @@
       </span>
           </label>
 
-          <div class="am-date-wrap" *ngIf="scheduleEnabled">
-            <i-feather name="calendar" class="am-date-icon"></i-feather>
+          <div class="am-date-row" *ngIf="scheduleEnabled">
+            <div class="am-date-wrap">
+              <i-feather name="calendar" class="am-date-icon"></i-feather>
 
-            <input
-              class="am-date-input"
-              type="date"
-              [(ngModel)]="dueDateValue"
-            />
+              <input
+                class="am-date-input"
+                type="date"
+                [(ngModel)]="dueDateValue"
+                [attr.aria-label]="'SEND_DATE' | translate"
+              />
+            </div>
+            <!-- The hour it leaves (2026-12-09) -->
+            <div class="am-date-wrap am-time-wrap">
+              <i-feather name="clock" class="am-date-icon"></i-feather>
+              <input
+                class="am-date-input"
+                type="time"
+                [(ngModel)]="sendTimeValue"
+                [attr.aria-label]="'SEND_TIME' | translate"
+              />
+            </div>
           </div>
 
         </div>

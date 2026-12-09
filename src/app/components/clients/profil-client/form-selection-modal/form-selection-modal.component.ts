@@ -6,6 +6,7 @@ import {FeatherModule} from "angular-feather";
 import { TranslateModule } from '@ngx-translate/core';
 import { CheckinUntilFieldComponent } from '../../../forms/checkin-until-field/checkin-until-field.component';
 import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../../../forms/checkin-until';
+import { DEFAULT_SEND_TIME } from '../../../forms/schedule-rhythm';
 
 export interface CheckinFormItem {
   id: string;
@@ -42,6 +43,8 @@ export class FormSelectionModalComponent implements OnChanges {
     endDate: string | null;
     /** « Sans fin » (2026-12-09): a check-in that repeats until the coach stops it. */
     noEndDate?: boolean;
+    /** Hour a check-in sent on a later date leaves (« 08:00 »); null: sent now. */
+    sendTime?: string | null;
   }>();
 
   loading = false;
@@ -55,6 +58,8 @@ export class FormSelectionModalComponent implements OnChanges {
   /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (before: an end date was required). */
   until: UntilChoice = defaultUntil();
   readonly today = tunisToday();
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  sendTimeValue = DEFAULT_SEND_TIME;
 
   pageIndex = 0;
   pageSize = 50;
@@ -79,6 +84,7 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedForm = null;
     this.dueDateValue = '';
     this.until = defaultUntil();
+    this.sendTimeValue = DEFAULT_SEND_TIME;
     this.error = null;
   }
 
@@ -187,6 +193,7 @@ export class FormSelectionModalComponent implements OnChanges {
       dueDate: hasSchedule ? null as any : dueDate,
       endDate: hasSchedule ? until.endDate : null,
       ...(hasSchedule && until.noEndDate ? { noEndDate: true } : {}),
+      sendTime: !hasSchedule && this.scheduleEnabled && this.dueDateValue ? (this.sendTimeValue || DEFAULT_SEND_TIME) : null,
     });
   }
 
