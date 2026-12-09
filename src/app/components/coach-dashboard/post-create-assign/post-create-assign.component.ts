@@ -125,7 +125,7 @@ export class PostCreateAssignComponent implements OnInit {
         }
         const left = created;
         created = null;
-        // Already given to clients with « Attribuer » in its editor: not asked again.
+        // Already given to clients with « Assigner » in its editor: not asked again.
         if (isReturnPage(left.type, url) && !wasAssignedInEditor(left.id)) this.offer(left.type, this.libraryItem(left));
       });
   }

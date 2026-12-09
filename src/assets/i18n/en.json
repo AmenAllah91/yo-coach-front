@@ -6677,5 +6677,7 @@
   "CLIENT_PROGRAM_TITLE": "{{name}}'s program",
   "CLIENT_NUTRITION_TITLE": "{{name}}'s nutrition",
   "EDITOR_LIBRARY_TAG": "Library",
-  "COPY_MEAL_TO_DAYS": "Copy this meal to other days"
+  "COPY_MEAL_TO_DAYS": "Copy this meal to other days",
+  "EDITOR_ASSIGN_BUTTON": "Assign",
+  "EDITOR_ASSIGN_HINT": "Assign to clients"
 }

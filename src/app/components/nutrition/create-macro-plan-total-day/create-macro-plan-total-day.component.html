@@ -32,11 +32,11 @@
       <i-feather name="sliders" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'NUTRITION_SCALE.BUTTON' | translate }}</span>
     </button>
-    <!-- « Attribuer » sans repasser par la liste (2026-12-09) ; d'abord enregistrer, sinon le client recevrait l'ancienne version. -->
+    <!-- « Assigner » sans repasser par la liste (2026-12-09) ; d'abord enregistrer, sinon le client recevrait l'ancienne version. -->
     <button type="button" class="np-toolbar__edit" *ngIf="draft.canAssign(clientMode.active, cal.embedded)" [disabled]="cal.unsaved || draft.saving"
-            (click)="draft.openAssign()" [title]="(cal.unsaved ? 'EDITOR_ASSIGN_SAVE_FIRST' : 'ASSIGN_TO_CLIENTS') | translate" [attr.aria-label]="'ASSIGN_TO_CLIENTS' | translate">
+            (click)="draft.openAssign()" [title]="(cal.unsaved ? 'EDITOR_ASSIGN_SAVE_FIRST' : 'EDITOR_ASSIGN_HINT') | translate" [attr.aria-label]="'EDITOR_ASSIGN_HINT' | translate">
       <i-feather name="users" class="np-ico"></i-feather>
-      <span class="np-toolbar__editlabel">{{ 'ASSIGN' | translate }}</span>
+      <span class="np-toolbar__editlabel">{{ 'EDITOR_ASSIGN_BUTTON' | translate }}</span>
     </button>
     <button type="button" class="np-toolbar__weeks" (click)="mobileStructureOpen = !mobileStructureOpen" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>

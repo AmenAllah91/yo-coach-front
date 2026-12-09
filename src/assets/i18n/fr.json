@@ -6673,9 +6673,11 @@
     "MENUS_CHANGE": "Les noms des menus peuvent changer selon votre version de ChatGPT ou de Claude. Selon votre abonnement, cette option peut ne pas être proposée.",
     "CLIENT_ID": "Si un identifiant client (OAuth Client ID) est demandé :"
   },
-  "EDITOR_ASSIGN_SAVE_FIRST": "Enregistrez d'abord vos changements, puis attribuez.",
+  "EDITOR_ASSIGN_SAVE_FIRST": "Enregistrez d'abord vos changements, puis assignez.",
   "CLIENT_PROGRAM_TITLE": "Programme de {{name}}",
   "CLIENT_NUTRITION_TITLE": "Nutrition de {{name}}",
   "EDITOR_LIBRARY_TAG": "Bibliothèque",
-  "COPY_MEAL_TO_DAYS": "Copier ce repas vers d'autres jours"
+  "COPY_MEAL_TO_DAYS": "Copier ce repas vers d'autres jours",
+  "EDITOR_ASSIGN_BUTTON": "Assigner",
+  "EDITOR_ASSIGN_HINT": "Assigner à des clients"
 }

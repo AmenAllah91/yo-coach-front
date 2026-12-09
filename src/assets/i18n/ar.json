@@ -6678,5 +6678,7 @@
   "CLIENT_PROGRAM_TITLE": "برنامج {{name}}",
   "CLIENT_NUTRITION_TITLE": "تغذية {{name}}",
   "EDITOR_LIBRARY_TAG": "المكتبة",
-  "COPY_MEAL_TO_DAYS": "نسخ هذه الوجبة إلى أيام أخرى"
+  "COPY_MEAL_TO_DAYS": "نسخ هذه الوجبة إلى أيام أخرى",
+  "EDITOR_ASSIGN_BUTTON": "إسناد",
+  "EDITOR_ASSIGN_HINT": "إسناد إلى العملاء"
 }

@@ -120,12 +120,12 @@ export class NutritionDraftState {
     return !!(this.planId || this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId'));
   }
 
-  /** « Attribuer » dans l'éditeur (2026-12-09) : un plan de la bibliothèque déjà enregistré (pas un modèle public). */
+  /** « Assigner » dans l'éditeur (2026-12-09) : un plan de la bibliothèque déjà enregistré (pas un modèle public). */
   canAssign(clientActive: boolean, embedded: boolean): boolean {
     return !!this.currentPlanId && !this.readOnly && !clientActive && !embedded && !(this.editedPlan?.() as any)?.isMealPlanTemplate;
   }
 
-  /** Le plan montré dans la fenêtre « Attribuer aux clients » (pris une fois, à l'ouverture). */
+  /** Le plan montré dans la fenêtre « Assigner à des clients » (pris une fois, à l'ouverture). */
   assignPlan: (Partial<MealPlan> & { id: string }) | null = null;
 
   openAssign(): void {
@@ -133,7 +133,7 @@ export class NutritionDraftState {
     if (id) this.assignPlan = { ...(this.editedPlan?.() || {}), id };
   }
 
-  /** Attribué : la liste ne le proposera pas une 2e fois au retour. */
+  /** Assigné : la liste ne le proposera pas une 2e fois au retour. */
   onAssigned(): void {
     markAssignedInEditor(this.assignPlan?.id);
     this.assignPlan = null;

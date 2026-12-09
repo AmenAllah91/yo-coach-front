@@ -1,5 +1,5 @@
 /**
- * « Attribuer » dans l'éditeur (2026-12-09) : le programme ou le plan déjà attribué depuis son éditeur n'est pas proposé
+ * « Assigner » dans l'éditeur (2026-12-09) : le programme ou le plan déjà assigné depuis son éditeur n'est pas proposé
  * une 2e fois (« L'assigner à des clients ? ») quand le coach revient à la liste. Gardé le temps de la visite.
  */
 const assigned = new Set<string>();

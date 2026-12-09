@@ -358,16 +358,16 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return !!this.clientId;
   }
 
-  /** « Attribuer » dans l'éditeur (2026-12-09) : un programme de la bibliothèque déjà enregistré (pas un modèle public). */
+  /** « Assigner » dans l'éditeur (2026-12-09) : un programme de la bibliothèque déjà enregistré (pas un modèle public). */
   get canAssign(): boolean {
     return !!this.workoutPlan?.id && this.isEditMode && !this.isClientMode && !this.embedded && !this.readOnly
       && !this.planLoading && !this.planLoadError && !this.isVisibleToOthers && !this.workoutPlan.isWorkoutPlanTemplate;
   }
 
-  /** La fenêtre « Attribuer aux clients » ouverte depuis l'éditeur. */
+  /** La fenêtre « Assigner à des clients » ouverte depuis l'éditeur. */
   assignOpen = false;
 
-  /** Attribué : la liste ne le proposera pas une 2e fois au retour. */
+  /** Assigné : la liste ne le proposera pas une 2e fois au retour. */
   onAssignedFromEditor(): void {
     this.assignOpen = false;
     markAssignedInEditor(this.workoutPlan?.id);
