@@ -26,9 +26,10 @@ export class InvitationService {
     });
   }
 
-  sendInvitation(token: string, coachId: string, email: string, resend = false) {
+  /** {@code firstName}: optional, kept on the invitation (« Bonjour Julie » in the email); ignored by an older server. */
+  sendInvitation(token: string, coachId: string, email: string, resend = false, firstName = '') {
     return this.http.post(`${this.baseUrl}/send`, null, {
-      params: { token, coachId, email, resend }
+      params: firstName ? { token, coachId, email, resend, firstName } : { token, coachId, email, resend }
     });
   }
 
@@ -50,6 +51,8 @@ export class InvitationService {
 export interface CoachInvitation {
   id: string;
   email: string;
+  /** Typed by the coach in « Inviter un client » (2026-12-09); absent for older invitations or an older server. */
+  firstName?: string | null;
   token: string;
   status: 'PENDING' | 'EXPIRED' | 'BLOCKED';
   createdAt: string | null;

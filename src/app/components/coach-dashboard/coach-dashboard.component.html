@@ -81,8 +81,8 @@
       </ng-container>
     </a>
 
-    <!-- The client list, the clients to chase first (never active, then the oldest activity). -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity' }" [title]="'CDASH.KPI.TO_WATCH_RULE' | translate">
+    <!-- The client list, only the clients to watch (each with why), the ones to chase first on top. -->
+    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity', watch: 1 }" [title]="'CDASH.KPI.TO_WATCH_RULE' | translate">
       <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
       <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">

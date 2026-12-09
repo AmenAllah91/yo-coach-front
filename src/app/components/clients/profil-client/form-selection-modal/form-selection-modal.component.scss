@@ -443,3 +443,24 @@
   .assign-modal-footer { align-items: stretch; flex-direction: column-reverse; }
   .assign-modal-footer button { width: 100%; }
 }
+
+/* « + Créer un nouveau … » on top of the list (2026-12-09: the client file opens the list directly). */
+.select-create-new {
+  width: 100%;
+  margin: 0 0 12px;
+  min-height: 42px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed light-dark(#9fc9e3, #35566b);
+  border-radius: 10px;
+  background: light-dark(#f3faff, #15232c);
+  color: light-dark(#0369a1, #5cbaea);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+.select-create-new:hover { background: light-dark(#e6f4fd, #1a2d38); }
+.select-create-new span { font-size: 18px; line-height: 1; }

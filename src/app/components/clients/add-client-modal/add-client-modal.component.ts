@@ -13,12 +13,14 @@ import {environment} from "@env/environment";
 import { ToastService } from '../../../service/toast.service';
 import { RouterLink } from '@angular/router';
 import { JoinLink, JoinRequestService } from '../../../service/join-request.service';
+import { INVITE_FIRST_NAME_MAX, hasTyping, normalizeFirstName } from './add-client-modal.rules';
 
 /**
- * Two ways to add clients. "By email": the link is created for that email only, then sent by email or copied
- * (WhatsApp, Messenger...); pending invitations are listed in the "Invited" tab. "Sign-up link": the coach's own link,
- * without email, shared anywhere; each person who uses it sends a request the coach accepts or declines ("Requests"
- * tab). The coach's slots are shown: once full, new clients go to the waiting list.
+ * Two ways to add clients. "By email": one client at a time, with an optional first name; the link is created for that
+ * email only, then sent by email or copied (WhatsApp, Messenger...); pending invitations are listed in « En attente ›
+ * Invitations envoyées ». "Sign-up link": the coach's own link, without email, shared anywhere; each person who uses it
+ * sends a request the coach accepts or declines (« En attente › Demandes d'inscription »). The coach's slots are shown:
+ * once full, new clients go to the waiting list.
  */
 @Component({
   selector: 'app-add-client-modal',
@@ -40,6 +42,9 @@ export class AddClientModalComponent implements OnChanges {
   joinLinkCopied = false;
   joinLinkBusy = false;
   email = '';
+  /** Optional (2026-12-09): « Bonjour Julie » in the email, the name in « Invitations envoyées ». */
+  firstName = '';
+  readonly firstNameMax = INVITE_FIRST_NAME_MAX;
   copied = false;
   inviteLink = '';
   /** Token created for {@link tokenEmail}; another email gets its own link. */
@@ -180,7 +185,10 @@ export class AddClientModalComponent implements OnChanges {
     }
     this.isGenerating = true;
     try {
-      const invitation = await firstValueFrom(this.invitationService.generateInvitation({ email, idCoach: coachId }));
+      const firstName = normalizeFirstName(this.firstName);
+      const invitation = await firstValueFrom(this.invitationService.generateInvitation({
+        email, idCoach: coachId, ...(firstName ? { firstName } : {}),
+      }));
       this.invitationToken = invitation.invitationLink;
       this.tokenEmail = email;
       this.invitationUsed = false;
@@ -203,10 +211,17 @@ export class AddClientModalComponent implements OnChanges {
     this.inviteLink = '';
   }
 
+  /** A click beside the window: closes it only when nothing is typed (the « × » always closes). */
+  onBackdropClick(): void {
+    if (hasTyping(this.email, this.firstName)) return;
+    this.closeModal();
+  }
+
   closeModal(): void {
     if (this.isSending) return;
     this.discardUnusedToken();
     this.email = '';
+    this.firstName = '';
     this.copied = false;
     this.invitationUsed = false;
     this.emailTouched = false;
@@ -235,6 +250,10 @@ export class AddClientModalComponent implements OnChanges {
     this.copied = false;
   }
 
+  onFirstNameChange(value: string): void {
+    this.firstName = value;
+  }
+
   onEmailBlur(): void {
     this.email = this.email.trim();
     this.emailTouched = true;
@@ -247,7 +266,9 @@ export class AddClientModalComponent implements OnChanges {
     const normalizedEmail = this.tokenEmail;
     const coachId = (await this.authService.getId()) || '';
     this.isSending = true;
-    const send$: Observable<unknown> = this.invitationService.sendInvitation(token, coachId, normalizedEmail, false);
+    // The first name is sent again: the coach may have typed it after copying the link.
+    const send$: Observable<unknown> = this.invitationService.sendInvitation(token, coachId, normalizedEmail, false,
+      normalizeFirstName(this.firstName));
     send$.subscribe({
       next: () => {
         this.isSending = false;
@@ -279,8 +300,8 @@ export class AddClientModalComponent implements OnChanges {
     } else if (code === 'CLIENT_ALREADY_ACTIVE') {
       this.serverErrorKey = 'CLIENT_ALREADY_IN_LIST';
     } else if (code === 'INVITATION_ALREADY_PENDING') {
-      // Copy or resend it from the "Invited" tab.
-      this.serverErrorKey = 'INVITATION_ALREADY_PENDING_SEE_INVITED';
+      // Copy or resend it from « En attente › Invitations envoyées ».
+      this.serverErrorKey = 'INVITATION_ALREADY_PENDING_SEE_WAITING';
     } else {
       this.serverErrorKey = 'UNABLE_TO_SEND_INVITATION';
       this.toastService.error(this.translate.instant('UNABLE_TO_SEND_INVITATION'));
