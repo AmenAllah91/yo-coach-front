@@ -20,6 +20,7 @@ import { CoachSubscriptionState } from 'app/models/coach-subscription-state.mode
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SUPPORT_MAILTO } from 'app/shared/support-contact';
+import { SUBSCRIPTION_PAGE_PATH, subscriptionPageQuery } from 'app/components/my-subscription/subscription-page';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -473,6 +474,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   get showSupport(): boolean {
     return this.roles.includes('ROLE_COACH');
+  }
+
+  /** « Abonnement » (2026-12-09): the one subscription page (Réglages › Abonnement). The account owner only. */
+  get showSubscription(): boolean {
+    return this.roles.includes('ROLE_COACH') && !this.roles.includes('ROLE_ADMIN') && !this.inTeamSpace;
+  }
+
+  openSubscription(): void {
+    this.accountMenuOpen = false;
+    void this.router.navigate([SUBSCRIPTION_PAGE_PATH], { queryParams: subscriptionPageQuery({}) });
+    if (window.innerWidth < 1024) this.closeSidebar();
   }
 
   openSettings(): void {

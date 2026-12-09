@@ -167,3 +167,36 @@ test('coach sign-up: the seven business questions are optional and nothing claim
     for (const key of ['SKIP', 'STEP_OF', 'OPTIONAL', 'BUSINESS_OPTIONAL']) assert.ok(texts[key], `${lang}: ${key}`);
   }
 });
+
+test('one « Abonnement » page: old addresses open Réglages › Abonnement with the same query', () => {
+  const page = load('src/app/components/my-subscription/subscription-page.ts');
+  assert.equal(page.SUBSCRIPTION_PAGE_PATH, '/configuration');
+  const plain = (value) => JSON.parse(JSON.stringify(value)); // objects made in the test sandbox
+  assert.deepEqual(plain(page.subscriptionPageQuery({ card: 'saved' })), { card: 'saved', tab: 'plan' });
+  assert.deepEqual(plain(page.subscriptionPageQuery({ planId: '4' })), { planId: '4', tab: 'plan' });
+  assert.deepEqual(plain(page.subscriptionPageQuery(undefined)), { tab: 'plan' });
+  assert.equal(page.requestedSettingsTab('plan', ['account', 'plan']), 'plan');
+  assert.equal(page.requestedSettingsTab('plan', ['account', 'preferences']), null, 'a client has no subscription tab');
+  assert.equal(page.requestedSettingsTab(null, ['plan']), null);
+  // The plans listed directly: payment for a first paid plan or a reactivation, change for a paying coach.
+  assert.equal(page.plansBlock({ canUpgradeToPaid: true, isReadOnly: false, canChangePlan: false }), 'checkout');
+  assert.equal(page.plansBlock({ canUpgradeToPaid: false, isReadOnly: true, canChangePlan: false }), 'checkout');
+  assert.equal(page.plansBlock({ canUpgradeToPaid: false, isReadOnly: false, canChangePlan: true }), 'change');
+  assert.equal(page.plansBlock({ canUpgradeToPaid: false, isReadOnly: false, canChangePlan: false }), null);
+
+  const routes = read('src/app/app.routes.ts');
+  for (const path of ['subscription', 'subscription/change-plan', 'subscription/checkout']) {
+    const block = routes.slice(routes.indexOf(`path: '${path}',`), routes.indexOf('}', routes.indexOf(`path: '${path}',`)));
+    assert.match(block, /canActivate: \[toSubscriptionPage\]/, `${path} opens the one page`);
+    assert.doesNotMatch(block, /loadComponent/, `${path} is no separate page any more`);
+  }
+  const tab = read('src/app/components/configuration-coachng/plan-billing-tab/plan-billing-tab.component.html');
+  assert.match(tab, /<app-subscription-checkout \*ngIf="block === 'checkout'" \[embedded\]="true">/);
+  assert.match(tab, /<app-change-plan \*ngIf="block === 'change'" \[embedded\]="true"/);
+  assert.match(read('src/app/components/configuration-coachng/configuration-coachng.component.ts'), /requestedSettingsTab\(query\.get\('tab'\)/);
+  assert.match(read('src/app/template/layout/sidebar/sidebar.component.html'), /\(click\)="openSubscription\(\)"/);
+  for (const lang of ['fr', 'en', 'ar']) {
+    const texts = JSON.parse(read(`src/assets/i18n/${lang}.json`));
+    assert.ok(texts.MY_SUB_OTHER_PLANS && texts.MY_SUB_MENU, lang);
+  }
+});

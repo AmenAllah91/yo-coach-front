@@ -13,6 +13,7 @@ import { coachOnboardingChildGuard, coachOnboardingEntryGuard, coachOnboardingGu
 import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
 import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
+import { toSubscriptionPage } from './components/my-subscription/subscription-page';
 
 const isAuthenticated: CanActivateFn = (route, state) =>
   inject(AuthGuard).isAccessAllowed(route, state);
@@ -306,9 +307,11 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./components/coach-dashboard/all-activities/all-activities.component').then((m) => m.AllActivitiesComponent),
       },
       {
-        // SUB-37: "My subscription".
+        // SUB-37: "My subscription". Since 2026-12-09 the one « Abonnement » page is Réglages › Abonnement: this
+        // address (e-mails, Stripe card return ?card=) opens it with the same query.
         path: 'subscription',
-        loadComponent: () => import('./components/my-subscription/my-subscription.component').then(m => m.MySubscriptionComponent),
+        canActivate: [toSubscriptionPage],
+        children: [],
       },
       {
         // AFF-22 to AFF-27: referral page of the coach.
@@ -332,14 +335,16 @@ export const APP_ROUTE: Route[] = [
         loadComponent: () => import('./components/payment-return/payment-return.component').then(m => m.PaymentReturnComponent),
       },
       {
-        // SUB-46: plan-change screen (from "My subscription" and the client-limit notice).
+        // SUB-46: plan change. Since 2026-12-09 shown in Réglages › Abonnement (?planId= kept).
         path: 'subscription/change-plan',
-        loadComponent: () => import('./components/change-plan/change-plan.component').then(m => m.ChangePlanComponent),
+        canActivate: [toSubscriptionPage],
+        children: [],
       },
       {
-        // SUB-22: payment screen ("Upgrade to a paid plan" in the sidebar).
+        // SUB-22: payment screen. Since 2026-12-09 shown in Réglages › Abonnement (trial and billing e-mails link here).
         path: 'subscription/checkout',
-        loadComponent: () => import('./components/subscription-checkout/subscription-checkout.component').then(m => m.SubscriptionCheckoutComponent),
+        canActivate: [toSubscriptionPage],
+        children: [],
       },
       {
         path: 'tasks',

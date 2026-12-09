@@ -1,4 +1,7 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { requestedSettingsTab } from 'app/components/my-subscription/subscription-page';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -383,6 +386,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
       this.isCoach = roles.includes('ROLE_COACH');
       this.tabGroups = this.buildTabGroups();
+      this.followRequestedTab();
       if (this.isClient) this.clientTheme.ensureLoaded();
       if (!this.isClient) this.loadWorkingHours();
       // A coach: the subscription and the invoices (slow, from YoSales) are asked now, in the background, so the
@@ -765,6 +769,21 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
 
   get clientSectionTitle(): string {
     return this.clientRows.find(row => row.tab === this.activeTab)?.title || this.ct('Settings', 'Paramètres');
+  }
+
+  /**
+   * ?tab=plan opens « Abonnement » (2026-12-09: the one subscription page, where every « change / upgrade » button
+   * leads), also when Réglages is already open on another tab.
+   */
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private followRequestedTab(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((query) => {
+      const tab = requestedSettingsTab(query.get('tab'), this.tabGroups.flatMap((group) => group.tabs.map((t) => t.id)));
+      if (!tab || tab === this.activeTab) return;
+      this.setActiveTab(tab);
+      this.clientHub = false;
+    });
   }
 
   setActiveTab(tab: SettingsTab): void {

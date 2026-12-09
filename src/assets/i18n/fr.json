@@ -2004,6 +2004,8 @@
   "CHANGE_PLAN_ERROR_NO_PENDING_REQUEST": "Aucun changement n’attend de paiement.",
   "CHANGE_PLAN_ERROR_NO_PENDING_DOWNGRADE": "Aucun changement n’est prévu.",
   "MY_SUB_CHANGE_PLAN": "Changer d'abonnement",
+  "MY_SUB_OTHER_PLANS": "Les autres abonnements",
+  "MY_SUB_MENU": "Abonnement",
   "MY_SUB_SUGGESTED_DOWNGRADE": "Vous utilisez moins de clients que votre abonnement : l'abonnement {{plan}} pourrait vous suffire.",
   "MY_SUB_SEE_PLAN": "Voir cet abonnement",
   "NOTICE_CHANGE_TO_PLAN": "Changer d'abonnement",

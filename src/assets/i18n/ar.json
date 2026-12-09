@@ -2005,6 +2005,8 @@
   "CHANGE_PLAN_ERROR_NO_PENDING_REQUEST": "لا يوجد تغيير بانتظار الدفع.",
   "CHANGE_PLAN_ERROR_NO_PENDING_DOWNGRADE": "لا يوجد تغيير مجدول.",
   "MY_SUB_CHANGE_PLAN": "تغيير الباقة",
+  "MY_SUB_OTHER_PLANS": "الاشتراكات الأخرى",
+  "MY_SUB_MENU": "الاشتراك",
   "MY_SUB_SUGGESTED_DOWNGRADE": "تستخدم عددًا من العملاء أقل مما تسمح به باقتك: قد تكفيك باقة {{plan}}.",
   "MY_SUB_SEE_PLAN": "عرض هذه الباقة",
   "NOTICE_CHANGE_TO_PLAN": "تغيير الباقة",

@@ -151,6 +151,11 @@
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
       </button>
+      <!-- The one « Abonnement » page (2026-12-09): Réglages › Abonnement. -->
+      <button *ngIf="showSubscription" type="button" class="account-menu-item" (click)="openSubscription()">
+        <i-feather name="credit-card"></i-feather>
+        <span>{{ 'MY_SUB_MENU' | translate }}</span>
+      </button>
       <!-- Help (2026-12-09): the same address as « Contacter le support » in the phone app's settings. -->
       <a *ngIf="showSupport" class="account-menu-item" [href]="supportMailto" (click)="accountMenuOpen = false">
         <i-feather name="help-circle"></i-feather>

@@ -2004,6 +2004,8 @@
   "CHANGE_PLAN_ERROR_NO_PENDING_REQUEST": "No change is waiting for payment.",
   "CHANGE_PLAN_ERROR_NO_PENDING_DOWNGRADE": "No change is scheduled.",
   "MY_SUB_CHANGE_PLAN": "Change plan",
+  "MY_SUB_OTHER_PLANS": "Other plans",
+  "MY_SUB_MENU": "Subscription",
   "MY_SUB_SUGGESTED_DOWNGRADE": "You use fewer clients than your plan allows: the {{plan}} plan could be enough.",
   "MY_SUB_SEE_PLAN": "See this plan",
   "NOTICE_CHANGE_TO_PLAN": "Change plan",
