@@ -64,3 +64,39 @@ test('nothing to assign: no id, a template, a client\'s own copy', () => {
   channel.offerToAssign({ type: 'nutrition', item: { id: 'c1', client: { id: 'x' } } });
   assert.deepEqual(seen, []);
 });
+
+// Admin: accounts whose profile address is not their sign-in address
+const mismatch = load('components/admin/email-mismatches/email-mismatch.rules.ts');
+
+test('admin e-mails: the name shown, the address each choice gives, the choices offered', () => {
+  const account = { userId: 'u1', login: 'sami', firstName: ' Sami ', lastName: 'Ben Ali', profileEmail: 'new@example.com', loginEmail: ' old@example.com ' };
+  assert.equal(mismatch.accountName(account), 'Sami Ben Ali');
+  assert.equal(mismatch.accountName({ userId: 'u1', login: 'sami' }), 'sami');
+  assert.equal(mismatch.accountName({ userId: 'u1' }), 'u1');
+  assert.equal(mismatch.repairAddress(account, 'keep-login'), 'old@example.com');
+  assert.equal(mismatch.repairAddress(account, 'use-profile'), 'new@example.com');
+  assert.equal(mismatch.canRepair(account, 'keep-login'), true);
+  // an empty side cannot be copied to the other
+  assert.equal(mismatch.canRepair({ ...account, profileEmail: null }, 'use-profile'), false);
+  assert.equal(mismatch.canRepair({ ...account, loginEmail: '  ' }, 'keep-login'), false);
+  assert.equal(mismatch.canRepair(null, 'keep-login'), false);
+});
+
+test('admin e-mails: each refusal of the server has its message', () => {
+  assert.equal(mismatch.repairErrorKey({ error: { code: 'EMAIL_IN_USE' } }), 'ADMIN_EMAILS_ERROR_IN_USE');
+  assert.equal(mismatch.repairErrorKey({ error: { code: 'EMAIL_INVALID' } }), 'ADMIN_EMAILS_ERROR_INVALID');
+  assert.equal(mismatch.repairErrorKey({ error: { code: 'LOGIN_NOT_FOUND' } }), 'ADMIN_EMAILS_ERROR_NO_LOGIN');
+  assert.equal(mismatch.repairErrorKey({ error: { code: 'EMAIL_CHANGE_FAILED' } }), 'ADMIN_EMAILS_ERROR_FAILED');
+  assert.equal(mismatch.repairErrorKey({ status: 0 }), 'ADMIN_EMAILS_ERROR_FAILED');
+  assert.equal(mismatch.repairErrorKey(null), 'ADMIN_EMAILS_ERROR_FAILED');
+});
+
+test('admin e-mails: every text exists in the three languages', () => {
+  const keys = ['ADMIN_EMAILS', 'ADMIN_EMAILS_KEEP_LOGIN', 'ADMIN_EMAILS_USE_PROFILE', 'ADMIN_EMAILS_KEEP_LOGIN_TEXT',
+    'ADMIN_EMAILS_USE_PROFILE_TEXT', 'ADMIN_EMAILS_DONE', 'ADMIN_EMAILS_ERROR_IN_USE', 'ADMIN_EMAILS_ERROR_INVALID',
+    'ADMIN_EMAILS_ERROR_NO_LOGIN', 'ADMIN_EMAILS_ERROR_FAILED', 'ADMIN_EMAILS_ROLE_COACH', 'ADMIN_EMAILS_PARTIAL'];
+  for (const lang of ['fr', 'en', 'ar']) {
+    const texts = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'assets', 'i18n', `${lang}.json`), 'utf8'));
+    for (const key of keys) assert.ok(texts[key], `${lang}: ${key}`);
+  }
+});

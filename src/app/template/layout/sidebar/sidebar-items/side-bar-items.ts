@@ -137,6 +137,7 @@ export const items: RouteInfo[] = [
       {path:'/admin/plans',title:'BILLING_PLANS',iconType:'feather',icon:'layers',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
       {path:'/admin/payments',title:'ADMIN_PAYMENTS',iconType:'feather',icon:'dollar-sign',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
       {path:'/admin/history',title:'ADMIN_HISTORY',iconType:'feather',icon:'clock',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
+      {path:'/admin/emails',title:'ADMIN_EMAILS',iconType:'feather',icon:'mail',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
       {path:'/admin/announcements',title:'ADMIN_ANNOUNCEMENTS',iconType:'feather',icon:'volume-2',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
     ],
   },

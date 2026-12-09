@@ -1,0 +1,6 @@
+@import '../coaches/admin-coaches.component.scss';
+table { min-width: 860px; }
+td { vertical-align: top; }
+.address { overflow-wrap: anywhere; max-width: 260px; }
+.repair-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.success { color: light-dark(#047857, #4fc494); background: light-dark(#ecfdf5, #173429); }
