@@ -39,6 +39,8 @@ test('the coach\'s choices are read, unknown values fall back', () => {
   assert.equal(d.programWeeksOf(8), 8);
   assert.equal(d.programWeeksOf(13), 4);
   assert.equal(d.programWeeksOf(0), 4);
+  assert.equal(d.programWeeksOf(7), 4, 'not offered by the creation windows');
+  assert.equal(d.programWeeksOf('12'), 12);
   assert.ok(d.PROGRAM_WEEK_CHOICES.includes(d.DEFAULT_PROGRAM_WEEKS));
   assert.ok(d.INACTIVE_DAY_CHOICES.includes(d.DEFAULT_INACTIVE_DAYS));
 });

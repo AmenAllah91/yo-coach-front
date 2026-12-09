@@ -28,9 +28,10 @@ export function restSecondsOf(value: unknown): number {
   return Number.isInteger(seconds) && seconds >= 0 && seconds <= MAX_REST_SECONDS ? seconds : DEFAULT_REST_SECONDS;
 }
 
+/** One of the creation windows' choices (another value would leave their list without a selection). */
 export function programWeeksOf(value: unknown): number {
   const weeks = Number(value);
-  return Number.isInteger(weeks) && weeks >= 1 && weeks <= 12 ? weeks : DEFAULT_PROGRAM_WEEKS;
+  return PROGRAM_WEEK_CHOICES.includes(weeks) ? weeks : DEFAULT_PROGRAM_WEEKS;
 }
 
 /** A rest in seconds as the program editors store it on a set (minutes + seconds). */
