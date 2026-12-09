@@ -69,6 +69,8 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/payments',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},
       {path:'admin/foods',redirectTo:'nutrition/custom-foods',pathMatch:'full'},
       {path:'admin/history',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/history/admin-history.component').then(m=>m.AdminHistoryComponent)},
+      // 2026-12-09: accounts whose profile address is not their sign-in address (admin repair, one at a time).
+      {path:'admin/emails',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/email-mismatches/admin-email-mismatches.component').then(m=>m.AdminEmailMismatchesComponent)},
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],

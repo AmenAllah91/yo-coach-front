@@ -19,6 +19,7 @@ import { displayFullName } from '@shared/models/display-name';
 import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-days';
 import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
+import { listenToCreated } from '@shared/created-to-assign';
 import { CheckinUntilFieldComponent } from '../../forms/checkin-until-field/checkin-until-field.component';
 import { UntilChoice, defaultUntil, untilError, untilFields } from '../../forms/checkin-until';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
@@ -103,6 +104,8 @@ export class PostCreateAssignComponent implements OnInit {
    */
   private watchEditors(): void {
     let created: CreatedItem | null = null;
+    // A nutrition file imported (Plans nutrition, or « Nouveau » on the Accueil): asked at once, on that page.
+    this.destroyRef.onDestroy(listenToCreated((imported) => this.offer(imported.type, of(imported.item))));
     const stop = this.location.onUrlChange((url) => {
       const id = createdWorkoutId(this.router.url, url);
       if (id) created = { type: 'workout', id };

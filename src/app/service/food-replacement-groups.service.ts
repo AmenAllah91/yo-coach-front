@@ -111,9 +111,11 @@ export class FoodReplacementGroupsService {
     );
   }
 
-  getFoodRefIdsWithReplacementGroups(mealPlanId: string): Observable<string[]> {
+  /** quiet: no page loader nor error toast (the client's « Changer », read in the background). */
+  getFoodRefIdsWithReplacementGroups(mealPlanId: string, quiet = false): Observable<string[]> {
+    const headers = quiet ? { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } : {};
     return this.http.get<string[]>(
-      `${this.baseUrl}/plan/${mealPlanId}/food-ref-ids`
+      `${this.baseUrl}/plan/${mealPlanId}/food-ref-ids`, { headers }
     );
   }
 
