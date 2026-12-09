@@ -1394,6 +1394,25 @@ export class ProfilClientComponent {
     this.loadBodyMeasurements(false);
     this.loadDashboardPrograms(false);
     this.loadTabData(this.activeTab);
+    this.prefetchCheckins();
+  }
+
+  private checkinsPrefetch?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Check-ins read in the background (2026-12-08): it was the slowest tab, read only on its first click, then its
+   * list and the chosen check-in one after the other. Now the tab is drawn hidden shortly after the profile opens, so
+   * the list and the chosen check-in are ready when the coach opens it; coming back to it reads nothing again.
+   */
+  private prefetchCheckins(): void {
+    clearTimeout(this.checkinsPrefetch);
+    const clientId = this.clientId;
+    if (!clientId || this.checkinsLoaded || !this.teamSpace.canRead('TRACKING')) return;
+    this.checkinsPrefetch = setTimeout(() => {
+      if (clientId !== this.clientId || this.checkinsLoaded) return;
+      this.openedTabs.add('checkins');
+      this.loadTabData('checkins');
+    }, 400);
   }
 
   isTabOpened(tab: TabId): boolean {
@@ -1862,6 +1881,7 @@ export class ProfilClientComponent {
   }
 
   selectCheckin(key: string): void {
+    if (key !== this.selectedCheckinKey) this.closeCheckinEdit();
     this.selectedCheckinKey = key;
     this.checkinDetailOpen = true;
     // Narrow screens: the check-in replaces the list, read from its top.
@@ -1927,7 +1947,9 @@ export class ProfilClientComponent {
       case 'missed': return 'PROFILE_CHECKINS.CHIP_MISSED';
       case 'to_review': return 'PROFILE_CHECKINS.CHIP_TO_REVIEW';
       case 'reviewed': return 'PROFILE_CHECKINS.CHIP_REVIEWED';
-      default: return a.status === 'OPENED' ? 'PROFILE_CHECKINS.CHIP_OPENED' : 'PROFILE_CHECKINS.CHIP_SENT';
+      default:
+        if (a.correctionRequestedAt) return 'PROFILE_CHECKINS.CHIP_TO_FIX';
+        return a.status === 'OPENED' ? 'PROFILE_CHECKINS.CHIP_OPENED' : 'PROFILE_CHECKINS.CHIP_SENT';
     }
   }
 
@@ -2176,6 +2198,7 @@ export class ProfilClientComponent {
 
   ngOnDestroy(): void {
     document.body.style.overflow = '';
+    clearTimeout(this.checkinsPrefetch);
   }
 
   workoutActivityAction(activity: WorkoutActivity): string {
@@ -2365,6 +2388,116 @@ export class ProfilClientComponent {
       });
   }
 
+  // ── On the chosen check-in (2026-12-08): change its date, ask for a correction, put it back to review ──
+
+  /** The small form open under the chosen check-in's title. */
+  checkinEdit: 'date' | 'correction' | null = null;
+  checkinEditDate = '';
+  checkinEditNote = '';
+  checkinEditBusy = false;
+
+  /** Today as the date field reads it (« 2026-12-08 », local day): the earliest new date. */
+  get todayInput(): string {
+    return this.dateInput(new Date());
+  }
+
+  private dateInput(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** « Changer la date »: opens on its current day, or in two days for one late or without date. */
+  openDateEdit(a: FormAssignment): void {
+    const due = a.dueAt ? new Date(a.dueAt) : null;
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 2);
+    const start = due && !Number.isNaN(due.getTime()) && this.dateInput(due) >= this.todayInput ? due : soon;
+    this.checkinEditDate = this.dateInput(start);
+    this.checkinEdit = 'date';
+  }
+
+  openCorrectionEdit(): void {
+    this.checkinEditNote = '';
+    this.checkinEdit = 'correction';
+  }
+
+  closeCheckinEdit(): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEdit = null;
+  }
+
+  saveDueDate(a: FormAssignment): void {
+    const day = this.checkinEditDate;
+    if (this.checkinEditBusy || !day || day < this.todayInput) return;
+    this.checkinEditBusy = true;
+    this.assignmentsApi.changeDueDate(a.id, day)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          this.assignedAssignments = this.assignedAssignments.map(x => x.id === a.id
+            ? { ...x, dueAt: updated?.dueAt ?? x.dueAt }
+            : x);
+          this.groupAssigned();
+          this.checkinEdit = null;
+          this.showCheckinNotice('PROFILE_CHECKINS.DATE_SAVED');
+        },
+        error: (err) => this.showCheckinNotice(err?.status === 409 ? 'PROFILE_CHECKINS.DATE_REFUSED' : 'PROFILE_CHECKINS.ACTION_FAILED', true),
+      });
+  }
+
+  /** The answered check-in goes back to the client: it leaves « received » for « waiting », still chosen. */
+  sendCorrectionRequest(a: FormAssignment): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEditBusy = true;
+    const note = this.checkinEditNote.trim() || null;
+    this.assignmentsApi.requestCorrection(a.id, note)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          const back: FormAssignment = { ...a, ...updated, formName: updated?.formName || a.formName };
+          this.allSubmissions = this.allSubmissions.filter(x => x.id !== a.id);
+          this.assignedAssignments = [...this.assignedAssignments.filter(x => x.id !== a.id), back];
+          this.groupAssigned();
+          this.refreshSubmissionForms();
+          if (this.linkedCheckin?.id === a.id) this.linkedCheckin = back;
+          this.checkinEdit = null;
+          this.showCheckinNotice('PROFILE_CHECKINS.CORRECTION_SENT');
+        },
+        error: (err) => {
+          this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true);
+          if (err?.status === 409) this.loadClientAssignments();
+        },
+      });
+  }
+
+  /** « Remettre à relire »: one click, as easily undone (« Marquer comme traité »). */
+  unreviewCheckin(a: FormAssignment): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEditBusy = true;
+    this.assignmentsApi.unreview(a.id)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          const back = (x: FormAssignment): FormAssignment => ({ ...x, status: 'SUBMITTED', reviewedAt: null });
+          this.allSubmissions = this.allSubmissions.map(x => x.id === a.id ? back(x) : x);
+          if (this.linkedCheckin?.id === a.id) this.linkedCheckin = back(this.linkedCheckin);
+          this.showCheckinNotice('PROFILE_CHECKINS.UNREVIEWED');
+        },
+        error: () => this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true),
+      });
+  }
+
+  /** Above a check-in sent back to correct, or corrected: « Correction demandée le 8 déc. ». */
+  correctionLine(a: FormAssignment): string {
+    const waiting = a.status === 'ASSIGNED' || a.status === 'OPENED';
+    if (waiting && a.correctionRequestedAt) {
+      return this.translate.instant('PROFILE_CHECKINS.CORRECTION_ASKED', { date: this.shortDate(a.correctionRequestedAt) });
+    }
+    if (!waiting && a.correctedAt) {
+      return this.translate.instant('PROFILE_CHECKINS.CORRECTED_ON', { date: this.shortDate(a.correctedAt) });
+    }
+    return '';
+  }
+
   /** Asks before withdrawing one check-in (« Retirer ») or every missed one (« Tout retirer »). */
   askWithdraw(target: FormAssignment | 'missed', event: Event): void {
     event.stopPropagation();
@@ -2374,6 +2507,15 @@ export class ProfilClientComponent {
   closeWithdraw(): void {
     if (this.withdrawing) return;
     this.withdrawTarget = null;
+  }
+
+  /** In the withdraw window: which check-in goes, « « Bilan hebdo », envoyé le 8 déc. » (withdrawn from its row). */
+  get withdrawLine(): string {
+    const target = this.withdrawTarget;
+    if (!target || target === 'missed') return '';
+    const title = target.formName || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
+    const sent = this.shortDate(target.assignedAt);
+    return sent ? this.translate.instant('PROFILE_CHECKINS.WITHDRAW_WHAT', { title, date: sent }) : title;
   }
 
   confirmWithdraw(): void {
@@ -2406,6 +2548,47 @@ export class ProfilClientComponent {
     const text = this.translate.instant(key);
     if (error) this.toastService.error(text);
     else this.toastService.success(text);
+  }
+
+  /**
+   * Sent by mistake (2026-12-08): right after a check-in goes out now, « Annuler l'envoi » withdraws it in one click.
+   * The client already got the notification, but the check-in leaves their app. A send planned for later has nothing
+   * to withdraw yet: it is removed from its line above the list (« Voir »).
+   */
+  private offerUndoSend(created: FormAssignment[] | null | undefined, formTitle: string): void {
+    const ids = (created ?? []).map(a => a?.id).filter((id): id is string => !!id);
+    if (!ids.length) return;
+    const clientId = this.clientId;
+    this.toastService.show({
+      type: 'success',
+      title: this.translate.instant('PROFILE_CHECKINS.SENT_NOW', { title: formTitle }),
+      hint: this.translate.instant('PROFILE_CHECKINS.UNDO_SEND_HINT'),
+      actions: [{
+        label: this.translate.instant('PROFILE_CHECKINS.UNDO_SEND'),
+        icon: 'fa-undo',
+        run: () => this.undoSend(ids, clientId),
+      }],
+      duration: 15000,
+    });
+  }
+
+  /** Withdraws the check-ins just sent; works even after leaving the profile (a single request). */
+  private undoSend(ids: string[], clientId: string): void {
+    const req$: Observable<unknown> = ids.length === 1
+      ? this.assignmentsApi.cancel(ids[0])
+      : this.assignmentsApi.bulkCancel(ids);
+    req$.subscribe({
+      next: () => {
+        this.showCheckinNotice('PROFILE_CHECKINS.SEND_UNDONE');
+        if (clientId !== this.clientId) return;
+        if (this.selectedCheckinKey && ids.includes(this.selectedCheckinKey)) {
+          this.selectedCheckinKey = null;
+          this.checkinDetailOpen = false;
+        }
+        this.loadAssignedPage();
+      },
+      error: () => this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true),
+    });
   }
 
   private buildCompactPages(current: number, total: number): Array<number | 'ellipsis'> {
@@ -3309,12 +3492,13 @@ export class ProfilClientComponent {
         this.loadingAssignments = false;
       })
     ).subscribe({
-      next: () => {
+      next: (res) => {
         this.preselectFormId = null;
         if (this.activeTab !== 'checkins') this.setTab('checkins');
         // A scheduled form may send its first one later: it then shows in the automatic sends above the list.
         this.loadAssignedPage();
         this.loadScheduledItems();
+        this.offerUndoSend(res?.created, form.title || form.name || '');
       },
       error: (err) => {
         console.error(err);
