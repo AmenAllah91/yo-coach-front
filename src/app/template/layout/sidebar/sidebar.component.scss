@@ -398,6 +398,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   border-radius: 7px;
   font-size: 13px;
   text-align: start;
+  text-decoration: none;
 
   &:hover { background: light-dark(#f3f6f8, #15191d); }
   &.logout { color: light-dark(#dc3545, #ff7e7f); }

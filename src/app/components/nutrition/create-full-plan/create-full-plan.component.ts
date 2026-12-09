@@ -1426,10 +1426,15 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.draft.save(plan, this.savePlanFn);
   }
 
-  resizeDraftDays(value: number, confirmRemoval = true) {
+  /** Without a question (confirmRemoval false) it runs at once, before returning. */
+  async resizeDraftDays(value: number, confirmRemoval = true): Promise<void> {
     const weeks = Math.max(1, Math.min(12, Math.floor(Number(value) || 4)));
     const count = weeks * 7;
-    if (count < this.days.length && confirmRemoval && !confirm('Shortening the program will remove the final days. Continue?')) return;
+    if (count < this.days.length && confirmRemoval && !(await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.SHORTEN_PLAN_TITLE',
+      text: 'CONFIRM_ACTION.SHORTEN_PLAN_TEXT',
+      confirm: 'CONFIRM_ACTION.SHORTEN_PLAN_CONFIRM',
+    }))) return;
     while (this.days.length < count) this.addDay();
     this.days = this.days.slice(0, count);
     this.clientMode.refreshDates(this.days);

@@ -8,6 +8,7 @@ import { debounceTime, filter, finalize, takeUntil, catchError } from 'rxjs/oper
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 import {
   FormDetails,
@@ -111,6 +112,8 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   private location = inject(Location);
   private translate = inject(TranslateService);
   private toastr = inject(ToastrService);
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private confirmDialog = inject(ConfirmDialogService);
 
   /** Who this saved check-in reaches now: the banner tells the coach who gets the change, and when. */
   usage: FormUsage | null = null;
@@ -523,11 +526,16 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
     this.triggerAutoSave();
   }
 
-  removeQuestion(questionId: string): void {
+  async removeQuestion(questionId: string): Promise<void> {
     const removed = this.questions.find(q => q.id === questionId);
     const dependents = removed ? this.dependentsOf(removed) : [];
-    if (dependents.length
-      && !confirm(this.translate.instant('CHECKIN_REMOVE_SOURCE_CONFIRM', { names: this.dependentNames(dependents) }))) return;
+    if (dependents.length && !(await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.REMOVE_QUESTION_TITLE',
+      text: 'CONFIRM_ACTION.REMOVE_QUESTION_TEXT',
+      params: { names: this.dependentNames(dependents) },
+      confirm: 'DELETE',
+      icon: 'trash-2',
+    }))) return;
     this.questions = this.questions.filter(q => q.id !== questionId);
     // A condition on a removed question no longer means anything.
     [...this.questions, ...this.sections].forEach(holder => {
@@ -601,10 +609,20 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   /** Its questions are kept: they join the part before (or after, for the first). */
-  removePart(index: number): void {
+  async removePart(index: number): Promise<void> {
     const part = this.sections[index];
+    if (!part) return;
     const count = this.partQuestions(part.id).length;
-    if (count && !confirm(this.translate.instant('CHECKIN_REMOVE_PART_CONFIRM', { count }))) return;
+    if (count && !(await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.REMOVE_PART_TITLE',
+      text: 'CONFIRM_ACTION.REMOVE_PART_TEXT',
+      params: { count },
+      confirm: 'DELETE',
+      icon: 'trash-2',
+    }))) return;
+    // The parts may have moved while the question was open: the part is found again.
+    index = this.sections.indexOf(part);
+    if (index < 0) return;
     const neighbour = this.sections[index - 1] ?? this.sections[index + 1];
     this.questions.forEach(q => {
       if (q.sectionId === part.id) q.sectionId = neighbour?.id ?? null;
@@ -836,11 +854,21 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
     this.triggerAutoSave();
   }
 
-  removeOption(q: QuestionItem, index: number): void {
+  async removeOption(q: QuestionItem, index: number): Promise<void> {
     const optionId = q.optionIds?.[index];
     const users = optionId ? this.dependentsOf(q).filter(holder => holder.condition!.optionIds.includes(optionId)) : [];
-    if (users.length
-      && !confirm(this.translate.instant('CHECKIN_REMOVE_OPTION_CONFIRM', { names: this.dependentNames(users) }))) return;
+    if (users.length) {
+      const confirmed = await this.confirmDialog.ask({
+        title: 'CONFIRM_ACTION.REMOVE_OPTION_TITLE',
+        text: 'CONFIRM_ACTION.REMOVE_OPTION_TEXT',
+        params: { names: this.dependentNames(users) },
+        confirm: 'DELETE',
+        icon: 'trash-2',
+      });
+      // The options may have changed while the question was open: the option is found again.
+      index = confirmed && optionId ? (q.optionIds?.indexOf(optionId) ?? -1) : -1;
+      if (index < 0) return;
+    }
     q.options = q.options || [];
     q.options.splice(index, 1);
     const [removedId] = q.optionIds?.splice(index, 1) ?? [];
@@ -1209,7 +1237,7 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
         error: (err) => {
           this.pendingChanges = true;
           console.error(err);
-          alert(this.translate.instant('SAVE_FORM_ERROR'));
+          this.toastr.error(this.translate.instant('SAVE_FORM_ERROR'));
         }
       });
   }
