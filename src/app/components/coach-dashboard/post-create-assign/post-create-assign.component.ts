@@ -18,6 +18,7 @@ import { toDateInput } from '../shared/dashboard-format';
 import { displayFullName } from '@shared/models/display-name';
 import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-days';
 import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
+import { wasAssignedInEditor } from '@shared/assigned-in-editor';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -124,7 +125,8 @@ export class PostCreateAssignComponent implements OnInit {
         }
         const left = created;
         created = null;
-        if (isReturnPage(left.type, url)) this.offer(left.type, this.libraryItem(left));
+        // Already given to clients with « Assigner » in its editor: not asked again.
+        if (isReturnPage(left.type, url) && !wasAssignedInEditor(left.id)) this.offer(left.type, this.libraryItem(left));
       });
   }
 
