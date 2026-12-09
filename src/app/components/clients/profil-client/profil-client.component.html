@@ -421,6 +421,7 @@
           </div>
         </div>
 
+        <ng-container *ngTemplateOutlet="workoutLegend"></ng-container>
         <button class="workout-activity__all" type="button" (click)="openAllWorkoutActivity()">
           {{ 'VIEW_ALL_WORKOUT_ACTIVITY' | translate }} <i class="fas fa-arrow-right"></i>
         </button>
@@ -491,6 +492,7 @@
             </button>
           </div>
         </div>
+        <ng-container *ngTemplateOutlet="nutritionLegend"></ng-container>
         <button class="nutrition-activity__all" type="button" (click)="openAllNutritionActivity()">
           {{ 'VIEW_ALL_NUTRITION_ACTIVITY' | translate }} <i class="fas fa-arrow-right"></i>
         </button>
@@ -530,6 +532,7 @@
           </div>
           <div class="workout-activity__empty" *ngIf="!visibleNutritionActivities.length">{{ 'NO_ACTIVITIES_MATCH_FILTER' | translate }}</div>
           <button class="activity-view-more" type="button" *ngIf="canViewMoreNutritionActivities" (click)="viewMoreNutritionActivities()">{{ 'VIEW_MORE' | translate }}</button>
+          <ng-container *ngTemplateOutlet="nutritionLegend"></ng-container>
         </div>
       </section>
     </div>
@@ -601,9 +604,36 @@
           <button class="activity-view-more" type="button" *ngIf="canViewMoreWorkoutActivities" (click)="viewMoreWorkoutActivities()">
             {{ 'VIEW_MORE' | translate }}
           </button>
+          <ng-container *ngTemplateOutlet="workoutLegend"></ng-container>
         </div>
       </section>
     </div>
+
+    <!-- What each status of « Suivi du programme » means (2026-12-09), as the calendar has its legend. -->
+    <ng-template #workoutLegend>
+      <details class="status-legend">
+        <summary><i-feather name="help-circle"></i-feather>{{ 'ACTIVITY_LEGEND_TOGGLE' | translate }}</summary>
+        <ul>
+          <li><span class="activity-status" data-status="COMPLETED"><i></i>{{ 'WORKOUT_ACTIVITY_STATUS_COMPLETED' | translate }}</span>{{ 'WORKOUT_LEGEND_COMPLETED' | translate }}</li>
+          <li><span class="activity-status" data-status="IN_PROGRESS"><i></i>{{ 'WORKOUT_ACTIVITY_STATUS_IN_PROGRESS' | translate }}</span>{{ 'WORKOUT_LEGEND_IN_PROGRESS' | translate }}</li>
+          <li><span class="activity-status" data-status="OVERDUE"><i></i>{{ 'WORKOUT_ACTIVITY_STATUS_NOT_LOGGED' | translate }}</span>{{ 'WORKOUT_LEGEND_NOT_LOGGED' | translate }}</li>
+          <li><span class="activity-status" data-status="MISSED"><i></i>{{ 'WORKOUT_ACTIVITY_STATUS_MISSED' | translate }}</span>{{ 'WORKOUT_LEGEND_MISSED' | translate }}</li>
+          <li><span class="activity-status" data-status="UPCOMING"><i></i>{{ 'WORKOUT_ACTIVITY_STATUS_UPCOMING' | translate }}</span>{{ 'WORKOUT_LEGEND_UPCOMING' | translate }}</li>
+        </ul>
+      </details>
+    </ng-template>
+    <ng-template #nutritionLegend>
+      <details class="status-legend">
+        <summary><i-feather name="help-circle"></i-feather>{{ 'ACTIVITY_LEGEND_TOGGLE' | translate }}</summary>
+        <ul>
+          <li><span class="nutrition-status-pill" data-status="COMPLETED"><i></i>{{ 'NUTRITION_ACTIVITY_STATUS_COMPLETED' | translate }}</span>{{ 'NUTRITION_LEGEND_COMPLETED' | translate }}</li>
+          <li><span class="nutrition-status-pill" data-status="IN_PROGRESS"><i></i>{{ 'NUTRITION_ACTIVITY_STATUS_IN_PROGRESS' | translate }}</span>{{ 'NUTRITION_LEGEND_IN_PROGRESS' | translate }}</li>
+          <li><span class="nutrition-status-pill" data-status="IN_PROGRESS"><i></i>{{ 'NUTRITION_ACTIVITY_STATUS_PARTIAL' | translate }}</span>{{ 'NUTRITION_LEGEND_PARTIAL' | translate }}</li>
+          <li><span class="nutrition-status-pill" data-status="NOT_LOGGED"><i></i>{{ 'NUTRITION_ACTIVITY_STATUS_NOT_LOGGED' | translate }}</span>{{ 'NUTRITION_LEGEND_NOT_LOGGED' | translate }}</li>
+          <li><span class="nutrition-status-pill" data-status="OFF_PLAN"><i></i>{{ 'NUTRITION_ACTIVITY_STATUS_OFF_PLAN' | translate }}</span>{{ 'NUTRITION_LEGEND_OFF_PLAN' | translate }}</li>
+        </ul>
+      </details>
+    </ng-template>
 
     <!-- Workout detail above « Toute l'activité » (same layer, later in the page); the nutrition report has its own. -->
     <app-client-activity-detail
