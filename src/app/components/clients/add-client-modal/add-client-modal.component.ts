@@ -1,4 +1,4 @@
-import {Component, Input, Output, EventEmitter, OnChanges} from '@angular/core';
+import {Component, Input, Output, EventEmitter, OnChanges, inject} from '@angular/core';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../../service/coach-subscription-state.service';
 import { CHANGE_PLAN_PATH } from '../../change-plan/change-plan.path';
 import { CommonModule } from '@angular/common';
@@ -11,6 +11,7 @@ import {InvitationService} from "../../../service/invitation.service";
 import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
 import { ToastService } from '../../../service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { RouterLink } from '@angular/router';
 import { JoinLink, JoinRequestService } from '../../../service/join-request.service';
 import { INVITE_FIRST_NAME_MAX, hasTyping, normalizeFirstName } from './add-client-modal.rules';
@@ -127,8 +128,19 @@ export class AddClientModalComponent implements OnChanges {
     }
   }
 
-  regenerateJoinLink(): void {
-    if (this.joinLinkBusy || !confirm(this.translate.instant('JOIN.REGENERATE_CONFIRM'))) return;
+  /** The app's own question window (2026-12-09), above this one, instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async regenerateJoinLink(): Promise<void> {
+    if (this.joinLinkBusy) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.NEW_JOIN_LINK_TITLE',
+      text: 'CONFIRM_ACTION.NEW_JOIN_LINK_TEXT',
+      confirm: 'JOIN.REGENERATE',
+      icon: 'refresh-cw',
+    });
+    // Nothing happens unless the coach says yes, the « Inviter » window still open.
+    if (!confirmed || this.joinLinkBusy || !this.isVisible) return;
     this.joinLinkBusy = true;
     this.joinRequests.regenerateLink().subscribe({
       next: (link) => {

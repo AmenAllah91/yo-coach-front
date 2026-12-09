@@ -635,13 +635,18 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     return type.unit;
   }
 
-  deleteMeasurement(item: BodyMeasurement): void {
+  async deleteMeasurement(item: BodyMeasurement): Promise<void> {
     if (!this.allowDelete || !item.id || this.deletingId) return;
 
-    const confirmed = window.confirm(
-      this.translate.instant('DELETE_MEASUREMENT_CONFIRM', { measurement: this.translate.instant(this.currentType.label).toLowerCase() })
-    );
-    if (!confirmed) return;
+    // The app's own question window (2026-12-09), instead of the browser's.
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.DELETE_MEASUREMENT_TITLE',
+      text: 'CONFIRM_ACTION.DELETE_MEASUREMENT_TEXT',
+      params: { measurement: this.translate.instant(this.currentType.label).toLowerCase() },
+      confirm: 'DELETE',
+      icon: 'trash-2',
+    });
+    if (!confirmed || this.deletingId || !this.measurements.some((measurement) => measurement.id === item.id)) return;
 
     this.deletingId = item.id;
     this.error = null;

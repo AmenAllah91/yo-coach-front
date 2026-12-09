@@ -17,8 +17,9 @@ import { ChangeDatesModalComponent } from '@shared/components/change-dates-modal
 import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { OverviewItem, addDaysIso, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
-import { PROGRAM_FILE_ACCEPT, programFileKind, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { PROGRAM_FILE_ACCEPT, REPLACE_CLIENT_FILE_QUESTION, programFileKind, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
@@ -59,6 +60,8 @@ export class WorkoutsClientTabComponent implements OnInit {
   /** The programs arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
   loaded = false;
   private readonly destroyRef = inject(DestroyRef);
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
   workoutPlan: WorkoutPlan[] = [];
   activeWorkoutPrograms: WorkoutPlan[] = [];
   activeTab: 'ALL' | 'APP' | 'FILES' = 'ALL';
@@ -138,7 +141,7 @@ export class WorkoutsClientTabComponent implements OnInit {
         this.previewAsClient.emit();
         return;
       case 'rename':
-        if (action.item) this.renameFile(action.item.id, action.item.name);
+        if (action.item) void this.renameFile(action.item.id, action.item.name);
         return;
       case 'assign':
         this.assignNew.emit(action.date || null);
@@ -173,7 +176,7 @@ export class WorkoutsClientTabComponent implements OnInit {
         else if (action.type === 'duplicate') this.duplicateToLibrary(plan);
         else if (action.type === 'open') this.previewFile(plan);
         else if (action.type === 'download') this.downloadFile(plan);
-        else if (action.type === 'replace') this.replaceFile(plan);
+        else if (action.type === 'replace') void this.replaceFile(plan);
       },
       error: () => this.toast.show({ type: 'error', title: this.translate.instant('ASSIGN_FLOW.REASON_UNEXPECTED') }),
     });
@@ -719,9 +722,14 @@ export class WorkoutsClientTabComponent implements OnInit {
     this.isAssignMenuOpen = false;
   }
 
-  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3). */
-  private renameFile(id: string, current: string): void {
-    const name = window.prompt(this.translate.instant('PROGRAM_FILES.RENAME_PROMPT'), current || '')?.trim();
+  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3); the name typed in the app's window (2026-12-09). */
+  private async renameFile(id: string, current: string): Promise<void> {
+    const name = await this.confirmDialog.askText({
+      title: 'PROGRAM_FILES.RENAME_PROMPT',
+      value: current || '',
+      confirm: 'PROGRAM_FILES.RENAME',
+      icon: 'edit-2',
+    });
     if (!name || name === current) return;
     this.workoutService.updateWorkoutFileDetails(id, name).subscribe({
       next: () => {
@@ -756,10 +764,12 @@ export class WorkoutsClientTabComponent implements OnInit {
     });
   }
 
-  replaceFile(program: WorkoutPlan) {
+  async replaceFile(program: WorkoutPlan): Promise<void> {
     if (this.isLocked(program) || this.replaceSaving) return;
     this.openedActionsId = null;
-    if (!window.confirm(this.translate.instant('PROGRAM_FILES.REPLACE_CONFIRM'))) return;
+    // « Choisir le nouveau fichier » opens the file choice at once (still the coach's click).
+    const confirmed = await this.confirmDialog.ask(REPLACE_CLIENT_FILE_QUESTION);
+    if (!confirmed || this.replaceSaving) return;
     this.replaceTargetProgram = program;
     this.replaceError = null;
 

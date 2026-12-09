@@ -1,5 +1,6 @@
 import { HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
 import { OperatorFunction, filter, map, tap } from 'rxjs';
+import type { ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /**
  * Program files (PDF / Excel workout or nutrition programs): what the coach may send, and the message of a failed
@@ -10,6 +11,18 @@ import { OperatorFunction, filter, map, tap } from 'rxjs';
 export const PROGRAM_FILE_ACCEPT = '.pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 export const PROGRAM_FILE_MAX_BYTES = 25 * 1024 * 1024;
+
+/**
+ * « Remplacer le fichier » of a client's program (client file › Entraînement / Nutrition, 2026-12-09): asked in the
+ * app's own window; « Choisir le nouveau fichier » then opens the file choice.
+ */
+export const REPLACE_CLIENT_FILE_QUESTION: ConfirmOptions = {
+  title: 'CONFIRM_ACTION.REPLACE_FILE_TITLE',
+  text: 'CONFIRM_ACTION.REPLACE_CLIENT_FILE_TEXT',
+  confirm: 'CONFIRM_ACTION.REPLACE_FILE_CONFIRM',
+  tone: 'primary',
+  icon: 'upload',
+};
 
 /** null when the file can be sent, else the translation key of the reason. */
 export function programFileProblem(file: File | null | undefined): string | null {

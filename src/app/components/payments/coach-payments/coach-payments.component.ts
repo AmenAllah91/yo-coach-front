@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -13,6 +13,8 @@ import {
   PaymentsSummary,
 } from 'app/service/client-payments.service';
 import { DurationUnit, PaymentFormat, copyText, fromDays, toDays } from '../payment-format';
+import { CANCEL_PAYMENT_REQUEST_QUESTION, deleteOfferQuestion, unlinkPaymentAccountQuestion } from '../payment-questions';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import {
   PAYPAL_APPS_URL,
   STRIPE_KEYS_URL,
@@ -82,6 +84,8 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
   offerError = '';
 
   private destroy$ = new Subject<void>();
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   constructor(
     private payments$: ClientPaymentsService,
@@ -182,8 +186,10 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     else if (kind === 'restricted') this.linkStripe();
   }
 
-  unlinkStripe(): void {
-    if (!window.confirm(this.translate.instant('PAY_STRIPE_UNLINK_CONFIRM'))) return;
+  async unlinkStripe(): Promise<void> {
+    if (this.stripeBusy) return;
+    const confirmed = await this.confirmDialog.ask(unlinkPaymentAccountQuestion('stripe'));
+    if (!confirmed || this.stripeBusy) return;
     this.stripeBusy = true;
     this.payments$.unlinkStripe().pipe(takeUntil(this.destroy$)).subscribe({
       next: (account) => {
@@ -255,8 +261,10 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     return text === null ? null : cleanCode(text);
   }
 
-  unlinkPayPal(): void {
-    if (!window.confirm(this.translate.instant('PAY_PAYPAL_UNLINK_CONFIRM'))) return;
+  async unlinkPayPal(): Promise<void> {
+    if (this.paypalBusy) return;
+    const confirmed = await this.confirmDialog.ask(unlinkPaymentAccountQuestion('paypal'));
+    if (!confirmed || this.paypalBusy) return;
     this.paypalBusy = true;
     this.payments$.unlinkPayPal().pipe(takeUntil(this.destroy$)).subscribe({
       next: (account) => {
@@ -334,8 +342,9 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  archiveOffer(offer: CoachOffer): void {
-    if (!window.confirm(this.translate.instant('PAY_ARCHIVE_CONFIRM', { name: offer.name }))) return;
+  async archiveOffer(offer: CoachOffer): Promise<void> {
+    const confirmed = await this.confirmDialog.ask(deleteOfferQuestion(offer.name));
+    if (!confirmed) return;
     this.payments$.archiveOffer(offer.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => (this.offers = this.offers.filter((o) => o.id !== offer.id)),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),
@@ -392,8 +401,9 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     this.notice = this.translate.instant((await copyText(payment.payUrl)) ? 'PAY_LINK_COPIED' : 'PAY_ERROR');
   }
 
-  cancelRequest(payment: ClientPayment): void {
-    if (!window.confirm(this.translate.instant('PAY_CANCEL_REQUEST_CONFIRM'))) return;
+  async cancelRequest(payment: ClientPayment): Promise<void> {
+    const confirmed = await this.confirmDialog.ask(CANCEL_PAYMENT_REQUEST_QUESTION);
+    if (!confirmed) return;
     this.payments$.cancelRequest(payment.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => (this.payments = this.payments.filter((p) => p.id !== payment.id)),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),

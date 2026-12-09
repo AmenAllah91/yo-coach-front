@@ -6,6 +6,7 @@ import { allIcons } from 'angular-feather/icons';
 import { of, throwError } from 'rxjs';
 import { ClientPaymentsService, PaymentAccount } from 'app/service/client-payments.service';
 import { CoachPaymentsComponent } from './coach-payments.component';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /** Clients pay their coach (2026-11-30): the coach links their own Stripe or PayPal from this page. */
 describe('CoachPaymentsComponent', () => {
@@ -159,5 +160,21 @@ describe('CoachPaymentsComponent', () => {
 
     expect(service.linkPayPal).toHaveBeenCalledWith('AbCdEfGhIjKlMnOpQrStUv', 'EfGhIjKlMnOpQrStUvWxYz');
     expect(text()).toContain('Erreur');
+  });
+
+  it('removes Stripe only after « Retirer » in the app\'s window (2026-12-09), never the browser\'s', async () => {
+    const dialog = TestBed.inject(ConfirmDialogService);
+    const browserWindow = spyOn(window, 'confirm');
+    service.unlinkStripe.and.returnValue(of(notLinked));
+    const ask = spyOn(dialog, 'ask').and.resolveTo(false);
+
+    await fixture.componentInstance.unlinkStripe();
+    expect(ask).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'CONFIRM_ACTION.UNLINK_STRIPE_TITLE', confirm: 'PAY_UNLINK' }));
+    expect(service.unlinkStripe).not.toHaveBeenCalled();
+
+    ask.and.resolveTo(true);
+    await fixture.componentInstance.unlinkStripe();
+    expect(service.unlinkStripe).toHaveBeenCalledTimes(1);
+    expect(browserWindow).not.toHaveBeenCalled();
   });
 });

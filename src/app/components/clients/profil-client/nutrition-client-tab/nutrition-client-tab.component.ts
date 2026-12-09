@@ -6,6 +6,8 @@ import { ChangeDatesModalComponent } from '@shared/components/change-dates-modal
 import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { REPLACE_CLIENT_FILE_QUESTION } from '@shared/models/program-file-check';
 import { isFilePlan, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey, PROGRAM_FILE_ACCEPT } from 'app/shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { OverviewItem, canChangeDates, isPlanLocked, todayIso } from '@shared/models/program-schedule';
@@ -64,6 +66,8 @@ export class NutritionClientTabComponent implements OnInit {
   /** The plans arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
   loaded = false;
   private readonly destroyRef = inject(DestroyRef);
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   mealPlan: any[] = [];
   activeMealPlans: any[] = [];
@@ -128,7 +132,7 @@ export class NutritionClientTabComponent implements OnInit {
         this.previewAsClient.emit();
         return;
       case 'rename':
-        if (action.item) this.renameFile(action.item.id, action.item.name);
+        if (action.item) void this.renameFile(action.item.id, action.item.name);
         return;
       case 'assign':
         this.assignNew.emit(action.date || null);
@@ -162,7 +166,7 @@ export class NutritionClientTabComponent implements OnInit {
         else if (action.type === 'duplicate') this.duplicateToLibrary(plan);
         else if (action.type === 'open') this.previewFile(plan);
         else if (action.type === 'download') this.downloadFile(plan);
-        else if (action.type === 'replace') this.replaceFile(plan);
+        else if (action.type === 'replace') void this.replaceFile(plan);
       },
       error: () => this.toast.show({ type: 'error', title: this.translate.instant('ASSIGN_FLOW.REASON_UNEXPECTED') }),
     });
@@ -512,10 +516,12 @@ export class NutritionClientTabComponent implements OnInit {
   }
 
   /** « Remplacer le fichier » (audit PDF/Excel 2026-11-23, G4): confirm, choose the new file, send it. */
-  replaceFile(plan: any): void {
+  async replaceFile(plan: any): Promise<void> {
     if (this.isLocked(plan) || !plan?.id || this.replaceSaving) return;
     this.closeActions();
-    if (!window.confirm(this.translate.instant('PROGRAM_FILES.REPLACE_CONFIRM'))) return;
+    // « Choisir le nouveau fichier » opens the file choice at once (still the coach's click).
+    const confirmed = await this.confirmDialog.ask(REPLACE_CLIENT_FILE_QUESTION);
+    if (!confirmed || this.replaceSaving) return;
     this.replaceTargetPlan = plan;
     const input = document.getElementById('profile-nutrition-replace-file-input') as HTMLInputElement | null;
     if (input) {
@@ -673,9 +679,14 @@ export class NutritionClientTabComponent implements OnInit {
     return `${(value / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3). */
-  private renameFile(id: string, current: string): void {
-    const name = window.prompt(this.translate.instant('PROGRAM_FILES.RENAME_PROMPT'), current || '')?.trim();
+  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3); the name typed in the app's window (2026-12-09). */
+  private async renameFile(id: string, current: string): Promise<void> {
+    const name = await this.confirmDialog.askText({
+      title: 'PROGRAM_FILES.RENAME_PROMPT',
+      value: current || '',
+      confirm: 'PROGRAM_FILES.RENAME',
+      icon: 'edit-2',
+    });
     if (!name || name === current) return;
     this.nutritionService.updateNutritionFileDetails(id, name).subscribe({
       next: () => {
