@@ -90,7 +90,7 @@ export class AuthInterceptor implements HttpInterceptor {
           }
           if (error.status === 403 && (error.error?.code === 'CLIENT_ARCHIVED' || String(typeof error.error === 'string' ? error.error : error.error?.detail || error.error?.message || '').includes('This client is archived'))) {
             this.toastService.error('This client is archived. Reactivate the client to continue coaching.');
-          } else if (!this.isToastExcluded(request.url) && !skipToast) {
+          } else if (!this.isToastExcluded(request.url) && !skipToast && !this.isMissingRoute(error)) {
             this.showErrorToast(request.method);
           }
 
@@ -142,6 +142,19 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     this.toastService.error(message);
+  }
+
+  /**
+   * The server does not know this address (a feature not deployed there yet): Spring's default 404
+   * ({timestamp, status, error: 'Not Found', path}) or a proxy page/empty body. Silent: the user can do nothing.
+   * A 404 the application sends itself ("client not found"...) carries its own message and keeps its toast.
+   */
+  private isMissingRoute(error: any): boolean {
+    if (error?.status !== 404) return false;
+    const body = error.error;
+    if (body == null || body === '') return true;
+    if (typeof body === 'string') return /^\s*</.test(body);
+    return body.error === 'Not Found' && !!body.path && !!body.timestamp && !body.code;
   }
 
   private isToastExcluded(url: string): boolean {
