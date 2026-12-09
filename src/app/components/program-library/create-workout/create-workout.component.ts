@@ -2725,11 +2725,11 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   getSetDisplayLabel(set: any, index: number): string {
     switch (set?.type) {
       case 'WARM_UP':
-        return 'W';
+        return this.ht('W', 'É');
       case 'DROP_SET':
         return 'D';
       case 'FAILURE':
-        return 'F';
+        return this.ht('F', 'M');
       default:
         return String(set?.setNumber ?? index + 1);
     }
@@ -2738,13 +2738,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   getSetTypeMenuLabel(type: 'REGULAR' | 'WARM_UP' | 'DROP_SET' | 'FAILURE'): string {
     switch (type) {
       case 'REGULAR':
-        return 'Regular';
+        return this.translate.instant('REGULAR_SET');
       case 'WARM_UP':
-        return 'Warm up';
+        return this.translate.instant('WARM_UP');
       case 'DROP_SET':
-        return 'Drop set';
+        return this.translate.instant('DROP_SET');
       case 'FAILURE':
-        return 'Failure';
+        return this.translate.instant('FAILURE');
     }
   }
 

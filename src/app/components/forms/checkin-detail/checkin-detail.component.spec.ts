@@ -12,8 +12,8 @@ import { CheckinDetailComponent, CheckinReviewed, DetailQuestion } from './check
 describe('CheckinDetailComponent', () => {
   const words: Record<string, string> = {
     CHECKIN_PHOTOS_ONE: '1 photo', CHECKIN_PHOTOS_MANY: '{{count}} photos', CHK_REMOVED_OPTION: 'Choix retiré',
-    CHK_DELTA_SINCE: '{{change}} (avant : {{was}}, le {{date}})', CHK_MARK_REVIEWED: 'Marquer comme traité',
-    CHK_REVIEW_AND_NEXT: 'Traité, suivant', CHK_NOT_ANSWERED_TITLE: 'Pas encore rempli', YES: 'Oui', NO: 'Non',
+    CHK_DELTA_SINCE: '{{change}} (avant : {{was}}, le {{date}})', CHK_MARK_REVIEWED: 'Marquer comme relu',
+    CHK_REVIEW_AND_NEXT: 'Relu, suivant', CHK_NOT_ANSWERED_TITLE: 'Pas encore rempli', YES: 'Oui', NO: 'Non',
     CHK_COMPARE_PHOTOS: 'Comparer avec le {{date}}', CHK_COMPARE_TITLE: 'Comparer les photos',
   };
 
@@ -157,7 +157,7 @@ describe('CheckinDetailComponent', () => {
       component.feedback = 'Bravo';
 
       const buttons = Array.from(el().querySelectorAll<HTMLButtonElement>('.cd-actions .cd-btn'));
-      expect(buttons.map(b => b.textContent?.trim())).toEqual(['Marquer comme traité', 'Traité, suivant']);
+      expect(buttons.map(b => b.textContent?.trim())).toEqual(['Marquer comme relu', 'Relu, suivant']);
       buttons[1].click();
 
       expect(assignments.reviewAssignment).toHaveBeenCalledWith('a1', 'Bravo');

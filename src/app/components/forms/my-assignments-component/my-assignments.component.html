@@ -6,7 +6,7 @@
       <header class="yc-root-header">
         <div class="yc-root-header__copy">
           <h1 class="yc-display">Check-ins</h1>
-          <p class="yc-root-subtitle">{{ t('Forms from your coach', 'Formulaires de votre coach') }}</p>
+          <p class="yc-root-subtitle">{{ t('Check-ins from your coach', 'Check-ins de votre coach') }}</p>
         </div>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('History', 'Historique')" [title]="t('History', 'Historique')" (click)="openHistory()">
           <i-feather name="clock"></i-feather>
@@ -190,7 +190,7 @@
         <div *ngIf="opening" class="yc-loading"><span class="yc-spinner"></span></div>
         <div *ngIf="!opening && !form" class="form-error">
           <span class="yc-icon-tile" style="--tile-color: var(--yc-error); --tile-size: 60px"><i-feather name="alert-circle"></i-feather></span>
-          <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le formulaire') }}</h3>
+          <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le check-in') }}</h3>
           <p *ngIf="formError" class="yc-caption">{{ formError }}</p>
           <button type="button" class="yc-link" (click)="retryOpen()"><i-feather name="refresh-cw"></i-feather>{{ t('Retry', 'Réessayer') }}</button>
         </div>
@@ -334,7 +334,7 @@
     <div *ngIf="opening" class="yc-loading"><span class="yc-spinner"></span></div>
     <div *ngIf="!opening && !form" class="form-error">
       <span class="yc-icon-tile" style="--tile-color: var(--yc-error); --tile-size: 60px"><i-feather name="alert-circle"></i-feather></span>
-      <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le formulaire') }}</h3>
+      <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le check-in') }}</h3>
       <p *ngIf="formError" class="yc-caption">{{ formError }}</p>
       <button type="button" class="yc-link" (click)="retryOpen()"><i-feather name="refresh-cw"></i-feather>{{ t('Retry', 'Réessayer') }}</button>
     </div>

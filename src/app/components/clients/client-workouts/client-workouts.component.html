@@ -593,7 +593,7 @@
       <footer *ngIf="!exerciseSimple && showStartFromExercise" class="session-bar start-footer">
         <div class="start-footer__info">
           <i-feather name="info"></i-feather>
-          <span><strong>{{ t('Workout not started', 'Entraînement non démarré') }}</strong>{{ t('Start your workout to track your sets and results.', 'Commencez votre entraînement pour suivre vos séries et vos résultats.') }}</span>
+          <span><strong>{{ t('Workout not started', 'Séance non démarrée') }}</strong>{{ t('Start your workout to track your sets and results.', 'Commencez votre séance pour suivre vos séries et vos résultats.') }}</span>
         </div>
         <button type="button" class="yc-btn yc-btn--primary" (click)="startFromExercise()"><i-feather name="play"></i-feather>{{ t('Start workout', 'Commencer l’entraînement') }}</button>
       </footer>
@@ -609,7 +609,7 @@
       </div></header>
       <div class="yc-sheet__body info-rows">
         <p><i style="background:#D97706"></i><strong>{{ t('Warm-up', 'Échauf.') }}</strong>{{ t('A light set to prepare your muscles.', 'Série légère pour préparer vos muscles.') }}</p>
-        <p><i style="background:#7455D9"></i><strong>Drop set</strong>{{ t('Lower the weight and keep going with no rest.', 'Réduisez la charge et enchaînez sans repos.') }}</p>
+        <p><i style="background:#7455D9"></i><strong>{{ t('Drop set', 'Série dégressive') }}</strong>{{ t('Lower the weight and keep going with no rest.', 'Réduisez la charge et enchaînez sans repos.') }}</p>
         <p><i style="background:#D93A3A"></i><strong>{{ t('Failure', 'Échec') }}</strong>{{ t('Go until you cannot complete another rep.', 'Poussez jusqu\'à ne plus pouvoir faire une répétition.') }}</p>
       </div>
     </section>
