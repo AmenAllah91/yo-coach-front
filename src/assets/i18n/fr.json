@@ -1763,6 +1763,8 @@
   "TASKS_TYPE_FORM": "Check-in",
   "TASKS_TYPE_FORM_DESC": "Envoyez un check-in YoCoach à remplir.",
   "TASKS_TYPE_FORM_EXAMPLES": "Check-ins, questionnaires, retours",
+  "TASKS_CHECKIN_ELSEWHERE": "Un check-in ? Il s’envoie depuis l’onglet Check-ins, avec ses rappels et ses réponses.",
+  "TASKS_SEND_CHECKIN": "Envoyer un check-in",
   "TASKS_TYPE_HABIT": "Habitude",
   "TASKS_TYPE_HABIT_DESC": "Créez des routines quotidiennes ou hebdomadaires.",
   "TASKS_TYPE_HABIT_EXAMPLES": "Boire de l'eau, marcher dehors, dormir 8 h et plus",

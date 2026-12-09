@@ -2734,7 +2734,16 @@ export class ProfilClientComponent {
     if (!this.canCoach()) return;
     this.assignPresetStart = start || null;
     this.assignType = type;
-    this.showAssignSelectModal = true;
+    // The list opens directly, « + Créer un nouveau programme » on top (2026-12-09): no « existing or new » step.
+    this.onExistingFromAssignModal();
+  }
+
+  /** « + Créer un nouveau … » on top of a list: the list closes, the creation of the same kind opens. */
+  createFromAssignList(): void {
+    this.showProgramSelectionModal = false;
+    this.showNutritionSelectionModal = false;
+    this.showFormSelectionModal = false;
+    this.onCreateFromAssignModal();
   }
 
   onExistingFromAssignModal() {
@@ -3427,7 +3436,8 @@ export class ProfilClientComponent {
     if (!this.canCoach()) return;
     this.closeAllOverlays();
     this.assignType = 'CHECKIN';
-    this.showAssignSelectModal = true;
+    // The list of check-ins opens directly, « + Créer un nouveau check-in » on top (2026-12-09).
+    this.onExistingFromAssignModal();
   }
 
   onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; noEndDate?: boolean; sendTime?: string | null }) {

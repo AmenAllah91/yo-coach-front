@@ -20,6 +20,10 @@
 
     <!-- Search -->
     <div class="select-program-search">
+      <button type="button" class="select-create-new" *ngIf="createLabel" (click)="createClick.emit()">
+        <span aria-hidden="true">+</span>{{ createLabel | translate }}
+      </button>
+
       <div class="select-search-input">
         <i class="fas fa-search"></i>
         <input type="text" [placeholder]="'SEARCH_FORMS' | translate" [(ngModel)]="searchTerm" />
@@ -133,8 +137,8 @@
 
     <!-- Footer -->
     <div class="select-program-footer">
-      <button type="button" class="btn-secondary" (click)="backClick.emit()">
-        {{ 'BACK' | translate }}
+      <button type="button" class="btn-secondary" (click)="createLabel ? closeModal.emit() : backClick.emit()">
+        {{ (createLabel ? 'CANCEL' : 'BACK') | translate }}
       </button>
 
       <button

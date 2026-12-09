@@ -1,7 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { ToastService } from 'app/service/toast.service';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +53,8 @@ export class ClientTasksTabComponent implements OnChanges {
     return false;
   }
   @Input() clientName = '';
+  /** « Envoyer un check-in »: check-ins are sent from their own list (2026-12-09), not as a task. */
+  @Output() sendCheckin = new EventEmitter<void>();
   readonly today = startOfDay(new Date());
   weeksShown: WeeksShown = 2;
   rangeStart = mondayOf(this.today);
@@ -95,7 +97,8 @@ export class ClientTasksTabComponent implements OnChanges {
     { kind: 'general', icon: KIND_ICON.general, titleKey: 'TASKS_TYPE_GENERAL', descriptionKey: 'TASKS_TYPE_GENERAL_DESC', examplesKey: 'TASKS_TYPE_GENERAL_EXAMPLES' },
     { kind: 'progress', icon: KIND_ICON.progress, titleKey: 'TASKS_TYPE_PROGRESS', descriptionKey: 'TASKS_TYPE_PROGRESS_DESC', examplesKey: 'TASKS_TYPE_PROGRESS_EXAMPLES' },
     { kind: 'metrics', icon: KIND_ICON.metrics, titleKey: 'TASKS_TYPE_METRICS', descriptionKey: 'TASKS_TYPE_METRICS_DESC', examplesKey: 'TASKS_TYPE_METRICS_EXAMPLES' },
-    { kind: 'form', icon: KIND_ICON.form, titleKey: 'TASKS_TYPE_FORM', descriptionKey: 'TASKS_TYPE_FORM_DESC', examplesKey: 'TASKS_TYPE_FORM_EXAMPLES' },
+    // No « Check-in » task any more (2026-12-09): one way to send a check-in, from the Check-ins tab (see sendCheckin).
+    // The check-in tasks already sent still show and open as before.
     { kind: 'habit', icon: KIND_ICON.habit, titleKey: 'TASKS_TYPE_HABIT', descriptionKey: 'TASKS_TYPE_HABIT_DESC', examplesKey: 'TASKS_TYPE_HABIT_EXAMPLES' },
   ];
   readonly habitCategories: HabitCategory[] = [
@@ -455,6 +458,7 @@ export class ClientTasksTabComponent implements OnChanges {
     this.api.updateHabit(this.editingId, payload).subscribe(() => { this.closeModal(); this.refresh(true); });
   }
   closeModal(): void { this.modalStep = null; this.editingId = null; }
+  sendCheckinFromTasks(): void { this.closeModal(); this.sendCheckin.emit(); }
   @HostListener('document:click') @HostListener('window:resize') onOutsideInteraction(): void { if (this.taskMenu) this.closeTaskMenu(); this.measurementPickerOpen = false; }
   @HostListener('window:scroll') onWindowScroll(): void { if (this.taskMenu) this.closeTaskMenu(); }
   @HostListener('document:keydown.escape') onEscape(): void { if (this.taskMenu) this.closeTaskMenu(); else if (this.measurementPickerOpen) this.measurementPickerOpen = false; else if (this.modalStep) this.closeModal(); }

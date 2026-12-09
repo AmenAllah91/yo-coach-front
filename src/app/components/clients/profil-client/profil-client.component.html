@@ -954,7 +954,7 @@
     </div>
 
     <div class="tab-pane tasks-pane" *ngIf="isTabOpened('tasks')" [class.active]="activeTab === 'tasks'">
-      <app-client-tasks-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName"></app-client-tasks-tab>
+      <app-client-tasks-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName" (sendCheckin)="openCheckinModal()"></app-client-tasks-tab>
     </div>
 
     <div class="tab-pane" *ngIf="isTabOpened('payments')" [class.active]="activeTab === 'payments'">
@@ -1270,6 +1270,8 @@
   [client]="client"
   (closed)="closeAssignFlow()"
   (backClicked)="backToAssignModal()"
+  createLabel="CREATE_NEW_PROGRAM"
+  (createClick)="createFromAssignList()"
   (assignProgram)="onAssignWorkoutFromModal($event)"
 ></app-workout-program-selection-modal>
 
@@ -1703,6 +1705,8 @@
   (pageChange)="changeNutritionProgramsPage($event)"
   (closeModal)="closeAssignFlow()"
   (backClick)="backToAssignModal()"
+  createLabel="CREATE_NEW_NUTRITION_PROGRAM"
+  (createClick)="createFromAssignList()"
   (assignProgram)="onAssignNutritionFromModal($event)"
 ></app-nutrition-selection-modal>
 
@@ -1713,6 +1717,8 @@
   (assignForm)="onAssignFormFromModal($event)"
   (closeModal)="closeAssignFlow()"
   (backClick)="backToAssignModal()"
+  createLabel="CREATE_NEW_FORM"
+  (createClick)="createFromAssignList()"
 ></app-form-selection-modal>
 
 <app-workout-ai-dialog [language]="aiLanguage" [clientName]="fullName" (drafted)="openClientWorkoutAiDraft($event)"></app-workout-ai-dialog>

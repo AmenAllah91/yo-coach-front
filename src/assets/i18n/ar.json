@@ -1764,6 +1764,8 @@
   "TASKS_TYPE_FORM": "الاستبيان",
   "TASKS_TYPE_FORM_DESC": "أرسل نموذجًا أو استبيانًا من YoCoach لتعبئته.",
   "TASKS_TYPE_FORM_EXAMPLES": "المتابعات، الاستبيانات، الملاحظات",
+  "TASKS_CHECKIN_ELSEWHERE": "متابعة؟ تُرسل من تبويب المتابعات، مع تذكيراتها وإجاباتها.",
+  "TASKS_SEND_CHECKIN": "إرسال متابعة",
   "TASKS_TYPE_HABIT": "عادة",
   "TASKS_TYPE_HABIT_DESC": "أنشئ روتينًا يوميًا أو أسبوعيًا لتحقيق الانتظام.",
   "TASKS_TYPE_HABIT_EXAMPLES": "شرب الماء، المشي في الهواء الطلق، النوم 8 ساعات أو أكثر",

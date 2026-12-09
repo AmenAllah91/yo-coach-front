@@ -157,6 +157,12 @@
             <span class="task-type__desc">{{ type.descriptionKey | translate }}</span>
             <small>{{ type.examplesKey | translate }}</small>
           </button>
+          <!-- A check-in is sent from its own list, with its reminders and answers (2026-12-09). -->
+          <button type="button" class="task-type-checkin" (click)="sendCheckinFromTasks()">
+            <i-feather name="clipboard-list"></i-feather>
+            <span>{{ 'TASKS_CHECKIN_ELSEWHERE' | translate }}</span>
+            <strong>{{ 'TASKS_SEND_CHECKIN' | translate }}</strong>
+          </button>
         </div>
       </div>
     </ng-container>
