@@ -68,13 +68,48 @@
 .pay-link-form { display: flex; flex-direction: column; gap: 10px; }
 .pay-tag--inline { margin: 0 0 0 6px; vertical-align: 1px; }
 
-.pay-guide {
-  border: 1px solid $line; border-radius: 10px; padding: 10px 12px; background: $soft;
-  summary { cursor: pointer; font-size: 13.5px; font-weight: 650; color: $ink; }
-  summary:focus-visible { outline: 2px solid $brand; outline-offset: 2px; border-radius: 4px; }
-  ol { margin: 10px 0 6px; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; }
-  li { font-size: 13px; line-height: 1.5; color: $ink; }
+/* « L'argent va directement sur votre compte » (2026-12-09). */
+.pay-direct {
+  display: flex; align-items: flex-start; gap: 8px; margin: -4px 0 8px;
+  font-size: 14px; font-weight: 650; line-height: 1.45; color: light-dark(#127a4c, #6cc694);
+  i-feather { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
 }
+
+/* 3 short numbered steps per method; the button that opens Stripe / PayPal is in step 1, the boxes in step 3. */
+.pay-steps {
+  list-style: none; margin: 0; padding: 0; counter-reset: pay-step;
+  display: flex; flex-direction: column; gap: 14px;
+  > li {
+    counter-increment: pay-step; position: relative; padding-inline-start: 36px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    > p { margin: 0; font-size: 13.5px; line-height: 1.5; color: $ink; }
+    > .pay-link-form { align-self: stretch; }
+  }
+  > li::before {
+    content: counter(pay-step); position: absolute; inset-inline-start: 0; top: 0;
+    width: 24px; height: 24px; border-radius: 50%; background: light-dark(#eef8fd, #1c3138); color: $brand-strong;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 750;
+  }
+}
+a.pay-open { text-decoration: none; &:hover { color: #fff; } }
+
+.pay-field > label { font-size: 13px; font-weight: 650; color: $ink; }
+.pay-field > small.pay-hint { line-height: 1.4; }
+/* A box and its « Coller » button side by side. */
+.pay-paste {
+  display: flex; gap: 8px; align-items: stretch;
+  input { flex: 1; min-width: 0; }
+  .pay-button { flex-shrink: 0; }
+}
+
+.pay-safe {
+  display: flex; align-items: flex-start; gap: 6px; line-height: 1.45;
+  i-feather { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+}
+
+.pay-state--wait i-feather[name="loader"] { animation: pay-spin 1s linear infinite; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pay-state--wait i-feather[name="loader"] { animation: none; } }
 
 .pay-empty { color: $muted; font-size: 14px; margin: 0; padding: 18px; background: $surface; border: 1px dashed $line; border-radius: 12px; }
 
