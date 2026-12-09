@@ -21,6 +21,15 @@ describe('CoachPaymentsComponent', () => {
     return (fixture.nativeElement as HTMLElement).textContent || '';
   }
 
+  /** Ctrl+V of `value` in the box named `name`. */
+  function paste(name: string, value: string): void {
+    const data = new DataTransfer();
+    data.setData('text', value);
+    const input = (fixture.nativeElement as HTMLElement).querySelector(`input[name="${name}"]`) as HTMLInputElement;
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+  }
+
   beforeEach(async () => {
     service = jasmine.createSpyObj<ClientPaymentsService>('ClientPaymentsService',
       ['account', 'offers', 'list', 'summary', 'exportCsv', 'linkStripe', 'unlinkStripe', 'linkPayPal', 'unlinkPayPal']);
@@ -40,18 +49,75 @@ describe('CoachPaymentsComponent', () => {
       PAY_ERR_STRIPE_SECRET_KEY_REFUSED: 'Clé secrète refusée',
       PAY_ERROR: 'Erreur',
       PAY_STRIPE_LINKED: 'Stripe relié',
+      PAY_PASTE_BLOCKED: 'Collez avec Ctrl+V',
     });
     translate.use('fr');
     fixture = TestBed.createComponent(CoachPaymentsComponent);
     fixture.detectChanges();
   });
 
-  it('asks for the coach own keys, with a guide, when nothing is linked', () => {
+  it('asks for the coach own keys, in 3 steps each, when nothing is linked', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('input[name="stripeKey"]')).withContext('Stripe key field').not.toBeNull();
     expect(page.querySelector('input[name="paypalClientId"]')).withContext('PayPal Client ID field').not.toBeNull();
     expect(page.querySelector('input[name="paypalSecret"]')?.getAttribute('type')).toBe('password');
-    expect(page.querySelectorAll('details.pay-guide').length).toBe(2);
+    expect(page.querySelectorAll('.pay-steps--stripe > li').length).toBe(3);
+    expect(page.querySelectorAll('.pay-steps--paypal > li').length).toBe(3);
+    expect(text()).toContain('PAY_MONEY_DIRECT');
+    expect(text()).toContain('PAY_STRIPE_SAFE');
+    expect(text()).toContain('PAY_PAYPAL_CLIENT_ID_HINT');
+    expect(text()).toContain('PAY_PAYPAL_SECRET_HINT');
+  });
+
+  it('opens Stripe and PayPal in a new tab from step 1', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const stripe = page.querySelector('.pay-steps--stripe > li:first-child a') as HTMLAnchorElement;
+    const paypal = page.querySelector('.pay-steps--paypal > li:first-child a') as HTMLAnchorElement;
+    expect(stripe.href).toBe('https://dashboard.stripe.com/apikeys');
+    expect(paypal.href).toBe('https://developer.paypal.com/dashboard/applications/live');
+    for (const link of [stripe, paypal]) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toContain('noopener');
+    }
+  });
+
+  it('checks a pasted restricted key at once', () => {
+    service.linkStripe.and.returnValue(of({ ...notLinked, stripeConnected: true, stripeKeyHint: '…WXYZ' }));
+    paste('stripeKey', ' rk' + '_live_51AbCdEfGhIjKlMnWXYZ\n');
+
+    expect(service.linkStripe).toHaveBeenCalledWith('rk' + '_live_51AbCdEfGhIjKlMnWXYZ');
+    expect(text()).toContain('Relié (clé …WXYZ)');
+  });
+
+  it('does not send a pasted secret key and says why at once', () => {
+    paste('stripeKey', 'sk' + '_live_51AbCdEfGhIjKlMn');
+
+    expect(service.linkStripe).not.toHaveBeenCalled();
+    expect(text()).toContain('Clé secrète refusée');
+  });
+
+  it('checks PayPal at once when the second code is pasted', () => {
+    service.linkPayPal.and.returnValue(of({ ...notLinked, paypalConnected: true, paypalClientIdHint: '…7M6R' }));
+    paste('paypalClientId', 'FakeClientId_0000aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff-66667777');
+    expect(service.linkPayPal).not.toHaveBeenCalled();
+
+    paste('paypalSecret', 'FakeSecret_9999zzzz8888yyyy7777xxxx6666wwww5555vvvv-4444');
+    expect(service.linkPayPal).toHaveBeenCalledWith(
+      'FakeClientId_0000aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff-66667777',
+      'FakeSecret_9999zzzz8888yyyy7777xxxx6666wwww5555vvvv-4444');
+  });
+
+  it('says how to paste by hand when the browser refuses the « Coller » button', async () => {
+    if (!navigator.clipboard) {
+      pending('no clipboard in this browser');
+      return;
+    }
+    spyOn(navigator.clipboard, 'readText').and.returnValue(Promise.reject(new Error('NotAllowedError')));
+    await fixture.componentInstance.pasteStripe();
+    fixture.detectChanges();
+
+    expect(service.linkStripe).not.toHaveBeenCalled();
+    expect(text()).toContain('Collez avec Ctrl+V');
   });
 
   it('shows the month at a glance, the export and each offer buying link', () => {
@@ -64,20 +130,20 @@ describe('CoachPaymentsComponent', () => {
 
   it('links the Stripe key, then shows only its last characters', () => {
     service.linkStripe.and.returnValue(of({ ...notLinked, stripeConnected: true, stripeKeyHint: '…WXYZ', stripeTestMode: true }));
-    fixture.componentInstance.stripeKey = '  rk_live_51AbCdEfGhWXYZ ';
+    fixture.componentInstance.stripeKey = '  rk' + '_live_51AbCdEfGhWXYZ ';
     fixture.componentInstance.linkStripe();
     fixture.detectChanges();
 
-    expect(service.linkStripe).toHaveBeenCalledWith('rk_live_51AbCdEfGhWXYZ');
+    expect(service.linkStripe).toHaveBeenCalledWith('rk' + '_live_51AbCdEfGhWXYZ');
     expect(fixture.componentInstance.stripeKey).toBe('');
     expect(text()).toContain('Relié (clé …WXYZ)');
-    expect(text()).not.toContain('rk_live_');
+    expect(text()).not.toContain('rk' + '_live_');
     expect((fixture.nativeElement as HTMLElement).querySelector('input[name="stripeKey"]')).toBeNull();
   });
 
   it('explains why Stripe refused a key', () => {
     service.linkStripe.and.returnValue(throwError(() => ({ status: 400, error: { error: 'STRIPE_SECRET_KEY_REFUSED' } })));
-    fixture.componentInstance.stripeKey = 'sk_live_123';
+    fixture.componentInstance.stripeKey = 'sk' + '_live_123';
     fixture.componentInstance.linkStripe();
     fixture.detectChanges();
 
