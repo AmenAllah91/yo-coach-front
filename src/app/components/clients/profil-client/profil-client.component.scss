@@ -3299,3 +3299,8 @@ body.client-preview-open { overflow: hidden; }
   cursor: pointer;
 }
 .btn-stop-schedule:hover { background: light-dark(#ffe9e8, #352120); }
+
+/* The client's last plans above the 4 cards of the nutrition chooser (2026-12-09). */
+app-choose-plan-type-modal .latest-programs-panel {
+  margin-bottom: 16px;
+}

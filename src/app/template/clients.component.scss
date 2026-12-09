@@ -1864,3 +1864,94 @@
 
 // Team of coaches (TEAM-09).
 .client-team { margin: 2px 0 0; font-size: 12px; color: light-dark(#64748b, #a5abb4); }
+
+/* Order and label of the list (2026-12-09): next to the search box, under it below 1024 px. */
+.filters-section .list-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.filters-section .list-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: light-dark(#50647a, #b2b9c1);
+  white-space: nowrap;
+
+  select {
+    width: auto;
+    min-width: 168px;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid light-dark(#cfd7e1, #373d45);
+    border-radius: 8px;
+  }
+}
+
+/* The value the list is sorted by, in the row when the columns are hidden (below 1024 px). */
+.col-client .client-info .client-details .client-sort-stat {
+  display: none;
+  margin-top: 5px;
+  // The value must stay readable: the line wraps instead of being cut.
+  white-space: normal !important;
+  overflow: visible !important;
+
+  .stat-adherence {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 11.5px;
+  }
+}
+
+.list-note {
+  margin: 10px 16px;
+  font-size: 12.5px;
+  text-align: center;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+.no-clients .retry-btn {
+  margin-top: 12px;
+  min-height: 36px;
+  padding: 8px 18px;
+  border: 1px solid light-dark(#cfd7e1, #373d45);
+  border-radius: 6px;
+  background: light-dark(#fff, #1d2125);
+  color: light-dark(#0f172a, #e8ecf6);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  .filters-section .list-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .col-client .client-info .client-details .client-sort-stat {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .filters-section .list-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters-section .list-control {
+    justify-content: space-between;
+
+    select {
+      flex: 1;
+      min-width: 0;
+      max-width: 70%;
+    }
+  }
+}
