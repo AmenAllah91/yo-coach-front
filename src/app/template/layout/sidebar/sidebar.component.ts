@@ -19,6 +19,7 @@ import { CoachSubscriptionStateService, FEATURE, featureLocked } from 'app/servi
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
+import { SUPPORT_MAILTO } from 'app/shared/support-contact';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -464,6 +465,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
   toggleAccountMenu(event: Event): void {
     event.stopPropagation();
     this.accountMenuOpen = !this.accountMenuOpen;
+  }
+
+  /** « Contacter le support » (2026-12-09): the same e-mail as the phone app's settings. Coaches only. */
+  readonly supportMailto = SUPPORT_MAILTO;
+
+  get showSupport(): boolean {
+    return this.roles.includes('ROLE_COACH');
   }
 
   openSettings(): void {

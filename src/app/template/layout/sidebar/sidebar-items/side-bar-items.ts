@@ -55,7 +55,8 @@ export const items: RouteInfo[] = [
     path: '/team',
     title: 'COACH_TEAM_MENU',
     iconType: 'feather',
-    icon: 'user-plus',
+    // « user-check » (2026-12-09): « user-plus » is the « Prospects » icon.
+    icon: 'user-check',
     class: '',
     groupTitle: false,
     badge: '',
@@ -226,7 +227,8 @@ export const items: RouteInfo[] = [
         // The YoCoach templates are a tab of this page (2026-11-20).
         activeOn: ['/nutrition/public-templates'],
         iconType: 'feather',
-        icon: 'clipboard-list',
+        // « book-open » (2026-12-09): « clipboard-list » is the « Check-ins » icon.
+        icon: 'book-open',
         class: '',
         groupTitle: false,
         badge: '',
@@ -285,7 +287,8 @@ export const items: RouteInfo[] = [
         // The YoCoach templates are a tab of this page (2026-11-20).
         activeOn: ['/nutrition/public-templates'],
         iconType: 'feather',
-        icon: 'clipboard-list',
+        // « book-open » (2026-12-09): « clipboard-list » is the « Check-ins » icon.
+        icon: 'book-open',
         class: '',
         groupTitle: false,
         badge: '',

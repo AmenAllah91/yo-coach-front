@@ -151,6 +151,11 @@
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
       </button>
+      <!-- Help (2026-12-09): the same address as « Contacter le support » in the phone app's settings. -->
+      <a *ngIf="showSupport" class="account-menu-item" [href]="supportMailto" (click)="accountMenuOpen = false">
+        <i-feather name="help-circle"></i-feather>
+        <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
+      </a>
       <button type="button" class="account-menu-item logout" (click)="logout()">
         <i-feather name="log-out"></i-feather>
         <span>{{ 'LOG_OUT' | translate }}</span>
