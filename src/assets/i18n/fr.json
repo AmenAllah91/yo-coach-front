@@ -3276,6 +3276,7 @@
   "PREFERENCES_DESCRIPTION": "Configurez les préférences d’entraînement, de nutrition, de langue et d’espace de travail.",
   "UNITS": "Unités",
   "CLIENT_PREFERENCES_DESCRIPTION": "Choisissez votre langue, vos unités d’affichage et vos rappels.",
+  "CLIENT_DISTANCE_UNIT": "Distance",
   "CLIENT_PREFERENCES_ROW_SUBTITLE": "Langue, unités, rappels",
   "MY_REMINDERS_TITLE": "Mes rappels",
   "MY_REMINDERS_SUBTITLE": "Ce que vous recevez sur votre téléphone.",
