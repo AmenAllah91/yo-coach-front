@@ -50,7 +50,8 @@ export interface CalendarCheckIn {
   formId: string;
   title: string;
   date: string;
-  state: 'RECEIVED' | 'UPCOMING' | 'LATE';
+  /** PLANNED (2026-12-09): a send not made yet, on the day it leaves (id: the plan's). */
+  state: 'RECEIVED' | 'UPCOMING' | 'LATE' | 'PLANNED';
   reviewed: boolean;
   status: string;
   dueAt: string | null;

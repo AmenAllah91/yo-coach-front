@@ -26,6 +26,8 @@ export interface FormQuestionDto {
 export interface ClientScheduleItemDto {
   kind: ClientScheduleKind;
   id: string;
+  /** The client (« Programmés » lists every client's sends; CE 2026-12-09). */
+  assigneeId?: string;
   formId: string;
   formTitle: string;
   dueAt: string;
@@ -39,4 +41,12 @@ export interface ClientScheduleItemDto {
   reminderEnabled?: boolean;
   /** "09:00:00" */
   reminderTime?: string | null;
+}
+
+/** One of the client's next check-ins, not sent yet (CE GET /client-schedules/me/upcoming, 2026-12-09). */
+export interface MyUpcomingCheckIn {
+  formId: string;
+  title: string;
+  /** When it leaves (ISO instant). */
+  sendAt: string;
 }

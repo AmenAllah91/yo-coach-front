@@ -16,6 +16,7 @@ import { catchError, exhaustMap, finalize, switchMap, takeUntil, tap } from 'rxj
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
+import { DEFAULT_SEND_TIME } from '../schedule-rhythm';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -94,6 +95,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
   assignSelectAll = false;
   scheduleEnabled = false;
   scheduledDateValue = '';
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  scheduledTimeValue = DEFAULT_SEND_TIME;
   endDateValue = '';
 
   userId = sessionStorage.getItem('userId');
@@ -439,6 +442,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.assignSelectAll = false;
     this.scheduleEnabled = false;
     this.scheduledDateValue = '';
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
     this.endDateValue = '';
 
     this.loadUsers();
@@ -524,6 +528,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     if (!this.scheduleEnabled) {
       this.scheduledDateValue = '';
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
     }
   }
 
@@ -566,6 +571,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
             assigneeIds: ids,
             dueDate,
             endDate: hasSchedule ? this.endDateValue : null,
+            ...(!hasSchedule && this.scheduleEnabled && this.scheduledDateValue
+              ? { sendTime: this.scheduledTimeValue || DEFAULT_SEND_TIME } : {}),
           })
         )
       )

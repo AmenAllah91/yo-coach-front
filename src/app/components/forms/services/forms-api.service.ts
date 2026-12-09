@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import {map, Observable, of, throwError} from 'rxjs';
 import { environment } from '@env/environment';
 import { switchMap } from 'rxjs/operators';
-import {ClientScheduleItemDto} from "../../../models/client-schedule.model";
+import {ClientScheduleItemDto, MyUpcomingCheckIn} from "../../../models/client-schedule.model";
 export type FormStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'UNSAVED';
 
 /** ====== BACK MODELS ====== */
@@ -296,6 +296,16 @@ export class FormsApiService {
     return this.http.get<ClientScheduleItemDto[]>(
       `${environment.baseApiUrl}/api/v1/client-schedules/clients/${clientId}/schedule-items`
     );
+  }
+
+  /** « Programmés » (2026-12-09): the check-ins planned for all the coach's active clients, soonest first. */
+  getUpcomingSends() {
+    return this.http.get<ClientScheduleItemDto[]>(`${environment.baseApiUrl}/api/v1/client-schedules/upcoming`);
+  }
+
+  /** The signed-in client's next check-ins, not sent yet (title and day only). */
+  getMyUpcomingCheckIns() {
+    return this.http.get<MyUpcomingCheckIn[]>(`${environment.baseApiUrl}/api/v1/client-schedules/me/upcoming`);
   }
 
   deleteClientScheduleItem(id: string) {

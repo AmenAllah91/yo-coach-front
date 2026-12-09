@@ -306,6 +306,17 @@ import { ProgramFileViewerComponent } from '@shared/components/program-file-view
 import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { displayFullName, displayName } from '@shared/models/display-name';
+/**
+ * A check-in task is shown once, in the check-ins row: by its check-in once sent, else (2026-12-09) by the planned
+ * send of the same check-in on the same day (the task does not carry the plan's id).
+ */
+export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[]): boolean {
+  if (task.taskType !== 'FORM') return false;
+  return checkIns.some((checkIn) => checkIn.id === task.formAssignmentId
+    || (checkIn.state === 'PLANNED' && !!task.formId && checkIn.formId === task.formId
+      && checkIn.date === String(task.date || '').slice(0, 10)));
+}
+
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
@@ -435,7 +446,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   @Output() openFile = new EventEmitter<{ type: CalendarType; programId: string; plan: any }>();
   /** From the day panel, inside the client profile: its Discussion tab, or the window of a check-in's answers. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  @Output() profileAction = new EventEmitter<{ type: 'chat' } | { type: 'checkin'; assignment: any }>();
+  @Output() profileAction = new EventEmitter<{ type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }>();
 
   /** Opened from a client's tab (« Voir le suivi »): that calendar (workout or nutrition), on the month of that day. */
   @Input() set focus(value: { type: CalendarType; date?: string | null } | null) {
@@ -1768,7 +1779,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const dateString = this.formatDateToYYYYMMDD(date);
     const checkIns = this.checkInsByDate.get(dateString) || [];
     const tasks = (this.tasksByDate.get(dateString) || [])
-      .filter((task) => !(task.taskType === 'FORM' && checkIns.some((checkIn) => checkIn.id === task.formAssignmentId)));
+      .filter((task) => !isCheckInTask(task, checkIns));
     const workout = (this.workoutByDate.get(dateString) || []).map((item) => this.workoutCell(item, dateString));
     const nutrition = (this.nutritionByDate.get(dateString) || []).map((item) => this.nutritionCell(item, dateString));
     return {
@@ -1954,7 +1965,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       })),
       files: files.filter((entry) => shows(entry.kind)),
       tasks: (shows('tasks') ? this.tasksByDate.get(date) || [] : [])
-        .filter((task) => !(task.taskType === 'FORM' && checkIns.some((checkIn) => checkIn.id === task.formAssignmentId))),
+        .filter((task) => !isCheckInTask(task, checkIns)),
       checkIns: shows('checkins') ? checkIns : [],
       addWorkout: shows('workout') && !past && !this.workoutByDate.get(date)?.length && !files.some((entry) => entry.kind === 'workout'),
       addNutrition: shows('nutrition') && !past && !this.nutritionByDate.get(date)?.length
@@ -2384,6 +2395,16 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** A check-in's answers: the window of the client profile (inside it), else the profile opens on it. */
   openCheckIn(checkIn: CalendarCheckIn): void {
+    // Not sent yet (2026-12-09): no answers to show; the client's check-ins open, where the send is seen and changed.
+    if (checkIn.state === 'PLANNED') {
+      if (this.profileAction.observed) {
+        this.profileAction.emit({ type: 'checkins' });
+        return;
+      }
+      this.rememberPlace();
+      void this.router.navigate(['/clients/profil-client', this.selectedClient], { queryParams: { tab: 'checkins' } });
+      return;
+    }
     if (this.profileAction.observed) {
       // The window's title is the form's name (as in the check-ins tab, which adds it to its assignments).
       this.profileAction.emit({ type: 'checkin', assignment: { ...checkIn, formName: checkIn.title } });
@@ -2462,6 +2483,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   checkInStateText(checkIn: CalendarCheckIn): string {
     if (checkIn.state === 'RECEIVED') return this.translate.instant(checkIn.reviewed ? 'CALENDAR_CHECKIN_REVIEWED' : 'CALENDAR_CHECKIN_RECEIVED');
+    if (checkIn.state === 'PLANNED') return this.translate.instant('CALENDAR_CHECKIN_PLANNED');
     return this.translate.instant(checkIn.state === 'LATE' ? 'CALENDAR_CHECKIN_LATE' : 'CALENDAR_CHECKIN_UPCOMING');
   }
 
@@ -2542,7 +2564,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     });
     const checkIns = this.checkInsByDate.get(date) || [];
     const tasks = (this.tasksByDate.get(date) || [])
-      .filter((task) => !(task.taskType === 'FORM' && checkIns.some((checkIn) => checkIn.id === task.formAssignmentId)));
+      .filter((task) => !isCheckInTask(task, checkIns));
     if (tasks.length) {
       marks.push({
         subject: 'tasks',

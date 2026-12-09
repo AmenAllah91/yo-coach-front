@@ -1454,3 +1454,13 @@ td.col-actions {
 .mobile-form-row.is-openable:focus-visible .mobile-form-title { text-decoration: underline; text-underline-offset: 3px; }
 .table tbody tr.is-openable:focus-visible,
 .mobile-form-row.is-openable:focus-visible { outline: 2px solid #44b4df; outline-offset: -2px; }
+
+/* The date and the hour it leaves, side by side (2026-12-09). */
+.am-date-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: 24px;
+}
+.am-date-row .am-date-wrap { flex: 1 1 150px; margin-inline-start: 0; }
+.am-date-row .am-time-wrap { flex: 0 1 130px; }
