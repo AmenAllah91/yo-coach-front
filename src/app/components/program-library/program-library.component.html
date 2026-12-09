@@ -106,6 +106,11 @@
               <div class="dropdown-menu dropdown-menu--side" (click)="$event.stopPropagation()">
                 <!-- A coach on the public templates: copy it into his programs (then adapt and assign the copy). -->
                 <ng-container *ngIf="readOnlyTemplates; else ownerMenu">
+                  <!-- « Voir » (2026-12-09): the weeks, days and exercises before copying. -->
+                  <button class="dropdown-item" *ngIf="!isFileProgram(program)" (click)="openTemplatePreview(program)">
+                    <i-feather name="eye"></i-feather>
+                    {{ 'TEMPLATE_PREVIEW' | translate }}
+                  </button>
                   <button class="dropdown-item" appWriteAction [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'TEMPLATE_COPY_TO_MY_PROGRAMS' | translate }}
@@ -212,7 +217,13 @@
   </div>
 
   <!-- Delete confirmation (the button opened it, but it was never on the page). -->
-  <app-delete-modal [show]="showDeleteModal" [programToDelete]="programToDelete" (close)="closeDeleteModal()" (confirm)="confirmDelete()"></app-delete-modal>
+  <!-- « Vos clients gardent leur copie » : a library program only (the server deletes it alone, never the client copies). -->
+  <app-delete-modal [show]="showDeleteModal" [programToDelete]="programToDelete"
+                    [clientsKeepCopy]="!publicTemplates && !!programToDelete && !isFileProgram(programToDelete)"
+                    (close)="closeDeleteModal()" (confirm)="confirmDelete()"></app-delete-modal>
+
+  <app-template-preview *ngIf="previewTemplate" [plan]="previewTemplate" [copying]="duplicatingId === previewTemplate.id"
+                        (closed)="closeTemplatePreview()" (copy)="copyPreviewedTemplate()"></app-template-preview>
 
   <app-modal-assign-toclient
     *ngIf="showAssignModal"
@@ -286,7 +297,7 @@
         </label>
 
         <p class="workout-create-copy">
-          {{ 'CREATE_WORKOUT_TEMPLATE_INFO' | translate:{ weeks: createWorkoutDurationWeeks } }}
+          {{ (createWorkoutDurationWeeks === 1 ? 'CREATE_WORKOUT_TEMPLATE_INFO_ONE' : 'CREATE_WORKOUT_TEMPLATE_INFO') | translate:{ weeks: createWorkoutDurationWeeks } }}
         </p>
 
         <div class="workout-create-info">

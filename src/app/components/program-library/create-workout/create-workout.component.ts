@@ -12,7 +12,7 @@ import {Component, OnInit, AfterViewInit, AfterViewChecked, OnDestroy, HostListe
 import { CommonModule, Location } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { canMoveExercise, groupMembers, groupTypeOf, isGroupStart, measureOf, warmupCount } from '@shared/models/exercise-groups';
@@ -57,6 +57,9 @@ import { arLocaleOr, intlLocale, normalizeLang, pickText } from '@shared/i18n/ap
 import { displayFullName } from '@shared/models/display-name';
 import { markAssignedInEditor } from '@shared/assigned-in-editor';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
+import { LibraryCopiesBanner, libraryCopiesBanner } from './library-copies';
+import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
+import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -97,7 +100,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -168,6 +171,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   duplicating = false;
   /** Library program: how many active clients have their own copy (changes here never reach them). */
   libraryCopies = 0;
+  /** The clients who have a copy, by name, with a link to their program (empty: the number only). */
+  libraryCopyLinks: LibraryCopiesBanner = libraryCopiesBanner([]);
   @ViewChild(ProgramOverflowComponent) overflow?: ProgramOverflowComponent;
   /** The program as last loaded or saved: leaving with something else asks first. */
   private readonly savedContent = new SavedContent();
@@ -829,11 +834,27 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.loadLibraryCopies(plan);
   }
 
-  /** Library program only: the banner « Utilisé par N clients » (each client has a copy that does not change). */
+  /**
+   * Library program only: the banner « Utilisé par Julie, Karim… » (each client has a copy that does not change), each
+   * name opening his program. A server without the names yet: « Utilisé par N clients », as before.
+   */
   private loadLibraryCopies(plan: WorkoutPlan): void {
     this.libraryCopies = 0;
+    this.libraryCopyLinks = libraryCopiesBanner([]);
     if (this.clientId || (plan as any)?.client || !plan?.id) return;
-    this.workoutService.countClientCopies(plan.id).subscribe({
+    const id = plan.id;
+    this.workoutService.listClientCopies(id).subscribe({
+      next: (clients) => {
+        if (this.destroyed) return;
+        this.libraryCopyLinks = libraryCopiesBanner(Array.isArray(clients) ? clients : []);
+        this.libraryCopies = this.libraryCopyLinks.count;
+      },
+      error: () => this.countLibraryCopies(id),
+    });
+  }
+
+  private countLibraryCopies(id: string): void {
+    this.workoutService.countClientCopies(id).subscribe({
       next: (res) => {
         if (!this.destroyed) this.libraryCopies = Number(res?.activeClients) || 0;
       },
@@ -1440,6 +1461,19 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   get exercisePageNumbers(): number[] {
     return Array.from({ length: this.totalPages }, (_, index) => index);
+  }
+
+  /** The name typed in the exercise panel's search, when no exercise of the list has it: « Créer « … » ». */
+  get quickExerciseName(): string {
+    return quickExerciseName(this.searchQuery, this.exerciseDatabase);
+  }
+
+  /** Created from the panel: added (or put in place of the exercise replaced) as a click on « + » would. */
+  onQuickExerciseCreated(created: Exercise): void {
+    const exercise = this.facade.addCreatedExercise(created);
+    this.facade.quickExerciseOpen = false;
+    this.toast.success(this.translate.instant('EXERCISE_CREATED'));
+    this.handleSelectExercise(exercise);
   }
 
   handleSelectExercise(ex: Exercise) {

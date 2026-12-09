@@ -1,0 +1,50 @@
+<div class="tp-backdrop" (click)="close()">
+  <section class="tp" role="dialog" aria-modal="true" aria-labelledby="tp-title" (click)="$event.stopPropagation()">
+    <header class="tp__head">
+      <div class="tp__titles">
+        <h2 id="tp-title">{{ plan.name || ('UNNAMED_PROGRAM' | translate) }}</h2>
+        <p class="tp__meta">
+          {{ (preview.weeks.length === 1 ? 'WEEKS_COUNT_ONE' : 'WEEKS_COUNT') | translate: { count: preview.weeks.length } }}
+          · {{ (preview.sessions === 1 ? 'TEMPLATE_PREVIEW_SESSIONS_ONE' : 'TEMPLATE_PREVIEW_SESSIONS') | translate: { count: preview.sessions } }}
+        </p>
+      </div>
+      <button type="button" class="tp__close" [attr.aria-label]="'CLOSE' | translate" (click)="close()">
+        <i-feather name="x"></i-feather>
+      </button>
+    </header>
+
+    <div class="tp__body">
+      <p class="tp__hint"><i-feather name="eye"></i-feather>{{ 'TEMPLATE_PREVIEW_HINT' | translate }}</p>
+      <p class="tp__details" *ngIf="plan.details?.trim()">{{ plan.details }}</p>
+      <p class="tp__empty" *ngIf="!preview.sessions">{{ 'TEMPLATE_PREVIEW_NO_DAYS' | translate }}</p>
+
+      <section class="tp__week" *ngFor="let week of preview.weeks">
+        <h3>{{ 'TEMPLATE_PREVIEW_WEEK' | translate: { week: week.number } }}</h3>
+        <ol class="tp__days">
+          <li class="tp__day" *ngFor="let day of week.days" [class.is-rest]="day.rest" [class.is-empty]="!day.rest && !day.exercises.length">
+            <div class="tp__dayhead">
+              <strong>{{ 'TEMPLATE_PREVIEW_DAY' | translate: { day: day.number } }}</strong>
+              <span *ngIf="day.title">{{ day.title }}</span>
+            </div>
+            <p class="tp__note" *ngIf="day.rest">{{ 'REST_DAY' | translate }}</p>
+            <p class="tp__note" *ngIf="!day.rest && !day.exercises.length">{{ 'TEMPLATE_PREVIEW_EMPTY_DAY' | translate }}</p>
+            <ul class="tp__exercises" *ngIf="day.exercises.length">
+              <li *ngFor="let exercise of day.exercises">
+                <span class="tp__exname">{{ exercise.name }}</span>
+                <span class="tp__exdetail" *ngIf="exercise.detail" dir="ltr">{{ exercise.detail }}</span>
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <footer class="tp__foot">
+      <button type="button" class="tp__btn" (click)="close()">{{ 'CLOSE' | translate }}</button>
+      <button type="button" class="tp__btn tp__btn--primary" appWriteAction [disabled]="copying" (click)="copy.emit()">
+        <i-feather name="copy"></i-feather>
+        {{ 'TEMPLATE_COPY_TO_MY_PROGRAMS' | translate }}
+      </button>
+    </footer>
+  </section>
+</div>
