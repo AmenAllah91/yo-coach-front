@@ -24,6 +24,14 @@ export const TODO_ALERT_TYPES: DashboardAlertType[] = [
   'NEW_LEADS',
 ];
 
+/**
+ * Translation key of a category's short text or hint. « Clients inactifs » names the coach's number of days (Settings ›
+ * Notifications, 2026-12-09): its keys take {{days}}.
+ */
+export function alertTextKey(type: DashboardAlertType, part: 'SHORT' | 'HINT'): string {
+  return type === 'INACTIVE' ? `CDASH.ALERT.INACTIVE.${part}_DAYS` : `CDASH.ALERT.${type}.${part}`;
+}
+
 /** Categories handled on their own page (no drawer): requests tab of the client list, website prospects. */
 export const ALERT_PAGES: Partial<Record<DashboardAlertType, { path: string; queryParams?: Record<string, string> }>> = {
   JOIN_REQUESTS: { path: '/clients', queryParams: { tab: 'requests' } },

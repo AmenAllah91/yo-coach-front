@@ -686,7 +686,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const requestedName = (this.route.snapshot.queryParamMap.get('name') || '').trim();
     const requestedDuration = Number(this.route.snapshot.queryParamMap.get('durationWeeks'));
     const requestedTemplate = this.route.snapshot.queryParamMap.get('template') === '1';
-    this.durationWeeks = this.normalizeDurationWeeks(requestedDuration || this.durationWeeks);
+    // A new program opened without a length (« Nouveau » menu...): the coach's « Durée d'un nouveau programme ».
+    this.durationWeeks = this.normalizeDurationWeeks(requestedDuration || (planId ? this.durationWeeks : this.historySettings.getProgramWeeks()));
 
     if (planId) {
       this.isEditMode = true;

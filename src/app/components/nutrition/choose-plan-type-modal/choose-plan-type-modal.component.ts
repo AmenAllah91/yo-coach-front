@@ -80,6 +80,8 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
     if (changes['isVisible']?.currentValue === true) {
       this.showDurationModal = false;
       this.nutritionProgramName = this.presetProgramName || '';
+      // Settings › Preferences › « Durée d'un nouveau programme » (2026-12-09), unless the caller gives one.
+      this.nutritionDurationWeeks = this.coachSettingsService.getProgramWeeks();
       this.nutritionDurationWeeks = this.normalizedPresetDurationWeeks;
       this.selectedPlanType = null;
 

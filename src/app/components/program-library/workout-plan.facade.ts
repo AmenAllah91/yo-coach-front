@@ -4,6 +4,7 @@ import { BehaviorSubject, tap } from 'rxjs';
 import { ExerciseService, PageResponse } from 'app/service/exercise.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { restParts } from '@shared/models/coach-defaults';
 
 import {
   WorkoutDay,
@@ -426,6 +427,10 @@ export class WorkoutPlanFacade {
     return this.getYoutubeThumbnailFromUrl(videoUrl);
   }
 
+  /**
+   * The sets of a new exercise. « Pré-remplir les nouveaux exercices » on: the coach's sets, reps and rest (Settings ›
+   * Preferences; the rest since 2026-12-09, one minute unless chosen). Off: one set, one minute of rest, as before.
+   */
   private buildInitialSets(isCardio: boolean): ExerciseSet[] {
     const autoFill = this.coachSettingsService.shouldAutoFillWorkoutDefaults();
 
@@ -453,6 +458,7 @@ export class WorkoutPlanFacade {
       ? this.coachSettingsService.getCardioSets()
       : this.coachSettingsService.getWorkoutSets();
 
+    const rest = restParts(this.coachSettingsService.getRestSeconds());
     return Array.from({ length: count }, (_, index) => {
       if (isCardio) {
         return {
@@ -460,8 +466,7 @@ export class WorkoutPlanFacade {
           type: 'REGULAR',
           duration: this.coachSettingsService.getCardioMinutes(),
           weight: null,
-          restMin: 1,
-          restSec: 0,
+          ...rest,
         };
       }
 
@@ -470,8 +475,7 @@ export class WorkoutPlanFacade {
         type: 'REGULAR',
         reps: this.coachSettingsService.getWorkoutReps(),
         weight: this.defaultWeightForSet(false),
-        restMin: 1,
-        restSec: 0,
+        ...rest,
       };
     });
   }
@@ -499,22 +503,21 @@ export class WorkoutPlanFacade {
           };
     }
 
+    const rest = restParts(this.coachSettingsService.getRestSeconds());
     return isCardio
       ? {
           setNumber: setNumber + 1,
           type: 'REGULAR',
           duration: this.coachSettingsService.getCardioMinutes(),
           weight: null,
-          restMin: 1,
-          restSec: 0,
+          ...rest,
         }
       : {
           setNumber: setNumber + 1,
           type: 'REGULAR',
           reps: this.coachSettingsService.getWorkoutReps(),
           weight: this.defaultWeightForSet(false),
-          restMin: 1,
-          restSec: 0,
+          ...rest,
         };
   }
 
