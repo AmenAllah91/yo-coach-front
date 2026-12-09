@@ -59,6 +59,8 @@ export interface AssignFormRequest {
   assigneeIds: string[];
   dueDate?: string | null;
   endDate?: string | null;   // ✅ ADD THIS
+  /** Hour a check-in sent once on {@link dueDate} leaves (« 08:00 », 2026-12-09); none: a later day at 08:00. */
+  sendTime?: string | null;
 }
 /** The coach's check-in inbox (CE CheckinInboxService, 2026-11-19). Late = 1 to 7 days, missed = more than 7 days. */
 export interface CheckinInboxCounts {

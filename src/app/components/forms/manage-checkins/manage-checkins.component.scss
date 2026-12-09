@@ -544,6 +544,18 @@ button.avatar {
   &.overdue { background: $red-100; color: $red-700; border-color: $red-200; }
   &.reviewed { background: $green-100; color: $green-700; border-color: $green-200; }
   &.upcoming, &.no_due { background: $gray-100; color: $gray-600; border-color: $gray-200; }
+  // « Programmés » (2026-12-09): how often a send to come leaves.
+  &.scheduled { gap: 4px; background: $gray-100; color: $gray-600; border-color: $gray-200; white-space: normal; text-align: start; }
+}
+.ck-badge-icon {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 // The line under the title: « 5 à traiter · 4 en retard · 2 manqués »
@@ -613,6 +625,9 @@ button.avatar {
 
   &:hover { border-color: $brand; color: $brand; background: light-dark(#fff, #1d2125); }
 }
+
+// « Arrêter » a send to come: red on hover, it stops something.
+.ck-stop:hover:not(:disabled) { border-color: $red-200; color: $red-700; }
 
 // « Relancer » (bell), then « Relancé » (tick, green) until tomorrow.
 .row-cta-remind {

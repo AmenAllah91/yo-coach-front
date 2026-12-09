@@ -18,11 +18,14 @@ import { CheckinDetailComponent, CheckinReviewed } from '../checkin-detail/check
 import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
+import { scheduleRhythm, sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
-export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed';
+/** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
+export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed' | 'scheduled';
 /** missed = late by more than MISSED_AFTER_DAYS days: folded under the late list (CE CheckinInboxService). */
-export type RowStatus = 'to_review' | 'overdue' | 'missed' | 'due_today' | 'upcoming' | 'no_due' | 'reviewed';
+export type RowStatus = 'to_review' | 'overdue' | 'missed' | 'due_today' | 'upcoming' | 'no_due' | 'reviewed' | 'scheduled';
 
 export interface CheckinRow {
   id: string;
@@ -43,6 +46,8 @@ export interface CheckinRow {
   nudgedAt?: string;
   /** Days late (overdue), days waiting (to review), days left (upcoming). */
   days: number;
+  /** A send not made yet (« Programmés »): {@code id} is the plan's, {@code dueAt} when it leaves. */
+  planned?: ClientScheduleItemDto;
 }
 
 /** A client in the client filter (id '' = all clients). */
@@ -116,6 +121,7 @@ export class ManageCheckinsComponent implements OnInit {
     { id: 'overdue', labelKey: 'CHK_TAB_OVERDUE', hintKey: 'CHK_TAB_OVERDUE_HINT' },
     { id: 'pending', labelKey: 'CHK_TAB_PENDING', hintKey: 'CHK_TAB_PENDING_HINT' },
     { id: 'reviewed', labelKey: 'CHK_TAB_REVIEWED', hintKey: 'CHK_TAB_REVIEWED_HINT' },
+    { id: 'scheduled', labelKey: 'CHK_TAB_SCHEDULED', hintKey: 'CHK_TAB_SCHEDULED_HINT' },
   ];
 
   rows: CheckinRow[] = [];
@@ -184,23 +190,32 @@ export class ManageCheckinsComponent implements OnInit {
     const page = (status: AssignmentStatus, size: number, sortBy: string, direction: 'ASC' | 'DESC') =>
       this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(0, size, sortBy, direction, undefined, [status], undefined, true, false, true);
 
+    // The sends to come (2026-12-09): an older server without the list shows an empty « Programmés » tab.
+    const upcoming$ = this.formsApi.getUpcomingSends().pipe(catchError(() => of([] as ClientScheduleItemDto[])));
+
     forkJoin([
-      page('SUBMITTED', OPEN_LIMIT, 'submittedAt', 'ASC'),
-      page('ASSIGNED', OPEN_LIMIT, 'dueAt', 'ASC'),
-      page('OPENED', OPEN_LIMIT, 'dueAt', 'ASC'),
-      page('REVIEWED', REVIEWED_LIMIT, 'reviewedAt', 'DESC'),
+      forkJoin([
+        page('SUBMITTED', OPEN_LIMIT, 'submittedAt', 'ASC'),
+        page('ASSIGNED', OPEN_LIMIT, 'dueAt', 'ASC'),
+        page('OPENED', OPEN_LIMIT, 'dueAt', 'ASC'),
+        page('REVIEWED', REVIEWED_LIMIT, 'reviewedAt', 'DESC'),
+      ]),
+      upcoming$,
     ]).pipe(
-      switchMap((pages: PageResponse<FormAssignment>[]) => {
+      switchMap(([pages, upcoming]: [PageResponse<FormAssignment>[], ClientScheduleItemDto[]]) => {
         const [submitted, assigned, opened] = pages;
         this.truncated = [submitted, assigned, opened].some(p => (p.totalElements ?? 0) > (p.content?.length ?? 0));
         const all = pages.flatMap(p => p.content ?? []);
-        return this.loadNames(all).pipe(map(() => all));
+        const planned = (upcoming ?? []).filter(p => !!p?.id && !!p.assigneeId);
+        // The server gives the title of a planned send: no need to read its form.
+        planned.forEach(p => { if (p.formId && p.formTitle && !this.formNames.has(p.formId)) this.formNames.set(p.formId, p.formTitle); });
+        return this.loadNames([...all, ...planned]).pipe(map(() => ({ all, planned })));
       }),
       finalize(() => (this.listReady = true)),
     ).subscribe({
-      next: (all) => {
+      next: ({ all, planned }) => {
         this.assignments = new Map(all.map(a => [a.id, a]));
-        this.rows = all.map(a => this.toRow(a));
+        this.rows = [...all.map(a => this.toRow(a)), ...planned.map(p => this.toPlannedRow(p))];
         this.dropStaleSelection();
         if (chooseTab) this.activeTab = this.firstUsefulTab();
         this.openPendingAssignment();
@@ -215,7 +230,7 @@ export class ManageCheckinsComponent implements OnInit {
   }
 
   /** The client and form names, read once (the coach's clients in one request, the forms one by one). */
-  private loadNames(assignments: FormAssignment[]): Observable<unknown> {
+  private loadNames(assignments: { assigneeId?: string | null; formId?: string | null }[]): Observable<unknown> {
     const clientIds = Array.from(new Set(assignments.map(a => a.assigneeId).filter(id => id && !this.clientNames.has(id))));
     const formIds = Array.from(new Set(assignments.map(a => a.formId).filter(id => id && !this.formNames.has(id))));
     const coachId = sessionStorage.getItem('userId') || '';
@@ -294,6 +309,25 @@ export class ManageCheckinsComponent implements OnInit {
     };
   }
 
+  /** A send not made yet: on the « Programmés » tab, on the day it leaves (2026-12-09). */
+  private toPlannedRow(p: ClientScheduleItemDto): CheckinRow {
+    const client = this.clientNames.get(String(p.assigneeId));
+    const today = this.startOfDay(new Date()).getTime();
+    return {
+      id: p.id,
+      clientId: String(p.assigneeId ?? ''),
+      name: client?.name || this.translate.instant('CHK_UNKNOWN_CLIENT'),
+      avatar: client?.avatar,
+      formId: String(p.formId ?? ''),
+      formName: p.formTitle || this.formNames.get(String(p.formId)) || this.translate.instant('CHK_DELETED_FORM'),
+      status: 'scheduled',
+      tab: 'scheduled',
+      dueAt: p.dueAt,
+      days: p.dueAt ? Math.max(0, Math.round((this.startOfDay(new Date(p.dueAt)).getTime() - today) / DAY)) : 0,
+      planned: p,
+    };
+  }
+
   private statusOf(a: FormAssignment): RowStatus {
     if (a.status === 'REVIEWED') return 'reviewed';
     if (a.status === 'SUBMITTED' || a.submittedAt) return 'to_review';
@@ -306,6 +340,7 @@ export class ManageCheckinsComponent implements OnInit {
   }
 
   private tabOf(status: RowStatus): CheckinTab {
+    if (status === 'scheduled') return 'scheduled';
     if (status === 'to_review' || status === 'overdue' || status === 'reviewed') return status;
     if (status === 'missed') return 'overdue';
     return 'pending';
@@ -323,7 +358,7 @@ export class ManageCheckinsComponent implements OnInit {
     if (counts.to_review) return 'to_review';
     if (counts.overdue) return 'overdue';
     if (counts.pending) return 'pending';
-    return counts.reviewed ? 'reviewed' : 'to_review';
+    return counts.reviewed ? 'reviewed' : counts.scheduled ? 'scheduled' : 'to_review';
   }
 
   /** A link to a check-in (dashboard, notification) opens it, even when it is not in the loaded lists. */
@@ -408,7 +443,7 @@ export class ManageCheckinsComponent implements OnInit {
 
   /** Tab counts: the late tab counts 1 to 7 days only (the missed ones have their own fold). */
   get counts(): Record<CheckinTab, number> & { missed: number } {
-    const acc = { to_review: 0, overdue: 0, pending: 0, reviewed: 0, missed: 0 };
+    const acc = { to_review: 0, overdue: 0, pending: 0, reviewed: 0, scheduled: 0, missed: 0 };
     this.matchingRows.forEach(r => (r.status === 'missed' ? acc.missed++ : acc[r.tab]++));
     return acc;
   }
@@ -488,6 +523,7 @@ export class ManageCheckinsComponent implements OnInit {
       case 'overdue': return rows.sort((a, b) => time(b.dueAt) - time(a.dueAt));
       case 'pending': return rows.sort((a, b) => time(a.dueAt) - time(b.dueAt));
       case 'reviewed': return rows.sort((a, b) => -(time(a.reviewedAt ?? a.submittedAt) - time(b.reviewedAt ?? b.submittedAt)));
+      case 'scheduled': return rows.sort((a, b) => time(a.dueAt) - time(b.dueAt));
     }
   }
 
@@ -863,6 +899,7 @@ export class ManageCheckinsComponent implements OnInit {
       case 'upcoming': return row.days === 1 ? t('CHK_DUE_TOMORROW') : t('CHK_DUE_IN_DAYS', row.days);
       case 'no_due': return t('CHK_NO_DUE_DATE');
       case 'reviewed': return this.translate.instant('CHK_REVIEWED_ON', { date: this.formatDate(row.reviewedAt ?? row.submittedAt) });
+      case 'scheduled': return this.translate.instant('CHK_SENDS_ON', { date: sendDate(row.dueAt, this.translate.currentLang) });
     }
   }
 
@@ -878,6 +915,11 @@ export class ManageCheckinsComponent implements OnInit {
   waitLevel(row: CheckinRow): 'ok' | 'warn' | 'late' | '' {
     if (row.status !== 'to_review') return '';
     return row.days >= WAIT_LATE_DAYS ? 'late' : row.days >= WAIT_WARN_DAYS ? 'warn' : 'ok';
+  }
+
+  /** How often a planned send leaves: « Chaque semaine · Lundi à 08:00 », « Une seule fois ». */
+  rhythm(row: CheckinRow): string {
+    return row.planned ? scheduleRhythm(this.translate, row.planned) : '';
   }
 
   /** The date under the timing: the real date of the event the timing counts from. */
@@ -896,6 +938,7 @@ export class ManageCheckinsComponent implements OnInit {
       upcoming: 'CHK_STATUS_UPCOMING',
       no_due: 'CHK_STATUS_WAITING',
       reviewed: 'CHK_STATUS_REVIEWED',
+      scheduled: 'CHK_STATUS_SCHEDULED',
     };
     return this.translate.instant(keys[status]);
   }
@@ -1073,9 +1116,42 @@ export class ManageCheckinsComponent implements OnInit {
     });
   }
 
+  /**
+   * « Arrêter » a planned send (asks first): a series stops, a send planned once does not leave. The check-ins already
+   * sent stay (CE DELETE /client-schedules/client-schedule-items/{id}).
+   */
+  async stopScheduled(row: CheckinRow, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!row.planned) return;
+    const once = row.planned.source === 'ONE_TIME' || !row.planned.schedule?.frequency;
+    const result = await Swal.fire({
+      title: this.translate.instant('CHK_STOP_SCHEDULED_TITLE'),
+      text: this.translate.instant(once ? 'CHK_STOP_SCHEDULED_ONCE_TEXT' : 'CHK_STOP_SCHEDULED_TEXT',
+        { client: row.name, form: row.formName, date: sendDate(row.dueAt, this.translate.currentLang) }),
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: this.translate.instant('CHK_STOP_SCHEDULED_CONFIRM'),
+      cancelButtonText: this.translate.instant('CHK_KEEP'),
+      confirmButtonColor: '#b91c1c',
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+
+    this.saving = true;
+    this.formsApi.deleteClientScheduleItem(row.id).pipe(finalize(() => (this.saving = false))).subscribe({
+      next: () => { this.rows = this.rows.filter(r => r.id !== row.id); },
+      error: (err) => { this.error = err?.error?.message ?? this.translate.instant('CHK_STOP_SCHEDULED_ERROR'); },
+    });
+  }
+
   // ───────────────────────── Opened check-in ─────────────────────────
 
   openCheckIn(row: CheckinRow): void {
+    // A send not made yet has no answers: its client's check-ins open (where it can be seen and changed).
+    if (row.planned) {
+      this.openClientProfile(row);
+      return;
+    }
     if (!this.assignments.has(row.id)) return;
     this.selected = row;
     this.actionError = null;

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { FormsApiService, Form } from '../../../forms/services/forms-api.service';
 import {FeatherModule} from "angular-feather";
 import { TranslateModule } from '@ngx-translate/core';
+import { DEFAULT_SEND_TIME } from '../../../forms/schedule-rhythm';
 
 export interface CheckinFormItem {
   id: string;
@@ -38,6 +39,8 @@ export class FormSelectionModalComponent implements OnChanges {
     assignedDate: string;
     dueDate: string;
     endDate: string | null;
+    /** Hour a check-in sent on a later date leaves (« 08:00 »); null: sent now. */
+    sendTime?: string | null;
   }>();
 
   loading = false;
@@ -49,6 +52,8 @@ export class FormSelectionModalComponent implements OnChanges {
 
   dueDateValue = '';
   endDateValue = '';
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  sendTimeValue = DEFAULT_SEND_TIME;
 
   pageIndex = 0;
   pageSize = 50;
@@ -73,6 +78,7 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedForm = null;
     this.dueDateValue = '';
     this.endDateValue = '';
+    this.sendTimeValue = DEFAULT_SEND_TIME;
     this.error = null;
   }
 
@@ -179,6 +185,7 @@ export class FormSelectionModalComponent implements OnChanges {
       assignedDate: hasSchedule ? '' : dueDate!,
       dueDate: hasSchedule ? null as any : dueDate,
       endDate: hasSchedule ? this.endDateValue : null,
+      sendTime: !hasSchedule && this.scheduleEnabled && this.dueDateValue ? (this.sendTimeValue || DEFAULT_SEND_TIME) : null,
     });
   }
 }

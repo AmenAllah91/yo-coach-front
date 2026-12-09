@@ -20,6 +20,12 @@
       <app-week-strip [weekStart]="weekStart" [selected]="selectedDate" [marks]="weekMarks" [fr]="fr"
                       (shift)="shiftWeek($event)" (pick)="selectDate($event)" (today)="goToday()"></app-week-strip>
 
+      <!-- The next check-in not sent yet (2026-12-09): the client knows when it comes -->
+      <p *ngIf="!previewMode && nextUpcoming as next" class="next-checkin">
+        <i-feather name="calendar"></i-feather>
+        <span>{{ t('Next check-in:', 'Prochain check-in :') }} <strong>{{ next.title }}</strong> · {{ upcomingDate(next.sendAt) }}<ng-container *ngIf="upcoming.length > 1"> · {{ upcoming.length === 2 ? t('+1 more', '+1 autre') : t('+' + (upcoming.length - 1) + ' more', '+' + (upcoming.length - 1) + ' autres') }}</ng-container></span>
+      </p>
+
       <div *ngIf="loading" class="yc-loading"><span class="yc-spinner"></span></div>
       <div *ngIf="!loading && error && !assignments.length" class="center-text">
         <p class="yc-subtitle">{{ error }}</p>
