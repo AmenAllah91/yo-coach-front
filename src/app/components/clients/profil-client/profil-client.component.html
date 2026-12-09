@@ -175,9 +175,10 @@
       <div class="stat-value">
         {{ currentWeight !== null ? formatWeight(currentWeight) : '--' }}
       </div>
-      <div class="stat-detail stat-detail--success" *ngIf="weightLost !== null">
-        <i class="fas fa-arrow-trend-down"></i>
-        {{ formatWeight(weightLost) }}
+      <div class="stat-detail stat-detail--change" *ngIf="weightChange !== null"
+           [class.stat-detail--success]="weightGoal.towardGoal === true" [class.stat-detail--away]="weightGoal.towardGoal === false">
+        <i class="fas" [class.fa-arrow-trend-down]="weightChange < 0" [class.fa-arrow-trend-up]="weightChange > 0" [class.fa-minus]="weightChange === 0"></i>
+        {{ formatWeight(weightChange < 0 ? -weightChange : weightChange) }}
       </div>
     </div>
 

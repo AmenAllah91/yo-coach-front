@@ -16,7 +16,7 @@
 
     <div class="iq-actions">
       <!-- New check-in: kept by the autosave in the list as "to finish". Saved one: changes wait for the Save button. -->
-      <span class="iq-unsaved" *ngIf="isAutoSaving || hasUnsavedChanges">
+      <span class="iq-unsaved" *ngIf="isAutoSaving || pendingChanges">
         {{ (isAutoSaving ? 'SAVING' : isSaved ? 'UNSAVED_CHANGES' : 'CHECKIN_KEPT_TO_FINISH') | translate }}
       </span>
       <button type="button" class="iq-preview" (click)="openPreview()">

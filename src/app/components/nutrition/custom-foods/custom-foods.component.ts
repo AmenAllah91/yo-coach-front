@@ -1,7 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { Component, HostListener, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
-import { LEAVE_UNSAVED } from '@config/guard/unsaved-changes.guard';
+import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -25,7 +25,7 @@ import { FoodImportPreview, FoodImportReport, foodImportTemplate, importFieldLab
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
-export class CustomFoodsComponent implements OnInit, OnDestroy {
+export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   loadError=false;
   deleting=false;
   deleteError='';
@@ -406,11 +406,21 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     if (this.isSaving || this.askingToLeave || !this.showAddModal) return;
     if (this.addFormChanged) {
       this.askingToLeave = true;
-      const leave = await this.confirmDialog.ask(LEAVE_UNSAVED);
+      const leave = await this.confirmDialog.ask(CLOSE_UNSAVED);
       this.askingToLeave = false;
       if (!leave) return;
     }
     this.closeAddModal();
+  }
+
+  /** Leaving the page (menu, browser back) with the food window changed asks first (unsavedChangesGuard on the route). */
+  hasUnsavedChanges(): boolean {
+    return this.showAddModal && !this.isSaving && this.addFormChanged;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosingTab(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
   }
 
   @HostListener('document:keydown.escape')

@@ -8,14 +8,19 @@
     </div>
   </div>
 
+  <!-- Three headings (2026-12-09): my account, my way of working, connections. A dot: changes not saved yet. -->
   <nav class="settings-tabs" [attr.aria-label]="'SETTINGS_SECTIONS' | translate">
-    <button type="button" [class.active]="activeTab === 'account'" (click)="setActiveTab('account')">{{ 'ACCOUNT' | translate }}</button>
-    <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'publicProfile'" (click)="setActiveTab('publicProfile')">{{ 'PUBLIC_PROFILE' | translate }}</button>
-    <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'plan'" (click)="setActiveTab('plan')">{{ 'PLAN_AND_BILLING' | translate }}</button>
-    <button type="button" *ngIf="isCoach" [class.active]="activeTab === 'aiConnect'" (click)="setActiveTab('aiConnect')">{{ 'AI_CONNECT.TAB' | translate }}</button>
-    <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'notifications'" (click)="setActiveTab('notifications')">{{ 'NOTIFICATIONS' | translate }}</button>
-    <button type="button" *ngIf="!isClient" [class.active]="activeTab === 'automaticMessages'" (click)="setActiveTab('automaticMessages')">{{ 'AUTO_MESSAGES' | translate }}</button>
-    <button type="button" [class.active]="activeTab === 'preferences'" (click)="setActiveTab('preferences')">{{ 'PREFERENCES' | translate }}</button>
+    <div class="settings-tabs__group" *ngFor="let group of tabGroups" role="group" [attr.aria-label]="group.title ? (group.title | translate) : null">
+      <span class="settings-tabs__heading" aria-hidden="true" *ngIf="group.title">{{ group.title | translate }}</span>
+      <div class="settings-tabs__row">
+        <button type="button" *ngFor="let tab of group.tabs" [class.active]="activeTab === tab.id"
+                [attr.aria-current]="activeTab === tab.id ? 'page' : null" (click)="setActiveTab(tab.id)">
+          {{ tab.label | translate }}
+          <span class="settings-tabs__dot" *ngIf="tabHasChanges(tab.id)" [title]="'UNSAVED_CHANGES' | translate"></span>
+          <span class="visually-hidden" *ngIf="tabHasChanges(tab.id)">({{ 'UNSAVED_CHANGES' | translate }})</span>
+        </button>
+      </div>
+    </div>
   </nav>
   </ng-container>
 
@@ -52,17 +57,13 @@
   <section class="settings-tab-panel" *ngIf="activeTab === 'account'">
     <div class="tab-heading">
       <h2>{{ 'ACCOUNT' | translate }}</h2>
-      <div class="cs-header__actions">
-        <span class="unsaved-label" *ngIf="hasAccountChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
-        <button class="btn btn--outline" type="button" [disabled]="isSavingAccount || !hasAccountChanges" (click)="cancelProfile()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="button" [disabled]="accountSaveDisabled" (click)="saveProfile()">{{ (isSavingAccount ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
-      </div>
     </div>
     <h3 class="account-part__title">{{ 'ACCOUNT_INFO_TITLE' | translate }}</h3>
     <div class="settings-card profile-card">
       <div class="form-row">
         <label for="profileUsername">{{ 'USERNAME' | translate }}</label>
-        <div class="field-control"><input id="profileUsername" type="text" autocomplete="username" [(ngModel)]="profile.username" (ngModelChange)="clearAccountServerError('username')" [attr.aria-invalid]="!!accountValidationErrors.username" aria-describedby="profileUsernameError" /><div id="profileUsernameError" class="field-error" *ngIf="accountValidationErrors.username">{{ accountValidationErrors.username }}</div></div>
+        <!-- 2026-12-09: the server never changed it from here (it is the sign-in name, kept by the server): read only. -->
+        <div class="field-control"><input id="profileUsername" type="text" autocomplete="username" readonly class="input--readonly" [value]="profile.username" aria-describedby="profileUsernameHint" /><small id="profileUsernameHint" class="account-hint">{{ 'ACCOUNT_USERNAME_HINT' | translate }}</small></div>
       </div>
       <div class="form-row form-row--name">
         <label>{{ 'NAME' | translate }}</label>
@@ -94,6 +95,23 @@
       <button class="btn btn--save-dark" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'CHANGE_PASSWORD') | translate }}</button>
     </div>
 
+    <!-- Help (2026-12-09): the same links as the phone app's settings. -->
+    <h3 class="account-part__title">{{ 'SETTINGS_HELP_TITLE' | translate }}</h3>
+    <div class="settings-card help-card">
+      <a class="help-card__link" [href]="'mailto:' + help.supportEmail">
+        <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
+        <small>{{ help.supportEmail }}</small>
+      </a>
+      <a class="help-card__link" [href]="help.privacyUrl" target="_blank" rel="noopener">
+        <span>{{ 'SETTINGS_HELP_PRIVACY' | translate }}</span>
+        <span class="dir-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="help-card__link" [href]="help.termsUrl" target="_blank" rel="noopener">
+        <span>{{ 'SETTINGS_HELP_TERMS' | translate }}</span>
+        <span class="dir-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+
     <div class="account-danger">
       <div>
         <h3>{{ 'DELETE_ACCOUNT' | translate }}</h3>
@@ -108,7 +126,6 @@
   <section class="settings-tab-panel public-profile-panel" *ngIf="activeTab === 'publicProfile'">
     <div class="public-profile-heading">
       <div><h2>{{ 'PUBLIC_PROFILE' | translate }}</h2><p>{{ 'PUBLIC_PROFILE_SUBTITLE' | translate }}</p></div>
-      <div class="cs-header__actions"><span class="unsaved-label" *ngIf="hasConfigChanges">{{ 'UNSAVED_CHANGES' | translate }}</span><button class="btn btn--outline" type="button" [disabled]="saving || uploadingPublicPhoto || !hasConfigChanges" (click)="onCancel()">{{ 'CANCEL' | translate }}</button><button class="btn btn--save-dark" type="button" [disabled]="publicProfileSaveDisabled" (click)="onSave()">{{ saving ? 'Saving...' : ('SAVE_CHANGES' | translate) }}</button></div>
     </div>
     <div class="public-profile-layout">
       <div class="public-profile-editor">
@@ -135,11 +152,7 @@
           <label>{{ 'EXPERIENCE' | translate }}</label>
           <select [(ngModel)]="config.publicProfile.experience">
             <option value="">—</option>
-            <option value="&lt; 1 year">&lt; 1 year</option>
-            <option value="1-2 years">1–2 years</option>
-            <option value="3-5 years">3–5 years</option>
-            <option value="6-10 years">6–10 years</option>
-            <option value="10+ years">10+ years</option>
+            <option *ngFor="let option of experienceOptions" [value]="option.value">{{ option.label | translate }}</option>
           </select>
           <div class="field-error" *ngIf="publicProfileValidationErrors.experience">{{ publicProfileValidationErrors.experience }}</div>
           <label>{{ 'CERTIFICATIONS' | translate }}</label><div class="chip-list"><span *ngFor="let item of config.publicProfile.certifications">{{ item }} <button type="button" (click)="removeProfileItem('certifications', item)">×</button></span></div><div class="inline-add"><input #certificationInput [placeholder]="'ADD_CERTIFICATION' | translate" (keyup.enter)="addProfileItem('certifications', certificationInput)"/><button type="button" (click)="addProfileItem('certifications', certificationInput)">+</button></div>
@@ -148,9 +161,9 @@
 
         <div class="profile-edit-card">
           <div class="profile-card-title"><div><span>03</span><h3>{{ 'PRACTICAL_DETAILS' | translate }}</h3></div><label class="visibility-check"><input type="checkbox" [(ngModel)]="config.publicProfile.practicalDetailsVisible"/> {{ 'VISIBLE' | translate }}</label></div>
-          <label>{{ 'LANGUAGES' | translate }}</label><div class="chip-list"><span *ngFor="let item of config.publicProfile.languages">{{ item }} <button type="button" (click)="removeProfileItem('languages', item)">×</button></span></div><div class="inline-add"><select #languageInput><option value="">—</option><option *ngFor="let language of publicProfileLanguages" [value]="language">{{ language }}</option></select><button type="button" (click)="addProfileItem('languages', languageInput)">+</button></div>
+          <label>{{ 'LANGUAGES' | translate }}</label><div class="chip-list"><span *ngFor="let item of config.publicProfile.languages">{{ profileChoiceLabel(item) | translate }} <button type="button" (click)="removeProfileItem('languages', item)" [attr.aria-label]="'REMOVE' | translate">×</button></span></div><div class="inline-add"><select #languageInput><option value="">—</option><option *ngFor="let language of publicProfileLanguages" [value]="language">{{ profileChoiceLabel(language) | translate }}</option></select><button type="button" (click)="addProfileItem('languages', languageInput)">+</button></div>
           <div class="field-error" *ngIf="publicProfileValidationErrors.languages">{{ publicProfileValidationErrors.languages }}</div>
-          <div class="two-column"><div><label>{{ 'LOCATION' | translate }}</label><input [(ngModel)]="config.publicProfile.location" maxlength="100"/><div class="field-error" *ngIf="publicProfileValidationErrors.location">{{ publicProfileValidationErrors.location }}</div></div><div><label>{{ 'COACHING_TYPE' | translate }}</label><select [(ngModel)]="config.publicProfile.coachingType"><option value="">—</option><option value="Online">Online</option><option value="In-person">In-person</option><option value="Hybrid">Hybrid</option></select><div class="field-error" *ngIf="publicProfileValidationErrors.coachingType">{{ publicProfileValidationErrors.coachingType }}</div></div></div>
+          <div class="two-column"><div><label>{{ 'LOCATION' | translate }}</label><input [(ngModel)]="config.publicProfile.location" maxlength="100"/><div class="field-error" *ngIf="publicProfileValidationErrors.location">{{ publicProfileValidationErrors.location }}</div></div><div><label>{{ 'COACHING_TYPE' | translate }}</label><select [(ngModel)]="config.publicProfile.coachingType"><option value="">—</option><option *ngFor="let option of coachingTypeOptions" [value]="option.value">{{ option.label | translate }}</option></select><div class="field-error" *ngIf="publicProfileValidationErrors.coachingType">{{ publicProfileValidationErrors.coachingType }}</div></div></div>
         </div>
 
         <div class="profile-edit-card">
@@ -159,7 +172,7 @@
         </div>
       </div>
 
-      <aside class="client-preview"><p class="preview-label">{{ 'CLIENT_PREVIEW' | translate }}</p><div class="preview-card"><div class="preview-cover"><div class="preview-avatar"><img *ngIf="config.publicProfile.photoVisible && publicPhotoDisplayUrl" [src]="publicPhotoDisplayUrl" (error)="onPublicPhotoLoadError()" alt=""/><span *ngIf="!config.publicProfile.photoVisible || !publicPhotoDisplayUrl">{{ (profile.firstName || 'C').charAt(0) }}{{ (profile.lastName || '').charAt(0) }}</span></div></div><div class="preview-content"><h3>{{ profile.firstName }} {{ profile.lastName }}</h3><p class="preview-title" *ngIf="config.publicProfile.introductionVisible">{{ config.publicProfile.professionalTitle }}</p><p *ngIf="config.publicProfile.introductionVisible">{{ config.publicProfile.bio }}</p><div class="chip-list" *ngIf="config.publicProfile.expertiseVisible"><span *ngFor="let item of config.publicProfile.specialties">{{ item }}</span></div><dl><ng-container *ngIf="config.publicProfile.expertiseVisible && config.publicProfile.experience"><dt>{{ 'EXPERIENCE' | translate }}</dt><dd>{{ config.publicProfile.experience }}</dd></ng-container><ng-container *ngIf="config.publicProfile.expertiseVisible && config.publicProfile.certifications.length"><dt>{{ 'CERTIFICATIONS' | translate }}</dt><dd>{{ config.publicProfile.certifications.join(', ') }}</dd></ng-container><ng-container *ngIf="config.publicProfile.practicalDetailsVisible && config.publicProfile.languages.length"><dt>{{ 'LANGUAGES' | translate }}</dt><dd>{{ config.publicProfile.languages.join(', ') }}</dd></ng-container><ng-container *ngIf="config.publicProfile.practicalDetailsVisible"><dt>{{ 'COACHING' | translate }}</dt><dd>{{ config.publicProfile.coachingType }}<span *ngIf="config.publicProfile.location"> · {{ config.publicProfile.location }}</span></dd></ng-container></dl><div class="preview-links" *ngIf="config.publicProfile.socialLinksVisible"><a *ngIf="config.publicProfile.instagramUrl" [href]="instagramLink(config.publicProfile.instagramUrl)" target="_blank">Instagram</a><a *ngIf="config.publicProfile.websiteUrl" [href]="config.publicProfile.websiteUrl" target="_blank">{{ 'WEBSITE' | translate }}</a></div></div></div></aside>
+      <aside class="client-preview"><p class="preview-label">{{ 'CLIENT_PREVIEW' | translate }}</p><div class="preview-card"><div class="preview-cover"><div class="preview-avatar"><img *ngIf="config.publicProfile.photoVisible && publicPhotoDisplayUrl" [src]="publicPhotoDisplayUrl" (error)="onPublicPhotoLoadError()" alt=""/><span *ngIf="!config.publicProfile.photoVisible || !publicPhotoDisplayUrl">{{ (profile.firstName || 'C').charAt(0) }}{{ (profile.lastName || '').charAt(0) }}</span></div></div><div class="preview-content"><h3>{{ profile.firstName }} {{ profile.lastName }}</h3><p class="preview-title" *ngIf="config.publicProfile.introductionVisible">{{ config.publicProfile.professionalTitle }}</p><p *ngIf="config.publicProfile.introductionVisible">{{ config.publicProfile.bio }}</p><div class="chip-list" *ngIf="config.publicProfile.expertiseVisible"><span *ngFor="let item of config.publicProfile.specialties">{{ item }}</span></div><dl><ng-container *ngIf="config.publicProfile.expertiseVisible && config.publicProfile.experience"><dt>{{ 'EXPERIENCE' | translate }}</dt><dd>{{ profileChoiceLabel(config.publicProfile.experience) | translate }}</dd></ng-container><ng-container *ngIf="config.publicProfile.expertiseVisible && config.publicProfile.certifications.length"><dt>{{ 'CERTIFICATIONS' | translate }}</dt><dd>{{ config.publicProfile.certifications.join(', ') }}</dd></ng-container><ng-container *ngIf="config.publicProfile.practicalDetailsVisible && config.publicProfile.languages.length"><dt>{{ 'LANGUAGES' | translate }}</dt><dd>{{ profileLanguagesText(config.publicProfile.languages) }}</dd></ng-container><ng-container *ngIf="config.publicProfile.practicalDetailsVisible"><dt>{{ 'COACHING' | translate }}</dt><dd>{{ config.publicProfile.coachingType ? (profileChoiceLabel(config.publicProfile.coachingType) | translate) : '' }}<span *ngIf="config.publicProfile.location"> · {{ config.publicProfile.location }}</span></dd></ng-container></dl><div class="preview-links" *ngIf="config.publicProfile.socialLinksVisible"><a *ngIf="config.publicProfile.instagramUrl" [href]="instagramLink(config.publicProfile.instagramUrl)" target="_blank">Instagram</a><a *ngIf="config.publicProfile.websiteUrl" [href]="config.publicProfile.websiteUrl" target="_blank">{{ 'WEBSITE' | translate }}</a></div></div></div></aside>
     </div>
   </section>
 
@@ -175,15 +188,11 @@
   <section class="settings-tab-panel notifications-panel" *ngIf="activeTab === 'notifications'">
     <div class="tab-heading">
       <h2>{{ 'NOTIFICATIONS' | translate }}</h2>
-      <div class="cs-header__actions">
-        <span class="unsaved-label" *ngIf="hasConfigChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
-        <button class="btn btn--outline" type="button" [disabled]="saving || !hasConfigChanges" (click)="onCancel()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="button" [disabled]="saving || !hasConfigChanges" (click)="onSave()">{{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
-      </div>
     </div>
     <!-- Layout (2026-12-06): one single list, width limited so each switch stays close to its text. -->
     <div class="settings-card notification-list notif-single">
-      <!-- Master switch (2026-11-23): it cuts every notification (phone, bell, message badges), not only this browser. -->
+      <!-- Master switch (2026-11-23): the server sends nothing any more (phone, bell). On this site the bell and the
+           message badges stay with what is there (2026-12-09); only the pop-ups stop. -->
       <div class="notification-row notif-single__master">
         <div class="notification-row__text">
           <strong id="notif-all-title">{{ 'NOTIF_ALL_TITLE' | translate }}</strong>
@@ -230,11 +239,6 @@
       <div>
         <h2>{{ 'AUTO_MESSAGES' | translate }}</h2>
         <p class="muted-text">{{ 'AUTO_MESSAGES_SUBTITLE' | translate }}</p>
-      </div>
-      <div class="cs-header__actions">
-        <span class="unsaved-label" *ngIf="hasConfigChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
-        <button class="btn btn--outline" type="button" [disabled]="saving || !hasConfigChanges" (click)="onCancel()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="button" [disabled]="saving || !hasConfigChanges || welcomeTooLong" (click)="onSave()">{{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button>
       </div>
     </div>
 
@@ -286,7 +290,7 @@
         <span>{{ 'WORKING_HOURS_SHOW_TO_CLIENTS' | translate }}</span>
         <button class="toggle" type="button" role="switch" [attr.aria-checked]="workingHours.enabled"
                 [attr.aria-label]="'WORKING_HOURS_SHOW_TO_CLIENTS' | translate"
-                [class.toggle--on]="workingHours.enabled" (click)="workingHours.enabled = !workingHours.enabled; workingHoursSaved = false">
+                [class.toggle--on]="workingHours.enabled" (click)="workingHours.enabled = !workingHours.enabled">
           <span class="toggle__thumb" [class.toggle__thumb--on]="workingHours.enabled"></span>
         </button>
       </div>
@@ -294,14 +298,14 @@
       <div class="working-hours__days" [class.working-hours__days--off]="!workingHours.enabled">
         <div class="working-hours__row" *ngFor="let d of workingHours.days">
           <label class="working-hours__day">
-            <input type="checkbox" [(ngModel)]="d.open" (ngModelChange)="workingHoursSaved = false" />
+            <input type="checkbox" [(ngModel)]="d.open" />
             <span>{{ workingDayKeys[d.day - 1] | translate }}</span>
           </label>
           <ng-container *ngIf="d.open; else dayClosed">
-            <input type="time" class="working-hours__time" [(ngModel)]="d.start" (ngModelChange)="workingHoursSaved = false"
+            <input type="time" class="working-hours__time" [(ngModel)]="d.start"
                    [attr.aria-label]="('WORKING_HOURS_START' | translate) + ' ' + (workingDayKeys[d.day - 1] | translate)" />
             <span class="working-hours__dash">–</span>
-            <input type="time" class="working-hours__time" [(ngModel)]="d.end" (ngModelChange)="workingHoursSaved = false"
+            <input type="time" class="working-hours__time" [(ngModel)]="d.end"
                    [attr.aria-label]="('WORKING_HOURS_END' | translate) + ' ' + (workingDayKeys[d.day - 1] | translate)" />
           </ng-container>
           <ng-template #dayClosed><span class="muted-text working-hours__closed">{{ 'WORKING_HOURS_CLOSED' | translate }}</span></ng-template>
@@ -333,13 +337,32 @@
       </div>
       </div>
 
-      <p class="working-hours__error" *ngIf="workingHoursError">{{ workingHoursError }}</p>
-      <div class="working-hours__actions">
-        <span class="muted-text" *ngIf="workingHoursSaved">{{ 'WORKING_HOURS_SAVED' | translate }}</span>
-        <button class="btn btn--save-dark" type="button" [disabled]="workingHoursSaving" (click)="saveWorkingHours()">
-          {{ (workingHoursSaving ? 'SAVING' : 'WORKING_HOURS_SAVE') | translate }}
-        </button>
+      <!-- Saved with the page's « Enregistrer » (2026-12-09: its own button is gone). -->
+      <p class="working-hours__error" *ngIf="workingHoursProblem || workingHoursError" role="alert">{{ workingHoursProblem || workingHoursError }}</p>
+    </div>
+
+    <!-- 2026-12-09: the automatic reminders YoCoach sends to the clients (server: ClientReminderSwitches). -->
+    <div class="settings-card welcome-card reminders-card">
+      <div class="welcome-card__head">
+        <div>
+          <h3>{{ 'CLIENT_REMINDERS_TITLE' | translate }}</h3>
+          <p class="muted-text">{{ 'CLIENT_REMINDERS_HINT' | translate }}</p>
+        </div>
       </div>
+      <div class="reminders-card__list">
+        <div class="reminders-card__row" *ngFor="let reminder of clientReminderItems">
+          <div class="reminders-card__text">
+            <strong [id]="'client-reminder-' + reminder.key">{{ reminder.label | translate }}</strong>
+            <span class="reminders-card__example">{{ reminder.example | translate }}</span>
+          </div>
+          <button class="toggle" type="button" role="switch" [attr.aria-checked]="config.clientReminders[reminder.key]"
+                  [attr.aria-labelledby]="'client-reminder-' + reminder.key"
+                  [class.toggle--on]="config.clientReminders[reminder.key]" (click)="toggleClientReminder(reminder.key)">
+            <span class="toggle__thumb" [class.toggle__thumb--on]="config.clientReminders[reminder.key]"></span>
+          </button>
+        </div>
+      </div>
+      <p class="muted-text reminders-card__footer">{{ 'CLIENT_REMINDERS_FOOTER' | translate }}</p>
     </div>
   </section>
 
@@ -348,11 +371,6 @@
       <div>
         <h2>{{ 'PREFERENCES' | translate }}</h2>
         <p>{{ 'PREFERENCES_DESCRIPTION' | translate }}</p>
-      </div>
-      <div class="cs-header__actions">
-        <span class="unsaved-label" *ngIf="hasConfigChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
-        <button class="btn btn--outline" type="button" [disabled]="saving || loading || !hasConfigChanges" (click)="onCancel()">{{ 'COACH_SETTINGS_CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="button" [disabled]="preferencesSaveDisabled" (click)="onSave()">{{ saving ? ('COACH_SETTINGS_SAVING' | translate) : ('COACH_SETTINGS_SAVE_CHANGES' | translate) }}</button>
       </div>
     </div>
   <div class="section-card">
@@ -374,14 +392,16 @@
       <div class="section-body">
         <div class="prefs-grid">
         <div class="select-group prefs-item prefs-item--language">
-          <label class="select-label">
+          <label class="select-label" for="coachLanguage">
             {{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}
           </label>
 
+          <!-- Applies once saved (2026-12-09), like the other settings. -->
           <select
+            id="coachLanguage"
             [(ngModel)]="config.defaults.language"
             class="select select--lg"
-            (ngModelChange)="onLanguageChange()"
+            aria-describedby="coachLanguageHint"
           >
             <option value="English">
               {{ 'COACH_SETTINGS_LANGUAGE_ENGLISH' | translate }}
@@ -393,6 +413,7 @@
               {{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}
             </option>
           </select>
+          <p class="demo-workspace-description prefs-hint" id="coachLanguageHint">{{ 'COACH_SETTINGS_LANGUAGE_HINT' | translate }}</p>
         </div>
 
           <div class="units-setting prefs-item prefs-item--editor">
@@ -420,8 +441,12 @@
             <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_HINT' | translate }}</p>
           </div>
 
-          <!-- Units (was its own card, 2026-12-06) -->
-          <div class="units-setting prefs-item">
+          <!-- Units (was its own card, 2026-12-06): only what the coach sees (2026-12-09). -->
+          <div class="prefs-item prefs-item--units" role="group" aria-labelledby="coachUnitsTitle">
+            <span class="select-label" id="coachUnitsTitle">{{ 'COACH_SETTINGS_UNITS_TITLE' | translate }}</span>
+            <p class="demo-workspace-description prefs-hint">{{ 'COACH_SETTINGS_UNITS_HINT' | translate }}</p>
+            <div class="prefs-units">
+          <div class="units-setting">
             <label class="select-label">{{ 'WEIGHT' | translate }}</label>
             <div class="unit-segment">
               <button
@@ -443,7 +468,7 @@
             </div>
           </div>
 
-          <div class="units-setting prefs-item">
+          <div class="units-setting">
             <label class="select-label">{{ 'MEASUREMENTS' | translate }}</label>
             <div class="unit-segment">
               <button
@@ -462,6 +487,8 @@
               >
                 In
               </button>
+            </div>
+          </div>
             </div>
           </div>
         </div>
@@ -486,48 +513,19 @@
       </div>
 
       <div class="section-body">
-        <div class="workout-selects">
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_WORKOUT_SETS' | translate }}
-            </label>
-            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_WORKOUT_REPS' | translate }}
-            </label>
-            <input type="number" min="1" max="100" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.workoutReps" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_CARDIO_SETS' | translate }}
-            </label>
-            <input type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-
-          <div class="select-group">
-            <label class="select-label">
-              {{ 'COACH_SETTINGS_CARDIO_MINUTES' | translate }}
-            </label>
-            <input type="number" min="1" max="300" step="1" inputmode="numeric" class="select numeric-preference-input" [(ngModel)]="config.workout.cardioMinutes" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults)" />
-            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults) as error">{{ error }}</div>
-          </div>
-        </div>
-
+        <!-- 2026-12-09: the switch first, its numbers below, greyed out when it is off. -->
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}
-          </span>
+          <div>
+            <span class="toggle-label" id="autoFillTitle">{{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}</span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_AUTO_FILL_HINT' | translate }}</p>
+          </div>
           <button
             class="toggle"
             [class.toggle--on]="config.workout.autoFillDefaults"
             type="button"
+            role="switch"
+            aria-labelledby="autoFillTitle"
+            [attr.aria-checked]="config.workout.autoFillDefaults"
             (click)="toggleAutoFillDefaults()"
           >
             <span
@@ -535,6 +533,40 @@
               [class.toggle__thumb--on]="config.workout.autoFillDefaults"
             ></span>
           </button>
+        </div>
+
+        <div class="workout-selects" [class.workout-selects--off]="!config.workout.autoFillDefaults">
+          <div class="select-group">
+            <label class="select-label" for="prefWorkoutSets">
+              {{ 'COACH_SETTINGS_WORKOUT_SETS' | translate }}
+            </label>
+            <input id="prefWorkoutSets" type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.workoutSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label" for="prefWorkoutReps">
+              {{ 'COACH_SETTINGS_WORKOUT_REPS' | translate }}
+            </label>
+            <input id="prefWorkoutReps" type="number" min="1" max="100" step="1" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.workoutReps" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.workoutReps, 1, 100, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label" for="prefCardioSets">
+              {{ 'COACH_SETTINGS_CARDIO_SETS' | translate }}
+            </label>
+            <input id="prefCardioSets" type="number" min="1" max="20" step="1" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.cardioSets" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioSets, 1, 20, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <div class="select-group">
+            <label class="select-label" for="prefCardioMinutes">
+              {{ 'COACH_SETTINGS_CARDIO_MINUTES' | translate }}
+            </label>
+            <input id="prefCardioMinutes" type="number" min="1" max="300" step="1" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.cardioMinutes" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
         </div>
 
         <div class="toggle-row" *ngIf="!isAdmin">
@@ -601,14 +633,20 @@
       </div>
 
       <div class="section-body">
+        <!-- 2026-12-09: what each type is, in one line; a type switched off is no longer offered. -->
+        <p class="demo-workspace-description prefs-hint">{{ 'COACH_SETTINGS_NUTRITION_TYPES_HINT' | translate }}</p>
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_FULL_MEAL_PLAN' | translate }}
-          </span>
+          <div>
+            <span class="toggle-label" id="nutritionTypeFull">{{ 'COACH_SETTINGS_FULL_MEAL_PLAN' | translate }}</span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_FULL_MEAL_PLAN_HINT' | translate }}</p>
+          </div>
           <button
             class="toggle"
             [class.toggle--on]="config.nutrition.fullMealPlan"
             type="button"
+            role="switch"
+            aria-labelledby="nutritionTypeFull"
+            [attr.aria-checked]="config.nutrition.fullMealPlan"
             (click)="toggleFullMealPlan()"
           >
             <span
@@ -619,13 +657,17 @@
         </div>
 
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_MACRO_PLAN_DAILY' | translate }}
-          </span>
+          <div>
+            <span class="toggle-label" id="nutritionTypeDaily">{{ 'COACH_SETTINGS_MACRO_PLAN_DAILY' | translate }}</span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_MACRO_PLAN_DAILY_HINT' | translate }}</p>
+          </div>
           <button
             class="toggle"
             [class.toggle--on]="config.nutrition.macroPlanDaily"
             type="button"
+            role="switch"
+            aria-labelledby="nutritionTypeDaily"
+            [attr.aria-checked]="config.nutrition.macroPlanDaily"
             (click)="toggleMacroPlanDaily()"
           >
             <span
@@ -636,13 +678,17 @@
         </div>
 
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_MACRO_PLAN_EACH_MEAL' | translate }}
-          </span>
+          <div>
+            <span class="toggle-label" id="nutritionTypeMeal">{{ 'COACH_SETTINGS_MACRO_PLAN_EACH_MEAL' | translate }}</span>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_MACRO_PLAN_EACH_MEAL_HINT' | translate }}</p>
+          </div>
           <button
             class="toggle"
             [class.toggle--on]="config.nutrition.macroPlanMeal"
             type="button"
+            role="switch"
+            aria-labelledby="nutritionTypeMeal"
+            [attr.aria-checked]="config.nutrition.macroPlanMeal"
             (click)="toggleMacroPlanMeal()"
           >
             <span
@@ -652,47 +698,15 @@
           </button>
         </div>
 
-        <div class="sub-box">
-          <div class="sub-box__header">
-            <div class="sub-box__icon">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
-                   fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
-                <path d="M7 2v20"/>
-                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
-              </svg>
-            </div>
-            <span class="sub-box__title">
-              {{ 'COACH_SETTINGS_MEAL_DEFAULTS' | translate }}
-            </span>
-          </div>
-
-          <div class="sub-box__row">
-            <div class="select-group">
-              <label class="select-label">
-                {{ 'COACH_SETTINGS_MEALS_SHOWN_BY_DEFAULT' | translate }}
-              </label>
-              <input type="number" min="1" max="10" step="1" inputmode="numeric" class="select select--sm numeric-preference-input" [(ngModel)]="config.nutrition.defaultMeals" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.nutrition.defaultMeals, 1, 10, config.nutrition.autoCreateMeals)" />
-              <div class="preference-field-error" *ngIf="preferenceNumberError(config.nutrition.defaultMeals, 1, 10, config.nutrition.autoCreateMeals) as error">{{ error }}</div>
-            </div>
-
-            <div class="toggle-row">
-              <span class="toggle-label">
-                {{ 'COACH_SETTINGS_AUTO_CREATE_MEALS' | translate }}
-              </span>
-              <button
-                class="toggle"
-                [class.toggle--on]="config.nutrition.autoCreateMeals"
-                type="button"
-                (click)="toggleAutoCreateMeals()"
-              >
-                <span
-                  class="toggle__thumb"
-                  [class.toggle__thumb--on]="config.nutrition.autoCreateMeals"
-                ></span>
-              </button>
-            </div>
-          </div>
+        <!-- 2026-12-09: one number instead of « Repas affichés par défaut » + « Créer automatiquement les repas ». -->
+        <div class="meals-per-day">
+          <label for="prefMealsPerDay">{{ 'COACH_SETTINGS_MEALS_PER_DAY_BEFORE' | translate }}</label>
+          <input id="prefMealsPerDay" type="number" min="1" max="10" step="1" inputmode="numeric"
+                 class="select select--sm numeric-preference-input" [ngModel]="mealsInput"
+                 (ngModelChange)="onMealsInputChange($event)" (keydown)="onPreferenceNumberKeydown($event)"
+                 [attr.aria-invalid]="!!preferenceNumberError(mealsInput, 1, 10)" aria-describedby="prefMealsPerDayAfter" />
+          <span id="prefMealsPerDayAfter">{{ 'COACH_SETTINGS_MEALS_PER_DAY_AFTER' | translate }}</span>
+          <div class="preference-field-error meals-per-day__error" *ngIf="preferenceNumberError(mealsInput, 1, 10) as error">{{ error }}</div>
         </div>
 
         <div class="toggle-row">
@@ -738,32 +752,17 @@
         </div>
       </div>
 
+      <!-- 2026-12-09: asked after a creation from the dashboard and from the item's own page (main layout). -->
       <div class="section-body">
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_ASSIGN_AFTER_NUTRITION' | translate }}
-          </span>
-          <button
-            class="toggle"
-            [class.toggle--on]="config.quickActions.assignAfterNutrition"
-            type="button"
-            (click)="toggleAssignAfterNutrition()"
-          >
-            <span
-              class="toggle__thumb"
-              [class.toggle__thumb--on]="config.quickActions.assignAfterNutrition"
-            ></span>
-          </button>
-        </div>
-
-        <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_ASSIGN_AFTER_WORKOUT' | translate }}
-          </span>
+          <span class="toggle-label" id="quickActionWorkout">{{ 'COACH_SETTINGS_ASSIGN_AFTER_WORKOUT' | translate }}</span>
           <button
             class="toggle"
             [class.toggle--on]="config.quickActions.assignAfterWorkout"
             type="button"
+            role="switch"
+            aria-labelledby="quickActionWorkout"
+            [attr.aria-checked]="config.quickActions.assignAfterWorkout"
             (click)="toggleAssignAfterWorkout()"
           >
             <span
@@ -774,13 +773,32 @@
         </div>
 
         <div class="toggle-row">
-          <span class="toggle-label">
-            {{ 'COACH_SETTINGS_ASSIGN_AFTER_CHECKIN' | translate }}
-          </span>
+          <span class="toggle-label" id="quickActionNutrition">{{ 'COACH_SETTINGS_ASSIGN_AFTER_NUTRITION' | translate }}</span>
+          <button
+            class="toggle"
+            [class.toggle--on]="config.quickActions.assignAfterNutrition"
+            type="button"
+            role="switch"
+            aria-labelledby="quickActionNutrition"
+            [attr.aria-checked]="config.quickActions.assignAfterNutrition"
+            (click)="toggleAssignAfterNutrition()"
+          >
+            <span
+              class="toggle__thumb"
+              [class.toggle__thumb--on]="config.quickActions.assignAfterNutrition"
+            ></span>
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label" id="quickActionCheckIn">{{ 'COACH_SETTINGS_ASSIGN_AFTER_CHECKIN' | translate }}</span>
           <button
             class="toggle"
             [class.toggle--on]="config.quickActions.assignAfterCheckIn"
             type="button"
+            role="switch"
+            aria-labelledby="quickActionCheckIn"
+            [attr.aria-checked]="config.quickActions.assignAfterCheckIn"
             (click)="toggleAssignAfterCheckIn()"
           >
             <span
@@ -825,19 +843,19 @@
             [class.demo-status-pill--empty]="!demoStatus.active"
           >
             <span class="demo-status-dot"></span>
-            {{ demoStatus.active ? 'Demo active' : 'Aucune donnée demo' }}
+            {{ (demoStatus.active ? 'COACH_SETTINGS_DEMO_ACTIVE' : 'COACH_SETTINGS_DEMO_NONE') | translate }}
           </div>
 
           <p class="demo-workspace-description" *ngIf="demoLoading">
-            Chargement du workspace demo...
+            {{ 'COACH_SETTINGS_DEMO_LOADING' | translate }}
           </p>
 
           <p class="demo-workspace-description" *ngIf="!demoLoading && demoStatus.active">
-            {{ demoStatus.clientCount || 1 }} client demo, programmes, check-ins et messages sont actuellement disponibles.
+            {{ 'COACH_SETTINGS_DEMO_CONTENT' | translate: { count: demoStatus.clientCount || 1 } }}
           </p>
 
           <p class="demo-workspace-description" *ngIf="!demoLoading && !demoStatus.active">
-            Aucun environnement de démonstration actif.
+            {{ 'COACH_SETTINGS_DEMO_NONE_HINT' | translate }}
           </p>
         </div>
 
@@ -910,7 +928,6 @@
   <section class="settings-tab-panel preferences-panel" *ngIf="activeTab === 'preferences' && isClient">
     <div class="preferences-heading">
       <div><h2>{{ 'PREFERENCES' | translate }}</h2><p>{{ 'CLIENT_PREFERENCES_DESCRIPTION' | translate }}</p></div>
-      <div class="cs-header__actions"><span class="unsaved-label" *ngIf="hasConfigChanges">{{ 'UNSAVED_CHANGES' | translate }}</span><button class="btn btn--outline" type="button" [disabled]="saving || loading || !hasConfigChanges" (click)="onCancel()">{{ 'CANCEL' | translate }}</button><button class="btn btn--save-dark" type="button" [disabled]="saving || loading || !hasConfigChanges" (click)="onSave()">{{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}</button></div>
     </div>
 
     <div class="section-card">
@@ -925,8 +942,8 @@
         </div>
         <div class="section-body">
           <div class="select-group">
-            <label class="select-label">{{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}</label>
-            <select id="clientLanguage" [(ngModel)]="config.defaults.language" class="select select--lg" (ngModelChange)="onLanguageChange()">
+            <label class="select-label" for="clientLanguage">{{ 'COACH_SETTINGS_DEFAULT_LANGUAGE' | translate }}</label>
+            <select id="clientLanguage" [(ngModel)]="config.defaults.language" class="select select--lg">
               <option value="English">{{ 'COACH_SETTINGS_LANGUAGE_ENGLISH' | translate }}</option>
               <option value="French">{{ 'COACH_SETTINGS_LANGUAGE_FRENCH' | translate }}</option>
               <option value="Arabic">{{ 'COACH_SETTINGS_LANGUAGE_ARABIC' | translate }}</option>
@@ -966,8 +983,62 @@
         </div>
       </div>
     </div>
+
+    <!-- « Mes rappels » (2026-12-09): the reminders this client receives on his phone. Saved with the page's
+         « Enregistrer », like the units. Not the coach's « Rappels envoyés à vos clients » (clientReminders). -->
+    <div class="section-card my-reminders">
+      <div class="section-inner">
+        <div class="section-side">
+          <div class="section-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#44b4df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+          </div>
+          <h3 class="section-title">3. {{ 'MY_REMINDERS_TITLE' | translate }}</h3>
+        </div>
+        <div class="section-body">
+          <p class="muted-text my-reminders__intro">{{ 'MY_REMINDERS_SUBTITLE' | translate }}</p>
+          <div class="reminders-card__list">
+            <div class="reminders-card__row" *ngFor="let reminder of myReminderItems">
+              <div class="reminders-card__text">
+                <strong [id]="'my-reminder-' + reminder.key">{{ reminder.label | translate }}</strong>
+                <span class="my-reminders__hint" [id]="'my-reminder-hint-' + reminder.key">{{ reminder.hint | translate }}</span>
+              </div>
+              <button class="toggle" type="button" role="switch" [attr.aria-checked]="config.myReminders[reminder.key]"
+                      [attr.aria-labelledby]="'my-reminder-' + reminder.key"
+                      [attr.aria-describedby]="'my-reminder-hint-' + reminder.key"
+                      [class.toggle--on]="config.myReminders[reminder.key]" (click)="toggleMyReminder(reminder.key)">
+                <span class="toggle__thumb" [class.toggle__thumb--on]="config.myReminders[reminder.key]"></span>
+              </button>
+            </div>
+          </div>
+          <p class="muted-text reminders-card__footer">{{ 'MY_REMINDERS_FOOTER' | translate }}</p>
+        </div>
+      </div>
+    </div>
   </section>
 </ng-container>
+
+<!-- One « Enregistrer » for the whole page (2026-12-09): it names the tabs with changes and saves them all. -->
+<div class="settings-save-bar" *ngIf="!loading && (changedTabs.length || saving)" role="region"
+     [attr.aria-label]="'SETTINGS_SAVE_BAR_LABEL' | translate">
+  <div class="settings-save-bar__text" aria-live="polite">
+    <strong>{{ 'SETTINGS_UNSAVED_IN' | translate }}</strong>
+    <span>
+      <ng-container *ngFor="let tab of changedTabs; let last = last">{{ tabLabel(tab) | translate }}{{ last ? '' : ', ' }}</ng-container>
+    </span>
+    <span class="settings-save-bar__fix" *ngIf="saveBlockers.length">
+      {{ 'SETTINGS_FIX_BEFORE_SAVE' | translate }}
+      <button type="button" class="settings-save-bar__tab" *ngFor="let tab of saveBlockers" (click)="setActiveTab(tab)">{{ tabLabel(tab) | translate }}</button>
+    </span>
+  </div>
+  <div class="settings-save-bar__actions">
+    <button class="btn btn--outline" type="button" [disabled]="saving" (click)="cancelAll()">{{ 'CANCEL' | translate }}</button>
+    <button class="btn btn--save-dark" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
+      {{ (saving ? 'SAVING' : 'SAVE') | translate }}
+    </button>
+  </div>
+</div>
 </div>
 
 <div class="delete-account-modal-backdrop" *ngIf="showRemovePhotoModal" (click)="closeRemovePhotoModal()">
@@ -1045,7 +1116,7 @@
     <div class="coach-settings-toast__icon">✓</div>
     <div>
       <strong>{{ 'COACH_SETTINGS_SAVED_SUCCESS_TITLE' | translate }}</strong>
-      <p>{{ activeTab === 'account' ? ('ACCOUNT_CHANGES_SAVED' | translate) : (activeTab === 'publicProfile' ? 'Profile updated successfully.' : ('COACH_SETTINGS_SAVED_SUCCESS_MESSAGE' | translate)) }}</p>
+      <p>{{ popupMessage | translate }}</p>
     </div>
   </div>
 
@@ -1056,7 +1127,7 @@
     <div class="coach-settings-toast__icon">!</div>
     <div>
       <strong>{{ 'COACH_SETTINGS_SAVED_ERROR_TITLE' | translate }}</strong>
-      <p>{{ activeTab === 'account' ? ('ACCOUNT_SAVE_ERROR' | translate) : (activeTab === 'publicProfile' ? 'Unable to update your profile. Please try again.' : ('COACH_SETTINGS_SAVED_ERROR_MESSAGE' | translate)) }}</p>
+      <p>{{ popupMessage | translate }}</p>
     </div>
   </div>
 </div>

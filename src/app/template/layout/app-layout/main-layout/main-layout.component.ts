@@ -11,6 +11,7 @@ import { SubscriptionNoticeComponent } from 'app/components/subscription-notice/
 import { SubscriptionBannerComponent } from 'app/components/subscription-banner/subscription-banner.component';
 import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 
 @Component({
   selector: 'app-main-layout',
@@ -27,6 +28,7 @@ import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confir
     SubscriptionBannerComponent,
     AnnouncementBannerComponent,
     ConfirmDialogComponent,
+    PostCreateAssignComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit {
