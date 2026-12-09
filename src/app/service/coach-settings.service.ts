@@ -121,7 +121,7 @@ export function mealsPerNewDay(nutrition: { defaultMeals: string; autoCreateMeal
 
 /** Text proposed in Settings; also used by the server when the coach leaves the text blank. */
 export const DEFAULT_WELCOME_MESSAGE =
-  'Bienvenue {prenom} ! 🎉 Ravi de t’accompagner. Je regarde tes réponses et je reviens vers toi très vite 💪';
+  'Bienvenue {prenom} ! 🎉 Ravi de vous accompagner. Je regarde vos réponses et je reviens vers vous très vite 💪';
 export const WELCOME_MESSAGE_MAX_LENGTH = 1000;
 
 export interface CoachPublicProfile {

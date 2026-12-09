@@ -704,7 +704,7 @@ export class ProfilClientComponent {
   get clientObjective(): string {
     return (
       clientObjectiveLabel((this.client as any)?.mainObjective, this.heroFr) ||
-      (this.clientTargetWeight ? `Goal weight ${this.formatWeight(this.clientTargetWeight)}` : '')
+      (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
     );
   }
 

@@ -926,7 +926,7 @@
                                   class="wkex-settype__item"
                                   (click)="selectSetType(exercise.id, si, 'REGULAR')"
                                 >
-                                  <span class="wkex-settype__code wkex-settype__code--regular">R</span>
+                                  <span class="wkex-settype__code wkex-settype__code--regular">{{ ht('R', 'N') }}</span>
                                   {{ 'REGULAR_SET' | translate }}
                                 </button>
 
@@ -935,7 +935,7 @@
                                   class="wkex-settype__item"
                                   (click)="selectSetType(exercise.id, si, 'WARM_UP')"
                                 >
-                                  <span class="wkex-settype__code wkex-settype__code--warmup">W</span>
+                                  <span class="wkex-settype__code wkex-settype__code--warmup">{{ ht('W', 'É') }}</span>
                                   {{ 'WARM_UP' | translate }}
                                 </button>
 
@@ -953,7 +953,7 @@
                                   class="wkex-settype__item"
                                   (click)="selectSetType(exercise.id, si, 'FAILURE')"
                                 >
-                                  <span class="wkex-settype__code wkex-settype__code--failure">F</span>
+                                  <span class="wkex-settype__code wkex-settype__code--failure">{{ ht('F', 'M') }}</span>
                                   {{ 'FAILURE' | translate }}
                                 </button>
                               </div>

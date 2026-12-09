@@ -140,7 +140,7 @@ export interface TodayStatus {
           <div class="ov-empty">
             <span class="ov-tile ov-tile--green"><i class="fas fa-apple-alt"></i></span>
             <span class="ov-empty__copy">
-              <strong>{{ hasNutritionPlan ? t('No nutrition today', 'Pas de nutrition aujourd’hui') : t('No nutrition plan', 'Aucun plan nutritionnel') }}</strong>
+              <strong>{{ hasNutritionPlan ? t('No nutrition today', 'Pas de nutrition aujourd’hui') : t('No nutrition plan', 'Aucun plan nutrition') }}</strong>
               <span>{{ hasNutritionPlan ? t('Nothing planned this day', 'Rien de prévu ce jour') : t('Assign or create a plan', 'Assignez ou créez un plan') }}</span>
             </span>
             <span class="ov-empty__actions">
