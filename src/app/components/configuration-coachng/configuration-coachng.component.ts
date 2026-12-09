@@ -31,6 +31,7 @@ import { PlanBillingTabComponent } from './plan-billing-tab/plan-billing-tab.com
 import { AiConnectTabComponent } from './ai-connect-tab/ai-connect-tab.component';
 import { FeatherModule } from 'angular-feather';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
@@ -697,11 +698,19 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     });
   }
 
-  onResetDemoData(): void {
-    if (this.demoActionLoading) return;
-    const confirmed = confirm(this.translate.instant('RESET_DEMO_CONFIRM'));
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
-    if (!confirmed) {
+  async onResetDemoData(): Promise<void> {
+    if (this.demoActionLoading) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.RESET_DEMO_TITLE',
+      text: 'CONFIRM_ACTION.RESET_DEMO_TEXT',
+      confirm: 'RESET_DEMO_DATA',
+      icon: 'refresh-cw',
+    });
+
+    if (!confirmed || this.demoActionLoading) {
       return;
     }
 
@@ -714,11 +723,16 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     });
   }
 
-  onRemoveDemoData(): void {
+  async onRemoveDemoData(): Promise<void> {
     if (this.demoActionLoading) return;
-    const confirmed = confirm(this.translate.instant('REMOVE_DEMO_CONFIRM'));
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.REMOVE_DEMO_TITLE',
+      text: 'CONFIRM_ACTION.REMOVE_DEMO_TEXT',
+      confirm: 'REMOVE_DEMO_DATA',
+      icon: 'trash-2',
+    });
 
-    if (!confirmed) {
+    if (!confirmed || this.demoActionLoading) {
       return;
     }
 

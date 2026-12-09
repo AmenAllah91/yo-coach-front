@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
@@ -13,6 +13,8 @@ import {
   PaymentAccount,
 } from 'app/service/client-payments.service';
 import { PaymentFormat, copyText } from '../../../payments/payment-format';
+import { CANCEL_PAYMENT_REQUEST_QUESTION } from '../../../payments/payment-questions';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /**
  * « Paiements » tab of a client's profile (2026-11-30): paid until when, the payment waiting, the history, and
@@ -47,6 +49,8 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
   sending = false;
 
   private destroy$ = new Subject<void>();
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   constructor(private payments: ClientPaymentsService, private translate: TranslateService) {
     this.format = new PaymentFormat(translate);
@@ -146,8 +150,9 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
     this.notice = this.translate.instant((await copyText(payment.payUrl)) ? 'PAY_LINK_COPIED' : 'PAY_ERROR');
   }
 
-  cancel(payment: ClientPayment): void {
-    if (!window.confirm(this.translate.instant('PAY_CANCEL_REQUEST_CONFIRM'))) return;
+  async cancel(payment: ClientPayment): Promise<void> {
+    const confirmed = await this.confirmDialog.ask(CANCEL_PAYMENT_REQUEST_QUESTION);
+    if (!confirmed) return;
     this.payments.cancelRequest(payment.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => this.load(),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),

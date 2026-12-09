@@ -19,9 +19,13 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
         <span class="cd-icon" aria-hidden="true"><i-feather [name]="r.icon || 'alert-triangle'"></i-feather></span>
         <h3 class="cd-title" id="cd-title">{{ r.title | translate: r.params }}</h3>
         <p class="cd-text" id="cd-text">{{ r.text | translate: r.params }}</p>
+        <input *ngIf="r.input as field" #textInput class="cd-input" type="text" [value]="field.value"
+               aria-labelledby="cd-title" (input)="field.value = textInput.value"
+               (keydown.enter)="field.value.trim() && answer(true)">
         <div class="cd-actions">
           <button #cancelButton type="button" class="cd-btn cd-btn--ghost" (click)="answer(false)">{{ (r.cancel || 'CANCEL') | translate }}</button>
-          <button type="button" class="cd-btn" [class.cd-btn--danger]="r.tone !== 'primary'" [class.cd-btn--primary]="r.tone === 'primary'" (click)="answer(true)">{{ r.confirm | translate: r.params }}</button>
+          <button type="button" class="cd-btn" [class.cd-btn--danger]="r.tone !== 'primary'" [class.cd-btn--primary]="r.tone === 'primary'"
+                  [disabled]="!!r.input && !r.input.value.trim()" (click)="answer(true)">{{ r.confirm | translate: r.params }}</button>
         </div>
       </div>
     </div>
@@ -34,6 +38,9 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
     .cd-text { margin: 0; font-size: 14px; line-height: 1.5; color: light-dark(#475569, #bfc5ce); }
     .cd-text:empty { display: none; }
+    .cd-input { min-height: 42px; padding: 0 12px; border: 1px solid light-dark(#cbd5e1, #34393f); border-radius: 10px; background: light-dark(#fff, #15181b); color: inherit; font: inherit; font-size: 15px; }
+    .cd-input:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 1px; }
+    .cd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
@@ -46,6 +53,7 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
 export class ConfirmDialogComponent implements OnInit, OnDestroy {
   request: ConfirmRequest | null = null;
   @ViewChild('cancelButton') private cancelButton?: ElementRef<HTMLButtonElement>;
+  @ViewChild('textInput') private textInput?: ElementRef<HTMLInputElement>;
   private subscription?: Subscription;
 
   constructor(private dialog: ConfirmDialogService) {}
@@ -53,7 +61,11 @@ export class ConfirmDialogComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscription = this.dialog.request$.subscribe((request) => {
       this.request = request;
-      if (request) setTimeout(() => this.cancelButton?.nativeElement.focus());
+      // A name to type: the field has the focus, its text selected; else « Annuler » (Enter never confirms by mistake).
+      if (request) setTimeout(() => {
+        const field = request.input ? this.textInput?.nativeElement : undefined;
+        if (field) { field.focus(); field.select(); } else this.cancelButton?.nativeElement.focus();
+      });
     });
   }
 

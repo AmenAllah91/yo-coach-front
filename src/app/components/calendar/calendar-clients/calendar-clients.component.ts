@@ -38,6 +38,7 @@ import { ClientService } from 'app/service/client.service';
 import { ChatService } from 'app/service/chat.service';
 import { Router, RouterLink } from '@angular/router';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { DEFAULT_PROGRAM_WEEKS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { WorkoutPlan } from '@shared/models/workout.models';
 import { MealDay, MealPlan } from '@shared/models/MealPlan';
 import { lineMacros } from '@shared/models/nutrition-math';
@@ -383,9 +384,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   showCreateProgramModal = false;
   createProgramName = '';
-  createProgramDurationWeeks = 4;
+  createProgramDurationWeeks = DEFAULT_PROGRAM_WEEKS;
   createProgramStartDate = '';
-  readonly createProgramDurationOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+  /** The same choices as Réglages › « Durée d'un nouveau programme », so the coach's length is always one of them. */
+  readonly createProgramDurationOptions = PROGRAM_WEEK_CHOICES;
   createProgramSaving = false;
   /** A nutrition program created here: its kind (full meal plan, targets of the day, targets per meal), as in the library. */
   createProgramKind: NutritionPlanKind = 'FOODS';
@@ -2927,7 +2929,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     }
 
     this.createProgramName = '';
-    this.createProgramDurationWeeks = 4;
+    // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), workout and
+    // nutrition alike, as in the library.
+    this.createProgramDurationWeeks = this.coachSettingsService.getProgramWeeks();
     // A day in the past cannot start a program (A2): it starts today.
     this.createProgramStartDate = dateStr && dateStr >= todayIso() ? dateStr : todayIso();
     this.createProgramSaving = false;
@@ -2951,7 +2955,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
     this.showCreateProgramModal = false;
     this.createProgramName = '';
-    this.createProgramDurationWeeks = 4;
+    this.createProgramDurationWeeks = this.coachSettingsService.getProgramWeeks();
     this.createProgramStartDate = '';
   }
 
