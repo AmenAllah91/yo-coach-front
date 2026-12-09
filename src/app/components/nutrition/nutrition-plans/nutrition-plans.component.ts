@@ -38,6 +38,7 @@ import { programFileOpenErrorKey, programFileProblem, programFileSaveName, progr
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { isRowOpen } from '@shared/row-click';
+import { offerToAssign } from '@shared/created-to-assign';
 @Component({
   selector: 'app-nutrition-plans',
   standalone: true,
@@ -836,7 +837,7 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
       )
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (created: NutritionPlan) => {
           this.importSaving = false;
           this.closeImportNutritionFile();
           // Imported from the « Programmes » tab (4-card chooser): the new file is shown in its own tab.
@@ -845,6 +846,8 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
             this.currentPage = 0;
           }
           this.loadPlans();
+          // « L'assigner à des clients ? » as after the other creations (Réglages › Préférences, 2026-12-09).
+          if (!this.publicTemplates) offerToAssign({ type: 'nutrition', item: created });
         },
         error: (error) => {
           this.importSaving = false;
