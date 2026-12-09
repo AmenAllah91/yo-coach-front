@@ -487,14 +487,15 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
   typeLabel(set: PlayerRunSet): string | null {
     switch (String(set.type || '').toUpperCase()) {
       case 'WARM_UP': return this.t('Warm-up', 'Échauffement');
-      case 'DROP_SET': return 'Drop set';
+      case 'DROP_SET': return this.t('Drop set', 'Série dégressive');
       case 'FAILURE': return this.t('To failure', 'Jusqu’à l’échec');
       default: return null;
     }
   }
 
   dotLetter(set: PlayerRunSet, index: number): string {
-    return ({ WARM_UP: 'W', DROP_SET: 'D', FAILURE: 'F' } as Record<string, string>)[String(set.type || '').toUpperCase()] ?? String(index + 1);
+    const letters: Record<string, string> = this.fr ? { WARM_UP: 'É', DROP_SET: 'D', FAILURE: 'M' } : { WARM_UP: 'W', DROP_SET: 'D', FAILURE: 'F' };
+    return letters[String(set.type || '').toUpperCase()] ?? String(index + 1);
   }
 
   get valueLabel(): string {

@@ -35,7 +35,7 @@ function underscoreTitle(value: string): string {
 export function taskTypeLabel(task: TaskCalendarItem, fr: boolean): string {
   if (isHabit(task)) return fr ? 'Habitude' : enOrAr('Habit');
   switch (task.taskType) {
-    case 'FORM': return fr ? 'Formulaire de check-in' : enOrAr('Check-in form');
+    case 'FORM': return fr ? 'Check-in' : enOrAr('Check-in');
     case 'CLIENT_PROGRESS': return 'Photos';
     case 'BODY_METRICS': return fr ? 'Mensurations' : enOrAr('Measurements');
     default: return fr ? 'Tâche' : enOrAr('Task');
