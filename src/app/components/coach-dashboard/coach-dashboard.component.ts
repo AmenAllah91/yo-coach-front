@@ -35,6 +35,9 @@ import { ClientPickerComponent } from './client-picker/client-picker.component';
 import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsComponent } from './first-steps/first-steps.component';
 import { ALERT_ICONS, localeOf } from './shared/dashboard-format';
+import { ALERT_FEATURES, alertTileShown } from './shared/dashboard-features';
+import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../service/coach-subscription-state.service';
+import { CoachSubscriptionState } from '../../models/coach-subscription-state.model';
 
 /** Data older than this is read again when the coach comes back to the tab. */
 const STALE_AFTER_MS = 60_000;
@@ -98,6 +101,9 @@ export class CoachDashboardComponent implements OnInit {
   private loadedAt = 0;
   private readonly summaryLoads = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
+  /** Plan features (padlocks on the tiles and in « Nouveau », like in the menu). */
+  private readonly subscriptionStates = inject(CoachSubscriptionStateService);
+  private subscriptionState: CoachSubscriptionState | null = null;
 
   constructor(
     private dashboard: CoachDashboardService,
@@ -110,6 +116,10 @@ export class CoachDashboardComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.subscriptionStates.states$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((state) => {
+      this.subscriptionState = state;
+      this.cdr.markForCheck();
+    });
     this.lang = this.translate.currentLang;
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       this.lang = event.lang;
@@ -257,8 +267,23 @@ export class CoachDashboardComponent implements OnInit {
     return this.summary?.alerts?.[type] ?? 0;
   }
 
+  /**
+   * The « To do » tiles on screen: not hidden in « Personnaliser », and (2026-12-09) the requests and prospects tiles
+   * only when someone is waiting.
+   */
   get visibleAlertTypes(): DashboardAlertType[] {
-    return this.alertTypes.filter((type) => !this.hidden.has(alertWidgetKey(type)));
+    return this.alertTypes.filter((type) => !this.hidden.has(alertWidgetKey(type)) && alertTileShown(type, this.alertCount(type)));
+  }
+
+  /** Padlock of a tile whose feature the plan does not include (same rule as the menu). */
+  alertLocked(type: DashboardAlertType): boolean {
+    const feature = ALERT_FEATURES[type];
+    return !!feature && featureLocked(this.subscriptionState, feature);
+  }
+
+  /** Check-ins are not in the plan: padlock on « Envoyer un check-in » and « Modèle de check-in ». */
+  get checkInsLocked(): boolean {
+    return featureLocked(this.subscriptionState, FEATURE.CHECKINS);
   }
 
   get allClear(): boolean {

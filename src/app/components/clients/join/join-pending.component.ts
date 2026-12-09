@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@config/auth.service';
 import { CoachingAccessService } from '../../../service/coaching-access.service';
 import { ClientJoinRequest, JoinRequestService } from '../../../service/join-request.service';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /**
  * A client's request waiting for the coach's answer, or a client without a coach and nothing pending. Checked again
@@ -14,7 +16,8 @@ import { ClientJoinRequest, JoinRequestService } from '../../../service/join-req
 @Component({
   selector: 'app-join-pending',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  // The question window (2026-12-09): this page is outside the main layout, which holds the app's one.
+  imports: [CommonModule, TranslateModule, ConfirmDialogComponent],
   templateUrl: './join-pending.component.html',
   styleUrls: ['../invitation/invitation.component.scss', './join.component.scss'],
 })
@@ -67,8 +70,17 @@ export class JoinPendingComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/']);
   }
 
-  cancel(): void {
-    if (!this.request || this.cancelling || !confirm(this.translate.instant('JOIN.CANCEL_CONFIRM'))) return;
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async cancel(): Promise<void> {
+    if (!this.request || this.cancelling) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'JOIN.CANCEL_CONFIRM',
+      text: '',
+      confirm: 'JOIN.CANCEL_REQUEST',
+      cancel: 'CONFIRM_ACTION.KEEP_MY_REQUEST',
+    });
+    if (!confirmed || !this.request || this.cancelling) return;
     this.cancelling = true;
     this.joinRequests.cancelMyRequest(this.request.id).subscribe({
       next: () => { this.request = null; this.cancelling = false; },

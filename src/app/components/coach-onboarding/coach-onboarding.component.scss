@@ -14,6 +14,7 @@ button,input,select { font:inherit; }
 .title-block { margin-bottom:34px; }
 .title-block h1 { margin:0 0 8px; font-size:28px; line-height:1.2; letter-spacing:-.03em; }
 .title-block p { margin:0; color:light-dark(#667085, #a9adb6); line-height:1.55; font-size:15px; }
+.title-block p.optional-note { margin-top:6px; font-size:14px; font-weight:600; }
 .title-block.centered { text-align:center; }
 .question { margin:0 0 36px; }
 .question h2,.section-heading h2 { margin:0 0 14px; font-size:15px; line-height:1.4; font-weight:700; }

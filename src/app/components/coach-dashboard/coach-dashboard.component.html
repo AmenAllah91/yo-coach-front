@@ -17,14 +17,14 @@
         <!-- Most of the time the coach sends something to a client: the client is chosen first (2026-12-09). -->
         <div class="popover popover--menu" *ngIf="quickActionsOpen" role="menu" (click)="$event.stopPropagation()" (keydown)="onMenuKeydown($event)">
           <p class="popover-title" role="presentation">{{ 'CDASH.NEW_FOR_CLIENT' | translate }}</p>
-          <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('checkin')"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_SEND_CHECK_IN' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('checkin')"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_SEND_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
           <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('workout')"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_ASSIGN_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('nutrition')"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_ASSIGN_NUTRITION' | translate }}</button>
           <button type="button" role="menuitem" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
           <p class="popover-title" role="presentation">{{ 'CDASH.NEW_TEMPLATE' | translate }}</p>
           <button type="button" role="menuitem" appWriteAction (click)="addWorkoutPlan()"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_TEMPLATE_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction (click)="addNutritionPlan()"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_TEMPLATE_NUTRITION' | translate }}</button>
-          <button type="button" role="menuitem" appWriteAction (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_TEMPLATE_CHECK_IN' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_TEMPLATE_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
           <hr class="popover-divider" />
           <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
         </div>
@@ -81,8 +81,8 @@
       </ng-container>
     </a>
 
-    <!-- The client list, the clients to chase first (never active, then the oldest activity). -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity' }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
+    <!-- The client list, only the clients to watch (each with why), the ones to chase first on top. -->
+    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity', watch: 1 }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
       <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
       <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
@@ -158,6 +158,7 @@
                 · {{ alertText(type, 'SHORT') | translate: { days: inactiveDays } }}
               </span>
             </span>
+            <i-feather *ngIf="alertLocked(type)" name="lock" class="todo-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather>
             <span class="todo-count">{{ alertCount(type) }}</span>
             <i-feather class="todo-chevron" name="chevron-right"></i-feather>
           </button>

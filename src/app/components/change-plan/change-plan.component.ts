@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostBinding, Input, OnDestroy, OnInit } from '@angular/core';
 import { SubscriptionPlanDto } from 'app/models/subscription-onboarding.model';
 import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
 import { CoachSubscriptionState, cardLabel, guaranteedPriceOf, losesGuaranteedPrice, planChangePaidAhead } from 'app/models/coach-subscription-state.model';
@@ -47,6 +47,23 @@ import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/compo
   styleUrl: './change-plan.component.scss',
 })
 export class ChangePlanComponent implements OnInit, OnDestroy {
+  /** Shown inside Réglages › Abonnement (2026-12-09, the one subscription page): no title nor back button. */
+  @HostBinding('class.embedded') @Input() embedded = false;
+
+  /** A plan to select (« Voir la formule » of the page around): selected as soon as the options are known. */
+  @Input() set preselect(planId: number | null | undefined) {
+    if (!planId) return;
+    const wanted = this.options?.plans.find((p) => p.planId === planId);
+    if (!this.options) {
+      this.requestedPlanId = planId;
+    } else if (wanted?.allowed && !this.busy) {
+      this.cycle = wanted.billingCycle ?? this.cycle;
+      this.selectedPlanId = wanted.planId;
+      this.error = '';
+      this.success = null;
+    }
+  }
+
   loading = true;
   loadError = false;
   busy = false;
@@ -98,7 +115,7 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const planId = Number(this.route.snapshot.queryParamMap.get('planId'));
-    this.requestedPlanId = Number.isFinite(planId) && planId > 0 ? planId : null;
+    this.requestedPlanId = Number.isFinite(planId) && planId > 0 ? planId : this.requestedPlanId;
     this.load();
   }
 

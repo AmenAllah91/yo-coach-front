@@ -1,5 +1,8 @@
 :host { display: block; min-height: 100vh; background: light-dark(#f7f8fb, #161a1e); }
 .checkout { width: 100%; max-width: 640px; box-sizing: border-box; margin: 0 auto; padding: 0 16px 32px; color: light-dark(#111827, #e8ecf6); }
+/* Inside Réglages › Abonnement (2026-12-09): the page around gives the background and the width. */
+:host(.embedded) { min-height: 0; background: none; }
+:host(.embedded) .checkout { max-width: none; padding: 0; }
 h1, p { margin: 0; }
 button { font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid #39aeef; outline-offset: 3px; }

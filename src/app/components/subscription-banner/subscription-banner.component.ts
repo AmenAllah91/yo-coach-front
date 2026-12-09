@@ -10,6 +10,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { SubscriptionNoticeService } from 'app/service/subscription-notice.service';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH, PAY_INVOICE_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { BANNER_HIDDEN_ON_KEY, bannerCanBeHidden, bannerHiddenToday, localDay } from './banner-hide';
 
 /** The trial banner appears in the last 7 days. */
 export const TRIAL_BANNER_DAYS = 7;
@@ -40,6 +41,8 @@ export interface BannerView {
 export class SubscriptionBannerComponent implements OnInit, OnDestroy {
   view: BannerView | null = null;
   private state: CoachSubscriptionState | null = null;
+  /** « × » pressed today on an information banner (trial days left): hidden until tomorrow. */
+  hiddenToday = bannerHiddenToday(SubscriptionBannerComponent.savedDay(), new Date());
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -69,6 +72,32 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** The banner on screen: an information banner hidden today is not shown. */
+  get shown(): BannerView | null {
+    return this.view && !(this.canHide && this.hiddenToday) ? this.view : null;
+  }
+
+  get canHide(): boolean {
+    return bannerCanBeHidden(this.view);
+  }
+
+  hideForToday(): void {
+    this.hiddenToday = true;
+    try {
+      localStorage.setItem(BANNER_HIDDEN_ON_KEY, localDay(new Date()));
+    } catch {
+      // Storage refused (private mode): hidden until the page is reloaded.
+    }
+  }
+
+  private static savedDay(): string | null {
+    try {
+      return localStorage.getItem(BANNER_HIDDEN_ON_KEY);
+    } catch {
+      return null;
+    }
   }
 
   act(): void {

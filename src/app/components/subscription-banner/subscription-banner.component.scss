@@ -8,3 +8,7 @@
 .tone-danger .banner-action { background: #dc2626; }
 .banner-action:disabled { opacity: 0.7; cursor: default; }
 .banner-action:focus-visible { outline: 2px solid #39aeef; outline-offset: 3px; }
+.banner-close { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.banner-close:hover { background: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.08)); }
+.banner-close:focus-visible { outline: 2px solid #39aeef; outline-offset: 2px; }
+.banner-close i-feather { width: 16px; height: 16px; }

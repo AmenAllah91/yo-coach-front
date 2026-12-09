@@ -1,0 +1,159 @@
+/* Same window as the client list had (2026-12-09: shared with the client file). */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: light-dark(rgba(15, 23, 42, 0.25), rgba(255, 255, 255, 0.225));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.status-modal {
+  width: 100%;
+  max-width: 380px;
+  background: light-dark(white, #1d2125);
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);
+  padding: 20px;
+
+  .status-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid light-dark(#edf2f7, #33363a);
+
+    h3 {
+      margin: 0;
+      font-size: 18px;
+      color: light-dark(#0f172a, #e8ecf6);
+      font-weight: 800;
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: light-dark(#64748b, #a5abb4);
+      font-size: 13px;
+    }
+  }
+
+  .modal-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: light-dark(#f1f5f9, #15181d);
+    color: light-dark(#64748b, #a5abb4);
+    flex-shrink: 0;
+
+
+    &.archived {
+      background: light-dark(#f1f5f9, #15181d);
+      color: light-dark(#475569, #bfc5ce);
+    }
+
+    &.active {
+      background: light-dark(#dcfce7, #0f3822);
+      color: light-dark(#15803d, #68c780);
+    }
+
+    i-feather {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .modal-close {
+    margin-inline-start: auto;
+    border: none;
+    background: transparent;
+    color: light-dark(#64748b, #a5abb4);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+
+    &:hover {
+      background: light-dark(#f8fafc, #171a1f);
+      color: light-dark(#0f172a, #e8ecf6);
+    }
+
+    i-feather {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .modal-description {
+    margin: 16px 0 18px;
+    color: light-dark(#475569, #bfc5ce);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid light-dark(#edf2f7, #33363a);
+
+    button {
+      height: 42px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  .secondary-btn {
+    border: 1px solid light-dark(#e2e8f0, #34393f);
+    background: light-dark(white, #1d2125);
+    color: light-dark(#334155, #d1d7e0);
+  }
+
+  .confirm-btn {
+    border: none;
+    background: #0f172a;
+    color: white;
+
+    &.warning {
+      background: #0f172a;
+    }
+
+    &.archive {
+      background: #0f172a;
+    }
+
+    &.success {
+      background: #16a34a;
+    }
+  }
+
+  .modal-note {
+    margin-top: 14px;
+    background: light-dark(#f8fafc, #171a1f);
+    color: light-dark(#64748b, #a5abb4);
+    font-size: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    i-feather {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+  }
+}
+

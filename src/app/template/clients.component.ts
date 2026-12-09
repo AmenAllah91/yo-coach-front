@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { WorkoutPlanService } from '../service/workout-plan.service';
 import { AddClientModalComponent } from '../components/clients/add-client-modal/add-client-modal.component';
 import { DeleteClientModalComponent } from '../components/clients/delete-client-modal/delete-client-modal.component';
+import { ClientStatusModalComponent } from '../components/clients/client-status-modal/client-status-modal.component';
 import { ScrollLoaderComponent } from '../components/scroll-loader/scroll-loader.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -18,6 +19,7 @@ import { UsersService } from '../service/users.service';
 import { ClientProfileCacheService } from '../service/client-profile-cache.service';
 import { CoachInvitation, InvitationService } from '../service/invitation.service';
 import { ToastService } from '../service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CoachJoinRequest, CoachJoinRequests, JoinRequestService } from '../service/join-request.service';
 import { CoachDashboardService } from '../service/coach-dashboard.service';
 import { ClientNotesService } from '../service/client-notes.service';
@@ -27,6 +29,7 @@ import { displayFullName, displayName } from '@shared/models/display-name';
 import { DashboardClientStats } from '../models/coach-dashboard.model';
 import { CoachSettingsService } from '../service/coach-settings.service';
 import { inactiveSince } from '@shared/models/coach-defaults';
+import { WatchReason, onlyWatched, parseWatch, watchReasonsById } from './clients-to-watch';
 import {
   ClientSortKey,
   STATS_CHUNK,
@@ -59,6 +62,7 @@ interface StatusCountResponse {
     FeatherModule,
     AddClientModalComponent,
     DeleteClientModalComponent,
+    ClientStatusModalComponent,
     ScrollLoaderComponent,
     TranslateModule,
     RouterLink,
@@ -81,6 +85,10 @@ export class ClientsComponent implements OnInit, OnDestroy {
   tagFilter = '';
   /** Labels the coach uses (choices of the label filter). */
   tagOptions: string[] = [];
+  /** ?watch=1 (dashboard « Clients à surveiller »): only those clients, each with why (2026-12-09). */
+  watchOnly = false;
+  /** Why each client is to watch; null: not read, or a server without the list (then the whole list, as before). */
+  watchReasons: Map<string, WatchReason[]> | null = null;
   /** The whole list sorted / filtered here; null: the server pages the list. */
   private wholeList: Client[] | null = null;
   /** More clients than WHOLE_LIST_MAX: only the first ones (by name) were sorted. */
@@ -195,8 +203,19 @@ export class ClientsComponent implements OnInit, OnDestroy {
     });
   }
 
-  declineRequest(request: CoachJoinRequest): void {
-    if (this.busyRequestId || !confirm(this.translate.instant('JOIN.DECLINE_CONFIRM', { name: request.clientName }))) return;
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async declineRequest(request: CoachJoinRequest): Promise<void> {
+    if (this.busyRequestId) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.DECLINE_REQUEST_TITLE',
+      text: 'CONFIRM_ACTION.DECLINE_REQUEST_TEXT',
+      params: { name: request.clientName },
+      confirm: 'JOIN.DECLINE',
+      icon: 'user-x',
+    });
+    if (!confirmed || this.busyRequestId) return;
     this.busyRequestId = request.id;
     this.joinRequestService.decline(request.id).subscribe({
       next: () => {
@@ -241,7 +260,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
   get shownInvitations(): CoachInvitation[] {
     const list = this.invitationFilter === 'EXPIRED' ? this.expiredInvitations : this.pendingInvitations;
     const term = (this.searchTerm || '').trim().toLowerCase();
-    return term ? list.filter((invitation) => invitation.email.toLowerCase().includes(term)) : list;
+    return term ? list.filter((invitation) => `${invitation.firstName || ''} ${invitation.email}`.toLowerCase().includes(term)) : list;
   }
 
   setInvitationFilter(filter: 'PENDING' | 'EXPIRED'): void {
@@ -334,8 +353,17 @@ export class ClientsComponent implements OnInit, OnDestroy {
     });
   }
 
-  cancelInvitation(invitation: CoachInvitation): void {
-    if (this.busyInvitationId || !confirm(this.translate.instant('CANCEL_INVITATION_CONFIRM', { email: invitation.email }))) return;
+  async cancelInvitation(invitation: CoachInvitation): Promise<void> {
+    if (this.busyInvitationId) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.CANCEL_INVITATION_TITLE',
+      text: 'CONFIRM_ACTION.CANCEL_INVITATION_TEXT',
+      params: { email: invitation.email },
+      confirm: 'CANCEL_INVITATION',
+      cancel: 'CONFIRM_ACTION.KEEP',
+      icon: 'mail',
+    });
+    if (!confirmed || this.busyInvitationId) return;
     this.busyInvitationId = invitation.id;
     this.invitationService.deleteInvitationByToken(invitation.token).subscribe({
       next: () => {
@@ -398,6 +426,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     // Order and label of the address (dashboard: « Clients à surveiller » → ?sort=activity).
     this.listSort = parseClientSort(this.route.snapshot.queryParamMap.get('sort'));
     this.tagFilter = (this.route.snapshot.queryParamMap.get('tag') || '').trim();
+    this.watchOnly = parseWatch(this.route.snapshot.queryParamMap.get('watch'));
     this.loadClients();
     // Labels shown under each client's name, and the choices of the label filter.
     this.clientNotes.allTags().subscribe({ next: () => (this.tagOptions = this.clientNotes.knownTags()), error: () => {} });
@@ -408,9 +437,11 @@ export class ClientsComponent implements OnInit, OnDestroy {
       if (params.get('tab') === 'requests') this.openRequests();
       const sort = parseClientSort(params.get('sort'));
       const tag = (params.get('tag') || '').trim();
-      if (sort === this.listSort && tag === this.tagFilter) return;
+      const watch = parseWatch(params.get('watch'));
+      if (sort === this.listSort && tag === this.tagFilter && watch === this.watchOnly) return;
       this.listSort = sort;
       this.tagFilter = tag;
+      this.watchOnly = watch;
       this.currentPage = 0;
       this.loadClients();
     });
@@ -433,6 +464,20 @@ export class ClientsComponent implements OnInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** « Voir tous les clients »: the list without the « Clients à surveiller » filter. */
+  clearWatch(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { watch: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** The list shows only the clients to watch (active tab, reasons read). */
+  get watchActive(): boolean {
+    return this.watchOnly && !!this.watchReasons && this.statusFilter === 'ACTIVE' && !this.showInvited && !this.showRequests;
+  }
+
+  reasonsOf(client: Client): WatchReason[] {
+    return this.watchActive && client?.id ? this.watchReasons?.get(client.id) || [] : [];
   }
 
   /** Labels of the filter: the ones in use, plus the one of the address when no client has it any more. */
@@ -468,8 +513,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
       const statusParam = this.statusFilter === 'ALL' ? undefined : this.statusFilter;
       const request = ++this.listRequest;
       this.wholeList = null;
+      if (!this.watchedTab()) this.watchReasons = null;
       this.wholeListCut = false;
-      if (needsWholeList(this.listSort, this.tagFilter)) {
+      if (needsWholeList(this.listSort, this.tagFilter) || this.watchedTab()) {
         this.loadWholeList(coachId, statusParam, request);
         return;
       }
@@ -525,15 +571,21 @@ export class ClientsComponent implements OnInit, OnDestroy {
     const pageOf = (page: number) =>
       this.clientService.getClientsByCoach(coachId, page, WHOLE_LIST_PAGE_SIZE, status, true, search, 'name');
     const tags$: Observable<unknown> = tag ? this.clientNotes.allTags().pipe(catchError(() => of({}))) : of(null);
+    // « Clients à surveiller »: an older server without the list gives the whole list, as before.
+    const watch$: Observable<Map<string, WatchReason[]> | null> = this.watchedTab()
+      ? this.coachDashboard.getClientsToWatch().pipe(map(watchReasonsById), catchError(() => of(null)))
+      : of(null);
 
     this.readAllPages(pageOf)
       .pipe(
         switchMap((read) => tags$.pipe(map(() => ({ ...read, clients: tag ? read.clients.filter((client) => hasTag(this.tagsOf(client), tag)) : read.clients })))),
+        switchMap((read) => watch$.pipe(map((reasons) => ({ ...read, reasons, clients: reasons ? onlyWatched(read.clients, reasons) : read.clients })))),
         switchMap((read) => (sort === 'name' ? of([] as DashboardClientStats[]) : this.statsFor(read.clients)).pipe(map((stats) => ({ ...read, stats })))),
       )
       .subscribe({
-        next: ({ clients, cut, stats }) => {
+        next: ({ clients, cut, stats, reasons }) => {
           if (request !== this.listRequest) return; // a newer search, tab or order was asked meanwhile
+          this.watchReasons = reasons;
           this.addClientStats(stats);
           this.wholeList = sortClientList(clients, sort, (id) => this.clientStats.get(id));
           this.wholeListCut = cut;
@@ -548,6 +600,11 @@ export class ClientsComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
       });
+  }
+
+  /** ?watch=1 applies to the active clients only (the figure counts no archived client). */
+  private watchedTab(): boolean {
+    return this.watchOnly && this.statusFilter === 'ACTIVE';
   }
 
   /** Every page of the list (at most WHOLE_LIST_MAX clients); cut: there were more. */
@@ -840,63 +897,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
     return client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING';
   }
 
-  getStatusModalTitle(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVE_CLIENT_QUESTION');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE_CLIENT_QUESTION');
-      default:
-        return this.translate.instant('UPDATE_CLIENT_QUESTION');
-    }
-  }
-
-  getStatusModalDescription(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVED_CLIENT_DESCRIPTION');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE_CLIENT_DESCRIPTION');
-      default:
-        return '';
-    }
-  }
-
-  getStatusConfirmLabel(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVE');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE');
-      default:
-        return this.translate.instant('CONFIRM');
-    }
-  }
-
-  getStatusModalIcon(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return 'archive';
-      case 'ACTIVE':
-        return 'rotate-ccw';
-      default:
-        return 'info';
-    }
-  }
-
-  getStatusModalClass(): string {
-    return (this.pendingStatus || 'ACTIVE').toLowerCase();
-  }
-
-  getAlternativeText(): string {
-    if (this.pendingStatus === 'ARCHIVED') {
-      return this.translate.instant('ARCHIVE_CLIENT_ALTERNATIVE');
-    }
-
-
-    return this.translate.instant('ACTIVE_CLIENTS_PLAN_NOTE');
-  }
-
   getActiveProgressWidth(): number {
     if (!this.activeClientLimit) {
       return 0;
@@ -973,13 +973,13 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.workoutPlanService.createWorkoutPlan(workoutPlan).subscribe({
       next: (plan) => {
         console.log('Workout plan created:', plan);
-        alert(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
+        this.toastService.success(this.translate.instant('WORKOUT_PLAN_CREATED_FOR', {
           name: displayFullName(client.firstName, client.lastName),
         }));
       },
       error: (error) => {
         console.error('Error creating workout plan:', error);
-        alert(this.translate.instant('CREATE_WORKOUT_PLAN_ERROR'));
+        this.toastService.error(this.translate.instant('CREATE_WORKOUT_PLAN_ERROR'));
       },
     });
   }

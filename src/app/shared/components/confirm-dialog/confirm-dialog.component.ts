@@ -33,6 +33,7 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-icon ::ng-deep svg { width: 20px; height: 20px; }
     .cd-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
     .cd-text { margin: 0; font-size: 14px; line-height: 1.5; color: light-dark(#475569, #bfc5ce); }
+    .cd-text:empty { display: none; }
     .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }

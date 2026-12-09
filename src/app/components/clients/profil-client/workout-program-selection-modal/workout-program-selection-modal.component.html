@@ -41,6 +41,9 @@
       </div>
 
       <ng-container *ngIf="!loadingPrograms && step === 'pick'">
+        <button type="button" class="select-create-new" *ngIf="createLabel" (click)="createNew()">
+          <span aria-hidden="true">+</span>{{ createLabel | translate }}
+        </button>
         <div class="select-program-search select-program-search--inline">
           <div class="select-search-input">
             <i class="fas fa-search"></i>
@@ -132,8 +135,8 @@
 
     <!-- Footer -->
     <div class="select-program-footer" *ngIf="step === 'pick'">
-      <button type="button" class="btn-secondary" (click)="back()">
-        {{ 'BACK' | translate }}
+      <button type="button" class="btn-secondary" (click)="createLabel ? close() : back()">
+        {{ (createLabel ? 'CANCEL' : 'BACK') | translate }}
       </button>
 
       <button

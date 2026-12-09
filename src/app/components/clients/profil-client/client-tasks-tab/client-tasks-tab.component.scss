@@ -660,7 +660,47 @@ i-feather {
   }
 }
 
-/* Step 1: task types (3 + 2 layout) */
+/* « Assigner à plusieurs clients »: progress, then who did not get it. */
+.tasks-several {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid light-dark(#fde2c4, #5a3b1c);
+  border-radius: 10px;
+  background: light-dark(#fff8ef, #2a2017);
+  color: light-dark(#7c3a0a, #f3c48e);
+  font-size: 13px;
+
+  > i-feather { width: 18px; height: 18px; flex: 0 0 auto; }
+  > span { flex: 1; min-width: 200px; }
+}
+
+/* « Envoyer un check-in »: under the kinds, the whole width. */
+.task-type-checkin {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px dashed $border;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+
+  i-feather { width: 18px; height: 18px; flex: 0 0 auto; color: $accent; }
+  span { flex: 1; min-width: 0; color: $faint; }
+  strong { flex: 0 0 auto; color: $accent; font-weight: 700; }
+
+  &:hover { border-color: $accent; }
+}
+
+/* Step 1: task types (2 + 2 layout) */
 .task-types {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -668,7 +708,8 @@ i-feather {
 }
 
 .task-type {
-  grid-column: span 2;
+  // Four kinds since 2026-12-09 (no « Check-in »): two per line.
+  grid-column: span 3;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -681,8 +722,6 @@ i-feather {
   border-radius: 10px;
   cursor: pointer;
   transition: border-color $speed ease, box-shadow $speed ease;
-
-  &:nth-child(n + 4) { grid-column: span 3; }
 
   &:hover {
     border-color: $accent;

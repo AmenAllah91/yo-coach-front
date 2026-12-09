@@ -13,6 +13,8 @@ import { ChatUnreadService } from '../../service/chat-unread.service';
 import { CheckinInboxService } from '../../service/checkin-inbox.service';
 import { WidgetStateComponent } from './shared/widget-state.component';
 import { DashboardSummary } from '../../models/coach-dashboard.model';
+import { CoachSubscriptionStateService } from '../../service/coach-subscription-state.service';
+import { CoachSubscriptionState } from '../../models/coach-subscription-state.model';
 
 function summary(partial: Partial<DashboardSummary> = {}): DashboardSummary {
   return {
@@ -38,6 +40,7 @@ describe('CoachDashboardComponent', () => {
   let dashboard: jasmine.SpyObj<CoachDashboardService>;
   const unreadCounts = new BehaviorSubject(new Map<string, number>([['conv1', 2], ['conv2', 1], ['conv3', 0]]));
   const synced = new BehaviorSubject<boolean | null>(true);
+  const subscriptionStates = new BehaviorSubject<CoachSubscriptionState | null>(null);
 
   function create(result: DashboardSummary | 'error'): void {
     dashboard.getSummary.and.returnValue(result === 'error' ? throwError(() => new Error('down')) : of(result));
@@ -66,6 +69,7 @@ describe('CoachDashboardComponent', () => {
         },
         { provide: ChatUnreadService, useValue: { unreadCounts$: unreadCounts, synced$: synced, refresh: jasmine.createSpy('refresh') } },
         { provide: CheckinInboxService, useValue: { submitted$: new Subject<void>() } },
+        { provide: CoachSubscriptionStateService, useValue: { states$: subscriptionStates } },
       ],
     });
     // Shallow: the self-loading widgets and the modals have their own tests.
@@ -79,7 +83,8 @@ describe('CoachDashboardComponent', () => {
     expect(text()).toContain('CDASH.WELCOME');
     expect(fixture.nativeElement.querySelectorAll('.kpi').length).toBe(4);
     const counts = Array.from(fixture.nativeElement.querySelectorAll('.todo-count')).map((el: any) => el.textContent.trim());
-    expect(counts).toEqual(['2', '1', '2', '0', '1', '5', '3', '0']);
+    // 2026-12-09: « Nouveaux prospects » (0) is not shown; « Demandes » (3) is.
+    expect(counts).toEqual(['2', '1', '2', '0', '1', '5', '3']);
     expect(component.checkInsPending).toBe(3);
     expect(component.watchDetail).toEqual({ key: 'CDASH.KPI.W_EXPIRED', count: 2 });
     expect(component.unreadConversations).toBe(2);
@@ -100,11 +105,25 @@ describe('CoachDashboardComponent', () => {
     expect(component.summaryStatus).toBe('ready');
   });
 
+  it('shows the requests and prospects tiles only when someone is waiting, with the padlock of the plan', () => {
+    create(summary({ alerts: { ...summary().alerts, JOIN_REQUESTS: 0, NEW_LEADS: 2 } }));
+    expect(component.visibleAlertTypes).not.toContain('JOIN_REQUESTS');
+    expect(component.visibleAlertTypes).toContain('NEW_LEADS');
+    expect(fixture.nativeElement.querySelector('.todo-lock')).toBeNull();
+
+    subscriptionStates.next({ features: [{ code: 'feature.checkins', allowed: false }] } as unknown as CoachSubscriptionState);
+    fixture.detectChanges();
+    expect(component.alertLocked('CHECK_INS_TO_REVIEW')).toBeTrue();
+    expect(component.checkInsLocked).toBeTrue();
+    expect(fixture.nativeElement.querySelectorAll('.todo-lock').length).toBe(1);
+    subscriptionStates.next(null);
+  });
+
   it('hides the widgets and alert categories chosen by the coach', () => {
     create(summary({ preferences: { hiddenWidgets: ['MESSAGES', 'ALERT_NO_NUTRITION'] } }));
     expect(fixture.nativeElement.querySelector('app-messages-widget')).toBeNull();
     expect(component.visibleAlertTypes).not.toContain('NO_NUTRITION');
-    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(7);
+    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(6); // NEW_LEADS (0) is not shown either
   });
 
   it('saves a preference and restores the previous one when the save fails', () => {
