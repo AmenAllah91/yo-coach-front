@@ -4,14 +4,17 @@ import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ClientPaymentsService, PaymentsSummary } from '../../../service/client-payments.service';
+import { PaymentAccountLinks, paymentsWidgetMode } from '../shared/dashboard-features';
 import { WidgetStatus } from '../../../models/coach-dashboard.model';
 import { WidgetStateComponent } from '../shared/widget-state.component';
 import { PaymentFormat } from '../../payments/payment-format';
 
 /**
  * « Paiements » block of the coach's dashboard (2026-11-30): received this month, who must pay (waiting) and whose
- * paid period ended without renewal. The details are on /payments.
+ * paid period ended without renewal. The details are on /payments. 2026-12-09: a coach without Stripe or PayPal and
+ * with nothing asked sees one line and « Configurer les paiements » instead of an empty list.
  */
 @Component({
   selector: 'app-payments-widget',
@@ -24,6 +27,8 @@ import { PaymentFormat } from '../../payments/payment-format';
 export class PaymentsWidgetComponent implements OnInit {
   status: WidgetStatus = 'loading';
   summary: PaymentsSummary | null = null;
+  /** Stripe / PayPal linked (null: unknown, the list is shown as before). */
+  account: PaymentAccountLinks | null = null;
   readonly format: PaymentFormat;
 
   private readonly destroyRef = inject(DestroyRef);
@@ -38,9 +43,13 @@ export class PaymentsWidgetComponent implements OnInit {
 
   load(): void {
     this.status = 'loading';
-    this.payments.summary().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (summary) => {
+    forkJoin({
+      summary: this.payments.summary(),
+      account: this.payments.account().pipe(catchError(() => of(null))),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ summary, account }) => {
         this.summary = summary;
+        this.account = account;
         this.status = 'ready';
         this.cdr.markForCheck();
       },
@@ -60,5 +69,10 @@ export class PaymentsWidgetComponent implements OnInit {
   get empty(): boolean {
     const s = this.summary;
     return !!s && !s.receivedThisMonth.length && !s.pending.length && !s.ended.length;
+  }
+
+  /** Nothing linked and nothing asked: « Configurer les paiements ». */
+  get needsSetup(): boolean {
+    return this.status === 'ready' && paymentsWidgetMode(this.account, this.empty) === 'setup';
   }
 }

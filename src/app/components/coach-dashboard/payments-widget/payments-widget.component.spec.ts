@@ -12,9 +12,12 @@ describe('PaymentsWidgetComponent', () => {
   let fixture: ComponentFixture<PaymentsWidgetComponent>;
   let service: jasmine.SpyObj<ClientPaymentsService>;
 
-  async function render(summary: unknown): Promise<HTMLElement> {
-    service = jasmine.createSpyObj<ClientPaymentsService>('ClientPaymentsService', ['summary']);
+  const linked = { stripeConnected: true, paypalConnected: false };
+
+  async function render(summary: unknown, account: unknown = linked): Promise<HTMLElement> {
+    service = jasmine.createSpyObj<ClientPaymentsService>('ClientPaymentsService', ['summary', 'account']);
     service.summary.and.returnValue(of(summary as never));
+    service.account.and.returnValue(of(account as never));
     await TestBed.configureTestingModule({
       imports: [PaymentsWidgetComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [provideRouter([]), { provide: ClientPaymentsService, useValue: service }],
@@ -42,5 +45,12 @@ describe('PaymentsWidgetComponent', () => {
     const page = await render({ receivedThisMonth: [], pendingCount: 0, pending: [], ended: [] });
     expect(fixture.componentInstance.empty).toBeTrue();
     expect(page.querySelectorAll('.rows li').length).toBe(0);
+    expect(page.querySelector('.pw-setup')).toBeNull();
+  });
+
+  it('offers « Configurer les paiements » when no Stripe nor PayPal is linked and nothing was asked (2026-12-09)', async () => {
+    const page = await render({ receivedThisMonth: [], pendingCount: 0, pending: [], ended: [] }, { stripeConnected: false, paypalConnected: false });
+    expect(fixture.componentInstance.needsSetup).toBeTrue();
+    expect(page.querySelector('.pw-setup a')?.getAttribute('href')).toBe('/payments');
   });
 });

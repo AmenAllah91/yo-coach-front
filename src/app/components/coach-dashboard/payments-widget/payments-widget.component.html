@@ -2,7 +2,7 @@
   <header class="widget-header">
     <div class="widget-heading">
       <h2 id="payments-widget-title">{{ 'PAY_PAGE_TITLE' | translate }}</h2>
-      <p *ngIf="status === 'ready'">
+      <p *ngIf="status === 'ready' && !needsSetup">
         {{ monthTotal ? ('PAY_WIDGET_MONTH' | translate: { total: monthTotal }) : ('PAY_WIDGET_MONTH_NONE' | translate) }}
       </p>
     </div>
@@ -11,11 +11,18 @@
   <app-widget-state
     [status]="status"
     [rows]="2"
-    [empty]="empty"
+    [empty]="empty && !needsSetup"
     emptyText="PAY_WIDGET_EMPTY"
     emptyIcon="credit-card"
     (retry)="load()"
   ></app-widget-state>
+
+  <!-- 2026-12-09: no Stripe nor PayPal yet, nothing asked: one line and the way to set it up. -->
+  <div class="pw-setup" *ngIf="needsSetup">
+    <i-feather name="credit-card"></i-feather>
+    <p>{{ 'PAY_WIDGET_SETUP_TEXT' | translate }}</p>
+    <a routerLink="/payments" class="pw-setup__btn">{{ 'PAY_WIDGET_SETUP' | translate }}</a>
+  </div>
 
   <ul class="rows" *ngIf="status === 'ready' && summary && !empty">
     <li *ngFor="let p of summary.pending">
@@ -40,7 +47,7 @@
     </li>
   </ul>
 
-  <footer class="widget-footer">
+  <footer class="widget-footer" *ngIf="!needsSetup">
     <a routerLink="/payments" class="see-all">{{ 'PAY_WIDGET_SEE_ALL' | translate }} <span class="dir-arrow" aria-hidden="true">→</span></a>
   </footer>
 </section>

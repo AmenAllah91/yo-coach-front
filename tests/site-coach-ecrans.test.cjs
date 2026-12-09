@@ -80,3 +80,27 @@ test('conversations: the « ⋮ » of a conversation opens a menu with « Ouvrir
   }
   assert.equal(JSON.parse(read('src/assets/i18n/fr.json')).CHAT_OPEN_CLIENT_FILE, 'Ouvrir la fiche client');
 });
+
+test('dashboard: requests and prospects tiles only when someone is waiting; padlocks follow the plan', () => {
+  const f = load('src/app/components/coach-dashboard/shared/dashboard-features.ts');
+  assert.equal(f.alertTileShown('JOIN_REQUESTS', 0), false);
+  assert.equal(f.alertTileShown('JOIN_REQUESTS', 2), true);
+  assert.equal(f.alertTileShown('NEW_LEADS', 0), false);
+  assert.equal(f.alertTileShown('NEW_LEADS', 1), true);
+  assert.equal(f.alertTileShown('NO_PROGRAM', 0), true, 'the everyday tiles keep their « 0 »');
+  assert.equal(f.alertTileShown('CHECK_INS_TO_REVIEW', 0), true);
+  // The padlock codes are the plan's codes used by the menu.
+  const service = read('src/app/service/coach-subscription-state.service.ts');
+  for (const code of Object.values(f.ALERT_FEATURES)) assert.ok(service.includes(`'${code}'`), code);
+});
+
+test('dashboard: the empty « Paiements » widget offers « Configurer les paiements » when nothing is linked', () => {
+  const f = load('src/app/components/coach-dashboard/shared/dashboard-features.ts');
+  assert.equal(f.paymentsWidgetMode({ stripeConnected: false, paypalConnected: false }, true), 'setup');
+  assert.equal(f.paymentsWidgetMode({ stripeConnected: true, paypalConnected: false }, true), 'list', 'linked: « Personne ne doit payer »');
+  assert.equal(f.paymentsWidgetMode({ stripeConnected: false, paypalConnected: true }, true), 'list');
+  assert.equal(f.paymentsWidgetMode({ stripeConnected: false, paypalConnected: false }, false), 'list', 'payments to show');
+  assert.equal(f.paymentsWidgetMode(null, true), 'list', 'account unknown: as before');
+  const fr = JSON.parse(read('src/assets/i18n/fr.json'));
+  assert.equal(fr.PAY_WIDGET_SETUP, 'Configurer les paiements');
+});

@@ -6593,6 +6593,8 @@
   "PAY_WIDGET_EMPTY": "لا أحد عليه الدفع حاليًا.",
   "PAY_WIDGET_TO_RENEW": "للتجديد",
   "PAY_WIDGET_SEE_ALL": "عرض المدفوعات",
+  "PAY_WIDGET_SETUP_TEXT": "يمكن لعملائك الدفع لك عبر الإنترنت، بالبطاقة أو PayPal.",
+  "PAY_WIDGET_SETUP": "إعداد المدفوعات",
   "PAY_GLANCE_MONTH": "المستلم هذا الشهر",
   "PAY_GLANCE_PENDING": "مدفوعات في الانتظار",
   "PAY_GLANCE_TO_RENEW": "عروض للتجديد",

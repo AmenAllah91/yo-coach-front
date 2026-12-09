@@ -6592,6 +6592,8 @@
   "PAY_WIDGET_EMPTY": "Nobody has to pay right now.",
   "PAY_WIDGET_TO_RENEW": "To renew",
   "PAY_WIDGET_SEE_ALL": "See payments",
+  "PAY_WIDGET_SETUP_TEXT": "Your clients can pay you online, by card or PayPal.",
+  "PAY_WIDGET_SETUP": "Set up payments",
   "PAY_GLANCE_MONTH": "Received this month",
   "PAY_GLANCE_PENDING": "Pending payments",
   "PAY_GLANCE_TO_RENEW": "Plans to renew",
