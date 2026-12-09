@@ -32,6 +32,7 @@ import { ProgramFileViewerComponent } from '@shared/components/program-file-view
 import { isFilePlan } from '@shared/models/program-file-check';
 import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
 import { isRowOpen } from '@shared/row-click';
+import { TemplatePreviewComponent } from './template-preview/template-preview.component';
 @Component({
   selector: 'app-program-library',
   standalone: true,
@@ -46,6 +47,7 @@ import { isRowOpen } from '@shared/row-click';
     DeleteModalComponent,
     WorkoutAiDialogComponent,
     AiQuotaComponent,
+    TemplatePreviewComponent,
   ],
   templateUrl: './program-library.component.html',
   styleUrls: [
@@ -419,17 +421,40 @@ export class ProgramLibraryComponent implements OnInit {
   }
 
 
-  /** « Ouvrir en un clic » : un programme a son éditeur, un fichier s'ouvre ; un modèle public se copie d'abord. */
+  /**
+   * « Ouvrir en un clic » : un programme a son éditeur, un fichier s'ouvre ; un modèle YoCoach (pour un coach) montre
+   * son aperçu « Voir », d'où il se copie.
+   */
   canOpenProgram(program: WorkoutPlan): boolean {
-    return !!program.id && (this.isFileProgram(program) || !this.readOnlyTemplates);
+    return !!program.id;
   }
 
-  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Ouvrir le fichier »). */
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Ouvrir le fichier », ou « Voir »). */
   openProgram(program: WorkoutPlan, event?: Event): void {
     if (!this.canOpenProgram(program) || !isRowOpen(event)) return;
     this.openDropdownId = null;
     if (this.isFileProgram(program)) this.openProgramFile(program);
+    else if (this.readOnlyTemplates) this.openTemplatePreview(program);
     else this.editProgram(program.id!);
+  }
+
+  /** The YoCoach template shown read only (« Voir »), before the coach copies it. */
+  previewTemplate: WorkoutPlan | null = null;
+
+  openTemplatePreview(program: WorkoutPlan): void {
+    this.openDropdownId = null;
+    this.previewTemplate = program;
+  }
+
+  closeTemplatePreview(): void {
+    this.previewTemplate = null;
+  }
+
+  /** « Copier dans mes programmes » from the preview: the same copy as the menu (its message opens the copy). */
+  copyPreviewedTemplate(): void {
+    const program = this.previewTemplate;
+    this.previewTemplate = null;
+    if (program) this.duplicateProgram(program);
   }
 
   editProgram(id: string) {

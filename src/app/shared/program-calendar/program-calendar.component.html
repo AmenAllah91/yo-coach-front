@@ -50,12 +50,10 @@
             <i-feather name="more-horizontal" class="wcal__ico"></i-feather>
           </button>
           <div class="pc-menu pc-menu--week" role="menu" *ngIf="weekMenu === week.number" [ngStyle]="menuStyle">
+            <!-- One entry (2026-12-09): « Dupliquer » and « Répéter sur les semaines suivantes » opened the same window, whose
+                 « Semaine suivante » / « Toutes les semaines suivantes » already choose the weeks. -->
             <button type="button" role="menuitem" class="pc-menu__item" *ngIf="weekCount > 1 && canCopy" [disabled]="!week.filled" (click)="onDuplicateWeek(week)">
-              <i-feather name="copy" class="pc-menu__ico"></i-feather>{{ 'COPY_DAYS.BUTTON_DUPLICATE_WEEK' | translate }}
-            </button>
-            <!-- The same window, the following weeks already chosen (the last week has none after it). -->
-            <button type="button" role="menuitem" class="pc-menu__item" *ngIf="weekCount > 1 && canCopy && week.number < weekCount" [disabled]="!week.filled" (click)="onRepeatWeek(week)">
-              <i-feather name="repeat" class="pc-menu__ico"></i-feather>{{ ht('Repeat on the following weeks', 'Répéter sur les semaines suivantes') }}
+              <i-feather name="copy" class="pc-menu__ico"></i-feather>{{ 'COPY_DAYS.BUTTON_COPY_WEEK_TO' | translate }}
             </button>
             <!-- A week already started (past days or days the client did) stays: greyed with a lock, a click says why. -->
             <button type="button" role="menuitem" class="pc-menu__item pc-menu__item--danger" [class.is-locked]="week.locked" [disabled]="weekCount <= 1"

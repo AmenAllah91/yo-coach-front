@@ -87,7 +87,7 @@
                 <div class="select-program-meta" *ngIf="!program.isFile">
                   <span>
                     <i class="far fa-clock"></i>
-                    {{ 'WEEKS_COUNT' | translate:{ count: program.totalWeeks } }}
+                    {{ (program.totalWeeks === 1 ? 'WEEKS_COUNT_ONE' : 'WEEKS_COUNT') | translate:{ count: program.totalWeeks } }}
                   </span>
                 </div>
 

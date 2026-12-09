@@ -1315,7 +1315,7 @@
         <span>{{ 'DURATION' | translate }} <b>*</b></span>
         <select [(ngModel)]="clientWorkoutDurationWeeks">
           <option *ngFor="let option of workoutDurationOptions" [ngValue]="option">
-            {{ 'WEEKS_COUNT' | translate:{ count: option } }}
+            {{ (option === 1 ? 'WEEKS_COUNT_ONE' : 'WEEKS_COUNT') | translate:{ count: option } }}
           </option>
         </select>
       </label>

@@ -10,16 +10,17 @@
       </div>
     </div>
 
+    <!-- « Créer un exercice » : une action, plus « Exercice personnalisé » (2026-12-09). -->
     <button class="primary-btn" appWriteAction (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
-      {{ 'CUSTOM_EXERCISE' | translate }}
+      {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
   </div>
 
   <div class="mobile-library-actions">
     <button class="mobile-custom-btn" type="button" appWriteAction (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
-      {{ 'CUSTOM_EXERCISE' | translate }}
+      {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
     <button class="mobile-select-btn" type="button" (click)="openExerciseSelectModal()">
       {{ 'SELECT_EXERCISE' | translate }}
@@ -61,6 +62,17 @@
             {{ getTypeTranslationKey(type) | translate }}
           </option>
         </select>
+      </div>
+
+      <!-- « Tous / Mes exercices » (2026-12-09) : les exercices que le coach a créés, seuls. -->
+      <div class="owner-filter" role="group" [attr.aria-label]="'EXERCISE_FILTER_LABEL' | translate">
+        <button type="button" class="owner-filter__btn" [class.active]="ownerFilter === 'ALL'" [attr.aria-pressed]="ownerFilter === 'ALL'" (click)="setOwnerFilter('ALL')">
+          {{ 'EXERCISE_FILTER_ALL' | translate }}
+        </button>
+        <button type="button" class="owner-filter__btn" [class.active]="ownerFilter === 'MINE'" [attr.aria-pressed]="ownerFilter === 'MINE'" (click)="setOwnerFilter('MINE')">
+          {{ 'EXERCISE_FILTER_MINE' | translate }}
+          <span class="owner-filter__count">{{ myExercisesForTemplateFilter.length }}</span>
+        </button>
       </div>
 
       <div class="search-box">
@@ -137,7 +149,14 @@
       </div>
 
       <div class="no-exercises" *ngIf="filteredExercises.length === 0 && !isLoading">
-        <p>{{ 'NO_EXERCISES_MATCHING_FILTERS' | translate }}</p>
+        <ng-container *ngIf="ownerFilter === 'MINE' && !myExercisesForTemplateFilter.length; else noMatch">
+          <p>{{ 'EXERCISE_MINE_EMPTY' | translate }}</p>
+          <button type="button" class="no-exercises__create" appWriteAction (click)="openCreateModal()">
+            <i-feather name="plus"></i-feather>
+            {{ 'EXERCISE_CREATE_BUTTON' | translate }}
+          </button>
+        </ng-container>
+        <ng-template #noMatch><p>{{ 'NO_EXERCISES_MATCHING_FILTERS' | translate }}</p></ng-template>
       </div>
     </div>
 
@@ -265,6 +284,15 @@
           <option *ngFor="let muscle of enums?.muscleGroup" [value]="muscle">{{ getMuscleTranslationKey(muscle) | translate }}</option>
         </select>
       </div>
+      <div class="owner-filter owner-filter--picker" role="group" [attr.aria-label]="'EXERCISE_FILTER_LABEL' | translate">
+        <button type="button" class="owner-filter__btn" [class.active]="ownerFilter === 'ALL'" [attr.aria-pressed]="ownerFilter === 'ALL'" (click)="setOwnerFilter('ALL')">
+          {{ 'EXERCISE_FILTER_ALL' | translate }}
+        </button>
+        <button type="button" class="owner-filter__btn" [class.active]="ownerFilter === 'MINE'" [attr.aria-pressed]="ownerFilter === 'MINE'" (click)="setOwnerFilter('MINE')">
+          {{ 'EXERCISE_FILTER_MINE' | translate }}
+          <span class="owner-filter__count">{{ myExercisesForTemplateFilter.length }}</span>
+        </button>
+      </div>
       <div class="mobile-exercise-picker__search">
         <i-feather name="search"></i-feather>
         <input type="text" [placeholder]="'SEARCH_EXERCISES' | translate" [(ngModel)]="searchTerm" (input)="onSearch()" />
@@ -287,7 +315,7 @@
             <small>{{ exercise.muscle ? (getMuscleTranslationKey(exercise.muscle) | translate) : (getTypeTranslationKey(exercise.type) | translate) }}</small>
           </span>
         </button>
-        <p class="mobile-exercise-picker__empty" *ngIf="!isLoading && filteredExercises.length === 0">{{ 'NO_EXERCISES_FOUND' | translate }}</p>
+        <p class="mobile-exercise-picker__empty" *ngIf="!isLoading && filteredExercises.length === 0">{{ (ownerFilter === 'MINE' && !myExercisesForTemplateFilter.length ? 'EXERCISE_MINE_EMPTY' : 'NO_EXERCISES_FOUND') | translate }}</p>
       </div>
     </div>
   </div>
@@ -349,6 +377,8 @@
               {{ getTypeTranslationKey(type) | translate }}
             </option>
           </select>
+          <!-- « Musculation » ou « Force » : une ligne dit à quoi sert le type choisi (2026-12-09). -->
+          <p class="field-hint">{{ typeHintKey | translate }}</p>
           <p class="field-error" *ngIf="fieldError('type')" role="alert">{{ fieldError('type') | translate }}</p>
         </div>
 
@@ -461,11 +491,13 @@
         <p>
           {{ 'DELETE_EXERCISE_CONFIRMATION' | translate:{ name: exerciseToDelete?.name } }}
         </p>
+        <!-- A refused delete is said here (2026-12-09): before, the window closed and nothing changed. -->
+        <p class="field-error delete-error" *ngIf="deleteError" role="alert">{{ deleteError | translate }}</p>
       </div>
 
       <div class="modal-footer">
         <button class="cancel-btn" (click)="closeDeleteModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="confirm-btn danger" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
+        <button class="confirm-btn danger" [disabled]="deleting" [attr.aria-busy]="deleting" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
       </div>
     </div>
   </div>

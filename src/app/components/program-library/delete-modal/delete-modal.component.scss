@@ -98,6 +98,19 @@
     font-size: 0.875rem;
     text-align: center;
   }
+
+  // « Vos clients gardent leur copie » : said calmly, under the warning.
+  p.keep-copy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 0.75rem;
+    color: light-dark(#087f5b, #64c59d);
+    font-weight: 600;
+
+    i-feather { width: 16px; height: 16px; }
+  }
 }
 
 .modal-footer {

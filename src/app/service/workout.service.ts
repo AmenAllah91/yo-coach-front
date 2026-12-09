@@ -135,6 +135,17 @@ export class WorkoutService {
     });
   }
 
+  /**
+   * The active clients who have a copy of this library program, by name, each with his copy (2026-12-09): the editor
+   * banner links to their programs. A server not updated yet answers 404: the count above is used instead.
+   */
+  listClientCopies(id: string): Observable<{ clientId: string; firstName?: string | null; lastName?: string | null; planId: string }[]> {
+    return this.http.get<{ clientId: string; firstName?: string | null; lastName?: string | null; planId: string }[]>(
+      `${this.apiUrl}${id}/client-copies/clients`,
+      { headers: { 'X-Skip-Loader': 'true' } },
+    );
+  }
+
   getWorkoutById(id: string, skipLoader = false): Observable<WorkoutPlan> {
     return this.http.get<WorkoutPlan>(`${this.apiUrl}${id}`, {
       headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},

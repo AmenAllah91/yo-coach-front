@@ -3916,3 +3916,24 @@
 .wkdrawer__replacehint { margin: 4px 0 0; font-size: 13px; color: light-dark(#475569, #bfc5ce); }
 .wkdrawer__addico { width: 15px; height: 15px; display: inline-flex; }
 .wkdrawer__addico ::ng-deep svg { width: 15px; height: 15px; }
+
+/* Panneau d'exercices (2026-12-09) : rien trouvé, et « Créer « squat bulgare » » sous les résultats. */
+.wkdrawer__empty { margin: 8px 0 4px; font-size: 13px; color: light-dark(#64748b, #a7abb4); text-align: center; }
+.wkdrawer__create-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 10px 12px;
+  border: 1px dashed light-dark(#9fd4ef, #2f5f78); border-radius: 8px; background: light-dark(#f4fbff, #14232c);
+  color: light-dark(#0b6a96, #8fd3f3); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+  span[aria-hidden] { font-size: 18px; line-height: 1; }
+  &:hover { background: light-dark(#e8f6fd, #173040); }
+  &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+}
+
+/* Bandeau « Utilisé par … » : les noms des clients, chacun ouvre son programme. */
+.np-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.np-copies__link {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid light-dark(#b9e1f4, #2f5f78);
+  background: light-dark(#f0f9fe, #14232c); color: light-dark(#0b6a96, #8fd3f3); font-weight: 600; text-decoration: none;
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+}
+.np-copies__more { color: light-dark(#64748b, #a7abb4); }
