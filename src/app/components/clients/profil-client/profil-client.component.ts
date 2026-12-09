@@ -2,6 +2,7 @@ import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { DEFAULT_PROGRAM_WEEKS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Component, HostListener, Input, ViewChild, forwardRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -778,14 +779,15 @@ export class ProfilClientComponent {
   showFileWorkoutImportModal = false;
   showClientWorkoutCreateModal = false;
   clientWorkoutProgramName = '';
-  clientWorkoutDurationWeeks = 4;
+  clientWorkoutDurationWeeks = DEFAULT_PROGRAM_WEEKS;
   clientWorkoutStartDate = '';
   /** A start proposed by the « Programmes » tab (the first day of a gap); none: today or the continuity. */
   assignPresetStart: string | null = null;
-  readonly workoutDurationOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+  /** The same choices as Réglages › « Durée d'un nouveau programme », so the coach's length is always one of them. */
+  readonly workoutDurationOptions = PROGRAM_WEEK_CHOICES;
   showClientNutritionCreateModal = false;
   clientNutritionProgramName = '';
-  clientNutritionDurationWeeks = 4;
+  clientNutritionDurationWeeks = DEFAULT_PROGRAM_WEEKS;
   clientNutritionStartDate = '';
   selectedClientNutritionPlanType: NutritionPlanChoice | null = null;
 
@@ -2863,7 +2865,8 @@ export class ProfilClientComponent {
   openClientNutritionCreateModal(): void {
     if (!this.canCoach()) return;
     this.clientNutritionProgramName = '';
-    this.clientNutritionDurationWeeks = 4;
+    // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), as in the library.
+    this.clientNutritionDurationWeeks = this.coachSettingsService.getProgramWeeks();
     this.clientNutritionStartDate = this.assignPresetStart || ''; // else the schedule picks today or the continuity (A2)
     this.resetScheduleState();
     this.showClientNutritionCreateModal = true;
@@ -2955,7 +2958,8 @@ export class ProfilClientComponent {
   openClientWorkoutCreateModal(): void {
     if (!this.canCoach()) return;
     this.clientWorkoutProgramName = '';
-    this.clientWorkoutDurationWeeks = 4;
+    // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), as in the library.
+    this.clientWorkoutDurationWeeks = this.coachSettingsService.getProgramWeeks();
     this.clientWorkoutStartDate = this.assignPresetStart || ''; // else the schedule picks today or the continuity (A2)
     this.aiForExample = false;
     this.resetScheduleState();

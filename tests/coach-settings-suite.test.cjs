@@ -82,3 +82,40 @@ test('the new texts exist in the three languages, with the number of days', () =
     assert.match(t.CDASH.ALERT.INACTIVE.HINT_DAYS, /\{\{days\}\}/, lang);
   }
 });
+
+test('« Durée d\'un nouveau programme » also from the client file and the client calendar (workout and nutrition)', () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const body = (source, start) => {
+    const from = source.indexOf(start);
+    assert.ok(from >= 0, start);
+    return source.slice(from, source.indexOf('\n  }\n', from));
+  };
+  const profile = read('src/app/components/clients/profil-client/profil-client.component.ts');
+  for (const [method, field] of [['openClientWorkoutCreateModal(): void {', 'clientWorkoutDurationWeeks'],
+    ['openClientNutritionCreateModal(): void {', 'clientNutritionDurationWeeks']]) {
+    assert.ok(body(profile, method).includes(`this.${field} = this.coachSettingsService.getProgramWeeks();`), method);
+  }
+  assert.doesNotMatch(profile, /client(Workout|Nutrition)DurationWeeks = 4;/, 'no window starts at 4 weeks by itself');
+  assert.ok(profile.includes('readonly workoutDurationOptions = PROGRAM_WEEK_CHOICES;'));
+
+  const calendar = read('src/app/components/calendar/calendar-clients/calendar-clients.component.ts');
+  assert.ok(body(calendar, 'openCreateProgramModal(dateStr: string): void {')
+    .includes('this.createProgramDurationWeeks = this.coachSettingsService.getProgramWeeks();'));
+  assert.doesNotMatch(calendar, /createProgramDurationWeeks = 4;/);
+  assert.ok(calendar.includes('readonly createProgramDurationOptions = PROGRAM_WEEK_CHOICES;'));
+
+  // Nowhere else does a creation window start at 4 weeks by itself.
+  const walk = (dir, found = []) => {
+    for (const entry of fs.readdirSync(path.join(__dirname, '..', dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(file, found);
+      else if (file.endsWith('.ts') && !file.endsWith('.spec.ts')) {
+        for (const line of read(file).split('\n')) {
+          if (/this\.\w*(Duration|duration)Weeks = 4;/.test(line)) found.push(`${file}: ${line.trim()}`);
+        }
+      }
+    }
+    return found;
+  };
+  assert.deepEqual(walk('src/app'), []);
+});
