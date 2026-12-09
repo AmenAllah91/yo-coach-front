@@ -13,6 +13,19 @@ import {
   PaymentsSummary,
 } from 'app/service/client-payments.service';
 import { DurationUnit, PaymentFormat, copyText, fromDays, toDays } from '../payment-format';
+import {
+  PAYPAL_APPS_URL,
+  STRIPE_KEYS_URL,
+  cleanCode,
+  clipboardReader,
+  paypalCodesProblem,
+  paypalCodesState,
+  readClipboard,
+  stripeKeyKind,
+  stripeKeyProblem,
+} from '../payment-keys';
+
+type PayPalField = 'clientId' | 'secret';
 
 interface OfferForm {
   id: string | null;
@@ -27,6 +40,8 @@ interface OfferForm {
 /**
  * The coach's « Paiements » page (2026-11-30): the coach links their OWN Stripe (a restricted key) and/or PayPal (their
  * app's Client ID and Secret), their offers, and the payments asked of their clients. YoCoach takes no commission.
+ * 2026-12-09: 3 short steps per method, a button that opens the right Stripe / PayPal page, and a pasted code is
+ * checked at once (no need to find « Relier »).
  */
 @Component({
   selector: 'app-coach-payments',
@@ -37,6 +52,10 @@ interface OfferForm {
 })
 export class CoachPaymentsComponent implements OnInit, OnDestroy {
   readonly format: PaymentFormat;
+  readonly stripeKeysUrl = STRIPE_KEYS_URL;
+  readonly paypalAppsUrl = PAYPAL_APPS_URL;
+  /** « Coller » buttons, only when the browser can read what was copied. */
+  readonly canPaste = !!clipboardReader();
 
   account: PaymentAccount | null = null;
   summary: PaymentsSummary | null = null;
@@ -133,6 +152,36 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Ctrl+V / ⌘+V in the key box: the copied key replaces what was there, then is checked at once. */
+  onStripePaste(event: ClipboardEvent): void {
+    const text = cleanCode(event.clipboardData?.getData('text'));
+    if (!text) return;
+    event.preventDefault();
+    this.useStripeKey(text);
+  }
+
+  /** « Coller » button. */
+  async pasteStripe(): Promise<void> {
+    const text = await this.pasted();
+    if (text === null) {
+      this.stripeError = this.translate.instant('PAY_PASTE_BLOCKED');
+    } else if (!text) {
+      this.stripeError = this.translate.instant('PAY_PASTE_EMPTY');
+    } else {
+      this.useStripeKey(text);
+    }
+  }
+
+  /** A complete restricted key is checked by Stripe; the secret key (sk_…) or anything else is not even sent. */
+  private useStripeKey(key: string): void {
+    this.stripeKey = key;
+    this.stripeError = '';
+    const kind = stripeKeyKind(key);
+    const problem = stripeKeyProblem(kind);
+    if (problem) this.stripeError = this.translate.instant(problem);
+    else if (kind === 'restricted') this.linkStripe();
+  }
+
   unlinkStripe(): void {
     if (!window.confirm(this.translate.instant('PAY_STRIPE_UNLINK_CONFIRM'))) return;
     this.stripeBusy = true;
@@ -168,6 +217,42 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
         this.paypalError = this.linkError(err);
       },
     });
+  }
+
+  /** Ctrl+V / ⌘+V in a PayPal box: the copied code replaces what was there; both codes there: checked at once. */
+  onPayPalPaste(field: PayPalField, event: ClipboardEvent): void {
+    const text = cleanCode(event.clipboardData?.getData('text'));
+    if (!text) return;
+    event.preventDefault();
+    this.usePayPalCode(field, text);
+  }
+
+  /** « Coller » button of a PayPal box. */
+  async pastePayPal(field: PayPalField): Promise<void> {
+    const text = await this.pasted();
+    if (text === null) {
+      this.paypalError = this.translate.instant('PAY_PASTE_BLOCKED');
+    } else if (!text) {
+      this.paypalError = this.translate.instant('PAY_PASTE_EMPTY');
+    } else {
+      this.usePayPalCode(field, text);
+    }
+  }
+
+  private usePayPalCode(field: PayPalField, code: string): void {
+    if (field === 'clientId') this.paypalClientId = code;
+    else this.paypalSecret = code;
+    this.paypalError = '';
+    const state = paypalCodesState(this.paypalClientId, this.paypalSecret);
+    const problem = paypalCodesProblem(state);
+    if (problem) this.paypalError = this.translate.instant(problem);
+    else if (state === 'ready') this.linkPayPal();
+  }
+
+  /** What was copied, cleaned; null when the browser refuses. */
+  private async pasted(): Promise<string | null> {
+    const text = await readClipboard(clipboardReader());
+    return text === null ? null : cleanCode(text);
   }
 
   unlinkPayPal(): void {
