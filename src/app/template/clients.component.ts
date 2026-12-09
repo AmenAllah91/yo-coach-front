@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { WorkoutPlanService } from '../service/workout-plan.service';
 import { AddClientModalComponent } from '../components/clients/add-client-modal/add-client-modal.component';
 import { DeleteClientModalComponent } from '../components/clients/delete-client-modal/delete-client-modal.component';
+import { ClientStatusModalComponent } from '../components/clients/client-status-modal/client-status-modal.component';
 import { ScrollLoaderComponent } from '../components/scroll-loader/scroll-loader.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -57,6 +58,7 @@ interface StatusCountResponse {
     FeatherModule,
     AddClientModalComponent,
     DeleteClientModalComponent,
+    ClientStatusModalComponent,
     ScrollLoaderComponent,
     TranslateModule,
     RouterLink,
@@ -239,7 +241,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
   get shownInvitations(): CoachInvitation[] {
     const list = this.invitationFilter === 'EXPIRED' ? this.expiredInvitations : this.pendingInvitations;
     const term = (this.searchTerm || '').trim().toLowerCase();
-    return term ? list.filter((invitation) => invitation.email.toLowerCase().includes(term)) : list;
+    return term ? list.filter((invitation) => `${invitation.firstName || ''} ${invitation.email}`.toLowerCase().includes(term)) : list;
   }
 
   setInvitationFilter(filter: 'PENDING' | 'EXPIRED'): void {
@@ -836,63 +838,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
   formerClientLabel(client: Client): string {
     return client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING';
-  }
-
-  getStatusModalTitle(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVE_CLIENT_QUESTION');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE_CLIENT_QUESTION');
-      default:
-        return this.translate.instant('UPDATE_CLIENT_QUESTION');
-    }
-  }
-
-  getStatusModalDescription(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVED_CLIENT_DESCRIPTION');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE_CLIENT_DESCRIPTION');
-      default:
-        return '';
-    }
-  }
-
-  getStatusConfirmLabel(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return this.translate.instant('ARCHIVE');
-      case 'ACTIVE':
-        return this.translate.instant('REACTIVATE');
-      default:
-        return this.translate.instant('CONFIRM');
-    }
-  }
-
-  getStatusModalIcon(): string {
-    switch (this.pendingStatus) {
-      case 'ARCHIVED':
-        return 'archive';
-      case 'ACTIVE':
-        return 'rotate-ccw';
-      default:
-        return 'info';
-    }
-  }
-
-  getStatusModalClass(): string {
-    return (this.pendingStatus || 'ACTIVE').toLowerCase();
-  }
-
-  getAlternativeText(): string {
-    if (this.pendingStatus === 'ARCHIVED') {
-      return this.translate.instant('ARCHIVE_CLIENT_ALTERNATIVE');
-    }
-
-
-    return this.translate.instant('ACTIVE_CLIENTS_PLAN_NOTE');
   }
 
   getActiveProgressWidth(): number {

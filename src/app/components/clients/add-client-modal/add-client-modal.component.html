@@ -1,9 +1,10 @@
-<div class="acm-overlay" *ngIf="isVisible" (click)="closeModal()">
+<!-- A click beside the window closes it only when nothing is typed (2026-12-09): the typing is never lost by mistake. -->
+<div class="acm-overlay" *ngIf="isVisible" (click)="onBackdropClick()">
   <div class="acm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="acm-title">
 
     <!-- Header -->
     <div class="acm-header">
-      <h2 class="acm-title" id="acm-title">{{ 'INVITE_NEW_CLIENTS' | translate }}</h2>
+      <h2 class="acm-title" id="acm-title">{{ 'ADD_CLIENT' | translate }}</h2>
       <button class="acm-close" type="button" (click)="closeModal()" [attr.aria-label]="'CLOSE' | translate">
         <i-feather name="x"></i-feather>
       </button>
@@ -47,12 +48,30 @@
       <ng-container *ngIf="mode === 'email'">
         <!-- Description -->
         <p class="acm-desc">
-          {{ 'INVITE_CLIENTS_EXPLANATION' | translate }}
+          {{ 'INVITE_ONE_CLIENT_EXPLANATION' | translate }}
         </p>
+
+        <!-- First name (optional): « Bonjour Julie » in the email, and the name in « Invitations envoyées ». -->
+        <div class="acm-email-field">
+          <label class="acm-label" for="acm-first-name">{{ 'INVITE_FIRST_NAME_LABEL' | translate }}</label>
+          <input
+            id="acm-first-name"
+            class="acm-email-input"
+            type="text"
+            autocomplete="off"
+            [maxlength]="firstNameMax"
+            [placeholder]="'INVITE_FIRST_NAME_PLACEHOLDER' | translate"
+            [ngModel]="firstName"
+            (ngModelChange)="onFirstNameChange($event)"
+            name="firstName"
+          />
+        </div>
 
         <!-- Email Input: the link is created for this email only -->
         <div class="acm-email-field">
+          <label class="acm-label" for="acm-email">{{ 'INVITE_EMAIL_LABEL' | translate }}</label>
           <input
+            id="acm-email"
             class="acm-email-input"
             [class.acm-email-input--invalid]="!!emailError"
             type="email"

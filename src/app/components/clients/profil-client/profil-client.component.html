@@ -14,7 +14,7 @@
     <!-- 2026-11-23: a former client (joined another coach...) cannot be reactivated, only removed from the list -->
     <ng-container *ngIf="!clientFormer; else formerClientNotice">
       {{ 'ARCHIVED_CLIENT_NOTICE' | translate }}
-      <button type="button" (click)="reactivateClient()">{{ 'REACTIVATE_CLIENT' | translate }}</button>
+      <button type="button" (click)="fileActions?.ask('ACTIVE')">{{ 'REACTIVATE_CLIENT' | translate }}</button>
     </ng-container>
     <ng-template #formerClientNotice>
       {{ (client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING') | translate }}
@@ -135,6 +135,9 @@
         <button class="hero-btn hero-btn--primary" type="button" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
         </button>
+        <!-- Archive, reactivate or remove, as from the client list (2026-12-09) -->
+        <app-client-file-actions *ngIf="!teamSpace.isTeamSpace()" [client]="client" [clientId]="clientId"
+          (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
     </div>
   </header>
