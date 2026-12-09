@@ -638,10 +638,11 @@
     </div>
     </ng-container>
 
+    <!-- Kept once opened (or read in the background): coming back shows it at once, without reading it again -->
     <section
       class="checkins-tab tab-pane"
-      *ngIf="activeTab === 'checkins'"
-      [class.active]="true"
+      *ngIf="isTabOpened('checkins')"
+      [class.active]="activeTab === 'checkins'"
     >
       <!-- The automatic sends (one line each), and sending one now -->
       <div class="ck-top">
@@ -697,6 +698,7 @@
               <div class="ck-item" role="button" tabindex="0"
                    [ngClass]="'ck-item--' + item.kind"
                    [class.is-selected]="selectedCheckinKey === item.key"
+                   [class.ck-item--to-fix]="checkinItemStatus(item) === 'PROFILE_CHECKINS.CHIP_TO_FIX'"
                    [attr.aria-current]="selectedCheckinKey === item.key ? 'true' : null"
                    (click)="selectCheckin(item.key)" (keydown.enter)="selectCheckin(item.key)">
                 <div class="ck-item__main">
@@ -707,13 +709,20 @@
                   <span class="ck-item__status">{{ checkinItemStatus(item) | translate }}</span>
                   <span class="ck-item__when">{{ checkinItemWhen(item) }}</span>
                 </div>
-                <div class="ck-item__actions" *ngIf="item.kind === 'late'">
-                  <button type="button" class="ck-nudge"
+                <!-- Not answered yet: remind (late or missed) and withdraw (sent by mistake) without opening it -->
+                <div class="ck-item__actions" *ngIf="item.kind === 'late' || item.kind === 'due' || item.kind === 'missed'">
+                  <button *ngIf="item.kind !== 'due'" type="button" class="ck-nudge"
                           [disabled]="nudgedToday(item.assignment) || nudgingId === item.assignment.id"
                           [title]="(nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
                           (click)="nudgeAssignment(item.assignment, $event)">
                     <i class="fas" [class.fa-bell]="!nudgedToday(item.assignment)" [class.fa-check]="nudgedToday(item.assignment)"></i>
                     {{ (nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
+                  </button>
+                  <button type="button" class="ck-withdraw"
+                          [title]="'PROFILE_CHECKINS.WITHDRAW' | translate"
+                          (click)="askWithdraw(item.assignment, $event)">
+                    <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                    {{ 'PROFILE_CHECKINS.WITHDRAW_SHORT' | translate }}
                   </button>
                 </div>
               </div>
@@ -771,23 +780,70 @@
                 <div class="ck-pane__titles">
                   <h3 class="ck-pane__title">{{ current.formName || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</h3>
                   <p class="ck-pane__sub">
-                    <span class="ck-badge" [ngClass]="'ck-badge--' + checkinKindOf(current)">{{ checkinKindStatus(current) | translate }}</span>
+                    <span class="ck-badge" [ngClass]="'ck-badge--' + checkinKindOf(current)" [class.ck-badge--to-fix]="checkinKindStatus(current) === 'PROFILE_CHECKINS.CHIP_TO_FIX'">{{ checkinKindStatus(current) | translate }}</span>
                     <span>{{ checkinPaneWhen(current) }}</span>
                   </p>
                 </div>
                 <div class="ck-pane__actions" *ngIf="current.status === 'ASSIGNED' || current.status === 'OPENED'">
-                  <button *ngIf="checkinKindOf(current) !== 'missed'" type="button" class="ck-nudge"
+                  <button type="button" class="ck-nudge"
                           [disabled]="nudgedToday(current) || nudgingId === current.id"
                           [title]="(nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
                           (click)="nudgeAssignment(current, $event)">
                     <i class="fas" [class.fa-bell]="!nudgedToday(current)" [class.fa-check]="nudgedToday(current)"></i>
                     {{ (nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
                   </button>
+                  <button type="button" class="ck-withdraw ck-action" (click)="openDateEdit(current)" [class.is-on]="checkinEdit === 'date'">
+                    <i class="far fa-calendar-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.CHANGE_DATE' | translate }}
+                  </button>
                   <button type="button" class="ck-withdraw" (click)="askWithdraw(current, $event)">
                     <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.WITHDRAW' | translate }}
                   </button>
                 </div>
+                <!-- Answered: send it back to correct, or put a reviewed one back to review -->
+                <div class="ck-pane__actions" *ngIf="current.status === 'SUBMITTED' || current.status === 'REVIEWED'">
+                  <button type="button" class="ck-withdraw ck-action" (click)="openCorrectionEdit()" [class.is-on]="checkinEdit === 'correction'">
+                    <i class="fas fa-undo-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.ASK_CORRECTION' | translate }}
+                  </button>
+                  <button *ngIf="current.status === 'REVIEWED'" type="button" class="ck-withdraw ck-action"
+                          [disabled]="checkinEditBusy" (click)="unreviewCheckin(current)">
+                    <i class="fas fa-redo-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.UNREVIEW' | translate }}
+                  </button>
+                </div>
               </header>
+
+              <p class="ck-correction" *ngIf="correctionLine(current) as line">
+                <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                <span><b>{{ line }}</b><ng-container *ngIf="(current.status === 'ASSIGNED' || current.status === 'OPENED') && current.correctionNote"> : {{ current.correctionNote }}</ng-container></span>
+              </p>
+
+              <!-- « Changer la date » -->
+              <form class="ck-edit" *ngIf="checkinEdit === 'date' && (current.status === 'ASSIGNED' || current.status === 'OPENED')"
+                    (ngSubmit)="saveDueDate(current)">
+                <label class="ck-edit__label" for="ck-edit-date">{{ 'PROFILE_CHECKINS.NEW_DATE_LABEL' | translate }}</label>
+                <div class="ck-edit__row">
+                  <input id="ck-edit-date" class="ck-edit__date" type="date" name="dueDate" required
+                         [min]="todayInput" [(ngModel)]="checkinEditDate">
+                  <button type="submit" class="ck-edit__save" [disabled]="checkinEditBusy || !checkinEditDate || checkinEditDate < todayInput">
+                    {{ 'PROFILE_CHECKINS.SAVE_DATE' | translate }}
+                  </button>
+                  <button type="button" class="ck-edit__cancel" [disabled]="checkinEditBusy" (click)="closeCheckinEdit()">{{ 'CANCEL' | translate }}</button>
+                </div>
+                <p class="ck-edit__hint">{{ 'PROFILE_CHECKINS.DATE_HINT' | translate }}</p>
+              </form>
+
+              <!-- « Demander une correction » -->
+              <form class="ck-edit" *ngIf="checkinEdit === 'correction' && (current.status === 'SUBMITTED' || current.status === 'REVIEWED')"
+                    (ngSubmit)="sendCorrectionRequest(current)">
+                <label class="ck-edit__label" for="ck-edit-note">{{ 'PROFILE_CHECKINS.CORRECTION_LABEL' | translate }}</label>
+                <textarea id="ck-edit-note" class="ck-edit__note" name="note" rows="3" maxlength="1000"
+                          [(ngModel)]="checkinEditNote" [placeholder]="'PROFILE_CHECKINS.CORRECTION_PLACEHOLDER' | translate"></textarea>
+                <p class="ck-edit__hint">{{ 'PROFILE_CHECKINS.CORRECTION_HINT' | translate }}</p>
+                <div class="ck-edit__row">
+                  <button type="submit" class="ck-edit__save" [disabled]="checkinEditBusy">{{ 'PROFILE_CHECKINS.SEND_CORRECTION' | translate }}</button>
+                  <button type="button" class="ck-edit__cancel" [disabled]="checkinEditBusy" (click)="closeCheckinEdit()">{{ 'CANCEL' | translate }}</button>
+                </div>
+              </form>
+
               <app-checkin-detail
                 [assignment]="current"
                 [hasNext]="!!nextToReview"
@@ -1141,7 +1197,10 @@
       {{ (withdrawTarget === 'missed' ? 'PROFILE_CHECKINS.WITHDRAW_ALL_TITLE' : 'PROFILE_CHECKINS.WITHDRAW_TITLE') | translate: { count: assignedMissed.length } }}
     </div>
     <div class="pc-confirm-body">
-      <p class="pc-confirm-text">{{ 'PROFILE_CHECKINS.WITHDRAW_TEXT' | translate }}</p>
+      <div class="pc-confirm-stack">
+        <p class="pc-confirm-what" *ngIf="withdrawLine">{{ withdrawLine }}</p>
+        <p class="pc-confirm-text">{{ 'PROFILE_CHECKINS.WITHDRAW_TEXT' | translate }}</p>
+      </div>
     </div>
     <div class="pc-confirm-actions">
       <button class="pc-confirm-btn pc-confirm-btn--no" type="button" (click)="closeWithdraw()" [disabled]="withdrawing">
