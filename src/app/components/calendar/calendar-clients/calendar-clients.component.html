@@ -48,8 +48,10 @@
         >
           {{ 'MONTH_VIEW' | translate }}
         </button>
-        <!-- The PDF / Excel programs, apart from the calendar (audit PDF/Excel 2026-11-23, lot 3). -->
+        <!-- The PDF / Excel programs, apart from the calendar (audit PDF/Excel 2026-11-23, lot 3);
+             only when the coach turned files on in the settings (training or nutrition). -->
         <button
+          *ngIf="filesEnabled"
           type="button"
           class="toggle-button toggle-button--files"
           [class.toggle-button-active]="currentView === 'files'"
@@ -199,8 +201,8 @@
     tasks, check-ins) whose symbol says how it went, each week its follow-up rate. A click on a day opens it.
   -->
   <!-- « Fichiers »: the client's PDF / Excel programs, never among the days of the calendar. -->
-  <section class="cal-files" *ngIf="hasSelectedClient() && currentView === 'files'">
-    <app-program-files-list [clientId]="selectedClient" [kinds]="['WORKOUT', 'NUTRITION']"></app-program-files-list>
+  <section class="cal-files" *ngIf="hasSelectedClient() && currentView === 'files' && filesEnabled">
+    <app-program-files-list [clientId]="selectedClient" [kinds]="fileKinds"></app-program-files-list>
   </section>
 
   <div class="calendar-month month-follow" [class.is-narrow]="narrow" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month'">
