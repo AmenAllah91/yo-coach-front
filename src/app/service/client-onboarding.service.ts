@@ -19,7 +19,9 @@ export class ClientOnboardingService {
   }
 
   saveStep(step: Exclude<ClientOnboardingStep, 'completed'>, payload: unknown): Observable<ClientOnboardingState> {
-    return this.http.put<ClientOnboardingState>(`${this.url}/steps/${step}`, payload).pipe(tap(state => this.subject.next(state)));
+    // The page says what went wrong in plain words under the step: no technical toast on top.
+    const headers = new HttpHeaders({ 'X-Skip-Toast': 'true' });
+    return this.http.put<ClientOnboardingState>(`${this.url}/steps/${step}`, payload, { headers }).pipe(tap(state => this.subject.next(state)));
   }
 
   clear(): void { this.subject.next(null); }

@@ -100,6 +100,10 @@ this.translate.use(lang);}
   unreadConversations = 0;
   notificationsMessages: Notification[] =[];
   notifications: Notification[] = [];
+  /**
+   * Settings › Notifications (2026-12-09): the switches only stop the alerts (the browser pop-ups here). The bell and the
+   * message badges always show what arrived: a coach who wants a quiet phone still sees his unread messages.
+   */
   notificationsEnabled = true;
   private notificationPreferences: any = null;
   private isCoach = false;
@@ -168,12 +172,13 @@ this.translate.use(lang);}
       if (data?.notificationType === 'CHECK_IN_SUBMITTED' && this.isCoach) {
         this.injector.get(CheckinInboxService).checkInSubmitted();
       }
-      if (!data || !this.notificationTypeEnabled(data.notificationType)) return;
+      if (!data) return;
 
       setTimeout(() => {
         const notif = new Notification(data);
         this.notifications = [notif, ...this.notifications.filter(item => item.id !== notif.id)];
-        if (typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
+        if (this.notificationTypeEnabled(notif.notificationType)
+            && typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
           const browserNotification = new window.Notification(this.notificationTitle(notif) || 'Yo Coach', {
             body: this.notificationMessage(notif) || '',
           });
@@ -215,7 +220,7 @@ this.translate.use(lang);}
           conv.unreadCount = (conv.unreadCount || 0) + 1;
         }
       }
-      if (this.notificationsEnabled) this.getMessagesNotifs();
+      this.getMessagesNotifs();
     });
 
     this.chatService.conversationOpened$
@@ -292,17 +297,12 @@ this.translate.use(lang);}
   }
 
   getMessagesNotifs() {
-    if (!this.notificationsEnabled) {
-      this.clearHeaderNotifications();
-      return;
-    }
     this.notificationService.getMessagesNotifs(this.userId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
       next: (notifications) => {
       const converted = notifications
-        .map(n => new Notification(n))
-        .filter(n => this.notificationTypeEnabled(n.notificationType));
+        .map(n => new Notification(n));
       this.notifications = converted.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
       this.notificationsMessages = converted.filter(
         notif => notif.notificationType === 'PUSH_NOTIF_MESSAGE'
@@ -322,11 +322,6 @@ this.translate.use(lang);}
   }
 
   private syncMessageNotifications(): void {
-    if (!this.notificationsEnabled) {
-      this.notificationsMessages = [];
-      this.unreadConversations = 0;
-      return;
-    }
     this.notificationsMessages = this.notifications
       .filter(item => item.notificationType === 'PUSH_NOTIF_MESSAGE');
     this.unreadConversations = this.notificationsMessages
@@ -336,20 +331,10 @@ this.translate.use(lang);}
   private applyNotificationSetting(preferences: any): void {
     this.notificationPreferences = preferences || { enabled: true };
     this.notificationsEnabled = this.notificationPreferences.enabled !== false;
-    if (!this.notificationsEnabled) {
-      this.clearHeaderNotifications();
-    } else {
-      this.getMessagesNotifs();
-    }
     this.cdRef.detectChanges();
   }
 
-  private clearHeaderNotifications(): void {
-    this.notifications = [];
-    this.notificationsMessages = [];
-    this.unreadConversations = 0;
-  }
-
+  /** A browser pop-up for this notification (the bell and the badges show it in any case). */
   private notificationTypeEnabled(type: string): boolean {
     if (!this.notificationsEnabled) return false;
     const keyByType: Record<string, string> = {
