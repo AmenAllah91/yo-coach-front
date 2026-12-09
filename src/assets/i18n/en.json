@@ -3228,6 +3228,7 @@
   "PREFERENCES_DESCRIPTION": "Configure workout, nutrition, language and workspace preferences.",
   "UNITS": "Units",
   "CLIENT_PREFERENCES_DESCRIPTION": "Choose your language, display units and reminders.",
+  "CLIENT_DISTANCE_UNIT": "Distance",
   "CLIENT_PREFERENCES_ROW_SUBTITLE": "Language, units, reminders",
   "MY_REMINDERS_TITLE": "My reminders",
   "MY_REMINDERS_SUBTITLE": "What you receive on your phone.",

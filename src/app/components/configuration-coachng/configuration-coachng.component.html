@@ -979,6 +979,14 @@
                 <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'" (click)="config.defaults.measurementUnit = 'in'">In</button>
               </div>
             </div>
+            <!-- 2026-12-09: chosen at sign-up, nowhere to change it afterwards. Saved with the page's « Enregistrer ». -->
+            <div class="units-setting">
+              <label class="select-label">{{ 'CLIENT_DISTANCE_UNIT' | translate }}</label>
+              <div class="unit-segment">
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit !== 'miles'" (click)="config.defaults.distanceUnit = 'km'">Km</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit === 'miles'" (click)="config.defaults.distanceUnit = 'miles'">Miles</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

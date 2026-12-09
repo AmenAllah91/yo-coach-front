@@ -3229,6 +3229,7 @@
   "PREFERENCES_DESCRIPTION": "اضبط تفضيلات التدريب والتغذية واللغة ومساحة العمل.",
   "UNITS": "الوحدات",
   "CLIENT_PREFERENCES_DESCRIPTION": "اختر لغتك ووحدات العرض وتذكيراتك.",
+  "CLIENT_DISTANCE_UNIT": "المسافة",
   "CLIENT_PREFERENCES_ROW_SUBTITLE": "اللغة، الوحدات، التذكيرات",
   "MY_REMINDERS_TITLE": "تذكيراتي",
   "MY_REMINDERS_SUBTITLE": "ما تتلقاه على هاتفك.",
