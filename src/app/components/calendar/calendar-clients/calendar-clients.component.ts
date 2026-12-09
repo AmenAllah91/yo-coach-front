@@ -334,6 +334,17 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   workoutFileEnabled = true;
   nutritionFileEnabled = true;
   private settingsKnown = false;
+
+  /**
+   * The « Fichiers » view: only when the coach turned on PDF / Excel programs in the settings (training, nutrition
+   * or both), and not before the settings are known, so a coach without files never sees it flash.
+   */
+  get filesEnabled(): boolean {
+    return this.settingsKnown && (this.workoutFileEnabled || this.nutritionFileEnabled);
+  }
+
+  /** The kinds the « Fichiers » view lists: those the settings turned on (a new list only when they change). */
+  fileKinds: ('WORKOUT' | 'NUTRITION')[] = ['WORKOUT', 'NUTRITION'];
   currentDate = new Date();
   /** The week by default (lot C): what the client did shows best day by day. */
   currentView: CalendarViewMode = 'week';
@@ -457,6 +468,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
       this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
       this.settingsKnown = true;
+      const kinds = [
+        ...(this.workoutFileEnabled ? ['WORKOUT' as const] : []),
+        ...(this.nutritionFileEnabled ? ['NUTRITION' as const] : []),
+      ];
+      if (kinds.join() !== this.fileKinds.join()) this.fileKinds = kinds;
+      // Files turned off while their view is open: back to the week.
+      if (this.currentView === 'files' && !this.filesEnabled) this.setView('week');
       this.updateMonthGrid();
     };
     this.coachSettingsService.loadConfig(this.embedded).subscribe({ next: applySettings, error: applySettings });
