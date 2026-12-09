@@ -1632,58 +1632,22 @@
   [isVisible]="showChooseModal"
   (onClose)="closeAssignFlow()"
   [selectOnly]="true"
+  [fileOption]="true"
   (planTypeSelected)="onClientNutritionPlanTypeSelected($event)"
-></app-choose-plan-type-modal>
-
-
-<div *ngIf="showNutritionExistingTypeModal" class="workout-plan-type-backdrop">
-  <div class="workout-plan-type-modal">
-    <div class="workout-plan-type-header">
-      <h3>{{ 'CHOOSE_NUTRITION_PLAN_TYPE' | translate }}</h3>
-
-      <button type="button" class="workout-plan-type-close" (click)="closeNutritionExistingTypeModal()">
-        ×
-      </button>
+  (importFile)="importFileNutritionFromProfile()"
+>
+  <!-- The client's last plans, to choose with the dates in mind. -->
+  <div class="latest-programs-panel latest-programs-panel--nutrition" *ngIf="latestNutritionPrograms.length">
+    <div class="latest-programs-title">
+      <i class="far fa-clock"></i>
+      {{ 'LATEST_CLIENT_NUTRITION_PROGRAMS' | translate }}
     </div>
-
-    <div class="workout-plan-type-body">
-      <div class="latest-programs-panel latest-programs-panel--nutrition" *ngIf="latestNutritionPrograms.length">
-        <div class="latest-programs-title">
-          <i class="far fa-clock"></i>
-          {{ 'LATEST_CLIENT_NUTRITION_PROGRAMS' | translate }}
-        </div>
-        <div class="latest-program-row" *ngFor="let program of latestNutritionPrograms">
-          <span>{{ getProgramDisplayName(program) }}</span>
-          <strong>{{ getProgramDateRange(program) }}</strong>
-        </div>
-      </div>
-
-      <div class="workout-plan-type-card">
-        <h4>{{ 'NORMAL_NUTRITION_PLAN' | translate }}</h4>
-        <p>{{ 'NORMAL_NUTRITION_PLAN_DESCRIPTION' | translate }}</p>
-
-        <button type="button" class="workout-plan-type-primary" (click)="createNormalNutritionFromProfile()">
-          {{ 'CREATE_NORMAL_NUTRITION' | translate }}
-        </button>
-      </div>
-
-      <div class="workout-plan-type-card" *ngIf="nutritionFileEnabled !== false">
-        <h4>{{ 'FILE_NUTRITION_PLAN' | translate }}</h4>
-        <p>{{ 'FILE_NUTRITION_PLAN_DESCRIPTION' | translate }}</p>
-
-        <button type="button" class="workout-plan-type-primary" (click)="importFileNutritionFromProfile()">
-          {{ 'IMPORT_PDF_EXCEL' | translate }}
-        </button>
-      </div>
-    </div>
-
-    <div class="workout-plan-type-footer">
-      <button type="button" class="workout-plan-type-cancel" (click)="closeNutritionExistingTypeModal()">
-        {{ 'CANCEL' | translate }}
-      </button>
+    <div class="latest-program-row" *ngFor="let program of latestNutritionPrograms">
+      <span>{{ getProgramDisplayName(program) }}</span>
+      <strong>{{ getProgramDateRange(program) }}</strong>
     </div>
   </div>
-</div>
+</app-choose-plan-type-modal>
 
 <app-nutrition-selection-modal
   [nutritionFileEnabled]="nutritionFileEnabled"

@@ -13,8 +13,17 @@ import { FeatherModule } from 'angular-feather';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import {
+  NUTRITION_CHOICE_ICONS,
+  NUTRITION_CHOICE_TEXTS,
+  NUTRITION_CHOICE_TITLES,
+  NutritionPlanChoice,
+  NutritionStartChoice,
+  nutritionChoices,
+  onlyChoice,
+} from './plan-type-choices';
 
-export type NutritionPlanChoice = 'full' | 'macro-total' | 'macro-each';
+export type { NutritionPlanChoice } from './plan-type-choices';
 
 import { NutritionAiDialogComponent } from '../nutrition-ai-dialog/nutrition-ai-dialog.component';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
@@ -41,9 +50,19 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
   @Input() selectOnly = false;
   /** Admin on the « Modèles YoCoach » tab: the new plan is a YoCoach template (the editor ticks it). */
   @Input() asTemplate = false;
+  /**
+   * The page can import a PDF / Excel: « Importer un fichier » is the 4th card (2026-12-09, when files are on in
+   * Settings). Chosen, {@link importFile} is emitted and the page opens its own import window (it hides this one).
+   */
+  @Input() fileOption = false;
 
   @Output() onClose = new EventEmitter<void>();
   @Output() planTypeSelected = new EventEmitter<NutritionPlanChoice>();
+  @Output() importFile = new EventEmitter<void>();
+
+  readonly choiceTitles = NUTRITION_CHOICE_TITLES;
+  readonly choiceTexts = NUTRITION_CHOICE_TEXTS;
+  readonly choiceIcons = NUTRITION_CHOICE_ICONS;
 
   showDurationModal = false;
   nutritionDurationWeeks = 4;
@@ -110,6 +129,30 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
 
   get hasAnyPlanType(): boolean {
     return this.canCreateFullMealPlan || this.canCreateAnyMacroPlan;
+  }
+
+  /** The cards of the first step, the types switched off in Settings left out. */
+  get choices(): NutritionStartChoice[] {
+    const config = this.coachSettingsService.getConfig();
+    return nutritionChoices(
+      {
+        fullMealPlan: this.canCreateFullMealPlan,
+        macroPlanDaily: this.canCreateMacroDailyPlan,
+        macroPlanMeal: this.canCreateMacroEachMealPlan,
+        nutritionFileEnabled: config.nutrition?.nutritionFileEnabled,
+      },
+      this.fileOption && !this.asTemplate,
+    );
+  }
+
+  choose(choice: NutritionStartChoice): void {
+    if (choice === 'file') {
+      this.showDurationModal = false;
+      this.selectedPlanType = null;
+      this.importFile.emit();
+      return;
+    }
+    this.selectPlanType(choice);
   }
 
   get shouldShowMainModal(): boolean {
@@ -242,18 +285,12 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
     this.router.navigate(['/nutrition/create-full-plan'], { queryParams });
   }
 
+  /** A single card left (the others switched off in Settings): it is taken at once. */
   private applyAutoSelectionRules(): void {
     if (!this.isVisible) return;
 
-    const enabledChoices: NutritionPlanChoice[] = [];
-
-    if (this.canCreateFullMealPlan) enabledChoices.push('full');
-    if (this.canCreateMacroDailyPlan) enabledChoices.push('macro-total');
-    if (this.canCreateMacroEachMealPlan) enabledChoices.push('macro-each');
-
-    if (enabledChoices.length === 1) {
-      this.selectPlanType(enabledChoices[0]);
-    }
+    const single = onlyChoice(this.choices);
+    if (single) this.choose(single);
   }
 
   private navigateToMacroDaily(): void {

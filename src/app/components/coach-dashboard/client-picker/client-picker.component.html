@@ -1,0 +1,43 @@
+<div class="assign-overlay" *ngIf="action" (click)="close()">
+  <div class="assign-card assign-card--form picker-card" role="dialog" aria-modal="true" aria-labelledby="client-picker-title"
+       (click)="$event.stopPropagation()" (keydown)="onKeydown($event)">
+    <button class="assign-close" type="button" (click)="close()" [attr.aria-label]="'CLOSE' | translate">×</button>
+    <h2 id="client-picker-title">{{ titleKey | translate }}</h2>
+    <p>{{ nextStepKey | translate }}</p>
+
+    <div class="picker-search">
+      <i-feather name="search" aria-hidden="true"></i-feather>
+      <input #search class="assign-input" type="text" autocomplete="off" spellcheck="false"
+             role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="client-picker-list"
+             [attr.aria-activedescendant]="activeId"
+             [attr.aria-label]="'CDASH.PICKER.SEARCH' | translate"
+             [placeholder]="'CDASH.PICKER.SEARCH' | translate"
+             [(ngModel)]="query" (ngModelChange)="onQueryChange()" />
+    </div>
+
+    <ul id="client-picker-list" class="picker-list" role="listbox" [attr.aria-label]="titleKey | translate" *ngIf="shown.length">
+      <li *ngFor="let row of shown; let i = index; trackBy: trackById"
+          class="picker-row" role="option" [id]="optionId(i)"
+          [class.is-active]="i === highlighted" [attr.aria-selected]="i === highlighted"
+          (mouseenter)="highlighted = i" (click)="pick(row)">
+        <span class="picker-avatar tone-{{ tone(row) }}" aria-hidden="true">
+          <img *ngIf="row.photo; else noPhoto" [src]="row.photo" alt="" (error)="onPhotoError(row)" />
+          <ng-template #noPhoto>{{ initialsOf(row) }}</ng-template>
+        </span>
+        <span class="picker-name">{{ row.name }}</span>
+        <span class="picker-last" *ngIf="lastActivity(row) as last">{{ last }}</span>
+        <i-feather class="picker-go" name="chevron-right" aria-hidden="true"></i-feather>
+      </li>
+    </ul>
+
+    <p class="picker-state" *ngIf="status === 'loading' && !rows.length" aria-busy="true">{{ 'CDASH.PICKER.LOADING' | translate }}</p>
+    <div class="assign-error picker-error" *ngIf="status === 'error'" role="alert">
+      <span>{{ 'CDASH.PICKER.ERROR' | translate }}</span>
+      <button type="button" class="picker-retry" (click)="loadClients()">{{ 'RETRY' | translate }}</button>
+    </div>
+    <p class="picker-state" *ngIf="status === 'ready' && !rows.length">{{ 'CDASH.PICKER.EMPTY' | translate }}</p>
+    <p class="picker-state" *ngIf="rows.length && !shown.length">{{ 'CDASH.PICKER.NO_MATCH' | translate }}</p>
+
+    <p class="picker-keys" *ngIf="shown.length">{{ 'CDASH.PICKER.KEYS' | translate }}</p>
+  </div>
+</div>

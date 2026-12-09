@@ -115,7 +115,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   programToAssign: NutritionPlan | null = null;
   showAssignModal = false;
 
-  showNutritionPlanTypeModal = false;
   showImportFileModal = false;
   importFile: File | null = null;
   importFileKind: 'PDF' | 'EXCEL' | null = null;
@@ -169,9 +168,18 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     this.loadNutritionFileSetting();
     this.loadPlans();
     this.loadOtherTabCount();
+    this.openImportFromAddress();
     document.addEventListener('click', this.documentClickHandler);
   }
 
+
+  /** « Importer un fichier » chosen in the dashboard's nutrition chooser: /nutrition/plans?import=1. */
+  private openImportFromAddress(): void {
+    if (this.route.snapshot.queryParamMap.get('import') !== '1') return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { import: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.activeTab === 'templates' || this.nutritionFileEnabled === false) return;
+    this.openImportNutritionFile();
+  }
 
   private loadNutritionFileSetting(): void {
     this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
@@ -183,7 +191,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
           this.programTypeFilter = this.activeTab === 'templates' ? 'ALL' : 'APP';
         }
         if (!this.nutritionFileEnabled) {
-          this.showNutritionPlanTypeModal = false;
           this.showImportFileModal = false;
         }
       },
@@ -702,27 +709,22 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
     return this.getMatchingPlans().slice(start, start + this.pageSize);
   }
 
+  /**
+   * One window of 4 cards (2026-12-09): Plan complet, Objectifs du jour, Objectifs par repas, Importer un fichier
+   * (before: « standard ou fichier ? », then the type). A YoCoach template is always a plan made in the app.
+   */
   openChooseModal() {
-    // A YoCoach template is a plan made in the app (no PDF / Excel file).
-    if (this.nutritionFileEnabled === false || this.publicTemplates) {
-      this.createNormalNutritionPlan();
-      return;
-    }
-
-    this.showNutritionPlanTypeModal = true;
+    this.showChooseModal = true;
   }
 
   closeChooseModal() {
     this.showChooseModal = false;
   }
 
-  closeNutritionPlanTypeModal() {
-    this.showNutritionPlanTypeModal = false;
-  }
-
-  createNormalNutritionPlan() {
-    this.showNutritionPlanTypeModal = false;
-    this.showChooseModal = true;
+  /** « Importer un fichier » in the chooser. */
+  importFromChooser() {
+    this.showChooseModal = false;
+    this.openImportNutritionFile();
   }
 
   openImportNutritionFile() {
@@ -730,7 +732,6 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
       return;
     }
 
-    this.showNutritionPlanTypeModal = false;
     this.importFile = null;
     this.importFileKind = null;
     this.importPlanName = '';
@@ -823,6 +824,11 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
         next: () => {
           this.importSaving = false;
           this.closeImportNutritionFile();
+          // Imported from the « Programmes » tab (4-card chooser): the new file is shown in its own tab.
+          if (this.programTypeFilter === 'APP') {
+            this.programTypeFilter = 'FILES';
+            this.currentPage = 0;
+          }
           this.loadPlans();
         },
         error: (error) => {

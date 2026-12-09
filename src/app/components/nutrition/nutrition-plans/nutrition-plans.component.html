@@ -241,34 +241,6 @@
 
   <!-- keep existing modals -->
 
-  <!-- Nutrition Plan Type Modal -->
-  <div class="nutrition-type-overlay" *ngIf="showNutritionPlanTypeModal && nutritionFileEnabled !== false" (click)="closeNutritionPlanTypeModal()">
-    <div class="nutrition-type-modal" (click)="$event.stopPropagation()">
-      <div class="nutrition-type-header">
-        <h3>{{ 'CHOOSE_NUTRITION_PLAN_TYPE' | translate }}</h3>
-        <button type="button" class="modal-x" (click)="closeNutritionPlanTypeModal()">×</button>
-      </div>
-
-      <div class="nutrition-type-body nutrition-type-body--workout-like">
-        <div class="nutrition-type-card">
-          <h4>{{ 'NORMAL_NUTRITION_PLAN' | translate }}</h4>
-          <p>{{ 'NORMAL_NUTRITION_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" type="button" (click)="createNormalNutritionPlan()">{{ 'CREATE_NORMAL_NUTRITION' | translate }}</button>
-        </div>
-
-        <div class="nutrition-type-card" *ngIf="nutritionFileEnabled !== false">
-          <h4>{{ 'FILE_NUTRITION_PLAN' | translate }}</h4>
-          <p>{{ 'FILE_NUTRITION_LIBRARY_DESCRIPTION' | translate }}</p>
-          <button class="type-action" type="button" (click)="openImportNutritionFile()">{{ 'IMPORT_PDF_EXCEL' | translate }}</button>
-        </div>
-      </div>
-
-      <div class="nutrition-type-footer">
-        <button class="btn-cancel" type="button" (click)="closeNutritionPlanTypeModal()">{{ 'CANCEL' | translate }}</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Import Nutrition File Modal -->
   <div class="import-nutrition-overlay" *ngIf="showImportFileModal" (click)="closeImportNutritionFile()">
     <div class="import-nutrition-modal" (click)="$event.stopPropagation()">
@@ -320,7 +292,9 @@
     [isVisible]="showChooseModal"
     [isAssign]="false"
     [asTemplate]="publicTemplates && isAdmin"
+    [fileOption]="!publicTemplates"
     (onClose)="closeChooseModal()"
+    (importFile)="importFromChooser()"
   ></app-choose-plan-type-modal>
 
   <!-- Delete Plan Modal -->
