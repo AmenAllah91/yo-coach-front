@@ -7,7 +7,7 @@ import { Component, HostListener, Input, ViewChild, forwardRef, inject } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Client, ClientService, clientStatusErrorKey } from 'app/service/client.service';
+import { Client, ClientService } from 'app/service/client.service';
 import { UsersService } from 'app/service/users.service';
 
 import { ChoosePlanTypeModalComponent, NutritionPlanChoice } from 'app/components/nutrition/choose-plan-type-modal/choose-plan-type-modal.component';
@@ -18,6 +18,7 @@ import { NutritionSelectionModalComponent } from './nutrition-selection-modal/nu
 import { WorkoutProgramSelectionModalComponent } from './workout-program-selection-modal/workout-program-selection-modal.component';
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
+import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
 import { AssignmentsApiService, FormAssignment } from '../../forms/services/assignments-api.service';
 import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
 import { FormsApiService, Form } from '../../forms/services/forms-api.service';
@@ -156,6 +157,7 @@ import { isFilePlan } from '@shared/models/program-file-check';
     WorkoutProgramSelectionModalComponent,
     AssignSelectModalComponent,
     FormSelectionModalComponent,
+    ClientFileActionsComponent,
     CalendarClientsComponent,
     ProgressPicturesComponent,
     ExerciseProgressComponent,
@@ -229,6 +231,8 @@ export class ProfilClientComponent {
   @ViewChild(NutritionClientTabComponent) nutritionTab: NutritionClientTabComponent;
   /** IA-33: AI program for this client (questions prefilled from the profile). */
   @ViewChild(WorkoutAiDialogComponent) workoutAi?: WorkoutAiDialogComponent;
+  /** « ⋮ » of the header: archive, reactivate, remove (2026-12-09), also asked by the archived notice. */
+  @ViewChild(ClientFileActionsComponent) fileActions?: ClientFileActionsComponent;
 
   activeTab: TabId = 'dashboard';
   /** Team of coaches (TEAM-10): in a head coach's space, the tabs of the modules opened to the assistant only. */
@@ -1184,25 +1188,17 @@ export class ProfilClientComponent {
     return false;
   }
 
-  private reactivating = false;
+  /** Archived or reactivated from « ⋮ » or the notice (same confirmation as the list): the file is read again. */
+  onClientStatusChanged(client: Client): void {
+    if (client) this.client = client;
+    this.profileCache.forget('client', this.clientId);
+    this.loadClientData();
+  }
 
-  reactivateClient(): void {
-    if (this.reactivating || this.clientFormer) return;
-    this.reactivating = true;
-    this.clientService.updateClientStatus(this.clientId, 'ACTIVE').subscribe({
-      next: client => {
-        this.reactivating = false;
-        this.client = client;
-        this.profileCache.forget('client', this.clientId);
-        this.loadClientData();
-      },
-      error: error => {
-        this.reactivating = false;
-        // A readable message (a full plan opens the plan notice of the interceptor).
-        const key = clientStatusErrorKey(error);
-        if (key) this.toastService.error(this.translate.instant(key));
-      },
-    });
+  /** Removed from the coach's list (nothing is erased): back to the client list. */
+  onClientRemoved(): void {
+    this.profileCache.forget('client', this.clientId);
+    void this.router.navigate(['/clients']);
   }
 
   constructor(
@@ -2738,7 +2734,16 @@ export class ProfilClientComponent {
     if (!this.canCoach()) return;
     this.assignPresetStart = start || null;
     this.assignType = type;
-    this.showAssignSelectModal = true;
+    // The list opens directly, « + Créer un nouveau programme » on top (2026-12-09): no « existing or new » step.
+    this.onExistingFromAssignModal();
+  }
+
+  /** « + Créer un nouveau … » on top of a list: the list closes, the creation of the same kind opens. */
+  createFromAssignList(): void {
+    this.showProgramSelectionModal = false;
+    this.showNutritionSelectionModal = false;
+    this.showFormSelectionModal = false;
+    this.onCreateFromAssignModal();
   }
 
   onExistingFromAssignModal() {
@@ -3431,7 +3436,8 @@ export class ProfilClientComponent {
     if (!this.canCoach()) return;
     this.closeAllOverlays();
     this.assignType = 'CHECKIN';
-    this.showAssignSelectModal = true;
+    // The list of check-ins opens directly, « + Créer un nouveau check-in » on top (2026-12-09).
+    this.onExistingFromAssignModal();
   }
 
   onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; noEndDate?: boolean; sendTime?: string | null }) {

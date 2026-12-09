@@ -1,0 +1,32 @@
+<div class="modal-backdrop" (click)="close()">
+  <div class="status-modal" role="dialog" aria-modal="true" aria-labelledby="csm-title" (click)="$event.stopPropagation()">
+    <div class="status-modal-header">
+      <div class="modal-icon" [class.archived]="archiving" [class.active]="!archiving">
+        <i-feather [name]="archiving ? 'archive' : 'rotate-ccw'"></i-feather>
+      </div>
+      <div>
+        <h3 id="csm-title">{{ titleKey | translate }}</h3>
+        <p *ngIf="clientName">{{ clientName }}</p>
+      </div>
+      <button class="modal-close" type="button" (click)="close()" [disabled]="busy" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </div>
+
+    <p class="modal-description">{{ descriptionKey | translate }}</p>
+
+    <div class="modal-actions">
+      <button class="secondary-btn" type="button" (click)="close()" [disabled]="busy">
+        {{ 'CANCEL' | translate }}
+      </button>
+      <button class="confirm-btn" type="button" [class.success]="!archiving" (click)="confirm()" [disabled]="busy">
+        {{ busy ? ('SAVING' | translate) : (confirmKey | translate) }}
+      </button>
+    </div>
+
+    <div class="modal-note">
+      <i-feather name="info"></i-feather>
+      {{ noteKey | translate }}
+    </div>
+  </div>
+</div>

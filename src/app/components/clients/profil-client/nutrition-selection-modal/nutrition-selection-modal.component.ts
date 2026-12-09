@@ -37,6 +37,12 @@ export class NutritionSelectionModalComponent implements OnChanges {
   @Input() loadingPrograms = false;
   @Input() page = 0;
   @Input() totalPages = 0;
+  /**
+   * Opened straight from the client file (2026-12-09): « + Créer un nouveau … » on top of the list (this text key),
+   * and « Annuler » closes instead of going back to a choice window.
+   */
+  @Input() createLabel = '';
+  @Output() createClick = new EventEmitter<void>();
 
   // events vers parent
   @Output() closeModal = new EventEmitter<void>();
@@ -173,6 +179,12 @@ export class NutritionSelectionModalComponent implements OnChanges {
     if (this.assigning) return;
     this.reset();
     this.backClick.emit();
+  }
+
+  createNew(): void {
+    if (this.assigning) return;
+    this.reset();
+    this.createClick.emit();
   }
 
   assign(): void {

@@ -95,7 +95,8 @@ export class FirstStepsComponent implements OnInit {
 
   openStart(step: CoachGuideStartStep): void {
     switch (step) {
-      case 'PROFILE': void this.router.navigate(['/edit-profile', sessionStorage.getItem('userId') || '']); break;
+      // The photo and the presentation the clients see: Réglages › Ma présentation (2026-12-09).
+      case 'PROFILE': void this.router.navigate(['/configuration'], { queryParams: { tab: 'publicProfile' } }); break;
       case 'BRANDING': void this.router.navigate(['/theme']); break;
       case 'WEBSITE': void this.router.navigate(['/websites/create']); break;
       case 'PROGRAM':
