@@ -11,6 +11,8 @@ export function nutritionRailWeeks(
   days: MealDay[],
   weeks: NutritionWeek[],
   translate: TranslateService,
+  /** Programme d'un client : jour passé ou déjà commencé (une semaine qui en a un ne se supprime pas). */
+  dayLocked: (day: MealDay) => boolean = () => false,
 ): RailWeek<NutritionWeek, MealDay>[] {
   return weeks.map((week) => ({
     week,
@@ -26,5 +28,6 @@ export function nutritionRailWeeks(
       date: draft.dayDate(item.day),
       state: draft.dayRailState(days, item.day),
     })),
+    locked: week.days.some((item) => dayLocked(item.day)),
   }));
 }

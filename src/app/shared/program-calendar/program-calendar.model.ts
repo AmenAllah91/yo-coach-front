@@ -68,6 +68,8 @@ export interface CalendarWeek<T = unknown> {
   cells: CalendarCell<T>[];
   /** The week of today (a client's program). */
   current: boolean;
+  /** A client's program: a day of the week is past or already started, so the week cannot be deleted. */
+  locked: boolean;
   /** Progress bar: done over planned (client), else filled days over 7. */
   progress: number;
   progressText: string;
@@ -217,6 +219,7 @@ export function buildCalendarWeeks<T>(source: CalendarSource<T>): CalendarWeek<T
       pad: Array.from({ length: 7 - days.length }, (_, i) => i),
       cells,
       current: cells.some((cell) => cell.today),
+      locked: cells.some((cell) => cell.locked),
       progress: client ? Math.round((done / planned) * 100) : Math.round((filled / 7) * 100),
       progressText: !client
         ? source.t('PROGRAM_DAYS_FILLED_SHORT', { count: filled, total: 7 })

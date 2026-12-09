@@ -332,6 +332,20 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
     justify-content: center !important;
   }
 
+  /* Copier, Jour libre, Vider le jour : deux par ligne, le reste dessous, jamais hors de la carte. */
+  #{$rail} .wk-day-editor__actions {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  #{$rail} .wk-day-editor__head .wk-restmark {
+    flex: 1 1 140px !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 6px 12px !important;
+    margin-inline: 0 !important;
+  }
+
   #{$rail} > .np-link {
     padding: 8px 16px !important;
   }

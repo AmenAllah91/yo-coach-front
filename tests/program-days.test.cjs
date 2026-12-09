@@ -164,3 +164,13 @@ test('the editor frames the exact field to fix: the count, the weight or the res
     assert.equal(days.workoutSetValid(set, kind), !found.value && !found.weight && !found.rest);
   }
 });
+
+test('a client program keeps every week up to the last one already started', () => {
+  const locked = new Set([2, 9]);
+  const program = Array.from({ length: 28 }, (_, i) => i);
+  assert.equal(days.minimumWeeksKept(program, (d) => locked.has(d)), 2, 'day 10 (week 2) is the last started day');
+  assert.equal(days.minimumWeeksKept(program, (d) => d === 21), 4, 'the first day of week 4');
+  assert.equal(days.minimumWeeksKept(program, (d) => d === 20), 3, 'the last day of week 3');
+  assert.equal(days.minimumWeeksKept(program, () => false), 0, 'nothing started: no minimum');
+  assert.equal(days.minimumWeeksKept(null, () => true), 0);
+});

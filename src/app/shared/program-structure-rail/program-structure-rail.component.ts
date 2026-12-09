@@ -32,6 +32,8 @@ export interface RailWeek<W = unknown, D = unknown> {
   ready: number;
   collapsed: boolean;
   days: RailDay<D>[];
+  /** Programme d'un client : un jour de la semaine est passé ou déjà commencé, elle ne peut pas être supprimée. */
+  locked?: boolean;
 }
 
 /**

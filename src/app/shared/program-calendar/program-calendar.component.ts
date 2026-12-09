@@ -283,7 +283,7 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked, OnIn
     if (cell.hasContent) items.push({ type: 'move', label: this.ht('Move', 'Déplacer'), icon: 'move' });
     if (this.canCopy) items.push({ type: 'copy', label: this.translate.instant('COPY_DAYS.BUTTON_COPY_DAY'), icon: 'copy', disabled: !cell.hasContent });
     items.push({ type: 'rest', label: this.restLabel(cell), icon: cell.rest ? (this.isWorkout ? 'activity' : 'coffee') : (this.isWorkout ? 'moon' : 'flag') });
-    if (this.canClear && !cell.rest) items.push({ type: 'clear', label: this.translate.instant('DAY_MENU_CLEAR'), icon: 'x-circle', disabled: !cell.hasContent });
+    if (this.canClear && !cell.rest) items.push({ type: 'clear', label: this.translate.instant(this.isWorkout ? 'DAY_MENU_CLEAR' : 'NUTRITION_DAY_MENU_CLEAR'), icon: 'x-circle', disabled: !cell.hasContent });
     return items;
   }
 
