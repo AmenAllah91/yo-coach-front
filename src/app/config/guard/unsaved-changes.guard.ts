@@ -15,6 +15,14 @@ export const LEAVE_UNSAVED: ConfirmOptions = {
   cancel: 'UNSAVED_LEAVE.STAY',
 };
 
+/** The question asked before closing a window (modal) whose content was not saved: a click outside, ✕, « Annuler ». */
+export const CLOSE_UNSAVED: ConfirmOptions = {
+  title: 'UNSAVED_CLOSE.TITLE',
+  text: 'UNSAVED_CLOSE.TEXT',
+  confirm: 'UNSAVED_CLOSE.CONFIRM',
+  cancel: 'UNSAVED_CLOSE.STAY',
+};
+
 /** Leaving an editor with unsaved changes (back button, menu, any link) asks first. */
 export const unsavedChangesGuard: CanDeactivateFn<LeavesUnsavedChanges> = (component) =>
   !component?.hasUnsavedChanges() || inject(ConfirmDialogService).ask(LEAVE_UNSAVED);

@@ -17,8 +17,6 @@
   <div class="content">
     <!-- Admin announcements for the coaches (planned update, incident...). -->
     <app-announcement-banner></app-announcement-banner>
-    <!-- Admin announcements for the coaches (planned update, incident...). -->
-    <app-announcement-banner></app-announcement-banner>
     <!-- SUB-30: trial ending, late payment, read-only account. -->
     <app-subscription-banner></app-subscription-banner>
     <router-outlet></router-outlet>
@@ -32,3 +30,8 @@
 
 <!-- Confirmation before an action that loses something (ConfirmDialogService). -->
 <app-confirm-dialog></app-confirm-dialog>
+
+<!-- « L'assigner à des clients ? » back on the list after creating a program, a plan or a check-in (Settings). -->
+@defer (on idle) {
+  <app-post-create-assign [watchCreations]="true"></app-post-create-assign>
+}

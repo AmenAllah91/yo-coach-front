@@ -86,17 +86,20 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'forms/create-form',
         loadComponent: () => import('./components/forms/create-form/create-form.component').then((m) => m.CreateFormComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       { path: 'assignments/me', loadComponent: () => import('./components/forms/my-assignments-component/my-assignments.component').then((m) => m.MyAssignmentsComponent) },
       { path: 'assignments/:id/fill', loadComponent: () => import('./components/forms/assignment-fill-component/assignment-fill.component').then((m) => m.AssignmentFillComponent) },
       {
         path: 'forms/:id/edit',
         loadComponent: () => import('./components/forms/create-form/create-form.component').then((m) => m.CreateFormComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       { path: 'forms', loadComponent: () => import('./components/forms/forms-list/forms-list.component').then((m) => m.FormsListComponent) },
       {
         path: 'workout/exercise-library',
         loadComponent: () => import('./components/exercise-library/exercise-library.component').then((m) => m.ExerciseLibraryComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'clients',
@@ -180,6 +183,7 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'nutrition/custom-foods',
         loadComponent: () => import('./components/nutrition/custom-foods/custom-foods.component').then((m) => m.CustomFoodsComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/meals',
@@ -199,6 +203,7 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'nutrition/food-replacement-groups',
         loadComponent: () => import('./components/nutrition/food-replacement-groups/food-replacement-groups.component').then((m) => m.FoodReplacementGroupsComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'nutrition/plans',
@@ -377,6 +382,7 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'configuration',
         loadComponent: () => import('./components/configuration-coachng/configuration-coachng.component').then((m) => m.ConfigurationCoachngComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'theme',

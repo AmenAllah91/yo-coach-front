@@ -1,6 +1,6 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
@@ -15,6 +15,8 @@ import { DocumentService } from '../../service/document.service';
 import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-validation';
 import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
 import { TranslateModule } from '@ngx-translate/core';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 
 @Component({
   selector: 'app-exercise-library',
@@ -34,7 +36,7 @@ import { TranslateModule } from '@ngx-translate/core';
     '../../shared/styles/video-player.scss',
   ],
 })
-export class ExerciseLibraryComponent implements OnInit, OnDestroy {
+export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   selectedExercise: string | null = null;
   showCreateModal = false;
   showExerciseSelectModal = false;
@@ -188,6 +190,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private location: Location,
     private hostElement: ElementRef<HTMLElement>,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   ngOnInit() {
@@ -493,6 +496,49 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     if (this.isSaving) return;
     this.resetForm();
     this.showCreateModal = true;
+    this.rememberModal();
+  }
+
+  /** What the exercise window held when it opened, to tell whether the coach changed something since. */
+  private modalOpened = '';
+  private askingToClose = false;
+
+  private modalContent(): string {
+    return JSON.stringify([
+      this.exerciseName.trim(), this.exerciseType, this.equipment, this.muscle, this.videoLink.trim(),
+      this.exerciseDescription.trim(), this.isTemplate, this.imageFile?.name ?? '', this.videoFile?.name ?? '',
+      this.uploadedImageUrl, this.uploadedVideoUrl,
+    ]);
+  }
+
+  private rememberModal(): void {
+    this.modalOpened = this.modalContent();
+  }
+
+  get exerciseFormChanged(): boolean {
+    return this.showCreateModal && this.modalContent() !== this.modalOpened;
+  }
+
+  /** A click outside the window, ✕ or « Annuler »: asks first when what the coach typed would be lost. */
+  async requestCloseCreateModal(): Promise<void> {
+    if (this.isSaving || this.askingToClose) return;
+    if (this.exerciseFormChanged) {
+      this.askingToClose = true;
+      const close = await this.confirmDialog.ask(CLOSE_UNSAVED);
+      this.askingToClose = false;
+      if (!close) return;
+    }
+    this.closeCreateModal();
+  }
+
+  /** Leaving the page (menu, browser back) with the exercise window changed asks first (unsavedChangesGuard). */
+  hasUnsavedChanges(): boolean {
+    return this.exerciseFormChanged && !this.isSaving;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosingTab(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
   }
 
   closeCreateModal() {
@@ -705,6 +751,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy {
     this.uploadedVideoUrl = this.videoLink ? '' : existingVideo;
     this.exerciseDescription = exercise.description || '';
     this.showCreateModal = true;
+    this.rememberModal();
   }
 
   deleteExercise(exercise: Exercise) {

@@ -2836,6 +2836,21 @@ body.client-preview-open { overflow: hidden; }
   line-height: 13px;
 }
 
+/* Weight change since the start: arrow up or down as it really went, green toward the goal, orange away from it. */
+.progress-summary .client-stat-card .stat-detail--change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress-summary .client-stat-card .stat-detail--success {
+  color: light-dark(#00a875, #3ac38e);
+}
+
+.progress-summary .client-stat-card .stat-detail--away {
+  color: light-dark(#d97706, #f0a35a);
+}
+
 .progress-summary .weight-progress-card {
   min-width: 0;
   min-height: 0;

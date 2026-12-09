@@ -23,7 +23,8 @@
     <div class="search-section">
       <div class="search-box">
         <i-feather name="search" class="search-icon"></i-feather>
-        <input type="text" [placeholder]="'SEARCH_FORMS' | translate" />
+        <input type="search" [placeholder]="'SEARCH_FORMS' | translate" [attr.aria-label]="'SEARCH_FORMS' | translate"
+               [value]="formSearch()" (input)="onFormSearch($any($event.target).value)" />
       </div>
     </div>
 
@@ -77,9 +78,9 @@
 
       <div class="mobile-form-list" [attr.aria-label]="'FORMS_LIST' | translate">
         <div class="mobile-form-state" *ngIf="loading()">{{ 'LOADING' | translate }}</div>
-        <div class="mobile-form-state" *ngIf="!loading() && forms().length === 0">{{ 'NO_FORMS_FOUND' | translate }}</div>
+        <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ('NO_FORMS_FOUND' | translate) }}</div>
 
-        <article class="mobile-form-row" *ngFor="let f of forms(); trackBy: trackById">
+        <article class="mobile-form-row" *ngFor="let f of shownForms(); trackBy: trackById">
           <div class="mobile-form-copy">
             <div class="mobile-form-heading">
               <div class="mobile-form-title">{{ f.title || ('UNTITLED' | translate) }}</div>
@@ -132,20 +133,20 @@
             <td colspan="3" class="loading-row">{{ 'LOADING' | translate }}</td>
           </tr>
 
-          <tr *ngIf="!loading() && forms().length === 0">
+          <tr *ngIf="!loading() && shownForms().length === 0">
             <td colspan="3" class="empty-row">
               <app-empty-state
-                *ngIf="viewMode() === 'active' && !searchTerm().trim(); else noFormFound"
+                *ngIf="viewMode() === 'active' && !searching(); else noFormFound"
                 icon="clipboard"
                 title="EMPTY_CHECKINS_TITLE"
                 text="EMPTY_CHECKINS_TEXT"
                 actionLabel="CREATE_FORM"
                 (action)="onAdd()"></app-empty-state>
-              <ng-template #noFormFound>{{ 'NO_FORMS_FOUND' | translate }}</ng-template>
+              <ng-template #noFormFound>{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ('NO_FORMS_FOUND' | translate) }}</ng-template>
             </td>
           </tr>
 
-          <tr *ngFor="let f of forms(); trackBy: trackById">
+          <tr *ngFor="let f of shownForms(); trackBy: trackById">
             <td>
               <div class="form-title">
                 {{ f.title || ('UNTITLED' | translate) }}
@@ -237,7 +238,7 @@
         </table>
       </div>
 
-      <div class="pager" *ngIf="totalPages() > 0">
+      <div class="pager" *ngIf="totalPages() > 0 && !searching()">
         <button
           class="page-btn page-btn--prev"
           type="button"

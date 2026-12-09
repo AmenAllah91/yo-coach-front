@@ -60,6 +60,63 @@ export interface CoachSettingsConfig {
   publicProfile: CoachPublicProfile;
   /** Sent in the chat, in the coach's name, when a new client finishes the onboarding. "{prenom}": first name. */
   welcomeMessage: { enabled: boolean; text: string };
+  /** « Rappels envoyés à vos clients »: the automatic reminders YoCoach sends to the clients (true = sent). */
+  clientReminders: ClientRemindersSettings;
+  /** The client's own « Mes rappels » (his settings, not the coach's): the reminders he receives on his phone. */
+  myReminders: MyRemindersSettings;
+}
+
+/**
+ * The reminders the server sends to the coach's clients on its own, between 08:00 and 21:00 (2026-12-09). Missing
+ * from the server (older version) = all on. {@code taskOverdue} covers the tasks and the habits.
+ */
+export interface ClientRemindersSettings {
+  workoutToday: boolean;
+  workoutOverdue: boolean;
+  nutritionOverdue: boolean;
+  checkInOverdue: boolean;
+  taskOverdue: boolean;
+}
+
+export const CLIENT_REMINDER_KEYS: (keyof ClientRemindersSettings)[] =
+  ['workoutToday', 'workoutOverdue', 'nutritionOverdue', 'checkInOverdue', 'taskOverdue'];
+
+/** Each reminder on unless the server says it is off. */
+export function normalizeClientReminders(value: Partial<ClientRemindersSettings> | null | undefined): ClientRemindersSettings {
+  const result = {} as ClientRemindersSettings;
+  for (const key of CLIENT_REMINDER_KEYS) result[key] = value?.[key] !== false;
+  return result;
+}
+
+/**
+ * « Mes rappels » of a client (2026-12-09): the reminders he receives on his phone. Missing from the server (older
+ * version) = all on; always sent when saving. The coach's messages, a new check-in he sends and his « Relancer » are
+ * not affected. {@code tasks} covers the tasks and the habits.
+ */
+export interface MyRemindersSettings {
+  workouts: boolean;
+  nutrition: boolean;
+  checkIns: boolean;
+  tasks: boolean;
+}
+
+export const MY_REMINDER_KEYS: (keyof MyRemindersSettings)[] = ['workouts', 'nutrition', 'checkIns', 'tasks'];
+
+/** Each reminder on unless the server says it is off. */
+export function normalizeMyReminders(value: Partial<MyRemindersSettings> | null | undefined): MyRemindersSettings {
+  const result = {} as MyRemindersSettings;
+  for (const key of MY_REMINDER_KEYS) result[key] = value?.[key] !== false;
+  return result;
+}
+
+/**
+ * « Un nouveau plan commence avec [N] repas par jour »: one number for the two stored fields. Without
+ * {@code autoCreateMeals} the nutrition editors (web and mobile) create one empty meal, so that is 1.
+ */
+export function mealsPerNewDay(nutrition: { defaultMeals: string; autoCreateMeals: boolean }): number {
+  if (!nutrition.autoCreateMeals) return 1;
+  const value = Number(nutrition.defaultMeals);
+  return Number.isInteger(value) && value > 0 ? value : 1;
 }
 
 /** Text proposed in Settings; also used by the server when the coach leaves the text blank. */
@@ -351,6 +408,8 @@ export class CoachSettingsService {
         practicalDetailsVisible: true, socialLinksVisible: true,
       },
       welcomeMessage: { enabled: false, text: '' },
+      clientReminders: normalizeClientReminders(null),
+      myReminders: normalizeMyReminders(null),
     };
   }
 
@@ -521,6 +580,8 @@ export class CoachSettingsService {
         enabled: config.welcomeMessage?.enabled === true,
         text: config.welcomeMessage?.text || '',
       },
+      clientReminders: normalizeClientReminders(config.clientReminders),
+      myReminders: normalizeMyReminders(config.myReminders),
     };
   }
 }

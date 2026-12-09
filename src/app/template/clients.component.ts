@@ -69,6 +69,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
   /** Removal from the list in progress: a second click does nothing. */
   isRemoving = false;
   isLoading = false;
+  /** The list could not be loaded: « Impossible de charger vos clients » and Retry, not « no client yet ». */
+  loadError = false;
   openDropdownId: string | null = null;
   /** Last activity and 4-week adherence by client id (filled after the page of clients). */
   clientStats = new Map<string, DashboardClientStats>();
@@ -384,6 +386,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
   async loadClients() {
     this.isLoading = true;
+    this.loadError = false;
 
     try {
       const coachId = sessionStorage.getItem('userId') || await this.authService.extractUserId();
@@ -391,6 +394,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
       if (!coachId) {
         console.error('No coach ID found');
         this.isLoading = false;
+        this.loadError = true;
         return;
       }
 
@@ -427,12 +431,15 @@ export class ClientsComponent implements OnInit, OnDestroy {
           error: (error) => {
             if (request !== this.listRequest) return;
             console.error('Error loading clients:', error);
+            this.clients = [];
+            this.loadError = true;
             this.isLoading = false;
           },
         });
     } catch (error) {
       console.error('Error getting coach ID:', error);
       this.isLoading = false;
+      this.loadError = true;
     }
   }
 
