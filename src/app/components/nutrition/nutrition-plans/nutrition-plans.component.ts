@@ -1,7 +1,8 @@
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 import { ProgramDaysBadgeComponent } from '@shared/components/program-days-badge/program-days-badge.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -593,10 +594,20 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     });
   }
 
-  replaceLibraryFile(plan: NutritionPlan): void {
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async replaceLibraryFile(plan: NutritionPlan): Promise<void> {
     this.openDropdownId = null;
     if (!plan?.id || this.libraryReplaceSaving) return;
-    if (!window.confirm(this.translate.instant('PROGRAM_FILES.LIBRARY_REPLACE_CONFIRM'))) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.REPLACE_FILE_TITLE',
+      text: 'CONFIRM_ACTION.REPLACE_LIBRARY_FILE_TEXT',
+      confirm: 'CONFIRM_ACTION.REPLACE_FILE_CONFIRM',
+      tone: 'primary',
+      icon: 'upload',
+    });
+    if (!confirmed || this.libraryReplaceSaving) return;
     this.libraryReplaceTarget = plan;
     const input = document.getElementById('library-nutrition-replace-input') as HTMLInputElement | null;
     if (input) {

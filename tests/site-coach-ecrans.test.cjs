@@ -104,3 +104,48 @@ test('dashboard: the empty « Paiements » widget offers « Configurer les paiem
   const fr = JSON.parse(read('src/assets/i18n/fr.json'));
   assert.equal(fr.PAY_WIDGET_SETUP, 'Configurer les paiements');
 });
+
+test('confirmations: the browser\'s grey window is only left in pages other work is changing (to convert next)', () => {
+  // 2026-12-09: 28 browser windows (confirm / alert) before, 13 after. The ones below are in the client file, the
+  // « Inviter » window, Réglages and the Paiements page, changed by other work the same day.
+  const allowed = new Map(Object.entries({
+    'src/app/components/clients/profil-client/profil-client.component.ts': 2,
+    'src/app/components/clients/profil-client/client-payments-tab/client-payments-tab.component.ts': 1,
+    'src/app/components/clients/profil-client/nutrition-client-tab/nutrition-client-tab.component.ts': 1,
+    'src/app/components/clients/profil-client/workouts-client-tab/workouts-client-tab.component.ts': 1,
+    'src/app/components/body-measurements/body-measurements.component.ts': 1,
+    'src/app/components/clients/add-client-modal/add-client-modal.component.ts': 1,
+    'src/app/components/configuration-coachng/configuration-coachng.component.ts': 2,
+    'src/app/components/payments/coach-payments/coach-payments.component.ts': 4,
+  }));
+  const found = new Map();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(file);
+      else if (file.endsWith('.ts') && !file.endsWith('.spec.ts')) {
+        const calls = read(file).split('\n').filter((line) =>
+          /(window\.(confirm|alert)\(|(^|[^.\w"(])(confirm|alert)\()/.test(line)
+          && !/^\s*(protected |private |public |async )*(confirm|alert)\([^)]*\)\s*(:|\{)/.test(line)
+          && !/\(click\)=|\(confirm\)=/.test(line));
+        if (calls.length) found.set(file, calls.length);
+      }
+    }
+  };
+  walk('src/app');
+  for (const [file, count] of found) {
+    assert.ok(count <= (allowed.get(file) ?? 0), `${file}: ${count} browser window(s), use ConfirmDialogService (or a toast)`);
+  }
+});
+
+test('confirmations: the converted questions have their texts in the three languages', () => {
+  const keys = ['KEEP', 'DECLINE_REQUEST_TITLE', 'CANCEL_INVITATION_TITLE', 'KEEP_MY_REQUEST', 'REMOVE_QUESTION_TITLE',
+    'REMOVE_PART_TITLE', 'REMOVE_OPTION_TITLE', 'REPLACE_FILE_TITLE', 'REPLACE_FILE_CONFIRM', 'REMOVE_TEAM_MEMBER_TITLE',
+    'SHORTEN_PLAN_TITLE', 'SHORTEN_PLAN_CONFIRM'];
+  for (const lang of ['fr', 'en', 'ar']) {
+    const texts = JSON.parse(read(`src/assets/i18n/${lang}.json`)).CONFIRM_ACTION;
+    for (const key of keys) assert.ok(texts[key], `${lang}: CONFIRM_ACTION.${key}`);
+  }
+  // The client's request page is outside the main layout: it holds its own question window.
+  assert.match(read('src/app/components/clients/join/join-pending.component.html'), /<app-confirm-dialog><\/app-confirm-dialog>/);
+});
