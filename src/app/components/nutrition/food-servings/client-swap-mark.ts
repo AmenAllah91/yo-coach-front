@@ -46,3 +46,32 @@ export function clientCanSwap(food: PlanFoodLike | null | undefined, swappable: 
   const key = nameKey(food?.name);
   return !!key && swappable.names.has(key);
 }
+
+export interface ClientPlanFoodLike {
+  manual?: boolean | null;
+  foodRefId?: string | null;
+  foodRef?: { id?: string | null; _id?: string | null } | string | null;
+}
+
+/**
+ * The client's « Changer » on the website (2026-12-09, as in the app: nutrition_detail_screen _canSwap): only for a food
+ * the server lists as swappable (GET /api/food-replacement-groups/plan/{id}/food-ref-ids, the same-name foods included).
+ * Nothing while that list is not known (null), nor for a food typed by hand.
+ */
+export function clientCanSwapFromIds(food: ClientPlanFoodLike | null | undefined, ids: ReadonlySet<string> | null | undefined): boolean {
+  if (!food || food.manual || !ids) return false;
+  const ref = food.foodRef;
+  const id = String((typeof ref === 'string' ? ref : ref?.id || ref?._id) || food.foodRefId || '').trim();
+  return !!id && ids.has(id);
+}
+
+/** The answer of the server, cleaned (ids as text, no blanks). */
+export function swappableIdsFromServer(ids: unknown): Set<string> {
+  const result = new Set<string>();
+  if (!Array.isArray(ids)) return result;
+  for (const id of ids) {
+    const text = String(id ?? '').trim();
+    if (text) result.add(text);
+  }
+  return result;
+}

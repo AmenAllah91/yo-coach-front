@@ -41,6 +41,7 @@ interface ReplacementOption { item: FoodReplacementGroupItem; groupId?: string; 
  * reports and photos, daily feedback, complete day / off-plan).
  */
 import { programFileOpenErrorKey } from '@shared/models/program-file-check';
+import { clientCanSwapFromIds, swappableIdsFromServer } from 'app/components/nutrition/food-servings/client-swap-mark';
 import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
@@ -104,6 +105,13 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   swapFood: any | null = null;
   swapOptions: ReplacementOption[] = [];
   swapSelected: ReplacementOption | null = null;
+  /**
+   * The foods of the opened plan that have a replacement (as in the app, 2026-12-09: « Changer » showed on every food,
+   * then said « Aucun aliment de remplacement trouvé »). Null while unknown: no « Changer » until the answer.
+   * Kept 10 minutes per plan.
+   */
+  swappableFoodRefIds: Set<string> | null = null;
+  private static readonly swappableCache = new Map<string, { ids: Set<string>; at: number }>();
 
   showPdfPreview = false;
 
@@ -692,6 +700,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.loadFoodImages();
     this.loadMealPhotos();
     this.loadCovers();
+    this.loadSwappableFoods();
   }
 
   backToList(): void {
@@ -915,6 +924,28 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
         day.status = previous.status; day.clientMealLogs = previous.logs;
         this.showToast(this.t('The report could not be saved. Please try again.', 'Le rapport n\'a pas pu être enregistré. Réessayez.'), 'error');
       },
+    }));
+  }
+
+  // Food swap (mobile _canSwap / _loadSwappableFoods)
+  canSwap(food: any): boolean { return !this.previewMode && clientCanSwapFromIds(food, this.swappableFoodRefIds); }
+
+  private loadSwappableFoods(): void {
+    const planId = String(this.item?.plan?.id || '').trim();
+    this.swappableFoodRefIds = null;
+    if (this.previewMode || !planId) return;
+    const hasCatalogFood = (this.day?.meals || []).some((meal: any) => (meal?.foods || []).some((food: any) => !food?.manual && this.foodRefId(food)));
+    if (!hasCatalogFood) return;
+    const kept = ClientNutritionComponent.swappableCache.get(planId);
+    if (kept && Date.now() - kept.at < 10 * 60 * 1000) { this.swappableFoodRefIds = kept.ids; return; }
+    this.subscriptions.add(this.replacementGroups.getFoodRefIdsWithReplacementGroups(planId, true).subscribe({
+      next: ids => {
+        const found = swappableIdsFromServer(ids);
+        ClientNutritionComponent.swappableCache.set(planId, { ids: found, at: Date.now() });
+        if (String(this.item?.plan?.id || '').trim() === planId) this.swappableFoodRefIds = found;
+      },
+      // No « Changer » (the swap needs the network anyway); asked again at the next opening.
+      error: () => {},
     }));
   }
 
