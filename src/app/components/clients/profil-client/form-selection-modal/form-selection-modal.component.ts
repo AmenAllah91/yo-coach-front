@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { FormsApiService, Form } from '../../../forms/services/forms-api.service';
 import {FeatherModule} from "angular-feather";
 import { TranslateModule } from '@ngx-translate/core';
+import { CheckinUntilFieldComponent } from '../../../forms/checkin-until-field/checkin-until-field.component';
+import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../../../forms/checkin-until';
 
 export interface CheckinFormItem {
   id: string;
@@ -21,7 +23,7 @@ function tunisToday(): string {
 @Component({
   selector: 'app-form-selection-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CheckinUntilFieldComponent],
   templateUrl: './form-selection-modal.component.html',
   styleUrls: ['./form-selection-modal.component.scss'],
 })
@@ -38,6 +40,8 @@ export class FormSelectionModalComponent implements OnChanges {
     assignedDate: string;
     dueDate: string;
     endDate: string | null;
+    /** « Sans fin » (2026-12-09): a check-in that repeats until the coach stops it. */
+    noEndDate?: boolean;
   }>();
 
   loading = false;
@@ -48,7 +52,9 @@ export class FormSelectionModalComponent implements OnChanges {
   selectedForm: CheckinFormItem | null = null;
 
   dueDateValue = '';
-  endDateValue = '';
+  /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (before: an end date was required). */
+  until: UntilChoice = defaultUntil();
+  readonly today = tunisToday();
 
   pageIndex = 0;
   pageSize = 50;
@@ -72,7 +78,7 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedFormId = null;
     this.selectedForm = null;
     this.dueDateValue = '';
-    this.endDateValue = '';
+    this.until = defaultUntil();
     this.error = null;
   }
 
@@ -140,7 +146,7 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedForm = form;
 
     this.scheduleEnabled = false;
-    this.endDateValue = '';
+    this.until = defaultUntil();
 
     const today = tunisToday();
     this.dueDateValue = today;
@@ -152,7 +158,7 @@ export class FormSelectionModalComponent implements OnChanges {
     const hasSchedule = !!this.selectedForm.raw?.schedule;
 
     if (hasSchedule) {
-      return !!this.endDateValue;
+      return !untilError(this.until, tunisToday());
     }
 
     return this.scheduleEnabled ? !!this.dueDateValue : true;
@@ -174,11 +180,18 @@ export class FormSelectionModalComponent implements OnChanges {
       }
     }
 
+    const until = untilFields(this.until);
     this.assignForm.emit({
       form,
       assignedDate: hasSchedule ? '' : dueDate!,
       dueDate: hasSchedule ? null as any : dueDate,
-      endDate: hasSchedule ? this.endDateValue : null,
+      endDate: hasSchedule ? until.endDate : null,
+      ...(hasSchedule && until.noEndDate ? { noEndDate: true } : {}),
     });
+  }
+
+  /** « Programmer » for a check-in that goes out later (its rhythm, or the date chosen), « Assigner » for now. */
+  get assignButtonKey(): string {
+    return assignButtonKey(!!this.selectedForm?.raw?.schedule, this.scheduleEnabled && !!this.dueDateValue);
   }
 }

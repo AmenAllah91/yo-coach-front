@@ -32,6 +32,7 @@
           [(ngModel)]="searchTerm"
           (input)="onSearch()">
       </div>
+      <app-food-toggle *ngIf="!isAdmin" [customOnly]="customOnly" (toggleChange)="onMineChange($event)"></app-food-toggle>
     </div>
 
     <p *ngIf="loading" class="food-status" role="status">{{'LOADING_FOODS'|translate}}</p>
@@ -54,7 +55,7 @@
                   <i class="fas" [ngClass]="getFoodIcon(food.name)"></i>
                 </ng-template>
               </span>
-              <h4>{{ food.name }}</h4>
+              <h4>{{ food.name }}<span class="food-mine" *ngIf="!isAdmin && !food.isGeneral">{{ 'FOOD_MINE_BADGE' | translate }}</span></h4>
             </div>
           </div>
           <div class="col-weight">
@@ -129,7 +130,7 @@
       </div>
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !loading">
-        <p>{{ 'NO_FOODS_FOUND' | translate }}</p>
+        <p>{{ (customOnly && !isAdmin && !searchTerm.trim() ? 'NO_MY_FOODS_YET' : 'NO_FOODS_FOUND') | translate }}</p>
       </div>
     </div>
   </div>

@@ -862,3 +862,138 @@
     font-size: 12px;
   }
 }
+
+/* =========================================
+   « Saisir plusieurs mesures » and the latest value in the list (2026-12-09)
+========================================= */
+
+.measurement-type__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.measurement-type__last {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.measurements-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.batch-measurements-btn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid light-dark(#bfe3f7, #2b4a5a);
+  border-radius: 10px;
+  background: light-dark(#eef8fe, #1b2a33);
+  color: light-dark(#0b6fa4, #8fd0f5);
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.measurement-modal--batch {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+}
+
+.measurement-modal--batch .measurement-modal-body {
+  overflow-y: auto;
+}
+
+.batch-list {
+  display: grid;
+  gap: 4px;
+}
+
+.measurement-modal-body .batch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid light-dark(#eef2f7, #2c3036);
+}
+
+.batch-row__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.batch-row__name i {
+  width: 16px;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+.batch-row__last {
+  flex-basis: 100%;
+  padding-inline-start: 24px;
+  color: light-dark(#94a3b8, #8c919a);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.batch-row__input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.measurement-modal-body .batch-row__input input {
+  padding-inline-end: 40px;
+}
+
+.measurement-modal-body .batch-row__input input.is-invalid {
+  border-color: light-dark(#dc2626, #ff8275);
+}
+
+.batch-row__unit {
+  position: absolute;
+  inset-inline-end: 12px;
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.batch-row__error {
+  grid-column: 1 / -1;
+}
+
+.batch-missing {
+  margin: 0;
+  padding: 0 20px;
+  color: light-dark(#b45309, #f0b46b);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: end;
+}
+
+@media (max-width: 768px) {
+  .measurements-actions {
+    width: 100%;
+  }
+
+  .measurements-actions > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .measurement-modal-body .batch-row {
+    grid-template-columns: minmax(0, 1fr) 120px;
+  }
+}

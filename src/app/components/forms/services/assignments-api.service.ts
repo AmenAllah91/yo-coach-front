@@ -59,6 +59,8 @@ export interface AssignFormRequest {
   assigneeIds: string[];
   dueDate?: string | null;
   endDate?: string | null;   // ✅ ADD THIS
+  /** « Sans fin » (2026-12-09): a check-in that repeats with no end date (the server needs it said in so many words). */
+  noEndDate?: boolean | null;
 }
 /** The coach's check-in inbox (CE CheckinInboxService, 2026-11-19). Late = 1 to 7 days, missed = more than 7 days. */
 export interface CheckinInboxCounts {

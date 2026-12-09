@@ -3457,8 +3457,8 @@ export class ProfilClientComponent {
     this.showAssignSelectModal = true;
   }
 
-  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null }) {
-    const { form, dueDate, endDate } = payload;
+  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; noEndDate?: boolean }) {
+    const { form, dueDate, endDate, noEndDate } = payload;
     const hasSchedule = !!form.schedule;
 
     this.showFormSelectionModal = false;
@@ -3470,6 +3470,8 @@ export class ProfilClientComponent {
           assigneeIds: [this.clientId],
           dueDate: hasSchedule ? null : (dueDate || null),
           endDate: hasSchedule ? (endDate || null) : null,
+          // « Sans fin » (2026-12-09): no end date, said in so many words.
+          ...(hasSchedule && noEndDate && !endDate ? { noEndDate: true } : {}),
         })
       ),
       finalize(() => {

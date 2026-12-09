@@ -19,16 +19,6 @@
         (input)="onSearch()"
       />
     </div>
-
-    <select
-      class="status-select"
-      [(ngModel)]="statusFilter"
-      (change)="onStatusChange()"
-    >
-      <option value="all">{{ 'STATUS_ALL' | translate }}</option>
-      <option value="active">{{ 'STATUS_ACTIVE' | translate }}</option>
-      <option value="inactive">{{ 'STATUS_INACTIVE' | translate }}</option>
-    </select>
   </div>
 
   <div class="groups-loading" *ngIf="loading" aria-live="polite" [attr.aria-label]="'LOADING_FOOD_REPLACEMENT_GROUPS' | translate">

@@ -1,62 +1,65 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 
+/** « Tous / Mes aliments » on the coach's food page (used since 2026-12-09). */
 @Component({
   selector: 'app-food-toggle',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslateModule],
   template: `
-    <div class="toggle-container">
-      <div class="toggle-switch">
-        <button 
-          class="toggle-option" 
-          [class.active]="!customOnly"
-          (click)="onToggle(false)">
-          All Foods
-        </button>
-        <button 
-          class="toggle-option" 
-          [class.active]="customOnly"
-          (click)="onToggle(true)">
-          Custom Foods
-        </button>
-      </div>
+    <div class="toggle-switch" role="group" [attr.aria-label]="'FOODS_FILTER_LABEL' | translate">
+      <button
+        type="button"
+        class="toggle-option"
+        [class.active]="!customOnly"
+        [attr.aria-pressed]="!customOnly"
+        (click)="onToggle(false)">
+        {{ 'FOODS_FILTER_ALL' | translate }}
+      </button>
+      <button
+        type="button"
+        class="toggle-option"
+        [class.active]="customOnly"
+        [attr.aria-pressed]="customOnly"
+        (click)="onToggle(true)">
+        {{ 'FOODS_FILTER_MINE' | translate }}
+      </button>
     </div>
   `,
   styles: [`
-    .toggle-container {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 24px;
+    :host {
+      display: inline-flex;
     }
 
     .toggle-switch {
       display: flex;
-      background: light-dark(#f8f9fa, #171a1e);
+      background: light-dark(#f1f5f9, #171a1e);
       border-radius: 8px;
       padding: 4px;
-      border: 1px solid light-dark(#dee2e6, #363a40);
+      border: 1px solid light-dark(#e2e8f0, #363a40);
     }
 
     .toggle-option {
-      padding: 8px 16px;
+      padding: 8px 14px;
       border: none;
       background: transparent;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       font-size: 14px;
-      font-weight: 500;
-      color: light-dark(#6c757d, #a3abb2);
-      transition: all 0.2s;
+      font-weight: 600;
+      white-space: nowrap;
+      color: light-dark(#64748b, #a3abb2);
+      transition: background 0.2s, color 0.2s;
 
       &:hover {
-        color: light-dark(#495057, #c2cad2);
+        color: light-dark(#334155, #c2cad2);
       }
 
       &.active {
-        background: #007bff;
-        color: white;
-        box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+        background: light-dark(#fff, #2a3038);
+        color: light-dark(#0f172a, #f1f5f9);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
       }
     }
   `]
@@ -66,6 +69,7 @@ export class FoodToggleComponent {
   @Output() toggleChange = new EventEmitter<boolean>();
 
   onToggle(customOnly: boolean) {
+    if (customOnly === this.customOnly) return;
     this.customOnly = customOnly;
     this.toggleChange.emit(customOnly);
   }

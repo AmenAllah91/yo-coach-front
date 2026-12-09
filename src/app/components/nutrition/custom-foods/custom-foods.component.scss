@@ -8,9 +8,14 @@
 
 .search-section {
   margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 
   .search-box {
     position: relative;
+    flex: 1 1 260px;
     max-width: 400px;
 
     .search-icon {
@@ -93,6 +98,20 @@
       margin: 0;
     }
   }
+}
+
+/* « À moi » next to the coach's own foods (2026-12-09). */
+.food-mine {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: light-dark(#e0f2fe, #10324a);
+  color: light-dark(#0369a1, #7dd3fc);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: 1px;
 }
 
 .col-weight {

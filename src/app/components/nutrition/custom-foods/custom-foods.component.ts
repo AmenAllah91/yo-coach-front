@@ -17,11 +17,12 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { AuthService } from '@config/auth.service';
 import * as XLSX from 'xlsx';
 import { FoodImportPreview, FoodImportReport, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
+import { FoodToggleComponent } from './food-toggle.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe],
+  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
@@ -58,7 +59,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
   totalPages = 0;
   loading = false;
 
-  // Show all foods by default
+  /** « Tous / Mes aliments » (2026-12-09): the whole catalogue by default, or only the coach's own foods. */
   customOnly = false;
 
   // Form fields
@@ -342,6 +343,12 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     this.loadFoods();
   }
 
+  onMineChange(customOnly: boolean) {
+    this.customOnly = customOnly;
+    this.currentPage = 0;
+    this.loadFoods();
+  }
+
   onPageChange(page: number) {
     this.currentPage = page;
     this.loadFoods();
@@ -361,8 +368,9 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     }
   }
 
+  /** « Mes aliments »: never a catalogue food, even from a server that does not filter a search yet. */
   get filteredFoods() {
-    return this.foods;
+    return this.customOnly && !this.isAdmin ? this.foods.filter((food) => !food.isGeneral) : this.foods;
   }
 
   openAddModal() {

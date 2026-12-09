@@ -28,6 +28,27 @@ export function nutritionChoices(settings: NutritionChoiceSettings, fileImport: 
   return choices;
 }
 
+/**
+ * Pages that only serve « Plan complet » (the meals of the library, the client's food swaps): out of the menu while
+ * that type is switched off in Settings (2026-12-09).
+ */
+export const FULL_PLAN_ONLY_PAGES: readonly string[] = ['/nutrition/meals', '/nutrition/food-replacement-groups'];
+
+export function pageHiddenBySettings(path: string | null | undefined, settings: NutritionChoiceSettings | null | undefined): boolean {
+  return !!settings && settings.fullMealPlan === false && FULL_PLAN_ONLY_PAGES.includes(String(path || ''));
+}
+
+/**
+ * A plan of this kind can be made with the coach's settings (FOODS: Plan complet, DAY_MACROS: Objectifs du jour,
+ * MEAL_MACROS: Objectifs par repas). A file (PDF, EXCEL) is never hidden this way. Used for the YoCoach templates.
+ */
+export function nutritionKindOn(kind: string, settings: NutritionChoiceSettings): boolean {
+  if (kind === 'FOODS') return settings.fullMealPlan !== false;
+  if (kind === 'DAY_MACROS') return settings.macroPlanDaily !== false;
+  if (kind === 'MEAL_MACROS') return settings.macroPlanMeal !== false;
+  return true;
+}
+
 /** Only one card left: it is taken at once (no window with a single choice). */
 export function onlyChoice(choices: NutritionStartChoice[]): NutritionStartChoice | null {
   return choices.length === 1 ? choices[0] : null;

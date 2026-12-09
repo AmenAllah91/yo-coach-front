@@ -1,7 +1,7 @@
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsApiService, Form, FormStatus, PageResponse, UserDto } from '../services/forms-api.service';
 import { AssignmentsApiService } from '../services/assignments-api.service';
@@ -11,8 +11,11 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, Subject } from 'rxjs';
-import { catchError, exhaustMap, finalize, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { EMPTY, Subject, from, of } from 'rxjs';
+import { catchError, exhaustMap, finalize, map, mergeMap, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { checkinClientsKey, checkinRhythm } from '../checkin-rhythm';
+import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../checkin-until';
+import { CheckinUntilFieldComponent } from '../checkin-until-field/checkin-until-field.component';
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
@@ -37,6 +40,7 @@ export function formSearchText(value: string | null | undefined): string {
     FormsModule,
     OverlayModule,
     TranslateModule,
+    CheckinUntilFieldComponent,
   ],
   templateUrl: './forms-list.component.html',
   styleUrls: ['./forms-list.component.css'],
@@ -73,6 +77,65 @@ export class FormsListComponent implements OnInit, OnDestroy {
   readonly activeCount = signal(0);
   readonly archivedCount = signal(0);
 
+  /*
+   * The rhythm (« Chaque semaine · Lun à 09:00 ») and the number of clients of each template shown (2026-12-09). The
+   * number comes from the same count as the editor (GET /forms/{id}/usage), asked once per template and kept.
+   */
+  readonly clientCounts = signal<Record<string, number>>({});
+  private readonly countsAsked = new Set<string>();
+  private readonly countRows = effect(() => {
+    const forms = this.shownForms();
+    if (this.viewMode() !== 'active') return;
+    untracked(() => this.loadClientCounts(forms));
+  });
+
+  rhythm(form: Form): string {
+    return checkinRhythm(form.schedule, (key, params) => this.translate.instant(key, params));
+  }
+
+  clientsLabel(form: Form): string | null {
+    const count = this.clientCounts()[String(form.id)];
+    if (count === undefined) return null;
+    return this.translate.instant(checkinClientsKey(count), { count });
+  }
+
+  hasClients(form: Form): boolean {
+    return (this.clientCounts()[String(form.id)] ?? 0) > 0;
+  }
+
+  /** At most 4 questions at a time; a template that cannot be counted just shows no number. */
+  private loadClientCounts(forms: Form[]): void {
+    const ids = forms
+      .filter((form) => form?.id && !this.isUnfinished(form))
+      .map((form) => String(form.id))
+      .filter((id) => !this.countsAsked.has(id))
+      .slice(0, 50);
+    if (!ids.length) return;
+    ids.forEach((id) => this.countsAsked.add(id));
+    from(ids)
+      .pipe(
+        mergeMap((id) => this.api.getUsage(id).pipe(
+          map((usage) => ({ id, clients: Number(usage?.clients) || 0 })),
+          catchError(() => {
+            this.countsAsked.delete(id);
+            return of(null);
+          }),
+        ), 4),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((result) => {
+        if (result) this.clientCounts.update((counts) => ({ ...counts, [result.id]: result.clients }));
+      });
+  }
+
+  /** After an assignment the number changes: asked again. */
+  private recountClients(formId: string | number | null | undefined): void {
+    if (formId === null || formId === undefined) return;
+    const id = String(formId);
+    this.countsAsked.delete(id);
+    this.loadClientCounts(this.shownForms().filter((form) => String(form.id) === id));
+  }
+
   readonly confirmOpen = signal(false);
   readonly deleting = signal(false);
   /** The delete was refused: already sent to clients, so the dialog offers to archive it instead. */
@@ -94,7 +157,9 @@ export class FormsListComponent implements OnInit, OnDestroy {
   assignSelectAll = false;
   scheduleEnabled = false;
   scheduledDateValue = '';
-  endDateValue = '';
+  /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (2026-12-09; before: an end date was required). */
+  until: UntilChoice = defaultUntil();
+  untilTouched = false;
 
   userId = sessionStorage.getItem('userId');
 
@@ -439,7 +504,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.assignSelectAll = false;
     this.scheduleEnabled = false;
     this.scheduledDateValue = '';
-    this.endDateValue = '';
+    this.until = defaultUntil();
+    this.untilTouched = false;
 
     this.loadUsers();
   }
@@ -540,8 +606,10 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     const hasSchedule = !!form.schedule;
 
-    if (hasSchedule && !this.endDateValue) {
-      this.usersError.set(this.translate.instant('SELECT_END_DATE'));
+    const missingUntil = hasSchedule ? untilError(this.until, this.today) : null;
+    if (missingUntil) {
+      this.untilTouched = true;
+      this.usersError.set(this.translate.instant(missingUntil));
       return;
     }
 
@@ -565,7 +633,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
           this.assignmentsApi.bulkAssign(form.id, {
             assigneeIds: ids,
             dueDate,
-            endDate: hasSchedule ? this.endDateValue : null,
+            ...(hasSchedule ? untilFields(this.until) : { endDate: null }),
           })
         )
       )
@@ -606,12 +674,29 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
           this.loadCounts();
           this.loadPage();
+          this.recountClients(form.id);
         },
         error: (err) => {
           this.assigning.set(false);
           this.usersError.set(err?.error?.message ?? this.translate.instant('ASSIGN_FORM_ERROR'));
         },
       });
+  }
+
+  /** Today (yyyy-mm-dd, the coach's day): no earlier « Jusqu'au » date. */
+  get today(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  /** « Programmer » for a check-in that goes out later (its rhythm, or the date chosen), « Assigner » for now. */
+  get assignButtonKey(): string {
+    return assignButtonKey(!!this.selectedToAssign()?.schedule, this.scheduleEnabled && !!this.scheduledDateValue);
+  }
+
+  onUntilChange(choice: UntilChoice): void {
+    this.until = choice;
+    if (this.usersError() && !untilError(choice, this.today)) this.usersError.set(null);
   }
 
   showSpecificDateSchedule(): boolean {
