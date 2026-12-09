@@ -10,7 +10,11 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientService } from 'app/service/client.service';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
+import { MANUAL_MEASUREMENT_TYPES, MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
+import { BatchProblem, batchProblems, filledTypes, latestByType } from './measurement-batch';
+import { CLOSE_UNSAVED } from '@config/guard/unsaved-changes.guard';
+import { from } from 'rxjs';
+import { concatMap, finalize, map } from 'rxjs/operators';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
@@ -65,6 +69,15 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   measurementUnit: 'cm' | 'in' = 'cm';
 
   measurementTypes: MeasurementTypeItem[] = MEASUREMENT_TYPES;
+
+  /* « Saisir plusieurs mesures » (2026-12-09): every measure typed by hand, one date for all. */
+  readonly batchTypes: MeasurementTypeItem[] = MANUAL_MEASUREMENT_TYPES;
+  showBatchModal = false;
+  batchValues: Record<string, number | null> = {};
+  batchDate = '';
+  batchSaving = false;
+  batchError: string | null = null;
+  private askingToCloseBatch = false;
 
   constructor(
     private bodyMeasurementsService: BodyMeasurementsService,
@@ -187,6 +200,125 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     if (this.saving) return;
     this.showAddModal = false;
   }
+
+  openBatchModal(): void {
+    if (!this.allowAdd) return;
+    this.batchValues = {};
+    this.batchDate = this.today;
+    this.batchError = null;
+    this.showBatchModal = true;
+  }
+
+  /** A click beside the window, × or « Annuler »: asks first when measures were typed. */
+  async closeBatchModal(): Promise<void> {
+    if (this.batchSaving || this.askingToCloseBatch) return;
+    if (this.batchFilled.length) {
+      this.askingToCloseBatch = true;
+      const close = await this.confirmDialog.ask(CLOSE_UNSAVED);
+      this.askingToCloseBatch = false;
+      if (!close) return;
+    }
+    this.showBatchModal = false;
+  }
+
+  /** The measures typed in the window, in its order. */
+  get batchFilled(): MeasurementTypeItem[] {
+    return filledTypes(this.batchValues, this.batchTypes);
+  }
+
+  get batchProblems(): Record<string, BatchProblem> {
+    return batchProblems(this.batchValues, this.batchTypes, (value, type) => this.toStoredValue(value, type));
+  }
+
+  batchFieldError(type: MeasurementTypeItem): string | null {
+    const problem = this.batchProblems[type.key];
+    if (!problem) return null;
+    if (problem === 'POSITIVE') return this.translate.instant('MEASUREMENT_VALUE_POSITIVE');
+    return this.translate.instant('MEASUREMENT_VALUE_RANGE', {
+      min: this.formatValue(this.toDisplayValue(type.min, type)),
+      max: this.formatValue(this.toDisplayValue(type.max, type)),
+      unit: this.getDisplayUnit(type),
+    });
+  }
+
+  get batchDateError(): string | null {
+    if (!this.batchDate) return this.translate.instant('MEASUREMENT_DATE_REQUIRED');
+    return this.batchDate > this.today ? this.translate.instant('MEASUREMENT_DATE_FUTURE') : null;
+  }
+
+  /** What stops the save, said under the button (never a grey button without a reason). */
+  get batchMissing(): string | null {
+    if (!this.batchFilled.length) return this.translate.instant('MEASUREMENTS_BATCH_EMPTY');
+    if (this.batchDateError) return this.batchDateError;
+    if (Object.keys(this.batchProblems).length) return this.translate.instant('MEASUREMENTS_BATCH_FIX');
+    return null;
+  }
+
+  get batchSaveLabel(): string {
+    const count = this.batchFilled.length;
+    if (this.batchSaving) return this.translate.instant('SAVING');
+    if (!count) return this.translate.instant('SAVE_MEASUREMENT');
+    return this.translate.instant(count === 1 ? 'MEASUREMENTS_BATCH_SAVE_ONE' : 'MEASUREMENTS_BATCH_SAVE_MANY', { count });
+  }
+
+  /** One record per measure typed, one after the other; the ones saved leave the window (a retry does not double them). */
+  async saveBatch(): Promise<void> {
+    if (!this.clientId || this.batchSaving || this.batchMissing) return;
+    const date = this.batchDate;
+    const payloads: BodyMeasurement[] = this.batchFilled.map((type) => ({
+      clientId: this.clientId,
+      measurementType: type.key,
+      value: this.toStoredValue(Number(this.batchValues[type.key]), type),
+      unit: type.unit,
+      date,
+      note: '',
+    }));
+    const weight = payloads.find((payload) => payload.measurementType === 'BODYWEIGHT');
+    if (weight && !(await this.confirmUnusualWeighIn(weight))) return;
+    if (this.batchSaving) return;
+
+    this.batchSaving = true;
+    this.batchError = null;
+    let failed = false;
+    from(payloads)
+      .pipe(
+        concatMap((payload) => this.bodyMeasurementsService.create(payload).pipe(map(() => payload.measurementType))),
+        finalize(() => {
+          this.batchSaving = false;
+          this.profileCache.forget('measurements', this.clientId);
+          this.loadMeasurements();
+          if (!failed) this.showBatchModal = false;
+        }),
+      )
+      .subscribe({
+        next: (savedType) => {
+          delete this.batchValues[savedType];
+        },
+        error: (err) => {
+          console.error('saveBatch failed:', err);
+          failed = true;
+          this.batchError = this.translate.instant('MEASUREMENTS_BATCH_PARTIAL');
+        },
+      });
+  }
+
+  /** The latest value of a measure for the list (« 72,4 kg »), '' when there is none. */
+  latestLabel(type: MeasurementTypeItem): string {
+    const latest = this.latestByType[type.key];
+    if (!latest) return '';
+    const unit = this.getDisplayUnit(type);
+    return `${this.formatValue(this.toDisplayValue(latest.value, type))}${unit ? ' ' + unit : ''}`;
+  }
+
+  private get latestByType(): Record<string, BodyMeasurement> {
+    if (this.latestSource !== this.measurements) {
+      this.latestSource = this.measurements;
+      this.latestCache = latestByType(this.measurements);
+    }
+    return this.latestCache;
+  }
+  private latestSource: BodyMeasurement[] | null = null;
+  private latestCache: Record<string, BodyMeasurement> = {};
 
   async saveMeasurement(): Promise<void> {
     this.valueTouched = true;

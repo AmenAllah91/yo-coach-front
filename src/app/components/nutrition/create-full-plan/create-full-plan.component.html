@@ -391,7 +391,7 @@
           <div *ngIf="selectedDay.cheatMeal" class="wk-restbox">
             <div class="wk-restbox__icon"><i-feather name="coffee"></i-feather></div>
             <h3 class="wk-restbox__title">{{ 'CHEAT_MEAL' | translate }}</h3>
-            <p class="wk-restbox__text">{{ 'CHEAT_MEAL_DESCRIPTION' | translate }}</p>
+            <p class="wk-restbox__text">{{ 'NUTRITION_FREE_DAY_TEXT' | translate }}</p>
             <!-- Le jour libre redevient un jour avec des repas d'un clic (avant : seulement le bouton du haut). -->
             <button type="button" class="np-rest-turn" *ngIf="!draft.readOnly" (click)="toggleCheatMeal()">
               <i-feather name="coffee" class="np-rest-turn__ico"></i-feather>{{ 'NUTRITION_CALENDAR.PUT_MEALS_BACK' | translate }}
@@ -593,7 +593,7 @@
                     <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
                   </span>
 
-                  <span class="np-foods__name" [title]="food.name">{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
+                  <span class="np-foods__name" [title]="food.name"><i class="np-foods__swappable" *ngIf="clientCanSwap(food)" role="img" [attr.aria-label]="'CLIENT_CAN_SWAP_FOOD' | translate" [title]="'CLIENT_CAN_SWAP_FOOD' | translate">⇄</i>{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
 
                   <div class="np-foods__meta">
                     <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">

@@ -42,7 +42,8 @@
         <i class="fa-solid fa-circle-info cf-usage__icon" aria-hidden="true"></i>
         <div class="cf-usage__text">
           <p class="cf-usage__main">
-            {{ plural('CHECKIN_USAGE_CLIENTS', usage.clients) }}
+            <!-- The same sentence as a programme (« … ne modifie pas leur programme »), the other way round (2026-12-09). -->
+            {{ plural('CHECKIN_USAGE_REACHES', usage.clients) }}
             <ng-container *ngIf="usage.nextSendAt">{{ 'CHECKIN_USAGE_NEXT' | translate:{ date: usageDate(usage.nextSendAt) } }}</ng-container>
           </p>
           <p *ngIf="usage.openCheckins > 0">{{ plural('CHECKIN_USAGE_OPEN', usage.openCheckins) }}</p>

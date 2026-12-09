@@ -25,7 +25,9 @@
         (click)="selectType(type.key)"
       >
         <i class="fas" [ngClass]="type.icon"></i>
-        <span>{{ type.label | translate }}</span>
+        <span class="measurement-type__name">{{ type.label | translate }}</span>
+        <!-- The latest value of each measure, in the list itself (2026-12-09). -->
+        <span class="measurement-type__last" *ngIf="loaded && latestLabel(type) as last">{{ last }}</span>
       </button>
     </aside>
 
@@ -37,15 +39,24 @@
           <p *ngIf="loaded && !latestMeasurement">{{ 'NO_RECORDS_YET' | translate }}</p>
         </div>
 
-        <button
-          *ngIf="allowAdd"
-          type="button"
-          class="add-measurement-btn"
-          (click)="openAddModal()"
-        >
-          <i class="fas fa-plus"></i>
-          {{ 'ADD_MEASUREMENT' | translate }}
-        </button>
+        <div class="measurements-actions" *ngIf="allowAdd">
+          <button
+            type="button"
+            class="batch-measurements-btn"
+            (click)="openBatchModal()"
+          >
+            <i class="fas fa-list-check"></i>
+            {{ 'MEASUREMENTS_BATCH_BUTTON' | translate }}
+          </button>
+          <button
+            type="button"
+            class="add-measurement-btn"
+            (click)="openAddModal()"
+          >
+            <i class="fas fa-plus"></i>
+            {{ 'ADD_MEASUREMENT' | translate }}
+          </button>
+        </div>
       </div>
 
       <app-section-loader *ngIf="!loaded"></app-section-loader>
@@ -228,6 +239,72 @@
         [disabled]="saving || !isAddFormValid"
       >
         {{ (saving ? 'SAVING' : 'SAVE_MEASUREMENT') | translate }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- « Saisir plusieurs mesures » (2026-12-09): one date, every measure; only the boxes filled in are saved. -->
+<div
+  class="measurement-modal-backdrop"
+  *ngIf="showBatchModal"
+  (click)="closeBatchModal()"
+>
+  <div class="measurement-modal measurement-modal--batch" role="dialog" aria-modal="true" aria-labelledby="batch-measurements-title" (click)="$event.stopPropagation()">
+    <div class="measurement-modal-header">
+      <div>
+        <h3 id="batch-measurements-title">{{ 'MEASUREMENTS_BATCH_TITLE' | translate }}</h3>
+        <p>{{ 'MEASUREMENTS_BATCH_TEXT' | translate }}</p>
+      </div>
+      <button type="button" class="modal-close" [attr.aria-label]="'CLOSE' | translate" (click)="closeBatchModal()">×</button>
+    </div>
+
+    <div class="measurement-modal-body">
+      <label>
+        {{ 'DATE' | translate }} *
+        <input
+          type="date"
+          [(ngModel)]="batchDate"
+          [max]="today"
+          [disabled]="batchSaving"
+        />
+        <small class="field-error" *ngIf="batchDateError">{{ batchDateError }}</small>
+      </label>
+
+      <div class="batch-list">
+        <label class="batch-row" *ngFor="let type of batchTypes; trackBy: trackByType">
+          <span class="batch-row__name">
+            <i class="fas" [ngClass]="type.icon" aria-hidden="true"></i>
+            {{ type.label | translate }}
+            <small class="batch-row__last" *ngIf="latestLabel(type) as last">{{ 'MEASUREMENTS_BATCH_LAST' | translate:{ value: last } }}</small>
+          </span>
+          <span class="batch-row__input">
+            <input
+              type="number"
+              step="0.1"
+              inputmode="decimal"
+              [(ngModel)]="batchValues[type.key]"
+              [disabled]="batchSaving"
+              [class.is-invalid]="!!batchFieldError(type)"
+            />
+            <span class="batch-row__unit" *ngIf="getDisplayUnit(type)">{{ getDisplayUnit(type) }}</span>
+          </span>
+          <small class="field-error batch-row__error" *ngIf="batchFieldError(type) as fieldError">{{ fieldError }}</small>
+        </label>
+      </div>
+    </div>
+
+    <p class="batch-missing" role="status" *ngIf="batchError || batchMissing">{{ batchError || batchMissing }}</p>
+
+    <div class="measurement-modal-footer">
+      <button type="button" class="btn-cancel" [disabled]="batchSaving" (click)="closeBatchModal()">{{ 'CANCEL' | translate }}</button>
+      <button
+        type="button"
+        class="btn-save"
+        (click)="saveBatch()"
+        [disabled]="batchSaving || !!batchMissing"
+      >
+        {{ batchSaveLabel }}
       </button>
     </div>
   </div>

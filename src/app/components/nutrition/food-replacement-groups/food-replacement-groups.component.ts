@@ -37,7 +37,6 @@ interface FoodSelection {
   servingId: string | null;
   portions: number;
 }
-type StatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-food-replacement-groups',
@@ -57,7 +56,6 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
   private foodsLoaded = false;
 
   searchTerm = '';
-  statusFilter: StatusFilter = 'all';
   loading = false;
   loadingRows = [1, 2, 3, 4, 5, 6];
   groupFoodSearchTerm = '';
@@ -253,14 +251,10 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
   loadGroups(quiet = false): void {
     this.loading = !quiet;
 
-    const active =
-      this.statusFilter === 'all'
-        ? undefined
-        : this.statusFilter === 'active';
-
+    // No « Actif / Inactif » filter (2026-12-09): a group cannot be switched off, every group is listed.
     this.groupsRequest?.unsubscribe();
     this.groupsRequest = this.replacementGroupsService
-      .getGroups(this.currentPage, this.pageSize, this.searchTerm, active, true)
+      .getGroups(this.currentPage, this.pageSize, this.searchTerm, undefined, true)
       .subscribe({
         next: (page) => {
           this.groups = page.content || [];
@@ -299,11 +293,6 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
       this.currentPage = 0;
       this.loadGroups();
     }, 300);
-  }
-
-  onStatusChange(): void {
-    this.currentPage = 0;
-    this.loadGroups();
   }
 
   onPageChange(page: number): void {

@@ -107,6 +107,12 @@
   outline: none;
 }
 
+/* « Jusqu'au … » / « Sans fin » of a check-in that repeats (2026-12-09). */
+.assign-until {
+  display: block;
+  margin-top: 13px;
+}
+
 .assign-input:focus {
   border-color: #39aeef;
   box-shadow: 0 0 0 3px rgba(57, 174, 239, 0.15);

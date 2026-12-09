@@ -28,7 +28,7 @@ describe('FormSelectionModalComponent send time', () => {
     expect(now.sent[0].sendTime).toBeNull();
 
     const repeating = make({ frequency: 'WEEKLY' });
-    repeating.component.endDateValue = '2027-01-31';
+    repeating.component.until = { noEnd: false, until: '2027-01-31' };
     repeating.component.assign();
     expect(repeating.sent[0].sendTime).toBeNull();
   });

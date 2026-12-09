@@ -55,3 +55,7 @@ textarea.pp-input { height: 62px; padding: 10px 12px; resize: none; }
 .pp-poses button { position:relative; }
 .pp-pose-check { margin-inline-start:6px; font-size:12px; }
 .pp-poses button.has-photo:not(.is-active) { border-color:light-dark(#b9ddea, #2d4d58); }
+
+/* 2026-12-09: the required boxes marked, and what is still missing next to the button. */
+.pp-required { color: light-dark(#dc2626, #ff8275); font-weight: 700; }
+.pp-missing { margin: 0; padding: 0 24px; color: light-dark(#b45309, #f0b46b); font-size: 13px; line-height: 18px; font-weight: 600; text-align: end; }

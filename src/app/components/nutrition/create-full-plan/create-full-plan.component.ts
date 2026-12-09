@@ -53,6 +53,9 @@ import {
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
+import { FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
+import { SwappableFoods, clientCanSwap, swappableFoods } from '../food-servings/client-swap-mark';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-create-full-plan',
@@ -163,6 +166,26 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   /** « Continuer » created the plan: left with nothing but its name, it is deleted again (nutrition-draft-state.ts). */
   ngOnDestroy(): void {
     this.draft.discardIfEmptyNew(this.clientMode.active);
+    this.swapGroupsRequest?.unsubscribe();
+  }
+
+  /*
+   * ⇄ « Votre client peut changer cet aliment » (2026-12-09): the foods of the coach's replacement groups, read once
+   * (the cached list first, then the fresh one). Nothing is marked while they load or when they cannot be read.
+   */
+  private readonly replacementGroups = inject(FoodReplacementGroupsService);
+  private swappable: SwappableFoods | null = null;
+  private swapGroupsRequest?: Subscription;
+
+  private loadSwappableFoods(): void {
+    this.swapGroupsRequest = this.replacementGroups.getGroups(0, 500, undefined, true, true).subscribe({
+      next: (page) => (this.swappable = swappableFoods(page?.content)),
+      error: () => (this.swappable = null),
+    });
+  }
+
+  clientCanSwap(food: Food): boolean {
+    return clientCanSwap(food, this.swappable);
   }
 
   ngDoCheck(): void {
@@ -314,6 +337,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   ngOnInit() {
     this.nutritionService.prefetchPickerFoods();
+    this.loadSwappableFoods();
     this.planId = (this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId'));
     this.durationWeeks = this.normalizeDurationWeeks(
       Number(this.route.snapshot.queryParamMap.get('durationWeeks')) || this.durationWeeks

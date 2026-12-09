@@ -31,8 +31,8 @@ select.field-invalid {
   .page-header h1 { font-size: 17px !important; }
   .page-header p { font-size: 12px !important; line-height: 16px; }
   .page-header .primary-btn, .editor-header .primary-btn { min-height: 34px; padding: 0 12px; font-size: 12px; }
-  .list-toolbar { display: grid !important; grid-template-columns: 1fr 120px; gap: 9px; margin: 8px 0 12px !important; }
-  .list-toolbar input, .status-select { height: 42px !important; border-radius: 8px !important; font-size: 10px; }
+  .list-toolbar { display: grid !important; grid-template-columns: 1fr; gap: 9px; margin: 8px 0 12px !important; }
+  .list-toolbar input { height: 42px !important; border-radius: 8px !important; font-size: 10px; }
   .groups-list { display: grid; gap: 9px; }
   .groups-head { display: none !important; }
   .group-card { position: relative; display: grid !important; grid-template-columns: 48px minmax(0,1fr) auto !important; grid-template-areas: 'name name status' 'foods description actions'; min-height: 100px; padding: 14px 10px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important; border-radius: 10px; background: light-dark(#fff, #1d2125); }
@@ -408,16 +408,6 @@ select.field-invalid {
     width: 18px;
     color: light-dark(#9ca3af, #8c9199);
   }
-}
-
-.status-select {
-  width: 150px;
-  height: 44px;
-  border: 1px solid light-dark(#dce3ec, #353a41);
-  border-radius: 8px;
-  padding: 0 12px;
-  background: light-dark(#fff, #1d2125);
-  font-weight: 700;
 }
 
 .groups-list {
