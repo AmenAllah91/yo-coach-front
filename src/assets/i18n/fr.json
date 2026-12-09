@@ -3356,6 +3356,8 @@
   "NO_CONVERSATION_SELECTED": "Aucune conversation sélectionnée",
   "SELECT_OR_CREATE_CONVERSATION": "Sélectionnez une conversation ou créez-en une nouvelle.",
   "NEW_CHAT": "Nouvelle conversation",
+  "CHAT_CONVERSATION_ACTIONS": "Actions",
+  "CHAT_OPEN_CLIENT_FILE": "Ouvrir la fiche client",
   "AUTO_MESSAGE_SEQUENCES": "séquences de messages programmés",
   "AUTO_MESSAGE": "Message programmé",
   "VIDEO_CALL": "Appel vidéo",

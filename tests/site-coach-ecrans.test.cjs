@@ -65,3 +65,18 @@ test('trial: the « Parrainez un coach » card is hidden while the trial runs', 
   const getter = sidebar.slice(sidebar.indexOf('get showReferralCard()'), sidebar.indexOf('get showReferralCard()') + 300);
   assert.match(getter, /this\.trialDaysLeft === null/);
 });
+
+test('conversations: the « ⋮ » of a conversation opens a menu with « Ouvrir la fiche client », never a dead button', () => {
+  const html = read('src/app/components/chat/chat/chat.component.html');
+  assert.doesNotMatch(html, /class="chat-item__more"[^>]*\(click\)="\$event\.stopPropagation\(\)"/, 'no button that only stops the click');
+  assert.match(html, /\(click\)="toggleConversationMenu\(conv\)"/);
+  assert.match(html, /\(click\)="openClientFile\(clientId\)"/);
+  const component = read('src/app/components/chat/chat/chat.component.ts');
+  const getter = component.slice(component.indexOf('clientFileIdOf(conv: Conversation)'), component.indexOf('toggleConversationMenu('));
+  assert.match(getter, /conv\.isGroup/, 'no client file for a group');
+  for (const lang of ['fr', 'en', 'ar']) {
+    const texts = JSON.parse(read(`src/assets/i18n/${lang}.json`));
+    assert.ok(texts.CHAT_OPEN_CLIENT_FILE && texts.CHAT_CONVERSATION_ACTIONS, lang);
+  }
+  assert.equal(JSON.parse(read('src/assets/i18n/fr.json')).CHAT_OPEN_CLIENT_FILE, 'Ouvrir la fiche client');
+});

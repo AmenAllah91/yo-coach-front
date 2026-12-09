@@ -183,6 +183,31 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }
   }
 
+  /** « ⋮ » of a conversation in the list (2026-12-09): the conversation whose menu is open. */
+  menuConversationId: string | null = null;
+
+  /** The client whose file the « ⋮ » opens: one-to-one conversations with a client only (none for a group). */
+  clientFileIdOf(conv: Conversation): string {
+    if (!conv || conv.isGroup || this.embeddedMode) return '';
+    const clientId = conv.clientId || '';
+    return clientId && clientId !== this.currentUserId ? clientId : '';
+  }
+
+  toggleConversationMenu(conv: Conversation): void {
+    this.menuConversationId = this.menuConversationId === conv.id ? null : conv.id;
+  }
+
+  openClientFile(clientId: string): void {
+    this.menuConversationId = null;
+    if (clientId) void this.router.navigate(['/clients/profil-client', clientId]);
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeConversationMenu(): void {
+    this.menuConversationId = null;
+  }
+
   openClientProfilePage(): void {
     if (this.embeddedMode) {
       return;

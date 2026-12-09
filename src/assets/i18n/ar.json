@@ -3357,6 +3357,8 @@
   "NO_CONVERSATION_SELECTED": "لم يتم اختيار أي محادثة",
   "SELECT_OR_CREATE_CONVERSATION": "اختر محادثة أو أنشئ محادثة جديدة.",
   "NEW_CHAT": "محادثة جديدة",
+  "CHAT_CONVERSATION_ACTIONS": "إجراءات",
+  "CHAT_OPEN_CLIENT_FILE": "فتح ملف العميل",
   "AUTO_MESSAGE_SEQUENCES": "سلاسل رسائل تلقائية",
   "AUTO_MESSAGE": "رسالة تلقائية",
   "VIDEO_CALL": "مكالمة فيديو",
