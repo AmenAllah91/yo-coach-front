@@ -286,3 +286,16 @@ export function programDaysError(httpError: any): ProgramDaysError | null {
   return body && (body.code === 'PROGRAM_GAP' || body.code === 'PROGRAM_INVALID_DAYS') && Array.isArray(body.days)
     ? (body as ProgramDaysError) : null;
 }
+
+/**
+ * A client's program: the fewest weeks it can be shortened to. A week with a past day or a day the client already
+ * started is never removed (« Supprimer la semaine » refuses it, the server refuses a save without a day done), so the
+ * program keeps every week up to the last such one. 0: no such day.
+ */
+export function minimumWeeksKept<T>(days: T[] | null | undefined, locked: (day: T) => boolean): number {
+  const list = days || [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i] && locked(list[i])) return Math.floor(i / 7) + 1;
+  }
+  return 0;
+}

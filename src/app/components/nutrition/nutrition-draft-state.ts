@@ -159,6 +159,28 @@ export class NutritionDraftState {
     };
   }
 
+  /**
+   * « Vider le jour » (2026-12-09) : les repas (ou les objectifs d'un plan « total du jour ») partent, le jour reste à sa
+   * place et ne devient pas un jour libre. Rien à vider sur un jour libre ou vide ; jamais un jour passé ou déjà
+   * commencé par le client (`locked`).
+   */
+  canClearDay(day: MealDay | null | undefined, locked: boolean): boolean {
+    if (!day || this.readOnly || locked || day.cheatMeal) return false;
+    // A meal with only steps or a photo counts too (nutritionMealHasContent), not only foods and macros.
+    return (day.meals || []).some(nutritionMealHasContent) || nutritionDayStatus(day, this.trackingMode) !== 'EMPTY';
+  }
+
+  /** Toujours demandé avant de vider le jour. */
+  clearDayQuestion(days: MealDay[], day: MealDay): ConfirmOptions {
+    return {
+      title: 'CONFIRM_ACTION.CLEAR_MEAL_DAY_TITLE',
+      text: this.trackingMode === 'TOTAL_FOR_DAY' ? 'CONFIRM_ACTION.CLEAR_TARGETS_DAY_TEXT' : 'CONFIRM_ACTION.CLEAR_MEAL_DAY_TEXT',
+      params: { label: this.tr('DAY_NUMBER', `Day ${days.indexOf(day) + 1}`, { number: days.indexOf(day) + 1 }) },
+      confirm: 'CONFIRM_ACTION.CLEAR_MEAL_DAY_CONFIRM',
+      icon: 'x-circle',
+    };
+  }
+
   /** Empty days before the last filled one, shown by the "empty days" modal (null: closed). */
   emptyDaysPrompt: number[] | null = null;
   /** The save of the builder that opened the modal ("mark as free days" saves right after). */

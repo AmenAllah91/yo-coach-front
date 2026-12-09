@@ -2064,6 +2064,13 @@
   background: rgba(220, 38, 38, 0.1);
   color: light-dark(#dc2626, #f87171)
 }
+/* Semaine déjà commencée : la 🗑 devient un cadenas grisé (le clic dit pourquoi). */
+.np-root.np-root .psr .np-week-card__del.np-week-card__del.is-locked,
+.np-root.np-root .psr .np-week-card__del.np-week-card__del.is-locked:hover {
+  background: transparent;
+  color: light-dark(#94a3b8, #7c8594);
+  cursor: not-allowed
+}
 /* Jour passé ou déjà commencé par le client : il reste à sa place (pas de glisser). */
 .np-root.np-root .psr .np-day__lock.np-day__lock {
   flex: 0 0 auto;

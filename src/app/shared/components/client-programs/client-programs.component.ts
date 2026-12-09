@@ -1312,7 +1312,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
         pick: this.pick ? (this.isPickSource(day) ? 'source' : this.isPickTarget(day) ? 'target' : 'dim') : null,
       };
     });
-    return [{ number: 1, title: '', range: '', filled: 0, days: this.weekDays, pad: [], cells, current: false, progress: 0, progressText: '' }];
+    return [{ number: 1, title: '', range: '', filled: 0, days: this.weekDays, pad: [], cells, current: false, locked: cells.some((cell) => cell.locked), progress: 0, progressText: '' }];
   }
 
   /** At most this many exercises on a card, then « +N autres » (a long workout would make the whole week tall). */

@@ -202,7 +202,7 @@
         [weekCount]="cal.weekCount"
         [maxWeeks]="cal.maxWeeks"
         [canCopy]="!copy.readOnly"
-        [canClear]="false"
+        [canClear]="!draft.readOnly"
         (openDay)="cal.win.openDay($event)"
         (swap)="cal.onSwap($event)"
         (addWeek)="cal.addWeek()"
@@ -306,6 +306,20 @@
             >
               <i-feather name="flag" class="wk-restmark__icon"></i-feather>
               {{ (selectedDay.cheatMeal ? 'CHEAT_MEAL' : 'SET_AS_CHEAT_MEAL') | translate }}
+            </button>
+            <!-- « Vider le jour » : tout le contenu du jour part, le jour reste à sa place (un jour n'est jamais retiré). -->
+            <button
+              type="button"
+              *ngIf="!selectedDay?.cheatMeal"
+              class="wk-restmark wk-clearmark"
+              style="margin-inline-start: 10px"
+              [style.opacity]="canClearDay ? null : 0.5"
+              [disabled]="!canClearDay"
+              [title]="'NUTRITION_DAY_CLEAR_HINT' | translate"
+              (click)="clearDay()"
+            >
+              <i-feather name="x-circle" class="wk-restmark__icon"></i-feather>
+              {{ 'NUTRITION_DAY_MENU_CLEAR' | translate }}
             </button>
           </div>
         </div>
@@ -565,14 +579,20 @@
 
       <div class="np-field">
         <label class="np-label" for="pePlanWeeks">{{ 'DURATION_WEEKS' | translate }} <span class="np-danger">*</span></label>
-        <select id="pePlanWeeks" class="np-input" name="pePlanWeeks" [(ngModel)]="planEdit.weeks">
+        <select id="pePlanWeeks" class="np-input" name="pePlanWeeks" [(ngModel)]="planEdit.weeks" [class.is-invalid]="planEdit.weeks < minimumWeeks">
           <option *ngFor="let option of durationOptions" [ngValue]="option">
             {{ 'WEEK_DAY_OPTION' | translate:{weeks: option, days: option * 7} }}
           </option>
         </select>
-        <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
-          {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+        <!-- Une semaine déjà commencée ne se supprime pas : dit dès le choix, « Enregistrer » ne ferme pas. -->
+        <p class="pe-dialog__error" *ngIf="planEdit.weeks < minimumWeeks; else shorterHelp" role="alert">
+          {{ 'PLAN_EDIT_WEEK_STARTED' | translate:{ week: minimumWeeks } }}
         </p>
+        <ng-template #shorterHelp>
+          <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
+            {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+          </p>
+        </ng-template>
         <p class="np-help np-weeks-issue" *ngIf="draft.weeksIssue(days) as weeksIssue" role="alert">{{ weeksIssue }}</p>
       </div>
 
