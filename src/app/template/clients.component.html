@@ -78,6 +78,16 @@
           : statusFilter === 'ARCHIVED' ? 'CLIENT_ARCHIVED_TAB_HINT' : 'CLIENT_ACTIVE_TAB_HINT') | translate }}
     </div>
 
+    <!-- Dashboard « Clients à surveiller » (?watch=1): only those clients, each with why (2026-12-09). -->
+    <div class="watch-banner" *ngIf="watchActive" role="status">
+      <i-feather name="alert-circle"></i-feather>
+      <div class="watch-banner__text">
+        <strong>{{ 'CLIENT_WATCH_TITLE' | translate }}</strong>
+        <span>{{ 'CLIENT_WATCH_RULE' | translate }}</span>
+      </div>
+      <button type="button" class="watch-banner__all" (click)="clearWatch()">{{ 'CLIENT_WATCH_SHOW_ALL' | translate }}</button>
+    </div>
+
     <!-- "Waiting" tab: requests received (sign-up link, waiting list) and invitations sent, not accepted yet -->
     <div class="invitation-filters" *ngIf="showRequests || showInvited">
       <button type="button" class="invitation-filter" [class.selected]="showRequests"
@@ -248,6 +258,10 @@
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
                 </div>
+                <!-- « Clients à surveiller »: why this client is in the list. -->
+                <div class="client-watch" *ngIf="reasonsOf(client).length">
+                  <span class="client-watch__reason" *ngFor="let reason of reasonsOf(client)">{{ reason.key | translate: { count: reason.count } }}</span>
+                </div>
                 <!-- Under 1024 px the columns are hidden: the value the list is sorted by stays visible. -->
                 <p class="client-sort-stat" *ngIf="listSort !== 'name' && statsOf(client) as stats">
                   <ng-container *ngIf="listSort === 'activity'; else adherenceStat">
@@ -349,14 +363,15 @@
       <div class="no-clients" *ngIf="clients.length === 0 && !isLoading && !loadError">
         <!-- No client yet (no search, active ones): say what to do instead of « Aucun client trouvé ». -->
         <app-empty-state
-          *ngIf="!searchTerm.trim() && !tagFilter && statusFilter === 'ACTIVE'; else noClientFound"
+          *ngIf="!searchTerm.trim() && !tagFilter && !watchActive && statusFilter === 'ACTIVE'; else noClientFound"
           icon="users"
           title="EMPTY_CLIENTS_TITLE"
           text="EMPTY_CLIENTS_TEXT"
           actionLabel="ADD_CLIENT"
           (action)="openAddModal()"></app-empty-state>
         <ng-template #noClientFound>
-          <p>{{ 'NO_CLIENTS_FOUND' | translate }}</p>
+          <p>{{ (watchActive && !searchTerm.trim() && !tagFilter ? 'CLIENT_WATCH_NONE' : 'NO_CLIENTS_FOUND') | translate }}</p>
+          <button type="button" class="retry-btn" *ngIf="watchActive" (click)="clearWatch()">{{ 'CLIENT_WATCH_SHOW_ALL' | translate }}</button>
           <button type="button" class="retry-btn" *ngIf="tagFilter" (click)="onTagChange('')">{{ 'CLIENT_TAG_FILTER_CLEAR' | translate }}</button>
         </ng-template>
       </div>

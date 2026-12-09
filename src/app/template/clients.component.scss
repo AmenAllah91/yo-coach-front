@@ -1750,6 +1750,67 @@
   }
 }
 
+/* « Clients à surveiller » (?watch=1): the rule above the list, and why under each client. */
+.watch-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid light-dark(#fde2c4, #5a3b1c);
+  border-radius: 9px;
+  background: light-dark(#fff8ef, #2a2017);
+  color: light-dark(#7c3a0a, #f3c48e);
+  font-size: 13px;
+
+  > i-feather { width: 18px; height: 18px; flex: 0 0 auto; }
+
+  .watch-banner__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+
+    strong { font-weight: 700; }
+  }
+
+  .watch-banner__all {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 6px 12px;
+    border: 1px solid light-dark(#f2c89a, #6b4a26);
+    border-radius: 6px;
+    background: light-dark(#fff, #1d2125);
+    color: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.col-client .client-info .client-details .client-watch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+
+  .client-watch__reason {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 99px;
+    background: light-dark(#fff1e6, #3a2616);
+    color: light-dark(#b45309, #f7b26b);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .watch-banner { flex-wrap: wrap; }
+}
+
 .list-note {
   margin: 10px 16px;
   font-size: 12.5px;

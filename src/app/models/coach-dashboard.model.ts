@@ -78,6 +78,17 @@ export interface DashboardClientStats {
   rate: number | null;
 }
 
+/** « Clients à surveiller » (2026-12-09): a client of the figure, with why (see template/clients-to-watch.ts). */
+export interface DashboardWatchedClient {
+  clientId: string;
+  name: string | null;
+  noProgram: boolean;
+  expiredProgram: boolean;
+  inactive: boolean;
+  inactiveDays: number | null;
+  overdueCheckIns: number;
+}
+
 export interface DashboardAlertItem {
   clientId: string;
   clientName: string;
