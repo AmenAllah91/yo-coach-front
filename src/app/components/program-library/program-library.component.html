@@ -63,7 +63,9 @@
       </div>
 
       <div class="table-body">
-        <div class="program-row" *ngFor="let program of filteredPrograms; trackBy: trackByProgram">
+        <div class="program-row" *ngFor="let program of filteredPrograms; trackBy: trackByProgram"
+             [class.is-openable]="canOpenProgram(program)" [attr.tabindex]="canOpenProgram(program) ? 0 : null"
+             (click)="openProgram(program, $event)" (keydown.enter)="openProgram(program, $event)">
           <div class="col-program">
             <div class="program-info">
               <div class="program-icon" [ngClass]="{

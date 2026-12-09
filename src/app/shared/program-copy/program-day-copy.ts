@@ -53,6 +53,34 @@ export function copyMealDayContent(source: any, target: any): void {
   }));
 }
 
+/**
+ * « Copier ce repas vers d'autres jours » (2026-12-09) : sur le jour cible, le repas du même nom (« Déjeuner ») est
+ * remplacé ; sinon le repas vide à la même place (« Repas 2 » jamais rempli) ; sinon la copie est ajoutée à la fin.
+ * Les autres repas du jour ne bougent pas.
+ */
+export function sameMealIndex(day: any, meal: any): number {
+  const name = String(meal?.name || '').trim().toLowerCase();
+  if (!name) return -1;
+  return (day?.meals || []).findIndex((other: any) => String(other?.name || '').trim().toLowerCase() === name);
+}
+
+/** Le repas du jour cible qui reçoit la copie, ou -1 : elle s'ajoute. `position` : sa place sur le jour copié. */
+export function mealCopyIndex(day: any, meal: any, position: number, isEmpty: (meal: any) => boolean): number {
+  const byName = sameMealIndex(day, meal);
+  if (byName >= 0) return byName;
+  const atPosition = position >= 0 ? day?.meals?.[position] : undefined;
+  return atPosition && isEmpty(atPosition) ? position : -1;
+}
+
+export function copyMealToDay(meal: any, target: any, position = -1, isEmpty: (meal: any) => boolean = () => false): void {
+  const copy = { ...clone(meal), id: newId() };
+  if (Array.isArray(copy.foods)) copy.foods = copy.foods.map((food: any) => ({ ...food, id: newId() }));
+  target.meals = Array.isArray(target.meals) ? target.meals : [];
+  const at = mealCopyIndex(target, meal, position, isEmpty);
+  if (at >= 0) target.meals[at] = copy;
+  else target.meals.push(copy);
+}
+
 /** Days of week `sourceWeek` (1-based) onto the same weekday of each target week, for the days that exist. */
 export function weekCopies(sourceWeek: number, targetWeeks: number[], dayCount: number): DayCopy[] {
   const copies: DayCopy[] = [];

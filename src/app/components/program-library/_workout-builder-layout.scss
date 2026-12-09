@@ -707,6 +707,19 @@
   .np-root.np-layout .np-toolbar {
     gap: 8px;
     padding: 8px 10px;
+    /* 2026-12-09 : trop de boutons pour une ligne de téléphone (« Enregistrer » sortait de l'écran) : ceux qui ne
+       tiennent pas passent sur une 2e ligne, « Enregistrer » toujours au bout à droite. */
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .np-root.np-layout .np-toolbar__title {
+    flex: 1 1 130px;
+  }
+
+  /* « Bibliothèque » : sur téléphone le titre suffit (« Programme de Julie » sinon), le nom garde la place. */
+  .np-root.np-layout .np-toolbar__where {
+    display: none;
   }
 
   .np-root.np-layout .np-toolbar__title h1 {
