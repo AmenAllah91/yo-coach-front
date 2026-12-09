@@ -21,6 +21,7 @@ import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 import { DocumentService } from 'app/service/document.service';
 import { ProgressPicturesService } from 'app/service/progress-pictures.service';
 import { AnswerPhoto } from '../../../models/forms.model';
+import { MyUpcomingCheckIn } from '../../../models/client-schedule.model';
 import { CHECKIN_POSES, CheckinPhotosComponent, CheckinPose, poseKey, signedPhotoUrl } from '../checkin-photos/checkin-photos.component';
 
 /** Answer being filled (mobile SubmissionAnswer): every field is sent, like the mobile app. */
@@ -127,6 +128,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   celebration: CelebrationView | null = null;
   /** On-time check-ins in a row (CE); the pill shows from two. */
   streak = 0;
+  /** The coach's next check-ins not sent yet (2026-12-09): « Prochain check-in : Bilan hebdo · lun. 15 déc. à 08:00 ». */
+  upcoming: MyUpcomingCheckIn[] = [];
   private indexById = new Map<string, number>();
   private startedAt = 0;
   private draftTimer?: ReturnType<typeof setTimeout>;
@@ -169,6 +172,11 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       });
       this.assignmentsApi.getMyStreak().pipe(takeUntil(this.destroy$)).subscribe({
         next: result => this.streak = result?.streak || 0,
+        error: () => {},
+      });
+      // An older server without the list: nothing shown.
+      this.formsApi.getMyUpcomingCheckIns().pipe(takeUntil(this.destroy$)).subscribe({
+        next: list => this.upcoming = (list ?? []).filter(item => !!item?.sendAt),
         error: () => {},
       });
     } else {
@@ -342,7 +350,27 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   get weekMarks(): Record<string, WeekMark> {
     const marks: Record<string, FormAssignment[]> = {};
     for (const day of this.weekDays) marks[day.key] = day.items;
-    return this.marksOf(marks);
+    const result = this.marksOf(marks);
+    // The day a check-in will come gets its dot too, when nothing else marks it.
+    for (const next of this.upcoming) {
+      const key = dateKey(new Date(next.sendAt));
+      if (key in marks && !result[key]) result[key] = 'planned';
+    }
+    return result;
+  }
+
+  /** The first check-in to come, for the line under the week. */
+  get nextUpcoming(): MyUpcomingCheckIn | null {
+    return this.upcoming[0] ?? null;
+  }
+
+  /** « lun. 15 déc. à 08:00 », « Mon 15 Dec at 08:00 ». */
+  upcomingDate(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const day = date.toLocaleDateString(this.locale, { weekday: 'short', day: 'numeric', month: 'short' });
+    const time = date.toLocaleTimeString(this.locale, { hour: '2-digit', minute: '2-digit' });
+    return `${day} ${this.t('at', 'à')} ${time}`;
   }
 
   shiftWeek(delta: number): void { this.showWeekOf(addDays(this.weekStart, delta * 7), false); }

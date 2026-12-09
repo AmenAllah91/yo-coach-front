@@ -60,7 +60,7 @@ import { ClientTagsComponent } from './overview/client-tags.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
-import { yearIfOther } from '@shared/models/date-year';
+import { isRepeatingSend, scheduleRhythm, sendDate } from '../../forms/schedule-rhythm';
 import { displayFullName } from '@shared/models/display-name';
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { plannedMeals } from '@shared/models/calendar-day';
@@ -293,9 +293,14 @@ export class ProfilClientComponent {
 
   /** From the calendar's day panel (lot C): « Envoyer un message » opens the Discussion tab, a check-in its answers. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onCalendarAction(action: { type: 'chat' } | { type: 'checkin'; assignment: any }): void {
+  onCalendarAction(action: { type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }): void {
     if (action.type === 'chat') {
       this.openChatPanel();
+      return;
+    }
+    // A check-in not sent yet (2026-12-09): the Check-ins tab, where its line says when it leaves.
+    if (action.type === 'checkins') {
+      this.setTab('checkins');
       return;
     }
     this.showCheckin(action.assignment as FormAssignment);
@@ -1954,17 +1959,16 @@ export class ProfilClientComponent {
       .filter(Boolean).join(' · ');
   }
 
-  /** The next automatic send of a plan: « mar. 9 déc., 08:00 » (the year when it is not this one). */
-  plannedSendDate(item: ClientScheduleItemDto): string {
-    if (!item?.dueAt) return '';
-    const date = new Date(item.dueAt);
-    if (Number.isNaN(date.getTime())) return '';
-    const locale = intlLocale(this.currentLang, 'en-GB');
-    // Another year shows it: « mar. 20 juil. » alone read as a past date for a send in July 2027.
-    const day = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...yearIfOther(date) });
-    const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    return `${day}, ${time}`;
+  /** A send that repeats (FORM_SCHEDULE with a rhythm); else it leaves once, on its date (2026-12-09). */
+  isRepeating(item: ClientScheduleItemDto | null | undefined): boolean {
+    return isRepeatingSend(item);
   }
+
+  /** The next automatic send of a plan: « mar. 9 déc., 08:00 » (the year when it is not this one). */
+  plannedSendDate(item: ClientScheduleItemDto | null | undefined): string {
+    return sendDate(item?.dueAt, this.currentLang);
+  }
+
 
   shortDay(value?: string | null): string {
     return this.shortDate(value);
@@ -2634,34 +2638,7 @@ export class ProfilClientComponent {
   }
 
   scheduleFrequencyLabel(item: ClientScheduleItemDto): string {
-    const schedule = item.schedule;
-    const frequency = (schedule?.frequency || '').toUpperCase();
-    const days = (schedule?.daysOfWeek || []).map((day) => this.translate.instant('DAY_' + day.toUpperCase())).join(', ');
-    let label: string;
-    switch (frequency) {
-      case 'DAILY':
-        label = this.translate.instant('SCHED.EVERY_DAY');
-        break;
-      case 'WEEKLY':
-        label = this.translate.instant('SCHED.WEEKLY_ON', { days: days || '—' });
-        break;
-      case 'BIWEEKLY': {
-        const weeks = schedule?.biweeklyWeeks ? ' (' + this.translate.instant('SCHED.BIWEEKLY_WEEKS_' + schedule.biweeklyWeeks) + ')' : '';
-        label = this.translate.instant('SCHED.BIWEEKLY_ON', { days: days || '—' }) + weeks;
-        break;
-      }
-      case 'MONTHLY':
-        label = schedule?.monthlyMode === 'START'
-          ? this.translate.instant('SCHED.MONTHLY_START')
-          : schedule?.monthlyMode === 'END'
-            ? this.translate.instant('SCHED.MONTHLY_END')
-            : this.translate.instant('SCHED.MONTHLY_DAY', { day: schedule?.monthlyDay ?? '—' });
-        break;
-      default:
-        return this.translate.instant('SCHED.ONE_TIME_DETAIL');
-    }
-    const time = this.shortTime(schedule?.time);
-    return time ? label + ' ' + this.translate.instant('SCHED.AT_TIME', { time }) : label;
+    return scheduleRhythm(this.translate, item);
   }
 
   /** "09:00:00" → "09:00". */
@@ -3457,8 +3434,8 @@ export class ProfilClientComponent {
     this.showAssignSelectModal = true;
   }
 
-  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null }) {
-    const { form, dueDate, endDate } = payload;
+  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; sendTime?: string | null }) {
+    const { form, dueDate, endDate, sendTime } = payload;
     const hasSchedule = !!form.schedule;
 
     this.showFormSelectionModal = false;
@@ -3470,6 +3447,7 @@ export class ProfilClientComponent {
           assigneeIds: [this.clientId],
           dueDate: hasSchedule ? null : (dueDate || null),
           endDate: hasSchedule ? (endDate || null) : null,
+          ...(sendTime && !hasSchedule ? { sendTime } : {}),
         })
       ),
       finalize(() => {
