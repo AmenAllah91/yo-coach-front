@@ -30,6 +30,8 @@ import { MessagesWidgetComponent } from './messages-widget/messages-widget.compo
 import { PaymentsWidgetComponent } from './payments-widget/payments-widget.component';
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
+import { ClientPickerComponent } from './client-picker/client-picker.component';
+import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsComponent } from './first-steps/first-steps.component';
 import { ALERT_ICONS, localeOf } from './shared/dashboard-format';
 
@@ -54,6 +56,7 @@ const STALE_AFTER_MS = 60_000;
     PaymentsWidgetComponent,
     RecentActivitiesComponent,
     PostCreateAssignComponent,
+    ClientPickerComponent,
     FirstStepsComponent,
   ],
   templateUrl: './coach-dashboard.component.html',
@@ -88,6 +91,8 @@ export class CoachDashboardComponent implements OnInit {
 
   showAddClientModal = false;
   showChoosePlanTypeModal = false;
+  /** « Nouveau › Pour un client »: the client picker is open for this action. */
+  pickerAction: PickerAction | null = null;
 
   private loadedAt = 0;
   private readonly summaryLoads = new Subject<void>();
@@ -272,10 +277,6 @@ export class CoachDashboardComponent implements OnInit {
     this.openDrawer(checkIns && !checkIns.toReview && checkIns.overdue ? 'CHECK_INS_OVERDUE' : 'CHECK_INS_TO_REVIEW');
   }
 
-  scrollToTodo(): void {
-    document.getElementById('cdash-todo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   // ---- customize
 
   toggleCustomize(event: Event): void {
@@ -289,6 +290,18 @@ export class CoachDashboardComponent implements OnInit {
     event.stopPropagation();
     this.quickActionsOpen = !this.quickActionsOpen;
     this.customizeOpen = false;
+  }
+
+  /** ↑ / ↓ move between the entries of the « Nouveau » menu (Tab still works). */
+  onMenuKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const menu = event.currentTarget as HTMLElement;
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+    if (!items.length) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = current < 0 ? 0 : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[next].focus();
   }
 
   @HostListener('document:click')
@@ -327,7 +340,13 @@ export class CoachDashboardComponent implements OnInit {
     });
   }
 
-  // ---- quick actions (previous dashboard behaviour)
+  // ---- « Nouveau » menu
+
+  /** « Envoyer un check-in à… », « Assigner un programme à… », … : the client first, then the profile's own window. */
+  pickClientFor(action: PickerAction): void {
+    this.quickActionsOpen = false;
+    this.pickerAction = action;
+  }
 
   addClient(): void {
     this.quickActionsOpen = false;
@@ -343,6 +362,12 @@ export class CoachDashboardComponent implements OnInit {
   addNutritionPlan(): void {
     this.quickActionsOpen = false;
     this.showChoosePlanTypeModal = true;
+  }
+
+  /** « Importer un fichier » of the nutrition chooser: the import window of the « Plans nutrition » page. */
+  importNutritionFile(): void {
+    this.showChoosePlanTypeModal = false;
+    void this.router.navigate(['/nutrition/plans'], { queryParams: { import: '1' } });
   }
 
   get assignAfterNutrition(): boolean {

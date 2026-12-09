@@ -549,3 +549,109 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* =========================================================
+   FIRST STEP: ONE CHOICE, 4 CARDS (2026-12-09)
+   Plan complet / Objectifs du jour / Objectifs par repas / Importer un fichier; a click goes to the next step.
+   ========================================================= */
+.choose-modal.choose-modal--types {
+  width: min(760px, calc(100vw - 48px)) !important;
+  max-width: min(760px, calc(100vw - 48px)) !important;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.type-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.type-cards--odd {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.type-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 132px;
+  padding: 18px;
+  border: 1px solid light-dark(#dfe5ec, #353a3f);
+  border-radius: 10px;
+  background: light-dark(#fff, #1d2125);
+  color: light-dark(#1f2937, #e3e9f3);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: #44b4df;
+    background: light-dark(#f4fbfe, #1a2329);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #44b4df;
+    outline-offset: 2px;
+  }
+}
+
+.type-card__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  background: light-dark(#e8f5fb, #1d323c);
+  color: #1f8fbd;
+
+  i-feather {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.type-card[data-choice='file'] .type-card__icon {
+  background: light-dark(#f1f5f9, #23282e);
+  color: light-dark(#475569, #b6bfca);
+}
+
+.type-card__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.type-card__text {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: light-dark(#64748b, #a5abb4);
+}
+
+.type-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: light-dark(#64748b, #a5abb4);
+
+  i-feather {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .type-cards,
+  .type-cards--odd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .type-card {
+    min-height: 0;
+  }
+}

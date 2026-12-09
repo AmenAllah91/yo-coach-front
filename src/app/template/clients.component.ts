@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { ClientService, Client, ClientListSort, ClientStatus, clientStatusErrorKey } from '../service/client.service';
-import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../config/auth.service';
 import { environment } from '../../environments/environment';
 import { WorkoutPlanService } from '../service/workout-plan.service';
@@ -25,6 +25,19 @@ import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-sta
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { displayFullName, displayName } from '@shared/models/display-name';
 import { DashboardClientStats } from '../models/coach-dashboard.model';
+import {
+  ClientSortKey,
+  STATS_CHUNK,
+  WHOLE_LIST_MAX,
+  WHOLE_LIST_PAGE_SIZE,
+  chunk,
+  clientListQuery,
+  hasTag,
+  needsWholeList,
+  pageSlice,
+  parseClientSort,
+  sortClientList,
+} from './client-list-order';
 
 interface StatusCountResponse {
   active: number;
@@ -51,12 +64,26 @@ interface StatusCountResponse {
   ],
 })
 export class ClientsComponent implements OnInit, OnDestroy {
-  /** The page of clients shown: searched, sorted and paged by the server (2026-11-23), never filtered here. */
+  /**
+   * The page of clients shown. By name: searched, sorted and paged by the server (2026-11-23). By last activity or
+   * adherence, or with a label (2026-12-09): the whole list is read, then sorted, filtered and paged here.
+   */
   clients: Client[] = [];
   searchTerm: string = '';
   statusFilter: ClientStatus | 'ALL' = 'ACTIVE';
-  /** Order of the list, chosen above it (name A to Z by default). */
+  /** Order of the server's pages (name A to Z). */
   sortOrder: ClientListSort = 'name';
+  /** Order chosen above the list (?sort=activity|adherence; name by default). */
+  listSort: ClientSortKey = 'name';
+  /** Label chosen above the list (?tag=…); empty: all clients. */
+  tagFilter = '';
+  /** Labels the coach uses (choices of the label filter). */
+  tagOptions: string[] = [];
+  /** The whole list sorted / filtered here; null: the server pages the list. */
+  private wholeList: Client[] | null = null;
+  /** More clients than WHOLE_LIST_MAX: only the first ones (by name) were sorted. */
+  wholeListCut = false;
+  readonly wholeListMax = WHOLE_LIST_MAX;
   /** Typing in the search box: one request 300 ms after the last key, back to the first page. */
   private readonly searchTyped = new Subject<string>();
   private searchSubscription?: Subscription;
@@ -366,13 +393,49 @@ export class ClientsComponent implements OnInit, OnDestroy {
         this.currentPage = 0;
         this.loadClients();
       });
+    // Order and label of the address (dashboard: « Clients à surveiller » → ?sort=activity).
+    this.listSort = parseClientSort(this.route.snapshot.queryParamMap.get('sort'));
+    this.tagFilter = (this.route.snapshot.queryParamMap.get('tag') || '').trim();
     this.loadClients();
-    // Labels shown under each client's name.
-    this.clientNotes.allTags().subscribe({ next: () => undefined, error: () => {} });
+    // Labels shown under each client's name, and the choices of the label filter.
+    this.clientNotes.allTags().subscribe({ next: () => (this.tagOptions = this.clientNotes.knownTags()), error: () => {} });
     this.loadInvitations();
     // "/clients?tab=requests": link of the new-request notification and email (also while already on this page).
     if (this.route.snapshot.queryParamMap.get('tab') !== 'requests') this.loadJoinRequests();
-    this.route.queryParamMap.subscribe((params) => { if (params.get('tab') === 'requests') this.openRequests(); });
+    this.route.queryParamMap.subscribe((params) => {
+      if (params.get('tab') === 'requests') this.openRequests();
+      const sort = parseClientSort(params.get('sort'));
+      const tag = (params.get('tag') || '').trim();
+      if (sort === this.listSort && tag === this.tagFilter) return;
+      this.listSort = sort;
+      this.tagFilter = tag;
+      this.currentPage = 0;
+      this.loadClients();
+    });
+  }
+
+  /** « Trier par » and « Étiquette »: written in the address (kept on reload and on « Retour »), the list follows. */
+  onSortChange(value: string): void {
+    this.setListOrder(parseClientSort(value), this.tagFilter);
+  }
+
+  onTagChange(value: string): void {
+    this.setListOrder(this.listSort, value || '');
+  }
+
+  private setListOrder(sort: ClientSortKey, tag: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      // ?tab=requests (link of a notification) is used up: kept, it would open the requests again.
+      queryParams: { ...clientListQuery(sort, tag), tab: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Labels of the filter: the ones in use, plus the one of the address when no client has it any more. */
+  get tagChoices(): string[] {
+    return this.tagFilter && !hasTag(this.tagOptions, this.tagFilter) ? [...this.tagOptions, this.tagFilter] : this.tagOptions;
   }
 
   ngOnDestroy(): void {
@@ -402,6 +465,12 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
       const statusParam = this.statusFilter === 'ALL' ? undefined : this.statusFilter;
       const request = ++this.listRequest;
+      this.wholeList = null;
+      this.wholeListCut = false;
+      if (needsWholeList(this.listSort, this.tagFilter)) {
+        this.loadWholeList(coachId, statusParam, request);
+        return;
+      }
 
       this.clientService
         .getClientsByCoach(coachId, this.currentPage, this.pageSize, statusParam, true, this.searchTerm, this.sortOrder)
@@ -441,6 +510,93 @@ export class ClientsComponent implements OnInit, OnDestroy {
       this.isLoading = false;
       this.loadError = true;
     }
+  }
+
+  /**
+   * Last activity, adherence or a label: the server pages by name only, so the whole list (searched and of the tab
+   * shown) is read in pages of 200, filtered by label, its columns read by 100, then sorted and paged here.
+   */
+  private loadWholeList(coachId: string, status: ClientStatus | undefined, request: number): void {
+    const sort = this.listSort;
+    const tag = this.tagFilter;
+    const search = this.searchTerm;
+    const pageOf = (page: number) =>
+      this.clientService.getClientsByCoach(coachId, page, WHOLE_LIST_PAGE_SIZE, status, true, search, 'name');
+    const tags$: Observable<unknown> = tag ? this.clientNotes.allTags().pipe(catchError(() => of({}))) : of(null);
+
+    this.readAllPages(pageOf)
+      .pipe(
+        switchMap((read) => tags$.pipe(map(() => ({ ...read, clients: tag ? read.clients.filter((client) => hasTag(this.tagsOf(client), tag)) : read.clients })))),
+        switchMap((read) => (sort === 'name' ? of([] as DashboardClientStats[]) : this.statsFor(read.clients)).pipe(map((stats) => ({ ...read, stats })))),
+      )
+      .subscribe({
+        next: ({ clients, cut, stats }) => {
+          if (request !== this.listRequest) return; // a newer search, tab or order was asked meanwhile
+          this.addClientStats(stats);
+          this.wholeList = sortClientList(clients, sort, (id) => this.clientStats.get(id));
+          this.wholeListCut = cut;
+          this.showWholeListPage();
+          this.isLoading = false;
+        },
+        error: (error) => {
+          if (request !== this.listRequest) return;
+          console.error('Error loading clients:', error);
+          this.clients = [];
+          this.loadError = true;
+          this.isLoading = false;
+        },
+      });
+  }
+
+  /** Every page of the list (at most WHOLE_LIST_MAX clients); cut: there were more. */
+  private readAllPages(pageOf: (page: number) => Observable<any>): Observable<{ clients: Client[]; cut: boolean }> {
+    const contentOf = (response: any): Client[] =>
+      (response?.content || response || []).map((client: Client) => ({ ...client, clientStatus: this.normalizeStatus(client.clientStatus) }));
+    const maxPages = Math.ceil(WHOLE_LIST_MAX / WHOLE_LIST_PAGE_SIZE);
+    return pageOf(0).pipe(
+      switchMap((first) => {
+        const totalPages = Number(first?.totalPages ?? 1);
+        const more = Array.from({ length: Math.max(0, Math.min(totalPages, maxPages) - 1) }, (_, index) => pageOf(index + 1));
+        return (more.length ? forkJoin(more) : of([] as any[])).pipe(
+          map((rest) => ({ clients: [first, ...rest].flatMap(contentOf), cut: totalPages > maxPages })),
+        );
+      }),
+    );
+  }
+
+  /** Last activity and adherence of these clients (by 100); a part that fails only leaves those values unknown. */
+  private statsFor(clients: Client[]): Observable<DashboardClientStats[]> {
+    const parts = chunk(clients.map((client) => client.id).filter((id): id is string => !!id), STATS_CHUNK);
+    if (!parts.length) return of([]);
+    return forkJoin(parts.map((ids) => this.coachDashboard.getClientStats(ids).pipe(catchError(() => of([] as DashboardClientStats[]))))).pipe(
+      map((lists) => lists.flat()),
+    );
+  }
+
+  private addClientStats(stats: DashboardClientStats[]): void {
+    if (!stats.length) return;
+    const next = new Map(this.clientStats);
+    stats.forEach((stat) => next.set(stat.clientId, stat));
+    this.clientStats = next;
+  }
+
+  /** The page asked for, out of the list sorted here (no new request). */
+  private showWholeListPage(): void {
+    const list = this.wholeList || [];
+    const slice = pageSlice(list, this.currentPage, this.pageSize);
+    this.clients = slice.items;
+    this.currentPage = slice.page;
+    this.totalPages = slice.totalPages;
+    this.totalElements = list.length;
+    this.enrichClientPhotos(this.clients);
+    // Label only (by name): the columns of the page shown.
+    this.loadClientStats(this.clients.filter((client) => !client.id || !this.clientStats.has(client.id)));
+  }
+
+  /** Another page: cut from the list sorted here, or asked to the server. */
+  private showPage(): void {
+    if (this.wholeList) this.showWholeListPage();
+    else this.loadClients();
   }
 
   getClientPhoto(client: Client): string {
@@ -512,14 +668,14 @@ export class ClientsComponent implements OnInit, OnDestroy {
   previousPage() {
     if (this.currentPage > 0) {
       this.currentPage--;
-      this.loadClients();
+      this.showPage();
     }
   }
 
   nextPage() {
     if (this.currentPage < this.totalPages - 1) {
       this.currentPage++;
-      this.loadClients();
+      this.showPage();
     }
   }
 
@@ -533,7 +689,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     }
 
     this.currentPage = page;
-    this.loadClients();
+    this.showPage();
   }
 
   openAddModal() {
@@ -838,11 +994,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     const ids = clients.map((client) => client.id).filter((id): id is string => !!id);
     if (!ids.length) return;
     this.coachDashboard.getClientStats(ids).subscribe({
-      next: (stats) => {
-        const next = new Map(this.clientStats);
-        stats.forEach((stat) => next.set(stat.clientId, stat));
-        this.clientStats = next;
-      },
+      next: (stats) => this.addClientStats(stats),
       error: () => undefined,
     });
   }

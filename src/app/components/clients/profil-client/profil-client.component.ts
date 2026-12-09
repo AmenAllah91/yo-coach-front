@@ -2802,6 +2802,8 @@ export class ProfilClientComponent {
       return;
     }
 
+    this.showChooseModal = false;
+
     this.showNutritionExistingTypeModal = false;
     this.openImportNutritionFileFromProfile();
   }
@@ -2860,11 +2862,8 @@ export class ProfilClientComponent {
     }
 
     if (this.assignType === 'NUTRITION') {
-      if (this.nutritionFileEnabled === false) {
-        this.createNormalNutritionFromProfile();
-        return;
-      }
-      this.showNutritionExistingTypeModal = true;
+      // One window of 4 cards (2026-12-09): the 3 kinds of plan, or « Importer un fichier » when files are on.
+      this.createNormalNutritionFromProfile();
       return;
     }
   }

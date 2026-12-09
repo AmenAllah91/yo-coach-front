@@ -10,16 +10,23 @@
     </div>
 
     <div class="cdash-actions">
-      <div class="menu">
+      <div class="menu menu--new">
         <button type="button" class="btn" (click)="toggleQuickActions($event)" [attr.aria-expanded]="quickActionsOpen" aria-haspopup="menu">
           <i-feather name="plus"></i-feather>{{ 'CDASH.NEW' | translate }}
         </button>
-        <div class="popover popover--menu" *ngIf="quickActionsOpen" role="menu" (click)="$event.stopPropagation()">
+        <!-- Most of the time the coach sends something to a client: the client is chosen first (2026-12-09). -->
+        <div class="popover popover--menu" *ngIf="quickActionsOpen" role="menu" (click)="$event.stopPropagation()" (keydown)="onMenuKeydown($event)">
+          <p class="popover-title" role="presentation">{{ 'CDASH.NEW_FOR_CLIENT' | translate }}</p>
+          <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('checkin')"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_SEND_CHECK_IN' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('workout')"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_ASSIGN_PROGRAM' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="pickClientFor('nutrition')"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_ASSIGN_NUTRITION' | translate }}</button>
+          <button type="button" role="menuitem" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
+          <p class="popover-title" role="presentation">{{ 'CDASH.NEW_TEMPLATE' | translate }}</p>
+          <button type="button" role="menuitem" appWriteAction (click)="addWorkoutPlan()"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_TEMPLATE_PROGRAM' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="addNutritionPlan()"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_TEMPLATE_NUTRITION' | translate }}</button>
+          <button type="button" role="menuitem" appWriteAction (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_TEMPLATE_CHECK_IN' | translate }}</button>
+          <hr class="popover-divider" />
           <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
-          <button type="button" role="menuitem" (click)="addWorkoutPlan()"><i-feather name="activity"></i-feather>{{ 'ADD_WORKOUT_PLAN' | translate }}</button>
-          <button type="button" role="menuitem" (click)="addNutritionPlan()"><i-feather name="coffee"></i-feather>{{ 'ADD_NUTRITION_PLAN' | translate }}</button>
-          <button type="button" role="menuitem" (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'ADD_CHECK_IN' | translate }}</button>
-          <a role="menuitem" routerLink="/chat"><i-feather name="message-square"></i-feather>{{ 'SEND_MESSAGE' | translate }}</a>
         </div>
       </div>
 
@@ -74,16 +81,18 @@
       </ng-container>
     </a>
 
-    <button type="button" class="kpi" (click)="scrollToTodo()" [title]="'CDASH.KPI.TO_WATCH_RULE' | translate">
+    <!-- The client list, the clients to chase first (never active, then the oldest activity). -->
+    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity' }" [title]="'CDASH.KPI.TO_WATCH_RULE' | translate">
       <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
       <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
         <span class="kpi-value" [class.kpi-value--danger]="summary.clientsToWatch.count > 0">{{ summary.clientsToWatch.count }}</span>
         <span class="kpi-sub">{{ watchDetail.key | translate: { count: watchDetail.count } }}</span>
       </ng-container>
-    </button>
+    </a>
 
-    <a class="kpi" routerLink="/clients" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
+    <!-- The client list, the weakest adherence first. -->
+    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'adherence' }" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
       <span class="kpi-label">{{ 'CDASH.KPI.ADHERENCE' | translate }}</span>
       <i-feather class="kpi-icon" name="trending-up"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
@@ -175,8 +184,12 @@
     [isVisible]="showChoosePlanTypeModal"
     [returnUrl]="'/coach-dashboard'"
     [assignAfterCreate]="assignAfterNutrition"
+    [fileOption]="true"
     (onClose)="showChoosePlanTypeModal = false"
+    (importFile)="importNutritionFile()"
   ></app-choose-plan-type-modal>
+
+  <app-client-picker [action]="pickerAction" (closed)="pickerAction = null"></app-client-picker>
 
   <app-post-create-assign (assigned)="refresh()"></app-post-create-assign>
 </div>

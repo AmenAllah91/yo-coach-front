@@ -28,6 +28,25 @@
           [(ngModel)]="searchTerm"
           (input)="onSearch()">
       </div>
+
+      <!-- Order and label (2026-12-09), kept in the address: the dashboard opens the list already sorted. -->
+      <div class="list-controls" *ngIf="!showInvited && !showRequests">
+        <label class="list-control">
+          <span>{{ 'CLIENT_SORT_BY' | translate }}</span>
+          <select [ngModel]="listSort" (ngModelChange)="onSortChange($event)">
+            <option value="name">{{ 'CLIENT_SORT_NAME' | translate }}</option>
+            <option value="activity">{{ 'CLIENT_SORT_ACTIVITY' | translate }}</option>
+            <option value="adherence">{{ 'CLIENT_SORT_ADHERENCE' | translate }}</option>
+          </select>
+        </label>
+        <label class="list-control" *ngIf="tagChoices.length">
+          <span>{{ 'CLIENT_TAG_FILTER_LABEL' | translate }}</span>
+          <select [ngModel]="tagFilter" (ngModelChange)="onTagChange($event)">
+            <option value="">{{ 'CLIENT_TAG_FILTER_ALL' | translate }}</option>
+            <option *ngFor="let tag of tagChoices" [value]="tag">{{ tag }}</option>
+          </select>
+        </label>
+      </div>
     </div>
 
     <div class="status-tabs">
@@ -224,6 +243,17 @@
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
                 </div>
+                <!-- Under 1024 px the columns are hidden: the value the list is sorted by stays visible. -->
+                <p class="client-sort-stat" *ngIf="listSort !== 'name' && statsOf(client) as stats">
+                  <ng-container *ngIf="listSort === 'activity'; else adherenceStat">
+                    {{ 'CLIENT_SORT_STAT_ACTIVITY' | translate }}
+                    <span class="stat-last" [class.stat-last--late]="lastActivityLate(stats)">{{ lastActivityLabel(stats) }}</span>
+                  </ng-container>
+                  <ng-template #adherenceStat>
+                    {{ 'CLIENT_SORT_STAT_ADHERENCE' | translate }}
+                    <span class="stat-adherence" [attr.data-level]="adherenceLevel(stats)">{{ stats.rate !== null ? stats.rate + ' %' : '—' }}</span>
+                  </ng-template>
+                </p>
                 <!-- Team of coaches (TEAM-09): the coaches of the team who follow this client. -->
                 <p class="client-team" *ngIf="followersOf(client) as names">{{ 'COACH_TEAM_FOLLOWED_BY' | translate:{ names: names } }}</p>
               </div>
@@ -290,6 +320,8 @@
 
       <app-scroll-loader [isLoading]="isLoading" loadingText="LOADING_CLIENTS"></app-scroll-loader>
 
+      <p class="list-note" *ngIf="wholeListCut && !isLoading">{{ 'CLIENT_SORT_CUT' | translate: { count: wholeListMax } }}</p>
+
       <div class="pagination" *ngIf="totalPages > 1 && !loadError">
         <button type="button" class="page-btn" (click)="previousPage()" [disabled]="currentPage === 0">&lt;</button>
         <button
@@ -312,13 +344,16 @@
       <div class="no-clients" *ngIf="clients.length === 0 && !isLoading && !loadError">
         <!-- No client yet (no search, active ones): say what to do instead of « Aucun client trouvé ». -->
         <app-empty-state
-          *ngIf="!searchTerm.trim() && statusFilter === 'ACTIVE'; else noClientFound"
+          *ngIf="!searchTerm.trim() && !tagFilter && statusFilter === 'ACTIVE'; else noClientFound"
           icon="users"
           title="EMPTY_CLIENTS_TITLE"
           text="EMPTY_CLIENTS_TEXT"
           actionLabel="ADD_CLIENT"
           (action)="openAddModal()"></app-empty-state>
-        <ng-template #noClientFound><p>{{ 'NO_CLIENTS_FOUND' | translate }}</p></ng-template>
+        <ng-template #noClientFound>
+          <p>{{ 'NO_CLIENTS_FOUND' | translate }}</p>
+          <button type="button" class="retry-btn" *ngIf="tagFilter" (click)="onTagChange('')">{{ 'CLIENT_TAG_FILTER_CLEAR' | translate }}</button>
+        </ng-template>
       </div>
     </div>
   </div>

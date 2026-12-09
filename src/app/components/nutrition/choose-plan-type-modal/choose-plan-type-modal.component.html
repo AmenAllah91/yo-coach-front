@@ -4,49 +4,32 @@
   *ngIf="shouldShowMainModal"
   (click)="closeModal()"
 >
-  <div class="modal-content choose-modal" (click)="$event.stopPropagation()">
+  <div class="modal-content choose-modal choose-modal--types" role="dialog" aria-modal="true" aria-labelledby="nutrition-chooser-title" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h2>{{ 'CHOOSE_NUTRITION_PLAN_TYPE' | translate }}</h2>
+      <h2 id="nutrition-chooser-title">{{ 'NUTRITION_CHOOSER.TITLE' | translate }}</h2>
 
-      <button class="close-btn" type="button" (click)="closeModal()">
+      <button class="close-btn" type="button" (click)="closeModal()" [attr.aria-label]="'CLOSE' | translate">
         <i-feather name="x"></i-feather>
       </button>
     </div>
 
     <div class="modal-body">
-      <div
-        class="plan-options"
-        [class.plan-options--two]="enabledPlanCount === 2"
-        [class.plan-options--one]="enabledPlanCount === 1"
-        *ngIf="hasAnyPlanType; else noPlanTypes"
-      >
-        <div class="plan-option" *ngIf="canCreateFullMealPlan">
-          <h3>{{ 'FULL_MEAL_PLAN' | translate }}</h3>
-          <p>{{ 'FULL_MEAL_PLAN_DESCRIPTION' | translate }}</p>
+      <!-- What the page wants to show above the cards (the client's last plans on a profile). -->
+      <ng-content></ng-content>
 
-          <button class="btn-primary" type="button" (click)="createFullMealPlan()">
-            {{ 'CREATE_FULL_MEAL_PLAN' | translate }}
+      <!-- One choice, 4 cards (2026-12-09): the 3 kinds of plan, or a file the coach already has. -->
+      <ng-container *ngIf="choices.length; else noPlanTypes">
+        <div class="type-cards" [class.type-cards--odd]="choices.length % 2 === 1">
+          <button type="button" class="type-card" *ngFor="let choice of choices" [attr.data-choice]="choice" (click)="choose(choice)">
+            <span class="type-card__icon" aria-hidden="true"><i-feather [name]="choiceIcons[choice]"></i-feather></span>
+            <span class="type-card__title">{{ choiceTitles[choice] | translate }}</span>
+            <span class="type-card__text">{{ choiceTexts[choice] | translate }}</span>
           </button>
         </div>
-
-        <div class="plan-option" *ngIf="canCreateMacroDailyPlan">
-          <h3>{{ 'MACRO_TOTAL_DAY_PLAN' | translate }}</h3>
-          <p>{{ 'MACRO_TOTAL_DAY_DESCRIPTION' | translate }}</p>
-
-          <button class="btn-primary" type="button" (click)="createMacroTotalPlan()">
-            {{ 'CREATE_TOTAL_DAY_PLAN' | translate }}
-          </button>
-        </div>
-
-        <div class="plan-option" *ngIf="canCreateMacroEachMealPlan">
-          <h3>{{ 'MACRO_EACH_MEAL_PLAN' | translate }}</h3>
-          <p>{{ 'MACRO_EACH_MEAL_DESCRIPTION' | translate }}</p>
-
-          <button class="btn-primary" type="button" (click)="createMacroEachMealPlan()">
-            {{ 'CREATE_EACH_MEAL_PLAN' | translate }}
-          </button>
-        </div>
-      </div>
+        <p class="type-note" *ngIf="hasAnyPlanType">
+          <i-feather name="info" aria-hidden="true"></i-feather>{{ 'NUTRITION_CHOOSER.FIXED_TYPE' | translate }}
+        </p>
+      </ng-container>
 
       <ng-template #noPlanTypes>
         <div class="plan-option">
