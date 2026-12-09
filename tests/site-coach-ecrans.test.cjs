@@ -105,37 +105,43 @@ test('dashboard: the empty « Paiements » widget offers « Configurer les paiem
   assert.equal(fr.PAY_WIDGET_SETUP, 'Configurer les paiements');
 });
 
-test('confirmations: the browser\'s grey window is only left in pages other work is changing (to convert next)', () => {
-  // 2026-12-09: 28 browser windows (confirm / alert) before, 13 after. The ones below are in the client file, the
-  // « Inviter » window, Réglages and the Paiements page, changed by other work the same day.
-  const allowed = new Map(Object.entries({
-    'src/app/components/clients/profil-client/profil-client.component.ts': 2,
-    'src/app/components/clients/profil-client/client-payments-tab/client-payments-tab.component.ts': 1,
-    'src/app/components/clients/profil-client/nutrition-client-tab/nutrition-client-tab.component.ts': 1,
-    'src/app/components/clients/profil-client/workouts-client-tab/workouts-client-tab.component.ts': 1,
-    'src/app/components/body-measurements/body-measurements.component.ts': 1,
-    'src/app/components/clients/add-client-modal/add-client-modal.component.ts': 1,
-    'src/app/components/configuration-coachng/configuration-coachng.component.ts': 2,
-    'src/app/components/payments/coach-payments/coach-payments.component.ts': 4,
-  }));
-  const found = new Map();
+// The browser's own grey windows: confirm(), alert(), prompt(), also through window. / self. / globalThis.
+// Not the app's methods that happen to have the same name (this.confirm(), service.confirm(token), « confirm(): void {»).
+const BROWSER_WINDOW = /\b(window|self|globalThis)\s*\??\.\s*(confirm|alert|prompt)\b|(^|[^.\w"'`$])(confirm|alert|prompt)\s*\(/;
+const DECLARATION = /^\s*((protected|private|public|async|static|function)\s+)*(confirm|alert|prompt)\s*\([^)]*\)\s*(:|\{)/;
+const browserWindowCalls = (source) => source.split('\n').filter((line) =>
+  BROWSER_WINDOW.test(line) && !DECLARATION.test(line) && !/\(click\)=|\(confirm\)=/.test(line));
+
+test('confirmations: the finder of browser windows finds them, and only them', () => {
+  for (const line of ["if (!window.confirm('x')) return;", "if (confirm('x')) {", "alert(this.translate.instant('E'));",
+    "const name = window.prompt('n', current)?.trim();", "globalThis.alert('x')", "const ok = window?.confirm('x');",
+    "if (this.busy || !confirm(this.translate.instant('K'))) return;"]) {
+    assert.equal(browserWindowCalls(line).length, 1, line);
+  }
+  for (const line of ['const confirmed = await this.confirm(', 'this.payments.confirm(this.token).pipe(', 'confirm(): void {',
+    '  private confirm(attempt: number): void {', '  protected async confirm(title: string, text: string): Promise<boolean> {',
+    '<button (click)="confirm()">', '  (confirm)="copy.confirm($event)"', "const ok = await this.confirmDialog.ask(QUESTION);",
+    "title: 'CONFIRM_ACTION.SHORTEN_PLAN_CONFIRM',"]) {
+    assert.equal(browserWindowCalls(line).length, 0, line);
+  }
+});
+
+test('confirmations: no browser grey window is left anywhere in the site', () => {
+  // 2026-12-09: 28 browser windows (confirm / alert) before, 13 after a first pass, 0 now: the client file, the
+  // « Inviter » window, Réglages and Paiements were converted too, and the 4 « Renommer » (prompt) of the file programs.
+  // A question goes through ConfirmDialogService (ask, or askText for a name to type); a message is a toast.
+  const found = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const file = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(file);
-      else if (file.endsWith('.ts') && !file.endsWith('.spec.ts')) {
-        const calls = read(file).split('\n').filter((line) =>
-          /(window\.(confirm|alert)\(|(^|[^.\w"(])(confirm|alert)\()/.test(line)
-          && !/^\s*(protected |private |public |async )*(confirm|alert)\([^)]*\)\s*(:|\{)/.test(line)
-          && !/\(click\)=|\(confirm\)=/.test(line));
-        if (calls.length) found.set(file, calls.length);
+      else if (/\.(ts|js|html)$/.test(file) && !file.endsWith('.spec.ts')) {
+        for (const line of browserWindowCalls(read(file))) found.push(`${file}: ${line.trim()}`);
       }
     }
   };
   walk('src/app');
-  for (const [file, count] of found) {
-    assert.ok(count <= (allowed.get(file) ?? 0), `${file}: ${count} browser window(s), use ConfirmDialogService (or a toast)`);
-  }
+  assert.deepEqual(found, [], 'use ConfirmDialogService (or a toast) instead of the browser window');
 });
 
 test('confirmations: the converted questions have their texts in the three languages', () => {
@@ -148,6 +154,80 @@ test('confirmations: the converted questions have their texts in the three langu
   }
   // The client's request page is outside the main layout: it holds its own question window.
   assert.match(read('src/app/components/clients/join/join-pending.component.html'), /<app-confirm-dialog><\/app-confirm-dialog>/);
+});
+
+test('confirmations, second pass: every CONFIRM_ACTION text used by the site exists in the three languages', () => {
+  const used = new Set();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(file);
+      else if (file.endsWith('.ts') && !file.endsWith('.spec.ts')) {
+        for (const match of read(file).matchAll(/'(CONFIRM_ACTION\.[A-Z_]+)'/g)) used.add(match[1]);
+      }
+    }
+  };
+  walk('src/app');
+  // The Paiements questions, built from their method name.
+  const questions = load('src/app/components/payments/payment-questions.ts');
+  const paymentQuestions = [questions.CANCEL_PAYMENT_REQUEST_QUESTION, questions.unlinkPaymentAccountQuestion('stripe'),
+    questions.unlinkPaymentAccountQuestion('paypal'), questions.deleteOfferQuestion('Suivi 3 mois')];
+  for (const q of paymentQuestions) for (const key of [q.title, q.text, q.confirm, q.cancel].filter(Boolean)) used.add(key);
+  assert.ok(used.size > 40, `${used.size} texts found`);
+  const lookup = (texts, key) => key.split('.').reduce((node, part) => node?.[part], texts);
+  for (const lang of ['fr', 'en', 'ar']) {
+    const texts = JSON.parse(read(`src/assets/i18n/${lang}.json`));
+    for (const key of used) assert.ok(typeof lookup(texts, key) === 'string' && lookup(texts, key), `${lang}: ${key}`);
+  }
+  const fr = JSON.parse(read('src/assets/i18n/fr.json'));
+  assert.equal(lookup(fr, 'CONFIRM_ACTION.UNLINK_STRIPE_TITLE'), 'Retirer votre compte Stripe ?');
+  assert.equal(lookup(fr, 'CONFIRM_ACTION.DELETE_OFFER_TITLE').replace('{{name}}', 'Suivi 3 mois'), 'Supprimer l’offre « Suivi 3 mois » ?');
+  assert.equal(questions.deleteOfferQuestion('Suivi 3 mois').params.name, 'Suivi 3 mois');
+});
+
+test('confirmations, second pass: nothing happens before the coach says yes', () => {
+  // [file, start of the method, the first thing done once the coach said yes]
+  const flows = [
+    ['src/app/components/clients/profil-client/client-payments-tab/client-payments-tab.component.ts', 'async cancel(payment', 'this.payments.cancelRequest('],
+    ['src/app/components/clients/profil-client/nutrition-client-tab/nutrition-client-tab.component.ts', 'async replaceFile(plan', 'this.replaceTargetPlan = plan;'],
+    ['src/app/components/clients/profil-client/workouts-client-tab/workouts-client-tab.component.ts', 'async replaceFile(program', 'this.replaceTargetProgram = program;'],
+    ['src/app/components/body-measurements/body-measurements.component.ts', 'async deleteMeasurement(item', 'this.bodyMeasurementsService.delete('],
+    ['src/app/components/clients/add-client-modal/add-client-modal.component.ts', 'async regenerateJoinLink()', 'this.joinRequests.regenerateLink()'],
+    ['src/app/components/configuration-coachng/configuration-coachng.component.ts', 'async onResetDemoData()', 'this.coachSettingsService.resetDemoWorkspace()'],
+    ['src/app/components/configuration-coachng/configuration-coachng.component.ts', 'async onRemoveDemoData()', 'this.coachSettingsService.removeDemoWorkspace()'],
+    ['src/app/components/payments/coach-payments/coach-payments.component.ts', 'async unlinkStripe()', 'this.payments$.unlinkStripe()'],
+    ['src/app/components/payments/coach-payments/coach-payments.component.ts', 'async unlinkPayPal()', 'this.payments$.unlinkPayPal()'],
+    ['src/app/components/payments/coach-payments/coach-payments.component.ts', 'async archiveOffer(offer', 'this.payments$.archiveOffer('],
+    ['src/app/components/payments/coach-payments/coach-payments.component.ts', 'async cancelRequest(payment', 'this.payments$.cancelRequest('],
+    ['src/app/components/clients/profil-client/workouts-client-tab/workouts-client-tab.component.ts', 'private async renameFile(', 'this.workoutService.updateWorkoutFileDetails('],
+    ['src/app/components/clients/profil-client/nutrition-client-tab/nutrition-client-tab.component.ts', 'private async renameFile(', 'this.nutritionService.updateNutritionFileDetails('],
+    ['src/app/components/program-library/program-library.component.ts', 'async renameLibraryFile(plan', 'this.workoutService.updateWorkoutFileDetails('],
+    ['src/app/components/nutrition/nutrition-plans/nutrition-plans.component.ts', 'async renameLibraryFile(plan', 'this.nutritionService.updateNutritionFileDetails('],
+  ];
+  for (const [file, start, action] of flows) {
+    const source = read(file);
+    const from = source.indexOf(start);
+    assert.ok(from >= 0, `${file}: ${start}`);
+    const body = source.slice(from, source.indexOf('\n  }\n', from));
+    const asked = body.search(/await this\.confirmDialog\.ask(Text)?\(/);
+    assert.ok(asked > 0, `${file} › ${start}: asks in the app's window`);
+    const yes = body.search(/if \(!(confirmed|name)\b/);
+    assert.ok(yes > asked, `${file} › ${start}: stops on « Annuler »`);
+    assert.ok(body.indexOf(action) > yes, `${file} › ${start}: acts only after the answer`);
+  }
+  // The two messages of the client file are toasts now.
+  const profile = read('src/app/components/clients/profil-client/profil-client.component.ts');
+  assert.ok(profile.includes("this.toastService.error(this.translate.instant('WORKOUT_SAVE_ERROR'));"));
+  assert.ok(profile.includes("this.toastService.error(this.translate.instant('ASSIGN_FAILED'));"));
+});
+
+test('confirmations, second pass: « Renommer » types the name in the app\'s window, the button waits for a name', () => {
+  const service = read('src/app/shared/components/confirm-dialog/confirm-dialog.service.ts');
+  assert.ok(service.includes('askText(options: TextQuestionOptions): Promise<string | null>'));
+  assert.ok(service.includes("resolve(confirmed && input.value.trim() ? input.value.trim() : null)"));
+  const dialog = read('src/app/shared/components/confirm-dialog/confirm-dialog.component.ts');
+  assert.ok(dialog.includes('[disabled]="!!r.input && !r.input.value.trim()"'));
+  assert.ok(dialog.includes('(keydown.enter)="field.value.trim() && answer(true)"'));
 });
 
 test('coach sign-up: the seven business questions are optional and nothing claims an automatic save', () => {

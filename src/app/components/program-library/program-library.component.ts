@@ -837,11 +837,18 @@ export class ProgramLibraryComponent implements OnInit {
   libraryReplacePercent = 0;
   private libraryReplaceTarget: WorkoutPlan | null = null;
 
-  renameLibraryFile(plan: WorkoutPlan): void {
+  /** The new name typed in the app's own window (2026-12-09), instead of the browser's. */
+  async renameLibraryFile(plan: WorkoutPlan): Promise<void> {
     this.openDropdownId = null;
     const current = plan?.name || '';
-    const name = window.prompt(this.translate.instant('PROGRAM_FILES.RENAME_PROMPT'), current)?.trim();
-    if (!name || name === current || !plan?.id) return;
+    if (!plan?.id) return;
+    const name = await this.confirmDialog.askText({
+      title: 'PROGRAM_FILES.RENAME_PROMPT',
+      value: current,
+      confirm: 'PROGRAM_FILES.RENAME',
+      icon: 'edit-2',
+    });
+    if (!name || name === current) return;
     this.workoutService.updateWorkoutFileDetails(plan.id, name, (plan as any).details || '').subscribe({
       next: () => {
         this.toast.success(this.translate.instant('PROGRAM_FILES.RENAMED'));

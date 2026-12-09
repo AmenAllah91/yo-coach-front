@@ -3028,7 +3028,8 @@ export class ProfilClientComponent {
           queryParams: {returnUrl: this.router.url.split('?')[0] + '?tab=workouts'}
         });
       },
-      error: () => { this.clientWorkoutSaving = false; window.alert(this.translate.instant('WORKOUT_SAVE_ERROR')); }
+      // A message at the bottom (2026-12-09), not the browser's grey window: the form stays open, filled in.
+      error: () => { this.clientWorkoutSaving = false; this.toastService.error(this.translate.instant('WORKOUT_SAVE_ERROR')); }
     });
   }
 
@@ -3473,7 +3474,7 @@ export class ProfilClientComponent {
       error: (err) => {
         console.error(err);
         this.loadingAssignments = false;
-        alert(this.translate.instant('ASSIGN_FAILED'));
+        this.toastService.error(this.translate.instant('ASSIGN_FAILED'));
       }
     });
   }
