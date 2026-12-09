@@ -209,7 +209,20 @@
       <div class="notif-single__group" *ngFor="let group of notificationGroups" [class.notification-list--off]="!browserNotificationsEnabled">
         <h3 class="notification-group__title">{{ group.title | translate }}</h3>
         <div class="notification-row" *ngFor="let item of group.items">
-          <span>{{ item.label | translate }}</span>
+          <span *ngIf="item.key !== 'clientInactive'; else inactiveDaysLabel">{{ item.label | translate }}</span>
+          <!-- 2026-12-09: the coach chooses after how many days (also the dashboard's and the client list's rule). -->
+          <ng-template #inactiveDaysLabel>
+            <div class="notification-row__text">
+              <label class="notification-row__inactive">
+                <span>{{ 'CLIENT_INACTIVE_ALERT_SINCE' | translate }}</span>
+                <select class="select notification-row__days" [(ngModel)]="config.notifications.clientInactiveDays"
+                        [attr.aria-label]="'CLIENT_INACTIVE_DAYS_LABEL' | translate">
+                  <option *ngFor="let days of inactiveDayChoices" [ngValue]="days">{{ 'CLIENT_INACTIVE_DAYS_OPTION' | translate: { count: days } }}</option>
+                </select>
+              </label>
+              <small>{{ 'CLIENT_INACTIVE_DAYS_HINT' | translate }}</small>
+            </div>
+          </ng-template>
           <button class="toggle" type="button" role="switch" [disabled]="!browserNotificationsEnabled"
                   [attr.aria-checked]="item.enabled && browserNotificationsEnabled" [attr.aria-label]="item.label | translate"
                   [class.toggle--on]="item.enabled && browserNotificationsEnabled" (click)="toggleNotification(item)">
@@ -295,7 +308,21 @@
         </button>
       </div>
 
-      <div class="working-hours__days" [class.working-hours__days--off]="!workingHours.enabled">
+      <!-- 2026-12-09: outside these hours, the notifications stay in YoCoach without ringing the phone. -->
+      <div class="working-hours__switch working-hours__switch--quiet">
+        <div class="notification-row__text">
+          <span id="quiet-notifications-title">{{ 'WORKING_HOURS_QUIET_NOTIFICATIONS' | translate }}</span>
+          <small class="muted-text">{{ 'WORKING_HOURS_QUIET_NOTIFICATIONS_HINT' | translate }}</small>
+        </div>
+        <button class="toggle" type="button" role="switch" [attr.aria-checked]="!!workingHours.quietNotifications"
+                aria-labelledby="quiet-notifications-title"
+                [class.toggle--on]="workingHours.quietNotifications"
+                (click)="workingHours.quietNotifications = !workingHours.quietNotifications">
+          <span class="toggle__thumb" [class.toggle__thumb--on]="workingHours.quietNotifications"></span>
+        </button>
+      </div>
+
+      <div class="working-hours__days" [class.working-hours__days--off]="!workingHoursInUse">
         <div class="working-hours__row" *ngFor="let d of workingHours.days">
           <label class="working-hours__day">
             <input type="checkbox" [(ngModel)]="d.open" />
@@ -441,6 +468,15 @@
             <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_EDITOR_VIEW_HINT' | translate }}</p>
           </div>
 
+          <!-- 2026-12-09: what the creation windows propose (workout programs and nutrition plans). -->
+          <div class="units-setting prefs-item prefs-item--editor prefs-item--weeks">
+            <label class="select-label" for="coachProgramWeeks">{{ 'COACH_SETTINGS_PROGRAM_WEEKS' | translate }}</label>
+            <select id="coachProgramWeeks" class="select" [(ngModel)]="config.defaults.programWeeks">
+              <option *ngFor="let weeks of programWeekChoices" [ngValue]="weeks">{{ weeks }} {{ (weeks === 1 ? 'WEEK' : 'WEEKS') | translate }}</option>
+            </select>
+            <p class="demo-workspace-description">{{ 'COACH_SETTINGS_PROGRAM_WEEKS_HINT' | translate }}</p>
+          </div>
+
           <!-- Units (was its own card, 2026-12-06): only what the coach sees (2026-12-09). -->
           <div class="prefs-item prefs-item--units" role="group" aria-labelledby="coachUnitsTitle">
             <span class="select-label" id="coachUnitsTitle">{{ 'COACH_SETTINGS_UNITS_TITLE' | translate }}</span>
@@ -517,7 +553,7 @@
         <div class="toggle-row">
           <div>
             <span class="toggle-label" id="autoFillTitle">{{ 'COACH_SETTINGS_AUTO_FILL_DEFAULTS' | translate }}</span>
-            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_AUTO_FILL_HINT' | translate }}</p>
+            <p class="demo-workspace-description" style="margin: 4px 0 0;">{{ 'COACH_SETTINGS_AUTO_FILL_HINT_REST' | translate }}</p>
           </div>
           <button
             class="toggle"
@@ -566,6 +602,15 @@
             </label>
             <input id="prefCardioMinutes" type="number" min="1" max="300" step="1" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.cardioMinutes" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults)" />
             <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.cardioMinutes, 1, 300, config.workout.autoFillDefaults) as error">{{ error }}</div>
+          </div>
+
+          <!-- 2026-12-09: the rest between the sets of a new exercise (one minute before). -->
+          <div class="select-group">
+            <label class="select-label" for="prefRestSeconds">
+              {{ 'COACH_SETTINGS_REST_SECONDS' | translate }}
+            </label>
+            <input id="prefRestSeconds" type="number" min="0" [max]="maxRestSeconds" step="15" inputmode="numeric" class="select numeric-preference-input" [disabled]="!config.workout.autoFillDefaults" [(ngModel)]="config.workout.restSeconds" (keydown)="onPreferenceNumberKeydown($event)" [attr.aria-invalid]="!!preferenceNumberError(config.workout.restSeconds, 0, maxRestSeconds, config.workout.autoFillDefaults)" />
+            <div class="preference-field-error" *ngIf="preferenceNumberError(config.workout.restSeconds, 0, maxRestSeconds, config.workout.autoFillDefaults) as error">{{ error }}</div>
           </div>
         </div>
 

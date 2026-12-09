@@ -82,7 +82,7 @@
     </a>
 
     <!-- The client list, the clients to chase first (never active, then the oldest activity). -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity' }" [title]="'CDASH.KPI.TO_WATCH_RULE' | translate">
+    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity' }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
       <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
       <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
@@ -155,7 +155,7 @@
               <span class="todo-title">{{ 'CDASH.ALERT.' + type + '.TITLE' | translate }}</span>
               <span class="todo-hint">
                 {{ countKey(type) | translate: { count: alertCount(type) } }}
-                · {{ 'CDASH.ALERT.' + type + '.SHORT' | translate }}
+                · {{ alertText(type, 'SHORT') | translate: { days: inactiveDays } }}
               </span>
             </span>
             <span class="todo-count">{{ alertCount(type) }}</span>
@@ -176,7 +176,7 @@
     </aside>
   </div>
 
-  <app-alert-drawer [type]="drawerType" [lang]="lang" (closed)="closeDrawer()"></app-alert-drawer>
+  <app-alert-drawer [type]="drawerType" [lang]="lang" [inactiveDays]="inactiveDays" (closed)="closeDrawer()"></app-alert-drawer>
 
   <app-add-client-modal [isVisible]="showAddClientModal" (onClose)="showAddClientModal = false"></app-add-client-modal>
 

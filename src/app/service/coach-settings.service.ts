@@ -2,6 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of, shareReplay, tap, map, switchMap } from 'rxjs';
 import { environment } from '@env/environment';
+import {
+  DEFAULT_INACTIVE_DAYS, DEFAULT_PROGRAM_WEEKS, DEFAULT_REST_SECONDS, inactiveDaysOf, programWeeksOf, restSecondsOf,
+} from '@shared/models/coach-defaults';
 
 export interface CoachSettingsConfig {
   id?: string;
@@ -36,6 +39,9 @@ export interface CoachSettingsConfig {
 
     /** Controls imported workout files (PDF / Excel) across the app. */
     workoutFileEnabled: boolean;
+
+    /** « Repos entre les séries » of a new exercise, in seconds (2026-12-09; 60 when never chosen). */
+    restSeconds?: number;
   };
 
   defaults: {
@@ -45,6 +51,8 @@ export interface CoachSettingsConfig {
     measurementUnit?: 'cm' | 'in';
     /** How the program editors open (workouts and nutrition); the coach can still switch on the editor's page. */
     programEditorView?: 'list' | 'calendar';
+    /** « Durée d'un nouveau programme », in weeks: workout programs and nutrition plans (2026-12-09; 4 by default). */
+    programWeeks?: number;
   };
   notifications: {
     enabled: boolean;
@@ -56,6 +64,8 @@ export interface CoachSettingsConfig {
     programEndingSoon: boolean;
     /** « Ahmed n'a rien fait depuis 7 jours » (2026-11-18). */
     clientInactive?: boolean;
+    /** After how many days without activity a client is « inactif »: 3, 5, 7 or 14 (2026-12-09; 7 by default). */
+    clientInactiveDays?: number;
   };
   publicProfile: CoachPublicProfile;
   /** Sent in the chat, in the coach's name, when a new client finishes the onboarding. "{prenom}": first name. */
@@ -188,6 +198,11 @@ export interface WorkingHours {
   days: WorkingHoursDay[];
   /** Computed by the server in the coach's time zone. */
   availableNow?: boolean;
+  /**
+   * « Couper mes notifications en dehors de ces horaires » (2026-12-09): outside these hours the coach's notifications
+   * stay in the app without ringing his phone. Only in the coach's own hours (absent from an older server: off).
+   */
+  quietNotifications?: boolean;
 }
 
 /** Translation keys of the short day names, Monday first (index = day - 1). */
@@ -198,6 +213,7 @@ export function defaultWorkingHours(): WorkingHours {
     enabled: false,
     days: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, open: day <= 5, start: '09:00', end: '18:00' })),
     availableNow: true,
+    quietNotifications: false,
   };
 }
 
@@ -309,6 +325,7 @@ export class CoachSettingsService {
       enabled: !!hours.enabled,
       timezone: hours.timezone,
       days: hours.days.map(d => ({ day: d.day, open: !!d.open, start: d.start, end: d.end })),
+      quietNotifications: !!hours.quietNotifications,
     };
     return this.http.put<WorkingHours>(`${this.baseUrl}/working-hours`, payload).pipe(
       tap(() => this.coachHours.clear()),
@@ -382,6 +399,7 @@ export class CoachSettingsService {
         autoFillDefaults: true,
         showExerciseWeight: true,
         workoutFileEnabled: true,
+        restSeconds: DEFAULT_REST_SECONDS,
       },
       defaults: {
         language: 'French',
@@ -389,6 +407,7 @@ export class CoachSettingsService {
         distanceUnit: 'km',
         measurementUnit: 'cm',
         programEditorView: 'list',
+        programWeeks: DEFAULT_PROGRAM_WEEKS,
       },
       notifications: {
         enabled: true,
@@ -399,6 +418,7 @@ export class CoachSettingsService {
         checkInSubmitted: true,
         programEndingSoon: true,
         clientInactive: true,
+        clientInactiveDays: DEFAULT_INACTIVE_DAYS,
       },
       publicProfile: {
         professionalTitle: '', bio: '', specialties: [], experience: '',
@@ -428,6 +448,21 @@ export class CoachSettingsService {
   /** Settings › Preferences: the view a program editor opens with (« Liste » unless the coach chose « Calendrier »). */
   getProgramEditorView(): 'list' | 'calendar' {
     return this.getConfig().defaults.programEditorView === 'calendar' ? 'calendar' : 'list';
+  }
+
+  /** Settings › Preferences: the weeks a new workout program or nutrition plan starts with (4 unless chosen). */
+  getProgramWeeks(): number {
+    return programWeeksOf(this.getConfig().defaults.programWeeks);
+  }
+
+  /** Settings › Preferences: the rest between the sets of a new exercise, in seconds (60 unless chosen). */
+  getRestSeconds(): number {
+    return restSecondsOf(this.getConfig().workout.restSeconds);
+  }
+
+  /** Settings › Notifications: after how many days without activity a client is « inactif » (7 unless chosen). */
+  getInactiveDays(): number {
+    return inactiveDaysOf(this.getConfig().notifications.clientInactiveDays);
   }
 
   convertWeightFromKg(value: number | null | undefined): number | null {
@@ -556,6 +591,7 @@ export class CoachSettingsService {
         ...(config.workout || {}),
         showExerciseWeight: (config.workout as any)?.showExerciseWeight !== false,
         workoutFileEnabled: (config.workout as any)?.workoutFileEnabled !== false,
+        restSeconds: restSecondsOf((config.workout as any)?.restSeconds),
       },
       defaults: {
         ...defaults.defaults,
@@ -564,10 +600,12 @@ export class CoachSettingsService {
         distanceUnit: (config.defaults as any)?.distanceUnit === 'miles' ? 'miles' : 'km',
         measurementUnit: (config.defaults as any)?.measurementUnit === 'in' ? 'in' : 'cm',
         programEditorView: (config.defaults as any)?.programEditorView === 'calendar' ? 'calendar' : 'list',
+        programWeeks: programWeeksOf((config.defaults as any)?.programWeeks),
       },
       notifications: {
         ...defaults.notifications,
         ...(config.notifications || {}),
+        clientInactiveDays: inactiveDaysOf((config.notifications as any)?.clientInactiveDays),
       },
       publicProfile: {
         ...defaults.publicProfile,

@@ -19,6 +19,7 @@ import {
   DashboardWidgetKey,
   TODO_ALERT_TYPES,
   WidgetStatus,
+  alertTextKey,
   alertWidgetKey,
 } from '../../models/coach-dashboard.model';
 import { AddClientModalComponent } from '../clients/add-client-modal/add-client-modal.component';
@@ -229,6 +230,16 @@ export class CoachDashboardComponent implements OnInit {
   }
 
   /** "N clients", "N check-ins", "N requests" or "N prospects" under a "To do" category. */
+  /** Settings › Notifications (2026-12-09): after how many days a client is « inactif » (7 unless chosen). */
+  get inactiveDays(): number {
+    return this.coachSettings.getInactiveDays();
+  }
+
+  /** The texts of « Clients inactifs » name the coach's number of days. */
+  alertText(type: DashboardAlertType, part: 'SHORT' | 'HINT'): string {
+    return alertTextKey(type, part);
+  }
+
   countKey(type: DashboardAlertType): string {
     switch (type) {
       case 'CHECK_INS_TO_REVIEW':

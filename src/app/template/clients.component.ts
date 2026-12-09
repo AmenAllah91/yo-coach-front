@@ -25,6 +25,8 @@ import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-sta
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { displayFullName, displayName } from '@shared/models/display-name';
 import { DashboardClientStats } from '../models/coach-dashboard.model';
+import { CoachSettingsService } from '../service/coach-settings.service';
+import { inactiveSince } from '@shared/models/coach-defaults';
 import {
   ClientSortKey,
   STATS_CHUNK,
@@ -1024,12 +1026,13 @@ export class ClientsComponent implements OnInit, OnDestroy {
     return this.translate.instant('LAST_ACTIVITY_DAYS', { count: days });
   }
 
-  /** Inactive for 7 days or more (the dashboard's "inactive" threshold). */
+  /** Inactive for the dashboard's "inactive" number of days or more (Settings › Notifications: 7 unless chosen). */
   lastActivityLate(stats: DashboardClientStats | undefined): boolean {
     if (!stats) return false;
-    if (!stats.lastActivityAt) return true;
-    return Date.now() - new Date(stats.lastActivityAt).getTime() >= 7 * 86_400_000;
+    return inactiveSince(stats.lastActivityAt, this.coachSettingsForInactivity.getInactiveDays());
   }
+
+  private readonly coachSettingsForInactivity = inject(CoachSettingsService);
 
   getClientProgram(client: any): string {
     return client.currentProgramName || client.lastProgramName || client.program || '';
