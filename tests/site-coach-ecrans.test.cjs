@@ -45,3 +45,23 @@ test('help: the website opens the same support address as the phone app', () => 
   assert.ok(settings.includes(`supportEmail: '${SUPPORT_EMAIL}'`), 'Réglages › Compte › Aide shows the same address');
   assert.ok(read('src/app/template/layout/sidebar/sidebar.component.html').includes('[href]="supportMailto"'));
 });
+
+test('trial banner: the « × » hides an information banner until the end of the day, never a warning', () => {
+  const b = load('src/app/components/subscription-banner/banner-hide.ts');
+  const evening = new Date(2026, 11, 9, 23, 59);
+  const nextMorning = new Date(2026, 11, 10, 0, 1);
+  assert.equal(b.localDay(evening), '2026-12-09');
+  assert.equal(b.bannerHiddenToday('2026-12-09', evening), true);
+  assert.equal(b.bannerHiddenToday('2026-12-09', nextMorning), false, 'back the next day');
+  assert.equal(b.bannerHiddenToday(null, evening), false);
+  assert.equal(b.bannerCanBeHidden({ tone: 'info' }), true, 'trial days left');
+  assert.equal(b.bannerCanBeHidden({ tone: 'warning' }), false, 'late payment stays');
+  assert.equal(b.bannerCanBeHidden({ tone: 'danger' }), false, 'blocked account stays');
+  assert.equal(b.bannerCanBeHidden(null), false);
+});
+
+test('trial: the « Parrainez un coach » card is hidden while the trial runs', () => {
+  const sidebar = read('src/app/template/layout/sidebar/sidebar.component.ts');
+  const getter = sidebar.slice(sidebar.indexOf('get showReferralCard()'), sidebar.indexOf('get showReferralCard()') + 300);
+  assert.match(getter, /this\.trialDaysLeft === null/);
+});

@@ -1939,6 +1939,7 @@
   "BANNER_PENDING": "Your subscription is waiting for its first payment. Your account is read-only until then.",
   "BANNER_NO_SUBSCRIPTION": "You have no subscription. Your account is read-only: choose a plan to start.",
   "BANNER_PAY": "Pay",
+  "BANNER_HIDE_TODAY": "Hide for today",
   "BANNER_REACTIVATE": "Reactivate",
   "READ_ONLY_ACTION_HINT": "Your account is read-only. Choose a plan to make changes again.",
   "PAY_INVOICE_ALREADY_PAID": "This invoice is already paid. Thank you!",

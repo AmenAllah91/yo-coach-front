@@ -238,11 +238,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /**
    * 2026-11-30: "Refer a coach" card above the account, for the coach only. Hidden like the menu entry (program off)
-   * and when the plan does not include the referral.
+   * and when the plan does not include the referral. Trial prompts (2026-12-09): hidden during the free trial, where
+   * the « Passer à un abonnement payant » card is enough.
    */
   get showReferralCard(): boolean {
     const item = { path: REFERRAL_PATH } as RouteInfo;
-    return this.userRoleKey === 'COACH' && !this.isHidden(item) && !this.isLocked(item);
+    return this.userRoleKey === 'COACH' && this.trialDaysLeft === null && !this.isHidden(item) && !this.isLocked(item);
   }
 
   /** Tooltip of the padlock: "paid feature" for the branding, "not in your plan" for the others. */

@@ -1939,6 +1939,7 @@
   "BANNER_PENDING": "Votre abonnement attend son premier paiement. Votre compte est en lecture seule jusque-là.",
   "BANNER_NO_SUBSCRIPTION": "Vous n'avez pas d'abonnement. Votre compte est en lecture seule : choisissez un abonnement pour commencer.",
   "BANNER_PAY": "Payer",
+  "BANNER_HIDE_TODAY": "Masquer pour aujourd'hui",
   "BANNER_REACTIVATE": "Réactiver",
   "READ_ONLY_ACTION_HINT": "Votre compte est en lecture seule. Choisissez un abonnement pour modifier à nouveau.",
   "PAY_INVOICE_ALREADY_PAID": "Cette facture est déjà payée. Merci !",
