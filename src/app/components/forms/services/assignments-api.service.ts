@@ -34,6 +34,11 @@ export interface FormAssignment {
   draftSectionId?: string | null;
   /** Last « Relancer » by the coach (one a day). */
   nudgedAt?: string | null;
+  /** « Demander une correction » (2026-12-08): what to fix and when it was asked; kept once corrected. */
+  correctionNote?: string | null;
+  correctionRequestedAt?: string | null;
+  /** When the client sent the corrected answers. */
+  correctedAt?: string | null;
 }
 export interface BulkAssignResult {
   created: FormAssignment[];
@@ -162,6 +167,27 @@ export class AssignmentsApiService {
 
   cancel(assignmentId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${assignmentId}`);
+  }
+
+  /** « Changer la date » (2026-12-08): a check-in not answered yet is due on `dueDate` (« 2026-12-12 »). */
+  changeDueDate(assignmentId: string, dueDate: string): Observable<FormAssignment> {
+    return this.http.patch<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/due-date`, { dueDate }, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /** « Demander une correction »: the answered check-in goes back to the client, their answers filled in. */
+  requestCorrection(assignmentId: string, note: string | null): Observable<FormAssignment> {
+    return this.http.post<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/request-correction`, { note }, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /** « Remettre à relire »: a check-in marked reviewed by mistake is to review again. */
+  unreview(assignmentId: string): Observable<FormAssignment> {
+    return this.http.post<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/unreview`, null, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
   }
 
   bulkAssign(formId: string, body: AssignFormRequest) {
