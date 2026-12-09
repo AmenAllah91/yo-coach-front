@@ -34,6 +34,7 @@ import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
+import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
@@ -90,6 +91,11 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     { key: 'programEndingSoon', label: 'PROGRAMS_FINISHING_NEXT_WEEK', group: 'watch', enabled: true },
     { key: 'clientInactive', label: 'CLIENT_INACTIVE_ALERT', group: 'watch', enabled: true },
   ];
+  /** « Un client n'a rien fait depuis [N jours] » (2026-12-09): also the dashboard's and the client list's rule. */
+  readonly inactiveDayChoices = INACTIVE_DAY_CHOICES;
+  /** « Durée d'un nouveau programme » (2026-12-09): the same choices as the creation windows. */
+  readonly programWeekChoices = PROGRAM_WEEK_CHOICES;
+  readonly maxRestSeconds = MAX_REST_SECONDS;
   readonly notificationGroups = [
     { id: 'messages', title: 'NOTIF_GROUP_MESSAGES' },
     { id: 'activity', title: 'NOTIF_GROUP_ACTIVITY' },
@@ -588,7 +594,9 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       if (this.preferenceNumberError(payload.workout.workoutReps, 1, 100)) payload.workout.workoutReps = this.savedConfig.workout.workoutReps;
       if (this.preferenceNumberError(payload.workout.cardioSets, 1, 20)) payload.workout.cardioSets = this.savedConfig.workout.cardioSets;
       if (this.preferenceNumberError(payload.workout.cardioMinutes, 1, 300)) payload.workout.cardioMinutes = this.savedConfig.workout.cardioMinutes;
+      if (this.preferenceNumberError(payload.workout.restSeconds, 0, MAX_REST_SECONDS)) payload.workout.restSeconds = this.savedConfig.workout.restSeconds;
     }
+    payload.workout.restSeconds = Number(payload.workout.restSeconds);
     return this.coachSettingsService.saveConfig(payload).pipe(
       map((saved) => {
         this.config = this.clone(saved);
@@ -818,7 +826,13 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   private hoursContent(hours: WorkingHours): string {
-    return JSON.stringify({ enabled: !!hours.enabled, days: (hours.days || []).map(d => [d.day, !!d.open, d.start, d.end]) });
+    return JSON.stringify({ enabled: !!hours.enabled, quiet: !!hours.quietNotifications,
+      days: (hours.days || []).map(d => [d.day, !!d.open, d.start, d.end]) });
+  }
+
+  /** The days are used (and so editable) when they are shown to the clients or keep the phone quiet. */
+  get workingHoursInUse(): boolean {
+    return !!this.workingHours.enabled || !!this.workingHours.quietNotifications;
   }
 
   get workingHoursChanged(): boolean {
@@ -925,7 +939,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       this.preferenceNumberError(workout.workoutSets, 1, 20, workout.autoFillDefaults) ||
       this.preferenceNumberError(workout.workoutReps, 1, 100, workout.autoFillDefaults) ||
       this.preferenceNumberError(workout.cardioSets, 1, 20, workout.autoFillDefaults) ||
-      this.preferenceNumberError(workout.cardioMinutes, 1, 300, workout.autoFillDefaults)
+      this.preferenceNumberError(workout.cardioMinutes, 1, 300, workout.autoFillDefaults) ||
+      this.preferenceNumberError(workout.restSeconds, 0, MAX_REST_SECONDS, workout.autoFillDefaults)
     );
   }
 

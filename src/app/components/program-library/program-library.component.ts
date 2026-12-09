@@ -585,7 +585,8 @@ export class ProgramLibraryComponent implements OnInit {
 
   openWorkoutCreateModal() {
     this.createWorkoutName = '';
-    this.createWorkoutDurationWeeks = 4;
+    // Settings › Preferences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen).
+    this.createWorkoutDurationWeeks = this.coachSettingsService.getProgramWeeks();
     this.showWorkoutCreateModal = true;
   }
 

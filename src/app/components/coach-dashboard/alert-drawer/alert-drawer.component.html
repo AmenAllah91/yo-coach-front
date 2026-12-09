@@ -15,7 +15,7 @@
       <span class="drawer-icon" [attr.data-type]="type"><i-feather [name]="icon"></i-feather></span>
       <div class="drawer-heading">
         <h2 id="alert-drawer-title">{{ 'CDASH.ALERT.' + type + '.TITLE' | translate }}</h2>
-        <p>{{ 'CDASH.ALERT.' + type + '.HINT' | translate }}</p>
+        <p>{{ hintKey | translate: { days: inactiveDays } }}</p>
       </div>
       <span class="drawer-count" *ngIf="status === 'ready'">{{ total }}</span>
       <button type="button" class="icon-btn" (click)="close()" [attr.aria-label]="'CLOSE' | translate">
