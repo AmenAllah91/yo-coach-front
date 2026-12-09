@@ -18,6 +18,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from 'app/service/coach-subscription-state.service';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
+import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -114,6 +115,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.initializeSidebar();
     if (this.roles.includes('ROLE_COACH')) {
+      this.coachSettingsService.configChanges$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe((config) => (this.nutritionSettings = config?.nutrition ?? null));
       this.loadSubscriptionState();
       if (!this.inTeamSpace || this.teamSpace.canRead('TRACKING')) this.followCheckinBadge();
       if (!this.inTeamSpace) this.coachSettingsService.configChanges$
@@ -222,8 +226,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
    * older server) = shown; the referral page then says when the program is unavailable.
    */
   isHidden(item: RouteInfo): boolean {
+    if (pageHiddenBySettings(item.path, this.nutritionSettings)) return true;
     return item.path === REFERRAL_PATH && this.subscriptionState?.referralProgramAvailable === false;
   }
+
+  /** The coach's nutrition settings: « Repas » and « Remplacements » leave the menu when « Plan complet » is off. */
+  private nutritionSettings: NutritionChoiceSettings | null = null;
 
   readonly referralPath = REFERRAL_PATH;
 

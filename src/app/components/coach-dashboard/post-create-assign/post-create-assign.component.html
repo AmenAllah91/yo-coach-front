@@ -16,7 +16,7 @@
     <button class="assign-close" type="button" (click)="closeForm()" [attr.aria-label]="'CLOSE' | translate">×</button>
     <div class="assign-icon">{{ icon }}</div>
     <h2>{{ 'ASSIGN_ITEM' | translate: { title: title } }}</h2>
-    <p>{{ 'SELECT_CLIENT_AND_DATE' | translate: { dateLabel: ((dateLabel | translate) | lowercase) } }}</p>
+    <p *ngIf="!recurringCheckIn">{{ 'SELECT_CLIENT_AND_DATE' | translate: { dateLabel: ((dateLabel | translate) | lowercase) } }}</p>
 
     <label class="assign-label" for="post-create-client">{{ 'CLIENT' | translate }}</label>
     <select id="post-create-client" class="assign-input" [(ngModel)]="clientId">
@@ -24,8 +24,19 @@
       <option *ngFor="let client of clients" [value]="client.id">{{ client.name }}</option>
     </select>
 
-    <label class="assign-label" for="post-create-date">{{ dateLabel | translate }}</label>
-    <input id="post-create-date" class="assign-input" type="date" [(ngModel)]="date" />
+    <ng-container *ngIf="!recurringCheckIn; else checkInUntil">
+      <label class="assign-label" for="post-create-date">{{ dateLabel | translate }}</label>
+      <input id="post-create-date" class="assign-input" type="date" [(ngModel)]="date" />
+    </ng-container>
+    <ng-template #checkInUntil>
+      <app-checkin-until-field
+        class="assign-until"
+        [choice]="until"
+        [today]="today"
+        [showErrors]="!until.noEnd"
+        (choiceChange)="until = $event"
+      ></app-checkin-until-field>
+    </ng-template>
 
     <!-- What the client will see (backlog-programmes.md R5) -->
     <app-assign-visibility-note
@@ -38,7 +49,7 @@
 
     <div class="assign-actions">
       <button class="assign-primary" type="button" [disabled]="saving" (click)="confirm()">
-        {{ (saving ? 'ASSIGNING' : 'ASSIGN') | translate }}
+        {{ (saving ? 'ASSIGNING' : recurringCheckIn ? 'CHECKIN_PROGRAM_BUTTON' : 'ASSIGN') | translate }}
       </button>
       <button class="assign-secondary" type="button" [disabled]="saving" (click)="closeForm()">{{ 'CANCEL' | translate }}</button>
     </div>

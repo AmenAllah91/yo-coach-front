@@ -19,6 +19,8 @@ import { displayFullName } from '@shared/models/display-name';
 import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-days';
 import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
+import { CheckinUntilFieldComponent } from '../../forms/checkin-until-field/checkin-until-field.component';
+import { UntilChoice, defaultUntil, untilError, untilFields } from '../../forms/checkin-until';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -40,7 +42,7 @@ interface ClientOption {
 @Component({
   selector: 'app-post-create-assign',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, AssignVisibilityNoteComponent, ModalAssignToclientComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, AssignVisibilityNoteComponent, ModalAssignToclientComponent, CheckinUntilFieldComponent],
   templateUrl: './post-create-assign.component.html',
   styleUrl: './post-create-assign.component.scss',
 })
@@ -61,6 +63,8 @@ export class PostCreateAssignComponent implements OnInit {
   clients: ClientOption[] = [];
   clientId = '';
   date = toDateInput(new Date());
+  /** A check-in that repeats: « Jusqu'au … » / « Sans fin » instead of a date (2026-12-09). */
+  until: UntilChoice = defaultUntil();
   saving = false;
   error: string | null = null;
 
@@ -206,6 +210,15 @@ export class PostCreateAssignComponent implements OnInit {
     }
   }
 
+  /** A check-in sent on a rhythm: it has no date to pick, only « Jusqu'au … » or « Sans fin ». */
+  get recurringCheckIn(): boolean {
+    return this.pendingAssign?.type === 'checkin' && !!this.pendingAssign.item?.schedule;
+  }
+
+  get today(): string {
+    return toDateInput(new Date());
+  }
+
   get dateLabel(): string {
     return this.pendingAssign?.type === 'checkin' ? 'DUE_DATE' : 'START_DATE';
   }
@@ -225,6 +238,7 @@ export class PostCreateAssignComponent implements OnInit {
     }
     this.showForm = true;
     this.date = toDateInput(new Date());
+    this.until = defaultUntil();
     this.error = null;
     if (this.clients.length) return;
     this.clientService.getActiveClientsForAssignment(this.coachId, true).subscribe({
@@ -249,6 +263,11 @@ export class PostCreateAssignComponent implements OnInit {
       this.error = this.translate.instant('PLEASE_SELECT_CLIENT');
       return;
     }
+    const missingUntil = this.recurringCheckIn ? untilError(this.until, this.today) : null;
+    if (missingUntil) {
+      this.error = this.translate.instant(missingUntil);
+      return;
+    }
     this.saving = true;
     this.error = null;
     this.assignCheckIn();
@@ -262,7 +281,11 @@ export class PostCreateAssignComponent implements OnInit {
       .ensurePublished(formId)
       .pipe(
         switchMap(() =>
-          this.assignmentsApi.bulkAssign(formId, { assigneeIds: [this.clientId], dueDate: this.date || null, endDate: null }),
+          // A check-in that repeats starts with its rhythm (no date) and needs « Jusqu'au » or « Sans fin »: before,
+          // a date and no end were sent and the server refused it.
+          this.assignmentsApi.bulkAssign(formId, this.recurringCheckIn
+            ? { assigneeIds: [this.clientId], dueDate: null, ...untilFields(this.until) }
+            : { assigneeIds: [this.clientId], dueDate: this.date || null, endDate: null }),
         ),
         finalize(() => (this.saving = false)),
       )

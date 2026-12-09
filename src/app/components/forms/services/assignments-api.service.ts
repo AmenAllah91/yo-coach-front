@@ -59,6 +59,8 @@ export interface AssignFormRequest {
   assigneeIds: string[];
   dueDate?: string | null;
   endDate?: string | null;   // ✅ ADD THIS
+  /** « Sans fin » (2026-12-09): a check-in that repeats with no end date (the server needs it said in so many words). */
+  noEndDate?: boolean | null;
   /** Hour a check-in sent once on {@link dueDate} leaves (« 08:00 », 2026-12-09); none: a later day at 08:00. */
   sendTime?: string | null;
 }

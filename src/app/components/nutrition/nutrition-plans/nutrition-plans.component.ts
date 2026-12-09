@@ -15,6 +15,7 @@ import {
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { DeleteNutritionPlanModalComponent } from '../delete-nutrition-plan-modal/delete-nutrition-plan-modal.component';
 import { ChoosePlanTypeModalComponent } from '../choose-plan-type-modal/choose-plan-type-modal.component';
+import { nutritionKindOn } from '../choose-plan-type-modal/plan-type-choices';
 import { ModalAssignToclientComponent } from 'app/components/clients/modal-assign-toclient/modal-assign-toclient.component';
 import * as XLSX from 'xlsx';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -274,7 +275,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     const matchingPlans = this.getMatchingPlans();
     // The count of the open tab is the list itself (not filtered by a search or a type).
     if (!this.searchTerm.trim()) {
-      if (this.activeTab === 'templates') this.templatesCount = this.plans.length;
+      if (this.activeTab === 'templates') this.templatesCount = this.plans.filter((plan) => this.templateTypeOn(plan)).length;
       else this.myLibraryCount = this.plans.length;
     }
     this.totalElements = matchingPlans.length;
@@ -655,6 +656,15 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * A YoCoach template of a type switched off in Settings › Nutrition is not offered (2026-12-09): the coach could not
+   * make that kind of plan. The admin, who manages the templates, sees them all.
+   */
+  private templateTypeOn(plan: NutritionPlan): boolean {
+    if (this.isAdmin || this.isFilePlan(plan)) return true;
+    return nutritionKindOn(this.getPlanKind(plan), this.coachSettingsService.getConfig().nutrition);
+  }
+
   private getMatchingPlans(): NutritionPlan[] {
     const query = this.searchTerm.trim().toLowerCase();
 
@@ -668,6 +678,10 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
         : !this.isTemplatePlan(plan);
 
       if (!matchesTab) {
+        return false;
+      }
+
+      if (this.activeTab === 'templates' && !this.templateTypeOn(plan)) {
         return false;
       }
 

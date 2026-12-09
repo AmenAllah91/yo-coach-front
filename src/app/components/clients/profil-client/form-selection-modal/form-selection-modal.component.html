@@ -82,13 +82,12 @@
       </ng-container>
 
       <ng-template #scheduleTpl>
-        <div class="date-panel-title">{{ 'END_DATE' | translate }} *</div>
-        <div class="date-panel-row">
-          <input class="date-input" type="date" [(ngModel)]="endDateValue" />
-        </div>
-        <p class="date-panel-hint">
-          {{ 'END_DATE_ASSIGNMENTS_HINT' | translate }}
-        </p>
+        <app-checkin-until-field
+          [choice]="until"
+          [today]="today"
+          [showErrors]="!until.noEnd"
+          (choiceChange)="until = $event"
+        ></app-checkin-until-field>
       </ng-template>
     </div>
 
@@ -145,7 +144,7 @@
         [disabled]="!canAssign()"
         (click)="assign()"
       >
-        {{ 'ASSIGN_FORM' | translate }}
+        {{ assignButtonKey | translate }}
       </button>
     </div>
 

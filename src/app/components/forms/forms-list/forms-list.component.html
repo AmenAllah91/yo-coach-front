@@ -89,6 +89,10 @@
               <span class="badge badge--unsaved" *ngIf="isUnfinished(f)">{{ 'CHECKIN_TO_FINISH' | translate }}</span>
             </div>
             <div class="mobile-form-description" *ngIf="f.description">{{ f.description }}</div>
+            <div class="form-meta" *ngIf="viewMode() === 'active' && !isUnfinished(f)">
+              <span class="form-meta__item" *ngIf="rhythm(f) as rhythmLabel"><i-feather name="repeat" class="form-meta__icon"></i-feather>{{ rhythmLabel }}</span>
+              <span class="form-meta__item" *ngIf="clientsLabel(f) as clients" [class.form-meta__item--none]="!hasClients(f)"><i-feather name="users" class="form-meta__icon"></i-feather>{{ clients }}</span>
+            </div>
           </div>
 
           <div class="dropdown" [class.open]="openedActionsId() === f.id">
@@ -157,6 +161,10 @@
                 <span class="badge badge--unsaved" *ngIf="isUnfinished(f)">{{ 'CHECKIN_TO_FINISH' | translate }}</span>
               </div>
               <div class="form-desc" *ngIf="f.description">{{ f.description }}</div>
+              <div class="form-meta" *ngIf="viewMode() === 'active' && !isUnfinished(f)">
+                <span class="form-meta__item" *ngIf="rhythm(f) as rhythmLabel"><i-feather name="repeat" class="form-meta__icon"></i-feather>{{ rhythmLabel }}</span>
+                <span class="form-meta__item" *ngIf="clientsLabel(f) as clients" [class.form-meta__item--none]="!hasClients(f)"><i-feather name="users" class="form-meta__icon"></i-feather>{{ clients }}</span>
+              </div>
             </td>
 
             <td class="col-date">
@@ -462,14 +470,15 @@
         </div>
 
         <div class="am-schedule" *ngIf="selectedToAssign()?.schedule">
-          <div class="am-date-wrap">
-            <i-feather name="calendar" class="am-date-icon"></i-feather>
-            <input class="am-date-input" type="date" [(ngModel)]="endDateValue" />
-          </div>
-
-          <div class="am-hint" style="margin-top: 6px; font-size: 12px; opacity: .8;">
-            {{ 'END_DATE_ASSIGNMENT_HINT' | translate }}
-          </div>
+          <p class="am-rhythm" *ngIf="rhythm(selectedToAssign()!) as label">
+            <i-feather name="repeat" class="am-rhythm__icon"></i-feather>{{ label }}
+          </p>
+          <app-checkin-until-field
+            [choice]="until"
+            [today]="today"
+            [showErrors]="untilTouched"
+            (choiceChange)="onUntilChange($event)"
+          ></app-checkin-until-field>
         </div>
 
         <div class="am-actions">
@@ -494,7 +503,7 @@
               [disabled]="assigning()"
             >
               <span *ngIf="!assigning()">
-                {{ scheduleEnabled && scheduledDateValue ? ('SCHEDULE' | translate) : ('ASSIGN_FORM' | translate) }}
+                {{ assignButtonKey | translate }}
               </span>
               <span *ngIf="assigning()">{{ 'ASSIGNING' | translate }}</span>
             </button>
