@@ -208,7 +208,8 @@ export class ClientTasksTabComponent implements OnChanges {
   }
   private toCalendarTask(item: TaskCalendarItem): CalendarTask {
     const kind: TaskKind = item.itemType === 'HABIT' ? 'habit' : TYPE_TO_KIND[item.taskType || 'GENERAL'];
-    const unit = item.unit === 'CUSTOM' ? item.customUnit : item.unit;
+    // « 2 liters », « 8000 steps » in the coach's language, not the stored code (« 2 LITERS », 2026-12-10).
+    const unit = item.unit === 'CUSTOM' ? item.customUnit : item.unit ? this.translate.instant('TASKS_UNIT_' + item.unit).toLowerCase() : '';
     const subtitle = kind === 'habit' ? `${item.goalValue ?? ''} ${unit || ''}`.trim() : kind === 'progress' ? 'Progress Pictures' : kind === 'metrics' ? 'Body Metrics' : kind === 'form' ? 'Form' : 'General task';
     return { id: item.id, occurrence: item.occurrenceId, title: item.title, subtitle, kind, icon: KIND_ICON[kind], status: item.status.toLowerCase() as TaskStatus, goalValue: item.goalValue, unit: item.unit, source: item, poses: item.requestedPoses, measurements: item.requestedMeasurements };
   }

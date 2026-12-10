@@ -784,7 +784,10 @@
           (click)="startPrivateChat(c)"
           style="cursor:pointer"
         >
-          <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+          <img *ngIf="c.avatar; else pcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+          <ng-template #pcAvatarFallback>
+            <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+          </ng-template>
           <span class="cm-client-item__name">{{ c.name }}</span>
         </div>
         <div class="cm-empty-row" *ngIf="filteredSelectClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
@@ -854,7 +857,10 @@
           <span class="cm-checkbox" [class.cm-checkbox--checked]="isClientSelected(c.id)">
             <i-feather *ngIf="isClientSelected(c.id)" name="check" class="cm-check-ico"></i-feather>
           </span>
-          <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+          <img *ngIf="c.avatar; else gcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+          <ng-template #gcAvatarFallback>
+            <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+          </ng-template>
           <span class="cm-client-item__name">{{ c.name }}</span>
         </label>
 
@@ -984,7 +990,10 @@
               <span class="cm-checkbox" [class.cm-checkbox--checked]="isBroadcastSelected(c.id)">
                 <i-feather *ngIf="isBroadcastSelected(c.id)" name="check" class="cm-check-ico"></i-feather>
               </span>
-              <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+              <img *ngIf="c.avatar; else bcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+              <ng-template #bcAvatarFallback>
+                <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+              </ng-template>
               <span class="cm-client-item__name">{{ c.name }}</span>
             </label>
             <div class="cm-empty-row" *ngIf="filteredBroadcastClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
