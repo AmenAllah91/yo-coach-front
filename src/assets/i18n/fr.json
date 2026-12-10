@@ -1430,6 +1430,7 @@
   "ITEMS_COUNT": "{{count}} éléments",
   "QUESTIONS_COUNT": "{{count}} questions",
   "QUESTIONS": "Questions",
+  "FAQ_TITLE_LEAD": "Questions",
   "PLANNED": "Planifié",
   "DAYS": "Jours",
   "SEND_TIME": "Heure d'envoi",
