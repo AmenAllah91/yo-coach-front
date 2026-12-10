@@ -12,6 +12,7 @@ pipeline {
         DOCKER_IMAGE = 'kamdigisdocker/yo-coach-front'
         IMAGE_TAG = 'prod'
         SERVICE_NAME = 'yo-coach-front'
+        PROD_COMPOSE = 'yo-coach-front-compose.yml'
         USER_CREDENTIALS= credentials('jenkins-docker')
         VPS_USER = credentials('production-vps')
         VPS_IP = '51.178.55.238'
@@ -39,7 +40,7 @@ pipeline {
                           allowAnyHosts: true
                         ], command: """
                           echo ${USER_CREDENTIALS_PSW} | docker login -u ${USER_CREDENTIALS_USR} --password-stdin
-                          cd workspace-yocoach && docker compose pull ${SERVICE_NAME} && docker compose down ${SERVICE_NAME} && docker compose up -d --no-deps --force-recreate ${SERVICE_NAME}
+                          cd workspace-yocoach && docker compose -p workspace-yocoach -f ${PROD_COMPOSE} pull ${SERVICE_NAME} && docker compose -p workspace-yocoach -f ${PROD_COMPOSE} up -d --no-deps --force-recreate ${SERVICE_NAME} && docker exec nginx-v2 nginx -s reload
                         """
                     }
                 }
