@@ -53,6 +53,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     conversation.avatar = '';
   }
 
+  /** A client photo that does not load shows the same round placeholder as a client without one. */
+  onClientAvatarError(client: Client): void {
+    client.avatar = '';
+  }
+
 
   @ViewChild('messagesContainer') private msgContainer!: ElementRef<HTMLElement>;
 
