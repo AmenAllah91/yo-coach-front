@@ -38,26 +38,29 @@ const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'NOTES', 'CLIENTS'
 
       <div class="filters">
         <label class="select">
-          <i-feather name="user" aria-hidden="true"></i-feather>
+          <i-feather class="lead" name="user" aria-hidden="true"></i-feather>
           <select [(ngModel)]="actorId" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_WHO' | translate">
             <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_PEOPLE' | translate }}</option>
             <option *ngIf="ownerId" [ngValue]="ownerId">{{ 'COACH_TEAM_HISTORY_YOU' | translate }}</option>
             <option *ngFor="let m of people" [ngValue]="m.userId">{{ m.firstName }} {{ m.lastName }}</option>
           </select>
+          <i-feather class="chevron" name="chevron-down" aria-hidden="true"></i-feather>
         </label>
         <label class="select">
-          <i-feather name="users" aria-hidden="true"></i-feather>
+          <i-feather class="lead" name="users" aria-hidden="true"></i-feather>
           <select [(ngModel)]="clientId" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_CLIENT' | translate">
             <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_CLIENTS' | translate }}</option>
             <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.name }}</option>
           </select>
+          <i-feather class="chevron" name="chevron-down" aria-hidden="true"></i-feather>
         </label>
         <label class="select">
-          <i-feather name="layers" aria-hidden="true"></i-feather>
+          <i-feather class="lead" name="layers" aria-hidden="true"></i-feather>
           <select [(ngModel)]="module" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_MODULE' | translate">
             <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_MODULES' | translate }}</option>
             <option *ngFor="let m of modules" [ngValue]="m">{{ moduleLabel(m) | translate }}</option>
           </select>
+          <i-feather class="chevron" name="chevron-down" aria-hidden="true"></i-feather>
         </label>
       </div>
 
