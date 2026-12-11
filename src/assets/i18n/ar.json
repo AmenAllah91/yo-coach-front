@@ -717,6 +717,10 @@
   "PROGRAM_ISSUE_SET_DURATION": "اليوم {{day}}، التمرين {{exercise}}، المجموعة {{set}}: أدخل مدة.",
   "PROGRAM_ISSUE_SET_WEIGHT": "اليوم {{day}}، التمرين {{exercise}}، المجموعة {{set}}: لا يمكن أن يكون الوزن سالبًا.",
   "PROGRAM_ISSUE_SET_REST": "اليوم {{day}}، التمرين {{exercise}}، المجموعة {{set}}: مدة الراحة غير صالحة (الثواني من 0 إلى 59).",
+  "EXERCISE_INFO": {
+    "OPEN": "عرض بطاقة التمرين",
+    "NO_DESCRIPTION": "لا يوجد وصف في مكتبة التمارين بعد."
+  },
   "REPLACE_EXERCISE": {
     "BUTTON": "استبدال بتمرين آخر",
     "BUTTON_NAMED": "استبدال {{name}} بتمرين آخر",
@@ -1134,7 +1138,6 @@
   "SET_AS_REST": "تعيين كيوم راحة",
   "MARK_AS_REST_DAY": "تحديد كيوم راحة",
   "DAY_OPTIONS": "خيارات اليوم",
-  "WKSET_SETS": "المجموعات",
   "WKSET_MINUTES": "الدقائق",
   "WKSET_COPY_DOWN": "نسخ إلى الأسفل",
   "DAY_MENU_TRAINING": "جعله يوم تدريب",
@@ -1151,7 +1154,6 @@
   "EXERCISE_NOTES": "ملاحظات التمرين",
   "EDIT_NOTES": "تعديل الملاحظات",
   "WATCH_EXERCISE_VIDEO": "مشاهدة فيديو التمرين",
-  "WKVIDEO_STOP": "إيقاف الفيديو",
   "WKVIDEO_FULLSCREEN": "ملء الشاشة",
   "WKVIDEO_EXIT_FULLSCREEN": "الخروج من ملء الشاشة",
   "WKVIDEO_LOADING": "جارٍ تحميل الفيديو…",
@@ -6314,11 +6316,6 @@
   "WKGRP_UNIT": "الوحدة",
   "WKGRP_REPS": "التكرارات",
   "WKGRP_SECONDS": "الثواني",
-  "WKGRP_ALL_SETS": "الكل ({{count}} مجموعات)",
-  "WKGRP_ALL_ROUNDS": "الكل ({{count}} جولات)",
-  "WKGRP_BY_SET": "ضبط كل مجموعة على حدة",
-  "WKGRP_BY_ROUND": "ضبط كل جولة على حدة",
-  "WKGRP_SAME_VALUE": "القيمة نفسها في كل مكان",
   "WKGRP_ADD_WEIGHT_SET": "+{{step}} {{unit}} في كل مجموعة",
   "WKGRP_ADD_WEIGHT_ROUND": "+{{step}} {{unit}} في كل جولة",
   "WKGRP_ADD_TO_SUPERSET": "إضافة تمرين إلى السوبر سِت",
