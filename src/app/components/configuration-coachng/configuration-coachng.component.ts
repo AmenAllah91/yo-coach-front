@@ -160,18 +160,18 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
 
   readonly help = SETTINGS_HELP;
 
-  /** Grouped under three headings (2026-12-09); the tab ids stay the same. */
+  /** One row of tabs, without headings above them (2026-12-11: « My account / How I work / Connections » removed). */
   tabGroups = this.buildTabGroups();
 
   private buildTabGroups(): { title: string; tabs: { id: SettingsTab; label: string }[] }[] {
     const tab = (id: Exclude<SettingsTab, 'password'>) => ({ id, label: TAB_LABELS[id] });
-    // A client has two tabs, without headings.
     if (this.isClient) return [{ title: '', tabs: [tab('account'), tab('preferences')] }];
-    return [
-      { title: 'SETTINGS_GROUP_ACCOUNT', tabs: [tab('account'), tab('publicProfile'), tab('plan')] },
-      { title: 'SETTINGS_GROUP_WORK', tabs: [tab('preferences'), tab('automaticMessages'), tab('notifications')] },
-      { title: 'SETTINGS_GROUP_CONNECTIONS', tabs: this.isCoach ? [tab('aiConnect')] : [] },
-    ].filter((group) => group.tabs.length > 0);
+    const tabs = [
+      tab('account'), tab('publicProfile'), tab('plan'),
+      tab('preferences'), tab('automaticMessages'), tab('notifications'),
+      ...(this.isCoach ? [tab('aiConnect')] : []),
+    ];
+    return [{ title: '', tabs }];
   }
 
   /** « Rappels envoyés à vos clients » (Messages automatiques): one switch each, with what the client receives. */
