@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener, inject } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -20,6 +20,7 @@ import { CoachSubscriptionState } from 'app/models/coach-subscription-state.mode
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SUPPORT_MAILTO } from 'app/shared/support-contact';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -228,8 +229,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
    */
   isHidden(item: RouteInfo): boolean {
     if (pageHiddenBySettings(item.path, this.nutritionSettings)) return true;
-    return item.path === REFERRAL_PATH && this.subscriptionState?.referralProgramAvailable === false;
+    // Feature switches (2026-12-11): also hidden while the admin turned the referral off for every coach.
+    return item.path === REFERRAL_PATH
+      && (this.subscriptionState?.referralProgramAvailable === false || this.featureSwitches?.isOff('feature.referral') === true);
   }
+
+  private readonly featureSwitches = inject(FeatureSwitchService);
 
   /** The coach's nutrition settings: « Repas » and « Remplacements » leave the menu when « Plan complet » is off. */
   private nutritionSettings: NutritionChoiceSettings | null = null;

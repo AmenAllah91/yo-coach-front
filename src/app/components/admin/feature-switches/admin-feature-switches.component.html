@@ -1,0 +1,43 @@
+<section class="content">
+  <div class="content-block">
+    <div class="switches-page">
+      <header class="page-head">
+        <h2>{{ 'ADMIN_FEATURE_SWITCHES' | translate }}</h2>
+        <p class="muted">{{ 'FEATURE_SWITCH_INTRO' | translate }}</p>
+      </header>
+
+      <p *ngIf="loading" class="muted">{{ 'LOADING' | translate }}</p>
+      <div *ngIf="error" class="load-error">
+        <span>{{ 'FEATURE_SWITCH_LOAD_ERROR' | translate }}</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="load()">{{ 'RETRY' | translate }}</button>
+      </div>
+
+      <ul *ngIf="!loading && !error" class="switch-list">
+        <li *ngFor="let item of items" class="switch-row" [class.child]="item.parent" [class.is-off]="item.off || item.offByParent">
+          <div class="switch-text">
+            <strong>{{ key(item.code) | translate }}</strong>
+            <span class="muted">{{ key(item.code) + '_HINT' | translate }}</span>
+            <span *ngIf="item.updatedAt" class="muted small">
+              {{ 'FEATURE_SWITCH_CHANGED' | translate: { by: item.updatedBy || '—', date: (item.updatedAt | date: 'dd/MM/yyyy HH:mm') } }}
+            </span>
+          </div>
+          <span class="state" [ngClass]="item.off ? 'state-off' : item.offByParent ? 'state-parent' : 'state-on'">
+            <ng-container *ngIf="item.off">{{ 'FEATURE_SWITCH_STATE_OFF' | translate }}</ng-container>
+            <ng-container *ngIf="!item.off && item.offByParent">{{ 'FEATURE_SWITCH_STATE_PARENT' | translate: { name: parentName(item) } }}</ng-container>
+            <ng-container *ngIf="!item.off && !item.offByParent">{{ 'FEATURE_SWITCH_STATE_ON' | translate }}</ng-container>
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="item.off ? 'btn-primary' : 'btn-outline-danger'"
+            [disabled]="saving !== null"
+            (click)="toggle(item)"
+          >
+            <i-feather name="power" class="btn-icon"></i-feather>
+            {{ (item.off ? 'FEATURE_SWITCH_ON' : 'FEATURE_SWITCH_OFF') | translate }}
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>

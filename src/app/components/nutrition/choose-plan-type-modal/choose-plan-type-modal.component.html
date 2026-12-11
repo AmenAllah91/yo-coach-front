@@ -95,9 +95,11 @@
       <button class="btn-secondary" type="button" (click)="closeDurationModal()">
         {{ 'CANCEL' | translate }}
       </button>
-      <button class="btn-secondary nutrition-ai-button" type="button" *ngIf="selectedPlanType === 'full'" (click)="openNutritionAi()">
-        ✨ {{ 'AI_WORKOUT_CARD_BUTTON' | translate }}<app-ai-quota code="ai.nutrition" variant="badge"></app-ai-quota>
-      </button>
+      <ng-container *ifFeatureOn="'ai.nutrition'">
+        <button class="btn-secondary nutrition-ai-button" type="button" *ngIf="selectedPlanType === 'full'" (click)="openNutritionAi()">
+          ✨ {{ 'AI_WORKOUT_CARD_BUTTON' | translate }}<app-ai-quota code="ai.nutrition" variant="badge"></app-ai-quota>
+        </button>
+      </ng-container>
       <button
         class="btn-primary nutrition-duration-submit"
         type="button"

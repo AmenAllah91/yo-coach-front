@@ -36,6 +36,7 @@ import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
@@ -57,6 +58,9 @@ export const SETTINGS_HELP = {
   privacyUrl: 'https://yo-coach.app/privacy',
   termsUrl: 'https://yo-coach.app/terms',
 };
+
+/** One group of settings tabs (one row since 2026-12-11). */
+type SettingsTabGroup = { title: string; tabs: { id: SettingsTab; label: string }[] };
 
 @Component({
   selector: 'app-configuration-coachng',
@@ -161,9 +165,29 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   readonly help = SETTINGS_HELP;
 
   /** One row of tabs, without headings above them (2026-12-11: « My account / How I work / Connections » removed). */
-  tabGroups = this.buildTabGroups();
+  private allTabGroups = this.buildTabGroups();
+  private shownTabGroups: { off: boolean; from: SettingsTabGroup[]; groups: SettingsTabGroup[] } | null = null;
 
-  private buildTabGroups(): { title: string; tabs: { id: SettingsTab; label: string }[] }[] {
+  /** Feature switches (2026-12-11): « ChatGPT / Claude » disappears while the admin turned it off. */
+  private readonly featureSwitches = inject(FeatureSwitchService);
+
+  get aiConnectOn(): boolean {
+    return this.featureSwitches.isOn('feature.ai_connect');
+  }
+
+  /** The tabs shown (the same arrays while nothing changes, so the buttons are not drawn again). */
+  get tabGroups(): SettingsTabGroup[] {
+    const off = !this.aiConnectOn;
+    if (!this.shownTabGroups || this.shownTabGroups.off !== off || this.shownTabGroups.from !== this.allTabGroups) {
+      const groups = off
+        ? this.allTabGroups.map((group) => ({ ...group, tabs: group.tabs.filter((t) => t.id !== 'aiConnect') }))
+        : this.allTabGroups;
+      this.shownTabGroups = { off, from: this.allTabGroups, groups };
+    }
+    return this.shownTabGroups.groups;
+  }
+
+  private buildTabGroups(): SettingsTabGroup[] {
     const tab = (id: Exclude<SettingsTab, 'password'>) => ({ id, label: TAB_LABELS[id] });
     if (this.isClient) return [{ title: '', tabs: [tab('account'), tab('preferences')] }];
     const tabs = [
@@ -392,7 +416,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       this.isAdmin = roles.includes('ROLE_ADMIN');
       this.isClient = roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
       this.isCoach = roles.includes('ROLE_COACH');
-      this.tabGroups = this.buildTabGroups();
+      this.allTabGroups = this.buildTabGroups();
       this.followRequestedTab();
       if (this.isClient) this.clientTheme.ensureLoaded();
       if (!this.isClient) this.loadWorkingHours();

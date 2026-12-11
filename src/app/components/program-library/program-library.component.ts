@@ -34,10 +34,11 @@ import { isFilePlan } from '@shared/models/program-file-check';
 import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
 import { isRowOpen } from '@shared/row-click';
 import { TemplatePreviewComponent } from './template-preview/template-preview.component';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 @Component({
   selector: 'app-program-library',
   standalone: true,
-  imports: [WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
+  imports: [IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
     CommonModule,
     FormsModule,
     FeatherModule,

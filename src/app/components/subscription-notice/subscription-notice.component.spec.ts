@@ -73,6 +73,16 @@ describe('SubscriptionNoticeComponent (SUB-29)', () => {
     expect(v.actionPath).toBe('/subscription/checkout');
   });
 
+  it('feature paused by the admin (2026-12-11): says it is paused, nothing to buy', () => {
+    const v = view({ code: 'FEATURE_LOCKED', feature: 'feature.referral', reason: 'PAUSED', featureLabel: 'Parrainage' } as any);
+    expect(v.titleKey).toBe('NOTICE_FEATURE_PAUSED_NAMED_TITLE');
+    expect(v.titleParams).toEqual({ name: 'Parrainage' });
+    expect(v.textKey).toBe('NOTICE_FEATURE_PAUSED_TEXT');
+    expect(v.actionKey).toBeUndefined();
+    expect(view({ code: 'FEATURE_LOCKED', feature: 'feature.website', reason: 'PAUSED' } as any).titleKey)
+      .toBe('NOTICE_FEATURE_PAUSED_TITLE');
+  });
+
   it('blocked account (read only, from any refusal): choose a plan', () => {
     for (const notice of [
       { code: 'SUBSCRIPTION_READ_ONLY' as const },
