@@ -181,7 +181,7 @@
     <app-plan-billing-tab></app-plan-billing-tab>
   </section>
 
-  <section class="settings-tab-panel" *ngIf="activeTab === 'aiConnect' && isCoach">
+  <section class="settings-tab-panel" *ngIf="activeTab === 'aiConnect' && isCoach && aiConnectOn">
     <app-ai-connect-tab (openPlan)="setActiveTab('plan')"></app-ai-connect-tab>
   </section>
 

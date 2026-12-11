@@ -14,6 +14,7 @@ import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
 import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 import { toSubscriptionPage } from './components/my-subscription/subscription-page';
+import { featureOnGuard } from '@shared/feature-switch/feature-on.guard';
 
 const isAuthenticated: CanActivateFn = (route, state) =>
   inject(AuthGuard).isAccessAllowed(route, state);
@@ -73,6 +74,8 @@ export const APP_ROUTE: Route[] = [
       // 2026-12-09: accounts whose profile address is not their sign-in address (admin repair, one at a time).
       {path:'admin/emails',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/email-mismatches/admin-email-mismatches.component').then(m=>m.AdminEmailMismatchesComponent)},
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
+      // 2026-12-11: turn a feature off for every coach (AI, referral, video calls), then on again.
+      {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
         loadComponent: () => import('./components/admin/coaches/admin-coaches.component').then(m => m.AdminCoachesComponent),
@@ -317,7 +320,7 @@ export const APP_ROUTE: Route[] = [
       },
       {
         // AFF-22 to AFF-27: referral page of the coach.
-        path: 'referral',
+        path: 'referral', canActivate: [featureOnGuard('feature.referral')],
         loadComponent: () => import('./components/referral/referral.component').then(m => m.ReferralComponent),
       },
       {

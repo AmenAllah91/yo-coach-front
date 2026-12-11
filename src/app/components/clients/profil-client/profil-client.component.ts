@@ -143,10 +143,11 @@ interface CheckinListItem { key: string; kind: CheckinListKind; assignment: Form
 type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
 
 import { isFilePlan } from '@shared/models/program-file-check';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [
+  imports: [IfFeatureOnDirective, 
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,

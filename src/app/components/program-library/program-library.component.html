@@ -252,7 +252,7 @@
           <p>{{ 'NORMAL_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
           <button class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
         </div>
-        <div class="workout-type-card workout-type-card--ai">
+        <div class="workout-type-card workout-type-card--ai" *ifFeatureOn="'ai.workout'">
           <h4>✨ {{ 'AI_WORKOUT_CARD_TITLE' | translate }}</h4>
           <p>{{ 'AI_WORKOUT_CARD_TEXT' | translate }}</p>
           <app-ai-quota code="ai.workout" variant="line"></app-ai-quota>
