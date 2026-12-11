@@ -657,52 +657,6 @@
                     {{ exercise.name }}
                   </div>
                   <div class="wkex-card__inner" [class.wkex-card__inner--media]="!isCollapsed(exercise)">
-                    <!-- La vidéo de l'exercice à gauche (au-dessus sur un petit écran) : ▶ la joue ici, ⤢ en plein écran. -->
-                    <div *ngIf="!isCollapsed(exercise)" #wkVideo class="wkex-video"
-                         [class.is-playing]="isExerciseVideoOpen(exercise)" [class.is-youtube]="isYouTubeVideo(exercise)">
-                      <ng-container *ngIf="isExerciseVideoOpen(exercise); else wkVideoPoster">
-                        <iframe *ngIf="isYouTubeVideo(exercise); else wkVideoFile" class="wkex-video__frame"
-                                [src]="getYouTubeEmbedUrl(exercise)" [title]="exercise.name"
-                                allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-                        <ng-template #wkVideoFile>
-                          <video *ngIf="activeVideoSrc && !activeVideoFailed" #wkVideoEl class="wkex-video__frame"
-                                 [src]="activeVideoSrc" [poster]="getExerciseThumbnail(exercise)"
-                                 controls playsinline preload="auto"
-                                 (loadeddata)="startExerciseVideo(wkVideoEl)" (error)="activeVideoFailed = true"></video>
-                          <div *ngIf="!activeVideoSrc && !activeVideoFailed" class="wkex-video__wait" role="status">
-                            <span class="wkex-video__spinner" aria-hidden="true"></span>{{ 'WKVIDEO_LOADING' | translate }}
-                          </div>
-                          <div *ngIf="activeVideoFailed" class="wkex-video__wait wkex-video__wait--failed" role="status">
-                            {{ 'WKVIDEO_CANT_PLAY' | translate }}
-                            <a [href]="getExerciseVideoLink(exercise)" target="_blank" rel="noopener">{{ 'WKVIDEO_OPEN' | translate }}</a>
-                          </div>
-                        </ng-template>
-                      </ng-container>
-
-                      <ng-template #wkVideoPoster>
-                        <button *ngIf="getExerciseVideoLink(exercise); else wkVideoStill" type="button" class="wkex-video__poster"
-                                [title]="'WATCH_EXERCISE_VIDEO' | translate" [attr.aria-label]="'WATCH_EXERCISE_VIDEO' | translate"
-                                (click)="playExerciseVideo(exercise)">
-                          <img *ngIf="getExerciseThumbnail(exercise); else wkVideoPosterYo" appYoFallback [src]="getExerciseThumbnail(exercise)" alt="" loading="lazy" />
-                          <ng-template #wkVideoPosterYo><span class="wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
-                          <span class="wkex-video__play" aria-hidden="true"><i-feather name="play"></i-feather></span>
-                        </button>
-                        <ng-template #wkVideoStill>
-                          <img *ngIf="getExerciseThumbnail(exercise); else wkVideoYo" class="wkex-video__still" appYoFallback
-                               [src]="getExerciseThumbnail(exercise)" [alt]="exercise.name" loading="lazy" />
-                          <ng-template #wkVideoYo><div class="wkex-video__still wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div></ng-template>
-                        </ng-template>
-                      </ng-template>
-
-                      <button *ngIf="getExerciseVideoLink(exercise)" type="button" class="wkex-video__full"
-                              [title]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
-                              [attr.aria-label]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
-                              (click)="toggleExerciseVideoFullscreen(exercise, wkVideo)">
-                        <i-feather name="maximize-2" class="wkex-video__fullOn"></i-feather>
-                        <i-feather name="minimize-2" class="wkex-video__fullOff"></i-feather>
-                      </button>
-                    </div>
-
                     <div class="wkex-card__main">
                     <div class="wkex-card__header">
                       <div *ngIf="!dayReadOnly" class="wkex-card__drag" cdkDragHandle [title]="'DRAG_EXERCISE' | translate"
@@ -727,7 +681,9 @@
 
                       <div class="wkex-card__titlewrap">
                         <h4 class="wkex-card__title">
-                          {{ exercise.name }}
+                          <!-- Le nom ouvre la fiche de l'exercice : vidéo, muscle, matériel, description de la bibliothèque. -->
+                          <button type="button" class="wkex-namebtn" [title]="'EXERCISE_INFO.OPEN' | translate"
+                                  (click)="openExerciseInfo(exercise)">{{ exercise.name }}</button>
                           <span *ngIf="isInSuperset(i)" class="wkex-badge">{{ facade.memberLabelAt(i) }}</span>
                         </h4>
                         <small class="wkex-summary" *ngIf="!isCollapsed(exercise)">{{ exerciseTypeLabel(exercise.type) }} · {{ exercise.sets?.length || 0 }} {{ 'SETS' | translate }}</small>
@@ -801,18 +757,6 @@
                                 [attr.aria-expanded]="!isCollapsed(exercise)" (click)="toggleCollapse(exercise)">
                           <i-feather [name]="isCollapsed(exercise) ? 'chevron-down' : 'chevron-up'" class="wkex-action__icon"></i-feather>
                         </button><button type="button" class="wkex-action wkex-action--note" [title]="'EXERCISE_NOTES' | translate" [attr.aria-label]="'EXERCISE_NOTES' | translate" (click)="setEditingExerciseDescription(editingExerciseDescription === exercise.id ? null : exercise.id)"><i-feather name="message-square" class="wkex-action__icon"></i-feather></button>
-                        <button
-                          type="button"
-                          class="wkex-action wkex-action--video"
-                          [class.is-active]="isExerciseVideoOpen(exercise)"
-                          [disabled]="!getExerciseVideoLink(exercise)"
-                          [attr.aria-pressed]="isExerciseVideoOpen(exercise)"
-                          [title]="(isExerciseVideoOpen(exercise) ? 'WKVIDEO_STOP' : 'WATCH_EXERCISE_VIDEO') | translate"
-                          [attr.aria-label]="(isExerciseVideoOpen(exercise) ? 'WKVIDEO_STOP' : 'WATCH_EXERCISE_VIDEO') | translate"
-                          (click)="toggleExerciseVideo(exercise)"
-                        >
-                          <i-feather name="play" class="wkex-action__icon"></i-feather>
-                        </button>
 
                         <!-- ⇄ Remplacer : un autre exercice à cette place, mêmes séries, reps, poids et repos. -->
                         <button
@@ -838,293 +782,255 @@
                       </div>
                     </div>
 
-                    <!-- Exercice seul : une ligne « séries · reps · poids · repos » tant que les séries sont pareilles. -->
-                    <div *ngIf="exercise.sets?.length > 0 && !isInSuperset(i) && !facade.isSingleDetail(exercise)" class="wkset1">
-                      <div class="wkset1__row">
-                        <div class="wkset1__field">
-                          <span class="wkset1__label">{{ 'WKSET_SETS' | translate }}</span>
-                          <div class="wkset1__stepper">
-                            <button type="button" class="wkgrp-step" [attr.aria-label]="'WKGRP_LESS' | translate" [disabled]="exercise.sets.length <= 1" (click)="facade.changeSetCount(exercise, -1)">−</button>
-                            <strong class="wkset1__count">{{ exercise.sets.length }}</strong>
-                            <button type="button" class="wkgrp-step" [attr.aria-label]="'WKGRP_MORE' | translate" (click)="facade.changeSetCount(exercise, 1)">+</button>
-                          </div>
-                        </div>
-                        <div class="wkset1__field">
-                          <span class="wkset1__label">
-                            <ng-container *ngIf="exercise.type === 'CARDIO'; else wkset1Unit">{{ 'WKSET_MINUTES' | translate }}</ng-container>
-                            <ng-template #wkset1Unit>
+                    <div class="wkex-card__body" [class.wkex-card__body--group]="isInSuperset(i)">
+                      <!-- Sous le titre : la vidéo à gauche, alignée sur les séries (au-dessus d'elles sur une carte étroite). ▶ la joue ici, ⤢ en plein écran. -->
+                      <div *ngIf="!isCollapsed(exercise)" #wkVideo class="wkex-video"
+                           [class.is-playing]="isExerciseVideoOpen(exercise)" [class.is-youtube]="isYouTubeVideo(exercise)">
+                        <ng-container *ngIf="isExerciseVideoOpen(exercise); else wkVideoPoster">
+                          <iframe *ngIf="isYouTubeVideo(exercise); else wkVideoFile" class="wkex-video__frame"
+                                  [src]="getYouTubeEmbedUrl(exercise)" [title]="exercise.name"
+                                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                          <ng-template #wkVideoFile>
+                            <video *ngIf="activeVideoSrc && !activeVideoFailed" #wkVideoEl class="wkex-video__frame"
+                                   [src]="activeVideoSrc" [poster]="getExerciseThumbnail(exercise)"
+                                   controls playsinline preload="auto"
+                                   (loadeddata)="startExerciseVideo(wkVideoEl)" (error)="activeVideoFailed = true"></video>
+                            <div *ngIf="!activeVideoSrc && !activeVideoFailed" class="wkex-video__wait" role="status">
+                              <span class="wkex-video__spinner" aria-hidden="true"></span>{{ 'WKVIDEO_LOADING' | translate }}
+                            </div>
+                            <div *ngIf="activeVideoFailed" class="wkex-video__wait wkex-video__wait--failed" role="status">
+                              {{ 'WKVIDEO_CANT_PLAY' | translate }}
+                              <a [href]="getExerciseVideoLink(exercise)" target="_blank" rel="noopener">{{ 'WKVIDEO_OPEN' | translate }}</a>
+                            </div>
+                          </ng-template>
+                        </ng-container>
+
+                        <ng-template #wkVideoPoster>
+                          <button *ngIf="getExerciseVideoLink(exercise); else wkVideoStill" type="button" class="wkex-video__poster"
+                                  [title]="'WATCH_EXERCISE_VIDEO' | translate" [attr.aria-label]="'WATCH_EXERCISE_VIDEO' | translate"
+                                  (click)="playExerciseVideo(exercise)">
+                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoPosterYo" appYoFallback [src]="getExerciseThumbnail(exercise)" alt="" loading="lazy" />
+                            <ng-template #wkVideoPosterYo><span class="wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
+                            <span class="wkex-video__play" aria-hidden="true"><i-feather name="play"></i-feather></span>
+                          </button>
+                          <ng-template #wkVideoStill>
+                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoYo" class="wkex-video__still" appYoFallback
+                                 [src]="getExerciseThumbnail(exercise)" [alt]="exercise.name" loading="lazy" />
+                            <ng-template #wkVideoYo><div class="wkex-video__still wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div></ng-template>
+                          </ng-template>
+                        </ng-template>
+
+                        <button *ngIf="getExerciseVideoLink(exercise)" type="button" class="wkex-video__full"
+                                [title]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
+                                [attr.aria-label]="(videoFullscreen ? 'WKVIDEO_EXIT_FULLSCREEN' : 'WKVIDEO_FULLSCREEN') | translate"
+                                (click)="toggleExerciseVideoFullscreen(exercise, wkVideo)">
+                          <i-feather name="maximize-2" class="wkex-video__fullOn"></i-feather>
+                          <i-feather name="minimize-2" class="wkex-video__fullOff"></i-feather>
+                        </button>
+                      </div>
+                      <div class="wkex-card__sets">
+
+                      <!-- Exercice seul : toujours une ligne par série (plus de ligne unique « même valeur partout »). -->
+                      <div *ngIf="exercise.sets?.length > 0 && !isInSuperset(i)" class="wkex-sets" [class.wkex-sets--no-weight]="!facade.shouldShowWeightField() || exercise.type === 'CARDIO'">
+                        <div class="wkex-sets__head">
+                          <div class="wkex-sets__th">{{ 'SET' | translate }}</div>
+                          <div class="wkex-sets__th">
+                            <ng-container *ngIf="exercise.type === 'CARDIO'; else wksetUnit">{{ 'MINUTES' | translate }}</ng-container>
+                            <!-- Répétitions ou secondes : le choix reste dans l'en-tête de la colonne. -->
+                            <ng-template #wksetUnit>
                               <select class="wkgrp-unit" [attr.aria-label]="'WKGRP_UNIT' | translate" [ngModel]="facade.measureOf(exercise)" (ngModelChange)="facade.changeExerciseMeasure(exercise, $event)">
                                 <option value="REPS">{{ 'WKGRP_REPS' | translate }}</option>
                                 <option value="TIME">{{ 'WKGRP_SECONDS' | translate }}</option>
                               </select>
                             </ng-template>
-                          </span>
-                          <input type="number" class="wkex-input wkset1__input" min="0" step="1" inputmode="numeric" data-fix="value"
-                                 [attr.aria-label]="(exercise.type === 'CARDIO' ? 'WKSET_MINUTES' : facade.measureOf(exercise) === 'TIME' ? 'WKGRP_SECONDS' : 'WKGRP_REPS') | translate"
-                                 [class.is-invalid]="!!fieldError(exercise, 'value')" [attr.aria-invalid]="!!fieldError(exercise, 'value') || null"
-                                 [ngModel]="facade.singleValue(exercise, exercise.sets[0])"
-                                 (ngModelChange)="facade.singleChange(exercise, 'value', $event)"
-                                 (keydown)="preventInvalidNumericKey($event)" />
-                          <small class="wkfield-error" *ngIf="fieldError(exercise, 'value') as msg">{{ msg }}</small>
+                          </div>
+                          <div class="wkex-sets__th" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</div>
+                          <div class="wkex-sets__th">{{ 'REST_SECONDS' | translate }}</div>
+                          <div class="wkex-sets__th wkex-sets__th--empty"></div>
                         </div>
-                        <label class="wkset1__field" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">
-                          <span class="wkset1__label">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</span>
-                          <input type="text" class="wkex-input wkset1__input" placeholder="—" autocomplete="off" inputmode="decimal" data-fix="weight"
-                                 [class.is-invalid]="!!fieldError(exercise, 'weight')" [attr.aria-invalid]="!!fieldError(exercise, 'weight') || null"
-                                 [value]="facade.weightText(exercise.sets[0]?.weight)"
-                                 (input)="facade.singleChange(exercise, 'weight', $any($event.target).value)"
-                                 (blur)="$any($event.target).value = facade.weightText(exercise.sets[0]?.weight)"
-                                 (keydown)="preventInvalidNumericKey($event, true)" />
-                          <small class="wkfield-error" *ngIf="fieldError(exercise, 'weight') as msg">{{ msg }}</small>
-                        </label>
-                        <label class="wkset1__field">
-                          <span class="wkset1__label">{{ 'REST_SECONDS' | translate }}</span>
-                          <input type="number" class="wkex-input wkset1__input" min="0" step="15" inputmode="numeric" list="wk-rest-presets" data-fix="rest"
-                                 [class.is-invalid]="!!fieldError(exercise, 'rest')" [attr.aria-invalid]="!!fieldError(exercise, 'rest') || null"
-                                 [ngModel]="facade.restSeconds(exercise.sets[0])"
-                                 (ngModelChange)="facade.singleChange(exercise, 'rest', $event)"
-                                 (keydown)="preventInvalidNumericKey($event)" />
-                          <small class="wkfield-error" *ngIf="fieldError(exercise, 'rest') as msg">{{ msg }}</small>
-                        </label>
-                      </div>
-                      <div class="wkgrp-links">
-                        <button type="button" class="wkgrp-link" (click)="facade.openSetDetail(exercise)">
-                          {{ 'WKGRP_BY_SET' | translate }}
-                          <i-feather name="chevron-down" class="wkgrp-link__ico"></i-feather>
-                        </button>
-                      </div>
-                    </div>
 
-                    <div *ngIf="exercise.sets?.length > 0 && !isInSuperset(i) && facade.isSingleDetail(exercise)" class="wkex-sets" [class.wkex-sets--no-weight]="!facade.shouldShowWeightField() || exercise.type === 'CARDIO'">
-                      <div class="wkex-sets__head">
-                        <div class="wkex-sets__th">{{ 'SET' | translate }}</div>
-                        <div class="wkex-sets__th">
-                          {{ (exercise.type === 'CARDIO' ? 'MINUTES' : facade.measureOf(exercise) === 'TIME' ? 'WKGRP_SECONDS' : 'REPS') | translate }}
-                        </div>
-                        <div class="wkex-sets__th" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</div>
-                        <div class="wkex-sets__th">{{ 'REST_SECONDS' | translate }}</div>
-                        <div class="wkex-sets__th wkex-sets__th--empty"></div>
-                      </div>
-
-                      <div class="wkex-sets__rows">
-                        <div
-                          class="wkex-sets__row"
-                          *ngFor="let set of exercise.sets; let si = index"
-                        >
-                          <div class="wkex-sets__cell wkex-sets__cell--idx" [attr.data-label]="'SET' | translate">
-                            <div class="wkex-settype">
-                              <button
-                                type="button"
-                                class="wkex-settype__trigger"
-                                (click)="toggleSetTypeMenu(exercise.id, si, $event)"
-                              >
-                                <span
-                                  class="wkex-settype__value"
-                                  [ngClass]="getSetTypeClass(set.type)"
-                                >
-                                  {{ getSetDisplayLabel(set, si) }}
-                                </span>
-                                <span class="wkex-settype__arrow">⌄</span>
-                              </button>
-
-                              <div
-                                class="wkex-settype__menu"
-                                *ngIf="isSetTypeMenuOpen(exercise.id, si)"
-                              >
+                        <div class="wkex-sets__rows">
+                          <div
+                            class="wkex-sets__row"
+                            *ngFor="let set of exercise.sets; let si = index"
+                          >
+                            <div class="wkex-sets__cell wkex-sets__cell--idx" [attr.data-label]="'SET' | translate">
+                              <div class="wkex-settype">
                                 <button
                                   type="button"
-                                  class="wkex-settype__item"
-                                  (click)="selectSetType(exercise.id, si, 'REGULAR')"
+                                  class="wkex-settype__trigger"
+                                  (click)="toggleSetTypeMenu(exercise.id, si, $event)"
                                 >
-                                  <span class="wkex-settype__code wkex-settype__code--regular">{{ ht('R', 'N') }}</span>
-                                  {{ 'REGULAR_SET' | translate }}
+                                  <span
+                                    class="wkex-settype__value"
+                                    [ngClass]="getSetTypeClass(set.type)"
+                                  >
+                                    {{ getSetDisplayLabel(set, si) }}
+                                  </span>
+                                  <span class="wkex-settype__arrow">⌄</span>
                                 </button>
 
-                                <button
-                                  type="button"
-                                  class="wkex-settype__item"
-                                  (click)="selectSetType(exercise.id, si, 'WARM_UP')"
+                                <div
+                                  class="wkex-settype__menu"
+                                  *ngIf="isSetTypeMenuOpen(exercise.id, si)"
                                 >
-                                  <span class="wkex-settype__code wkex-settype__code--warmup">{{ ht('W', 'É') }}</span>
-                                  {{ 'WARM_UP' | translate }}
-                                </button>
+                                  <button
+                                    type="button"
+                                    class="wkex-settype__item"
+                                    (click)="selectSetType(exercise.id, si, 'REGULAR')"
+                                  >
+                                    <span class="wkex-settype__code wkex-settype__code--regular">{{ ht('R', 'N') }}</span>
+                                    {{ 'REGULAR_SET' | translate }}
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  class="wkex-settype__item"
-                                  (click)="selectSetType(exercise.id, si, 'DROP_SET')"
-                                >
-                                  <span class="wkex-settype__code wkex-settype__code--dropset">D</span>
-                                  {{ 'DROP_SET' | translate }}
-                                </button>
+                                  <button
+                                    type="button"
+                                    class="wkex-settype__item"
+                                    (click)="selectSetType(exercise.id, si, 'WARM_UP')"
+                                  >
+                                    <span class="wkex-settype__code wkex-settype__code--warmup">{{ ht('W', 'É') }}</span>
+                                    {{ 'WARM_UP' | translate }}
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  class="wkex-settype__item"
-                                  (click)="selectSetType(exercise.id, si, 'FAILURE')"
-                                >
-                                  <span class="wkex-settype__code wkex-settype__code--failure">{{ ht('F', 'M') }}</span>
-                                  {{ 'FAILURE' | translate }}
-                                </button>
+                                  <button
+                                    type="button"
+                                    class="wkex-settype__item"
+                                    (click)="selectSetType(exercise.id, si, 'DROP_SET')"
+                                  >
+                                    <span class="wkex-settype__code wkex-settype__code--dropset">D</span>
+                                    {{ 'DROP_SET' | translate }}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    class="wkex-settype__item"
+                                    (click)="selectSetType(exercise.id, si, 'FAILURE')"
+                                  >
+                                    <span class="wkex-settype__code wkex-settype__code--failure">{{ ht('F', 'M') }}</span>
+                                    {{ 'FAILURE' | translate }}
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          <div
-                            class="wkex-sets__cell"
-                            [attr.data-label]="(exercise.type === 'CARDIO' ? 'MINUTES' : facade.measureOf(exercise) === 'TIME' ? 'WKGRP_SECONDS' : 'REPS') | translate"
-                          >
-                            <input
-                              type="number"
-                              class="wkex-input"
-                              [attr.min]="exercise.type === 'CARDIO' ? 1 : 0"
-                              step="1"
-                              inputmode="numeric"
-                              pattern="[0-9]*"
-                              data-fix="value"
-                              [class.is-invalid]="!!fieldError(exercise, 'value', si)" [attr.aria-invalid]="!!fieldError(exercise, 'value', si) || null"
-                              [ngModel]="exercise.type === 'CARDIO' ? set.duration : facade.measureOf(exercise) === 'TIME' ? set.durationSec : set.reps"
-                              (ngModelChange)="
-                                handleSetChange(
-                                  exercise.id,
-                                  si,
-                                  exercise.type === 'CARDIO' ? 'duration' : facade.measureOf(exercise) === 'TIME' ? 'durationSec' : 'reps',
-                                  $event
-                                )
-                              "
-                              (keydown)="preventInvalidNumericKey($event)"
-                            />
-                            <small class="wkfield-error" *ngIf="fieldError(exercise, 'value', si) as msg">{{ msg }}</small>
-                          </div>
-
-                          <div
-                            class="wkex-sets__cell"
-                            [attr.data-label]="'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() }"
-                            *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'"
-                          >
-                            <input
-                              type="text"
-                              class="wkex-input"
-                              placeholder="—"
-                              autocomplete="off"
-                              inputmode="decimal"
-                              data-fix="weight"
-                              [class.is-invalid]="!!fieldError(exercise, 'weight', si)" [attr.aria-invalid]="!!fieldError(exercise, 'weight', si) || null"
-                              [value]="facade.weightText(set.weight)"
-                              (input)="handleSetChange(exercise.id, si, 'weight', $any($event.target).value)"
-                              (blur)="$any($event.target).value = facade.weightText(set.weight)"
-                              (keydown)="preventInvalidNumericKey($event, true)"
-                              [disabled]="exercise.type === 'CARDIO'"
-                            />
-                            <small class="wkfield-error" *ngIf="fieldError(exercise, 'weight', si) as msg">{{ msg }}</small>
-                          </div>
-
-                          <div class="wkex-sets__cell wkex-sets__cell--rest" [attr.data-label]="'REST_SECONDS' | translate">
-                            <input
-                              type="number"
-                              class="wkex-input"
-                              min="0"
-                              step="15"
-                              inputmode="numeric"
-                              list="wk-rest-presets"
-                              [attr.aria-label]="'REST_SECONDS' | translate"
-                              data-fix="rest"
-                              [class.is-invalid]="!!fieldError(exercise, 'rest', si)" [attr.aria-invalid]="!!fieldError(exercise, 'rest', si) || null"
-                              [ngModel]="facade.restSeconds(set)"
-                              (ngModelChange)="facade.setFieldChange(exercise, si, 'rest', $event)"
-                              (keydown)="preventInvalidNumericKey($event)"
-                            />
-                            <small class="wkfield-error" *ngIf="fieldError(exercise, 'rest', si) as msg">{{ msg }}</small>
-                          </div>
-
-                          <div class="wkex-sets__cell wkex-sets__cell--action">
-                            <!-- ↓ : les séries d'en dessous prennent les chiffres de celle-ci (ex. 3 séries lourdes après l'échauffement). -->
-                            <button
-                              *ngIf="si < exercise.sets.length - 1"
-                              type="button"
-                              class="wkex-action wkex-action--copydown"
-                              [title]="'WKSET_COPY_DOWN' | translate"
-                              [attr.aria-label]="'WKSET_COPY_DOWN' | translate"
-                              (click)="facade.copySetDown(exercise, si)"
+                            <div
+                              class="wkex-sets__cell"
+                              [attr.data-label]="(exercise.type === 'CARDIO' ? 'MINUTES' : facade.measureOf(exercise) === 'TIME' ? 'WKGRP_SECONDS' : 'REPS') | translate"
                             >
-                              <i-feather name="arrow-down" class="wkex-action__icon"></i-feather>
-                            </button>
-                            <button
-                              *ngIf="exercise.sets.length > 1"
-                              type="button"
-                              class="wkex-action wkex-action--danger"
-                              [title]="'DELETE_SET' | translate"
-                              [attr.aria-label]="'DELETE_SET' | translate"
-                              (click)="handleRemoveSet(exercise.id, si)"
+                              <input
+                                type="number"
+                                class="wkex-input"
+                                [attr.min]="exercise.type === 'CARDIO' ? 1 : 0"
+                                step="1"
+                                inputmode="numeric"
+                                pattern="[0-9]*"
+                                data-fix="value"
+                                [class.is-invalid]="!!fieldError(exercise, 'value', si)" [attr.aria-invalid]="!!fieldError(exercise, 'value', si) || null"
+                                [ngModel]="exercise.type === 'CARDIO' ? set.duration : facade.measureOf(exercise) === 'TIME' ? set.durationSec : set.reps"
+                                (ngModelChange)="
+                                  handleSetChange(
+                                    exercise.id,
+                                    si,
+                                    exercise.type === 'CARDIO' ? 'duration' : facade.measureOf(exercise) === 'TIME' ? 'durationSec' : 'reps',
+                                    $event
+                                  )
+                                "
+                                (keydown)="preventInvalidNumericKey($event)"
+                              />
+                              <small class="wkfield-error" *ngIf="fieldError(exercise, 'value', si) as msg">{{ msg }}</small>
+                            </div>
+
+                            <div
+                              class="wkex-sets__cell"
+                              [attr.data-label]="'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() }"
+                              *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'"
                             >
-                              <i-feather name="trash-2" class="wkex-action__icon"></i-feather>
-                            </button>
+                              <input
+                                type="text"
+                                class="wkex-input"
+                                placeholder="—"
+                                autocomplete="off"
+                                inputmode="decimal"
+                                data-fix="weight"
+                                [class.is-invalid]="!!fieldError(exercise, 'weight', si)" [attr.aria-invalid]="!!fieldError(exercise, 'weight', si) || null"
+                                [value]="facade.weightText(set.weight)"
+                                (input)="handleSetChange(exercise.id, si, 'weight', $any($event.target).value)"
+                                (blur)="$any($event.target).value = facade.weightText(set.weight)"
+                                (keydown)="preventInvalidNumericKey($event, true)"
+                                [disabled]="exercise.type === 'CARDIO'"
+                              />
+                              <small class="wkfield-error" *ngIf="fieldError(exercise, 'weight', si) as msg">{{ msg }}</small>
+                            </div>
+
+                            <div class="wkex-sets__cell wkex-sets__cell--rest" [attr.data-label]="'REST_SECONDS' | translate">
+                              <input
+                                type="number"
+                                class="wkex-input"
+                                min="0"
+                                step="15"
+                                inputmode="numeric"
+                                list="wk-rest-presets"
+                                [attr.aria-label]="'REST_SECONDS' | translate"
+                                data-fix="rest"
+                                [class.is-invalid]="!!fieldError(exercise, 'rest', si)" [attr.aria-invalid]="!!fieldError(exercise, 'rest', si) || null"
+                                [ngModel]="facade.restSeconds(set)"
+                                (ngModelChange)="facade.setFieldChange(exercise, si, 'rest', $event)"
+                                (keydown)="preventInvalidNumericKey($event)"
+                              />
+                              <small class="wkfield-error" *ngIf="fieldError(exercise, 'rest', si) as msg">{{ msg }}</small>
+                            </div>
+
+                            <div class="wkex-sets__cell wkex-sets__cell--action">
+                              <!-- ↓ : les séries d'en dessous prennent les chiffres de celle-ci (ex. 3 séries lourdes après l'échauffement). -->
+                              <button
+                                *ngIf="si < exercise.sets.length - 1"
+                                type="button"
+                                class="wkex-action wkex-action--copydown"
+                                [title]="'WKSET_COPY_DOWN' | translate"
+                                [attr.aria-label]="'WKSET_COPY_DOWN' | translate"
+                                (click)="facade.copySetDown(exercise, si)"
+                              >
+                                <i-feather name="arrow-down" class="wkex-action__icon"></i-feather>
+                              </button>
+                              <button
+                                *ngIf="exercise.sets.length > 1"
+                                type="button"
+                                class="wkex-action wkex-action--danger"
+                                [title]="'DELETE_SET' | translate"
+                                [attr.aria-label]="'DELETE_SET' | translate"
+                                (click)="handleRemoveSet(exercise.id, si)"
+                              >
+                                <i-feather name="trash-2" class="wkex-action__icon"></i-feather>
+                              </button>
+                            </div>
                           </div>
+                        </div>
+
+                        <div class="wkgrp-links">
+                          <button type="button" class="wkgrp-link" (click)="handleAddSet(exercise.id)">
+                            <span aria-hidden="true">＋</span> {{ 'ADD_SET' | translate }}
+                          </button>
                         </div>
                       </div>
 
-                      <div class="wkgrp-links">
-                        <button type="button" class="wkgrp-link" (click)="handleAddSet(exercise.id)">
-                          <span aria-hidden="true">＋</span> {{ 'ADD_SET' | translate }}
-                        </button>
-                        <button type="button" class="wkgrp-link" (click)="facade.flattenSingleSets(exercise)">
-                          {{ 'WKGRP_SAME_VALUE' | translate }}
-                        </button>
-                      </div>
-                    </div>
+                      <div *ngIf="isInSuperset(i)" class="wkgrp-sets">
+                        <div class="wkgrp-sets__grid wkgrp-sets__grid--detail" [class.wkgrp-sets__grid--no-weight]="!(facade.shouldShowWeightField() && exercise.type !== 'CARDIO')">
+                          <div class="wkex-sets__th">{{ (facade.groupTypeAt(i) === 'CIRCUIT' ? 'WKGRP_ROUND' : 'WKGRP_SET') | translate }}</div>
+                          <div class="wkex-sets__th">
+                            <select
+                              class="wkgrp-unit"
+                              [attr.aria-label]="'WKGRP_UNIT' | translate"
+                              [ngModel]="facade.measureOf(exercise)"
+                              (ngModelChange)="facade.changeExerciseMeasure(exercise, $event)"
+                            >
+                              <option value="REPS">{{ 'WKGRP_REPS' | translate }}</option>
+                              <option value="TIME">{{ 'WKGRP_SECONDS' | translate }}</option>
+                            </select>
+                          </div>
+                          <div class="wkex-sets__th" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</div>
 
-                    <div *ngIf="isInSuperset(i)" class="wkgrp-sets">
-                      <div class="wkgrp-sets__grid" [class.wkgrp-sets__grid--no-weight]="!(facade.shouldShowWeightField() && exercise.type !== 'CARDIO')" [class.wkgrp-sets__grid--detail]="facade.isSetDetail(exercise)">
-                        <div class="wkex-sets__th">{{ (facade.groupTypeAt(i) === 'CIRCUIT' ? 'WKGRP_ROUND' : 'WKGRP_SET') | translate }}</div>
-                        <div class="wkex-sets__th">
-                          <select
-                            class="wkgrp-unit"
-                            [attr.aria-label]="'WKGRP_UNIT' | translate"
-                            [ngModel]="facade.measureOf(exercise)"
-                            (ngModelChange)="facade.changeExerciseMeasure(exercise, $event)"
-                          >
-                            <option value="REPS">{{ 'WKGRP_REPS' | translate }}</option>
-                            <option value="TIME">{{ 'WKGRP_SECONDS' | translate }}</option>
-                          </select>
-                        </div>
-                        <div class="wkex-sets__th" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</div>
-
-                        <div class="wkex-sets__th" *ngIf="facade.isSetDetail(exercise)"></div>
-                        <ng-container *ngIf="!facade.isSetDetail(exercise); else wkgrpDetail">
-                          <div class="wkgrp-sets__label">{{ (facade.groupTypeAt(i) === 'CIRCUIT' ? 'WKGRP_ALL_ROUNDS' : 'WKGRP_ALL_SETS') | translate:{ count: exercise.sets?.length || 0 } }}</div>
-                          <input
-                            type="number"
-                            class="wkex-input"
-                            min="0"
-                            step="1"
-                            inputmode="numeric"
-                            [attr.aria-label]="(facade.measureOf(exercise) === 'TIME' ? 'WKGRP_SECONDS' : 'WKGRP_REPS') | translate"
-                            data-fix="value"
-                            [class.is-invalid]="!!fieldError(exercise, 'value')" [attr.aria-invalid]="!!fieldError(exercise, 'value') || null"
-                            [title]="fieldError(exercise, 'value')"
-                            [ngModel]="facade.groupSetValue(exercise, 0)"
-                            (ngModelChange)="facade.groupSetChange(exercise, -1, 'value', $event)"
-                            (keydown)="preventInvalidNumericKey($event)"
-                          />
-                          <input
-                            *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'"
-                            type="text"
-                            class="wkex-input"
-                            placeholder="—"
-                            autocomplete="off"
-                            inputmode="decimal"
-                            [attr.aria-label]="'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() }"
-                            data-fix="weight"
-                            [class.is-invalid]="!!fieldError(exercise, 'weight')" [attr.aria-invalid]="!!fieldError(exercise, 'weight') || null"
-                            [title]="fieldError(exercise, 'weight')"
-                            [value]="facade.weightText(exercise.sets?.[0]?.weight)"
-                            (input)="facade.groupSetChange(exercise, -1, 'weight', $any($event.target).value)"
-                            (blur)="$any($event.target).value = facade.weightText(exercise.sets?.[0]?.weight)"
-                            (keydown)="preventInvalidNumericKey($event, true)"
-                          />
-                        </ng-container>
-
-                        <ng-template #wkgrpDetail>
+                          <div class="wkex-sets__th"></div>
+                          <!-- Une ligne par série (ou par tour), comme pour un exercice seul. -->
                           <ng-container *ngFor="let set of exercise.sets; let si = index">
                             <div class="wkgrp-sets__label">{{ si + 1 }}</div>
                             <input
@@ -1170,32 +1076,19 @@
                             </button>
                             <ng-template #wkgrpNoCopy><span></span></ng-template>
                           </ng-container>
-                        </ng-template>
+                        </div>
+                        <!-- Ce qui manque dans la grille, dit sous elle (les cases fautives sont encadrées en rouge). -->
+                        <small class="wkfield-error wkfield-error--block" *ngIf="fieldError(exercise, 'value') || fieldError(exercise, 'weight') as msg">{{ msg }}</small>
                       </div>
-                      <!-- Ce qui manque dans la grille, dit sous elle (les cases fautives sont encadrées en rouge). -->
-                      <small class="wkfield-error wkfield-error--block" *ngIf="fieldError(exercise, 'value') || fieldError(exercise, 'weight') as msg">{{ msg }}</small>
 
-                      <div class="wkgrp-links">
-                        <ng-container *ngIf="facade.isSetDetail(exercise); else wkgrpOpen">
-                          <button type="button" class="wkgrp-link" (click)="facade.flattenGroupSets(exercise)">
-                            {{ 'WKGRP_SAME_VALUE' | translate }}
-                          </button>
-                        </ng-container>
-                        <ng-template #wkgrpOpen>
-                          <button type="button" class="wkgrp-link" (click)="facade.openSetDetail(exercise)">
-                            {{ (facade.groupTypeAt(i) === 'CIRCUIT' ? 'WKGRP_BY_ROUND' : 'WKGRP_BY_SET') | translate }}
-                            <i-feather name="chevron-down" class="wkgrp-link__ico"></i-feather>
-                          </button>
-                        </ng-template>
+                      <!-- Plus aucune série (programme ancien) : le dire, et en ajouter une d'un clic. -->
+                      <div *ngIf="!exercise.sets?.length && !dayReadOnly" class="wkfield-error wkfield-error--block wkfield-error--nosets">
+                        {{ 'FIX_DAY_NO_SET' | translate }}
+                        <button type="button" class="wkgrp-link" data-fix="value" (click)="handleAddSet(exercise.id)">
+                          <span aria-hidden="true">＋</span> {{ 'ADD_SET' | translate }}
+                        </button>
                       </div>
-                    </div>
-
-                    <!-- Plus aucune série (programme ancien) : le dire, et en ajouter une d'un clic. -->
-                    <div *ngIf="!exercise.sets?.length && !dayReadOnly" class="wkfield-error wkfield-error--block wkfield-error--nosets">
-                      {{ 'FIX_DAY_NO_SET' | translate }}
-                      <button type="button" class="wkgrp-link" data-fix="value" (click)="handleAddSet(exercise.id)">
-                        <span aria-hidden="true">＋</span> {{ 'ADD_SET' | translate }}
-                      </button>
+                      </div>
                     </div>
                     </div>
                   </div>
@@ -1839,6 +1732,8 @@
 </div>
 
 <!-- Tout l'historique d'un exercice pour ce client (ouvert depuis « Dernière fois »). -->
+<app-exercise-info-modal *ngIf="infoExercise" [exercise]="infoExercise" (closed)="infoExercise = null"></app-exercise-info-modal>
+
 <div *ngIf="historyExercise" class="wkex-history" (click)="historyExercise = null">
   <section class="wkex-history__panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="wkex-history__head">

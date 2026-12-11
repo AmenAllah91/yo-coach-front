@@ -59,6 +59,7 @@ import { markAssignedInEditor } from '@shared/assigned-in-editor';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { LibraryCopiesBanner, libraryCopiesBanner } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
+import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
 import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
@@ -100,7 +101,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -209,6 +210,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private lastTimes = new WeakMap<object, { day: WorkoutDay | null; value: LastTime | null }>();
   /** L'exercice dont le coach regarde tout l'historique. */
   historyExercise: string | null = null;
+  /** L'exercice dont la fiche est ouverte (clic sur son nom) : vidéo, muscle, matériel, description. */
+  infoExercise: Exercise | null = null;
 
   private loadLastTimes(): void {
     if (!this.clientId) return;
@@ -2619,9 +2622,9 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** Une petite fenêtre est ouverte par-dessus la fenêtre du jour (copier, historique, confirmation…). */
   private subWindowOpen(): boolean {
-    return !!this.copy.modal || !!this.historyExercise || this.planEditOpen
+    return !!this.copy.modal || !!this.historyExercise || !!this.infoExercise || this.planEditOpen
       || !!this.emptyDaysPrompt || this.pendingDurationWeeks !== null
-      || !!document.querySelector('.cd-backdrop, .wkex-history, .np-planedit');
+      || !!document.querySelector('.cd-backdrop, .wkex-history, .exinfo, .np-planedit');
   }
 
   /** Menu ⋮ d'une case : les mêmes actions que le menu du jour, sans ouvrir le jour. */
@@ -2734,7 +2737,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.groupMenuAt = null;
     // Échap ferme d'abord un menu, le choix d'exercice ou une petite fenêtre, puis seulement la fenêtre du jour.
     if (hadMenu || !this.win.open) return;
-    if (this.showExerciseSelector && !document.querySelector('.cd-backdrop, .wkex-history')) {
+    if (this.showExerciseSelector && !document.querySelector('.cd-backdrop, .wkex-history, .exinfo')) {
       this.closeExerciseSelector();
       return;
     }
@@ -2879,12 +2882,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     }
   }
 
-  /** ▶ : plays the video in the card (a folded card opens first); a second click stops it. */
-  toggleExerciseVideo(exercise: Exercise): void {
-    if (this.isExerciseVideoOpen(exercise)) this.stopExerciseVideo();
-    else this.playExerciseVideo(exercise);
+  /** Clic sur le nom : la fiche de l'exercice ; la vidéo de la carte s'arrête (une seule vidéo à la fois). */
+  openExerciseInfo(exercise: Exercise): void {
+    this.stopExerciseVideo();
+    this.infoExercise = exercise;
   }
 
+  /** ▶ on the card's picture: plays the video in the card (a folded card opens first). */
   playExerciseVideo(exercise: Exercise): void {
     const link = this.getExerciseVideoLink(exercise);
     if (!link || !exercise.id) return;
