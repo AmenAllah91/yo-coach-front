@@ -41,8 +41,10 @@ export class ExerciseService {
     return this.http.get<PageResponse<Exercise>>(`${this.apiUrl}/?${params}`);
   }
 
-  getExerciseById(id: string): Observable<Exercise> {
-    return this.http.get<Exercise>(`${this.apiUrl}/${id}`);
+  /** `quiet` : sans l'écran de chargement ni message d'erreur (fiche lue en arrière-plan). */
+  getExerciseById(id: string, quiet = false): Observable<Exercise> {
+    const headers: Record<string, string> = quiet ? { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } : {};
+    return this.http.get<Exercise>(`${this.apiUrl}/${id}`, { headers });
   }
 
   updateExercise(id: string, exercise: Exercise): Observable<Exercise> {
