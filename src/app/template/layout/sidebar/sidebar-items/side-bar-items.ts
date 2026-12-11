@@ -50,21 +50,7 @@ export const items: RouteInfo[] = [
     roles: ['ROLE_COACH'],
     module: 'CHAT',
   },
-  {
-    // Team of coaches (TEAM-09): the head coach invites and manages his assistants.
-    path: '/team',
-    title: 'COACH_TEAM_MENU',
-    iconType: 'feather',
-    // « user-check » (2026-12-09): « user-plus » is the « Prospects » icon.
-    icon: 'user-check',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_COACH'],
-    ownerOnly: true,
-  },
+  // « Team » (TEAM-09) left the side menu on 2026-12-11: it is in the account menu, under « Settings ».
   // Client menu (2026-11-17): « My plan » then « My tracking »; chat in the header, settings in the account menu.
   {
     path: '', title: 'SIDEBAR_GROUP_MY_PLAN', iconType: '', icon: '', class: '', groupTitle: true,
