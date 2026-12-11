@@ -717,6 +717,10 @@
   "PROGRAM_ISSUE_SET_DURATION": "Jour {{day}}, exercice {{exercise}}, série {{set}} : indiquez une durée.",
   "PROGRAM_ISSUE_SET_WEIGHT": "Jour {{day}}, exercice {{exercise}}, série {{set}} : le poids ne peut pas être négatif.",
   "PROGRAM_ISSUE_SET_REST": "Jour {{day}}, exercice {{exercise}}, série {{set}} : le repos est invalide (secondes de 0 à 59).",
+  "EXERCISE_INFO": {
+    "OPEN": "Voir la fiche de l’exercice",
+    "NO_DESCRIPTION": "Pas encore de description dans la bibliothèque d’exercices."
+  },
   "REPLACE_EXERCISE": {
     "BUTTON": "Remplacer par un autre exercice",
     "BUTTON_NAMED": "Remplacer {{name}} par un autre exercice",
@@ -1134,7 +1138,6 @@
   "SET_AS_REST": "Définir comme repos",
   "MARK_AS_REST_DAY": "Jour de repos",
   "DAY_OPTIONS": "Options du jour",
-  "WKSET_SETS": "Séries",
   "WKSET_MINUTES": "Minutes",
   "WKSET_COPY_DOWN": "Recopier vers le bas",
   "DAY_MENU_TRAINING": "Remettre une séance",
@@ -1151,7 +1154,6 @@
   "EXERCISE_NOTES": "Notes de l’exercice",
   "EDIT_NOTES": "Modifier les notes",
   "WATCH_EXERCISE_VIDEO": "Voir la vidéo de l’exercice",
-  "WKVIDEO_STOP": "Arrêter la vidéo",
   "WKVIDEO_FULLSCREEN": "Plein écran",
   "WKVIDEO_EXIT_FULLSCREEN": "Quitter le plein écran",
   "WKVIDEO_LOADING": "Chargement de la vidéo…",
@@ -6322,11 +6324,6 @@
   "WKGRP_UNIT": "Unité",
   "WKGRP_REPS": "Reps",
   "WKGRP_SECONDS": "Secondes",
-  "WKGRP_ALL_SETS": "Toutes ({{count}} séries)",
-  "WKGRP_ALL_ROUNDS": "Tous ({{count}} tours)",
-  "WKGRP_BY_SET": "Série par série",
-  "WKGRP_BY_ROUND": "Régler tour par tour",
-  "WKGRP_SAME_VALUE": "Même valeur partout",
   "WKGRP_ADD_WEIGHT_SET": "+{{step}} {{unit}} à chaque série",
   "WKGRP_ADD_WEIGHT_ROUND": "+{{step}} {{unit}} à chaque tour",
   "WKGRP_ADD_TO_SUPERSET": "Ajouter un exercice au superset",

@@ -717,6 +717,10 @@
   "PROGRAM_ISSUE_SET_DURATION": "Day {{day}}, exercise {{exercise}}, set {{set}}: enter a duration.",
   "PROGRAM_ISSUE_SET_WEIGHT": "Day {{day}}, exercise {{exercise}}, set {{set}}: the weight cannot be negative.",
   "PROGRAM_ISSUE_SET_REST": "Day {{day}}, exercise {{exercise}}, set {{set}}: the rest is invalid (seconds from 0 to 59).",
+  "EXERCISE_INFO": {
+    "OPEN": "See the exercise sheet",
+    "NO_DESCRIPTION": "No description in the exercise library yet."
+  },
   "REPLACE_EXERCISE": {
     "BUTTON": "Replace with another exercise",
     "BUTTON_NAMED": "Replace {{name}} with another exercise",
@@ -1134,7 +1138,6 @@
   "SET_AS_REST": "Set as rest",
   "MARK_AS_REST_DAY": "Mark as Rest Day",
   "DAY_OPTIONS": "Day options",
-  "WKSET_SETS": "Sets",
   "WKSET_MINUTES": "Minutes",
   "WKSET_COPY_DOWN": "Copy down",
   "DAY_MENU_TRAINING": "Make it a training day",
@@ -1151,7 +1154,6 @@
   "EXERCISE_NOTES": "Exercise Notes",
   "EDIT_NOTES": "Edit Notes",
   "WATCH_EXERCISE_VIDEO": "Watch exercise video",
-  "WKVIDEO_STOP": "Stop the video",
   "WKVIDEO_FULLSCREEN": "Full screen",
   "WKVIDEO_EXIT_FULLSCREEN": "Exit full screen",
   "WKVIDEO_LOADING": "Loading the video…",
@@ -6322,11 +6324,6 @@
   "WKGRP_UNIT": "Unit",
   "WKGRP_REPS": "Reps",
   "WKGRP_SECONDS": "Seconds",
-  "WKGRP_ALL_SETS": "All ({{count}} sets)",
-  "WKGRP_ALL_ROUNDS": "All ({{count}} rounds)",
-  "WKGRP_BY_SET": "Set each set",
-  "WKGRP_BY_ROUND": "Set each round",
-  "WKGRP_SAME_VALUE": "Same value everywhere",
   "WKGRP_ADD_WEIGHT_SET": "+{{step}} {{unit}} each set",
   "WKGRP_ADD_WEIGHT_ROUND": "+{{step}} {{unit}} each round",
   "WKGRP_ADD_TO_SUPERSET": "Add an exercise to the superset",

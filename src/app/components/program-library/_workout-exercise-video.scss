@@ -1,25 +1,39 @@
-/* Carte d'exercice dépliée : la vidéo à gauche (un peu plus d'un quart de la carte), le titre, les boutons et les séries à droite.
-   ▶ joue la vidéo sur place, ⤢ la met en plein écran. Carte étroite (téléphone, tablette) : la vidéo au-dessus.
+/* Carte d'exercice dépliée : le titre et les boutons sur toute la largeur, puis la vidéo à gauche, à côté des séries
+   (son haut aligné sur la ligne « Série · Reps · Poids · Repos »). ▶ joue la vidéo sur place, ⤢ la met en plein écran.
+   Carte étroite (téléphone, tablette, panneau d'exercices ouvert) : la vidéo passe au-dessus des séries.
    Chargé en dernier : les anciennes couches fixent la grille de l'en-tête avec !important. */
 
-/* Côte à côte tant que la colonne de droite garde 470 px (le tableau « série par série » passe sur deux lignes
+.np-root .wkex-card .wkex-card__inner.wkex-card__inner--media { display: block !important; }
+
+/* Côte à côte tant que la colonne des séries garde 470 px (le tableau « série par série » passe sur deux lignes
    sous 440 px) ; sinon la vidéo passe au-dessus, d'elle-même
    (la largeur de la carte change avec le menu, la colonne des semaines… : pas de taille d'écran fixe). */
-.np-root .wkex-card .wkex-card__inner.wkex-card__inner--media {
-  display: flex !important;
+.np-root .wkex-card__inner--media .wkex-card__body {
+  display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  column-gap: 2px;
+  column-gap: 6px;
+  /* Le bord gauche de la vidéo tombe sous la poignée ☰ du titre. */
+  padding-inline-start: 14px;
 }
-.np-root .wkex-card__inner--media > .wkex-video {
-  flex: 1 1 28%;
-  min-width: 168px;
-  max-width: min(360px, calc(100% - 24px));
-  margin-inline: auto;
+.np-root .wkex-card__inner--media .wkex-card__body > .wkex-video {
+  flex: 1 1 30%;
+  min-width: 180px;
+  max-width: min(340px, 100%);
+  /* Les séries ont 12 px de marge + 10 px de bord intérieur au-dessus de leurs titres de colonnes. */
+  margin-top: 22px;
+  box-shadow: 0 0 0 1px light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.06));
 }
-.np-root .wkex-card__inner--media > .wkex-card__main {
+.np-root .wkex-card__inner--media .wkex-card__body > .wkex-card__sets {
   flex: 999 1 0;
   min-width: min(100%, 470px);
+}
+/* Superset / circuit : la grille des séries n'a que 4 px au-dessus de ses titres. */
+.np-root .wkex-card__inner--media .wkex-card__body--group > .wkex-video { margin-top: 4px; }
+@media (max-width: 900px) {
+  /* Petits écrans : la carte a 12 px de bord, les séries sont dans un cadre ; la vidéo s'aligne sur ce cadre. */
+  .np-root .wkex-card__inner--media .wkex-card__body { padding-inline-start: 0; column-gap: 12px; }
+  .np-root .wkex-card__inner--media .wkex-card__body > .wkex-video { margin-top: 12px; }
 }
 
 /* La petite image de l'en-tête n'existe plus quand la carte est dépliée : poignée, titre, boutons. */
@@ -154,3 +168,24 @@
 .np-root .wkex-video:fullscreen .wkex-video__full { top: 16px; inset-inline-end: 16px; width: 40px; height: 40px; }
 .np-root .wkex-video:fullscreen .wkex-video__fullOn { display: none !important; }
 .np-root .wkex-video:fullscreen .wkex-video__fullOff { display: block !important; }
+
+/* Le nom de l'exercice ouvre sa fiche (vidéo, muscle, matériel, description) : même texte que le titre, souligné au survol. */
+.np-root .wkex-card__title .wkex-namebtn {
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color 0.12s ease, text-decoration-color 0.12s ease;
+}
+.np-root .wkex-card__title .wkex-namebtn:hover { color: #1ea2d2; text-decoration-color: currentColor; }
+.np-root .wkex-card__title .wkex-namebtn:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; border-radius: 4px; }

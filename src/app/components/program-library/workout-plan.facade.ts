@@ -24,7 +24,6 @@ import {
   SUPERSET_MAX,
   canMoveGroup,
   changeMeasure,
-  flattenSets,
   groupBounds,
   groupCount,
   groupMembers,
@@ -32,7 +31,6 @@ import {
   groupTypeOf,
   isGroupEnd,
   isGroupStart,
-  isUniform,
   isWarmupExercise,
   measureOf,
   memberLabel,
@@ -84,8 +82,6 @@ export class WorkoutPlanFacade {
   addTargetWarmup = false;
   /** « Remplacer » : l'exercice dont le choix de la bibliothèque prend la place (null = la bibliothèque ajoute). */
   replaceTarget: { id: string; name: string } | null = null;
-  /** Exercices de groupe dont le coach a ouvert « Régler série par série ». */
-  private setDetailOpen = new Set<string>();
 
   searchQuery = '';
   muscleFilter = '';
@@ -192,7 +188,6 @@ export class WorkoutPlanFacade {
     this.addTargetGroup = null;
     this.addTargetWarmup = false;
     this.replaceTarget = null;
-    this.setDetailOpen.clear();
     this.hoveringExerciseId = null;
 
     this.searchQuery = '';
@@ -1073,16 +1068,7 @@ export class WorkoutPlanFacade {
     ungroup(groupMembers(this.exList, i));
   }
 
-  /** Une seule ligne « Toutes les séries » tant que les séries sont identiques et que le coach n'a pas ouvert le détail. */
-  isSetDetail(ex: Exercise): boolean {
-    return (!!ex.id && this.setDetailOpen.has(ex.id)) || !isUniform(ex);
-  }
-
-  openSetDetail(ex: Exercise) {
-    if (ex.id) this.setDetailOpen.add(ex.id);
-  }
-
-  // ---------- Exercice seul : une ligne « 3 séries · 12 reps · 60 kg · 90 s » tant que les séries sont pareilles ----------
+  // ---------- Séries : toujours une ligne par série (le mode « même valeur partout » a été retiré le 2026-12-11) ----------
 
   /** Le chiffre d'une série : minutes (cardio), secondes (au temps) ou répétitions. */
   singleValue(ex: Exercise, s: ExerciseSet | undefined): number | null {
@@ -1094,23 +1080,6 @@ export class WorkoutPlanFacade {
   /** Repos d'une série en secondes (enregistré en minutes + secondes). */
   restSeconds(s: ExerciseSet | undefined): number {
     return (Number(s?.restMin) || 0) * 60 + (Number(s?.restSec) || 0);
-  }
-
-  /** Le détail série par série : ouvert par le coach, ou des séries différentes (poids, reps, repos, type). */
-  isSingleDetail(ex: Exercise): boolean {
-    if (ex.id && this.setDetailOpen.has(ex.id)) return true;
-    const sets = ex.sets || [];
-    const first = sets[0];
-    return sets.some((s) =>
-      this.singleValue(ex, s) !== this.singleValue(ex, first) ||
-      (s.weight ?? null) !== (first?.weight ?? null) ||
-      this.restSeconds(s) !== this.restSeconds(first) ||
-      (s.type || 'REGULAR') !== (first?.type || 'REGULAR'));
-  }
-
-  /** « Toutes les séries » : la même valeur dans chaque série. */
-  singleChange(ex: Exercise, field: 'value' | 'weight' | 'rest', raw: unknown) {
-    (ex.sets || []).forEach((_, si) => this.setFieldChange(ex, si, field, raw));
   }
 
   /** Une série (ligne du détail). `rest` : secondes, rangées en minutes + secondes. */
@@ -1129,39 +1098,9 @@ export class WorkoutPlanFacade {
     }
   }
 
-  /** − / + du nombre de séries : la nouvelle série recopie la dernière. */
-  changeSetCount(ex: Exercise, delta: number) {
-    const sets = ex.sets || (ex.sets = []);
-    if (delta < 0) {
-      if (sets.length > 1) sets.pop();
-    } else {
-      const last = sets[sets.length - 1];
-      sets.push(last ? { ...last, setNumber: sets.length + 1 } : this.buildAdditionalSet(ex.type === 'CARDIO', 0));
-    }
-    if (this.currentSession) this.recomputeSession(this.currentSession);
-  }
-
-  /** « Même valeur partout » : la 1re série recopiée sur les autres, puis la ligne unique revient. */
-  flattenSingleSets(ex: Exercise) {
-    const first = ex.sets?.[0];
-    if (!first) return;
-    ex.sets!.forEach((s, si) => {
-      if (si === 0) return;
-      s.reps = first.reps;
-      s.duration = first.duration;
-      s.durationSec = first.durationSec;
-      s.weight = first.weight ?? null;
-      s.restMin = first.restMin;
-      s.restSec = first.restSec;
-      s.type = first.type;
-    });
-    if (ex.id) this.setDetailOpen.delete(ex.id);
-    if (this.currentSession) this.recomputeSession(this.currentSession);
-  }
-
   /**
    * ↓ « Recopier vers le bas » : les séries sous `si` prennent ses reps (ou temps), son poids et son repos.
-   * Le type (échauffement, drop set…) reste celui de chaque série. Le détail reste ouvert.
+   * Le type (échauffement, drop set…) reste celui de chaque série.
    */
   copySetDown(ex: Exercise, si: number) {
     const source = ex.sets?.[si];
@@ -1175,7 +1114,6 @@ export class WorkoutPlanFacade {
       s.restMin = source.restMin;
       s.restSec = source.restSec;
     });
-    this.openSetDetail(ex);
     if (this.currentSession) this.recomputeSession(this.currentSession);
   }
 
@@ -1185,11 +1123,6 @@ export class WorkoutPlanFacade {
     if (!session) return;
     session.exercises = [];
     this.recomputeSession(session);
-  }
-
-  flattenGroupSets(ex: Exercise) {
-    flattenSets(ex);
-    if (ex.id) this.setDetailOpen.delete(ex.id);
   }
 
   measureOf(ex: Exercise): Measure {
@@ -1292,7 +1225,6 @@ export class WorkoutPlanFacade {
       : { set: this.buildAdditionalSet(cardio, 0), measure: null };
     const swapped = swapExercise(old, fresh, start);
     list.splice(at, 1, swapped);
-    if (old.id && swapped.id && this.setDetailOpen.has(old.id)) this.setDetailOpen.add(swapped.id);
     return swapped;
   }
 
@@ -1372,7 +1304,6 @@ export class WorkoutPlanFacade {
     const groupId = ex.supersetGroupId;
 
     list.splice(idx, 1);
-    this.setDetailOpen.delete(ex.id || '');
 
     // Le reste du groupe garde ses exercices ; un superset réduit à un seul exercice redevient un exercice simple.
     if (groupId) this.clearInvalidSingleExerciseGroup(groupId);

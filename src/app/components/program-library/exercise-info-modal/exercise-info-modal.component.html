@@ -1,0 +1,49 @@
+<div class="exinfo" (click)="close()">
+  <section class="exinfo__panel" role="dialog" aria-modal="true" aria-labelledby="exinfoTitle" (click)="$event.stopPropagation()">
+    <header class="exinfo__head">
+      <div class="exinfo__titles">
+        <h3 id="exinfoTitle" class="exinfo__title">{{ info.name }}</h3>
+        <div class="exinfo__tags" *ngIf="info.type || info.muscle || info.equipment">
+          <span class="exinfo__tag exinfo__tag--type" *ngIf="info.type">{{ label('TYPE', info.type) }}</span>
+          <span class="exinfo__tag" *ngIf="info.muscle">{{ label('MUSCLE', info.muscle) }}</span>
+          <span class="exinfo__tag" *ngIf="info.equipment">{{ label('EQUIPMENT', info.equipment) }}</span>
+        </div>
+      </div>
+      <button #closeBtn type="button" class="exinfo__close" [attr.aria-label]="'CLOSE' | translate" [title]="'CLOSE' | translate" (click)="close()">
+        <i-feather name="x"></i-feather>
+      </button>
+    </header>
+
+    <!-- La vidéo de l'exercice, lue ici (YouTube ou fichier envoyé). Sans vidéo : son image, ou le « yo ». -->
+    <div class="exinfo__video" [class.exinfo__video--empty]="!info.videoLink && !thumbnail">
+      <iframe *ngIf="youTubeUrl; else exinfoFile" class="exinfo__frame" [src]="youTubeUrl" [title]="info.name"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <ng-template #exinfoFile>
+        <ng-container *ngIf="info.videoLink; else exinfoStill">
+          <video *ngIf="videoSrc && !videoFailed" class="exinfo__frame" [src]="videoSrc" [poster]="thumbnail"
+                 controls playsinline preload="metadata" (error)="videoFailed = true"></video>
+          <div *ngIf="!videoSrc && !videoFailed" class="exinfo__wait" role="status">
+            <span class="exinfo__spinner" aria-hidden="true"></span>{{ 'WKVIDEO_LOADING' | translate }}
+          </div>
+          <div *ngIf="videoFailed" class="exinfo__wait" role="status">
+            {{ 'WKVIDEO_CANT_PLAY' | translate }}
+            <a [href]="info.videoLink" target="_blank" rel="noopener">{{ 'WKVIDEO_OPEN' | translate }}</a>
+          </div>
+        </ng-container>
+      </ng-template>
+      <ng-template #exinfoStill>
+        <img *ngIf="thumbnail; else exinfoYo" class="exinfo__still" appYoFallback [src]="thumbnail" [alt]="info.name" />
+        <ng-template #exinfoYo>
+          <div class="exinfo__still exinfo__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
+        </ng-template>
+        <span class="exinfo__novideo">{{ 'NO_VIDEO_AVAILABLE' | translate }}</span>
+      </ng-template>
+    </div>
+
+    <div class="exinfo__section">
+      <h4 class="exinfo__label">{{ 'DESCRIPTION' | translate }}</h4>
+      <p *ngIf="info.description; else exinfoNoText" class="exinfo__text">{{ info.description }}</p>
+      <ng-template #exinfoNoText><p class="exinfo__text exinfo__text--empty">{{ 'EXERCISE_INFO.NO_DESCRIPTION' | translate }}</p></ng-template>
+    </div>
+  </section>
+</div>

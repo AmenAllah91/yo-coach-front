@@ -3610,28 +3610,6 @@
   color: light-dark(#1EA2D2, #3bb5e6); }
 .wkdrawer__insession i-feather { width: 12px; height: 12px; display: inline-flex; }
 
-/* Exercice seul, ligne unique : « Séries [− 3 +] · Reps [12] · Poids [60] · Repos (s) [90] ». Champs à leur taille. */
-.wkset1 { margin-top: 12px; }
-.wkset1__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
-.wkset1__field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.wkset1__label { display: inline-flex; align-items: center; min-height: 16px; font-size: 11px; font-weight: 600;
-  color: light-dark(#4b5563, #bfc5cd); text-transform: uppercase; letter-spacing: .3px; }
-.wkset1__stepper { display: inline-flex; align-items: center; gap: 4px; height: 32px; }
-.wkset1__stepper .wkgrp-step:disabled { opacity: .4; cursor: default; }
-.wkset1__count { min-width: 22px; text-align: center; font-size: 14px; }
-.np-root .wkset1__input { width: 84px; height: 32px; min-height: 32px; font-size: 13px; }
-
-/* Les anciennes couches (_workout-template-polish, _workout-builder-layout) forcent les champs à 100 % avec !important :
-   la ligne compacte et le détail reprennent la main ici, avec la même marge que l'en-tête de la carte. */
-.np-root.np-layout .wkset1 { margin: 0; padding: 12px 16px 2px; }
-.np-root.np-layout .wkset1__row { align-items: flex-start; }
-.np-root.np-layout .wkset1__label { height: 16px; min-height: 16px; }
-.np-root.np-layout .wkset1__stepper { height: 36px; }
-.np-root.np-layout .wkset1 .wkex-input.wkset1__input {
-  width: 84px !important; height: 36px !important; min-height: 36px !important; padding: 6px 9px !important; font-size: 13px !important;
-}
-.np-root.np-layout .wkset1__label .wkgrp-unit { width: auto !important; max-width: 84px; height: 16px; line-height: 16px; }
-
 /* Détail série par série : colonnes à largeur fixe (plus de champ « poids » de 400 px). Grand écran seulement :
    en dessous de 900 px, les séries restent en petites cartes. */
 @media (min-width: 901px) {
@@ -3660,7 +3638,6 @@
 .wkdaymenu__item:hover:not(:disabled) { background: light-dark(#f1f5f9, #262b31); }
 .wkdaymenu__item:disabled { opacity: .45; cursor: default; }
 .wkdaymenu__ico { width: 15px; height: 15px; display: inline-flex; flex: none; }
-.wkset1__label .wkgrp-unit { text-transform: uppercase; letter-spacing: .3px; }
 
 /* Colonne d'actions du détail : ↓ « Recopier vers le bas » puis la corbeille. */
 .np-root.np-layout .wkex-sets .wkex-sets__cell--action { display: flex !important; align-items: center; gap: 4px; }
@@ -3669,15 +3646,15 @@
 .np-root.np-layout .wkex-sets .wkex-action--copydown:hover { background: rgba(68,180,223,.10); }
 
 /* Détail d'un superset / circuit : une petite colonne pour ↓ « Recopier vers le bas ». */
-.wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: minmax(90px, 140px) 96px 96px 28px; }
-.wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: minmax(90px, 140px) 96px 28px; }
+.wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 44px 104px 104px 28px; }
+.wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 44px 104px 28px; }
 .wkgrp-sets__grid .wkex-action--copydown { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; color: light-dark(#1EA2D2, #3bb5e6); }
 .wkgrp-sets__grid .wkex-action--copydown:hover { background: rgba(68,180,223,.10); }
 .wkgrp-sets__grid .wkex-action--copydown .wkex-action__icon { width: 14px; height: 14px; }
 @media (max-width: 640px) {
-  .wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: minmax(70px, 1fr) 80px 80px 28px; }
-  .wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: minmax(70px, 1fr) 80px 28px; }
+  .wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 28px; }
+  .wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 40px minmax(0, 1fr) 28px; }
 }
 
 /* Nom de la séance dans le titre du jour : « Jour 1 · Leg Day ✎ » (sans cadre, souligné au survol). */
@@ -3699,7 +3676,6 @@
 .wkex-collapsedline { display: block; margin-top: 2px; padding: 0; border: 0; background: none; text-align: start; cursor: pointer;
   color: light-dark(#334155, #cbd3dc); font-size: 13px; font-weight: 600; }
 .wkex-collapsedline:hover { color: #44b4df; }
-.np-root .wkex-card.is-collapsed .wkset1,
 .np-root .wkex-card.is-collapsed .wkex-sets,
 .np-root .wkex-card.is-collapsed .wkgrp-sets,
 .np-root .wkex-card.is-collapsed .wkex-last,
@@ -3884,7 +3860,6 @@
 
 /* ---------- « À corriger » : la case exacte encadrée en rouge, son message dessous ; le badge du jour y mène ---------- */
 .np-root.np-layout .wkex-input.is-invalid,
-.np-root.np-layout .wkset1 .wkex-input.wkset1__input.is-invalid,
 .np-root.np-layout .wkex-sets .wkex-input.is-invalid,
 .np-root.np-layout .wkgrp-sets .wkex-input.is-invalid {
   border-color: light-dark(#dc2626, #ff7a72) !important;
