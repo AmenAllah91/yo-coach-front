@@ -8,7 +8,7 @@
     </div>
   </div>
 
-  <!-- Three headings (2026-12-09): my account, my way of working, connections. A dot: changes not saved yet. -->
+  <!-- One row of tabs, no headings (2026-12-11). A dot: changes not saved yet. -->
   <nav class="settings-tabs" [attr.aria-label]="'SETTINGS_SECTIONS' | translate">
     <div class="settings-tabs__group" *ngFor="let group of tabGroups" role="group" [attr.aria-label]="group.title ? (group.title | translate) : null">
       <span class="settings-tabs__heading" aria-hidden="true" *ngIf="group.title">{{ group.title | translate }}</span>

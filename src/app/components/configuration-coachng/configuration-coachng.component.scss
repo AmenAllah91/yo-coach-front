@@ -1552,14 +1552,6 @@ $lg: 768px;
   gap: 2rem;
 }
 .settings-tabs__group { display: flex; flex-direction: column; flex: 0 0 auto; }
-.settings-tabs__heading {
-  padding-top: .25rem;
-  font-size: .6875rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: light-dark(#6b7f98, #8f9bab);
-}
 .settings-tabs__row { display: flex; gap: 1.25rem; }
 .settings-tabs__dot {
   display: inline-block;
