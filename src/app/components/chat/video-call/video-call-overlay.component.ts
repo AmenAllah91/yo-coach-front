@@ -89,6 +89,9 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   private room: any;
   private livekit: any;
   private hadPeer = false;
+  private answered = false;
+  private attempt = 0;
+  private joinTimer?: ReturnType<typeof setTimeout>;
   private invited = false;
   private closing = false;
   private readonly tone = new CallTone();
@@ -115,9 +118,17 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.events = this.calls.events$.subscribe((event) => {
-      // The person called refused (one-to-one call, before anyone answered).
-      if (event.event === 'DECLINED' && event.conversationId === this.conversationId && !event.group
-        && event.userId !== this.calls.currentUserId && this.outgoing && !this.hadPeer) {
+      if (this.closing || this.hadPeer || this.answered || !this.outgoing || this.state === 'error'
+        || event.conversationId !== this.conversationId || event.userId === this.calls.currentUserId) return;
+      if (event.event === 'ANSWERED') {
+        // A token was issued. Only LiveKit can confirm the peer actually joined.
+        this.answered = true;
+        this.stopRingback();
+        this.state = 'connecting';
+        this.joinTimer = setTimeout(() => {
+          if (!this.hadPeer && !this.closing) this.connectionFailed('LiveKit peer connection timed out');
+        }, RINGING_TIMEOUT_MS);
+      } else if (event.event === 'DECLINED' && !event.group) {
         this.finish('declined');
       }
     });
@@ -125,6 +136,8 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.closing = true;
+    clearTimeout(this.joinTimer);
     this.events?.unsubscribe();
     this.tone.dispose();
     clearTimeout(this.noAnswerTimer);
@@ -133,11 +146,13 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   }
 
   private async connect(): Promise<void> {
+    const attempt = ++this.attempt;
     try {
       const session: VideoCallSession = await firstValueFrom(this.mode === 'start'
         ? this.videoCallService.start(this.conversationId, this.kind)
         : this.videoCallService.token(this.conversationId));
 
+      if (attempt !== this.attempt) return;
       if (!session?.token || !session.serverUrl) {
         throw new Error('missing token');
       }
@@ -145,12 +160,15 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
 
       // Loaded only when a call actually starts.
       this.livekit = await loadLivekit();
-      if (this.closing) return;
+      if (attempt !== this.attempt) return;
       const LK = this.livekit;
       const room = new LK.Room({ adaptiveStream: true, dynacast: true });
       this.room = room;
 
-      room.on(LK.RoomEvent.TrackSubscribed, (track: any) => this.attachRemote(track));
+      room.on(LK.RoomEvent.TrackSubscribed, (track: any) => {
+        this.onPeerJoined();
+        this.attachRemote(track);
+      });
       room.on(LK.RoomEvent.TrackUnsubscribed, (track: any) => {
         track.detach().forEach((el: HTMLElement) => el.remove());
         if (track.kind === 'video') this.remoteVideo = false;
@@ -160,6 +178,8 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
       room.on(LK.RoomEvent.Disconnected, () => this.finish('ended'));
 
       await room.connect(session.serverUrl, session.token);
+      if (this.room !== room) return;
+      if (room.remoteParticipants?.size) this.onPeerJoined();
       if (this.isAudio) {
         this.cameraEnabled = false;
         await room.localParticipant.setMicrophoneEnabled(true);
@@ -168,8 +188,11 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
         this.attachLocal();
       }
 
+      if (this.room !== room || this.hadPeer) return;
       if (room.remoteParticipants?.size > 0) {
         this.onPeerJoined();
+      } else if (this.answered) {
+        this.state = 'connecting';
       } else if (this.outgoing && this.invited) {
         this.state = 'ringing';
         this.tone.start('ringback');
@@ -178,16 +201,29 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
         this.state = 'waiting';
       }
     } catch (error: any) {
-      if (this.closing) return;
-      this.state = 'error';
-      this.errorMessage = error?.message || 'connection failed';
+      if (attempt !== this.attempt) return;
+      this.connectionFailed(error?.message || 'connection failed');
     }
   }
 
-  private onPeerJoined(): void {
-    this.hadPeer = true;
+  private stopRingback(): void {
     this.tone.stop();
     clearTimeout(this.noAnswerTimer);
+    clearTimeout(this.joinTimer);
+  }
+
+  private connectionFailed(message: string): void {
+    this.stopRingback();
+    clearInterval(this.clock);
+    this.state = 'error';
+    this.errorMessage = message;
+    this.teardown();
+  }
+
+  private onPeerJoined(): void {
+    if (this.closing || this.hadPeer || !this.room) return;
+    this.hadPeer = true;
+    this.stopRingback();
     if (this.state !== 'connected') {
       this.state = 'connected';
       this.elapsed = 0;
@@ -202,7 +238,7 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   }
 
   private noAnswer(): void {
-    if (this.hadPeer) return;
+    if (this.closing || this.hadPeer || this.answered) return;
     this.videoCallService.cancel(this.conversationId).subscribe({ error: () => undefined });
     this.finish('noanswer');
   }
@@ -243,13 +279,15 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
 
   hangUp(): void {
     // The caller hangs up before anyone answered: the others stop ringing.
-    if (this.outgoing && !this.hadPeer && this.state !== 'error') {
+    if (this.outgoing && !this.answered && !this.hadPeer && this.state !== 'error') {
       this.videoCallService.cancel(this.conversationId).subscribe({ error: () => undefined });
     }
     this.finish(null);
   }
 
   retry(): void {
+    this.answered = false;
+    this.hadPeer = false;
     this.state = 'connecting';
     this.errorMessage = '';
     void this.connect();
@@ -259,8 +297,7 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   private finish(state: 'noanswer' | 'declined' | 'ended' | null): void {
     if (this.closing) return;
     this.closing = true;
-    this.tone.stop();
-    clearTimeout(this.noAnswerTimer);
+    this.stopRingback();
     clearInterval(this.clock);
     this.teardown();
     if (state) {
@@ -272,9 +309,11 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   }
 
   private teardown(): void {
+    this.attempt++;
     const room = this.room;
     this.room = undefined;
     try {
+      room?.removeAllListeners?.();
       room?.disconnect?.();
     } catch {
       /* ignore */
