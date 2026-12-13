@@ -1,0 +1,190 @@
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { timeout } from 'rxjs';
+
+import { AuthService } from '../../../config/auth.service';
+import { CoachInvitesService, InviteCheck } from '../../../service/coach-invites.service';
+import { LanguageService } from '../../../service/language.service';
+
+/** The public site: the logo goes back to it. */
+const SITE_URL = 'https://yo-coach.app';
+/** Where a coach without a code asks for one (the address of the CGV of yo-coach.app). */
+const CONTACT_EMAIL = 'yocoach.support@gmail.com';
+/** Time the « your place is ready » screen stays before the sign-up opens. */
+const WELCOME_DELAY_MS = 1600;
+
+/** The 8 letters and figures of a code from what was typed or pasted, without « YO », dashes or spaces. */
+export function inviteCodeBody(value: string | null | undefined): string {
+  let raw = (value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (raw.length > 8 && raw.startsWith('YO')) raw = raw.slice(2);
+  return raw.slice(0, 8);
+}
+
+/** XXXX-XXXX, as the field shows it while typing. */
+export function formatInviteBody(body: string): string {
+  return body.length > 4 ? `${body.slice(0, 4)}-${body.slice(4)}` : body;
+}
+
+/**
+ * The closed door of YoCoach (2026-12-13): while the sign-up is open to invited coaches only (switch « signup.open »
+ * turned off in Admin › Features), the plans page and the sign-up page send here. A valid code opens the sign-up
+ * (/register?invite=CODE). Same look as the plans and sign-up pages (night, blue glow, grid, glass card).
+ */
+@Component({
+  selector: 'app-invite-gate',
+  standalone: true,
+  imports: [CommonModule, TranslateModule],
+  templateUrl: './invite-gate.component.html',
+  styleUrl: './invite-gate.component.scss'
+})
+export class InviteGateComponent implements OnInit, OnDestroy {
+  private readonly invites = inject(CoachInvitesService);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly languageService = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild('codeInput') codeInput?: ElementRef<HTMLInputElement>;
+
+  readonly siteUrl = SITE_URL;
+  readonly languages = this.languageService.languages;
+  /** Time before the sign-up opens after a valid code; 0 in the tests. */
+  welcomeDelayMs = WELCOME_DELAY_MS;
+
+  lang = this.languageService.getCurrentLanguage();
+  /** The 8 letters and figures typed (after « YO- »). */
+  body = '';
+  status: 'idle' | 'checking' | 'valid' | 'unknown' | 'used' | 'cancelled' | 'error' | 'incomplete' = 'idle';
+  invite: InviteCheck | null = null;
+  /** The field shakes once after a refused code. */
+  shake = false;
+  private checkId = 0;
+  private openTimer: ReturnType<typeof setTimeout> | null = null;
+
+  ngOnInit(): void {
+    this.translate.use(this.lang);
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.lang = this.languageService.getCurrentLanguage();
+    });
+    // The sign-up is open to everyone again: the plans page.
+    this.invites.check(null).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (answer) => {
+        if (answer && answer.inviteOnly === false) {
+          void this.router.navigate(['/plans-landing'], { replaceUrl: true });
+        }
+      },
+      // Unknown: the door stays; the code is checked when typed.
+      error: () => undefined
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.openTimer) clearTimeout(this.openTimer);
+  }
+
+  get code(): string {
+    return `YO-${formatInviteBody(this.body)}`;
+  }
+
+  get display(): string {
+    return formatInviteBody(this.body);
+  }
+
+  get isError(): boolean {
+    return ['incomplete', 'unknown', 'used', 'cancelled', 'error'].includes(this.status);
+  }
+
+  get complete(): boolean {
+    return this.body.length === 8;
+  }
+
+  /** What the code gives, e.g. « 3 mois ». */
+  get period(): string {
+    const i = this.invite;
+    if (!i?.duration) return '';
+    return this.translate.instant('INVITE_PERIOD_' + i.duration, {
+      count: i.amount ?? 0,
+      date: i.endDate ? i.endDate.split('-').reverse().join('/') : ''
+    });
+  }
+
+  get requestHref(): string {
+    const subject = this.translate.instant('INVITE_GATE_REQUEST_SUBJECT');
+    const text = this.translate.instant('INVITE_GATE_REQUEST_BODY');
+    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  }
+
+  onInput(input: HTMLInputElement): void {
+    this.body = inviteCodeBody(input.value);
+    // Shown formatted (XXXX-XXXX) at once; the caret stays at the end, where one types.
+    input.value = this.display;
+    this.checkId++;
+    if (this.status !== 'checking') this.status = 'idle';
+    this.invite = null;
+  }
+
+  submit(): void {
+    if (this.status === 'checking' || this.status === 'valid') return;
+    if (!this.complete) {
+      this.refuse('incomplete');
+      return;
+    }
+    const id = ++this.checkId;
+    const code = this.code;
+    this.status = 'checking';
+    this.invites.check(code).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (answer) => {
+        if (id !== this.checkId) return;
+        switch (answer?.status) {
+          case 'VALID':
+            this.invite = answer;
+            this.status = 'valid';
+            this.openTimer = setTimeout(() => this.open(), this.welcomeDelayMs);
+            break;
+          case 'USED':
+            this.refuse('used');
+            break;
+          case 'CANCELLED':
+            this.refuse('cancelled');
+            break;
+          default:
+            this.refuse('unknown');
+        }
+      },
+      error: () => {
+        if (id === this.checkId) this.refuse('error');
+      }
+    });
+  }
+
+  /** The sign-up, with the code (its plan and free period come with it). */
+  open(): void {
+    if (this.openTimer) {
+      clearTimeout(this.openTimer);
+      this.openTimer = null;
+    }
+    void this.router.navigate(['/register'], { queryParams: { invite: this.invite?.code ?? this.code } });
+  }
+
+  setLanguage(lang: string): void {
+    this.languageService.setLanguage(lang);
+  }
+
+  signIn(): void {
+    void this.authService.login(new URL('/', window.location.origin).toString()).catch((error) => {
+      console.error('Unable to start authentication:', error);
+    });
+  }
+
+  private refuse(status: 'incomplete' | 'unknown' | 'used' | 'cancelled' | 'error'): void {
+    this.status = status;
+    this.shake = false;
+    // Restarted on the next frame so a second refusal shakes again.
+    requestAnimationFrame(() => (this.shake = true));
+    this.codeInput?.nativeElement.focus();
+  }
+}

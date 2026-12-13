@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIcon } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of, retry, timeout, timer } from 'rxjs';
 
 import { AuthService } from '../../../config/auth.service';
+import { CoachInvitesService } from '../../../service/coach-invites.service';
 import { SalesBillingCycle, SubscriptionPlanDto, planFeatureText } from '../../../models/subscription-onboarding.model';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { LanguageService } from '../../../service/language.service';
@@ -65,6 +66,8 @@ export class PlansLandingPageComponent implements OnInit {
   private readonly languageService = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly invites = inject(CoachInvitesService);
+  private readonly router = inject(Router);
 
   readonly siteUrl = SITE_URL;
   readonly languages = this.languageService.languages;
@@ -82,6 +85,8 @@ export class PlansLandingPageComponent implements OnInit {
   display: PriceDisplay = 'TND';
   cycles: Record<SalesBillingCycle, boolean> = { MONTHLY: false, YEARLY: false };
   cycle: SalesBillingCycle = 'MONTHLY';
+  /** Until the server says whether YoCoach is on invitation: the plans stay hidden, the door may come instead. */
+  checkingDoor = true;
 
   ngOnInit(): void {
     this.display = initialPriceDisplay(this.savedDisplay(), this.visitorTimeZone());
@@ -89,7 +94,28 @@ export class PlansLandingPageComponent implements OnInit {
       this.lang = this.languageService.getCurrentLanguage();
       this.refreshCards();
     });
+    this.checkDoor();
     this.loadPlans();
+  }
+
+  /** Loading: the plans, or the answer « on invitation or not ». */
+  get busy(): boolean {
+    return this.isLoading || this.checkingDoor;
+  }
+
+  /** On invitation (switch « signup.open » off): the closed door instead of the plans (2026-12-13). */
+  private checkDoor(): void {
+    this.invites.check(null).pipe(timeout(8000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (answer) => {
+        if (answer?.inviteOnly) {
+          void this.router.navigate(['/invitation'], { replaceUrl: true });
+          return;
+        }
+        this.checkingDoor = false;
+      },
+      // Unknown: the plans show; the server still refuses a sign-up without a code.
+      error: () => (this.checkingDoor = false)
+    });
   }
 
   get hasPlans(): boolean {
