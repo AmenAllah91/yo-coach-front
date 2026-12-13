@@ -6,6 +6,7 @@ import { InConfiguration } from '../../../core';
 import { NgClass } from '@angular/common';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { LanguageService } from 'app/service/language.service';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { SubscriptionNoticeComponent } from 'app/components/subscription-notice/subscription-notice.component';
 import { SubscriptionBannerComponent } from 'app/components/subscription-banner/subscription-banner.component';
@@ -39,9 +40,12 @@ export class MainLayoutComponent implements OnInit {
   constructor(
     private coachSettingsService: CoachSettingsService,
     private languageService: LanguageService,
+    private featureSwitches: FeatureSwitchService,
   ) {}
 
   ngOnInit(): void {
+    // Feature switches (2026-12-11): what the admin turned off for every coach is hidden on every page.
+    this.featureSwitches.start();
     const storedLanguage = localStorage.getItem('lang');
     if (storedLanguage && this.languageService.languages.includes(storedLanguage)) {
       return;

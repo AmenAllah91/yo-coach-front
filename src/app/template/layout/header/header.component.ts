@@ -5,6 +5,7 @@ import {
   Component, ComponentFactoryResolver, ComponentRef,
   ElementRef, EmbeddedViewRef, EventEmitter, Injector,
   Input, OnDestroy, OnInit, Output,
+  inject,
 } from '@angular/core';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -32,6 +33,7 @@ import {formatMoney} from "../../../service/referral.service";
 import { currentLang, isRtlLang } from '@shared/i18n/app-lang';
 import { TeamSpaceService } from '../../../service/team-space.service';
 import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 @Component({
   selector: 'app-header',
@@ -131,6 +133,13 @@ this.translate.use(lang);}
   ];
 
 
+
+  /** Feature switches (2026-12-11): the referral credit leaves the header while the referral is turned off. */
+  private readonly featureSwitches = inject(FeatureSwitchService);
+
+  get referralOn(): boolean {
+    return this.featureSwitches.isOn('feature.referral');
+  }
 
   ngOnInit() {
     this.authService.extractRoles().then((roles) => {

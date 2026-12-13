@@ -1,10 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { formatAmount } from 'app/models/subscription-onboarding.model';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 /**
  * AFF-28: the referral credit of the coach in "My subscription" and in "Plan & billing" (one component for both):
@@ -62,8 +63,11 @@ export class ReferralCreditCardComponent {
     return Math.max(0, Number(this.state?.referralCreditPending ?? 0));
   }
 
+  /** Feature switches (2026-12-11): nothing about the referral while the admin turned it off. */
+  private readonly featureSwitches = inject(FeatureSwitchService);
+
   get shown(): boolean {
-    return this.available > 0 || this.pending > 0;
+    return (this.available > 0 || this.pending > 0) && this.featureSwitches.isOn('feature.referral');
   }
 
   /** Written like the other amounts of the billing pages ("26,7 TND"). */

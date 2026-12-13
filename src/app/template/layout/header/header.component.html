@@ -25,7 +25,7 @@
     } @else if(teamSpace.active()) {
       <span class="team-space-badge me-3" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
     }
-    @if(referralCredit && !teamSpace.isTeamSpace()) {
+    @if(referralCredit && !teamSpace.isTeamSpace() && referralOn) {
       <a class="referral-credit me-3" routerLink="/referral" [title]="'HEADER_REFERRAL_CREDIT' | translate:{ amount: referralCredit }">
         <i-feather name="gift"></i-feather><span>{{ referralCredit }}</span>
       </a>
