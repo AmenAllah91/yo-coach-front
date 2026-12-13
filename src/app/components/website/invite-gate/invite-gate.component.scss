@@ -346,6 +346,11 @@
     margin-inline: -90px;
   }
 
+  /* The long title stays on 2 lines on a computer. */
+  @media (min-width: 1100px) {
+    margin-inline: -230px;
+  }
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -383,17 +388,18 @@
   margin: 20px 0 0;
   color: var(--ice);
   font-family: var(--display);
-  font-size: 40px;
+  font-size: 38px;
   letter-spacing: -0.04em;
-  line-height: 1.02;
+  line-height: 1.04;
 
   @media (min-width: 640px) {
-    font-size: 62px;
+    font-size: 56px;
   }
 }
 
 .ig-heading__line {
   display: block;
+  text-wrap: balance;
 }
 
 .ig-heading__accent {
@@ -834,40 +840,8 @@
 }
 
 /* ── Under the card ───────────────────────────────────────── */
-.ig-facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-
-  /* One line under the card on a computer. */
-  @media (min-width: 720px) {
-    margin-inline: -80px;
-  }
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.025);
-    color: rgba(234, 244, 255, 0.6);
-    font-size: 12.5px;
-  }
-
-  i {
-    color: var(--blue-2);
-    font-size: 14px;
-  }
-}
-
 .ig-apply {
-  margin: 30px 0 0;
+  margin: 28px 0 0;
   text-align: center;
 
   p {
