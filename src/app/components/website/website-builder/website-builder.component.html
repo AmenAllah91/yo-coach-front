@@ -22,7 +22,7 @@
         <ng-container *ngIf="!saving && hasSavedSite && dirty">{{ 'UNSAVED_CHANGES' | translate }}</ng-container>
         <ng-container *ngIf="!saving && hasSavedSite && !dirty">{{ (published ? 'WB_STATE_PUBLISHED' : 'WB_STATE_OFFLINE') | translate }}</ng-container>
       </span>
-      <button type="button" class="wb-button wb-button--ai" (click)="openAi()" [disabled]="loading"
+      <button *ifFeatureOn="'ai.website'" type="button" class="wb-button wb-button--ai" (click)="openAi()" [disabled]="loading"
               [title]="aiQuota && aiQuota.limit !== null ? ((aiQuota.trial ? 'AI_QUOTA_LEFT_TRIAL' : 'AI_QUOTA_LEFT') | translate: { remaining: aiQuota.remaining, limit: aiQuota.limit }) : ''">
         <span aria-hidden="true">✨</span><span>{{ 'AI_SITE_BUTTON' | translate }}</span>
         <small class="wb-ai-count" *ngIf="aiQuota && aiQuota.limit !== null">{{ aiQuota.remaining }}/{{ aiQuota.limit }}</small>

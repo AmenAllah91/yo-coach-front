@@ -28,11 +28,12 @@ export type { NutritionPlanChoice } from './plan-type-choices';
 import { NutritionAiDialogComponent } from '../nutrition-ai-dialog/nutrition-ai-dialog.component';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 
 @Component({
   selector: 'app-choose-plan-type-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, NutritionAiDialogComponent, AiQuotaComponent],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, NutritionAiDialogComponent, AiQuotaComponent],
   templateUrl: './choose-plan-type-modal.component.html',
   styleUrls: ['./choose-plan-type-modal.component.scss'],
 })

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -11,6 +11,7 @@ import {
   CoachGuideStep,
 } from '../../../service/coach-guide.service';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 /**
  * "First steps" checklist of the coach dashboard. Part 1 (while the example client exists): discover the app on him.
@@ -57,8 +58,16 @@ export class FirstStepsComponent implements OnInit {
     return (this.status?.example.clientName || '').split(' ')[0] || '';
   }
 
+  /** Feature switches (2026-12-11): the AI step goes away while the admin turned the AI off. */
+  private readonly switches = inject(FeatureSwitchService);
+
+  get discoverSteps(): CoachGuideStep<string>[] {
+    const steps = this.status?.discover ?? [];
+    return this.switches.isOff('ai.workout') ? steps.filter((step) => step.key !== 'AI_PROGRAM') : steps;
+  }
+
   get steps(): CoachGuideStep<string>[] {
-    return [...(this.status?.discover ?? []), ...(this.status?.start ?? []).filter((step) => !step.optional)];
+    return [...this.discoverSteps, ...(this.status?.start ?? []).filter((step) => !step.optional)];
   }
 
   get doneCount(): number {
@@ -70,7 +79,7 @@ export class FirstStepsComponent implements OnInit {
   }
 
   get allDone(): boolean {
-    return !!this.status && this.status.completed && this.status.discover.every((step) => step.done);
+    return !!this.status && this.status.completed && this.discoverSteps.every((step) => step.done);
   }
 
   openDiscover(step: CoachGuideDiscoverStep): void {

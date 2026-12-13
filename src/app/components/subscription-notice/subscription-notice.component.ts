@@ -95,6 +95,15 @@ export class SubscriptionNoticeComponent implements OnInit, OnDestroy {
     if (notice.code === 'SUBSCRIPTION_READ_ONLY' || notice.reason === 'READ_ONLY') {
       return blocked;
     }
+    if (notice.code === 'FEATURE_LOCKED' && notice.reason === 'PAUSED') {
+      // Feature switches (2026-12-11): turned off by YoCoach for every coach, nothing to buy.
+      return {
+        icon: 'pause-circle',
+        titleKey: notice.featureLabel ? 'NOTICE_FEATURE_PAUSED_NAMED_TITLE' : 'NOTICE_FEATURE_PAUSED_TITLE',
+        titleParams: { name: notice.featureLabel ?? '' },
+        textKey: 'NOTICE_FEATURE_PAUSED_TEXT',
+      };
+    }
     if (notice.code === 'FEATURE_LOCKED' && !SubscriptionNoticeComponent.isBranding(notice.feature)) {
       // Plan features (2026-11-11): any other feature the plan does not include.
       return {

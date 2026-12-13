@@ -23,6 +23,7 @@ import {
   SiteMode, SocialLinks, StatItem, THEME_PRESETS, ThemePreset, WebsiteDesign, ensureWebsiteFontsLoaded, normalizeDesign,
   readableTextOn,
 } from '../models/website-design';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
@@ -116,7 +117,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 @Component({
   selector: 'app-yo-coach-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent],
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })

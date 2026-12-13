@@ -16,7 +16,7 @@
     <div class="fs-part" *ngIf="status.example.active">
       <h3>{{ 'COACH_GUIDE.PART_DISCOVER' | translate: { name: exampleName } }}</h3>
       <ul class="fs-steps">
-        <li *ngFor="let step of status.discover" [class.done]="step.done">
+        <li *ngFor="let step of discoverSteps" [class.done]="step.done">
           <span class="fs-mark" aria-hidden="true">{{ step.done ? '✓' : '' }}</span>
           <span class="fs-text">
             <strong>{{ 'COACH_GUIDE.STEP.' + step.key + '.TITLE' | translate: { name: exampleName } }}</strong>

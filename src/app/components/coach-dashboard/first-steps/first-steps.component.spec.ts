@@ -7,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { CoachGuideService, CoachGuideStatus } from '../../../service/coach-guide.service';
 import { FirstStepsComponent } from './first-steps.component';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 describe('First steps checklist', () => {
   let fixture: ComponentFixture<FirstStepsComponent>;
@@ -52,6 +53,16 @@ describe('First steps checklist', () => {
     expect(component.doneCount).toBe(1);
     expect(component.exampleName).toBe('Sami');
     expect(fixture.nativeElement.querySelector('.first-steps')).not.toBeNull();
+  });
+
+  it('leaves out the AI step while the admin turned the AI off (2026-12-11)', () => {
+    TestBed.inject(FeatureSwitchService).apply(['ai', 'ai.workout']);
+    fixture.componentInstance.status = status();
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    expect(component.steps.length).toBe(8);
+    expect(component.discoverSteps.map((s) => s.key)).not.toContain('AI_PROGRAM');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('COACH_GUIDE.STEP.AI_PROGRAM.TITLE');
   });
 
   it('opens the example client and records the step', () => {

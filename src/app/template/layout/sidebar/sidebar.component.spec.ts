@@ -32,6 +32,14 @@ describe('SidebarComponent referral menu (2026-11-11)', () => {
     expect(hidden('/referral', undefined, true)).toBeFalse(); // no state yet: shown
     expect(hidden('/clients', false)).toBeFalse();      // the other entries never
   });
+
+  it('hides "Referral" while the admin turned it off for every coach (2026-12-11)', () => {
+    const call = (off: boolean, path = '/referral') => SidebarComponent.prototype.isHidden.call(
+      { subscriptionState: { referralProgramAvailable: true }, featureSwitches: { isOff: () => off } }, { path } as any);
+    expect(call(true)).toBeTrue();
+    expect(call(false)).toBeFalse();
+    expect(call(true, '/clients')).toBeFalse();
+  });
 });
 
 describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
