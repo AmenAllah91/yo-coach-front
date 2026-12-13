@@ -149,13 +149,16 @@ export interface RegistrationUser {
 
 export interface OnboardingRequest {
   user: RegistrationUser;
-  planId: number;
+  /** Left out with a personal invitation code without a plan chosen (the free plan, the free period on top). */
+  planId?: number;
   /** IANA time zone of the browser (e.g. America/Montreal): trial and periods end at midnight there. */
   timeZone?: string;
   /** AFF-10: code of the coach who referred this one; never blocks the sign-up. */
   referralCode?: string;
   /** LINK when the code came with the link, CODE when typed. */
   referralSource?: 'LINK' | 'CODE';
+  /** Personal invitation code of the coach (2026-12-13), e.g. YO-7KD3-QF2M. */
+  invitationCode?: string;
 }
 
 /** AFF-10: what the sign-up page may know about a referral code (first name and initial only). */
