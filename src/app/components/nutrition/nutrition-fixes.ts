@@ -66,6 +66,14 @@ export function nutritionDayFixes(
       const key = foodFixKey(food);
       if (key) fixes.push({ key: `m${m}-f${f}`, where: [name, food?.name?.trim() || '', t('FOOD_PORTIONS')].filter(Boolean).join(' · '), message: t(key) });
     });
+    // « Options de repas »: option 2 is « m0-o0-f1 » (its boxes carry the same data-fix).
+    (meal.options || []).forEach((option, o) => {
+      (option?.foods || []).forEach((food, f) => {
+        const key = foodFixKey(food);
+        const optionName = option?.name?.trim() || t('MEAL_OPTIONS.OPTION', { number: o + 2 });
+        if (key) fixes.push({ key: `m${m}-o${o}-f${f}`, where: [name, optionName, food?.name?.trim() || '', t('FOOD_PORTIONS')].filter(Boolean).join(' · '), message: t(key) });
+      });
+    });
   });
   if (mode === 'TOTAL_FOR_DAY') targetFixes(day.dayTargets, 'day', []);
   return fixes;

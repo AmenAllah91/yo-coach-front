@@ -302,6 +302,9 @@
               </span>
               <span class="meal-card__meta">
                 <span *ngIf="mealTimeLabel(meal) as time" class="meal-time"><i-feather name="clock"></i-feather>{{ time }}</span>
+                <span *ngIf="expandedMeal !== i && hasMealOptions(meal)" class="meal-option-chip">
+                  <i-feather name="repeat"></i-feather><span>{{ currentOptionLabel(meal) }} · {{ 'MEAL_OPTIONS.COUNT' | translate:{ count: mealOptionTotal(meal) } }}</span>
+                </span>
                 <span class="yc-caption">{{ macros(meal).calories }} kcal{{ foodsLabel(meal) }}</span>
               </span>
             </span>
@@ -322,6 +325,20 @@
             </div>
 
             <p *ngIf="macrosOnly(meal)" class="macros-only-note"><i-feather name="info"></i-feather>{{ t('Values set by your coach for this meal.', 'Valeurs fixées par votre coach pour ce repas.') }}</p>
+
+            <!-- Options de repas (2026-12-13): the version eaten today, « Changer de repas », the coach's planned one. -->
+            <div *ngIf="hasMealOptions(meal)" class="meal-option">
+              <span class="meal-option__label"><i-feather name="layers"></i-feather>{{ currentOptionLabel(meal) }}</span>
+              <button *ngIf="canChangeMealOption" type="button" class="swap-btn" [disabled]="choosingOptionMealId === meal.id" (click)="openMealOptions(meal)">
+                <span *ngIf="choosingOptionMealId === meal.id" class="yc-spinner"></span>
+                <ng-container *ngIf="choosingOptionMealId !== meal.id"><i-feather name="repeat"></i-feather>{{ 'MEAL_OPTIONS.CHANGE_MEAL' | translate }}</ng-container>
+              </button>
+            </div>
+            <p *ngIf="meal.plannedOptionId" class="meal-option__planned">
+              <span>{{ 'MEAL_OPTIONS.PLANNED_BY_COACH' | translate:{ name: plannedOptionLabel(meal) } }}</span>
+              <button *ngIf="canChangeMealOption" type="button" [disabled]="choosingOptionMealId === meal.id"
+                      (click)="chooseMealOption(meal, meal.plannedOptionId, plannedOptionLabel(meal))">{{ 'MEAL_OPTIONS.BACK_TO_PLANNED' | translate }}</button>
+            </p>
 
             <ng-container *ngIf="isFullMealPlan && meal.foods?.length && !macrosOnly(meal)">
               <p *ngIf="isRecipe(meal)" class="yc-overline recipe-label">{{ t('Ingredients', 'Ingrédients') }}</p>
@@ -490,6 +507,38 @@
           <button type="button" class="yc-btn yc-btn--secondary" (click)="reportMeal = null">{{ t('Cancel', 'Annuler') }}</button>
           <button type="button" class="yc-btn yc-btn--brand" (click)="saveReport()">{{ t('Save report', 'Enregistrer le rapport') }}</button>
         </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- « Changer de repas »: every version of the meal, the client picks one for this day. -->
+  <div *ngIf="optionsMeal as meal" class="yc-sheet-backdrop" (click)="closeMealOptions()">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ 'MEAL_OPTIONS.CHANGE_MEAL' | translate }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ 'MEAL_OPTIONS.CHANGE_HINT' | translate }}</p>
+        </div>
+        <button type="button" class="yc-sheet-header__close" (click)="closeMealOptions()"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body swap-list">
+        <button *ngFor="let version of mealVersions(meal)" type="button" class="swap-option" [class.selected]="version.current"
+                [disabled]="version.current || !version.id" (click)="chooseMealOption(meal, version.id, version.name)">
+          <span class="swap-option__icon"><i-feather name="utensils"></i-feather></span>
+          <span class="swap-option__copy">
+            <span class="meal-version__title">
+              <strong>{{ version.name }}</strong>
+              <em *ngIf="version.current" class="meal-version__tag">{{ 'MEAL_OPTIONS.CURRENT' | translate }}</em>
+              <em *ngIf="version.planned" class="meal-version__tag meal-version__tag--planned">{{ 'MEAL_OPTIONS.PLANNED_TAG' | translate }}</em>
+            </span>
+            <small>{{ versionFoods(version.foods) }}</small>
+            <span class="macro-pills">
+              <em style="--pill: var(--yc-text-secondary)">{{ formatNumber(version.macros.calories) }} kcal</em>
+              <em style="--pill: var(--yc-primary)">P {{ formatNumber(version.macros.protein) }}g</em>
+            </span>
+          </span>
+          <span class="radio" [class.on]="version.current"></span>
+        </button>
       </div>
     </section>
   </div>

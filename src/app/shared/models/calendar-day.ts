@@ -265,6 +265,21 @@ export interface MealLine {
   name: string;
   foods: string[];
   kcal: number | null;
+  /** « Options de repas »: how many versions the meal has (1 when it has none). */
+  optionCount: number;
+  /** The client switched the meal to another option: the one chosen and the one planned (null otherwise). */
+  optionChoice: { chosen: string; planned: string } | null;
+}
+
+/** How many versions a meal has: its own foods (option 1) and its options with a food. */
+export function mealOptionCount(meal: any): number {
+  return 1 + (meal?.options || []).filter((option: any) => (option?.foods || []).length).length;
+}
+
+/** The client chose another option than the coach's: the two names ('' when the option has none). */
+export function mealOptionChoice(meal: any): { chosen: string; planned: string } | null {
+  if (!meal?.plannedOptionId) return null;
+  return { chosen: String(meal.optionName || '').trim(), planned: String(meal.plannedOptionName || '').trim() };
 }
 
 export function mealLines(day: any): MealLine[] {
@@ -284,6 +299,8 @@ export function mealLines(day: any): MealLine[] {
         })
         .filter(Boolean),
       kcal: kcal > 0 ? Math.round(kcal) : null,
+      optionCount: mealOptionCount(meal),
+      optionChoice: mealOptionChoice(meal),
     };
   });
 }

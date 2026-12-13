@@ -149,7 +149,17 @@ export function nutritionMealStatus(meal: Meal | null | undefined, mode?: MacroT
   const foods = meal.foods || [];
   if (!foods.length) return 'EMPTY';
   if (meal.draft || (isSet(meal.servings) && Number(meal.servings) <= 0)) return 'INVALID';
-  return foods.every(nutritionFoodLineValid) ? 'FILLED' : 'INVALID';
+  return foods.every(nutritionFoodLineValid) && !mealOptionFoodIssue(meal) ? 'FILLED' : 'INVALID';
+}
+
+/** « Options de repas »: the first food to fix in the other versions of a meal (option 2 is index 0), or null. */
+export function mealOptionFoodIssue(meal: Meal | null | undefined): { option: number; food: number } | null {
+  const options = meal?.options || [];
+  for (let o = 0; o < options.length; o++) {
+    const f = (options[o]?.foods || []).findIndex((food) => !nutritionFoodLineValid(food));
+    if (f >= 0) return { option: o, food: f };
+  }
+  return null;
 }
 
 export function nutritionDayStatus(day: MealDay | null | undefined, mode?: MacroTrackingMode | null): ProgramDayState {
@@ -170,7 +180,7 @@ export function nutritionSummary(days: MealDay[] | null | undefined, mode?: Macr
 /** First thing to fix in a day: an i18n key (PROGRAM_ISSUE_*) and its parameters (1-based numbers). */
 export interface ProgramIssue {
   key: string;
-  params: { day: number; meal?: number; food?: number; exercise?: number; set?: number };
+  params: { day: number; meal?: number; option?: number; food?: number; exercise?: number; set?: number };
 }
 
 function setIssueKey(set: ExerciseSet | null | undefined, exerciseType?: string | null): string {
@@ -209,6 +219,10 @@ export function nutritionDayIssue(day: MealDay | null | undefined, dayNumber: nu
     if (isSet(meal.servings) && Number(meal.servings) <= 0) return { key: 'PROGRAM_ISSUE_SERVINGS', params };
     const foods = meal.foods || [];
     const f = foods.findIndex((food) => !nutritionFoodLineValid(food));
+    const optionIssue = f < 0 ? mealOptionFoodIssue(meal) : null;
+    if (optionIssue) {
+      return { key: 'PROGRAM_ISSUE_OPTION_FOOD', params: { ...params, option: optionIssue.option + 2, food: optionIssue.food + 1 } };
+    }
     const food = foods[f];
     const foodParams = { ...params, food: f + 1 };
     if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return { key: 'PROGRAM_ISSUE_FOOD_NAME', params: foodParams };
