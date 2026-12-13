@@ -1054,3 +1054,81 @@
     border: 0;
   }
 }
+
+/* « Options de repas » (2026-12-13): the version eaten today and « Changer de repas ». */
+.meal-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 10px;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+
+    i-feather {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: var(--yc-primary);
+    }
+  }
+}
+
+.meal-option__planned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: -4px 0 12px;
+  font-size: 12.5px;
+  color: var(--yc-text-secondary);
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--yc-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+  }
+}
+
+.meal-version__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.meal-version__tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--yc-primary) 10%, transparent);
+  color: var(--yc-primary);
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+
+  &--planned {
+    background: color-mix(in srgb, #7455D9 10%, transparent);
+    color: #7455D9;
+  }
+}
+
+.swap-option:disabled {
+  cursor: default;
+  color: inherit;
+}

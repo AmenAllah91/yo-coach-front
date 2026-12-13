@@ -7005,6 +7005,15 @@
     "FIRST_LOCKED": "Remove the other options first",
     "COUNT": "{{count}} options",
     "CLIENT_CHOSE": "The client chose: {{chosen}} (planned: {{planned}})",
-    "EMPTY": "No food in this option."
+    "EMPTY": "No food in this option.",
+    "CHANGE_MEAL": "Change meal",
+    "CHANGE_HINT": "Pick the version you eat today. The other days do not change.",
+    "CURRENT": "Current",
+    "PLANNED_TAG": "Planned by your coach",
+    "PLANNED_BY_COACH": "Planned by your coach: {{name}}",
+    "BACK_TO_PLANNED": "Go back",
+    "CHANGED": "Meal changed: {{name}}",
+    "DAY_LOCKED": "This day can no longer be changed.",
+    "CHANGE_FAILED": "The meal could not be changed. Please try again."
   }
 }
