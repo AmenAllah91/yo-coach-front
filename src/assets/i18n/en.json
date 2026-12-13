@@ -5901,6 +5901,12 @@
     "CONFIRM": "Close without saving",
     "STAY": "Keep editing"
   },
+  "DAY_SESSIONS": {
+    "REMOVE_TITLE": "Remove the workout « {{name}} »?",
+    "REMOVE_TEXT": "Its {{count}} exercise(s) will be removed from this day. The day's other workouts stay.",
+    "REMOVE_CONFIRM": "Remove the workout",
+    "REMOVED": "Workout « {{name}} » removed"
+  },
   "CONFIRM_ACTION": {
     "DELETE_DAY_TITLE": "Delete “{{label}}”?",
     "DELETE_DAY_TEXT": "Its sessions will be deleted and the following days will move up by one day.",

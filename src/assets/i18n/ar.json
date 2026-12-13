@@ -5893,6 +5893,12 @@
     "CONFIRM": "الإغلاق دون حفظ",
     "STAY": "مواصلة الإدخال"
   },
+  "DAY_SESSIONS": {
+    "REMOVE_TITLE": "إزالة الحصة « {{name}} »؟",
+    "REMOVE_TEXT": "ستُزال تمارينها ({{count}}) من هذا اليوم. تبقى الحصص الأخرى لهذا اليوم.",
+    "REMOVE_CONFIRM": "إزالة الحصة",
+    "REMOVED": "تمت إزالة الحصة « {{name}} »"
+  },
   "CONFIRM_ACTION": {
     "DELETE_DAY_TITLE": "حذف «{{label}}»؟",
     "DELETE_DAY_TEXT": "سيتم حذف حصصه وستتقدم الأيام التالية يومًا واحدًا.",

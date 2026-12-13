@@ -3912,3 +3912,35 @@
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
 }
 .np-copies__more { color: light-dark(#64748b, #a7abb4); }
+
+/* Plusieurs séances dans un jour : un onglet par séance, sous l'en-tête du jour. */
+.wk-sessions { margin: 0 0 12px; padding-block: 0 4px; padding-inline: 18px 16px; }
+.wk-sessions__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wk-sessions__tab { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid light-dark(#d8e3ef, #323b44);
+  border-radius: 10px; background: light-dark(#f8fafc, #23282d); }
+.wk-sessions__tab.is-active { border-color: #44b4df; background: light-dark(#e8f6fc, #17323d); box-shadow: 0 0 0 1px #44b4df; }
+.wk-sessions__tab.is-invalid { border-color: light-dark(#dc2626, #ff7a72); }
+.wk-sessions__tab.is-invalid.is-active { box-shadow: 0 0 0 1px light-dark(#dc2626, #ff7a72); }
+.wk-sessions__pick { display: inline-flex; align-items: center; gap: 8px; max-width: 260px; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: light-dark(#334155, #cbd3dc); font-size: 14px; font-weight: 600; cursor: pointer; }
+.wk-sessions__tab.is-active .wk-sessions__pick { color: light-dark(#0f172a, #f1f5f9); }
+.wk-sessions__num { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
+  background: light-dark(#e2e8f0, #3a4149); color: light-dark(#475569, #cbd3dc); font-size: 12px; font-weight: 700; }
+.wk-sessions__tab.is-active .wk-sessions__num { background: #44b4df; color: #fff; }
+.wk-sessions__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-sessions__count { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: light-dark(#fff, #1d2125);
+  color: light-dark(#64748b, #8c929a); font-size: 12px; font-weight: 600; }
+.wk-sessions__icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0;
+  border-radius: 7px; background: transparent; color: light-dark(#64748b, #8c929a); cursor: pointer; }
+.wk-sessions__icon i-feather { width: 16px; height: 16px; display: inline-flex; }
+.wk-sessions__icon:hover { background: light-dark(#fff, #1d2125); color: #44b4df; }
+.wk-sessions__icon--remove:hover { color: light-dark(#dc2626, #ff7a72); }
+.wk-sessions__add { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed light-dark(#94a3b8, #4b5560);
+  border-radius: 10px; background: transparent; color: light-dark(#334155, #cbd3dc); font-size: 14px; font-weight: 600; cursor: pointer; }
+.wk-sessions__add:hover { border-color: #44b4df; color: #44b4df; }
+.wk-sessions__addico { width: 16px; height: 16px; display: inline-flex; }
+.wk-sessions__hint { margin: 8px 0 4px; color: light-dark(#64748b, #8c929a); font-size: 13px; }
+@media (max-width: 600px) {
+  .wk-sessions { padding-inline: 12px; }
+  .wk-sessions__pick { max-width: 180px; }
+}

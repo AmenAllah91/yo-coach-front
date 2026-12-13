@@ -5901,6 +5901,12 @@
     "CONFIRM": "Fermer sans enregistrer",
     "STAY": "Continuer la saisie"
   },
+  "DAY_SESSIONS": {
+    "REMOVE_TITLE": "Retirer la séance « {{name}} » ?",
+    "REMOVE_TEXT": "Ses {{count}} exercice(s) seront retirés de ce jour. Les autres séances du jour restent.",
+    "REMOVE_CONFIRM": "Retirer la séance",
+    "REMOVED": "Séance « {{name}} » retirée"
+  },
   "CONFIRM_ACTION": {
     "DELETE_DAY_TITLE": "Supprimer « {{label}} » ?",
     "DELETE_DAY_TEXT": "Ses séances seront supprimées et les jours suivants avanceront d’un jour.",
