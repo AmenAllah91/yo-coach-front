@@ -75,6 +75,9 @@
                       <ng-template #mealNumber><span class="meal-row__number">{{ i + 1 }}</span></ng-template>
                       <span class="wk-ex__name">{{ capitalize(meal.name) }}</span>
                       <span *ngIf="mealTimeLabel(meal) as time" class="meal-time"><i-feather name="clock"></i-feather>{{ time }}</span>
+                <span *ngIf="expandedMeal !== i && hasMealOptions(meal)" class="meal-option-chip">
+                  <i-feather name="repeat"></i-feather><span>{{ currentOptionLabel(meal) }} · {{ 'MEAL_OPTIONS.COUNT' | translate:{ count: mealOptionTotal(meal) } }}</span>
+                </span>
                       <span class="wk-ex__volume">{{ mealCalories(meal) }} kcal</span>
                     </div>
                   </div>
