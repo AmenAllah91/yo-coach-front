@@ -10,6 +10,7 @@ describe('RegisterComponent', () => {
   let authService: jasmine.SpyObj<any>;
   let onboardingService: jasmine.SpyObj<any>;
   let router: jasmine.SpyObj<any>;
+  let invites: jasmine.SpyObj<any>;
   let createdComponents: RegisterComponent[] = [];
 
   function create(query: Record<string, string>): RegisterComponent {
@@ -22,7 +23,8 @@ describe('RegisterComponent', () => {
       router,
       // The key, followed by its parameters when there are some (to check them).
       { use: () => undefined, instant: (key: string, params?: object) => params ? `${key}:${JSON.stringify(params)}` : key } as any,
-      { getCurrentLanguage: () => 'en' } as any
+      { getCurrentLanguage: () => 'en' } as any,
+      invites
     );
     created.ngOnInit();
     createdComponents.push(created);
@@ -47,6 +49,8 @@ describe('RegisterComponent', () => {
     onboardingService.getPlans.and.returnValue(of([]));
     router = jasmine.createSpyObj('Router', ['navigate']);
     router.navigate.and.returnValue(Promise.resolve(true));
+    invites = jasmine.createSpyObj('CoachInvitesService', ['check']);
+    invites.check.and.returnValue(of({ inviteOnly: false, status: 'UNKNOWN' }));
 
     // By default an invited client: the only sign-up without a plan.
     component = create({ invitationToken: 'tok' });
@@ -186,6 +190,71 @@ describe('RegisterComponent', () => {
       `${window.location.origin}/coach-onboarding`,
       'coach'
     );
+  });
+
+  describe('personal invitation code (2026-12-13)', () => {
+    const values = {
+      username: 'coach', firstName: 'Yo', lastName: 'Coach', email: 'coach@example.com',
+      password: 'Letters 123!', confirmPassword: 'Letters 123!'
+    };
+
+    it('signs up an invited coach from the link, without a plan, with the code', () => {
+      invites.check.and.callFake((code: string | null) => of(code
+        ? { inviteOnly: false, status: 'VALID', code, planName: 'Illimite', duration: 'MONTHS', amount: 3 }
+        : { inviteOnly: false, status: 'UNKNOWN' }));
+      onboardingService.onboard.and.returnValue(of({}));
+      component = create({ invite: 'yo-7kd3-qf2m' });
+
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(invites.check).toHaveBeenCalledWith('YO-7KD3-QF2M');
+      expect(component.inviteStatus).toBe('valid');
+      expect(component.invitePeriod).toBe('INVITE_PERIOD_MONTHS:{"count":3,"date":""}');
+      component.signupForm.patchValue(values);
+      submitAndConfirm(component);
+
+      const sent = onboardingService.onboard.calls.mostRecent().args[0];
+      expect(sent.invitationCode).toBe('YO-7KD3-QF2M');
+      expect('planId' in sent).toBeFalse();
+    });
+
+    it('asks for a code before the email code while the sign-up is by invitation only', () => {
+      invites.check.and.returnValue(of({ inviteOnly: true, status: 'UNKNOWN' }));
+      component = create({ planId: '42' });
+      expect(component.inviteOnly).toBeTrue();
+      expect(component.showInviteField).toBeTrue();
+      component.signupForm.patchValue(values);
+
+      component.onSubmit();
+
+      expect(registerService.sendEmailCode).not.toHaveBeenCalled();
+      expect(component.inviteStatus).toBe('unknown');
+    });
+
+    it('refuses a code already used', () => {
+      invites.check.and.callFake((code: string | null) => of({ inviteOnly: false, status: code ? 'USED' : 'UNKNOWN' }));
+      component = create({ planId: '42' });
+      component.onInviteInput('YO-AAAA-BBBB');
+      component.checkInvite();
+      component.signupForm.patchValue(values);
+
+      component.onSubmit();
+
+      expect(component.inviteStatus).toBe('used');
+      expect(registerService.sendEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('lets a coach without code sign up as before while the sign-up is open', () => {
+      onboardingService.onboard.and.returnValue(of({}));
+      component = create({ planId: '42' });
+      expect(component.showInviteField).toBeFalse();
+      component.signupForm.patchValue(values);
+
+      submitAndConfirm(component);
+
+      const sent = onboardingService.onboard.calls.mostRecent().args[0];
+      expect(sent.planId).toBe(42);
+      expect(sent.invitationCode).toBeUndefined();
+    });
   });
 
   it('blocks a second create-account request while the first is pending', () => {
