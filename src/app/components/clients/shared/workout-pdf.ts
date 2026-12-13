@@ -99,7 +99,7 @@ export function workoutPdfDays(plan: any, options: WorkoutPdfOptions): PdfDay[] 
     .map((day: any) => {
       const exercises = allExercises(day);
       const title = String(
-        (day?.workoutSessions || []).map((s: any) => s?.name).find((name: unknown) => String(name || '').trim())
+        (day?.workoutSessions || []).map((s: any) => String(s?.name || '').trim()).filter(Boolean).join(' + ')
           || day?.title || day?.name || '',
       ).trim();
       const note = String(day?.description || '').trim();
