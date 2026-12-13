@@ -550,6 +550,15 @@ export class NutritionService {
       payload
     );
   }
+
+  /**
+   * « Options de repas » (2026-12-13): the client eats another version of the meal, for this day only. Returns the
+   * whole plan (client view); 403 when the day can no longer be changed, 404 for an unknown option. Choosing the
+   * coach's planned version again clears plannedOptionId.
+   */
+  chooseAssignedMealOption(mealPlanId: string, mealDayId: string, mealId: string, optionId: string): Observable<any> {
+    return this.http.patch<any>(`${this.mealPlanUrl}${mealPlanId}/days/${mealDayId}/meals/${mealId}/option`, { optionId });
+  }
 }
 
 const PICKER_PAGE_SIZE = 100;
