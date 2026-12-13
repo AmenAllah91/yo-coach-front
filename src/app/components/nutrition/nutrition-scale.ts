@@ -122,7 +122,8 @@ export function scaleDay(day: MealDay, mode: NutritionScaleMode, factor: number)
       t.calories = mode === 'MEAL_MACROS' ? macroKcal(t.proteinG, t.carbsG, t.fatG) : Math.round(kcal * factor);
       return;
     }
-    foods.forEach((food: any) => {
+    // « Options de repas »: the other versions follow, so they stay equivalent.
+    [...foods, ...(meal.options || []).flatMap((option) => option?.foods || [])].forEach((food: any) => {
       if (food.manual || (!food.serving && !food.foodRef)) {
         food.calories = scaled(food.calories, factor, 0);
         food.protein = scaled(food.protein, factor, 1);

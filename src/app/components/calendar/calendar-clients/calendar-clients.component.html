@@ -732,6 +732,8 @@
           <span class="dp-meal">
             <span class="dp-meal__name">{{ meal.name || ('CALENDAR_MEAL' | translate) }}<ng-container *ngIf="entry.meals[i]?.kcal"> · {{ entry.meals[i].kcal }} kcal</ng-container></span>
             <span class="dp-meal__foods" *ngIf="entry.meals[i]?.foods?.length">{{ mealFoods(entry.meals[i]) }}</span>
+            <span class="dp-meal__foods" *ngIf="entry.meals[i]?.optionChoice as choice; else optionCount">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: choice.chosen || ('MEAL_OPTIONS.ANY' | translate), planned: choice.planned || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
+            <ng-template #optionCount><span class="dp-meal__foods" *ngIf="(entry.meals[i]?.optionCount || 1) > 1">{{ 'MEAL_OPTIONS.COUNT' | translate:{ count: entry.meals[i].optionCount } }}</span></ng-template>
           </span>
           <span class="dp-tag" [ngClass]="'st-' + mealTone(meal.state)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(mealTone(meal.state)) }}</span>{{ mealStateText(meal.state) }}<ng-container *ngIf="meal.part"> · {{ meal.part }}</ng-container></span>
           <span class="dp-note" *ngIf="meal.note">« {{ meal.note }} »</span>

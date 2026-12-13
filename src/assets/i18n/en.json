@@ -6989,5 +6989,22 @@
   "EDITOR_LIBRARY_TAG": "Library",
   "COPY_MEAL_TO_DAYS": "Copy this meal to other days",
   "EDITOR_ASSIGN_BUTTON": "Assign",
-  "EDITOR_ASSIGN_HINT": "Assign to clients"
+  "EDITOR_ASSIGN_HINT": "Assign to clients",
+  "PROGRAM_ISSUE_OPTION_FOOD": "Day {{day}}, meal {{meal}}, option {{option}}, food {{food}}: enter a quantity and a unit.",
+  "MEAL_OPTIONS": {
+    "ADD": "Add an option",
+    "OPTION": "Option {{number}}",
+    "ANY": "Option",
+    "HINT": "Your client picks one option. The change is for that day only.",
+    "NAME_LABEL": "Name of option {{number}}",
+    "NAME_PLACEHOLDER": "E.g. Pasta + chicken",
+    "REMOVE": "Remove the option",
+    "REMOVE_ASK_TITLE": "Remove this option?",
+    "REMOVE_ASK_TEXT": "« {{name}} » and its foods will be removed from the meal.",
+    "MAKE_FIRST": "Make it option 1",
+    "FIRST_LOCKED": "Remove the other options first",
+    "COUNT": "{{count}} options",
+    "CLIENT_CHOSE": "The client chose: {{chosen}} (planned: {{planned}})",
+    "EMPTY": "No food in this option."
+  }
 }

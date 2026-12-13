@@ -30,7 +30,9 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealsService } from 'app/service/meals.service';
 import { finalize } from 'rxjs/operators';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Food, FoodRef, Meal, MealDay, MealPlan } from '@shared/models/MealPlan';
+import { Food, FoodRef, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
+import { freshMealCopy } from '@shared/program-copy/program-day-copy';
+import { mealOptionCount } from '@shared/models/calendar-day';
 import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
 import { MealTemplatePickerComponent, MealTemplateSelection } from '../meal-template-picker/meal-template-picker.component';
 import { MealTimeFieldComponent } from '../meal-time-field/meal-time-field.component';
@@ -62,7 +64,7 @@ import { Subscription } from 'rxjs';
   standalone: true,
   imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, ModalAssignToclientComponent],
   templateUrl: './create-full-plan.component.html',
-  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
+  styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss', '../_nutrition-meal-options.scss'],
 })
 export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, AfterViewChecked, LeavesUnsavedChanges {
   /** Phones: the week/day structure opens over the page (same as the workout builder). */
@@ -525,6 +527,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
         carbsG: 0,
         fatG: 0,
       };
+      (meal.options || []).forEach((option) => (option.foods = option.foods || []));
     });
   }
 
@@ -769,14 +772,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     const clone: MealDay = {
       ...this.selectedDay,
       id: crypto.randomUUID?.() ?? Date.now().toString(),
-      meals: this.selectedDay.meals.map((m) => ({
-        ...m,
-        id: crypto.randomUUID?.() ?? Date.now().toString(),
-        foods: m.foods.map((f) => ({
-          ...f,
-          id: crypto.randomUUID?.() ?? Date.now().toString(),
-        })),
-      })),
+      // Options de repas included (freshMealCopy: new ids, not the client's choice).
+      meals: this.selectedDay.meals.map((m) => freshMealCopy(JSON.parse(JSON.stringify(m)))),
     };
 
     this.days.push(clone);
@@ -995,13 +992,9 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   duplicateMealInDay(meal: Meal) {
     if (!this.selectedDay) return;
-    const clone: Meal = JSON.parse(JSON.stringify(meal));
-    clone.id = this.newLocalId();
+    // Its options come too (new ids, not the client's choice).
+    const clone: Meal = freshMealCopy(JSON.parse(JSON.stringify(meal)));
     clone.mealTime = '';
-    clone.foods = (clone.foods || []).map((food: any) => ({
-      ...food,
-      id: this.newLocalId(),
-    }));
     this.selectedDay.meals.push(clone);
     this.recalcDayTargets(this.selectedDay);
   }
@@ -1064,8 +1057,13 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   get mealForModalName(): string {
     const meal = this.mealForModal;
     if (!meal) return '';
-    const index = (this.selectedDay?.meals || []).indexOf(meal);
-    return this.displayMealName(meal, Math.max(index, 0));
+    const meals = this.selectedDay?.meals || [];
+    const index = meals.indexOf(meal);
+    if (index >= 0) return this.displayMealName(meal, index);
+    // An option of a meal: « Déjeuner · Pâtes + poulet ».
+    const parent = meals.find((item) => (item.options || []).includes(meal as MealOption));
+    if (!parent) return this.displayMealName(meal, 0);
+    return `${this.displayMealName(parent, meals.indexOf(parent))} · ${this.optionLabel(parent, meal as MealOption)}`;
   }
 
   closeFoodModal() {
@@ -1090,7 +1088,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   private hydrateMissingFoodImages(foods?: Food[]): void {
     const candidates = foods || this.days.flatMap((day) =>
-      (day.meals || []).flatMap((meal) => meal.foods || [])
+      (day.meals || []).flatMap((meal) => this.allMealFoods(meal))
     );
 
     candidates.forEach((food: any) => {
@@ -1123,7 +1121,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   private applyFoodImage(foodId: string, imageUrl: string): void {
     this.days.forEach((day) => (day.meals || []).forEach((meal) =>
-      (meal.foods || []).forEach((item: any) => {
+      this.allMealFoods(meal).forEach((item: any) => {
         const ref = item?.foodRef;
         const itemId = String(item?.foodRefId || ref?.id || (typeof ref === 'string' ? ref : '')).trim();
         if (itemId === foodId) item.imageUrl = imageUrl;
@@ -1264,8 +1262,11 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       if (day !== this.selectedDay && mealDayLocked(this.clientMode.active, day)) continue;
       for (const meal of day.meals ?? []) {
         if (this.isRecipeMeal(meal)) continue;
-        for (const food of meal.foods ?? []) {
-          if (food !== old && sameFood(food, old)) places.push({ day, meal, food });
+        // The options of the meal too (each is edited like a meal: its own foods).
+        for (const version of [meal, ...((meal.options || []) as Meal[])]) {
+          for (const food of version.foods ?? []) {
+            if (food !== old && sameFood(food, old)) places.push({ day, meal: version, food });
+          }
         }
       }
     }
@@ -1306,7 +1307,11 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   }
 
   recalcDayTargets(day: MealDay) {
-    (day.meals || []).forEach((meal) => this.recalcMealTargets(meal));
+    // The options get their own totals; the day counts option 1 only (meal.foods): they are alternatives, not more food.
+    (day.meals || []).forEach((meal) => {
+      this.recalcMealTargets(meal);
+      (meal.options || []).forEach((option) => this.recalcMealTargets(option as Meal));
+    });
 
     const totals = (day.meals || []).reduce(
       (acc, meal) => {
@@ -1395,6 +1400,85 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
 
   /* ============================================
+        OPTIONS DE REPAS (2026-12-13)
+  ==============================================*/
+  /*
+   * A meal can have several equivalent versions: its own foods are « Option 1 », `meal.options` are options 2, 3…
+   * Each option is edited like a meal (same food lines, same Add Food modal, same « Remplacer »): the functions above
+   * take it as a Meal (foods + mealTargets). The client picks one for a day in the app.
+   */
+
+  readonly mealOptionCount = mealOptionCount;
+
+  /** The meal's foods and those of its options. */
+  private allMealFoods(meal: Meal): Food[] {
+    return [...(meal.foods || []), ...(meal.options || []).flatMap((option) => option?.foods || [])];
+  }
+
+  hasOptions(meal: Meal): boolean {
+    return !!(meal.options || []).length;
+  }
+
+  /** « Option 2 », or the name the coach gave it. `option` null: the meal's own foods (option 1). */
+  optionLabel(meal: Meal, option: MealOption | null): string {
+    if (!option) return (meal.optionName || '').trim() || this.translate.instant('MEAL_OPTIONS.OPTION', { number: 1 });
+    const index = (meal.options || []).indexOf(option);
+    return (option.name || '').trim() || this.translate.instant('MEAL_OPTIONS.OPTION', { number: index + 2 });
+  }
+
+  canAddOption(meal: Meal): boolean {
+    return !this.draft.readOnly && !this.isRecipeMeal(meal);
+  }
+
+  /** « Ajouter une option »: a new empty version, the Add Food modal opens on it. */
+  addOption(meal: Meal): void {
+    if (!this.canAddOption(meal)) return;
+    const option: MealOption = { id: null, name: '', foods: [], mealTargets: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 } };
+    meal.options = [...(meal.options || []), option];
+    this.openFoodModal(option as Meal);
+  }
+
+  /** 🗑 of an option: asked first when it has foods. The last one removed: the meal is a plain meal again. */
+  async removeOption(meal: Meal, option: MealOption): Promise<void> {
+    if (this.draft.readOnly) return;
+    if ((option.foods || []).length) {
+      const confirmed = await this.confirmDialog.ask({
+        title: 'MEAL_OPTIONS.REMOVE_ASK_TITLE',
+        text: 'MEAL_OPTIONS.REMOVE_ASK_TEXT',
+        params: { name: this.optionLabel(meal, option) },
+        confirm: 'DELETE',
+        icon: 'trash-2',
+      });
+      if (!confirmed) return;
+    }
+    meal.options = (meal.options || []).filter((item) => item !== option);
+    if (!meal.options.length) meal.optionName = null;
+  }
+
+  /** « Mettre en option 1 »: this option and option 1 trade places (foods, name, id); the day total follows. */
+  makeFirstOption(meal: Meal, option: MealOption): void {
+    if (this.draft.readOnly || !(meal.options || []).includes(option)) return;
+    const first = { id: meal.optionId ?? null, name: meal.optionName ?? '', foods: meal.foods || [], mealTargets: meal.mealTargets };
+    meal.foods = option.foods || [];
+    meal.optionName = option.name ?? '';
+    meal.optionId = option.id ?? null;
+    meal.options = (meal.options || []).map((item) => (item === option ? first : item));
+    if (this.selectedDay) this.recalcDayTargets(this.selectedDay);
+  }
+
+  /** Before a save: an option without food is dropped (the server would drop it too). */
+  private dropEmptyOptions(): void {
+    this.days.forEach((day) => (day.meals || []).forEach((meal) => {
+      if (!meal.options?.length) return;
+      meal.options = meal.options.filter((option) => (option?.foods || []).length);
+      // Option 1 empty but another one filled: that one becomes option 1 (a meal without food is not shown to the client).
+      if (!(meal.foods || []).length && meal.options.length) this.makeFirstOption(meal, meal.options[0]);
+      meal.options = meal.options.filter((option) => (option?.foods || []).length);
+      if (!meal.options.length) meal.optionName = null;
+    }));
+  }
+
+  /* ============================================
                 SAVE PLAN
   ==============================================*/
 
@@ -1413,6 +1497,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     }
 
 
+    this.dropEmptyOptions();
     this.days.forEach(day => this.recalcDayTargets(day));
     this.clientMode.refreshDates(this.days);
 
