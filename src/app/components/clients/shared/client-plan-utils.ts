@@ -127,9 +127,12 @@ const DEFAULT_SESSION_NAMES = ['main session', 'séance principale', 'session', 
  */
 export function workoutSessionName(day: any): string {
   if (day?.restDay || day?.isRestDay) return '';
-  const sessions = Array.isArray(day?.workoutSessions) ? day.workoutSessions : [];
-  const name = String(sessions[0]?.name ?? day?.session?.name ?? '').trim();
-  return name && !DEFAULT_SESSION_NAMES.includes(name.toLowerCase()) && !/^(day|jour)\s+\d+$/i.test(name) ? name : '';
+  const sessions = Array.isArray(day?.workoutSessions) && day.workoutSessions.length ? day.workoutSessions : day?.session ? [day.session] : [];
+  // Several workouts in the day: « Cardio + Musculation ».
+  return sessions
+    .map((session: any) => String(session?.name ?? '').trim())
+    .filter((name: string) => name && !DEFAULT_SESSION_NAMES.includes(name.toLowerCase()) && !/^(day|jour)\s+\d+$/i.test(name))
+    .join(' + ');
 }
 
 /** WorkoutDay.displayTitle on mobile. */

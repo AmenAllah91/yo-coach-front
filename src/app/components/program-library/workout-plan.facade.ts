@@ -824,7 +824,13 @@ export class WorkoutPlanFacade {
       this.selectedDay.session = newSession;
     }
 
-    return this.selectedDay.workoutSessions[0];
+    return this.activeSessionOf(this.selectedDay);
+  }
+
+  /** La séance ouverte d'un jour : celle choisie dans les onglets « Séances », sinon la première. */
+  activeSessionOf(day: WorkoutDay | null | undefined): WorkoutSession | null {
+    const list = day?.workoutSessions || [];
+    return day?.session && list.includes(day.session) ? day.session : list[0] ?? null;
   }
 
   private parseFirstInt(s?: string): number {
