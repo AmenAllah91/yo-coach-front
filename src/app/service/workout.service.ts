@@ -105,7 +105,9 @@ export class WorkoutService {
 
   /** {@code overlap}: the coach's choice when the program grew over the next one (backlog-programmes.md P9). */
   updateWorkout(id: string, workout: WorkoutPlan, skipLoader = false, overlap?: 'SHIFT' | 'REMOVE' | null): Observable<WorkoutPlan> {
-    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}`, workout, {
+    // allSessions: this site shows every workout of a day; without it the server keeps the ones an older app could
+    // not see (it read only the first one).
+    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}`, { ...workout, allSessions: true }, {
       headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
       ...(overlap ? { params: { overlap } } : {}),
     });
