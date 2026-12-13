@@ -79,6 +79,8 @@
                   <span>{{ nutritionMealValue(mealLog, meal, 'carbs') }} g {{ 'CARBS' | translate }}</span>
                   <span>{{ nutritionMealValue(mealLog, meal, 'fat') }} g {{ 'FAT' | translate }}</span>
                 </ng-container>
+                <!-- Options de repas: the client ate another version than the planned one (that day only). -->
+                <span *ngIf="meal.plannedOptionId">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: meal.optionName || ('MEAL_OPTIONS.ANY' | translate), planned: meal.plannedOptionName || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
               </header>
               <div class="nutrition-meal__content">
                 <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span></li></ul></div>

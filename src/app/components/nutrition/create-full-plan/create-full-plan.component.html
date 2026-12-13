@@ -448,7 +448,7 @@
                 </button>
               <div class="np-meal__left">
                 <div class="np-meal-title-row">
-                  <h4 class="np-h6 np-brand">{{ displayMealName(meal, mealIndex) }}</h4><small class="np-meal-status" [class.is-hidden]="draft.mealHidden(meal)" [class.is-warning]="draft.mealToFix(meal)">{{ draft.mealStatus(meal) }}</small>
+                  <h4 class="np-h6 np-brand">{{ displayMealName(meal, mealIndex) }}</h4><small class="np-meal-status" [class.is-hidden]="draft.mealHidden(meal)" [class.is-warning]="draft.mealToFix(meal)">{{ draft.mealStatus(meal) }}</small><small class="np-meal-options-count" *ngIf="mealOptionCount(meal) > 1">{{ 'MEAL_OPTIONS.COUNT' | translate:{ count: mealOptionCount(meal) } }}</small>
                   <button
                     class="np-mini"
                     type="button"
@@ -459,6 +459,9 @@
                   </button>
                 </div>
 
+                <p class="np-meal-option-choice" *ngIf="meal.plannedOptionId">
+                  {{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: (meal.optionName || ('MEAL_OPTIONS.ANY' | translate)), planned: (meal.plannedOptionName || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 })) } }}
+                </p>
                 <app-meal-time-field [(value)]="meal.mealTime"></app-meal-time-field>
               </div>
 
@@ -576,96 +579,20 @@
                 <small class="np-ingredients-lock" *ngIf="isRecipeMeal(meal)"><i-feather name="lock"></i-feather>{{ 'RECIPE_INGREDIENTS_LOCKED' | translate }}</small>
               </div>
 
-              <div class="np-foods np-foods--swap" *ngIf="meal.foods?.length">
-                <div class="np-foods__head" aria-hidden="true">
-                  <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
-                  <span>{{ 'FOOD_PORTIONS' | translate }}</span>
-                  <span>{{ 'PROTEIN' | translate }}</span>
-                  <span>{{ 'CARBS' | translate }}</span>
-                  <span>{{ 'FAT' | translate }}</span>
-                  <span class="np-foods__head-kcal">{{ 'CALORIES' | translate }}</span>
-                  <span></span>
-                </div>
-
-                <div class="np-foods__row" *ngFor="let food of meal.foods; let foodIndex = index">
-                  <span class="np-foods__thumb" aria-hidden="true">
-                    {{ (food.name || '?').charAt(0).toUpperCase() }}
-                    <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
-                  </span>
-
-                  <span class="np-foods__name" [title]="food.name"><i class="np-foods__swappable" *ngIf="clientCanSwap(food)" role="img" [attr.aria-label]="'CLIENT_CAN_SWAP_FOOD' | translate" [title]="'CLIENT_CAN_SWAP_FOOD' | translate">⇄</i>{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
-
-                  <div class="np-foods__meta">
-                    <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.25"
-                        inputmode="decimal"
-                        [ngModel]="foodPortions(food)"
-                        (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
-                        [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
-                        [attr.data-fix]="'m' + mealIndex + '-f' + foodIndex"
-                        [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
-                        [title]="'FOOD_PORTIONS' | translate"
-                      />
-                      <span class="np-foods__times" aria-hidden="true">×</span>
-                      <select
-                        (change)="onFoodServingChange(food, meal, $any($event.target).value)"
-                        [attr.aria-label]="('UNIT' | translate) + ' · ' + food.name"
-                        [title]="'UNIT' | translate"
-                      >
-                        <option *ngFor="let serving of servingOptions(food); let s = index" [value]="s" [selected]="s === servingIndex(food)">
-                          {{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}
-                        </option>
-                      </select>
-                    </div>
-                    <ng-template #staticFoodQuantity>
-                      <span class="np-foods__qty"><b>{{ food.quantity }}</b> {{ food.unit | servingUnit }}</span>
-                    </ng-template>
-
-                    <span class="np-foods__macro" [title]="'PROTEIN' | translate">
-                      <i class="np-foods__word">{{ 'PROTEIN' | translate }}</i><i class="np-foods__abbr">{{ 'PROTEIN_ABBR' | translate }}</i>
-                      <bdi><b>{{ getFoodProtein(food) }}</b>g</bdi>
-                    </span>
-                    <span class="np-foods__macro" [title]="'CARBS' | translate">
-                      <i class="np-foods__word">{{ 'CARBS' | translate }}</i><i class="np-foods__abbr">{{ 'CARBS_ABBR' | translate }}</i>
-                      <bdi><b>{{ getFoodCarbs(food) }}</b>g</bdi>
-                    </span>
-                    <span class="np-foods__macro" [title]="'FAT' | translate">
-                      <i class="np-foods__word">{{ 'FAT' | translate }}</i><i class="np-foods__abbr">{{ 'FAT_ABBR' | translate }}</i>
-                      <bdi><b>{{ getFoodFat(food) }}</b>g</bdi>
-                    </span>
-                  </div>
-
-                  <span class="np-foods__kcal"><b>{{ getFoodCalories(food) }}</b>kcal</span>
-
-                  <span class="np-foods__actions" *ngIf="!isRecipeMeal(meal); else lockedLine">
-                    <button
-                      type="button"
-                      class="np-foods__swap"
-                      (click)="startFoodReplace(food, meal)"
-                      [title]="'SWAP_FOOD.BUTTON' | translate"
-                      [attr.aria-label]="'SWAP_FOOD.BUTTON_NAMED' | translate:{ name: food.name }"
-                    >
-                      <i-feather name="refresh-cw"></i-feather>
-                    </button>
-                    <button
-                      type="button"
-                      class="np-foods__remove"
-                      (click)="removeFood(food, meal)"
-                      [title]="'REMOVE_FOOD' | translate"
-                      [attr.aria-label]="('REMOVE_FOOD' | translate) + ' · ' + food.name"
-                    >
-                      <i-feather name="trash-2"></i-feather>
-                    </button>
-                  </span>
-                  <ng-template #lockedLine>
-                    <span class="np-foods__lock" [title]="'RECIPE_INGREDIENTS_LOCKED' | translate"><i-feather name="lock"></i-feather></span>
-                  </ng-template>
-                  <small class="np-fix" *ngIf="!draft.readOnly && foodFixKey(food) as fixKey">{{ fixKey | translate }}</small>
-                </div>
+              <!-- Options de repas: the meal's own foods are « Option 1 » once it has other options. -->
+              <div class="np-option-head" *ngIf="hasOptions(meal)">
+                <span class="np-option-head__label">{{ 'MEAL_OPTIONS.OPTION' | translate:{ number: 1 } }}</span>
+                <input class="np-option-head__name" type="text" maxlength="100"
+                       [(ngModel)]="meal.optionName" [placeholder]="'MEAL_OPTIONS.NAME_PLACEHOLDER' | translate"
+                       [attr.aria-label]="'MEAL_OPTIONS.NAME_LABEL' | translate:{ number: 1 }" />
+                <span class="np-option-head__macros">
+                  <b>{{ getMealCalories(meal) }}</b> kcal · {{ 'PROTEIN_ABBR' | translate }} {{ getMealProtein(meal) }} g · {{ 'CARBS_ABBR' | translate }} {{ getMealCarbs(meal) }} g · {{ 'FAT_ABBR' | translate }} {{ getMealFat(meal) }} g
+                </span>
               </div>
+
+              <ng-container *ngIf="meal.foods?.length">
+                <ng-container *ngTemplateOutlet="foodLines; context: { $implicit: meal, fixPrefix: 'm' + mealIndex }"></ng-container>
+              </ng-container>
 
               <div class="np-emptystate" *ngIf="!meal.foods?.length">
                 <div class="np-emptystate__title">{{ 'MEAL_LOOKING_EMPTY' | translate }}</div>
@@ -690,6 +617,49 @@
                   </svg>
                   {{ (isRecipeMeal(meal) ? 'ADD_INGREDIENT' : 'ADD_FOOD') | translate }}
                 </button>
+              </div>
+
+              <!-- Options de repas (2026-12-13): the other versions of the meal, each with its own foods and totals. -->
+              <section class="np-option" *ngFor="let option of meal.options || []; let optionIndex = index">
+                <div class="np-option-head">
+                  <span class="np-option-head__label">{{ 'MEAL_OPTIONS.OPTION' | translate:{ number: optionIndex + 2 } }}</span>
+                  <input class="np-option-head__name" type="text" maxlength="100"
+                         [(ngModel)]="option.name" [placeholder]="'MEAL_OPTIONS.NAME_PLACEHOLDER' | translate"
+                         [attr.aria-label]="'MEAL_OPTIONS.NAME_LABEL' | translate:{ number: optionIndex + 2 }" />
+                  <span class="np-option-head__macros">
+                    <b>{{ getMealCalories($any(option)) }}</b> kcal · {{ 'PROTEIN_ABBR' | translate }} {{ getMealProtein($any(option)) }} g · {{ 'CARBS_ABBR' | translate }} {{ getMealCarbs($any(option)) }} g · {{ 'FAT_ABBR' | translate }} {{ getMealFat($any(option)) }} g
+                  </span>
+                  <span class="np-option-head__actions" *ngIf="!draft.readOnly">
+                    <button type="button" class="np-option-head__first" *ngIf="option.foods?.length" (click)="makeFirstOption(meal, option)">
+                      {{ 'MEAL_OPTIONS.MAKE_FIRST' | translate }}
+                    </button>
+                    <button type="button" class="np-option-head__remove" (click)="removeOption(meal, option)"
+                            [title]="'MEAL_OPTIONS.REMOVE' | translate"
+                            [attr.aria-label]="('MEAL_OPTIONS.REMOVE' | translate) + ' · ' + optionLabel(meal, option)">
+                      <i-feather name="trash-2"></i-feather>
+                    </button>
+                  </span>
+                </div>
+
+                <ng-container *ngIf="option.foods?.length; else emptyOption">
+                  <ng-container *ngTemplateOutlet="foodLines; context: { $implicit: option, fixPrefix: 'm' + mealIndex + '-o' + optionIndex }"></ng-container>
+                </ng-container>
+                <ng-template #emptyOption><p class="np-option__empty">{{ 'MEAL_OPTIONS.EMPTY' | translate }}</p></ng-template>
+
+                <div class="np-center" *ngIf="!draft.readOnly">
+                  <button class="np-btn np-btn--brandsoft" type="button" (click)="openFoodModal($any(option))">
+                    <i-feather name="plus" class="np-ico"></i-feather>
+                    {{ 'ADD_FOOD' | translate }}
+                  </button>
+                </div>
+              </section>
+
+              <div class="np-option-add" *ngIf="canAddOption(meal)">
+                <button type="button" class="np-btn np-btn--ghost" (click)="addOption(meal)">
+                  <i-feather name="plus" class="np-ico"></i-feather>
+                  {{ 'MEAL_OPTIONS.ADD' | translate }}
+                </button>
+                <small *ngIf="hasOptions(meal)">{{ 'MEAL_OPTIONS.HINT' | translate }}</small>
               </div>
 
               <section class="np-recipe-directions" *ngIf="isRecipeMeal(meal) && recipeDetailsVisible(meal)">
@@ -946,3 +916,97 @@
   (close)="mealCopy.close()"
   (confirm)="mealCopy.confirm($event)"
 ></app-copy-days-modal>
+
+<!-- The food lines of a meal, or of one of its options (« Options de repas »: edited the same way). -->
+<ng-template #foodLines let-meal let-fixPrefix="fixPrefix">
+  <div class="np-foods np-foods--swap">
+    <div class="np-foods__head" aria-hidden="true">
+      <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
+      <span>{{ 'FOOD_PORTIONS' | translate }}</span>
+      <span>{{ 'PROTEIN' | translate }}</span>
+      <span>{{ 'CARBS' | translate }}</span>
+      <span>{{ 'FAT' | translate }}</span>
+      <span class="np-foods__head-kcal">{{ 'CALORIES' | translate }}</span>
+      <span></span>
+    </div>
+
+    <div class="np-foods__row" *ngFor="let food of meal.foods; let foodIndex = index">
+      <span class="np-foods__thumb" aria-hidden="true">
+        {{ (food.name || '?').charAt(0).toUpperCase() }}
+        <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
+      </span>
+
+      <span class="np-foods__name" [title]="food.name"><i class="np-foods__swappable" *ngIf="clientCanSwap(food)" role="img" [attr.aria-label]="'CLIENT_CAN_SWAP_FOOD' | translate" [title]="'CLIENT_CAN_SWAP_FOOD' | translate">⇄</i>{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
+
+      <div class="np-foods__meta">
+        <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">
+          <input
+            type="number"
+            min="0"
+            step="0.25"
+            inputmode="decimal"
+            [ngModel]="foodPortions(food)"
+            (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
+            [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
+            [attr.data-fix]="fixPrefix + '-f' + foodIndex"
+            [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
+            [title]="'FOOD_PORTIONS' | translate"
+          />
+          <span class="np-foods__times" aria-hidden="true">×</span>
+          <select
+            (change)="onFoodServingChange(food, meal, $any($event.target).value)"
+            [attr.aria-label]="('UNIT' | translate) + ' · ' + food.name"
+            [title]="'UNIT' | translate"
+          >
+            <option *ngFor="let serving of servingOptions(food); let s = index" [value]="s" [selected]="s === servingIndex(food)">
+              {{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}
+            </option>
+          </select>
+        </div>
+        <ng-template #staticFoodQuantity>
+          <span class="np-foods__qty"><b>{{ food.quantity }}</b> {{ food.unit | servingUnit }}</span>
+        </ng-template>
+
+        <span class="np-foods__macro" [title]="'PROTEIN' | translate">
+          <i class="np-foods__word">{{ 'PROTEIN' | translate }}</i><i class="np-foods__abbr">{{ 'PROTEIN_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodProtein(food) }}</b>g</bdi>
+        </span>
+        <span class="np-foods__macro" [title]="'CARBS' | translate">
+          <i class="np-foods__word">{{ 'CARBS' | translate }}</i><i class="np-foods__abbr">{{ 'CARBS_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodCarbs(food) }}</b>g</bdi>
+        </span>
+        <span class="np-foods__macro" [title]="'FAT' | translate">
+          <i class="np-foods__word">{{ 'FAT' | translate }}</i><i class="np-foods__abbr">{{ 'FAT_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodFat(food) }}</b>g</bdi>
+        </span>
+      </div>
+
+      <span class="np-foods__kcal"><b>{{ getFoodCalories(food) }}</b>kcal</span>
+
+      <span class="np-foods__actions" *ngIf="!isRecipeMeal(meal); else lockedLine">
+        <button
+          type="button"
+          class="np-foods__swap"
+          (click)="startFoodReplace(food, meal)"
+          [title]="'SWAP_FOOD.BUTTON' | translate"
+          [attr.aria-label]="'SWAP_FOOD.BUTTON_NAMED' | translate:{ name: food.name }"
+        >
+          <i-feather name="refresh-cw"></i-feather>
+        </button>
+        <button
+          type="button"
+          class="np-foods__remove"
+          (click)="removeFood(food, meal)"
+          [title]="'REMOVE_FOOD' | translate"
+          [attr.aria-label]="('REMOVE_FOOD' | translate) + ' · ' + food.name"
+        >
+          <i-feather name="trash-2"></i-feather>
+        </button>
+      </span>
+      <ng-template #lockedLine>
+        <span class="np-foods__lock" [title]="'RECIPE_INGREDIENTS_LOCKED' | translate"><i-feather name="lock"></i-feather></span>
+      </ng-template>
+      <small class="np-fix" *ngIf="!draft.readOnly && foodFixKey(food) as fixKey">{{ fixKey | translate }}</small>
+    </div>
+  </div>
+</ng-template>
