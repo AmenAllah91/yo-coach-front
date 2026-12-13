@@ -121,4 +121,22 @@ describe('InviteGateComponent (closed door, 2026-12-13)', () => {
     create();
     expect(component.requestHref).toContain('mailto:yocoach.support@gmail.com?subject=');
   });
+
+  it('says « 1 month » or « 3 months », never « month(s) »', () => {
+    create();
+    component.invite = { inviteOnly: true, status: 'VALID', duration: 'MONTHS', amount: 1 } as InviteCheck;
+    expect(component.period).toBe('INVITE_GATE_PERIOD_MONTH');
+    component.invite = { inviteOnly: true, status: 'VALID', duration: 'MONTHS', amount: 3 } as InviteCheck;
+    expect(component.period).toBe('INVITE_GATE_PERIOD_MONTHS');
+    component.invite = { inviteOnly: true, status: 'VALID', duration: 'DAYS', amount: 1 } as InviteCheck;
+    expect(component.period).toBe('INVITE_GATE_PERIOD_DAY');
+    component.invite = { inviteOnly: true, status: 'VALID', duration: 'INDEFINITE' } as InviteCheck;
+    expect(component.period).toBe('INVITE_GATE_PERIOD_INDEFINITE');
+  });
+
+  it('shows the code on the pass while typing', () => {
+    const page = create();
+    type(page, '7KD');
+    expect(component.passCode).toBe('YO-7KD•-••••');
+  });
 });

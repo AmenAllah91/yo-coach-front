@@ -90,8 +90,9 @@ export class PlansLandingPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.display = initialPriceDisplay(this.savedDisplay(), this.visitorTimeZone());
-    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.lang = this.languageService.getCurrentLanguage();
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      // The new language comes with the event: it is saved only after (LanguageService.setLanguage).
+      this.lang = event?.lang ?? this.languageService.getCurrentLanguage();
       this.refreshCards();
     });
     this.checkDoor();

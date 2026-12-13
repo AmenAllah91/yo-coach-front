@@ -28,37 +28,42 @@
     <div class="ig-beam" aria-hidden="true"></div>
 
     <div class="ig-wrap">
-      <!-- The seal: rings that breathe around the lock; it opens once the code is valid. -->
-      <div class="ig-seal" [class.is-open]="status === 'valid'" aria-hidden="true">
+      <!-- The vault: a dial that turns slowly around the lock; it opens once the code is valid. -->
+      <div class="ig-seal" [class.is-open]="status === 'valid'" [class.is-busy]="status === 'checking'" aria-hidden="true">
         <span class="ig-ring ig-ring--1"></span>
         <span class="ig-ring ig-ring--2"></span>
-        <span class="ig-ring ig-ring--3"></span>
+        <span class="ig-dial"></span>
+        <span class="ig-dial ig-dial--inner"></span>
         <span class="ig-seal__core">
-          <i class="bi" [ngClass]="status === 'valid' ? 'bi-unlock' : 'bi-lock'"></i>
+          <i class="bi" [ngClass]="status === 'valid' ? 'bi-unlock-fill' : 'bi-lock-fill'"></i>
         </span>
       </div>
 
       <header class="ig-head">
         <p class="ig-eyebrow">{{ 'INVITE_GATE_EYEBROW' | translate }}</p>
         <h1 id="ig-title" class="ig-heading">
-          {{ 'INVITE_GATE_TITLE' | translate }}
-          <span class="ig-heading__accent">{{ 'INVITE_GATE_TITLE_ACCENT' | translate }}</span>
+          <span class="ig-heading__line">{{ 'INVITE_GATE_TITLE' | translate }}</span>
+          <span class="ig-heading__line ig-heading__accent">{{ 'INVITE_GATE_TITLE_ACCENT' | translate }}</span>
         </h1>
         <p class="ig-lead">{{ 'INVITE_GATE_LEAD' | translate }}</p>
       </header>
 
-      <div class="ig-card" [class.is-valid]="status === 'valid'">
+      <!-- The pass: a private invitation ticket. -->
+      <div class="ig-card" [class.is-valid]="status === 'valid'" (pointermove)="spotlight($event)">
+        <div class="ig-pass">
+          <div class="ig-pass__id">
+            <p class="ig-pass__label"><i class="bi bi-gem" aria-hidden="true"></i>{{ 'INVITE_GATE_PASS' | translate }}</p>
+            <p class="ig-pass__note">{{ 'INVITE_GATE_PASS_NOTE' | translate }}</p>
+          </div>
+          <p class="ig-pass__code" dir="ltr" aria-hidden="true">{{ status === 'valid' ? (invite?.code ?? code) : passCode }}</p>
+        </div>
+        <div class="ig-perforation" aria-hidden="true"></div>
+
         <!-- The code -->
         <form *ngIf="status !== 'valid'" class="ig-form" (submit)="$event.preventDefault(); submit()" novalidate>
-          <label for="ig-code" class="ig-label">{{ 'INVITE_CODE_LABEL' | translate }}</label>
+          <label for="ig-code" class="ig-label">{{ 'INVITE_GATE_LABEL' | translate }}</label>
 
-          <div
-            class="ig-code"
-            [class.is-error]="isError"
-            [class.is-shaking]="shake"
-            [class.is-complete]="complete"
-            dir="ltr"
-          >
+          <div class="ig-code" [class.is-error]="isError" [class.is-shaking]="shake" [class.is-complete]="complete" dir="ltr">
             <span class="ig-code__prefix" aria-hidden="true">YO</span>
             <span class="ig-code__dash" aria-hidden="true"></span>
             <input
@@ -103,19 +108,20 @@
 
           <button type="submit" class="ig-submit" [disabled]="status === 'checking'" [attr.aria-busy]="status === 'checking'">
             <span *ngIf="status === 'checking'" class="ig-spinner" aria-hidden="true"></span>
+            <i *ngIf="status !== 'checking'" class="bi bi-key-fill" aria-hidden="true"></i>
             <span>{{ (status === 'checking' ? 'INVITE_GATE_CHECKING_BUTTON' : 'INVITE_GATE_ENTER') | translate }}</span>
-            <i *ngIf="status !== 'checking'" class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
           </button>
         </form>
 
-        <!-- Valid: the place is ready, the sign-up opens by itself. -->
+        <!-- Valid: access granted, the sign-up opens by itself. -->
         <div *ngIf="status === 'valid'" class="ig-welcome" role="status">
           <span class="ig-welcome__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
           <p class="ig-welcome__title">{{ 'INVITE_GATE_WELCOME' | translate }}</p>
-          <p class="ig-welcome__text" *ngIf="invite?.planName">
-            {{ 'INVITE_WELCOME_TEXT' | translate:{ plan: invite?.planName, period: period } }}
+          <p class="ig-welcome__sub">{{ 'INVITE_GATE_WELCOME_SUB' | translate }}</p>
+          <p class="ig-welcome__gift" *ngIf="invite?.planName">
+            <i class="bi bi-gift" aria-hidden="true"></i>
+            <span>{{ 'INVITE_GATE_GIFT' | translate:{ plan: invite?.planName, period: period } }}</span>
           </p>
-          <p class="ig-welcome__code" dir="ltr">{{ invite?.code ?? code }}</p>
           <button type="button" class="ig-submit" (click)="open()">
             <span>{{ 'INVITE_GATE_CONTINUE' | translate }}</span>
             <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
@@ -124,20 +130,23 @@
         </div>
       </div>
 
-      <p class="ig-request">
-        {{ 'INVITE_GATE_NO_CODE' | translate }}
-        <a [href]="requestHref">{{ 'INVITE_GATE_REQUEST' | translate }}</a>
-      </p>
-
       <ul class="ig-facts">
         <li><i class="bi bi-person-check" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_PERSONAL' | translate }}</li>
-        <li><i class="bi bi-key" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_ONE' | translate }}</li>
+        <li><i class="bi bi-fingerprint" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_ONE' | translate }}</li>
         <li><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_WAVES' | translate }}</li>
       </ul>
 
+      <div class="ig-apply">
+        <p>{{ 'INVITE_GATE_NO_CODE' | translate }}</p>
+        <a class="ig-apply__link" [href]="requestHref">
+          <span>{{ 'INVITE_GATE_REQUEST' | translate }}</span>
+          <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
+        </a>
+      </div>
+
       <p class="ig-member">
-        {{ 'ALREADY_HAVE_ACCOUNT' | translate }}
-        <a href="" (click)="$event.preventDefault(); signIn()">{{ 'SIGN_IN' | translate }}</a>
+        {{ 'INVITE_GATE_MEMBER' | translate }}
+        <a href="" (click)="$event.preventDefault(); signIn()">{{ 'INVITE_GATE_MEMBER_LINK' | translate }}</a>
       </p>
     </div>
   </section>

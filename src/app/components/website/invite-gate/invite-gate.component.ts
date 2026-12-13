@@ -67,8 +67,9 @@ export class InviteGateComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.translate.use(this.lang);
-    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.lang = this.languageService.getCurrentLanguage();
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      // The new language comes with the event: it is saved only after (LanguageService.setLanguage).
+      this.lang = event?.lang ?? this.languageService.getCurrentLanguage();
     });
     // The sign-up is open to everyone again: the plans page.
     this.invites.check(null).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -102,14 +103,38 @@ export class InviteGateComponent implements OnInit, OnDestroy {
     return this.body.length === 8;
   }
 
-  /** What the code gives, e.g. « 3 mois ». */
+  /** What the code gives, e.g. « 3 months » / « 1 month » (no « month(s) »). */
   get period(): string {
     const i = this.invite;
     if (!i?.duration) return '';
-    return this.translate.instant('INVITE_PERIOD_' + i.duration, {
-      count: i.amount ?? 0,
-      date: i.endDate ? i.endDate.split('-').reverse().join('/') : ''
-    });
+    const count = i.amount ?? 0;
+    switch (i.duration) {
+      case 'DAYS':
+        return this.translate.instant(count === 1 ? 'INVITE_GATE_PERIOD_DAY' : 'INVITE_GATE_PERIOD_DAYS', { count });
+      case 'MONTHS':
+        return this.translate.instant(count === 1 ? 'INVITE_GATE_PERIOD_MONTH' : 'INVITE_GATE_PERIOD_MONTHS', { count });
+      case 'DATE':
+        return this.translate.instant('INVITE_GATE_PERIOD_DATE', {
+          date: i.endDate ? i.endDate.split('-').reverse().join('/') : ''
+        });
+      default:
+        return this.translate.instant('INVITE_GATE_PERIOD_INDEFINITE');
+    }
+  }
+
+  /** The code as the pass shows it while typing: typed letters, then dots. */
+  get passCode(): string {
+    const body = (this.body + '••••••••').slice(0, 8);
+    return `YO-${body.slice(0, 4)}-${body.slice(4)}`;
+  }
+
+  /** The light of the pass follows the pointer, as on the cards of the plans page. */
+  spotlight(event: PointerEvent): void {
+    const card = event.currentTarget as HTMLElement | null;
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+    card.style.setProperty('--my', `${event.clientY - box.top}px`);
   }
 
   get requestHref(): string {
