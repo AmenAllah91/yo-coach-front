@@ -1,0 +1,890 @@
+/* ══════════════════════════════════════════════════════════
+   THE CLOSED DOOR — same look as yo-coach.app, the plans page and the sign-up page (register.component.scss):
+   site bar, night background with the blue glow and the grid, Space Grotesk title, glass card, blue gradient
+   button. Values copied from those pages; change them on every side.
+══════════════════════════════════════════════════════════ */
+
+:host {
+  display: block;
+}
+
+.ig-page {
+  --night: #040b16;
+  --night-800: #071327;
+  --blue: #1fa9ec;
+  --blue-2: #5cc6ff;
+  --ice: #eaf4ff;
+  --edge: rgba(120, 190, 255, 0.14);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --danger: #f87171;
+  --success: #34d399;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--night);
+  color: var(--ice);
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}
+
+/* ── Bar of the site (same as the plans page) ─────────────── */
+.yc-container {
+  position: relative;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 16px;
+
+  @media (min-width: 640px) {
+    padding: 0 20px;
+  }
+
+  @media (min-width: 1024px) {
+    padding: 0 32px;
+  }
+}
+
+.yc-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--edge);
+  background: rgba(4, 11, 22, 0.75);
+  backdrop-filter: blur(24px);
+}
+
+.yc-header-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+
+  @media (min-width: 1024px) {
+    height: 76px;
+  }
+}
+
+.yc-brand {
+  display: flex;
+  align-items: center;
+
+  img {
+    display: block;
+    width: auto;
+    height: 32px;
+    filter: drop-shadow(0 0 18px rgba(31, 169, 236, 0.45));
+    user-select: none;
+
+    @media (min-width: 1024px) {
+      height: 36px;
+    }
+  }
+}
+
+.yc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.yc-lang {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+
+  button {
+    height: 100%;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(234, 244, 255, 0.55);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.025em;
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s;
+
+    &:hover {
+      color: var(--ice);
+    }
+
+    &.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ice);
+    }
+  }
+}
+
+.yc-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ice);
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out), background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
+
+  &:hover {
+    border-color: rgba(92, 198, 255, 0.6);
+    background: rgba(31, 169, 236, 0.1);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+/* ── Stage: glow, grid and a slow beam behind the door ────── */
+.ig-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 40px 16px 56px;
+
+  @media (min-width: 640px) {
+    padding: 64px 20px 80px;
+  }
+}
+
+.ig-seam {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 5%, rgba(92, 198, 255, 0.45) 50%, transparent 95%);
+}
+
+.ig-orb {
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  z-index: -1;
+  width: 1100px;
+  height: 680px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 169, 236, 0.55), rgba(31, 169, 236, 0.22) 32%, rgba(31, 169, 236, 0) 68%);
+  filter: blur(18px);
+  opacity: 0.55;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: ig-breathe 9s ease-in-out infinite;
+}
+
+.ig-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--edge) 1px, transparent 1px),
+    linear-gradient(90deg, var(--edge) 1px, transparent 1px);
+  background-size: 72px 72px;
+  opacity: 0.4;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 30%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(70% 55% at 50% 30%, #000 20%, transparent 100%);
+}
+
+/* A thin vertical light that falls on the seal, like a door left ajar. */
+.ig-beam {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: -1;
+  width: 1px;
+  height: 92px;
+
+  @media (min-width: 640px) {
+    height: 118px;
+  }
+
+  background: linear-gradient(180deg, rgba(92, 198, 255, 0), rgba(92, 198, 255, 0.55) 70%, rgba(92, 198, 255, 0));
+  box-shadow: 0 0 24px 2px rgba(31, 169, 236, 0.35);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.ig-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  animation: ig-rise 0.9s var(--ease-out) both;
+}
+
+/* ── The seal ─────────────────────────────────────────────── */
+.ig-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 28px;
+}
+
+.ig-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(92, 198, 255, 0.35);
+  border-radius: 50%;
+  animation: ig-ripple 3.6s var(--ease-out) infinite;
+  opacity: 0;
+
+  &--2 {
+    animation-delay: 1.2s;
+  }
+
+  &--3 {
+    animation-delay: 2.4s;
+  }
+}
+
+.ig-seal__core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid rgba(92, 198, 255, 0.45);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(92, 198, 255, 0.28), rgba(31, 169, 236, 0) 70%),
+    linear-gradient(rgba(10, 24, 46, 0.9), rgba(6, 15, 30, 0.95));
+  box-shadow:
+    0 0 0 6px rgba(31, 169, 236, 0.06),
+    0 0 50px -6px rgba(31, 169, 236, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: var(--blue-2);
+  font-size: 28px;
+  transition: transform 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out), color 0.6s var(--ease-out);
+
+  i {
+    display: block;
+    line-height: 1;
+  }
+}
+
+.ig-seal.is-open {
+  .ig-seal__core {
+    color: var(--success);
+    border-color: rgba(52, 211, 153, 0.55);
+    box-shadow:
+      0 0 0 6px rgba(52, 211, 153, 0.08),
+      0 0 70px -4px rgba(52, 211, 153, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transform: scale(1.06);
+  }
+
+  .ig-ring {
+    border-color: rgba(52, 211, 153, 0.4);
+  }
+}
+
+/* ── Head ─────────────────────────────────────────────────── */
+.ig-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.ig-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(92, 198, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(31, 169, 236, 0.06);
+  color: var(--blue-2);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 12px var(--blue);
+    animation: ig-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+.ig-heading {
+  margin: 20px 0 0;
+  color: var(--ice);
+  font-family: var(--display);
+  font-size: 36px;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+
+  @media (min-width: 640px) {
+    font-size: 52px;
+  }
+}
+
+.ig-heading__accent {
+  display: block;
+  background: linear-gradient(90deg, var(--ice) 0%, var(--blue-2) 45%, var(--blue) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ig-lead {
+  max-width: 440px;
+  margin: 18px 0 0;
+  color: rgba(234, 244, 255, 0.6);
+  font-size: 16px;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+
+/* ── Card (the "spot" cards of the site) ──────────────────── */
+.ig-card {
+  position: relative;
+  padding: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: linear-gradient(rgba(10, 24, 46, 0.85), rgba(6, 15, 30, 0.92));
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(14px);
+  transition: border-color 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+
+  @media (min-width: 640px) {
+    padding: 32px;
+  }
+
+  /* Thin blue light on the top edge, as on the cards of the site. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 1px;
+    border-radius: 22px 22px 0 0;
+    background: linear-gradient(90deg, transparent 10%, rgba(92, 198, 255, 0.7) 50%, transparent 90%);
+    pointer-events: none;
+  }
+
+  &.is-valid {
+    border-color: rgba(52, 211, 153, 0.35);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), 0 0 80px -30px rgba(52, 211, 153, 0.5);
+  }
+}
+
+.ig-label {
+  display: block;
+  margin-bottom: 10px;
+  color: rgba(234, 244, 255, 0.82);
+  font-size: 14px;
+}
+
+/* ── The code field: « YO — XXXX-XXXX » ───────────────────── */
+.ig-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 14px;
+
+  @media (min-width: 640px) {
+    gap: 12px;
+    height: 68px;
+    padding: 0 18px;
+  }
+
+  border: 1px solid rgba(120, 190, 255, 0.18);
+  border-radius: 16px;
+  background: rgba(4, 11, 22, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition: border-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+
+  &:focus-within {
+    border-color: rgba(92, 198, 255, 0.7);
+    box-shadow: 0 0 0 4px rgba(31, 169, 236, 0.18), 0 0 40px -12px rgba(31, 169, 236, 0.7);
+  }
+
+  &.is-complete:not(.is-error) .ig-code__count {
+    color: var(--blue-2);
+  }
+
+  &.is-error {
+    border-color: rgba(248, 113, 113, 0.7);
+    box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.15);
+  }
+
+  &.is-shaking {
+    animation: ig-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ice);
+    direction: ltr;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 19px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    caret-color: var(--blue-2);
+
+    &::placeholder {
+      color: rgba(234, 244, 255, 0.18);
+      letter-spacing: inherit;
+    }
+
+    @media (min-width: 640px) {
+      font-size: 24px;
+      letter-spacing: 0.22em;
+    }
+  }
+}
+
+.ig-code__prefix {
+  color: var(--blue-2);
+  font-family: var(--mono);
+  font-size: 19px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 18px rgba(31, 169, 236, 0.6);
+
+  @media (min-width: 640px) {
+    font-size: 24px;
+  }
+}
+
+.ig-code__dash {
+  width: 1px;
+  height: 28px;
+  background: rgba(120, 190, 255, 0.25);
+}
+
+.ig-code__count {
+  color: rgba(234, 244, 255, 0.3);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+
+.ig-status {
+  min-height: 22px;
+  margin: 10px 2px 18px;
+  font-size: 13px;
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+  }
+}
+
+.ig-hint {
+  color: rgba(234, 244, 255, 0.5);
+}
+
+.ig-error {
+  color: var(--danger);
+}
+
+/* ── Button (the blue button of the site) ─────────────────── */
+.ig-submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 14px;
+  background-image: linear-gradient(#5cc6ff, #1fa9ec);
+  box-shadow: 0 10px 40px -10px rgba(31, 169, 236, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #031018;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), opacity 0.2s ease;
+
+  /* The shine crosses the button in the reading direction (--yc-dir is -1 in Arabic, _rtl.scss). */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+    transform: translateX(calc(-120% * var(--yc-dir, 1)));
+    transition: transform 0.9s var(--ease-out);
+  }
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 0 60px -10px #5cc6ff;
+    transform: translateY(-2px);
+
+    &::before {
+      transform: translateX(calc(120% * var(--yc-dir, 1)));
+    }
+
+    .ig-submit__arrow {
+      transform: translateX(calc(4px * var(--yc-dir, 1))) scaleX(var(--ig-flip, 1));
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--blue-2);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+}
+
+.ig-submit__arrow {
+  font-size: 18px;
+  line-height: 1;
+  transform: scaleX(var(--ig-flip, 1));
+  transition: transform 0.3s var(--ease-out);
+
+  /* The arrow points to the reading direction. */
+  :host-context([dir='rtl']) & {
+    --ig-flip: -1;
+  }
+}
+
+.ig-spinner {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: ig-spin 0.7s linear infinite;
+}
+
+/* ── Valid code: the place is ready ───────────────────────── */
+.ig-welcome {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: ig-rise 0.6s var(--ease-out) both;
+
+  .ig-submit {
+    margin-top: 22px;
+  }
+}
+
+.ig-welcome__check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: var(--success);
+  font-size: 26px;
+  animation: ig-pop 0.5s var(--ease-out) both 0.1s;
+}
+
+.ig-welcome__title {
+  margin: 16px 0 0;
+  color: var(--ice);
+  font-family: var(--display);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.ig-welcome__text {
+  margin: 8px 0 0;
+  color: rgba(234, 244, 255, 0.65);
+  font-size: 15px;
+}
+
+.ig-welcome__code {
+  margin: 16px 0 0;
+  padding: 8px 14px;
+  border: 1px dashed rgba(92, 198, 255, 0.35);
+  border-radius: 10px;
+  color: var(--blue-2);
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.18em;
+}
+
+/* The time before the sign-up opens by itself. */
+.ig-welcome__bar {
+  position: absolute;
+  inset: auto 0 -28px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--blue), var(--success));
+  transform-origin: left center;
+  animation: ig-fill linear both;
+
+  :host-context([dir='rtl']) & {
+    transform-origin: right center;
+  }
+
+  @media (min-width: 640px) {
+    inset: auto 0 -32px;
+  }
+}
+
+/* ── Under the card ───────────────────────────────────────── */
+.ig-request {
+  margin: 24px 0 0;
+  color: rgba(234, 244, 255, 0.55);
+  font-size: 14px;
+  text-align: center;
+
+  a {
+    color: var(--blue-2);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(92, 198, 255, 0.35);
+    transition: border-color 0.2s, color 0.2s;
+
+    &:hover {
+      color: var(--ice);
+      border-color: var(--ice);
+    }
+  }
+}
+
+.ig-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+
+  /* One line under the card on a computer. */
+  @media (min-width: 720px) {
+    margin-inline: -80px;
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.025);
+    color: rgba(234, 244, 255, 0.6);
+    font-size: 12.5px;
+  }
+
+  i {
+    color: var(--blue-2);
+    font-size: 14px;
+  }
+}
+
+.ig-member {
+  margin: 28px 0 0;
+  color: rgba(234, 244, 255, 0.45);
+  font-size: 14px;
+  text-align: center;
+
+  a {
+    color: var(--ice);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--blue-2);
+    }
+  }
+}
+
+/* ── Motion ───────────────────────────────────────────────── */
+@keyframes ig-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ig-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes ig-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes ig-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes ig-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(3px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes ig-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ig-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ig-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ig-wrap,
+  .ig-orb,
+  .ig-ring,
+  .ig-eyebrow::before,
+  .ig-welcome,
+  .ig-welcome__check,
+  .ig-code.is-shaking {
+    animation: none;
+  }
+
+  .ig-ring {
+    opacity: 0.35;
+  }
+
+  .ig-submit,
+  .ig-submit::before,
+  .ig-seal__core {
+    transition: none;
+  }
+}
+
+/* ── Font weights of the site ─────────────────────────────── */
+/* styles.scss ("App-wide soft typography") forces 400 / 500 with !important on every page. This public page keeps
+   the weights of yo-coach.app: the id outranks them (as on the sign-up page). */
+#yc-gate {
+  .ig-heading,
+  .ig-welcome__title {
+    font-weight: 700 !important;
+  }
+
+  .ig-eyebrow,
+  .yc-lang button,
+  .yc-login,
+  .ig-submit,
+  .ig-request a,
+  .ig-member a,
+  .ig-code input,
+  .ig-code__prefix {
+    font-weight: 600 !important;
+  }
+
+  .ig-label {
+    font-weight: 500 !important;
+  }
+}

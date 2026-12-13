@@ -410,6 +410,11 @@ export const APP_ROUTE: Route[] = [
     loadComponent: () => import('./components/website/landing-page/landing-page.component').then((m) => m.LandingPageComponent),
   },
   {
+    // The closed door while YoCoach is on invitation (switch « signup.open » off, 2026-12-13).
+    path: 'invitation',
+    loadComponent: () => import('./components/website/invite-gate/invite-gate.component').then((m) => m.InviteGateComponent),
+  },
+  {
     path: 'plans-landing',
     loadComponent: () => import('./components/website/plans-landing-page/plans-landing-page.component').then((m) => m.PlansLandingPageComponent),
   },

@@ -97,6 +97,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** The field shows when a code came with the link, is required, or was asked for (« I have an invitation code »). */
   showInviteField = false;
   private inviteCheckId = 0;
+  /**
+   * A coach without a code: the form waits for the answer « on invitation or not », so it never shows before the
+   * closed door. True at once with a code or for a client.
+   */
+  doorChecked = false;
   showPassword = false;
   showConfirmPassword = false;
   /**
@@ -149,7 +154,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
         this.showInviteField = true;
       }
       // Also tells whether a code is required now.
+      if (this.inviteCode) this.doorChecked = true;
       this.checkInvite();
+    } else {
+      this.doorChecked = true;
     }
     const planId = Number(this.route.snapshot.queryParamMap.get('planId'));
     if (!this.isClientSignup && Number.isInteger(planId) && planId > 0) {
@@ -247,6 +255,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
         if (this.inviteOnly) this.showInviteField = true;
         if (!code) {
           this.inviteStatus = 'idle';
+          this.doorChecked = true;
+          // On invitation and no code: the closed door, where the code is asked first (2026-12-13).
+          if (this.inviteOnly && !this.isClientSignup) {
+            void this.router.navigate(['/invitation'], { replaceUrl: true });
+          }
           return;
         }
         this.invite = answer;
@@ -256,6 +269,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         if (this.inviteStatus === 'valid') then?.();
       },
       error: () => {
+        this.doorChecked = true;
         if (id === this.inviteCheckId && code) this.inviteStatus = 'error';
       }
     });

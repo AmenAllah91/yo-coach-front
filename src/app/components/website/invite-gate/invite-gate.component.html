@@ -1,0 +1,144 @@
+<!-- The closed door (2026-12-13): same look as the plans and sign-up pages, which send here while YoCoach is on invitation. -->
+<main class="ig-page" id="yc-gate">
+  <header class="yc-header">
+    <div class="yc-container yc-header-row">
+      <a class="yc-brand" [href]="siteUrl" [attr.aria-label]="'PLANS_PAGE_HOME_ARIA' | translate">
+        <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
+      </a>
+
+      <div class="yc-header-actions">
+        <div class="yc-lang" role="group" [attr.aria-label]="'PLANS_PAGE_LANGUAGE_ARIA' | translate">
+          <button
+            *ngFor="let l of languages"
+            type="button"
+            [class.active]="l === lang"
+            [attr.aria-pressed]="l === lang"
+            (click)="setLanguage(l)"
+          >{{ l | uppercase }}</button>
+        </div>
+        <button type="button" class="yc-login" (click)="signIn()">{{ 'PLANS_PAGE_LOGIN' | translate }}</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="ig-stage" aria-labelledby="ig-title">
+    <div class="ig-seam" aria-hidden="true"></div>
+    <div class="ig-orb" aria-hidden="true"></div>
+    <div class="ig-grid" aria-hidden="true"></div>
+    <div class="ig-beam" aria-hidden="true"></div>
+
+    <div class="ig-wrap">
+      <!-- The seal: rings that breathe around the lock; it opens once the code is valid. -->
+      <div class="ig-seal" [class.is-open]="status === 'valid'" aria-hidden="true">
+        <span class="ig-ring ig-ring--1"></span>
+        <span class="ig-ring ig-ring--2"></span>
+        <span class="ig-ring ig-ring--3"></span>
+        <span class="ig-seal__core">
+          <i class="bi" [ngClass]="status === 'valid' ? 'bi-unlock' : 'bi-lock'"></i>
+        </span>
+      </div>
+
+      <header class="ig-head">
+        <p class="ig-eyebrow">{{ 'INVITE_GATE_EYEBROW' | translate }}</p>
+        <h1 id="ig-title" class="ig-heading">
+          {{ 'INVITE_GATE_TITLE' | translate }}
+          <span class="ig-heading__accent">{{ 'INVITE_GATE_TITLE_ACCENT' | translate }}</span>
+        </h1>
+        <p class="ig-lead">{{ 'INVITE_GATE_LEAD' | translate }}</p>
+      </header>
+
+      <div class="ig-card" [class.is-valid]="status === 'valid'">
+        <!-- The code -->
+        <form *ngIf="status !== 'valid'" class="ig-form" (submit)="$event.preventDefault(); submit()" novalidate>
+          <label for="ig-code" class="ig-label">{{ 'INVITE_CODE_LABEL' | translate }}</label>
+
+          <div
+            class="ig-code"
+            [class.is-error]="isError"
+            [class.is-shaking]="shake"
+            [class.is-complete]="complete"
+            dir="ltr"
+          >
+            <span class="ig-code__prefix" aria-hidden="true">YO</span>
+            <span class="ig-code__dash" aria-hidden="true"></span>
+            <input
+              #codeInput
+              id="ig-code"
+              name="code"
+              type="text"
+              inputmode="text"
+              autocomplete="one-time-code"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="14"
+              placeholder="XXXX-XXXX"
+              [value]="display"
+              (input)="onInput(codeInput)"
+              (animationend)="shake = false"
+              [attr.aria-invalid]="isError && status !== 'error'"
+              aria-describedby="ig-status"
+            />
+            <span class="ig-code__count" aria-hidden="true">{{ body.length }}/8</span>
+          </div>
+
+          <div id="ig-status" class="ig-status" aria-live="polite">
+            <p *ngIf="status === 'idle'" class="ig-hint">{{ 'INVITE_GATE_HINT' | translate }}</p>
+            <p *ngIf="status === 'checking'" class="ig-hint">{{ 'INVITE_GATE_CHECKING' | translate }}</p>
+            <p *ngIf="status === 'incomplete'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_GATE_INCOMPLETE' | translate }}
+            </p>
+            <p *ngIf="status === 'unknown'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_UNKNOWN' | translate }}
+            </p>
+            <p *ngIf="status === 'used'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_USED' | translate }}
+            </p>
+            <p *ngIf="status === 'cancelled'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_CANCELLED' | translate }}
+            </p>
+            <p *ngIf="status === 'error'" class="ig-error">
+              <i class="bi bi-wifi-off" aria-hidden="true"></i>{{ 'INVITE_CODE_CHECK_ERROR' | translate }}
+            </p>
+          </div>
+
+          <button type="submit" class="ig-submit" [disabled]="status === 'checking'" [attr.aria-busy]="status === 'checking'">
+            <span *ngIf="status === 'checking'" class="ig-spinner" aria-hidden="true"></span>
+            <span>{{ (status === 'checking' ? 'INVITE_GATE_CHECKING_BUTTON' : 'INVITE_GATE_ENTER') | translate }}</span>
+            <i *ngIf="status !== 'checking'" class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
+          </button>
+        </form>
+
+        <!-- Valid: the place is ready, the sign-up opens by itself. -->
+        <div *ngIf="status === 'valid'" class="ig-welcome" role="status">
+          <span class="ig-welcome__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+          <p class="ig-welcome__title">{{ 'INVITE_GATE_WELCOME' | translate }}</p>
+          <p class="ig-welcome__text" *ngIf="invite?.planName">
+            {{ 'INVITE_WELCOME_TEXT' | translate:{ plan: invite?.planName, period: period } }}
+          </p>
+          <p class="ig-welcome__code" dir="ltr">{{ invite?.code ?? code }}</p>
+          <button type="button" class="ig-submit" (click)="open()">
+            <span>{{ 'INVITE_GATE_CONTINUE' | translate }}</span>
+            <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
+          </button>
+          <span class="ig-welcome__bar" aria-hidden="true" [style.animation-duration.ms]="welcomeDelayMs"></span>
+        </div>
+      </div>
+
+      <p class="ig-request">
+        {{ 'INVITE_GATE_NO_CODE' | translate }}
+        <a [href]="requestHref">{{ 'INVITE_GATE_REQUEST' | translate }}</a>
+      </p>
+
+      <ul class="ig-facts">
+        <li><i class="bi bi-person-check" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_PERSONAL' | translate }}</li>
+        <li><i class="bi bi-key" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_ONE' | translate }}</li>
+        <li><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ 'INVITE_GATE_FACT_WAVES' | translate }}</li>
+      </ul>
+
+      <p class="ig-member">
+        {{ 'ALREADY_HAVE_ACCOUNT' | translate }}
+        <a href="" (click)="$event.preventDefault(); signIn()">{{ 'SIGN_IN' | translate }}</a>
+      </p>
+    </div>
+  </section>
+</main>

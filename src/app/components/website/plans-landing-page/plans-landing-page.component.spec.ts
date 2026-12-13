@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../config/auth.service';
 import { SubscriptionPlanDto } from '../../../models/subscription-onboarding.model';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
+import { CoachInvitesService } from '../../../service/coach-invites.service';
 import { PlansLandingPageComponent } from './plans-landing-page.component';
 import {
   availableCycles,
@@ -90,6 +91,7 @@ describe('PlansLandingPageComponent', () => {
   let fixture: ComponentFixture<PlansLandingPageComponent>;
   let component: PlansLandingPageComponent;
   let onboardingService: jasmine.SpyObj<SubscriptionOnboardingService>;
+  let invitesService: jasmine.SpyObj<CoachInvitesService>;
 
   async function create(): Promise<HTMLElement> {
     fixture = TestBed.createComponent(PlansLandingPageComponent);
@@ -105,12 +107,15 @@ describe('PlansLandingPageComponent', () => {
     localStorage.removeItem('yocoach-price-display');
     onboardingService = jasmine.createSpyObj<SubscriptionOnboardingService>('SubscriptionOnboardingService', ['getPlans']);
     onboardingService.getPlans.and.returnValue(of(CATALOG));
+    invitesService = jasmine.createSpyObj<CoachInvitesService>('CoachInvitesService', ['check']);
+    invitesService.check.and.returnValue(of({ inviteOnly: false, status: 'UNKNOWN' }));
 
     await TestBed.configureTestingModule({
       imports: [PlansLandingPageComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
         { provide: SubscriptionOnboardingService, useValue: onboardingService },
+        { provide: CoachInvitesService, useValue: invitesService },
         { provide: AuthService, useValue: jasmine.createSpyObj<AuthService>('AuthService', { login: Promise.resolve() }) }
       ]
     }).compileComponents();
@@ -188,5 +193,22 @@ describe('PlansLandingPageComponent', () => {
     expect(component.loadError).toBeTrue();
     expect(page.querySelector('.plans-retry')).not.toBeNull();
     expect(page.querySelector('.plans-grid')).toBeNull();
+  });
+
+  it('sends to the closed door while YoCoach is on invitation (2026-12-13)', async () => {
+    invitesService.check.and.returnValue(of({ inviteOnly: true, status: 'UNKNOWN' }));
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    const page = await create();
+
+    expect(navigate).toHaveBeenCalledWith(['/invitation'], { replaceUrl: true });
+    expect(page.querySelector('.plans-grid')).toBeNull();
+  });
+
+  it('shows the plans when the door cannot be checked (the server still asks for a code)', async () => {
+    invitesService.check.and.returnValue(throwError(() => new Error('down')));
+    const page = await create();
+
+    expect(page.querySelectorAll('.plan').length).toBe(3);
   });
 });
