@@ -1,0 +1,23 @@
+@import '../announcements/admin-announcements.component.scss';
+
+table { min-width: 760px; }
+td small { display: block; margin-top: 2px; color: light-dark(#64748b, #a5abb4); font-size: 12px; }
+td .note { max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
+input[type='text'], input[type='email'], input[type='number'], input[type='date'], select {
+  width: 100%; min-height: 38px; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 8px;
+  background: light-dark(white, #1d2125); padding: 8px 12px; font: inherit; font-size: 13px; color: light-dark(#334155, #d1d7e0);
+}
+.code-cell, .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; white-space: nowrap; }
+.code { margin: 0; font-size: 26px; font-weight: 700; color: light-dark(#0f172a, #f1f5f9); }
+.created { border-color: #38ace0; background: light-dark(#f2fafd, #18262c); }
+.copy-row { display: flex; flex-wrap: wrap; gap: 10px; input { flex: 1 1 280px; } }
+.signup-state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+  i-feather { width: 16px; height: 16px; }
+  a { margin-inline-start: auto; font-weight: 600; }
+  &.closed { background: light-dark(#fff8eb, #362c17); color: light-dark(#7a4b00, #dda86c); }
+}
+.counts { margin: 0 0 10px; }
+.status[data-status='PENDING'], .status[data-status='RESERVED'] { background: light-dark(#eef6fc, #13191d); color: light-dark(#1d6f8f, #70bcdf); }
+.status[data-status='USED'] { background: light-dark(#ecfdf3, #15291d); color: light-dark(#067647, #75e0a7); }
+.status[data-status='CANCELLED'] { background: light-dark(#f1f5f9, #22272d); color: light-dark(#64748b, #a5abb4); }
+a.secondary-btn { text-decoration: none; }

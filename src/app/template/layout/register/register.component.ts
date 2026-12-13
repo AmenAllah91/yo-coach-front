@@ -18,6 +18,7 @@ import { RegisterService } from '../../../service/register.service';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
 import { AuthService } from '../../../config/auth.service';
 import { forgetReferralCode, normalizeReferralCode, rememberReferralCode, storedReferralCode } from '../../../service/referral-code';
+import { CoachInvitesService, InviteCheck } from '../../../service/coach-invites.service';
 
 /**
  * Refusal codes of the sign-up (CE, YoSales) with their text, read before the generic 409 / 429 handling.
@@ -31,7 +32,19 @@ const REGISTER_ERROR_KEYS: Record<string, string> = {
   TOO_MANY_EMAIL_CODES: 'PLEASE_TRY_AGAIN_LATER',
   EMAIL_CODE_LIMIT: 'EMAIL_CODE_LIMIT',
   EMAIL_CODE_NOT_SENT: 'EMAIL_CODE_NOT_SENT',
+  // Personal invitations (2026-12-13).
+  INVITATION_REQUIRED: 'INVITE_CODE_REQUIRED',
+  INVITATION_INVALID: 'INVITE_CODE_UNKNOWN',
+  INVITATION_USED: 'INVITE_CODE_USED',
+  INVITATION_CANCELLED: 'INVITE_CODE_CANCELLED',
 };
+
+/** The invitation code as stored (YO-XXXX-XXXX), from what was typed; null when it cannot be one (as CE). */
+export function normalizeInviteCode(value: string | null | undefined): string | null {
+  let code = String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length === 10 && code.startsWith('YO')) code = code.slice(2);
+  return code.length === 8 ? `YO-${code.slice(0, 4)}-${code.slice(4)}` : null;
+}
 
 /** Email confirmation (2026-12-06): a new code can be asked after this many seconds (as the server). */
 const RESEND_DELAY_SECONDS = 60;
@@ -72,6 +85,18 @@ export class RegisterComponent implements OnInit, OnDestroy {
   referralStatus: 'idle' | 'checking' | 'valid' | 'invalid' | 'unavailable' | 'unverified' = 'idle';
   referrerName = '';
   private referralCheckId = 0;
+  /**
+   * Personal invitation of a coach (2026-12-13): from the link (?invite=) or typed. Required while the sign-up is open
+   * to invited coaches only.
+   */
+  inviteCode = '';
+  inviteStatus: 'idle' | 'checking' | 'valid' | 'used' | 'cancelled' | 'unknown' | 'error' = 'idle';
+  invite: InviteCheck | null = null;
+  /** The admin closed the sign-up to people without a code. */
+  inviteOnly = false;
+  /** The field shows when a code came with the link, is required, or was asked for (« I have an invitation code »). */
+  showInviteField = false;
+  private inviteCheckId = 0;
   showPassword = false;
   showConfirmPassword = false;
   /**
@@ -100,7 +125,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private translate: TranslateService,
-    private languageService: LanguageService
+    private languageService: LanguageService,
+    private invites: CoachInvitesService
 ) {}
 
   ngOnInit(): void {
@@ -117,11 +143,20 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.joinToken = this.route.snapshot.queryParamMap.get('joinToken');
     if (!this.isClientSignup) {
       this.prefillReferralCode();
+      const fromLink = this.route.snapshot.queryParamMap.get('invite');
+      if (fromLink) {
+        this.inviteCode = normalizeInviteCode(fromLink) ?? fromLink.slice(0, 20);
+        this.showInviteField = true;
+      }
+      // Also tells whether a code is required now.
+      this.checkInvite();
     }
     const planId = Number(this.route.snapshot.queryParamMap.get('planId'));
     if (!this.isClientSignup && Number.isInteger(planId) && planId > 0) {
       this.planId = planId;
       this.loadSelectedPlan(planId);
+    } else if (!this.isClientSignup && this.inviteCode) {
+      // An invited coach signs up without choosing a plan: the invitation gives it.
     } else if (!this.isClientSignup) {
       // Clients sign up from their coach's invitation; anyone else is a coach and starts from a plan (trial included).
       void this.router.navigate(['/plans-landing'], { replaceUrl: true });
@@ -180,6 +215,60 @@ export class RegisterComponent implements OnInit, OnDestroy {
       text: planFeatureText(f, lang),
       lockedInTrial: f.includedInTrial === false
     }));
+  }
+
+  /** A code is asked for: required by the admin, or one was typed or came with the link. */
+  get inviteNeeded(): boolean {
+    return this.inviteOnly || !!this.inviteCode.trim();
+  }
+
+  onInviteInput(value: string): void {
+    this.inviteCode = (value ?? '').slice(0, 20);
+    this.inviteStatus = 'idle';
+    this.invite = null;
+    this.inviteCheckId++;
+  }
+
+  /** Reads the code (and whether one is required); {@code then} runs once the code is valid. */
+  checkInvite(then?: () => void): void {
+    const raw = this.inviteCode.trim();
+    const code = raw ? normalizeInviteCode(raw) : null;
+    if (raw && !code) {
+      this.inviteStatus = 'unknown';
+      return;
+    }
+    if (code) this.inviteCode = code;
+    const id = ++this.inviteCheckId;
+    if (code) this.inviteStatus = 'checking';
+    this.invites.check(code).subscribe({
+      next: (answer) => {
+        if (id !== this.inviteCheckId) return;
+        this.inviteOnly = !!answer?.inviteOnly;
+        if (this.inviteOnly) this.showInviteField = true;
+        if (!code) {
+          this.inviteStatus = 'idle';
+          return;
+        }
+        this.invite = answer;
+        this.inviteStatus = answer?.status === 'VALID' ? 'valid'
+          : answer?.status === 'USED' ? 'used'
+          : answer?.status === 'CANCELLED' ? 'cancelled' : 'unknown';
+        if (this.inviteStatus === 'valid') then?.();
+      },
+      error: () => {
+        if (id === this.inviteCheckId && code) this.inviteStatus = 'error';
+      }
+    });
+  }
+
+  /** « Offered: Illimité for 3 months », from the code read. */
+  get invitePeriod(): string {
+    const i = this.invite;
+    if (!i?.duration) return '';
+    return this.translate.instant('INVITE_PERIOD_' + i.duration, {
+      count: i.amount ?? 0,
+      date: i.endDate ? i.endDate.split('-').reverse().join('/') : ''
+    });
   }
 
   /** The code of the link (kept for the detour by the plans page), else the one kept in this browser. */
@@ -281,7 +370,19 @@ export class RegisterComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.isClientSignup && !this.planId) {
+    if (!this.isClientSignup && this.inviteNeeded && this.inviteStatus !== 'valid') {
+      // The code before the email code: no code sent for a sign-up that would be refused.
+      if (this.inviteStatus === 'idle' && this.inviteCode.trim()) {
+        this.checkInvite(() => this.onSubmit());
+        return;
+      }
+      this.showInviteField = true;
+      if (this.inviteStatus === 'idle') this.inviteStatus = 'unknown';
+      this.focusField('inviteCode');
+      return;
+    }
+
+    if (!this.isClientSignup && !this.planId && this.inviteStatus !== 'valid') {
       void this.router.navigate(['/plans-landing']);
       return;
     }
@@ -370,9 +471,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
     const registration$: Observable<void | OnboardingResponse> = isCoachRegistration
       ? this.onboardingService.onboard({
         user,
-        planId: this.planId!,
+        ...(this.planId ? { planId: this.planId } : {}),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ...this.referralPayload()
+        ...this.referralPayload(),
+        ...(this.inviteStatus === 'valid' ? { invitationCode: this.inviteCode } : {})
       })
       : this.registerService.registerUser(user);
 

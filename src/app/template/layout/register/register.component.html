@@ -35,6 +35,15 @@
 
       <div class="su-card">
 
+        <!-- Personal invitation (2026-12-13): what the code gives, once read. -->
+        <div *ngIf="!isClientSignup && inviteStatus === 'valid' && invite" class="su-alert su-alert--info su-invite" role="status">
+          <i class="bi bi-stars" aria-hidden="true"></i>
+          <div>
+            <strong>{{ 'INVITE_WELCOME' | translate }}</strong>
+            <p>{{ 'INVITE_WELCOME_TEXT' | translate:{ plan: invite.planName, period: invitePeriod } }}</p>
+          </div>
+        </div>
+
         <!-- The plan chosen on the plans page (coach sign-up): price, trial, what it includes, a way back to change it. -->
         <div *ngIf="selectedPlan" class="su-plan">
           <div class="su-plan__top">
@@ -190,6 +199,41 @@
               <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'REGISTER_PASSWORDS_MATCH' | translate }}
             </p>
           </div>
+
+          <div *ngIf="!isClientSignup && showInviteField" class="su-field su-referral">
+            <label for="inviteCode" class="su-label">{{ 'INVITE_CODE_LABEL' | translate }}<span *ngIf="inviteOnly"> *</span></label>
+            <div class="su-control">
+              <i class="bi bi-key su-control__icon" aria-hidden="true"></i>
+              <input type="text" id="inviteCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                     class="su-input su-input--code" [placeholder]="'INVITE_CODE_PLACEHOLDER' | translate" [value]="inviteCode"
+                     (input)="onInviteInput($any($event.target).value)" (blur)="checkInvite()"
+                     aria-describedby="inviteCodeStatus">
+            </div>
+            <div id="inviteCodeStatus" aria-live="polite">
+              <p *ngIf="inviteStatus === 'checking'" class="su-hint">
+                <span class="su-spinner su-spinner--dark" aria-hidden="true"></span>{{ 'REFERRAL_CODE_CHECKING' | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'valid'" class="su-rule is-met">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'INVITE_CODE_VALID' | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'unknown'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ (inviteCode.trim() ? 'INVITE_CODE_UNKNOWN' : 'INVITE_CODE_REQUIRED') | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'used'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_USED' | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'cancelled'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_CANCELLED' | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'error'" class="su-error">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_CHECK_ERROR' | translate }}
+              </p>
+              <p *ngIf="inviteStatus === 'idle' && inviteOnly" class="su-hint">{{ 'INVITE_CODE_ONLY_HELP' | translate }}</p>
+            </div>
+          </div>
+          <p *ngIf="!isClientSignup && !showInviteField" class="su-hint su-invite-toggle">
+            <a href="" (click)="$event.preventDefault(); showInviteField = true">{{ 'INVITE_CODE_HAVE_ONE' | translate }}</a>
+          </p>
 
           <div *ngIf="!isClientSignup" class="su-field su-referral">
             <label for="referralCode" class="su-label">{{ 'REFERRAL_CODE_LABEL' | translate }}</label>
