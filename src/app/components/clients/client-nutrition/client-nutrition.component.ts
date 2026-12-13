@@ -1016,6 +1016,9 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
 
   hasMealOptions(meal: any): boolean { return (meal?.options || []).some((option: any) => (option?.foods || []).length); }
 
+  /** How many versions the meal has: the one in it and its other options. */
+  mealOptionTotal(meal: any): number { return 1 + (meal?.options || []).filter((option: any) => (option?.foods || []).length).length; }
+
   /** « Changer de repas »: like the food swap, never on the coach's preview nor on a finished day not being edited. */
   get canChangeMealOption(): boolean { return !this.previewMode && (!this.finished || this.editing); }
 
