@@ -221,6 +221,7 @@ describe('RegisterComponent', () => {
       invites.check.and.returnValue(of({ inviteOnly: true, status: 'UNKNOWN' }));
       component = create({ planId: '42' });
       expect(component.inviteOnly).toBeTrue();
+      expect(router.navigate).toHaveBeenCalledWith(['/invitation'], { replaceUrl: true });
       expect(component.showInviteField).toBeTrue();
       component.signupForm.patchValue(values);
 

@@ -32,7 +32,7 @@
         <p class="pricing-subtitle">{{ 'PLANS_PAGE_SUBTITLE' | translate }}</p>
       </div>
 
-      <div class="cycle-switch" *ngIf="!isLoading && !loadError && hasPlans">
+      <div class="cycle-switch" *ngIf="!busy && !loadError && hasPlans">
         <div class="glass pill-group" role="group" [attr.aria-label]="'PLANS_PAGE_CYCLE_ARIA' | translate">
           <button
             *ngFor="let c of periods"
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <div class="display-switch" *ngIf="!isLoading && !loadError && hasUsd">
+      <div class="display-switch" *ngIf="!busy && !loadError && hasUsd">
         <span>{{ 'PLANS_PAGE_DISPLAY_LABEL' | translate }}</span>
         <div class="display-group" role="group">
           <button
@@ -62,18 +62,18 @@
         </div>
       </div>
 
-      <div class="plans-status" role="status" aria-live="polite" [attr.aria-busy]="isLoading">
-        <p class="plans-loading" *ngIf="isLoading">
+      <div class="plans-status" role="status" aria-live="polite" [attr.aria-busy]="busy">
+        <p class="plans-loading" *ngIf="busy">
           <span class="ping" aria-hidden="true"></span>{{ 'PLANS_PAGE_LOADING' | translate }}
         </p>
         <ng-container *ngIf="loadError">
           <p>{{ 'PLANS_PAGE_LOAD_ERROR' | translate }}</p>
           <button type="button" class="btn-cta plans-retry" (click)="loadPlans()">{{ 'PLANS_PAGE_RETRY' | translate }}</button>
         </ng-container>
-        <p *ngIf="!isLoading && !loadError && !hasPlans">{{ 'PLANS_PAGE_EMPTY' | translate }}</p>
+        <p *ngIf="!busy && !loadError && !hasPlans">{{ 'PLANS_PAGE_EMPTY' | translate }}</p>
       </div>
 
-      <div class="plans-grid" *ngIf="!isLoading && !loadError">
+      <div class="plans-grid" *ngIf="!busy && !loadError">
         <div class="plan" *ngFor="let plan of cards; let i = index; trackBy: trackPlan" [style.animation-delay.ms]="i * 100">
           <article class="spot" [class.is-lit]="plan.lit" [attr.data-plan-id]="plan.id" (pointermove)="spotlight($event)">
             <div class="plan-head">

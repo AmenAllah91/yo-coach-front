@@ -33,7 +33,11 @@
         <p class="su-lead">{{ (isClientSignup ? 'REGISTER_SUBTITLE_CLIENT' : 'REGISTER_SUBTITLE_COACH') | translate }}</p>
       </header>
 
-      <div class="su-card">
+      <p *ngIf="!doorChecked" class="su-door-wait" role="status">
+        <span class="su-spinner" aria-hidden="true"></span>
+      </p>
+
+      <div class="su-card" *ngIf="doorChecked">
 
         <!-- Personal invitation (2026-12-13): what the code gives, once read. -->
         <div *ngIf="!isClientSignup && inviteStatus === 'valid' && invite" class="su-alert su-alert--info su-invite" role="status">
