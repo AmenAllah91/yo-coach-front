@@ -442,6 +442,42 @@
 
         </div>
 
+        <!-- Les séances du jour : un onglet par séance (ex. « Cardio » le matin, « Musculation » le soir). -->
+        <div class="wk-sessions" *ngIf="daySessions.length && (daySessions.length > 1 || !dayReadOnly)">
+          <div class="wk-sessions__tabs" role="tablist" [attr.aria-label]="ht('Workouts of the day', 'Séances du jour')">
+            <div class="wk-sessions__tab" *ngFor="let session of daySessions; let i = index; let first = first; let last = last"
+                 [class.is-active]="session === selectedWorkoutSession" [class.is-invalid]="sessionTabInvalid(session)">
+              <button type="button" class="wk-sessions__pick" role="tab" [attr.aria-selected]="session === selectedWorkoutSession"
+                      (click)="selectSession(session)">
+                <span class="wk-sessions__num" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="wk-sessions__name">{{ sessionTabLabel(session, i) }}</span>
+                <span class="wk-sessions__count">{{ session.exercises?.length || 0 }}</span>
+              </button>
+              <ng-container *ngIf="session === selectedWorkoutSession && daySessions.length > 1 && !dayReadOnly">
+                <button type="button" class="wk-sessions__icon" *ngIf="!first" (click)="moveSession(session, -1)"
+                        [title]="ht('Do it earlier', 'Faire avant')" [attr.aria-label]="ht('Do it earlier', 'Faire avant')">
+                  <i-feather name="chevron-left"></i-feather>
+                </button>
+                <button type="button" class="wk-sessions__icon" *ngIf="!last" (click)="moveSession(session, 1)"
+                        [title]="ht('Do it later', 'Faire après')" [attr.aria-label]="ht('Do it later', 'Faire après')">
+                  <i-feather name="chevron-right"></i-feather>
+                </button>
+                <button type="button" class="wk-sessions__icon wk-sessions__icon--remove" (click)="removeSession(session)"
+                        [title]="ht('Remove this workout', 'Retirer cette séance')" [attr.aria-label]="ht('Remove this workout', 'Retirer cette séance')">
+                  <i-feather name="x"></i-feather>
+                </button>
+              </ng-container>
+            </div>
+            <button type="button" class="wk-sessions__add" *ngIf="!dayReadOnly" (click)="addSession()">
+              <i-feather name="plus" class="wk-sessions__addico"></i-feather>
+              {{ ht('Add a workout', 'Ajouter une séance') }}
+            </button>
+          </div>
+          <p class="wk-sessions__hint" *ngIf="daySessions.length === 1 && !dayReadOnly">
+            {{ ht('Two workouts this day? For example cardio in the morning and weights in the evening.', 'Deux séances ce jour-là ? Par exemple cardio le matin et musculation le soir.') }}
+          </p>
+        </div>
+
         <div *ngIf="selectedDay?.isRestDay" class="wk-restbox">
           <div class="wk-restbox__icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -522,7 +558,7 @@
 
         <!-- Glisser depuis la bibliothèque : la séance s'entoure de pointillés, une place s'ouvre où l'exercice va tomber. -->
         <div *ngIf="!selectedDay?.isRestDay" class="wkex mb-6" [class.is-lib-target]="!!libDrag" [class.is-lib-over]="libDrag && libDropIndex !== null">
-          <h3 class="wkex__heading">{{ 'EXERCISES' | translate }} {{ selectedDay ? getDayExerciseCount(selectedDay) : 0 }}</h3>
+          <h3 class="wkex__heading">{{ 'EXERCISES' | translate }} {{ selectedWorkoutSession?.exercises?.length || 0 }}</h3>
 
           <!-- Bloc « Échauffement » : les exercices d'échauffement sont rangés en haut de la séance. -->
           <div class="wkwarm-top" *ngIf="!facade.pendingGroup">
@@ -536,7 +572,7 @@
             </button>
           </div>
 
-          <ng-container *ngIf="selectedDay?.workoutSessions[0]?.exercises.length">
+          <ng-container *ngIf="selectedWorkoutSession?.exercises.length">
             <!-- Astuce montrée une seule fois (fermée par ✕ ou au premier déplacement). -->
             <div *ngIf="showDragTip" class="wkdrag-tip" role="note">
               <i-feather name="info" class="wkdrag-tip__ico"></i-feather>
@@ -553,7 +589,7 @@
                  (keydown.enter)="onFieldEnter($event, 1)" (keydown.shift.enter)="onFieldEnter($event, -1)">
               <ng-container
                 *ngFor="
-                  let exercise of selectedDay.workoutSessions[0].exercises;
+                  let exercise of selectedWorkoutSession!.exercises;
                   let i = index;
                   trackBy: trackByExercise
                 "
@@ -1107,7 +1143,7 @@
 
                 <!-- Entre deux exercices seuls : « Lier en superset », un vrai bouton lisible posé sur un trait. -->
                 <div
-                  *ngIf="!sortMode && !libDrag && canShowSupersetButton(i) && !isSupersetPair(i) && facade.canLinkAt(i) && !isCollapsed(exercise) && !isCollapsed(selectedDay.workoutSessions[0].exercises[i + 1])"
+                  *ngIf="!sortMode && !libDrag && canShowSupersetButton(i) && !isSupersetPair(i) && facade.canLinkAt(i) && !isCollapsed(exercise) && !isCollapsed(selectedWorkoutSession!.exercises[i + 1])"
                   class="wkex-supersetbar"
                 >
                   <button
@@ -1122,7 +1158,7 @@
                 </div>
               </ng-container>
 
-              <div *ngIf="libDrag && libDropIndex === selectedDay.workoutSessions[0].exercises.length" class="wklib-slot" aria-hidden="true">
+              <div *ngIf="libDrag && libDropIndex === selectedWorkoutSession!.exercises.length" class="wklib-slot" aria-hidden="true">
                 <i-feather name="plus-circle" class="wklib-slot__ico"></i-feather>
                 {{ 'LIB_DROP_HERE' | translate }}
               </div>
@@ -1135,7 +1171,7 @@
             </div>
 
             <!-- Toute la séance est un échauffement : le bouton vient après la liste. -->
-            <button *ngIf="facade.warmupCount && facade.warmupCount === selectedDay.workoutSessions[0].exercises.length" type="button"
+            <button *ngIf="facade.warmupCount && facade.warmupCount === selectedWorkoutSession!.exercises.length" type="button"
                     class="wkwarm-add wkwarm-add--end" [class.is-active]="facade.addTargetWarmup" (click)="facade.startWarmup()">
               <i-feather name="zap" class="wkgrp-badge__ico"></i-feather>
               {{ 'WARM_UP_ADD_MORE' | translate }}
@@ -1152,7 +1188,7 @@
 
           <!-- Pendant qu'un nouveau groupe attend ses exercices, on cache l'ajout normal : un seul choix à l'écran. -->
           <ng-container *ngIf="!facade.pendingGroup">
-            <div *ngIf="libDrag && libDropIndex !== null && !selectedDay?.workoutSessions[0]?.exercises?.length" class="wklib-slot" aria-hidden="true">
+            <div *ngIf="libDrag && libDropIndex !== null && !selectedWorkoutSession?.exercises?.length" class="wklib-slot" aria-hidden="true">
               <i-feather name="plus-circle" class="wklib-slot__ico"></i-feather>
               {{ 'LIB_DROP_HERE' | translate }}
             </div>

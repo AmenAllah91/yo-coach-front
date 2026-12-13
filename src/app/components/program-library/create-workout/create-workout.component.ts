@@ -96,6 +96,8 @@ export interface DayFix {
   where: string;
   message: string;
   field: SetField | 'name' | null;
+  /** The workout of the day it is in (a day can have several). */
+  session?: WorkoutSession | null;
 }
 
 @Component({
@@ -283,7 +285,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   /** Ce que le client a noté ce jour-là pour cet exercice. */
   private dayResult(exercise: any): LastTime | null {
     const day: any = this.selectedDay;
-    const list: any[] = day?.workoutSessions?.[0]?.exercises ?? [];
+    const list: any[] = (day?.workoutSessions || []).flatMap((session: any) => session?.exercises || []);
     const index = Math.max(list.indexOf(exercise), 0);
     const log = findExerciseLog(day?.clientExerciseLogs || [], exercise, index);
     const date = String(day?.date || todayIso()).slice(0, 10);
@@ -323,7 +325,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** Le rang de cet exercice parmi les exercices du même nom dans la séance (1 = le premier). */
   private occurrenceInSession(exercise: unknown, key: string): number {
-    const list: { name?: string }[] = this.selectedDay?.workoutSessions?.[0]?.exercises ?? [];
+    const list: { name?: string }[] = this.selectedWorkoutSession?.exercises ?? [];
     let rank = 0;
     for (const item of list) {
       if (exerciseHistoryKey(item?.name) === key) rank++;
@@ -459,7 +461,100 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       this.selectedDay.session = session;
     }
 
-    return this.selectedDay.workoutSessions[0];
+    return this.facade.activeSessionOf(this.selectedDay);
+  }
+
+  // ---------- Plusieurs séances dans un jour (ex. « Cardio » le matin, « Musculation » le soir) ----------
+
+  /** Les séances du jour ouvert, dans l'ordre (aucune pour un jour de repos). */
+  get daySessions(): WorkoutSession[] {
+    return this.selectedWorkoutSession ? this.selectedDay?.workoutSessions || [] : [];
+  }
+
+  /** Le nom d'un onglet : le nom de la séance, sinon « Séance 2 ». */
+  sessionTabLabel(session: WorkoutSession, index: number): string {
+    return session.name?.trim() || `${this.ht('Workout', 'Séance')} ${index + 1}`;
+  }
+
+  /** Une séance à corriger : son onglet le dit aussi (le bouton « À corriger » ne parle que du jour). */
+  sessionTabInvalid(session: WorkoutSession): boolean {
+    if (this.dayReadOnly || !session.exercises?.length) return false;
+    return workoutDayStatus({ workoutSessions: [session] } as WorkoutDay) === 'INVALID';
+  }
+
+  selectSession(session: WorkoutSession): void {
+    const day = this.selectedDay;
+    if (!day || this.facade.activeSessionOf(day) === session) return;
+    this.stopExerciseVideo();
+    this.facade.closeExerciseSelector();
+    this.undoOrder = null;
+    this.moveToast = null;
+    day.session = session;
+  }
+
+  /** « + Ajouter une séance » : une séance vide s'ouvre, le curseur dans son nom. */
+  addSession(): void {
+    const day = this.selectedDay;
+    if (!day || this.dayReadOnly || day.isRestDay || day.restDay) return;
+    const session: WorkoutSession = { name: '', exercises: [], totalSets: 0, totalReps: 0, totalDurationMin: 0 };
+    day.workoutSessions = [...(day.workoutSessions || []), session];
+    this.selectSession(session);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('.wk-day-editor__nameinput')?.focus());
+  }
+
+  /** Retire une séance du jour (demandé d'abord si elle a des exercices) ; la dernière ne se retire pas, elle se vide. */
+  async removeSession(session: WorkoutSession): Promise<void> {
+    const day = this.selectedDay;
+    const list = day?.workoutSessions || [];
+    if (!day || this.dayReadOnly || list.length < 2 || !list.includes(session)) return;
+    const label = this.sessionTabLabel(session, list.indexOf(session));
+    if (session.exercises?.length) {
+      const confirmed = await this.confirmDialog.ask({
+        title: 'DAY_SESSIONS.REMOVE_TITLE',
+        text: 'DAY_SESSIONS.REMOVE_TEXT',
+        params: { name: label, count: session.exercises.length },
+        confirm: 'DAY_SESSIONS.REMOVE_CONFIRM',
+      });
+      if (!confirmed || this.selectedDay !== day) return;
+    }
+    const at = list.indexOf(session);
+    if (at < 0) return;
+    const wasOpen = this.facade.activeSessionOf(day) === session;
+    day.workoutSessions = list.filter((item) => item !== session);
+    if (wasOpen) {
+      this.stopExerciseVideo();
+      this.facade.closeExerciseSelector();
+      this.undoOrder = null;
+      this.moveToast = null;
+      day.session = day.workoutSessions[Math.max(0, at - 1)];
+    }
+    this.toast.show({
+      type: 'success',
+      title: this.translate.instant('DAY_SESSIONS.REMOVED', { name: label }),
+      duration: 8000,
+      actions: [{
+        label: this.translate.instant('COPY_DAYS.UNDO'),
+        icon: 'fa-undo',
+        run: () => {
+          if (day.workoutSessions?.includes(session)) return;
+          const next = [...(day.workoutSessions || [])];
+          next.splice(Math.min(at, next.length), 0, session);
+          day.workoutSessions = next;
+          if (this.selectedDay === day) this.selectSession(session);
+        },
+      }],
+    });
+  }
+
+  /** Change l'ordre des séances du jour (la première est faite en premier). */
+  moveSession(session: WorkoutSession, step: -1 | 1): void {
+    const day = this.selectedDay;
+    const list = [...(day?.workoutSessions || [])];
+    const at = list.indexOf(session);
+    const to = at + step;
+    if (!day || this.dayReadOnly || at < 0 || to < 0 || to >= list.length) return;
+    [list[at], list[to]] = [list[to], list[at]];
+    day.workoutSessions = list;
   }
 
   get showPlanDescription(): boolean {
@@ -1502,7 +1597,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.facade.closeExerciseSelector();
     if (!old || this.dayReadOnly || this.facade.isSameExercise(libraryEx, old)) return;
 
-    const session = this.selectedDay?.workoutSessions?.[0];
+    const session = this.selectedWorkoutSession;
     const here = this.facade.replaceExerciseIn(list, old, libraryEx);
     if (!here || !session) return;
     const swaps: { list: Exercise[]; session: any; before: Exercise; after: Exercise }[] = [{ list, session, before: old, after: here }];
@@ -1707,7 +1802,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private readonly documents = inject(DocumentService);
 
   private get dayExercises(): Exercise[] {
-    return this.selectedDay?.workoutSessions?.[0]?.exercises ?? [];
+    return this.selectedWorkoutSession?.exercises ?? [];
   }
 
   /** Appui sur une poignée ☰ : la liste passe en lignes avant que le geste commence. */
@@ -1914,7 +2009,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (undo && undo.list === this.dayExercises) {
       undo.list.splice(0, undo.list.length, ...undo.order);
       // « Annuler » retire aussi un exercice glissé depuis la bibliothèque : les totaux suivent.
-      const session = this.selectedDay?.workoutSessions?.[0];
+      const session = this.selectedWorkoutSession;
       if (session) this.facade.recomputeSession(session);
     }
     this.undoOrder = null;
@@ -2347,35 +2442,47 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     if (!day || this.dayReadOnly || workoutDayStatus(day) !== 'INVALID') return [];
     const t = (key: string, params?: object) => this.translate.instant(key, params);
     const fixes: DayFix[] = [];
-    const session = this.selectedWorkoutSession;
-    const exercises: Exercise[] = session?.exercises || [];
-    if (exercises.length && !session?.name?.trim()) {
-      fixes.push({ exerciseId: null, exercise: '', where: t('FIX_DAY_SESSION_NAME'), message: t('FIX_FIELD_REQUIRED'), field: 'name' });
-    }
-    for (const exercise of exercises) {
-      const id = exercise?.id ?? null;
-      const name = exercise?.name?.trim() || '';
-      if (!name) {
-        fixes.push({ exerciseId: id, exercise: '', where: '', message: t('FIX_DAY_EXERCISE_NAME'), field: null });
-        continue;
+    // The open workout first, then the day's other workouts (each fix opens its workout).
+    const open = this.selectedWorkoutSession;
+    const sessions = this.daySessions;
+    const ordered = open ? [open, ...sessions.filter((item) => item !== open)] : sessions;
+    for (const session of ordered) {
+      const before = fixes.length;
+      const exercises: Exercise[] = session?.exercises || [];
+      if (exercises.length && !session?.name?.trim()) {
+        fixes.push({ exerciseId: null, exercise: '', where: t('FIX_DAY_SESSION_NAME'), message: t('FIX_FIELD_REQUIRED'), field: 'name' });
       }
-      const sets = exercise.sets || [];
-      if (!sets.length) {
-        fixes.push({ exerciseId: id, exercise: name, where: '', message: t('FIX_DAY_NO_SET'), field: null });
-        continue;
+      for (const exercise of exercises) {
+        const id = exercise?.id ?? null;
+        const name = exercise?.name?.trim() || '';
+        if (!name) {
+          fixes.push({ exerciseId: id, exercise: '', where: '', message: t('FIX_DAY_EXERCISE_NAME'), field: null });
+          continue;
+        }
+        const sets = exercise.sets || [];
+        if (!sets.length) {
+          fixes.push({ exerciseId: id, exercise: name, where: '', message: t('FIX_DAY_NO_SET'), field: null });
+          continue;
+        }
+        const kind = setKind(exercise);
+        for (const field of ['value', 'weight', 'rest'] as SetField[]) {
+          const bad = sets.map((set, i) => (workoutSetProblems(set, kind)[field] ? i + 1 : 0)).filter((n) => n > 0);
+          if (!bad.length) continue;
+          const which = bad.length === sets.length ? '' : t(bad.length === 1 ? 'FIX_DAY_SET' : 'FIX_DAY_SETS', { set: bad[0], sets: bad.join(', ') });
+          fixes.push({
+            exerciseId: id,
+            exercise: name,
+            where: [which, this.fieldLabel(exercise, field)].filter(Boolean).join(' · '),
+            message: this.fieldMessage(exercise, sets[bad[0] - 1], field),
+            field,
+          });
+        }
       }
-      const kind = setKind(exercise);
-      for (const field of ['value', 'weight', 'rest'] as SetField[]) {
-        const bad = sets.map((set, i) => (workoutSetProblems(set, kind)[field] ? i + 1 : 0)).filter((n) => n > 0);
-        if (!bad.length) continue;
-        const which = bad.length === sets.length ? '' : t(bad.length === 1 ? 'FIX_DAY_SET' : 'FIX_DAY_SETS', { set: bad[0], sets: bad.join(', ') });
-        fixes.push({
-          exerciseId: id,
-          exercise: name,
-          where: [which, this.fieldLabel(exercise, field)].filter(Boolean).join(' · '),
-          message: this.fieldMessage(exercise, sets[bad[0] - 1], field),
-          field,
-        });
+      // Several workouts: each fix says which one (« Cardio › Course · Minutes »).
+      const label = sessions.length > 1 ? this.sessionTabLabel(session, sessions.indexOf(session)) : '';
+      for (const fix of fixes.slice(before)) {
+        fix.session = session;
+        if (label) fix.exercise = [label, fix.exercise].filter(Boolean).join(' › ');
       }
     }
     // The rule also reads the day's other workouts (older programs): said, even if they are not shown here.
@@ -2395,6 +2502,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   goToFix(fix?: DayFix | null): void {
     const target = fix ?? this.dayFixes()[0];
     if (!target) return;
+    if (target.session) this.selectSession(target.session);
     const exercise = target.exerciseId ? this.selectedWorkoutSession?.exercises?.find((ex) => ex.id === target.exerciseId) : null;
     if (exercise && this.isCollapsed(exercise)) this.toggleCollapse(exercise);
     // Once the unfolded exercise is on the page.
@@ -2588,7 +2696,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       started: (day) => workoutDayActive(day),
       status: (day) => String((day as { status?: string }).status || ''),
       iso: (day) => isoOf(day.date),
-      title: (day) => day.workoutSessions?.[0]?.name?.trim() || this.ht('Workout', 'Séance'),
+      title: (day) => (day.workoutSessions || []).map((session) => session?.name?.trim()).filter(Boolean).join(' + ') || this.ht('Workout', 'Séance'),
       meta: (day) => this.summaryOf((day.workoutSessions || []).flatMap((session) => session?.exercises || [])) || '',
       lines: (day) => this.calendarLines(day),
       t: (key, params) => this.translate.instant(key, params),
@@ -2751,7 +2859,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const confirmed = await this.confirmDialog.ask({
       title: 'CONFIRM_ACTION.CLEAR_DAY_TITLE',
       text: 'CONFIRM_ACTION.CLEAR_DAY_TEXT',
-      params: { label: this.weekDayLabel(day) },
+      // Several workouts: only the open one is emptied, its name says which.
+      params: { label: this.daySessions.length > 1
+        ? `${this.weekDayLabel(day)} › ${this.sessionTabLabel(this.selectedWorkoutSession!, this.daySessions.indexOf(this.selectedWorkoutSession!))}`
+        : this.weekDayLabel(day) },
       confirm: 'CONFIRM_ACTION.CLEAR_DAY_CONFIRM',
       icon: 'x-circle',
     });
@@ -2970,6 +3081,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         day.restDay = true;
         day.workoutSessions = [];
         day.session = null;
+      } else if ((day.workoutSessions?.length || 0) > 1) {
+        // An extra workout added but left empty (no name, no exercise) is not sent; the first one always stays.
+        const kept = day.workoutSessions!.filter((session, i) => i === 0 || session.exercises?.length || session.name?.trim());
+        if (kept.length !== day.workoutSessions!.length) day.workoutSessions = kept;
       }
     });
   }
