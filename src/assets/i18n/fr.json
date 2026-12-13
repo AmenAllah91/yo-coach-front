@@ -6989,5 +6989,31 @@
   "EDITOR_LIBRARY_TAG": "Bibliothèque",
   "COPY_MEAL_TO_DAYS": "Copier ce repas vers d'autres jours",
   "EDITOR_ASSIGN_BUTTON": "Assigner",
-  "EDITOR_ASSIGN_HINT": "Assigner à des clients"
+  "EDITOR_ASSIGN_HINT": "Assigner à des clients",
+  "PROGRAM_ISSUE_OPTION_FOOD": "Jour {{day}}, repas {{meal}}, option {{option}}, aliment {{food}} : indiquez une quantité et une unité.",
+  "MEAL_OPTIONS": {
+    "ADD": "Ajouter une option",
+    "OPTION": "Option {{number}}",
+    "ANY": "Option",
+    "HINT": "Votre client choisit une option. Le changement vaut pour ce jour seulement.",
+    "NAME_LABEL": "Nom de l'option {{number}}",
+    "NAME_PLACEHOLDER": "Ex. : Pâtes + poulet",
+    "REMOVE": "Retirer l'option",
+    "REMOVE_ASK_TITLE": "Retirer cette option ?",
+    "REMOVE_ASK_TEXT": "« {{name}} » et ses aliments seront retirés du repas.",
+    "MAKE_FIRST": "Mettre en option 1",
+    "FIRST_LOCKED": "Retirez d'abord les autres options",
+    "COUNT": "{{count}} options",
+    "CLIENT_CHOSE": "Le client a choisi : {{chosen}} (prévu : {{planned}})",
+    "EMPTY": "Aucun aliment dans cette option.",
+    "CHANGE_MEAL": "Changer de repas",
+    "CHANGE_HINT": "Choisissez la version que vous mangez aujourd'hui. Les autres jours ne changent pas.",
+    "CURRENT": "Actuel",
+    "PLANNED_TAG": "Prévu par votre coach",
+    "PLANNED_BY_COACH": "Prévu par votre coach : {{name}}",
+    "BACK_TO_PLANNED": "Revenir",
+    "CHANGED": "Repas changé : {{name}}",
+    "DAY_LOCKED": "Ce jour ne peut plus être changé.",
+    "CHANGE_FAILED": "Le repas n'a pas pu être changé. Réessayez."
+  }
 }

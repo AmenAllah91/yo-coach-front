@@ -6981,5 +6981,31 @@
   "EDITOR_LIBRARY_TAG": "المكتبة",
   "COPY_MEAL_TO_DAYS": "نسخ هذه الوجبة إلى أيام أخرى",
   "EDITOR_ASSIGN_BUTTON": "إسناد",
-  "EDITOR_ASSIGN_HINT": "إسناد إلى العملاء"
+  "EDITOR_ASSIGN_HINT": "إسناد إلى العملاء",
+  "PROGRAM_ISSUE_OPTION_FOOD": "اليوم {{day}}، الوجبة {{meal}}، الخيار {{option}}، الطعام {{food}}: أدخل الكمية والوحدة.",
+  "MEAL_OPTIONS": {
+    "ADD": "إضافة خيار",
+    "OPTION": "الخيار {{number}}",
+    "ANY": "خيار",
+    "HINT": "يختار عميلك خيارًا واحدًا. التغيير لهذا اليوم فقط.",
+    "NAME_LABEL": "اسم الخيار {{number}}",
+    "NAME_PLACEHOLDER": "مثال: معكرونة + دجاج",
+    "REMOVE": "حذف الخيار",
+    "REMOVE_ASK_TITLE": "حذف هذا الخيار؟",
+    "REMOVE_ASK_TEXT": "سيتم حذف «{{name}}» وأطعمته من الوجبة.",
+    "MAKE_FIRST": "جعله الخيار 1",
+    "FIRST_LOCKED": "احذف الخيارات الأخرى أولًا",
+    "COUNT": "{{count}} خيارات",
+    "CLIENT_CHOSE": "اختار العميل: {{chosen}} (المخطط: {{planned}})",
+    "EMPTY": "لا يوجد طعام في هذا الخيار.",
+    "CHANGE_MEAL": "تغيير الوجبة",
+    "CHANGE_HINT": "اختر النسخة التي تأكلها اليوم. الأيام الأخرى لا تتغير.",
+    "CURRENT": "الحالية",
+    "PLANNED_TAG": "مخطط من مدربك",
+    "PLANNED_BY_COACH": "مخطط من مدربك: {{name}}",
+    "BACK_TO_PLANNED": "العودة",
+    "CHANGED": "تم تغيير الوجبة: {{name}}",
+    "DAY_LOCKED": "لم يعد بالإمكان تغيير هذا اليوم.",
+    "CHANGE_FAILED": "تعذر تغيير الوجبة. حاول مرة أخرى."
+  }
 }

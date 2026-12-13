@@ -93,6 +93,21 @@ export interface Food {
 }
 
 /* ================================
+   MealOption
+=================================*/
+/**
+ * « Options de repas » (2026-12-13): another version of a meal (« Pâtes + poulet » instead of « Riz + escalope »).
+ * The meal's own foods are option 1; these are options 2, 3… The server gives the ids, recomputes mealTargets and
+ * drops an option without food. The client can switch a meal to another option for one day only.
+ */
+export interface MealOption {
+  id?: string | null;
+  name?: string | null;
+  foods: Food[];
+  mealTargets?: MacroTargets | null;
+}
+
+/* ================================
    Meal
 =================================*/
 export interface Meal {
@@ -108,6 +123,15 @@ export interface Meal {
   draft?: boolean;
   mealTargets?: MacroTargets | null;
   foods: Food[];
+  /** Name of the version in `foods` (empty: « Option 1 »). */
+  optionName?: string | null;
+  /** Id of the version in `foods`, given by the server when the meal has options: kept as it is. */
+  optionId?: string | null;
+  /** The other versions of the meal (options 2, 3…). */
+  options?: MealOption[] | null;
+  /** The client switched this meal to another option: what the coach had planned (read only). */
+  plannedOptionId?: string | null;
+  plannedOptionName?: string | null;
 }
 
 /* ================================

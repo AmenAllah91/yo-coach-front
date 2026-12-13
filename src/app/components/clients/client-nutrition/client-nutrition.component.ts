@@ -1010,6 +1010,79 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     }));
   }
 
+  // « Options de repas » (2026-12-13): the coach gave the meal several versions; the client picks one for this day.
+  optionsMeal: any | null = null;
+  choosingOptionMealId: string | null = null;
+
+  hasMealOptions(meal: any): boolean { return (meal?.options || []).some((option: any) => (option?.foods || []).length); }
+
+  /** How many versions the meal has: the one in it and its other options. */
+  mealOptionTotal(meal: any): number { return 1 + (meal?.options || []).filter((option: any) => (option?.foods || []).length).length; }
+
+  /** « Changer de repas »: like the food swap, never on the coach's preview nor on a finished day not being edited. */
+  get canChangeMealOption(): boolean { return !this.previewMode && (!this.finished || this.editing); }
+
+  /** Every version of the meal: the one eaten (its foods) first, then the others, in the coach's order. */
+  mealVersions(meal: any): { id: string; name: string; foods: any[]; macros: NutritionTotals; current: boolean; planned: boolean }[] {
+    const plannedId = String(meal?.plannedOptionId || meal?.optionId || '');
+    const current = {
+      id: String(meal?.optionId || ''), name: this.currentOptionLabel(meal), foods: meal?.foods || [],
+      macros: mealMacros(meal), current: true, planned: !!plannedId && String(meal?.optionId || '') === plannedId,
+    };
+    const others = (meal?.options || []).filter((option: any) => (option?.foods || []).length).map((option: any, index: number) => ({
+      id: String(option?.id || ''),
+      name: String(option?.name || '').trim() || this.translate.instant('MEAL_OPTIONS.OPTION', { number: index + 2 }),
+      foods: option.foods, macros: mealMacros(option), current: false, planned: !!plannedId && String(option?.id || '') === plannedId,
+    }));
+    return [current, ...others];
+  }
+
+  currentOptionLabel(meal: any): string {
+    return String(meal?.optionName || '').trim() || this.translate.instant('MEAL_OPTIONS.OPTION', { number: 1 });
+  }
+
+  plannedOptionLabel(meal: any): string {
+    return String(meal?.plannedOptionName || '').trim() || this.translate.instant('MEAL_OPTIONS.OPTION', { number: 1 });
+  }
+
+  versionFoods(foods: any[]): string {
+    return (foods || []).map(food => capitalizeFirst(String(food?.name || food?.foodRef?.name || '').trim())).filter(Boolean).join(', ');
+  }
+
+  openMealOptions(meal: any): void {
+    if (!this.canChangeMealOption || this.choosingOptionMealId) return;
+    this.optionsMeal = meal;
+  }
+
+  closeMealOptions(): void { this.optionsMeal = null; }
+
+  /** A version chosen (or « Revenir » to the coach's one): saved at once, the page shows the plan sent back. */
+  chooseMealOption(meal: any, optionId: string, name: string): void {
+    const item = this.item;
+    this.optionsMeal = null;
+    if (!item || !meal?.id || !optionId || this.choosingOptionMealId || String(meal.optionId || '') === optionId) return;
+    this.choosingOptionMealId = meal.id;
+    this.subscriptions.add(this.nutritionService.chooseAssignedMealOption(item.plan.id, item.day.id, meal.id, optionId).subscribe({
+      next: (updatedPlan: any) => {
+        this.choosingOptionMealId = null;
+        const updatedDay = (updatedPlan?.mealDays || []).find((d: any) => d.id === item.day.id);
+        if (updatedPlan) {
+          const index = this.plans.findIndex(plan => plan.id === updatedPlan.id);
+          const merged = { ...item.plan, ...updatedPlan };
+          if (index >= 0) this.plans[index] = merged;
+          this.item = { plan: merged, day: updatedDay || item.day, date: item.date };
+        }
+        this.loadFoodImages();
+        this.loadSwappableFoods();
+        this.showToast(this.translate.instant('MEAL_OPTIONS.CHANGED', { name }), 'success');
+      },
+      error: (err: any) => {
+        this.choosingOptionMealId = null;
+        this.showToast(this.translate.instant(err?.status === 403 ? 'MEAL_OPTIONS.DAY_LOCKED' : 'MEAL_OPTIONS.CHANGE_FAILED'), 'error');
+      },
+    }));
+  }
+
   // Daily feedback (mobile _buildDailyFeedback)
   get feedbackRows(): { key: 'hunger' | 'energy' | 'digestion'; title: string; options: [string, string][] }[] {
     return [

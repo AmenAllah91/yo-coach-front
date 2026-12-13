@@ -284,7 +284,8 @@ export class NutritionCalendar {
     return mealLines(day).map((meal) => ({
       label: '',
       name: (/^(Meal \d+|New Meal)$/.test(meal.name) || !meal.name ? this.translate.instant('MEAL_NUMBER', { number: meal.number }) : meal.name)
-        + (meal.kcal ? ` · ${this.kcal(meal.kcal)} kcal` : ''),
+        + (meal.kcal ? ` · ${this.kcal(meal.kcal)} kcal` : '')
+        + (meal.optionCount > 1 ? ` · ${this.translate.instant('MEAL_OPTIONS.COUNT', { count: meal.optionCount })}` : ''),
       detail: meal.foods.join(', '),
     }));
   }

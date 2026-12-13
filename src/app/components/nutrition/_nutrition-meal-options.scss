@@ -1,0 +1,157 @@
+/* =====================================================================
+   « Options de repas » (2026-12-13): the other versions of a meal
+   (option 2, 3…), each with its name, its totals and its own food lines.
+   Brand colors: blue #44b4df, navy #0f172a, borders #e6e9ee, muted #64748b.
+   ===================================================================== */
+
+$rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
+
+/* « 2 options » next to the meal's status. */
+.np-root .np-meal-title-row small.np-meal-options-count,
+#{$rail} .np-meal-title-row small.np-meal-options-count {
+  padding: 1px 8px !important;
+  border-radius: 999px !important;
+  background: light-dark(#e8f6fc, #103545) !important;
+  color: light-dark(#1d7fa6, #8fd3ef) !important;
+  text-transform: none !important;
+  white-space: nowrap;
+}
+
+/* « Le client a choisi : … (prévu : …) » under the meal's name. */
+.np-root .np-meal-option-choice {
+  margin: 2px 0 4px;
+  color: light-dark(#1d7fa6, #8fd3ef);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* Title line of an option: « Option 2 », its name, its totals, its actions. */
+.np-root .np-option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+}
+
+.np-root .np-option-head__label {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: light-dark(#e8f6fc, #103545);
+  color: light-dark(#1d7fa6, #8fd3ef);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.np-root .np-option-head__name {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 320px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border-radius: 8px;
+  background: light-dark(#fff, #1d2125);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.np-root .np-option-head__name:focus {
+  outline: none;
+  border-color: #44b4df;
+  box-shadow: 0 0 0 3px rgba(68, 180, 223, .18);
+}
+
+.np-root .np-option-head__macros {
+  flex: 0 1 auto;
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.np-root .np-option-head__macros b {
+  color: light-dark(#0f172a, #e5ebf4);
+}
+
+.np-root .np-option-head__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.np-root .np-option-head__first,
+.np-root .np-option-head__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border-radius: 8px;
+  background: light-dark(#fff, #1d2125);
+  color: light-dark(#334155, #c9ced6);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-root .np-option-head__first {
+  padding: 0 10px;
+}
+
+.np-root .np-option-head__remove {
+  width: 32px;
+  padding: 0;
+}
+
+.np-root .np-option-head__remove i-feather {
+  width: 16px;
+  height: 16px;
+}
+
+.np-root .np-option-head__first:hover {
+  border-color: #44b4df;
+  color: #1d7fa6;
+}
+
+.np-root .np-option-head__remove:hover {
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* One option: a framed block under option 1. */
+.np-root .np-option {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed light-dark(#cbd5e1, #3a3f46);
+}
+
+.np-root .np-option__empty {
+  margin: 0 0 12px;
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 13px;
+}
+
+.np-root .np-option .np-center {
+  margin-top: 12px;
+}
+
+/* « Ajouter une option ». */
+.np-root .np-option-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.np-root .np-option-add small {
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+  text-align: center;
+}

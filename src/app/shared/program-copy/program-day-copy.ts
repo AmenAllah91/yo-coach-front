@@ -40,17 +40,33 @@ export function copyWorkoutDayContent(source: any, target: any): void {
   target.session = target.workoutSessions[0] ?? null;
 }
 
+/**
+ * A copied meal (already cloned) gets new ids. Its « options de repas » come too, without their ids (the server gives
+ * new ones), and without the client's choice of the source day (plannedOption*).
+ */
+export function freshMealCopy(meal: any): any {
+  const copy = { ...meal, id: newId() };
+  if (Array.isArray(copy.foods)) copy.foods = copy.foods.map((food: any) => ({ ...food, id: newId() }));
+  if (Array.isArray(copy.options)) {
+    copy.options = copy.options.map((option: any) => ({
+      ...option,
+      id: null,
+      foods: (option?.foods || []).map((food: any) => ({ ...food, id: newId() })),
+    }));
+  }
+  delete copy.optionId;
+  delete copy.plannedOptionId;
+  delete copy.plannedOptionName;
+  return copy;
+}
+
 export function copyMealDayContent(source: any, target: any): void {
   target.description = source?.description ?? '';
   target.cheatMeal = !!source?.cheatMeal;
   target.refeedDay = !!source?.refeedDay;
   target.dayTargets = source?.dayTargets ? clone(source.dayTargets) : source?.dayTargets ?? null;
   // New ids: the same meal must not appear twice in the plan.
-  target.meals = clone(source?.meals || []).map((meal: any) => ({
-    ...meal,
-    id: newId(),
-    foods: (meal?.foods || []).map((food: any) => ({ ...food, id: newId() })),
-  }));
+  target.meals = clone(source?.meals || []).map((meal: any) => freshMealCopy({ ...meal, foods: meal?.foods || [] }));
 }
 
 /**
@@ -73,8 +89,7 @@ export function mealCopyIndex(day: any, meal: any, position: number, isEmpty: (m
 }
 
 export function copyMealToDay(meal: any, target: any, position = -1, isEmpty: (meal: any) => boolean = () => false): void {
-  const copy = { ...clone(meal), id: newId() };
-  if (Array.isArray(copy.foods)) copy.foods = copy.foods.map((food: any) => ({ ...food, id: newId() }));
+  const copy = freshMealCopy(clone(meal));
   target.meals = Array.isArray(target.meals) ? target.meals : [];
   const at = mealCopyIndex(target, meal, position, isEmpty);
   if (at >= 0) target.meals[at] = copy;
