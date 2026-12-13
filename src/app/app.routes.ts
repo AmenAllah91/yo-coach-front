@@ -76,6 +76,7 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       // 2026-12-11: turn a feature off for every coach (AI, referral, video calls), then on again.
       {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
+      {path:'admin/invitations',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
         loadComponent: () => import('./components/admin/coaches/admin-coaches.component').then(m => m.AdminCoachesComponent),

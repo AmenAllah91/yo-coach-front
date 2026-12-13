@@ -1,0 +1,93 @@
+import { of, throwError } from 'rxjs';
+
+import { AdminCoachInvitesComponent } from './admin-coach-invites.component';
+import { CoachInvite } from 'app/service/coach-invites.service';
+
+describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => {
+  let api: jasmine.SpyObj<any>;
+  let billing: jasmine.SpyObj<any>;
+  let confirm: jasmine.SpyObj<any>;
+  let toast: jasmine.SpyObj<any>;
+  let component: AdminCoachInvitesComponent;
+  const translate = { instant: (key: string, params?: object) => params ? `${key}:${JSON.stringify(params)}` : key } as any;
+  const switches = { isOn: () => true } as any;
+
+  const invite = (over: Partial<CoachInvite> = {}): CoachInvite => ({
+    id: 'inv-1', code: 'YO-7KD3-QF2M', name: 'Sami', email: null, note: null, planId: 9, planName: 'Illimite',
+    duration: 'DATE', amount: null, endDate: '2027-03-31', status: 'PENDING', createdBy: 'admin',
+    createdAt: '2026-12-13T10:00:00Z', usedByUserId: null, usedByLogin: null, usedAt: null, grantStatus: null,
+    cancelledAt: null, ...over,
+  });
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj('CoachInvitesService', ['list', 'create', 'cancel']);
+    api.list.and.returnValue(of([invite({ id: 'old', status: 'USED' })]));
+    billing = jasmine.createSpyObj('AdminBillingService', ['plans']);
+    billing.plans.and.returnValue(of([
+      { id: 8, name: '10 clients', toUnits: 10, active: true },
+      { id: 9, name: 'Illimite', toUnits: 2147483647, active: true },
+      { id: 4, name: 'Old', toUnits: 50, active: true, archived: true },
+    ]));
+    confirm = jasmine.createSpyObj('ConfirmDialogService', ['ask']);
+    toast = jasmine.createSpyObj('ToastService', ['show']);
+    component = new AdminCoachInvitesComponent(api, billing, switches, confirm, toast, translate, { back: () => undefined } as any);
+    component.ngOnInit();
+  });
+
+  it('lists the invitations and offers the biggest plan first', () => {
+    expect(component.items.length).toBe(1);
+    expect(component.plans.map((p) => p.id)).toEqual([9, 8]);
+    component.openNew();
+    expect(component.form.planId).toBe('9');
+  });
+
+  it('makes a code for a tester and shows it to copy', () => {
+    const created = invite();
+    api.create.and.returnValue(of(created));
+    component.openNew();
+    component.form.name = ' Sami ';
+    component.form.endDate = '2027-03-31';
+
+    component.save();
+
+    expect(api.create).toHaveBeenCalledOnceWith({
+      name: 'Sami', email: null, note: null, planId: 9, duration: 'DATE', amount: null, endDate: '2027-03-31',
+    });
+    expect(component.lastCreated).toBe(created);
+    expect(component.items[0]).toBe(created);
+    expect(component.link(created)).toBe(`${window.location.origin}/register?invite=YO-7KD3-QF2M`);
+    expect(component.period(created)).toBe('INVITE_PERIOD_DATE:{"count":0,"date":"31/03/2027"}');
+  });
+
+  it('never sends an incomplete invitation', () => {
+    component.openNew();
+    component.form.name = 'Sami';
+    component.form.duration = 'MONTHS';
+    component.form.amount = 0;
+    expect(component.valid).toBeFalse();
+    component.save();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(component.formError).toBe('INVITE_ERR_FORM');
+  });
+
+  it('keeps the form open with a message when the server says no', () => {
+    api.create.and.returnValue(throwError(() => ({ status: 400 })));
+    component.openNew();
+    component.form.name = 'Sami';
+    component.form.duration = 'INDEFINITE';
+    component.save();
+    expect(component.formOpen).toBeTrue();
+    expect(component.formError).toBe('INVITE_ERR_SAVE');
+  });
+
+  it('cancels a code not used yet after confirmation', async () => {
+    component.items = [invite()];
+    confirm.ask.and.returnValue(Promise.resolve(true));
+    api.cancel.and.returnValue(of(invite({ status: 'CANCELLED' })));
+
+    await component.cancelInvite(component.items[0]);
+
+    expect(api.cancel).toHaveBeenCalledOnceWith('inv-1');
+    expect(component.items[0].status).toBe('CANCELLED');
+  });
+});
