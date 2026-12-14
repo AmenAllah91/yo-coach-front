@@ -167,12 +167,13 @@
   isolation: isolate;
   flex: 1;
   display: flex;
-  align-items: center;
+  /* 2026-12-14: from the top (not centred), so the invitation card shows without scrolling. */
+  align-items: flex-start;
   overflow: hidden;
-  padding: 40px 16px 56px;
+  padding: 16px 16px 48px;
 
   @media (min-width: 640px) {
-    padding: 64px 20px 80px;
+    padding: 16px 20px 64px;
   }
 }
 
@@ -245,22 +246,20 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 26px;
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 14px;
 }
 
 .ig-ring {
   position: absolute;
   inset: 0;
-  border: 1px solid rgba(92, 198, 255, 0.35);
+  border: 2px solid rgba(92, 198, 255, 0.75);
   border-radius: 50%;
+  box-shadow: 0 0 18px rgba(31, 169, 236, 0.45), inset 0 0 12px rgba(31, 169, 236, 0.25);
   opacity: 0;
 
-  /* Started by tick(), together with the hand. */
-  &.is-wave {
-    animation: ig-ripple 2.6s var(--ease-out);
-  }
+  /* Sent out by tick() (Web Animations), together with the hand: one circle on every « tac ». */
 }
 
 .ig-dial {
@@ -368,10 +367,6 @@
   }
 }
 
-.ig-seal.is-tick .ig-seal__core::after {
-  animation: ig-tick 0.9s var(--ease-out);
-}
-
 .ig-seal.is-open {
   /* Open: the clock stops. */
   .ig-seal__core::after {
@@ -408,7 +403,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 32px;
+  margin-bottom: 22px;
   text-align: center;
 }
 
@@ -439,7 +434,7 @@
 }
 
 .ig-heading {
-  margin: 20px 0 0;
+  margin: 14px 0 0;
   color: var(--ice);
   font-family: var(--display);
   font-size: 38px;
@@ -447,7 +442,7 @@
   line-height: 1.04;
 
   @media (min-width: 640px) {
-    font-size: 56px;
+    font-size: 46px;
   }
 }
 
@@ -464,8 +459,8 @@
 }
 
 .ig-lead {
-  max-width: 470px;
-  margin: 18px 0 0;
+  max-width: 600px;
+  margin: 12px auto 0;
   color: rgba(234, 244, 255, 0.6);
   font-size: 16px;
   line-height: 1.65;
@@ -1005,20 +1000,6 @@
   }
 }
 
-@keyframes ig-ripple {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  25% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-
 @keyframes ig-breathe {
   0%,
   100% {
@@ -1079,17 +1060,6 @@
   }
 }
 
-@keyframes ig-tick {
-  0% {
-    opacity: 0.8;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
-  }
-}
-
 @keyframes ig-turn {
   to {
     transform: rotate(360deg);
@@ -1105,10 +1075,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ig-wrap,
   .ig-orb,
-  .ig-ring.is-wave,
   .ig-dial,
   .ig-hand,
-  .ig-seal.is-tick .ig-seal__core::after,
   .ig-eyebrow::before,
   .ig-welcome,
   .ig-welcome__check,

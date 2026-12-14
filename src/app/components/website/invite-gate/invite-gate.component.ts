@@ -233,13 +233,35 @@ export class InviteGateComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ticks++;
     seal.style.setProperty('--ig-angle', `${this.ticks * 6}deg`);
     // On the same tick: the beat of the lock starts again, and the next circle goes out.
+    // 2026-12-14: started with the Web Animations API. Taking a class off and putting it back did not restart a CSS
+    // animation (the circles never went out on the website online).
+    if (this.reducedMotion() || typeof seal.animate !== 'function') return;
     const rings = seal.querySelectorAll<HTMLElement>('.ig-ring');
     const ring = rings.length ? rings[this.ticks % rings.length] : null;
-    seal.classList.remove('is-tick');
-    ring?.classList.remove('is-wave');
-    void seal.offsetWidth;
-    seal.classList.add('is-tick');
-    ring?.classList.add('is-wave');
+    ring?.animate(
+      [
+        { opacity: 0, transform: 'scale(0.75)' },
+        { opacity: 1, transform: 'scale(0.9)', offset: 0.12 },
+        { opacity: 0, transform: 'scale(2.1)' }
+      ],
+      { duration: 2400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    const core = seal.querySelector<HTMLElement>('.ig-seal__core');
+    try {
+      core?.animate(
+        [
+          { opacity: 0.8, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(1.22)' }
+        ],
+        { duration: 900, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::after' }
+      );
+    } catch {
+      // An old browser without animations of ::after: the circles are enough.
+    }
+  }
+
+  private reducedMotion(): boolean {
+    return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   private refuse(status: 'incomplete' | 'unknown' | 'used' | 'cancelled' | 'error'): void {
