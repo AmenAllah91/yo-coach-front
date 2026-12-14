@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -11,8 +11,11 @@ import { LanguageService } from '../../../service/language.service';
 
 /** The public site: the logo goes back to it. */
 const SITE_URL = 'https://yo-coach.app';
-/** Where a coach without a code asks for one (the address of the CGV of yo-coach.app). */
-const CONTACT_EMAIL = 'yocoach.support@gmail.com';
+/**
+ * A coach without a code applies on Instagram (2026-12-13): follows the account, then sends « WAVE » (same word in every language) in
+ * a direct message. The admin invites only followers. Empty while the account does not exist: the bar is hidden.
+ */
+export const INSTAGRAM_HANDLE = '';
 /** Time the « your place is ready » screen stays before the sign-up opens. */
 const WELCOME_DELAY_MS = 1600;
 
@@ -40,15 +43,17 @@ export function formatInviteBody(body: string): string {
   templateUrl: './invite-gate.component.html',
   styleUrl: './invite-gate.component.scss'
 })
-export class InviteGateComponent implements OnInit, OnDestroy {
+export class InviteGateComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly invites = inject(CoachInvitesService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly languageService = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   @ViewChild('codeInput') codeInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('seal') seal?: ElementRef<HTMLElement>;
 
   readonly siteUrl = SITE_URL;
   readonly languages = this.languageService.languages;
@@ -64,6 +69,9 @@ export class InviteGateComponent implements OnInit, OnDestroy {
   shake = false;
   private checkId = 0;
   private openTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The tick-tock of the seal: the hand moves one notch (6°) every second. Atmosphere only: no date, no promise. */
+  private ticker: ReturnType<typeof setInterval> | null = null;
+  private ticks = 0;
 
   ngOnInit(): void {
     this.translate.use(this.lang);
@@ -83,8 +91,16 @@ export class InviteGateComponent implements OnInit, OnDestroy {
     });
   }
 
+  ngAfterViewInit(): void {
+    // Outside Angular: one tick a second must not run the change detection of the page.
+    this.zone.runOutsideAngular(() => {
+      this.ticker = setInterval(() => this.tick(), 1000);
+    });
+  }
+
   ngOnDestroy(): void {
     if (this.openTimer) clearTimeout(this.openTimer);
+    if (this.ticker) clearInterval(this.ticker);
   }
 
   get code(): string {
@@ -137,10 +153,16 @@ export class InviteGateComponent implements OnInit, OnDestroy {
     card.style.setProperty('--my', `${event.clientY - box.top}px`);
   }
 
-  get requestHref(): string {
-    const subject = this.translate.instant('INVITE_GATE_REQUEST_SUBJECT');
-    const text = this.translate.instant('INVITE_GATE_REQUEST_BODY');
-    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  /** The Instagram account, without « @ »; empty: no « No code? » bar. */
+  instagramAccount = INSTAGRAM_HANDLE;
+
+  get instagramHandle(): string {
+    return `@${this.instagramAccount}`;
+  }
+
+  /** Opens the conversation with the account (Instagram app on a phone, instagram.com on a computer). */
+  get instagramDmUrl(): string {
+    return `https://ig.me/m/${encodeURIComponent(this.instagramAccount)}`;
   }
 
   onInput(input: HTMLInputElement): void {
@@ -203,6 +225,21 @@ export class InviteGateComponent implements OnInit, OnDestroy {
     void this.authService.login(new URL('/', window.location.origin).toString()).catch((error) => {
       console.error('Unable to start authentication:', error);
     });
+  }
+
+  private tick(): void {
+    const seal = this.seal?.nativeElement;
+    if (!seal || this.status === 'valid') return;
+    this.ticks++;
+    seal.style.setProperty('--ig-angle', `${this.ticks * 6}deg`);
+    // On the same tick: the beat of the lock starts again, and the next circle goes out.
+    const rings = seal.querySelectorAll<HTMLElement>('.ig-ring');
+    const ring = rings.length ? rings[this.ticks % rings.length] : null;
+    seal.classList.remove('is-tick');
+    ring?.classList.remove('is-wave');
+    void seal.offsetWidth;
+    seal.classList.add('is-tick');
+    ring?.classList.add('is-wave');
   }
 
   private refuse(status: 'incomplete' | 'unknown' | 'used' | 'cancelled' | 'error'): void {
