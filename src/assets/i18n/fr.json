@@ -6227,6 +6227,8 @@
   "FEATURE_SWITCH_SAVE_ERROR": "Le changement n'est pas enregistré. Réessayez.",
   "FEATURE_SWITCH_SIGNUP_OPEN": "Inscription libre des coachs",
   "FEATURE_SWITCH_SIGNUP_OPEN_HINT": "Coupée : un nouveau coach ne peut s'inscrire qu'avec un code d'invitation (Admin › Invitations).",
+  "FEATURE_SWITCH_SITE_OPEN": "Site vitrine ouvert",
+  "FEATURE_SWITCH_SITE_OPEN_HINT": "Coupé : yo-coach.app n'affiche que la page « Accès sur invitation ». Connexion, pages légales et contact restent ouverts.",
   "ADMIN_COACH_INVITES": "Invitations",
   "INVITE_SUBTITLE": "Un code personnel par testeur. Le coach qui s'inscrit avec son code reçoit tout de suite l'offre choisie, gratuite pour la durée choisie.",
   "INVITE_NEW": "Nouvelle invitation",

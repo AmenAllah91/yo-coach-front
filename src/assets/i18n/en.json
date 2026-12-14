@@ -6227,6 +6227,8 @@
   "FEATURE_SWITCH_SAVE_ERROR": "The change was not saved. Try again.",
   "FEATURE_SWITCH_SIGNUP_OPEN": "Open sign-up for coaches",
   "FEATURE_SWITCH_SIGNUP_OPEN_HINT": "Off: a new coach can sign up only with an invitation code (Admin › Invitations).",
+  "FEATURE_SWITCH_SITE_OPEN": "Showcase website open",
+  "FEATURE_SWITCH_SITE_OPEN_HINT": "Off: yo-coach.app shows only the « On invitation » page. Login, legal pages and contact stay open.",
   "ADMIN_COACH_INVITES": "Invitations",
   "INVITE_SUBTITLE": "One personal code per tester. The coach who signs up with their code gets the chosen plan at once, free for the chosen time.",
   "INVITE_NEW": "New invitation",
