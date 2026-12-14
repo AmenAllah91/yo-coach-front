@@ -29,11 +29,14 @@
 
     <div class="ig-wrap">
       <!-- The vault: a dial that turns slowly around the lock; it opens once the code is valid. -->
-      <div class="ig-seal" [class.is-open]="status === 'valid'" [class.is-busy]="status === 'checking'" aria-hidden="true">
-        <span class="ig-ring ig-ring--1"></span>
-        <span class="ig-ring ig-ring--2"></span>
+      <div #seal class="ig-seal" [class.is-open]="status === 'valid'" [class.is-busy]="status === 'checking'" aria-hidden="true">
+        <!-- One circle goes out on every tick of the hand (tick() in the component). -->
+        <span class="ig-ring"></span>
+        <span class="ig-ring"></span>
+        <span class="ig-ring"></span>
         <span class="ig-dial"></span>
         <span class="ig-dial ig-dial--inner"></span>
+        <span class="ig-hand"></span>
         <span class="ig-seal__core">
           <i class="bi" [ngClass]="status === 'valid' ? 'bi-unlock-fill' : 'bi-lock-fill'"></i>
         </span>
@@ -130,9 +133,14 @@
         </div>
       </div>
 
-      <div class="ig-apply">
-        <p>{{ 'INVITE_GATE_NO_CODE' | translate }}</p>
-        <a class="ig-apply__link" [href]="requestHref">
+      <!-- No code: apply on Instagram (follow, then « WAVE » in a direct message). -->
+      <div class="ig-apply" *ngIf="instagramAccount">
+        <span class="ig-apply__icon" aria-hidden="true"><i class="bi bi-instagram"></i></span>
+        <div class="ig-apply__text">
+          <p class="ig-apply__title">{{ 'INVITE_GATE_NO_CODE' | translate }}</p>
+          <p class="ig-apply__how" [innerHTML]="'INVITE_GATE_APPLY_HOW' | translate:{ handle: '<strong dir=&quot;ltr&quot;>' + instagramHandle + '</strong>' }"></p>
+        </div>
+        <a class="ig-apply__link" [href]="instagramDmUrl" target="_blank" rel="noopener">
           <span>{{ 'INVITE_GATE_REQUEST' | translate }}</span>
           <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
         </a>
