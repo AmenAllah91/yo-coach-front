@@ -12,6 +12,7 @@ import { SubscriptionNoticeComponent } from 'app/components/subscription-notice/
 import { SubscriptionBannerComponent } from 'app/components/subscription-banner/subscription-banner.component';
 import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
 import { SupportDialogComponent } from '@shared/components/support-dialog/support-dialog.component';
+import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feedback-dialog.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 
@@ -31,6 +32,7 @@ import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-c
     AnnouncementBannerComponent,
     ConfirmDialogComponent,
     SupportDialogComponent,
+    FeedbackDialogComponent,
     PostCreateAssignComponent,
   ],
 })

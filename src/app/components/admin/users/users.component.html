@@ -266,7 +266,10 @@
                 <option value="ROLE_CLIENT">{{ 'CLIENT' | translate }}</option>
                 <option value="ROLE_COACH">{{ 'COACH' | translate }}</option>
                 <option value="ROLE_ADMIN">{{ 'ADMIN' | translate }}</option>
+                <option value="ROLE_SUPPORT">{{ 'STAFF_SUPPORT' | translate }}</option>
+                <option value="ROLE_FINANCE">{{ 'STAFF_FINANCE' | translate }}</option>
               </select>
+              <small class="field-help" *ngIf="editForm.role === 'ROLE_SUPPORT' || editForm.role === 'ROLE_FINANCE' || editForm.role === 'ROLE_ADMIN'">{{ staffHelp(editForm.role) | translate }}</small>
             </div>
 
             <div class="form-check form-field-full">
@@ -351,6 +354,19 @@
               <input id="activated" type="checkbox" [(ngModel)]="editForm.activated" />
               <label for="activated">{{ 'ACTIVE_USER' | translate }}</label>
             </div>
+
+            <div class="form-field form-field-full">
+              <label for="staff-access">{{ 'STAFF_ACCESS' | translate }}</label>
+              <select id="staff-access" [(ngModel)]="staffAccess">
+                <option value="">{{ 'STAFF_NONE' | translate }}</option>
+                <option value="ROLE_SUPPORT">{{ 'STAFF_SUPPORT' | translate }}</option>
+                <option value="ROLE_FINANCE">{{ 'STAFF_FINANCE' | translate }}</option>
+                <option value="ROLE_ADMIN">{{ 'ADMIN' | translate }}</option>
+              </select>
+              <small class="field-help">{{ staffHelp(staffAccess) | translate }}</small>
+              <small class="field-help">{{ 'STAFF_NEXT_SIGN_IN' | translate }}</small>
+            </div>
+            <p class="form-field-full staff-error" role="alert" *ngIf="staffError">{{ staffError | translate }}</p>
           </div>
         </ng-container>
 
@@ -387,7 +403,10 @@
                 <option value="ROLE_CLIENT">{{ 'CLIENT' | translate }}</option>
                 <option value="ROLE_COACH">{{ 'COACH' | translate }}</option>
                 <option value="ROLE_ADMIN">{{ 'ADMIN' | translate }}</option>
+                <option value="ROLE_SUPPORT">{{ 'STAFF_SUPPORT' | translate }}</option>
+                <option value="ROLE_FINANCE">{{ 'STAFF_FINANCE' | translate }}</option>
               </select>
+              <small class="field-help" *ngIf="editForm.role === 'ROLE_SUPPORT' || editForm.role === 'ROLE_FINANCE' || editForm.role === 'ROLE_ADMIN'">{{ staffHelp(editForm.role) | translate }}</small>
             </div>
 
             <div class="form-check form-field-full">

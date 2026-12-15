@@ -834,3 +834,7 @@
   .toolbar, .table-wrapper { padding-inline-start: 14px; padding-inline-end: 14px; }
   .add-user-btn, .tab-btn, .modal-secondary-btn, .modal-primary-btn { min-height: 44px; height: auto; }
 }
+
+/* 2026-12-14: what each access gives, and why it could not be changed. */
+.field-help { display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; color: light-dark(#64748b, #a5abb4); }
+.staff-error { margin: 0; font-size: 13px; color: light-dark(#b42318, #ff8b7d); }

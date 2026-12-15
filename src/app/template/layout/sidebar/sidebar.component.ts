@@ -20,6 +20,7 @@ import { CoachSubscriptionState } from 'app/models/coach-subscription-state.mode
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SupportService } from 'app/service/support.service';
+import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
 
 const DESKTOP_BREAKPOINT = 1024;
@@ -494,6 +495,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /** « Contacter le support » (2026-12-09): the same e-mail as the phone app's settings. Coaches only. */
   private readonly support = inject(SupportService);
+
+  private readonly appFeedback = inject(AppFeedbackService);
+
+  openFeedback(): void {
+    this.accountMenuOpen = false;
+    this.appFeedback.open();
+  }
 
   openSupport(): void {
     this.accountMenuOpen = false;
