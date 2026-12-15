@@ -7144,5 +7144,6 @@
     "CHANGED": "Repas changé : {{name}}",
     "DAY_LOCKED": "Ce jour ne peut plus être changé.",
     "CHANGE_FAILED": "Le repas n'a pas pu être changé. Réessayez."
-  }
+  },
+  "WORKOUTS_OF_THE_DAY": "Séances du jour"
 }

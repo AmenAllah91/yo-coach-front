@@ -169,7 +169,7 @@ export class ClientActivityDetailComponent implements OnChanges {
     return !name || /^(day|jour)\s*\d+$/i.test(name) ? dayLabel : `${dayLabel} – ${name}`;
   }
 
-  workoutActivityStatusLabel(activity: WorkoutActivity): string {
+  workoutActivityStatusLabel(activity: Pick<WorkoutActivity, 'status'>): string {
     return workoutActivityStatusLabel(this.translate, activity);
   }
 
