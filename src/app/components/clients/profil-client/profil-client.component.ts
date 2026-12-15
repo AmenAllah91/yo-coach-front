@@ -1251,6 +1251,11 @@ export class ProfilClientComponent {
         this.activeTab = tab;
         this.loadTabData(tab);
       }
+      // « Voir comme mon client » from the list of clients: opened once, then taken out of the address.
+      if (params['apercu'] === '1') {
+        Promise.resolve().then(() => this.openClientPreview());
+        this.router.navigate([], { relativeTo: this.route, queryParams: { apercu: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
       this.notificationAssignmentId = params['assignmentId'] || null;
       if (params['workoutDayId']) this.linkedWorkoutDayId = params['workoutDayId'];
       if (params['nutritionDayId']) this.linkedNutritionDayId = params['nutritionDayId'];

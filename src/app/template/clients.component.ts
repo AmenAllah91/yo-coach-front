@@ -770,6 +770,14 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.router.navigateByUrl(url, { state: { profileClient: client } });
   }
 
+  /** « Voir comme mon client » from the list: the profile opens with the client's view on top (?apercu=1). */
+  previewAsClient(client: Client, event?: Event): void {
+    event?.stopPropagation();
+    this.openDropdownId = null;
+    this.profileCache.prefetch(sessionStorage.getItem('userId'), client.id);
+    void this.router.navigate(['/clients/profil-client', client.id], { queryParams: { apercu: 1 }, state: { profileClient: client } });
+  }
+
   sendMessage(client: Client) {
     console.log('Send message to:', client);
   }
