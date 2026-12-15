@@ -548,3 +548,10 @@
 .program-tracking + .workout-activity, .program-tracking + .nutrition-activity { margin-top: 10px; }
 .workout-activity__header, .nutrition-activity__header { min-height: 56px; }
 @media (max-width: 560px) { .program-tracking__tabs { width: 100%; } .program-tracking__tabs button { flex: 1; justify-content: center; } }
+
+// Several workouts in the day (2026-12-15): one small status per workout, under the day's.
+.activity-sessions { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.activity-sessions__item { font-size:10px; padding:2px 8px; }
+.activity-sessions--detail { flex-direction:column; gap:8px; margin:0 0 16px; padding:12px 14px; border:1px solid light-dark(#e5e9ef, #2b3036); border-radius:12px; }
+.activity-sessions--detail > strong { font-size:12px; }
+.activity-sessions__row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; font-weight:600; }

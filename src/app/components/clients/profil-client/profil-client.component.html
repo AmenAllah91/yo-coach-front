@@ -399,6 +399,9 @@
                 <i></i>{{ workoutActivityStatusLabel(activity) }}
               </span>
               <small>{{ workoutActivityMode(activity) }}</small>
+              <span *ngIf="activity.sessions.length" class="activity-sessions">
+                <span *ngFor="let session of activity.sessions" class="activity-status activity-sessions__item" [attr.data-status]="session.status"><i></i>{{ session.name }} · {{ workoutActivityStatusLabel(session) }}</span>
+              </span>
             </div>
             <div class="workout-activity__duration">
               <i class="far fa-clock"></i>{{ workoutActivityDuration(activity) }}
@@ -583,6 +586,9 @@
               <span class="activity-history-card__status">
                 <span class="activity-status" [attr.data-status]="activity.status"><i></i>{{ workoutActivityStatusLabel(activity) }}</span>
                 <small>{{ workoutActivityMode(activity) }}</small>
+                <span *ngIf="activity.sessions.length" class="activity-sessions">
+                <span *ngFor="let session of activity.sessions" class="activity-status activity-sessions__item" [attr.data-status]="session.status"><i></i>{{ session.name }} · {{ workoutActivityStatusLabel(session) }}</span>
+              </span>
               </span>
               <span class="activity-history-card__duration"><i class="far fa-clock"></i> {{ workoutActivityDuration(activity) }}</span>
               <span class="activity-history-card__exercise" [attr.data-label]="'EXERCISES' | translate">

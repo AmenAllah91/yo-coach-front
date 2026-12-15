@@ -42,6 +42,32 @@ describe('SidebarComponent referral menu (2026-11-11)', () => {
   });
 });
 
+describe('SidebarComponent empty « Business » (2026-12-15)', () => {
+  const business = {
+    path: '',
+    submenu: [{ path: '/grow/contact-form' }, { path: '/websites/create' }, { path: '/websites/leads' }, { path: '/theme' }],
+  } as any;
+  const hidden = (offCodes: string[], item: any = business): boolean => {
+    const ctx: any = { subscriptionState: null, featureSwitches: { isOff: (code: string) => offCodes.includes(code) } };
+    ctx.isHidden = SidebarComponent.prototype.isHidden.bind(ctx);
+    return ctx.isHidden(item);
+  };
+  const all = ['feature.website', 'feature.branding', 'feature.contact_form'];
+
+  it('hides the group once the site, the branding and the contact form are off', () => {
+    expect(hidden(all)).toBeTrue();
+    expect(hidden([])).toBeFalse();
+    expect(hidden(['feature.website', 'feature.contact_form'])).toBeFalse(); // branding still on
+  });
+
+  it('hides the leads only when the site and the contact form are both off', () => {
+    const leads = { path: '/websites/leads' };
+    expect(hidden(['feature.website'], leads)).toBeFalse();
+    expect(hidden(['feature.contact_form'], leads)).toBeFalse();
+    expect(hidden(['feature.website', 'feature.contact_form'], leads)).toBeTrue();
+  });
+});
+
 describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
   const shown = (ctx: Record<string, unknown> = {}): boolean =>
     Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'showReferralCard')!.get!.call(

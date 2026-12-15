@@ -151,6 +151,11 @@
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
       </button>
+      <!-- « Payments » (2026-12-15): moved here from « Business »; the head coach's own page, like « Team ». -->
+      <button *ngIf="showPayments" type="button" class="account-menu-item" (click)="openPayments()">
+        <i-feather name="credit-card"></i-feather>
+        <span>{{ 'PAY_PAGE_TITLE' | translate }}</span>
+      </button>
       <!-- « Team » (2026-12-11): moved here from the side menu; the head coach's own page, rarely opened. -->
       <button *ngIf="showTeam" type="button" class="account-menu-item" (click)="openTeam()">
         <i-feather name="user-check"></i-feather>

@@ -240,6 +240,48 @@
     </ng-container>
 
     <!-- ===================== DAY (mobile WorkoutDetailScreen) ===================== -->
+    <!-- ===================== SEVERAL WORKOUTS IN THE DAY (2026-12-15) ===================== -->
+    <!-- « Cardio » then « Musculation »: each has its title and status and is started, logged or missed on its own. -->
+    <ng-container *ngIf="view === 'sessions' && sessionsItem as day">
+      <header class="day-header">
+        <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="backFromSessions()"><i-feather name="arrow-left"></i-feather></button>
+        <div class="day-header__copy">
+          <div class="day-header__title-row">
+            <h1>{{ dayTitle(day) }}</h1>
+            <span class="yc-chip" [style.--chip-color]="statusChip(day).color">
+              <i-feather *ngIf="statusChip(day).icon" [name]="statusChip(day).icon!"></i-feather>{{ statusChip(day).label }}
+            </span>
+          </div>
+          <p>{{ sessionsSubtitle }}</p>
+        </div>
+      </header>
+
+      <p class="sessions-intro">{{ t(sessionCards.length + ' workouts this day (' + sessionsDone + ' done): each one is started and finished on its own.',
+        sessionCards.length + ' séances ce jour-là (' + sessionsDone + ' faite' + (sessionsDone > 1 ? 's' : '') + ') : chacune se commence et se termine à part.') }}</p>
+
+      <div class="sessions-list">
+        <article *ngFor="let card of sessionCards" class="yc-card day-card session-card" [attr.data-session]="card.index" (click)="openSession(card.index)">
+          <div class="day-card__copy">
+            <div class="day-card__title-row">
+              <h3>{{ card.title }}</h3>
+              <span class="yc-chip" [style.--chip-color]="card.chip.color">
+                <i-feather *ngIf="card.chip.icon" [name]="card.chip.icon!"></i-feather>{{ card.chip.label }}
+              </span>
+            </div>
+            <p class="day-card__meta">
+              <span><i-feather name="dumbbell"></i-feather>{{ card.exercises }} {{ card.exercises > 1 ? t('exercises', 'exercices') : t('exercise', 'exercice') }}</span>
+              <span *ngIf="card.minutes > 0"><i-feather name="clock"></i-feather>~{{ card.minutes }} min</span>
+            </p>
+            <p *ngIf="card.names" class="day-card__plan">{{ card.names }}</p>
+            <button type="button" class="yc-btn session-card__action" [class.yc-btn--brand]="!card.finished" [class.yc-btn--secondary]="card.finished"
+                    (click)="$event.stopPropagation(); openSession(card.index)">
+              <i-feather [name]="card.finished ? 'eye' : 'play'"></i-feather>{{ card.action }}
+            </button>
+          </div>
+        </article>
+      </div>
+    </ng-container>
+
     <ng-container *ngIf="view === 'day' && item && !exercisePage">
       <header class="day-header">
         <button type="button" class="yc-back" [disabled]="saving" [attr.aria-label]="t('Back', 'Retour')" (click)="backToList()"><i-feather name="arrow-left"></i-feather></button>

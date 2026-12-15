@@ -352,17 +352,7 @@ export const items: RouteInfo[] = [
     badgeClass: '',
     roles: ['ROLE_COACH'],
     submenu: [
-      {
-        path: '/payments',
-        title: 'PAY_PAGE_TITLE',
-        iconType: 'feather',
-        icon: 'credit-card',
-        class: '',
-        groupTitle: false,
-        badge: '',
-        badgeClass: '',
-        submenu: [],
-      },
+      // « Payments » left this menu on 2026-12-15: it is in the account menu, above « Team ».
       {
         path: '/grow/contact-form',
         title: 'CONTACT_FORM',
