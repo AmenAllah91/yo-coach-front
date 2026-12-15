@@ -434,15 +434,32 @@
 }
 
 .ig-heading {
-  margin: 14px 0 0;
+  position: relative;
+  margin: 16px 0 0;
+  padding-bottom: 22px;
   color: var(--ice);
   font-family: var(--display);
-  font-size: 38px;
-  letter-spacing: -0.04em;
-  line-height: 1.04;
+  font-size: 40px;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 
   @media (min-width: 640px) {
-    font-size: 46px;
+    font-size: 58px;
+  }
+
+  /* A thin beam of light under the title, with a bright point in the middle. */
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 160px;
+    height: 2px;
+    margin-left: -80px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue) 30%, #fff 50%, var(--blue) 70%, transparent);
+    box-shadow: 0 0 14px 1px rgba(31, 169, 236, 0.7);
+    opacity: 0.9;
   }
 }
 
@@ -452,10 +469,50 @@
 }
 
 .ig-heading__accent {
-  background: linear-gradient(90deg, var(--ice) 0%, var(--blue-2) 45%, var(--blue) 100%);
+  /* The colours of the brand, from ice to deep blue and back, with a slow light that crosses the words. */
+  background:
+    linear-gradient(
+      105deg,
+      transparent 40%,
+      rgba(255, 255, 255, 0.95) 50%,
+      transparent 60%
+    ),
+    linear-gradient(
+      100deg,
+      var(--ice) 0%,
+      #b9e3ff 18%,
+      var(--blue-2) 38%,
+      var(--blue) 58%,
+      #0f7fc4 72%,
+      var(--blue-2) 88%,
+      var(--ice) 100%
+    );
+  background-size:
+    250% 100%,
+    100% 100%;
+  background-position:
+    150% 0,
+    0 0;
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 0 26px rgba(31, 169, 236, 0.35));
+  animation: ig-sheen 6s var(--ease-out) 1.2s infinite;
+}
+
+@keyframes ig-sheen {
+  0% {
+    background-position:
+      150% 0,
+      0 0;
+  }
+  45%,
+  100% {
+    background-position:
+      -60% 0,
+      0 0;
+  }
 }
 
 .ig-lead {
@@ -1073,6 +1130,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ig-heading__accent {
+    animation: none;
+  }
+
   .ig-wrap,
   .ig-orb,
   .ig-dial,
