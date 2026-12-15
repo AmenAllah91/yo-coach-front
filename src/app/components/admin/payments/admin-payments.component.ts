@@ -13,6 +13,8 @@ import { PaymentIncidentCardComponent } from '../payment-incident/payment-incide
   imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule,PaymentIncidentCardComponent],
   templateUrl:'./admin-payments.component.html',styleUrl:'./admin-payments.component.scss'})
 export class AdminPaymentsComponent implements OnInit {
+  /** 2026-12-14: Finance reads this page too; the payment incident (start / end) stays with administrators. */
+  readonly isAdmin = (() => { try { return JSON.parse(sessionStorage.getItem('roles') || '[]').some((r: string) => ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r)); } catch { return false; } })();
   filters:PaymentFilters=this.emptyFilters();
   result:PaymentPage|null=null;loading=true;error=false;
   methods:string[]=[];currencies:string[]=[];

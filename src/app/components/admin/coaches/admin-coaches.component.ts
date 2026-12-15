@@ -95,6 +95,10 @@ export class AdminCoachesComponent implements OnInit {
   get canManage():boolean {
     try{return JSON.parse(sessionStorage.getItem('roles')||'[]').some((r:string)=>['ROLE_ADMIN','ROLE_SUPER_ADMIN'].includes(r));}catch{return false;}
   }
+  /** 2026-12-14: Support may lengthen a trial (nothing else on this page); Finance only reads. */
+  get canExtendAsSupport():boolean {
+    try{return JSON.parse(sessionStorage.getItem('roles')||'[]').includes('ROLE_SUPPORT');}catch{return false;}
+  }
   get accountActions(): CoachAccountAction[] {
     if (!this.coach) return [];
     return this.coach.accountStatus === 'BANNED' ? ['UNBLOCK'] : this.coach.accountStatus === 'DISABLED' ? ['ACTIVATE', 'BLOCK'] : ['BLOCK', 'DISABLE'];

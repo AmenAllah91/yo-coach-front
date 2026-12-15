@@ -40,6 +40,9 @@
     <ng-container *ngIf="coach as item">
       <p *ngIf="!item.billingAvailable" role="status" class="notice warning">{{ 'COACH_BILLING_WARNING' | translate }}</p>
       <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}</h2><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
+      <div class="account-actions" *ngIf="!canManage&&canExtendAsSupport&&canExtend&&item.billingAvailable&&item.subscription?.subscriptionId">
+        <button type="button" class="secondary-btn" [disabled]="billingBusy" (click)="openBillingAction('EXTEND_TRIAL')">{{'COACH_EXTEND_TRIAL'|translate}}</button>
+      </div>
       <div class="account-actions" *ngIf="canManage">
         <button *ngFor="let action of accountActions" class="secondary-btn" [class.danger-action]="action === 'BLOCK' || action === 'DISABLE'" type="button" [disabled]="actionBusy || loading" (click)="openAccountAction(action)">{{ label('ACTION', action) | translate }}</button>
         <ng-container *ngIf="item.billingAvailable&&item.subscription?.subscriptionId">
