@@ -52,7 +52,7 @@ export class CoachOnboardingComponent implements OnInit {
       biggestChallenge: [''], biggestChallengeOther: ['', Validators.maxLength(180)], businessGoals: [[]], targetClientsRange: [''],
     }, { validators: this.businessConditionalValidator });
     const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    this.locationForm = this.fb.group({ country: ['', Validators.required], city: ['', [Validators.required, Validators.maxLength(100)]], timezone: [browserTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
+    this.locationForm = this.fb.group({ country: ['', Validators.required], timezone: [browserTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
     this.unitsForm = this.fb.group({ weightUnit: ['kg', Validators.required], distanceUnit: ['km', Validators.required], measurementUnit: ['cm', Validators.required] });
   }
 
@@ -80,7 +80,7 @@ export class CoachOnboardingComponent implements OnInit {
   private applyState(state: CoachOnboardingState): void { if (state.completed) { this.router.navigate(['/coach-dashboard']); return; } this.applyStateData(state); this.activeStepIndex = state.currentStep === 'location-timezone' ? 1 : state.currentStep === 'units' ? 2 : 0; this.businessForm.markAsPristine(); this.locationForm.markAsPristine(); this.unitsForm.markAsPristine(); }
   private applyStateData(state: CoachOnboardingState): void {
     this.businessForm.patchValue({ coachRole: state.coachRole || '', coachRoleOther: state.coachRoleOther || '', coachingMode: state.coachingMode || '', activeClientsRange: state.activeClientsRange || '', managementTools: state.managementTools || [], managementOther: state.managementOther || '', coachingSoftware: state.coachingSoftware || '', biggestChallenge: state.biggestChallenge || '', biggestChallengeOther: state.biggestChallengeOther || '', businessGoals: state.businessGoals || [], targetClientsRange: state.targetClientsRange || '' }, { emitEvent: false });
-    this.locationForm.patchValue({ country: state.country || '', city: state.city || '', timezone: state.timezone || this.locationForm.get('timezone')?.value, language: state.language || 'English' }, { emitEvent: false });
+    this.locationForm.patchValue({ country: state.country || '', timezone: state.timezone || this.locationForm.get('timezone')?.value, language: state.language || 'English' }, { emitEvent: false });
     const hasSavedUnits = state.completedSteps?.includes('units') || state.currentStep === 'completed'; this.unitsForm.patchValue(hasSavedUnits ? { weightUnit: state.weightUnit || 'kg', distanceUnit: state.distanceUnit || 'km', measurementUnit: state.measurementUnit || 'cm' } : this.defaultUnitsForCountry(state.country), { emitEvent: false });
   }
   private defaultUnitsForCountry(country: string | null | undefined): { weightUnit: CoachWeightUnit; distanceUnit: CoachDistanceUnit; measurementUnit: CoachMeasurementUnit } { const normalized = String(country || '').toLowerCase(); if (normalized.includes('united states')) return { weightUnit: 'lbs', distanceUnit: 'miles', measurementUnit: 'in' }; if (normalized === 'united kingdom') return { weightUnit: 'kg', distanceUnit: 'miles', measurementUnit: 'cm' }; return { weightUnit: 'kg', distanceUnit: 'km', measurementUnit: 'cm' }; }
