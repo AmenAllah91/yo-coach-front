@@ -40,7 +40,7 @@ button,input,select { font:inherit; }
 .nested,.nested-field { margin-top:12px; }
 .nested-field label,.location-grid label,form>label,.language-field label { display:block; font-size:14px; font-weight:600; margin-top:18px; }
 .field-error { margin-top:5px; color:light-dark(#b42318, #ff8b7a); font-size:12px; }
-.location-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.location-grid { display:grid; grid-template-columns:1fr; gap:18px; }
 .location-grid label { margin-top:0; }
 small { display:block; color:light-dark(#1597c6, #44b6e7); font-size:12px; margin-top:4px; }
 .language-field { margin-top:24px; }

@@ -1,0 +1,63 @@
+<div class="sd-overlay" *ngIf="isOpen" (click)="onBackdropClick()">
+  <div class="sd-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="sd-title">
+    <div class="sd-header">
+      <h2 class="sd-title" id="sd-title">{{ 'SUPPORT.TITLE' | translate }}</h2>
+      <button class="sd-close" type="button" (click)="close()" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </div>
+
+    <!-- Sent -->
+    <div class="sd-body sd-done" *ngIf="state === 'sent'">
+      <i-feather name="check-circle" class="sd-done__icon"></i-feather>
+      <p class="sd-done__title">{{ 'SUPPORT.SENT_TITLE' | translate }}</p>
+      <p class="sd-hint">{{ 'SUPPORT.SENT_TEXT' | translate }}</p>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn sd-btn--primary" (click)="close()">{{ 'CLOSE' | translate }}</button>
+      </div>
+    </div>
+
+    <!-- Not sent: the address, to copy -->
+    <div class="sd-body" *ngIf="state === 'failed' || state === 'tooMany'">
+      <p class="sd-error">
+        {{ (state === 'tooMany' ? 'SUPPORT.TOO_MANY' : 'SUPPORT.FAILED') | translate }}
+      </p>
+      <div class="sd-address">
+        <span>{{ supportEmail }}</span>
+        <button type="button" class="sd-btn" (click)="copyAddress()">
+          <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>
+          {{ (copied ? 'SUPPORT.COPIED' : 'SUPPORT.COPY') | translate }}
+        </button>
+      </div>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn" (click)="close()">{{ 'CLOSE' | translate }}</button>
+        <button type="button" class="sd-btn sd-btn--primary" *ngIf="state === 'failed'" (click)="retry()">
+          {{ 'SUPPORT.RETRY' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <form class="sd-body" *ngIf="state === 'form' || state === 'sending'" (ngSubmit)="send()">
+      <p class="sd-hint">{{ 'SUPPORT.INTRO' | translate }}</p>
+
+      <label class="sd-label" for="sd-topic">{{ 'SUPPORT.TOPIC' | translate }}</label>
+      <select id="sd-topic" class="sd-input" name="topic" [(ngModel)]="topic" [disabled]="state === 'sending'">
+        <option *ngFor="let t of topics" [value]="t">{{ ('SUPPORT.TOPIC_' + t) | translate }}</option>
+      </select>
+
+      <label class="sd-label" for="sd-message">{{ 'SUPPORT.MESSAGE' | translate }}</label>
+      <textarea id="sd-message" class="sd-input sd-textarea" name="message" rows="6" [(ngModel)]="message"
+                [maxlength]="max" [disabled]="state === 'sending'" (keydown)="onKeydown($event)"
+                [placeholder]="'SUPPORT.PLACEHOLDER' | translate"></textarea>
+      <small class="sd-count" *ngIf="message.length > max - 300">{{ message.length }} / {{ max }}</small>
+
+      <div class="sd-actions">
+        <button type="button" class="sd-btn" (click)="close()" [disabled]="state === 'sending'">{{ 'CANCEL' | translate }}</button>
+        <button type="submit" class="sd-btn sd-btn--primary" [disabled]="!canSend">
+          {{ (state === 'sending' ? 'SUPPORT.SENDING' : 'SUPPORT.SEND') | translate }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { KeycloakService } from 'keycloak-angular';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 
@@ -39,6 +40,13 @@ describe('ProfilClientComponent activity', () => {
       providers: [{
         provide: ActivatedRoute,
         useValue: { paramMap: of(convertToParamMap({})), queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParams: {} } },
+      }, {
+        // No sign-in in a test: the page only reads the plans given to it.
+        provide: KeycloakService,
+        useValue: {
+          isLoggedIn: () => Promise.resolve(false), getToken: () => Promise.resolve(''), loadUserProfile: () => Promise.resolve({}),
+          getKeycloakInstance: () => ({ profile: {}, refreshTokenParsed: { exp: 0 } }), login: () => Promise.resolve(), logout: () => Promise.resolve(),
+        },
       }],
     }).compileComponents();
     component = TestBed.createComponent(ProfilClientComponent).componentInstance;

@@ -26,9 +26,10 @@ const PREFIX = 'yc.workoutDraft.';
 /** A copy older than this is dropped (the client can no longer change the day after 7 days anyway). */
 export const LOCAL_DRAFT_MAX_AGE_MS = 8 * 24 * 3600 * 1000;
 
-/** The day in the key: its id, else its number. */
-export function workoutDayKey(day: { id?: string | null; dayNumber?: number | null } | null | undefined): string {
-  return day?.id ? String(day.id) : `n${day?.dayNumber ?? 0}`;
+/** The day in the key: its id, else its number; « #2 » for one workout of a day that has several (2026-12-15). */
+export function workoutDayKey(day: { id?: string | null; dayNumber?: number | null; sessionIndex?: number | null } | null | undefined): string {
+  const key = day?.id ? String(day.id) : `n${day?.dayNumber ?? 0}`;
+  return day?.sessionIndex != null ? `${key}#${day.sessionIndex}` : key;
 }
 
 export function localDraftKey(planId: string, dayKey: string): string {

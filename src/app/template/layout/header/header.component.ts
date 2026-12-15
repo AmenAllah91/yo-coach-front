@@ -188,7 +188,7 @@ this.translate.use(lang);}
         this.notifications = [notif, ...this.notifications.filter(item => item.id !== notif.id)];
         if (this.notificationTypeEnabled(notif.notificationType)
             && typeof window.Notification !== 'undefined' && window.Notification.permission === 'granted') {
-          const browserNotification = new window.Notification(this.notificationTitle(notif) || 'Yo Coach', {
+          const browserNotification = new window.Notification(this.notificationTitle(notif) || 'YoCoach', {
             body: this.notificationMessage(notif) || '',
           });
           browserNotification.onclick = () => {

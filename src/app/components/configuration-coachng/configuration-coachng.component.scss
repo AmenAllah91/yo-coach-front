@@ -1702,6 +1702,13 @@ $lg: 768px;
   color: $gray-900;
   font-size: .875rem;
   text-decoration: none;
+  // « Contacter le support » is a button (opens the « Aide » window): same look as the links.
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
 
   & + & { border-top: 1px solid $gray-100; }
   small { color: $gray-500; font-size: .78rem; overflow-wrap: anywhere; }

@@ -2197,7 +2197,7 @@ export class ProfilClientComponent {
     return this.translate.instant('VIEW_WORKOUT');
   }
 
-  workoutActivityStatusLabel(activity: WorkoutActivity): string {
+  workoutActivityStatusLabel(activity: Pick<WorkoutActivity, 'status'>): string {
     return workoutActivityStatusLabel(this.translate, activity);
   }
 
