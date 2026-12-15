@@ -166,7 +166,9 @@ describe('ClientWorkoutsComponent celebration', () => {
   it('« Finish workout »: celebrated once the server kept it, « Done » goes back to the program', () => {
     open();
     component.startWorkout();
-    component.elapsedSeconds = 2520;
+    // 42 min on the workout clock (the time is read from the clock at the end, M14: never a value set by hand).
+    component.runningFrom = 2520;
+    component.runningSince = Date.now();
     doAllSets();
     component.finishWorkout();
     expect(save.calls.mostRecent().args[0].status).toBe('COMPLETED');
