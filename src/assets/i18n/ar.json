@@ -4715,8 +4715,6 @@
     "LOCATION_SUBTITLE": "سنستخدم هذه المعلومات لجداولك وتقويمك وإشعاراتك.",
     "COUNTRY": "البلد",
     "SELECT_COUNTRY": "اختر بلدك",
-    "CITY": "المدينة",
-    "CITY_PLACEHOLDER": "أدخل مدينتك",
     "TIMEZONE": "المنطقة الزمنية",
     "SELECT_TIMEZONE": "اختر منطقتك الزمنية",
     "LANGUAGE": "اللغة",

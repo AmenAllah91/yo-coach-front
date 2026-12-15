@@ -4723,8 +4723,6 @@
     "LOCATION_SUBTITLE": "Nous utiliserons ces informations pour vos plannings, votre calendrier et vos notifications.",
     "COUNTRY": "Pays",
     "SELECT_COUNTRY": "Sélectionnez votre pays",
-    "CITY": "Ville",
-    "CITY_PLACEHOLDER": "Saisissez votre ville",
     "TIMEZONE": "Fuseau horaire",
     "SELECT_TIMEZONE": "Sélectionnez votre fuseau horaire",
     "LANGUAGE": "Langue",
