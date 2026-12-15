@@ -397,8 +397,11 @@
                   </ng-template>
                 </ng-container>
               </div>
-              <!-- Seulement la durée (2026-12-15) : la semaine est dans la colonne, le nombre d'exercices se voit. -->
-              <small class="wk-day-editor__week" *ngIf="!selectedDay.isRestDay && sessionDurationText() as duration">{{ duration }}</small>
+              <small class="wk-day-editor__week">
+                {{ 'WEEK_NUMBER' | translate:{ number: getSelectedWeekNumber() } }}
+                <!-- Résumé de la séance : « 6 exercices · 18 séries · ~50 min ». -->
+                <ng-container *ngIf="!selectedDay.isRestDay && sessionSummaryText() as summary"> · {{ summary }}</ng-container>
+              </small>
             </div>
 
             <!-- Menu « ⋮ » du jour : les actions du jour au même endroit, l'en-tête reste léger. -->
@@ -439,10 +442,8 @@
         </div>
 
         <!-- Les séances du jour : un onglet par séance (ex. « Cardio » le matin, « Musculation » le soir). -->
-        <div class="wk-sessions" *ngIf="daySessions.length && (daySessions.length > 1 || !dayReadOnly)">
+        <div class="wk-sessions" *ngIf="daySessions.length > 1">
           <div class="wk-sessions__tabs" role="tablist" [attr.aria-label]="ht('Workouts of the day', 'Séances du jour')">
-            <!-- Onglets seulement à partir de 2 séances (2026-12-15) : le nom de la séance est déjà dans le titre. -->
-            <ng-container *ngIf="daySessions.length > 1">
             <div class="wk-sessions__tab" *ngFor="let session of daySessions; let i = index; let first = first; let last = last"
                  [class.is-active]="session === selectedWorkoutSession" [class.is-invalid]="sessionTabInvalid(session)">
               <button type="button" class="wk-sessions__pick" role="tab" [attr.aria-selected]="session === selectedWorkoutSession"
@@ -466,7 +467,6 @@
                 </button>
               </ng-container>
             </div>
-            </ng-container>
             <button type="button" class="wk-sessions__add" *ngIf="!dayReadOnly" (click)="addSession()">
               <i-feather name="plus" class="wk-sessions__addico"></i-feather>
               {{ ht('Add a workout', 'Ajouter une séance') }}
@@ -518,9 +518,28 @@
           </ng-template>
         </div>
 
+        <!-- Une seule ligne « Ajouter » (2026-12-15) : description, échauffement, 2e séance, même style, noms courts. -->
+        <div class="wk-addbar" *ngIf="selectedDay && !selectedDay.isRestDay && !dayReadOnly
+             && (!selectedDay.showDescription || (!facade.warmupCount && !facade.pendingGroup) || daySessions.length === 1)">
+          <span class="wk-addbar__label">{{ ht('Add', 'Ajouter') }}</span>
+          <button type="button" class="wk-addbar__btn" *ngIf="!selectedDay.showDescription" (click)="toggleDayDescription()"
+                  [title]="ht('A text the client reads before the workout', 'Un texte que le client lit avant la séance')">
+            <i-feather name="align-left" class="wk-addbar__ico"></i-feather>{{ ht('Description', 'Description') }}
+          </button>
+          <button type="button" class="wk-addbar__btn" *ngIf="!facade.warmupCount && !facade.pendingGroup"
+                  [class.is-active]="facade.addTargetWarmup" (click)="facade.startWarmup()"
+                  [title]="ht('Exercises done before the workout', 'Des exercices faits avant la séance')">
+            <i-feather name="zap" class="wk-addbar__ico"></i-feather>{{ ht('Warm-up', 'Échauffement') }}
+          </button>
+          <button type="button" class="wk-addbar__btn" *ngIf="daySessions.length === 1" (click)="addSession()"
+                  [title]="ht('For example cardio in the morning and weights in the evening', 'Par exemple cardio le matin et musculation le soir')">
+            <i-feather name="plus" class="wk-addbar__ico"></i-feather>{{ ht('Second workout', 'Deuxième séance') }}
+          </button>
+        </div>
+
         <ng-container *ngIf="selectedDay">
           <ng-container *ngIf="!selectedDay.showDescription; else dayDescBlock">
-            <button class="np-link" (click)="toggleDayDescription()">
+            <button class="np-link" *ngIf="selectedDay.isRestDay" (click)="toggleDayDescription()">
               <i-feather name="plus" class="np-ico"></i-feather>
                {{ 'ADD_WORKOUT_DESCRIPTION' | translate }}
             </button>
@@ -561,10 +580,7 @@
               <i-feather name="zap" class="wkgrp-badge__ico"></i-feather>
               {{ 'WARM_UP_BLOCK' | translate }}
             </span>
-            <button *ngIf="!facade.warmupCount" type="button" class="wkwarm-add wkwarm-add--link" [class.is-active]="facade.addTargetWarmup" (click)="facade.startWarmup()">
-              <i-feather name="zap" class="wkgrp-badge__ico"></i-feather>
-              {{ 'WARM_UP_ADD' | translate }}
-            </button>
+            <!-- « Ajouter un échauffement » : dans la ligne « Ajouter » au-dessus. -->
           </div>
 
           <ng-container *ngIf="selectedWorkoutSession?.exercises.length">

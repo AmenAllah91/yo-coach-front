@@ -3556,9 +3556,14 @@
   border: 1px dashed #44b4df; background: light-dark(#fff, #1d2125); color: #44b4df; cursor: pointer; font-size: 13px; }
 .wkwarm-add:hover, .wkwarm-add.is-active { background: rgba(68,180,223,.10); }
 .wkwarm-add--end { margin-top: 16px; }
-/* Échauffement en petit lien, comme « Ajouter une description » (2026-12-15). */
-.wkwarm-add.wkwarm-add--link { width: auto; padding: 0; border: none; background: none; font-weight: 600; }
-.wkwarm-add.wkwarm-add--link:hover, .wkwarm-add.wkwarm-add--link.is-active { background: none; text-decoration: underline; }
+/* Ligne « Ajouter : Description · Échauffement · Deuxième séance » (2026-12-15). */
+.wk-addbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 20px; }
+.wk-addbar__label { font-size: 13px; font-weight: 600; color: light-dark(#64748b, #8c929a); margin-inline-end: 2px; }
+.wk-addbar__btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid light-dark(#d5dde6, #3a4148); background: light-dark(#fff, #1d2125); color: light-dark(#334155, #cbd3dc);
+  font-size: 13px; font-weight: 600; }
+.wk-addbar__btn:hover, .wk-addbar__btn.is-active { border-color: #44b4df; color: #44b4df; background: rgba(68,180,223,.08); }
+.wk-addbar__ico { width: 14px; height: 14px; display: inline-flex; }
 
 /* Superset / circuit : UN SEUL cadre autour du groupe (en-tête + exercices + bouton « Ajouter »).
    La pile reste plate (pas de conteneur, pour le glisser-déposer) : chaque morceau dessine sa part du cadre,

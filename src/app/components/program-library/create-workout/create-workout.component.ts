@@ -2573,12 +2573,6 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return this.summaryOf(this.selectedWorkoutSession?.exercises || []);
   }
 
-  /** « ~30 min » : seule la durée dans l'en-tête du jour (2026-12-15). */
-  sessionDurationText(): string | null {
-    const summary = this.sessionSummaryText();
-    return summary ? summary.split(' · ').pop() || null : null;
-  }
-
   /** Le même résumé pour une liste d'exercices (le jour choisi, ou une case du calendrier). */
   private summaryOf(list: Exercise[]): string | null {
     if (!list.length) return null;
