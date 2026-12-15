@@ -1734,3 +1734,25 @@
 }
 
 @import '../shared/week-list';
+
+// Several workouts in the day (2026-12-15): one card per workout, each with its own start.
+.sessions-intro {
+  margin: 0 0 12px;
+  color: var(--yc-text-secondary, #6b7280);
+  font-size: 13px;
+}
+.sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.session-card {
+  cursor: pointer;
+  .day-card__copy { width: 100%; }
+  .day-card__plan { margin-top: 6px; }
+  &__action {
+    width: 100%;
+    margin-top: 12px;
+    justify-content: center;
+  }
+}

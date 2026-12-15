@@ -10,6 +10,9 @@ import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, of, ta
 import { WorkoutService } from 'app/service/workout.service';
 import { DocumentService } from 'app/service/document.service';
 import { WorkoutDayService } from 'app/service/workout-day.service';
+import {
+  applyWorkoutSessionUpdate, hasSeveralSessions, playableSessions, sessionStatus, sessionTitle, sessionView,
+} from '../shared/workout-session-log';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { CompletionCelebrationComponent } from '../shared/completion-celebration.component';
@@ -135,7 +138,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   @Input() startTab: 'program' | 'files' = 'program';
   @Input() previewMode = false;
 
-  view: 'list' | 'history' | 'files' | 'file' | 'day' = 'list';
+  view: 'list' | 'history' | 'files' | 'file' | 'sessions' | 'day' = 'list';
   loading = true;
   error = '';
   upcoming = true;
@@ -150,6 +153,9 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   // Opened day
   item: DayItem | null = null;
+
+  /** A day of several workouts (« Cardio » then « Musculation », 2026-12-15): the page where the client picks one. */
+  sessionsItem: DayItem | null = null;
   runStatus: RunStatus = 'NOT_STARTED';
   elapsedSeconds = 0;
   groups: ExerciseGroup[] = [];
@@ -269,6 +275,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
         this.loading = false;
         // M16: what this device kept while offline is shown and sent again before anything opens.
         this.resendLocalDrafts();
+        this.refreshSessionsItem();
         this.loadCoachSettings();
         this.pickStartTab();
         this.openInitialTarget();
@@ -320,7 +327,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   /** ?planId= opens the program (its files, or its first day), ?dayId= that day. */
   private openInitialTarget(): void {
-    if (this.openedInitial || this.view === 'day') return;
+    if (this.openedInitial || this.view === 'day' || this.view === 'sessions') return;
     if (this.initialPlanId) {
       const plan = this.plans.find(item => item.id === this.initialPlanId);
       if (plan) {
@@ -691,6 +698,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     event.preventDefault();
     // A later day can only stay planned (the server refuses any other status).
     if (item.date.getTime() > this.today.getTime() || nothingToLog(item.day)) return;
+    // Several workouts in the day: each is marked on its own, on the day's page (2026-12-15).
+    if (hasSeveralSessions(item.day)) { this.openDay(item); return; }
     // A finished workout older than the correction window is read-only (the server refuses it too).
     const finished = ['COMPLETED', 'MISSED'].includes(String(item.day?.status || '').toUpperCase());
     const deadline = new Date(item.date.getFullYear(), item.date.getMonth(), item.date.getDate() + CLIENT_EDIT_DAYS);
@@ -910,6 +919,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   // Day page (mobile WorkoutDetailScreen)
   // -------------------------------------------------------------------------
   openDay(item: DayItem): void {
+    // Several workouts in the day: each is started, logged or missed on its own, picked first (2026-12-15).
+    if (hasSeveralSessions(item.day)) { this.openSessions(item); return; }
     this.stopTimer();
     this.item = item;
     const day = item.day;
@@ -1028,8 +1039,88 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     }, previous, view.metric);
   }
 
+  // -------------------------------------------------------------------------
+  // A day of several workouts: one card per workout, each with its title, status and own start (2026-12-15)
+  // -------------------------------------------------------------------------
+  private openSessions(item: DayItem): void {
+    this.stopTimer();
+    this.item = null;
+    this.exercisePage = null;
+    this.player = null;
+    this.sessionsItem = item;
+    this.view = 'sessions';
+    if (!this.previewMode) document.body.classList.add('client-workout-detail-open');
+    window.scrollTo({ top: 0 });
+  }
+
+  get sessionCards(): { index: number; title: string; status: string; chip: { label: string; color: string; icon?: string };
+    exercises: number; minutes: number; names: string; action: string; finished: boolean }[] {
+    const item = this.sessionsItem;
+    if (!item) return [];
+    return playableSessions(item.day).map(index => {
+      const view = sessionView(item.day, index);
+      const status = sessionStatus(item.day, index);
+      const finished = ['COMPLETED', 'MISSED', 'OFF_PLAN'].includes(status);
+      const started = ['IN_PROGRESS', 'PAUSED'].includes(status);
+      const exercises = allExercises(view);
+      return {
+        index, status, finished,
+        title: sessionTitle(item.day, index, this.fr),
+        chip: this.statusChip({ ...item, day: view }),
+        exercises: exercises.length,
+        minutes: estimatedWorkoutMinutes(view),
+        names: exercises.slice(0, 4).map((e: any) => capitalizeFirst(String(e?.exerciseRef?.name || e?.name || ''))).join(' · '),
+        action: finished ? this.t('See the workout', 'Voir la séance')
+          : started ? this.t('Continue the workout', 'Continuer la séance') : this.t('Start workout', 'Commencer la séance'),
+      };
+    });
+  }
+
+  get sessionsSubtitle(): string {
+    const item = this.sessionsItem;
+    if (!item) return '';
+    const date = new Intl.DateTimeFormat(this.locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(item.date);
+    return `${date} · ${this.planLine(item)}`;
+  }
+
+  get sessionsDone(): number { return this.sessionCards.filter(card => card.status === 'COMPLETED').length; }
+
+  openSession(index: number): void {
+    const item = this.sessionsItem;
+    if (!item) return;
+    this.openDay({ plan: item.plan, day: sessionView(item.day, index), date: item.date });
+  }
+
+  backFromSessions(): void {
+    this.sessionsItem = null;
+    this.view = this.dayOpenedFrom;
+    this.dayOpenedFrom = 'list';
+    document.body.classList.remove('client-workout-detail-open');
+    this.load();
+  }
+
+  /** After a reload: the day of the workouts page, as the server has it now. */
+  private refreshSessionsItem(): void {
+    const item = this.sessionsItem;
+    if (!item) return;
+    const plan = this.plans.find(p => p?.id === item.plan?.id);
+    const day = (plan?.workoutDays || []).find((d: any) => workoutDayKey(d) === workoutDayKey(item.day));
+    if (plan && day) this.sessionsItem = { plan, day, date: item.date };
+  }
+
   backToList(): void {
     if (this.hasPendingDraft && this.canEditWorkout) this.saveProgress();
+    // One workout of a day that has several: back to the day's workouts.
+    if (this.item?.day?.sessionIndex != null && this.sessionsItem) {
+      this.stopTimer();
+      this.item = null;
+      this.exercisePage = null;
+      this.player = null;
+      this.view = 'sessions';
+      window.scrollTo({ top: 0 });
+      this.load();
+      return;
+    }
     this.stopTimer();
     this.item = null;
     this.exercisePage = null;
@@ -1671,12 +1762,16 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
         }),
       })),
       ...(day.dayNumber != null ? { dayNumber: day.dayNumber } : {}),
+      // One workout of a day that has several: the server logs only this one (2026-12-15).
+      ...(day.sessionIndex != null ? { sessionIndex: day.sessionIndex } : {}),
     };
   }
 
   private applyToDay(payload: any): void {
     const day = this.item?.day;
     if (!day) return;
+    // The whole day kept on the workouts page follows (its status is worked out from all its workouts).
+    if (payload.sessionIndex != null && this.sessionsItem) applyWorkoutSessionUpdate(this.sessionsItem.day, payload);
     Object.assign(day, {
       status: payload.status, workoutElapsedSeconds: payload.workoutElapsedSeconds,
       clientCompletionMode: payload.clientCompletionMode, overallWorkoutNote: payload.overallWorkoutNote,
@@ -1758,41 +1853,51 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     for (const plan of this.plans) {
       if (!plan?.id) continue;
       for (const day of plan.workoutDays || []) {
-        const dayKey = workoutDayKey(day);
-        const kept = readLocalDraft(store, plan.id, dayKey);
-        if (!kept) continue;
-        const id = `${plan.id}.${dayKey}`;
-        if (!localDraftNeeded(kept, day)) {
-          if (!this.resending.has(id)) clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
-          continue;
-        }
-        const sent = kept.payload;
-        Object.assign(day, {
+        this.resendLocalDraft(store, plan, workoutDayKey(day), day, sent => Object.assign(day, {
           status: sent.status, workoutElapsedSeconds: sent.workoutElapsedSeconds,
           clientCompletionMode: sent.clientCompletionMode, overallWorkoutNote: sent.overallWorkoutNote,
           clientExerciseLogs: sent.clientExerciseLogs,
-        });
-        if (this.resending.has(id)) continue;
-        this.resending.add(id);
-        this.enqueue({
-          kind: 'draft', planId: plan.id, dayKey, payload: sent,
-          ok: () => {
-            this.resending.delete(id);
-            clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
-            if (!this.destroyed) this.offlineSaved = false;
-          },
-          failed: (error) => {
-            this.resending.delete(id);
-            if (isNetworkError(error) || error?.status >= 500) {
-              if (!this.destroyed && isNetworkError(error)) this.offlineSaved = true;
-              return;
-            }
-            clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
-          },
-          skipped: () => this.resending.delete(id),
-        });
+        }));
+        // Each workout of a day that has several keeps its own copy (2026-12-15).
+        if (playableSessions(day).length > 1) {
+          for (const index of playableSessions(day)) {
+            const view = sessionView(day, index);
+            this.resendLocalDraft(store, plan, workoutDayKey(view), view, sent => applyWorkoutSessionUpdate(day, sent));
+          }
+        }
       }
     }
+  }
+
+  private resendLocalDraft(store: Storage, plan: any, dayKey: string, current: any, show: (sent: any) => void): void {
+    const kept = readLocalDraft(store, plan.id, dayKey);
+    if (!kept) return;
+    const id = `${plan.id}.${dayKey}`;
+    if (!localDraftNeeded(kept, current)) {
+      if (!this.resending.has(id)) clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+      return;
+    }
+    const sent = kept.payload;
+    show(sent);
+    if (this.resending.has(id)) return;
+    this.resending.add(id);
+    this.enqueue({
+      kind: 'draft', planId: plan.id, dayKey, payload: sent,
+      ok: () => {
+        this.resending.delete(id);
+        clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+        if (!this.destroyed) this.offlineSaved = false;
+      },
+      failed: (error) => {
+        this.resending.delete(id);
+        if (isNetworkError(error) || error?.status >= 500) {
+          if (!this.destroyed && isNetworkError(error)) this.offlineSaved = true;
+          return;
+        }
+        clearLocalDraft(store, plan.id, dayKey, kept.savedAt);
+      },
+      skipped: () => this.resending.delete(id),
+    });
   }
 
   /** Back online: what waits on this device goes now. */

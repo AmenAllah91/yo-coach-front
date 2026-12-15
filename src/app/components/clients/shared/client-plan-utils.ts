@@ -141,6 +141,8 @@ export function workoutDisplayTitle(day: any, fr = false): string {
   const name = String(day?.name ?? '').trim();
   const session = workoutSessionName(day);
   if (session) return session;
+  // One workout of the day, without a name: « Séance 2 », not the day's name (2026-12-15).
+  if (day?.sessionRank) return `${fr ? 'Séance' : enOrAr('Workout')} ${day.sessionRank}`;
   if (title && !/^(day|jour)\s+\d+$/i.test(title)) return title;
   if (name && !name.toLowerCase().startsWith('day ')) return name;
   if (day?.dayNumber != null && day.dayNumber !== '') return `${fr ? 'Jour' : enOrAr('Day')} ${day.dayNumber}`;
