@@ -86,7 +86,7 @@
 
 <main class="np-main">
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
-      <p class="np-copies-note" *ngIf="!clientMode.active && draft.currentPlanId" role="note"><span aria-hidden="true">ℹ</span> {{ 'LIBRARY_COPIES_NUTRITION' | translate }}</p>
+      <app-nutrition-copies *ngIf="!clientMode.active && draft.currentPlanId" [planId]="draft.currentPlanId" editorPath="clients/create-full-plan"></app-nutrition-copies>
       <!-- A finished or stopped client plan (A9): read-only, « Dupliquer » to reuse it. -->
       <!-- IA-43 / IA-53: a meal plan proposed by the AI, not saved yet, and the cases that need care. -->
       <div class="np-ai" *ngIf="(aiDraftShown && hasUnsavedChanges()) || aiWarnings.length" role="status">

@@ -2098,4 +2098,17 @@
 }
 .np-root.np-root.np-layout .np-shell.np-shell .np-aside.psr.np-aside .np-week-card.np-week-card.has-active.has-active .np-week-card__head.np-week-card__head strong:nth-child(n) {
   color: light-dark(#0b86b8, #5cc4ef) !important
+}/* 2026-12-15 : titre et « Tout développer » sur la même ligne (le nombre de semaines n'est plus ici). */
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
 }
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head .np-h6.np-h6 { margin: 0 !important; flex: 1 1 auto; min-width: 0; }
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head > .np-link.np-link.np-link { position: static !important; margin: 0 !important; flex: 0 0 auto;
+  width: 30px !important; min-width: 30px !important; height: 30px !important; padding: 0 !important; justify-content: center; border-radius: 8px; }
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head > .np-link.np-link.np-link .np-ico.np-ico {
+  display: inline-flex !important; width: 16px !important; height: 16px !important; margin: 0 !important; }
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head > .np-link.np-link.np-link:hover { background: rgba(68,180,223,.10); }
+.psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head .np-h6.np-h6 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
