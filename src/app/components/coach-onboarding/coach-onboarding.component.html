@@ -50,7 +50,7 @@
       <form *ngIf="activeStepIndex === 1" [formGroup]="locationForm" novalidate>
         <div class="title-block"><h1>{{ 'COACH_ONBOARDING.LOCATION_TITLE' | translate }}</h1><p>{{ 'COACH_ONBOARDING.LOCATION_SUBTITLE' | translate }}</p></div>
         <div class="location-grid"><div><label for="country">{{ 'COACH_ONBOARDING.COUNTRY' | translate }}</label><select id="country" class="field-control" formControlName="country"><option value="" disabled>{{ 'COACH_ONBOARDING.SELECT_COUNTRY' | translate }}</option><option *ngFor="let country of countries" [value]="country">{{ country }}</option></select><div class="field-error" *ngIf="showError('country')">{{ 'COACH_ONBOARDING.REQUIRED' | translate }}</div><small>⌾ {{ 'COACH_ONBOARDING.DETECTED' | translate }}</small></div>
-        <div><label for="city">{{ 'COACH_ONBOARDING.CITY' | translate }}</label><input id="city" class="field-control" formControlName="city" [placeholder]="'COACH_ONBOARDING.CITY_PLACEHOLDER' | translate" /><div class="field-error" *ngIf="showError('city')">{{ 'COACH_ONBOARDING.REQUIRED' | translate }}</div></div></div>
+        </div>
         <label for="timezone">{{ 'COACH_ONBOARDING.TIMEZONE' | translate }}</label><select id="timezone" class="field-control" formControlName="timezone"><option value="" disabled>{{ 'COACH_ONBOARDING.SELECT_TIMEZONE' | translate }}</option><option *ngFor="let timezone of timezones" [value]="timezone">{{ timezoneLabel(timezone) }}</option></select><div class="field-error" *ngIf="showError('timezone')">{{ 'COACH_ONBOARDING.REQUIRED' | translate }}</div><small>⌾ {{ 'COACH_ONBOARDING.DETECTED' | translate }}</small>
       </form>
 

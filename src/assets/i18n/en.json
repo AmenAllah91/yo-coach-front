@@ -4723,8 +4723,6 @@
     "LOCATION_SUBTITLE": "We'll use this for your schedules, calendar and notifications.",
     "COUNTRY": "Country",
     "SELECT_COUNTRY": "Select your country",
-    "CITY": "City",
-    "CITY_PLACEHOLDER": "Enter your city",
     "TIMEZONE": "Timezone",
     "SELECT_TIMEZONE": "Select your timezone",
     "LANGUAGE": "Language",
