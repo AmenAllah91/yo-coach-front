@@ -33,7 +33,7 @@
     <div class="fs-part">
       <h3>{{ (status.example.active ? 'COACH_GUIDE.PART_START' : 'COACH_GUIDE.PART_START_ALONE') | translate }}</h3>
       <ul class="fs-steps">
-        <li *ngFor="let step of status.start" [class.done]="step.done">
+        <li *ngFor="let step of startSteps" [class.done]="step.done">
           <span class="fs-mark" aria-hidden="true">{{ step.done ? '✓' : '' }}</span>
           <span class="fs-text">
             <strong>

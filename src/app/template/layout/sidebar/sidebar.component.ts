@@ -20,7 +20,7 @@ import { CoachSubscriptionState } from 'app/models/coach-subscription-state.mode
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SUPPORT_MAILTO } from 'app/shared/support-contact';
-import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -47,6 +47,12 @@ const PATH_FEATURES: Record<string, string> = {
   '/tasks': FEATURE.TASKS,
   '/grow/contact-form': FEATURE.CONTACT_FORM,
   [REFERRAL_PATH]: FEATURE.REFERRAL,
+};
+/** Feature switches (2026-12-15): the menu entries hidden while the admin turned their feature off. */
+const SWITCHED_PATHS: Record<string, FeatureSwitchCode> = {
+  [WEBSITE_PATH]: 'feature.website',
+  '/theme': 'feature.branding',
+  '/grow/contact-form': 'feature.contact_form',
 };
 
 @Component({
@@ -229,6 +235,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
    */
   isHidden(item: RouteInfo): boolean {
     if (pageHiddenBySettings(item.path, this.nutritionSettings)) return true;
+    // Feature switches (2026-12-15): the website, the branding and the contact form the admin turned off.
+    const switchCode = item.path ? SWITCHED_PATHS[item.path] : undefined;
+    if (switchCode && this.featureSwitches?.isOff(switchCode) === true) return true;
     // Feature switches (2026-12-11): also hidden while the admin turned the referral off for every coach.
     return item.path === REFERRAL_PATH
       && (this.subscriptionState?.referralProgramAvailable === false || this.featureSwitches?.isOff('feature.referral') === true);
