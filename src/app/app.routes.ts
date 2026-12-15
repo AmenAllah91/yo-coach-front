@@ -283,11 +283,11 @@ export const APP_ROUTE: Route[] = [
         canDeactivate: [unsavedChangesGuard],
       },
       {
-        path: 'grow/contact-form',
+        path: 'grow/contact-form', canActivate: [featureOnGuard('feature.contact_form')],
         loadComponent: () => import('./components/website/contact-form-manager/contact-form-manager.component').then((m) => m.ContactFormManagerComponent),
       },
       {
-        path: 'websites/create',
+        path: 'websites/create', canActivate: [featureOnGuard('feature.website')],
         loadComponent: () => import('./components/website/website-builder/website-builder.component').then((m) => m.WebsiteBuilderComponent),
       },
       {
@@ -396,7 +396,7 @@ export const APP_ROUTE: Route[] = [
         canDeactivate: [unsavedChangesGuard],
       },
       {
-        path: 'theme',
+        path: 'theme', canActivate: [featureOnGuard('feature.branding')],
         loadComponent: () => import('./components/theme/theme-colors/theme-colors.component').then((m) => m.ThemeColorsComponent),
       },
     ],
@@ -423,7 +423,7 @@ export const APP_ROUTE: Route[] = [
     loadComponent: () => import('./components/website/yosoft-landing-page/yosoft-landing-page.component').then((m) => m.YosoftLandingPageComponent),
   },
   {
-    path: 'websites/preview',
+    path: 'websites/preview', canActivate: [featureOnGuard('feature.website')],
     loadComponent: () => import('./components/website/coach-landing-preview-page/coach-landing-preview-page.component').then((m) => m.CoachLandingPreviewPageComponent)
   },
   {

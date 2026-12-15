@@ -1,3 +1,4 @@
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ type SourceFilter = LeadSource | '';
 @Component({
   selector: 'app-website-leads',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule, IfFeatureOnDirective],
   templateUrl: './website-leads.component.html',
   styleUrls: ['./website-leads.component.scss'],
 })

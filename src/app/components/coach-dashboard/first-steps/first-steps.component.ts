@@ -66,8 +66,19 @@ export class FirstStepsComponent implements OnInit {
     return this.switches.isOff('ai.workout') ? steps.filter((step) => step.key !== 'AI_PROGRAM') : steps;
   }
 
+  /** The « start » steps without the ones the admin turned off. */
+  get startSteps(): CoachGuideStep<string>[] {
+    return (this.status?.start ?? []).filter((step) => !this.switchedOff(step.key));
+  }
+
+  /** Feature switches (2026-12-15): the branding and website steps go away while the admin turned them off. */
+  private switchedOff(key: string): boolean {
+    return (key === 'BRANDING' && this.switches.isOff('feature.branding'))
+      || (key === 'WEBSITE' && this.switches.isOff('feature.website'));
+  }
+
   get steps(): CoachGuideStep<string>[] {
-    return [...this.discoverSteps, ...(this.status?.start ?? []).filter((step) => !step.optional)];
+    return [...this.discoverSteps, ...this.startSteps.filter((step) => !step.optional)];
   }
 
   get doneCount(): number {
