@@ -98,10 +98,10 @@
     <!-- Help (2026-12-09): the same links as the phone app's settings. -->
     <h3 class="account-part__title">{{ 'SETTINGS_HELP_TITLE' | translate }}</h3>
     <div class="settings-card help-card">
-      <a class="help-card__link" [href]="'mailto:' + help.supportEmail">
+      <button type="button" class="help-card__link" (click)="openSupport()">
         <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
         <small>{{ help.supportEmail }}</small>
-      </a>
+      </button>
       <a class="help-card__link" [href]="help.privacyUrl" target="_blank" rel="noopener">
         <span>{{ 'SETTINGS_HELP_PRIVACY' | translate }}</span>
         <span class="dir-arrow" aria-hidden="true">→</span>
