@@ -48,6 +48,8 @@ const PATH_FEATURES: Record<string, string> = {
   '/grow/contact-form': FEATURE.CONTACT_FORM,
   [REFERRAL_PATH]: FEATURE.REFERRAL,
 };
+/** The leads of the website and of the contact form. */
+const LEADS_PATH = '/websites/leads';
 /** Feature switches (2026-12-15): the menu entries hidden while the admin turned their feature off. */
 const SWITCHED_PATHS: Record<string, FeatureSwitchCode> = {
   [WEBSITE_PATH]: 'feature.website',
@@ -234,6 +236,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
    * older server) = shown; the referral page then says when the program is unavailable.
    */
   isHidden(item: RouteInfo): boolean {
+    // 2026-12-15: a group whose entries are all hidden goes too (« Business » once the site, the branding and the
+    // contact form are turned off).
+    if (!item.path && item.submenu?.length) return item.submenu.every((sub) => this.isHidden(sub));
+    // The leads come from the website and the contact form: hidden once both are turned off.
+    if (item.path === LEADS_PATH) {
+      return this.featureSwitches?.isOff('feature.website') === true
+        && this.featureSwitches?.isOff('feature.contact_form') === true;
+    }
     if (pageHiddenBySettings(item.path, this.nutritionSettings)) return true;
     // Feature switches (2026-12-15): the website, the branding and the contact form the admin turned off.
     const switchCode = item.path ? SWITCHED_PATHS[item.path] : undefined;
@@ -492,6 +502,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
   /** « Team » (2026-12-11, moved from the side menu): any coach account, never in a head coach's space. */
   get showTeam(): boolean {
     return this.roles.includes('ROLE_COACH') && !this.inTeamSpace;
+  }
+
+  /** « Payments » (2026-12-15, moved from « Business »): the coach's own payment accounts, never in a team space. */
+  get showPayments(): boolean {
+    return this.showTeam;
+  }
+
+  openPayments(): void {
+    this.accountMenuOpen = false;
+    void this.router.navigate(['/payments']);
+    if (window.innerWidth < 1024) this.closeSidebar();
   }
 
   openTeam(): void {
