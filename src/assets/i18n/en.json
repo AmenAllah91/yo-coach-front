@@ -7148,5 +7148,26 @@
     "DAY_LOCKED": "This day can no longer be changed.",
     "CHANGE_FAILED": "The meal could not be changed. Please try again."
   },
+  "SUPPORT": {
+    "TITLE": "Write to support",
+    "INTRO": "Write your message here. We will answer by email.",
+    "TOPIC": "Topic",
+    "TOPIC_BUG": "A problem",
+    "TOPIC_QUESTION": "A question",
+    "TOPIC_BILLING": "Subscription or payment",
+    "TOPIC_IDEA": "An idea",
+    "TOPIC_OTHER": "Other",
+    "MESSAGE": "Message",
+    "PLACEHOLDER": "Explain what happens, or ask your question…",
+    "SEND": "Send",
+    "SENDING": "Sending…",
+    "SENT_TITLE": "Message sent",
+    "SENT_TEXT": "Thank you! We will answer by email.",
+    "FAILED": "The message was not sent. Try again, or write to us at this address:",
+    "TOO_MANY": "You have already sent several messages. For another one, write to us at this address:",
+    "COPY": "Copy",
+    "COPIED": "Copied",
+    "RETRY": "Try again"
+  },
   "WORKOUTS_OF_THE_DAY": "Workouts of the day"
 }
