@@ -167,6 +167,11 @@
         <i-feather name="help-circle"></i-feather>
         <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
       </button>
+      <!-- « Ton avis » (2026-12-14): only here, when the person wants; nothing opens by itself. -->
+      <button type="button" class="account-menu-item" (click)="openFeedback()">
+        <i-feather name="smile"></i-feather>
+        <span>{{ 'FEEDBACK.MENU' | translate }}</span>
+      </button>
       <button type="button" class="account-menu-item logout" (click)="logout()">
         <i-feather name="log-out"></i-feather>
         <span>{{ 'LOG_OUT' | translate }}</span>

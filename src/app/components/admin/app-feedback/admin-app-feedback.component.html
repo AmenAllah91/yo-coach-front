@@ -1,0 +1,50 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_APP_FEEDBACK' | translate }}</h1>
+      <p>{{ 'APP_FEEDBACK_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="load()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="fb-filters" role="tablist">
+      <button *ngFor="let f of filters" type="button" role="tab" class="fb-filter" [class.active]="filter === f.value"
+              [attr.aria-selected]="filter === f.value" (click)="setFilter(f.value)">
+        {{ f.label | translate }}<span class="fb-count" *ngIf="f.value === 'NEW' && unread">{{ unread }}</span>
+      </button>
+    </div>
+
+    <p *ngIf="error" class="notice warning" role="alert">{{ 'APP_FEEDBACK_ERROR' | translate }}</p>
+    <p *ngIf="!loading && !error && !items.length" class="fb-empty">{{ (filter === 'NEW' ? 'APP_FEEDBACK_EMPTY_NEW' : 'APP_FEEDBACK_EMPTY') | translate }}</p>
+
+    <article *ngFor="let item of items" class="fb-card" [class.is-new]="item.status === 'NEW'">
+      <div class="fb-face" aria-hidden="true">{{ item.mood ? faces[item.mood] : '💬' }}</div>
+      <div class="fb-main">
+        <p class="fb-text" *ngIf="item.message; else noText">{{ item.message }}</p>
+        <ng-template #noText><p class="fb-text muted">{{ 'APP_FEEDBACK_NO_TEXT' | translate }}</p></ng-template>
+        <p class="fb-meta">
+          <strong>{{ item.userName || '—' }}</strong>
+          · {{ roleLabel(item.userRole) | translate }}
+          <ng-container *ngIf="item.userEmail"> · <a [href]="'mailto:' + item.userEmail">{{ item.userEmail }}</a></ng-container>
+          <ng-container *ngIf="item.page"> · {{ item.page }}</ng-container>
+          · {{ item.createdAt | date:'d MMM y, HH:mm' }}
+        </p>
+      </div>
+      <div class="fb-actions">
+        <button *ngIf="item.status === 'NEW'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="mark(item, 'READ')">{{ 'APP_FEEDBACK_MARK_READ' | translate }}</button>
+        <button *ngIf="item.status !== 'DONE'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="mark(item, 'DONE')">{{ 'APP_FEEDBACK_MARK_DONE' | translate }}</button>
+        <button *ngIf="item.status !== 'NEW'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="mark(item, 'NEW')">{{ 'APP_FEEDBACK_MARK_NEW' | translate }}</button>
+      </div>
+    </article>
+
+    <div class="fb-pager" *ngIf="pages > 1">
+      <button type="button" class="secondary-btn" [disabled]="page === 0 || loading" (click)="go(-1)"><i-feather name="chevron-left"></i-feather></button>
+      <span>{{ page + 1 }} / {{ pages }}</span>
+      <button type="button" class="secondary-btn" [disabled]="page + 1 >= pages || loading" (click)="go(1)"><i-feather name="chevron-right"></i-feather></button>
+    </div>
+  </div>
+</main>
