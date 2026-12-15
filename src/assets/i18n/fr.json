@@ -2928,6 +2928,8 @@
   "LIBRARY_COPIES_PROGRAM_MANY": "Utilisé par {{count}} clients. Ce que vous changez ici ne modifie pas leur programme : ils gardent leur version. Pour corriger chez un client, ouvrez son programme depuis sa fiche.",
   "LIBRARY_COPIES_NAMES_ONE": "Utilisé par 1 client. Ce que vous changez ici ne modifie pas son programme : il garde sa version. Pour le corriger, ouvrez son programme :",
   "LIBRARY_COPIES_NAMES_MANY": "Utilisé par {{count}} clients. Ce que vous changez ici ne modifie pas leur programme : ils gardent leur version. Pour corriger chez un client, ouvrez son programme :",
+  "LIBRARY_COPIES_SHORT_ONE": "Utilisé par {{count}} client, qui garde sa version :",
+  "LIBRARY_COPIES_SHORT_MANY": "Utilisé par {{count}} clients, qui gardent leur version :",
   "LIBRARY_COPIES_OPEN": "Ouvrir le programme de {{name}}",
   "LIBRARY_COPIES_MORE": "et {{count}} autres",
   "LIBRARY_COPIES_NUTRITION": "Les clients qui ont déjà ce plan gardent leur version : ce que vous changez ici ne modifie pas leur plan. Pour corriger chez un client, ouvrez son plan depuis sa fiche.",

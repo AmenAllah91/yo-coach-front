@@ -2,7 +2,6 @@
   <div class="np-aside__head">
     <button type="button" class="np-mobile-structure-close" (click)="closePanel.emit()" [attr.aria-label]="'CLOSE_WEEKS' | translate"><i-feather name="x" class="np-ico"></i-feather></button>
     <h2 class="np-h6">{{ 'PROGRAM_STRUCTURE' | translate }}</h2>
-    <p class="np-aside__sub">{{ (weeks.length === 1 ? 'WEEKS_DAYS_COUNT_ONE' : 'WEEKS_DAYS_COUNT') | translate:{ weeks: weeks.length, days: days.length } }}</p>
     <button type="button" class="np-link" (click)="toggleAll.emit()">
       <i-feather [name]="allExpanded ? 'minimize-2' : 'maximize-2'" class="np-ico"></i-feather>
       {{ (allExpanded ? 'COLLAPSE_ALL' : 'EXPAND_ALL') | translate }}

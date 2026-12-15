@@ -108,8 +108,7 @@
            each opening the client's program; the number only when the server does not give the names yet. -->
       <div class="np-ai" *ngIf="!clientId && libraryCopies > 0" role="status">
         <ng-container *ngIf="libraryCopyLinks.count; else copiesCountOnly">
-          <p><span aria-hidden="true">ℹ</span> {{ (libraryCopyLinks.count === 1 ? 'LIBRARY_COPIES_NAMES_ONE' : 'LIBRARY_COPIES_NAMES_MANY') | translate: { count: libraryCopyLinks.count } }}</p>
-          <p class="np-copies">
+          <p class="np-copies"><span aria-hidden="true">ℹ</span> {{ (libraryCopyLinks.count === 1 ? 'LIBRARY_COPIES_SHORT_ONE' : 'LIBRARY_COPIES_SHORT_MANY') | translate: { count: libraryCopyLinks.count } }}
             <a class="np-copies__link" *ngFor="let copy of libraryCopyLinks.shown" [routerLink]="copy.link"
                [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}</a>
             <span class="np-copies__more" *ngIf="libraryCopyLinks.more">{{ 'LIBRARY_COPIES_MORE' | translate: { count: libraryCopyLinks.more } }}</span>
@@ -398,11 +397,8 @@
                   </ng-template>
                 </ng-container>
               </div>
-              <small class="wk-day-editor__week">
-                {{ 'WEEK_NUMBER' | translate:{ number: getSelectedWeekNumber() } }}
-                <!-- Résumé de la séance : « 6 exercices · 18 séries · ~50 min ». -->
-                <ng-container *ngIf="!selectedDay.isRestDay && sessionSummaryText() as summary"> · {{ summary }}</ng-container>
-              </small>
+              <!-- Seulement la durée (2026-12-15) : la semaine est dans la colonne, le nombre d'exercices se voit. -->
+              <small class="wk-day-editor__week" *ngIf="!selectedDay.isRestDay && sessionDurationText() as duration">{{ duration }}</small>
             </div>
 
             <!-- Menu « ⋮ » du jour : les actions du jour au même endroit, l'en-tête reste léger. -->
@@ -445,6 +441,8 @@
         <!-- Les séances du jour : un onglet par séance (ex. « Cardio » le matin, « Musculation » le soir). -->
         <div class="wk-sessions" *ngIf="daySessions.length && (daySessions.length > 1 || !dayReadOnly)">
           <div class="wk-sessions__tabs" role="tablist" [attr.aria-label]="ht('Workouts of the day', 'Séances du jour')">
+            <!-- Onglets seulement à partir de 2 séances (2026-12-15) : le nom de la séance est déjà dans le titre. -->
+            <ng-container *ngIf="daySessions.length > 1">
             <div class="wk-sessions__tab" *ngFor="let session of daySessions; let i = index; let first = first; let last = last"
                  [class.is-active]="session === selectedWorkoutSession" [class.is-invalid]="sessionTabInvalid(session)">
               <button type="button" class="wk-sessions__pick" role="tab" [attr.aria-selected]="session === selectedWorkoutSession"
@@ -468,14 +466,12 @@
                 </button>
               </ng-container>
             </div>
+            </ng-container>
             <button type="button" class="wk-sessions__add" *ngIf="!dayReadOnly" (click)="addSession()">
               <i-feather name="plus" class="wk-sessions__addico"></i-feather>
               {{ ht('Add a workout', 'Ajouter une séance') }}
             </button>
           </div>
-          <p class="wk-sessions__hint" *ngIf="daySessions.length === 1 && !dayReadOnly">
-            {{ ht('Two workouts this day? For example cardio in the morning and weights in the evening.', 'Deux séances ce jour-là ? Par exemple cardio le matin et musculation le soir.') }}
-          </p>
         </div>
 
         <div *ngIf="selectedDay?.isRestDay" class="wk-restbox">
@@ -558,7 +554,6 @@
 
         <!-- Glisser depuis la bibliothèque : la séance s'entoure de pointillés, une place s'ouvre où l'exercice va tomber. -->
         <div *ngIf="!selectedDay?.isRestDay" class="wkex mb-6" [class.is-lib-target]="!!libDrag" [class.is-lib-over]="libDrag && libDropIndex !== null">
-          <h3 class="wkex__heading">{{ 'EXERCISES' | translate }} {{ selectedWorkoutSession?.exercises?.length || 0 }}</h3>
 
           <!-- Bloc « Échauffement » : les exercices d'échauffement sont rangés en haut de la séance. -->
           <div class="wkwarm-top" *ngIf="!facade.pendingGroup">
@@ -566,19 +561,13 @@
               <i-feather name="zap" class="wkgrp-badge__ico"></i-feather>
               {{ 'WARM_UP_BLOCK' | translate }}
             </span>
-            <button *ngIf="!facade.warmupCount" type="button" class="wkwarm-add" [class.is-active]="facade.addTargetWarmup" (click)="facade.startWarmup()">
+            <button *ngIf="!facade.warmupCount" type="button" class="wkwarm-add wkwarm-add--link" [class.is-active]="facade.addTargetWarmup" (click)="facade.startWarmup()">
               <i-feather name="zap" class="wkgrp-badge__ico"></i-feather>
               {{ 'WARM_UP_ADD' | translate }}
             </button>
           </div>
 
           <ng-container *ngIf="selectedWorkoutSession?.exercises.length">
-            <!-- Astuce montrée une seule fois (fermée par ✕ ou au premier déplacement). -->
-            <div *ngIf="showDragTip" class="wkdrag-tip" role="note">
-              <i-feather name="info" class="wkdrag-tip__ico"></i-feather>
-              <span>{{ 'DRAG_TIP' | translate }}</span>
-              <button type="button" class="wkdrag-tip__close" [attr.aria-label]="'CLOSE' | translate" (click)="dismissDragTip()">✕</button>
-            </div>
 
             <!-- Glisser-déposer : dès qu'on appuie sur ☰, la liste passe en lignes (un groupe = une ligne),
                  un trait bleu montre où l'élément va tomber, seulement aux places permises. -->

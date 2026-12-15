@@ -2928,6 +2928,8 @@
   "LIBRARY_COPIES_PROGRAM_MANY": "Used by {{count}} clients. What you change here does not change their programs: they keep their version. To fix it for a client, open their program from their profile.",
   "LIBRARY_COPIES_NAMES_ONE": "Used by 1 client. What you change here does not change their program: they keep their version. To fix it, open their program:",
   "LIBRARY_COPIES_NAMES_MANY": "Used by {{count}} clients. What you change here does not change their programs: they keep their version. To fix it for a client, open their program:",
+  "LIBRARY_COPIES_SHORT_ONE": "Used by {{count}} client, who keeps their own version:",
+  "LIBRARY_COPIES_SHORT_MANY": "Used by {{count}} clients, who keep their own version:",
   "LIBRARY_COPIES_OPEN": "Open {{name}}'s program",
   "LIBRARY_COPIES_MORE": "and {{count}} more",
   "LIBRARY_COPIES_NUTRITION": "Clients who already have this plan keep their version: what you change here does not change their plan. To fix it for a client, open their plan from their profile.",
