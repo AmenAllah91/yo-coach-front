@@ -304,7 +304,9 @@
         </form>
 
         <!-- Email confirmation (2026-12-06): the 6-digit code sent to the address, then the account is created. -->
-        <form *ngIf="step === 'code'" class="su-form su-code" (ngSubmit)="confirmCode()" novalidate>
+        <!-- 2026-12-15: [formGroup] is required: without it (ngSubmit) never fires and the browser reloaded the page, so no
+             account was ever created. -->
+        <form *ngIf="step === 'code'" class="su-form su-code" [formGroup]="codeForm" (ngSubmit)="confirmCode()" novalidate>
           <div class="su-code__intro">
             <span class="su-code__icon" aria-hidden="true"><i class="bi bi-envelope-check"></i></span>
             <h2 class="su-code__title">{{ 'EMAIL_CODE_TITLE' | translate }}</h2>
