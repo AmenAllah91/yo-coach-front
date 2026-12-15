@@ -112,6 +112,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** The address the last code went to: the code step opens again without a new code while it is unchanged. */
   codeSentTo: string | null = null;
   readonly codeControl = new FormControl('', { nonNullable: true });
+  /** The form of the code step: it makes (ngSubmit) work (see the template). */
+  readonly codeForm = new FormGroup({ emailCode: this.codeControl });
   codeError: string | null = null;
   /** "A new code was sent": shown under the code field after a resend. */
   codeNotice: string | null = null;
