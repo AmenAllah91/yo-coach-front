@@ -1,4 +1,5 @@
 import { Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { SupportService } from 'app/service/support.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { requestedSettingsTab } from 'app/components/my-subscription/subscription-page';
@@ -163,6 +164,12 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   private leaving = false;
 
   readonly help = SETTINGS_HELP;
+  private readonly support = inject(SupportService);
+
+  /** « Contacter le support » (2026-12-15): the « Aide » window, without leaving the site. */
+  openSupport(): void {
+    this.support.open();
+  }
 
   /** One row of tabs, without headings above them (2026-12-11: « My account / How I work / Connections » removed). */
   private allTabGroups = this.buildTabGroups();

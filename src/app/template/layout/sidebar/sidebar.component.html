@@ -156,11 +156,12 @@
         <i-feather name="user-check"></i-feather>
         <span>{{ 'COACH_TEAM_MENU' | translate }}</span>
       </button>
-      <!-- Help (2026-12-09): the same address as « Contacter le support » in the phone app's settings. -->
-      <a *ngIf="showSupport" class="account-menu-item" [href]="supportMailto" (click)="accountMenuOpen = false">
+      <!-- Help (2026-12-15): a window to write to support, without leaving the site (a mailto link did nothing
+           when no mail app was set up). -->
+      <button *ngIf="showSupport" type="button" class="account-menu-item" (click)="openSupport()">
         <i-feather name="help-circle"></i-feather>
         <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
-      </a>
+      </button>
       <button type="button" class="account-menu-item logout" (click)="logout()">
         <i-feather name="log-out"></i-feather>
         <span>{{ 'LOG_OUT' | translate }}</span>

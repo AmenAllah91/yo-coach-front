@@ -7149,5 +7149,26 @@
     "CHANGED": "Repas changé : {{name}}",
     "DAY_LOCKED": "Ce jour ne peut plus être changé.",
     "CHANGE_FAILED": "Le repas n'a pas pu être changé. Réessayez."
+  },
+  "SUPPORT": {
+    "TITLE": "Écrire au support",
+    "INTRO": "Écrivez votre message ici. Nous vous répondrons par e-mail.",
+    "TOPIC": "Sujet",
+    "TOPIC_BUG": "Un problème",
+    "TOPIC_QUESTION": "Une question",
+    "TOPIC_BILLING": "Abonnement ou paiement",
+    "TOPIC_IDEA": "Une idée",
+    "TOPIC_OTHER": "Autre",
+    "MESSAGE": "Message",
+    "PLACEHOLDER": "Expliquez ce qui se passe, ou posez votre question…",
+    "SEND": "Envoyer",
+    "SENDING": "Envoi…",
+    "SENT_TITLE": "Message envoyé",
+    "SENT_TEXT": "Merci ! Nous vous répondrons par e-mail.",
+    "FAILED": "Le message n'est pas parti. Réessayez, ou écrivez-nous à cette adresse :",
+    "TOO_MANY": "Vous avez déjà envoyé plusieurs messages. Pour un autre, écrivez-nous à cette adresse :",
+    "COPY": "Copier",
+    "COPIED": "Copiée",
+    "RETRY": "Réessayer"
   }
 }
