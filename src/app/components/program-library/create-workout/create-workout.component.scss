@@ -3557,8 +3557,10 @@
 .wkwarm-add:hover, .wkwarm-add.is-active { background: rgba(68,180,223,.10); }
 .wkwarm-add--end { margin-top: 16px; }
 /* Ligne « Ajouter : Description · Échauffement · Deuxième séance » (2026-12-15). */
-.wk-addbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 20px; }
-.wk-addbar__label { font-size: 13px; font-weight: 600; color: light-dark(#64748b, #8c929a); margin-inline-end: 2px; }
+.wk-addbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 16px 24px 4px; }
+@media (max-width: 600px) { .wk-addbar { padding-inline: 12px; } }
+.wkwarm-top:empty { display: none; }
+.wk-addbar__label { font-size: 13px; font-weight: 600; color: light-dark(#64748b, #8c929a); margin-inline-end: 4px; }
 .wk-addbar__btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
   border: 1px solid light-dark(#d5dde6, #3a4148); background: light-dark(#fff, #1d2125); color: light-dark(#334155, #cbd3dc);
   font-size: 13px; font-weight: 600; }
