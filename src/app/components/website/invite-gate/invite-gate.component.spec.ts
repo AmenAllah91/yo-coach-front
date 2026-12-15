@@ -94,7 +94,7 @@ describe('InviteGateComponent (closed door, 2026-12-13)', () => {
     component.submit();
     fixture.detectChanges();
 
-    expect(invites.check).toHaveBeenCalledWith('YO-7KD3-QF2M');
+    expect(invites.check).toHaveBeenCalledWith('YO-7KD3-QF2M', true);
     expect(page.querySelector('.ig-welcome')).not.toBeNull();
     tick(0);
     expect(navigate).toHaveBeenCalledWith(['/register'], { queryParams: { invite: 'YO-7KD3-QF2M' } });

@@ -80,7 +80,7 @@ export class InviteGateComponent implements OnInit, AfterViewInit, OnDestroy {
       this.lang = event?.lang ?? this.languageService.getCurrentLanguage();
     });
     // The sign-up is open to everyone again: the plans page.
-    this.invites.check(null).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.invites.check(null, true).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (answer) => {
         if (answer && answer.inviteOnly === false) {
           void this.router.navigate(['/plans-landing'], { replaceUrl: true });
@@ -183,7 +183,7 @@ export class InviteGateComponent implements OnInit, AfterViewInit, OnDestroy {
     const id = ++this.checkId;
     const code = this.code;
     this.status = 'checking';
-    this.invites.check(code).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.invites.check(code, true).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (answer) => {
         if (id !== this.checkId) return;
         switch (answer?.status) {

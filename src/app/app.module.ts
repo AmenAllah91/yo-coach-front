@@ -13,7 +13,8 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
-import { PreloadAllModules, provideRouter, RouterModule, withPreloading } from '@angular/router';
+import { provideRouter, RouterModule, withPreloading } from '@angular/router';
+import { PublicPagesPreloading } from './config/public-pages-preloading';
 import { AuthInterceptor } from '@config/AuthInterceptor';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
@@ -40,6 +41,7 @@ import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
+import { KEYCLOAK_CONFIG, skipsSignInCheck } from './config/keycloak-config';
 import { storedLang } from './shared/i18n/app-lang';
 import { AppDirectionality } from './shared/i18n/app-directionality';
 import { Directionality } from '@angular/cdk/bidi';
@@ -75,7 +77,7 @@ function initializeKeycloakAndSync(
       path.startsWith(publicPath)
     );
 
-    if (isPublicPath) {
+    if (isPublicPath || skipsSignInCheck(path)) {
       console.log('Public page detected, skipping Keycloak init:', path);
       return true;
     }
@@ -90,11 +92,7 @@ function initializeKeycloakAndSync(
     console.log('Initializing Keycloak...');
 
     const authenticated = await keycloak.init({
-      config: {
-        url: 'https://login.yo-coach.app',
-        realm: 'yo-coach',
-        clientId: 'front-app',
-      },
+      config: KEYCLOAK_CONFIG,
       initOptions: {
         onLoad: 'check-sso',
         checkLoginIframe: false,
@@ -168,7 +166,7 @@ function initializeKeycloakAndSync(
   providers: [
     KeycloakService,
     provideHttpClient(withInterceptorsFromDi()),
-    provideRouter(APP_ROUTE, withPreloading(PreloadAllModules)),
+    provideRouter(APP_ROUTE, withPreloading(PublicPagesPreloading)),
     provideToastr(),
     provideAnimations(),
     // {provide: LocationStrategy, useClass: HashLocationStrategy},

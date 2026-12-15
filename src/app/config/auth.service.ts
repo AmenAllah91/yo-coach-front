@@ -5,6 +5,7 @@ import {jwtDecode} from "jwt-decode";
 import {environment} from "@env/environment";
 import { isPublicCoachHostname } from './public-coach-host';
 import { TeamSpaceService } from '../service/team-space.service';
+import { KEYCLOAK_CONFIG } from './keycloak-config';
 
 export interface AuthConfig {
   redirectUrlLogin: string;
@@ -74,10 +75,19 @@ export class AuthService {
       return this.loginInProgress;
     }
 
-    this.loginInProgress = this.keycloak.login({ redirectUri, loginHint }).finally(() => {
+    this.loginInProgress = this.ensureStarted().then(() => this.keycloak.login({ redirectUri, loginHint })).finally(() => {
       this.loginInProgress = undefined;
     });
     return this.loginInProgress;
+  }
+
+  /**
+   * Keycloak not started yet: a page opened without the sign-in check (the invitation door, keycloak-config.ts).
+   * Started here, without any check, only to open the sign-in page.
+   */
+  private async ensureStarted(): Promise<void> {
+    if (this.keycloak.getKeycloakInstance()) return;
+    await this.keycloak.init({ config: KEYCLOAK_CONFIG, initOptions: { checkLoginIframe: false } });
   }
 
   async getToken(): Promise<string | null> {
