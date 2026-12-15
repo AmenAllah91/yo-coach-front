@@ -127,7 +127,7 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
     // Answered: the questions frozen with these answers (the form may have been edited since).
     const form$ = answered ? this.formsApi.getFormById(a.formId, true, a.id) : this.formsApi.getFormById(a.formId, true);
     const submission$ = answered
-      ? this.submissionsApi.getByAssignmentId(a.id).pipe(catchError(() => of(null as Submission | null)))
+      ? this.submissionsApi.getByAssignmentId(a.id, true).pipe(catchError(() => of(null as Submission | null)))
       : of(null as Submission | null);
 
     if (answered && this.preview === undefined) {

@@ -292,9 +292,11 @@ export class FormsApiService {
     );
   }
 
-  getClientScheduleItems(clientId: string) {
+  /** [silent]: no full-screen loader (the client profile reads it in the background). */
+  getClientScheduleItems(clientId: string, silent = false) {
     return this.http.get<ClientScheduleItemDto[]>(
-      `${environment.baseApiUrl}/api/v1/client-schedules/clients/${clientId}/schedule-items`
+      `${environment.baseApiUrl}/api/v1/client-schedules/clients/${clientId}/schedule-items`,
+      silent ? { headers: { 'X-Skip-Loader': 'true' } } : {}
     );
   }
 
