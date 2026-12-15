@@ -58,7 +58,6 @@ import { ClientProgressGlanceComponent } from './overview/client-progress-glance
 import { ClientNotesComponent } from './overview/client-notes.component';
 import { TeamSpaceService } from '../../../service/team-space.service';
 import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
-import { ClientTagsComponent } from './overview/client-tags.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
@@ -167,7 +166,6 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     ClientProgressGlanceComponent,
     ClientNotesComponent,
     ClientTeamAssigneesComponent,
-    ClientTagsComponent,
     BodyMeasurementsComponent,
     DisplayNamePipe,
     forwardRef(() => ChatComponent), // ChatComponent also imports this component: lazy reference breaks the cycle
@@ -1982,7 +1980,7 @@ export class ProfilClientComponent {
   private loadSignupAnswers(): void {
     const clientId = this.clientId;
     if (!clientId) return;
-    this.submissionsApi.getSignupAnswers(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+    this.submissionsApi.getSignupAnswers(clientId, true).pipe(takeUntil(this.destroy$)).subscribe({
       next: (answers) => {
         if (clientId !== this.clientId) return;
         // Photos are not asked at signup: a photo question of the form is left out.
@@ -3567,7 +3565,7 @@ export class ProfilClientComponent {
     this.scheduledError = null;
     const clientId = this.clientId;
 
-    this.formsApi.getClientScheduleItems(clientId)
+    this.formsApi.getClientScheduleItems(clientId, true)
       .pipe(finalize(() => (this.loadingScheduled = false)), takeUntil(this.destroy$))
       .subscribe({
         next: (items) => {

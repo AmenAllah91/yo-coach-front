@@ -3051,7 +3051,6 @@ body.client-preview-open { overflow: hidden; }
 .client-status[data-status='ARCHIVED'] { background: light-dark(#eef2f6, #14171b); color: light-dark(#5b6b80, #acb3bb); }
 
 .client-hero__facts { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 0; color: var(--hero-muted); font-size: 13px; }
-.client-hero__tags { margin-top: 8px; }
 .hero-fact { min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
 .hero-fact + .hero-fact { margin-inline-start: 14px; padding-inline-start: 14px; border-inline-start: 1px solid var(--hero-line); }
 .hero-fact i-feather { width: 15px; height: 15px; flex: 0 0 auto; color: var(--hero-brand); }

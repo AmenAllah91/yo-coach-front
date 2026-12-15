@@ -34,11 +34,15 @@ export class SubmissionsApiService {
   }
 
   /** The client's answers to the coach's signup form (onboarding); null (204) when there are none. */
-  getSignupAnswers(clientId: string): Observable<SignupAnswers | null> {
-    return this.http.get<SignupAnswers | null>(`${this.baseUrl}/signup/${encodeURIComponent(clientId)}`);
+  /** [silent]: no full-screen loader (the client profile reads it in the background). */
+  getSignupAnswers(clientId: string, silent = false): Observable<SignupAnswers | null> {
+    return this.http.get<SignupAnswers | null>(`${this.baseUrl}/signup/${encodeURIComponent(clientId)}`,
+      silent ? { headers: { 'X-Skip-Loader': 'true' } } : {});
   }
 
-  getByAssignmentId(assignmentId: string): Observable<Submission> {
-    return this.http.get<Submission>(`${this.baseUrl}/by-assignment/${encodeURIComponent(assignmentId)}`);
+  /** [silent]: no full-screen loader (the check-in shows its own while it loads). */
+  getByAssignmentId(assignmentId: string, silent = false): Observable<Submission> {
+    return this.http.get<Submission>(`${this.baseUrl}/by-assignment/${encodeURIComponent(assignmentId)}`,
+      silent ? { headers: { 'X-Skip-Loader': 'true' } } : {});
   }
 }
