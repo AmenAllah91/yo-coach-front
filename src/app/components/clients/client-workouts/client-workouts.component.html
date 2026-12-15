@@ -89,7 +89,7 @@
                       </div>
                     </div>
                     <button *ngIf="exercises(item).length > 3" type="button" class="wk-more" (click)="$event.stopPropagation(); openDay(item)">
-                      {{ t('+' + (exercises(item).length - 3) + ' more exercises', '+' + (exercises(item).length - 3) + ' autres exercices') }}
+                      {{ exercises(item).length === 4 ? t('+1 more exercise', '+1 autre exercice') : t('+' + (exercises(item).length - 3) + ' more exercises', '+' + (exercises(item).length - 3) + ' autres exercices') }}
                     </button>
                   </ng-container>
 
