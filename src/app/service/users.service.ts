@@ -158,4 +158,9 @@ export class UsersService {
   }): Observable<UserDto> {
     return this.http.post<UserDto>(`${this.userServiceUrl}/api/users`, user);
   }
+
+  /** 2026-12-14: access to the administration (null = none), on top of the account's role. Administrators only. */
+  setStaffRole(id: string, role: 'ROLE_ADMIN' | 'ROLE_SUPPORT' | 'ROLE_FINANCE' | null) {
+    return this.http.put<UserDto>(`${this.userServiceUrl}/api/admin/staff-roles/${id}`, { role });
+  }
 }

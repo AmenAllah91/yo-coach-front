@@ -13,7 +13,9 @@ interface UiUser {
   id: string;
   name: string;
   email: string;
-  role: 'Client' | 'Coach' | 'Admin';
+  role: 'Client' | 'Coach' | 'Admin' | 'Support' | 'Finance';
+  /** 2026-12-14: access to the administration on top of the account's role ('' = none). */
+  access: '' | 'ROLE_ADMIN' | 'ROLE_SUPPORT' | 'ROLE_FINANCE';
   status: UserStatus;
   coach?: string;
   activite?: string;
@@ -59,6 +61,8 @@ export class UsersComponent implements OnInit {
   modalOpen = false;
   modalMode: ModalMode = null;
   modalLoading = false;
+  staffAccess: '' | 'ROLE_ADMIN' | 'ROLE_SUPPORT' | 'ROLE_FINANCE' = '';
+  staffError = '';
   selectedUser: UiUser | null = null;
 
   editForm: EditUserForm = {
@@ -149,9 +153,12 @@ export class UsersComponent implements OnInit {
   }
 
   mapToUiUser(u: any): UiUser {
-    const role = this.extractRole(u.authorities || u.roleNames || []);
+    const roles: string[] = u.authorities || u.roleNames || [];
+    const role = this.extractRole(roles);
     return {
       id: u.id,
+      access: roles.includes('ROLE_ADMIN') ? 'ROLE_ADMIN' : roles.includes('ROLE_SUPPORT') ? 'ROLE_SUPPORT'
+        : roles.includes('ROLE_FINANCE') ? 'ROLE_FINANCE' : '',
       name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
       email: u.email,
       role,
@@ -164,9 +171,11 @@ export class UsersComponent implements OnInit {
     };
   }
 
-  extractRole(roles: string[]): 'Client' | 'Coach' | 'Admin' {
+  extractRole(roles: string[]): UiUser['role'] {
     if (roles.includes('ROLE_ADMIN')) return 'Admin';
     if (roles.includes('ROLE_COACH')) return 'Coach';
+    if (roles.includes('ROLE_SUPPORT')) return 'Support';
+    if (roles.includes('ROLE_FINANCE')) return 'Finance';
     return 'Client';
   }
 
@@ -222,6 +231,14 @@ export class UsersComponent implements OnInit {
       email: user.email,
       activated: user.status === 'Actif'
     };
+    this.staffAccess = user?.access || '';
+    this.staffError = '';
+  }
+
+  /** 2026-12-14: what each access gives, said in one sentence under the choice. */
+  staffHelp(role?: string | null): string {
+    return role === 'ROLE_SUPPORT' ? 'STAFF_SUPPORT_HELP' : role === 'ROLE_FINANCE' ? 'STAFF_FINANCE_HELP'
+      : role === 'ROLE_ADMIN' ? 'STAFF_ADMIN_HELP' : 'STAFF_NONE_HELP';
   }
 
   closeModal(): void {
@@ -269,7 +286,18 @@ export class UsersComponent implements OnInit {
         activated: this.editForm.activated
       }).subscribe({
         next: () => {
-          this.afterActionSuccess();
+          const user = this.selectedUser;
+          if (!user || this.staffAccess === user.access) { this.afterActionSuccess(); return; }
+          // 2026-12-14: the access to the administration, saved apart (Keycloak + profile).
+          this.usersService.setStaffRole(user.id, this.staffAccess || null).subscribe({
+            next: () => this.afterActionSuccess(),
+            error: (e) => {
+              this.modalLoading = false;
+              const code = e?.error?.message || e?.error?.detail || '';
+              this.staffError = /OWN_ACCESS/.test(code) ? 'STAFF_ERROR_OWN' : /SUPER_ADMIN/.test(code) ? 'STAFF_ERROR_SUPER'
+                : e?.status === 409 ? 'STAFF_ERROR_OWN' : e?.status === 403 ? 'STAFF_ERROR_SUPER' : 'STAFF_ERROR';
+            }
+          });
         },
         error: () => {
           this.modalLoading = false;
@@ -372,7 +400,8 @@ export class UsersComponent implements OnInit {
   }
 
   roleLabel(role: UiUser['role']): string {
-    return this.translate.instant(role === 'Admin' ? 'ADMIN' : role === 'Coach' ? 'COACH' : 'CLIENT');
+    return this.translate.instant(role === 'Admin' ? 'ADMIN' : role === 'Coach' ? 'COACH' : role === 'Support' ? 'STAFF_SUPPORT'
+      : role === 'Finance' ? 'STAFF_FINANCE' : 'CLIENT');
   }
 
   statusLabel(status: UserStatus): string {

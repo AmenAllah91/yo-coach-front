@@ -3,7 +3,7 @@ import { coachingAccessGuard } from './config/guard/coaching-access.guard';
 // app.routes.ts
 
 import { CanActivateFn, Route } from '@angular/router';
-import { adminGuard, coachDiagnosticsGuard } from './config/guard/admin.guard';
+import { adminGuard, coachDiagnosticsGuard, staffGuard } from './config/guard/admin.guard';
 import { homeRedirectGuard } from './config/guard/default-redirect.guard';
 import { MainLayoutComponent } from './template/layout/app-layout/main-layout/main-layout.component';
 
@@ -66,9 +66,9 @@ export const APP_ROUTE: Route[] = [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       // Team of coaches (TEAM-09): the head coach's team page.
       { path: 'team', loadComponent: () => import('./components/team/team.component').then((m) => m.TeamComponent) },
-      {path:'admin/subscriptions',canActivate:[adminGuard],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
+      {path:'admin/subscriptions',canActivate:[staffGuard('ROLE_FINANCE')],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/plans',canActivate:[adminGuard],data:{mode:'plans'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
-      {path:'admin/payments',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},
+      {path:'admin/payments',canActivate:[staffGuard('ROLE_FINANCE')],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},
       {path:'admin/foods',redirectTo:'nutrition/custom-foods',pathMatch:'full'},
       {path:'admin/history',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/history/admin-history.component').then(m=>m.AdminHistoryComponent)},
       // 2026-12-09: accounts whose profile address is not their sign-in address (admin repair, one at a time).
@@ -76,7 +76,9 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       // 2026-12-11: turn a feature off for every coach (AI, referral, video calls), then on again.
       {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
-      {path:'admin/invitations',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
+      {path:'admin/invitations',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
+      // 2026-12-14: « Ton avis » sent by the users, read by administrators and Support.
+      {path:'admin/feedback',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/app-feedback/admin-app-feedback.component').then(m=>m.AdminAppFeedbackComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
         loadComponent: () => import('./components/admin/coaches/admin-coaches.component').then(m => m.AdminCoachesComponent),
