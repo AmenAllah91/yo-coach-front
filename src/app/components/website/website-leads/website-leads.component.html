@@ -156,8 +156,8 @@
         <h2>{{ 'LEADS_EMPTY_TITLE' | translate }}</h2>
         <p>{{ 'LEADS_EMPTY_TEXT' | translate }}</p>
         <div class="leads-empty__actions">
-          <a class="leads-button leads-button--primary" routerLink="/grow/contact-form"><i-feather name="mail"></i-feather>{{ 'CONTACT_FORM' | translate }}</a>
-          <a class="leads-button" routerLink="/websites/create"><i-feather name="globe"></i-feather>{{ 'COACH_WEBSITE' | translate }}</a>
+          <a *ifFeatureOn="'feature.contact_form'" class="leads-button leads-button--primary" routerLink="/grow/contact-form"><i-feather name="mail"></i-feather>{{ 'CONTACT_FORM' | translate }}</a>
+          <a *ifFeatureOn="'feature.website'" class="leads-button" routerLink="/websites/create"><i-feather name="globe"></i-feather>{{ 'COACH_WEBSITE' | translate }}</a>
         </div>
       </ng-container>
     </div>

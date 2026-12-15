@@ -12,6 +12,9 @@ export type FeatureSwitchCode =
   | 'ai.nutrition'
   | 'ai.website'
   | 'feature.ai_connect'
+  | 'feature.website'
+  | 'feature.branding'
+  | 'feature.contact_form'
   | 'feature.referral'
   | 'feature.video_call'
   | 'signup.open';
