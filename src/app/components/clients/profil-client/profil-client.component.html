@@ -1051,8 +1051,9 @@
               <strong>{{ 'SETTINGS' | translate }}</strong>
               <p>{{ 'CLIENT_PREVIEW_SETTINGS_NOTE' | translate }}</p>
             </div>
-            <app-body-measurements *ngIf="clientPreviewSection === 'measurements'" [clientId]="clientId"></app-body-measurements>
-            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures'" [clientId]="clientId"></app-progress-pictures>
+            <!-- Read only, as the rest of the preview: no « Ajouter » that would save a measure or a photo for the client. -->
+            <app-body-measurements *ngIf="clientPreviewSection === 'measurements'" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
+            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures'" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
           </div>
         </main>
       </div>

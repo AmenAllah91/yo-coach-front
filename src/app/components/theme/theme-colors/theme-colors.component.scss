@@ -1,5 +1,8 @@
 :host {
   display: block;
+  /* The columns follow the room the page really has (the app menu takes 15rem): the screen width alone cut the
+     right column off on 1280–1366 px laptops (2026-12-15). */
+  container: theme-builder / inline-size;
   --theme-builder-height: calc(100dvh - 3.5rem);
   /* Logical size of the phone frame; --phone-scale is set by the component from the room available (ResizeObserver). */
   --phone-frame-width: 360px;
@@ -573,13 +576,17 @@
   }
 }
 
-@media (max-width: 1180px) {
+@container theme-builder (max-width: 1179px) {
   .builder-layout {
-    grid-template-columns: 288px minmax(330px, 1fr) 344px;
+    grid-template-columns: 260px minmax(300px, 1fr) 336px;
   }
+
+  /* Narrower menu: smaller margins, so each name stays on one line. */
+  .panel-heading { padding-inline: 20px 16px; }
+  .config-item { width: calc(100% - 28px); margin-inline: 14px; padding-inline: 12px; gap: 12px; }
 }
 
-@media (max-width: 920px) {
+@container theme-builder (max-width: 899px) {
   .theme-builder-page {
     height: auto;
     min-height: var(--theme-builder-height);

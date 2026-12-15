@@ -1858,3 +1858,19 @@
     }
   }
 }
+
+/* « Voir comme mon client » (eye) before « Actions » (2026-12-15): the actions column makes room for both. */
+.clients-table .col-actions { gap: 6px; }
+.clients-table .col-actions .client-preview-btn { flex: none; display: inline-grid; place-items: center; }
+.clients-table .col-actions .client-preview-btn:hover { color: light-dark(#0ea5e9, #29b1f6) !important; }
+
+@media (min-width: 901px) {
+  .clients-table .table-header,
+  .clients-table .table-body .client-row {
+    grid-template-columns: minmax(250px, 1.2fr) minmax(340px, 1.8fr) minmax(120px, .7fr) 134px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .clients-table .table-body .client-row .col-client { padding-inline-end: 140px !important; }
+}

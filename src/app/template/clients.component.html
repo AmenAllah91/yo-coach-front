@@ -300,6 +300,12 @@
           </div>
 
           <div class="col-actions">
+            <!-- One click to what this client sees (2026-12-15): the profile opens on « Voir comme mon client ». -->
+            <button type="button" class="action-btn client-preview-btn" [title]="'VIEW_CLIENT' | translate"
+                    [attr.aria-label]="('VIEW_CLIENT' | translate) + ' · ' + (client.firstName | displayName) + ' ' + (client.lastName | displayName)"
+                    (click)="previewAsClient(client, $event)">
+              <i-feather name="eye"></i-feather>
+            </button>
             <div class="dropdown" [class.open]="openDropdownId === client.id">
               <button class="action-btn" (click)="toggleDropdown(client.id, $event); $event.stopPropagation()">
                 <span>{{ 'ACTIONS' | translate }}</span>
@@ -309,6 +315,11 @@
                 <button class="dropdown-item" (click)="viewProfile(client); $event.stopPropagation()">
                   <i-feather name="user"></i-feather>
                   {{ 'VIEW_PROFILE' | translate }}
+                </button>
+
+                <button class="dropdown-item" (click)="previewAsClient(client, $event)">
+                  <i-feather name="eye"></i-feather>
+                  {{ 'VIEW_CLIENT' | translate }}
                 </button>
 
                 <button
