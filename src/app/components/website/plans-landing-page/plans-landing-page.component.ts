@@ -106,7 +106,7 @@ export class PlansLandingPageComponent implements OnInit {
 
   /** On invitation (switch « signup.open » off): the closed door instead of the plans (2026-12-13). */
   private checkDoor(): void {
-    this.invites.check(null).pipe(timeout(8000), takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.invites.check(null, true).pipe(timeout(8000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (answer) => {
         if (answer?.inviteOnly) {
           void this.router.navigate(['/invitation'], { replaceUrl: true });

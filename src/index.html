@@ -19,31 +19,35 @@
       root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
       root.style.colorScheme = dark ? 'dark' : 'light';
       if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#15181c');
+      // The night pages (invitation, plans, sign-up; 2026-12-15): their dark blue from the first paint, not a white
+      // screen while the app downloads.
+      var path = location.pathname.replace(/\/+$/, '');
+      if (path === '/invitation' || path === '/plans-landing' || path === '/register') {
+        root.classList.add('yc-night');
+        root.style.colorScheme = 'dark';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#040b16');
+      }
     })();
   </script>
+  <style>html.yc-night, html.yc-night body { background: #040b16; }</style>
   <!-- YoCoach round « YO » (same as the mobile app icon).
        "?v=2": browsers keep the old Angular favicon in their own cache; a new address makes them load the « YO ». -->
   <link rel="icon" href="favicon.ico?v=2" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/yocoach-icon-32.png?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/yocoach-icon-192.png?v=2">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=2">
-  <!-- Plugins Core Css -->
-  <link
-    href="https://fonts.googleapis.com/css?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone|Material+Icons+Round|Material+Icons+Sharp"
-    rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Fonts: the connection to Google opens at once (2026-12-15). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Icons (2026-12-15): Font Awesome (end of the page) and the plain Material Icons. The Outlined / Two Tone / Round /
+       Sharp styles, the « Material Design Icons » pack and the Karla font were downloaded on every page and used nowhere. -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Titles of the plans page, as on the yo-coach.app site -->
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <!-- Arabic (right to left): only downloaded when Arabic letters are shown (unicode-range). -->
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAbvyBxmMbFhrzP9Z8moyYr6dCr-pzjhBE&callback=Function.prototype">
-  </script>
 
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.materialdesignicons.com/4.9.95/css/materialdesignicons.min.css">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 

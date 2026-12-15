@@ -74,9 +74,13 @@ export class CoachInvitesService {
     return this.http.post<CoachInvite>(`${this.admin}/${encodeURIComponent(id)}/cancel`, {});
   }
 
-  /** Public: is a code required now, and what does {@code code} give. */
-  check(code?: string | null): Observable<InviteCheck> {
+  /**
+   * Public: is a code required now, and what does {@code code} give. {@code quiet}: without the loader over the whole
+   * page nor the error message (the invitation door shows its own state; 2026-12-15).
+   */
+  check(code?: string | null, quiet = false): Observable<InviteCheck> {
     const params = code ? new HttpParams().set('code', code) : undefined;
-    return this.http.get<InviteCheck>(`${this.publicUrl}/check`, { params });
+    const headers = quiet ? { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } : undefined;
+    return this.http.get<InviteCheck>(`${this.publicUrl}/check`, { params, headers });
   }
 }
