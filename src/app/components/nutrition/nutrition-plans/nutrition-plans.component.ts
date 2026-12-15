@@ -153,6 +153,11 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   }
 
   /** A coach only copies a YoCoach template: changing, assigning or removing it is for the admin. */
+  /** The two tabs only when YoCoach has templates (the admin always sees them, to create the first one). */
+  get showLibraryTabs(): boolean {
+    return this.isAdmin || this.templatesCount > 0 || this.publicTemplates;
+  }
+
   get readOnlyTemplates(): boolean {
     return this.publicTemplates && !this.isAdmin;
   }

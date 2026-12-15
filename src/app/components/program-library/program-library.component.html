@@ -23,7 +23,8 @@
 
   <div class="content">
     <!-- One page for every program (2026-11-20): the coach's own programs, and the ready-made ones of YoCoach. -->
-    <div class="library-tabs" role="tablist">
+    <!-- No YoCoach template (2026-12-15): no tabs, the coach's own list straight away. -->
+    <div class="library-tabs" role="tablist" *ngIf="showLibraryTabs">
       <button type="button" role="tab" class="library-tab" [class.active]="!publicTemplates" [attr.aria-selected]="!publicTemplates" (click)="switchLibraryTab('my-library')">
         {{ 'PROGRAMS_TAB_MINE' | translate }}
         <span class="library-tab__count">{{ myLibraryCount }}</span>
