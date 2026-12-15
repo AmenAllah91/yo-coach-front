@@ -3,6 +3,7 @@ import { currentLang } from '@shared/i18n/app-lang';
 import { totalMacros } from '@shared/models/nutrition-math';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { plannedMeals } from '@shared/models/calendar-day';
+import { playableSessions, sessionStatus, sessionTitle } from '../../shared/workout-session-log';
 
 /**
  * Workout and nutrition days as the coach follows them (profile dashboard, coach dashboard): built from the
@@ -43,6 +44,40 @@ export interface WorkoutActivity {
   missedReason: string;
   exercises: any[];
   exerciseLogs: any[];
+  /**
+   * Several workouts in the day (« Cardio » then « Musculation », 2026-12-15): each with its own status, as the client
+   * started and finished it. Empty for a day of one workout.
+   */
+  sessions: WorkoutSessionActivity[];
+}
+
+export interface WorkoutSessionActivity {
+  name: string;
+  status: WorkoutActivityStatus;
+}
+
+/** The status the coach reads, from a day's or a workout's own status, its completion mode and its date. */
+function activityStatus(raw: string, completionMode: string, scheduledDate: Date, today: number): WorkoutActivityStatus {
+  if (raw === 'COMPLETED' && completionMode === 'ALREADY_COMPLETED') return 'COMPLETED_AFTER_WORKOUT';
+  if (raw === 'COMPLETED') return 'COMPLETED';
+  if (raw === 'MISSED') return 'MISSED';
+  // A workout cannot remain active once its scheduled day has passed.
+  // This also turns old pending workouts into items that need resolution.
+  if (scheduledDate.getTime() < today) return 'OVERDUE';
+  if (raw === 'IN_PROGRESS' || raw === 'PAUSED') return 'IN_PROGRESS';
+  if (scheduledDate.getTime() > today) return 'UPCOMING';
+  return 'NOT_STARTED';
+}
+
+/** Each workout of a day that has several, with its own status (as the client sees it). */
+export function workoutSessionActivities(day: any, scheduledDate: Date, today: number, fr = false): WorkoutSessionActivity[] {
+  const places = playableSessions(day);
+  if (places.length < 2) return [];
+  return places.map(index => {
+    const own = (day?.sessionProgress || []).find((p: any) => Number(p?.index) === index);
+    const mode = String(own?.clientCompletionMode ?? ((day?.sessionProgress || []).length ? '' : day?.clientCompletionMode) ?? '').toUpperCase();
+    return { name: sessionTitle(day, index, fr), status: activityStatus(sessionStatus(day, index), mode, scheduledDate, today) };
+  });
 }
 
 export type NutritionActivityStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_LOGGED' | 'OFF_PLAN';
@@ -189,25 +224,8 @@ export function buildWorkoutActivities(plans: any[]): WorkoutActivity[] {
       });
       const rawStatus = String(day?.status || '').toUpperCase();
       const completionMode = String(day?.clientCompletionMode || '').toUpperCase();
-      let status: WorkoutActivityStatus;
-
-      if (rawStatus === 'COMPLETED' && completionMode === 'ALREADY_COMPLETED') {
-        status = 'COMPLETED_AFTER_WORKOUT';
-      } else if (rawStatus === 'COMPLETED') {
-        status = 'COMPLETED';
-      } else if (rawStatus === 'MISSED') {
-        status = 'MISSED';
-      } else if (scheduledDate.getTime() < today) {
-        // A workout cannot remain active once its scheduled day has passed.
-        // This also turns old pending workouts into items that need resolution.
-        status = 'OVERDUE';
-      } else if (rawStatus === 'IN_PROGRESS' || rawStatus === 'PAUSED') {
-        status = 'IN_PROGRESS';
-      } else if (scheduledDate.getTime() > today) {
-        status = 'UPCOMING';
-      } else {
-        status = 'NOT_STARTED';
-      }
+      const status = activityStatus(rawStatus, completionMode, scheduledDate, today);
+      const sessionActivities = workoutSessionActivities(day, scheduledDate, today, currentLang() === 'fr');
       if (status === 'COMPLETED_AFTER_WORKOUT') {
         completedCount = Math.max(0, exercises.length - skippedCount);
         completedSets = Math.max(0, totalSets - missedSets);
@@ -231,6 +249,7 @@ export function buildWorkoutActivities(plans: any[]): WorkoutActivity[] {
         week: Math.max(1, Math.ceil(dayNumber / 7)),
         dayInWeek: ((dayNumber - 1) % 7) + 1,
         workoutName:
+          sessionActivities.map(session => session.name).join(' + ') ||
           sessions.find((session: any) => String(session?.name || '').trim())?.name ||
           day?.name ||
           day?.title ||
@@ -255,6 +274,7 @@ export function buildWorkoutActivities(plans: any[]): WorkoutActivity[] {
         missedReason: day?.missedReason || day?.statusReason || day?.overallWorkoutNote || '',
         exercises,
         exerciseLogs: logs,
+        sessions: sessionActivities,
       });
     });
   }
@@ -390,7 +410,7 @@ export function buildNutritionActivities(plans: any[]): NutritionActivity[] {
 
 /* ---------- Labels shared by the lists and the detail window ---------- */
 
-export function workoutActivityStatusLabel(translate: TranslateService, activity: WorkoutActivity): string {
+export function workoutActivityStatusLabel(translate: TranslateService, activity: Pick<WorkoutActivity, 'status'>): string {
   const status = activity.status === 'COMPLETED_AFTER_WORKOUT' ? 'COMPLETED'
     : activity.status === 'NOT_STARTED' ? 'UPCOMING'
     : activity.status === 'OVERDUE' ? 'NOT_LOGGED'

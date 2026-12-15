@@ -7147,5 +7147,6 @@
     "CHANGED": "Meal changed: {{name}}",
     "DAY_LOCKED": "This day can no longer be changed.",
     "CHANGE_FAILED": "The meal could not be changed. Please try again."
-  }
+  },
+  "WORKOUTS_OF_THE_DAY": "Workouts of the day"
 }

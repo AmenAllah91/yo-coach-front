@@ -147,6 +147,15 @@
         <div><i class="fas fa-wave-square"></i><span><strong>{{ activity.status === 'MISSED' ? ('NO_ACTIVITY' | translate) : workoutActivityMode(activity) }}</strong><small>{{ 'COMPLETION_MODE' | translate }}</small></span></div>
       </div>
 
+      <!-- Several workouts in the day: each as the client started and finished it (2026-12-15). -->
+      <div class="activity-sessions activity-sessions--detail" *ngIf="activity.sessions.length">
+        <strong>{{ 'WORKOUTS_OF_THE_DAY' | translate }}</strong>
+        <span *ngFor="let session of activity.sessions" class="activity-sessions__row">
+          <span>{{ session.name }}</span>
+          <span class="activity-status" [attr.data-status]="session.status"><i></i>{{ workoutActivityStatusLabel(session) }}</span>
+        </span>
+      </div>
+
       <div class="activity-note" *ngIf="activity.warmupSkipped">
         <i class="fas fa-bolt"></i>
         <span><strong>{{ 'WARM_UP_SKIPPED' | translate }}</strong><p>{{ 'WARM_UP_SKIPPED_HELP' | translate }}</p></span>
