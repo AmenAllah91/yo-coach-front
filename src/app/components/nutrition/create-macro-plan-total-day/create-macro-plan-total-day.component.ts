@@ -1,3 +1,4 @@
+import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
@@ -39,7 +40,7 @@ import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclien
 @Component({
   selector: 'app-create-macro-plan-total-day',
   standalone: true,
-  imports: [MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
+  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
     ScaleCaloriesDialogComponent,
     FeatherModule,
     NgForOf,

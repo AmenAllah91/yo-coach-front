@@ -79,7 +79,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
         this.form = form;
         this.loading = false;
         this.showInFormLanguage();
-        this.title.setTitle(`${form.coachName} · Yo Coach`);
+        this.title.setTitle(`${form.coachName} · YoCoach`);
         loadMetaPixel(form.metaPixelId);
       },
       error: () => {

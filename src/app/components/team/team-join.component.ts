@@ -108,7 +108,7 @@ export class TeamJoinComponent implements OnInit {
               private space: TeamSpaceService) {}
 
   get owner(): string {
-    return this.invitation?.ownerName || 'Yo Coach';
+    return this.invitation?.ownerName || 'YoCoach';
   }
 
   async ngOnInit(): Promise<void> {
