@@ -41,7 +41,6 @@ export class CheckinsWidgetComponent implements OnChanges {
   tab: CheckInTab = 'toReview';
   status: WidgetStatus = 'loading';
   items: DashboardAlertItem[] = [];
-  readonly brokenAvatars = new Set<string>();
 
   private readonly loads = new Subject<CheckInTab>();
   private readonly destroyRef = inject(DestroyRef);
