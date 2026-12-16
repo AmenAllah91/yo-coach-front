@@ -1299,7 +1299,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   getSelectedDayDateLabel(): string {
-    if (!this.selectedDay?.date) return '';
+    // A library program has no dates (its days are « Jour 1, Jour 2… »), as in the structure column.
+    if (!this.isClientMode || !this.selectedDay?.date) return '';
 
     const date = new Date(`${this.selectedDay.date}T00:00:00`);
     if (Number.isNaN(date.getTime())) return '';

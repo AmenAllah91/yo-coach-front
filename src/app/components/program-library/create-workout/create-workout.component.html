@@ -412,6 +412,13 @@
                 <i-feather [name]="allCollapsed() ? 'maximize-2' : 'minimize-2'" class="wkex__collapseico"></i-feather>
                 {{ allCollapsed() ? ht('Expand all', 'Tout déplier') : ht('Collapse all', 'Tout replier') }}
               </button>
+              <!-- « Jour de repos » : un bouton visible, pas dans le menu ⋮ (2026-12-16). Sur un jour de repos, la carte
+                   « Jour de repos » a son bouton pour remettre une séance. -->
+              <button type="button" class="wkex__collapseall wk-restbtn" *ngIf="!dayReadOnly && !selectedDay.isRestDay"
+                      (click)="toggleRestDay()">
+                <i-feather name="moon" class="wkex__collapseico"></i-feather>
+                {{ 'MARK_AS_REST_DAY' | translate }}
+              </button>
               <div class="wkdaymenu" *ngIf="!dayReadOnly">
                 <button type="button" class="wk-kebab" [attr.aria-label]="'DAY_OPTIONS' | translate" [title]="'DAY_OPTIONS' | translate"
                         [attr.aria-expanded]="dayMenuOpen" aria-haspopup="menu" (click)="toggleDayMenu($event)">
@@ -423,10 +430,6 @@
                           (click)="dayMenuOpen = false; copy.openDay()">
                     <i-feather name="copy" class="wkdaymenu__ico"></i-feather>
                     {{ 'COPY_DAYS.BUTTON_COPY_DAY' | translate }}
-                  </button>
-                  <button type="button" role="menuitem" class="wkdaymenu__item" (click)="dayMenuOpen = false; toggleRestDay()">
-                    <i-feather [name]="selectedDay.isRestDay ? 'activity' : 'moon'" class="wkdaymenu__ico"></i-feather>
-                    {{ (selectedDay.isRestDay ? 'DAY_MENU_TRAINING' : 'MARK_AS_REST_DAY') | translate }}
                   </button>
                   <button type="button" role="menuitem" class="wkdaymenu__item" *ngIf="!selectedDay.isRestDay"
                           [disabled]="!selectedWorkoutSession?.exercises?.length" (click)="dayMenuOpen = false; clearDay()">
@@ -474,48 +477,14 @@
           </div>
         </div>
 
-        <div *ngIf="selectedDay?.isRestDay" class="wk-restbox">
-          <div class="wk-restbox__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"
-              />
-            </svg>
-          </div>
-
-          <h3 class="wk-restbox__title">{{ 'REST_DAY' | translate }}</h3>
-          <p class="wk-restbox__text">{{ 'REST_DAY_DESCRIPTION' | translate }}</p>
-          <!-- Le jour de repos redevient une séance d'un clic (avant : seulement dans le menu ⋮). -->
+        <!-- Jour de repos (2026-12-16) : une ligne, sans notes ni grand titre (l'en-tête dit déjà « Jour de repos »). -->
+        <div *ngIf="selectedDay?.isRestDay" class="wk-restbox wk-restbox--compact">
+          <i-feather name="moon" class="wk-restbox__moon" aria-hidden="true"></i-feather>
+          <span class="wk-restbox__line">{{ ht('No exercise this day.', 'Aucun exercice ce jour-là.') }}</span>
           <button type="button" class="np-rest-turn" *ngIf="!dayReadOnly" (click)="toggleRestDay()">
             <i-feather name="activity" class="np-rest-turn__ico"></i-feather>
             {{ ht('Turn into a workout', 'Transformer en séance') }}
           </button>
-
-          <ng-container *ngIf="showRestNotes; else addNotesBtnRest">
-            <div class="wk-notes">
-              <div class="wk-notes__head">
-                <label class="wk-notes__label">{{ 'REST_DAY_NOTES' | translate }}</label>
-                <button type="button" class="wk-notes__close" (click)="toggleRestNotes()">✕</button>
-              </div>
-
-              <textarea
-                class="wk-notes__textarea"
-                rows="3"
-                [placeholder]="'ADD_RECOVERY_NOTES' | translate"
-                [(ngModel)]="selectedDay.description"
-              ></textarea>
-            </div>
-          </ng-container>
-
-          <ng-template #addNotesBtnRest>
-            <button class="np-link" (click)="toggleRestNotes()">
-              <i-feather name="plus" class="np-ico"></i-feather>
-               {{ 'ADD_NOTES' | translate }}
-            </button>
-          </ng-template>
         </div>
 
         <!-- Une seule ligne « Ajouter » (2026-12-15) : description, échauffement, 2e séance, même style, noms courts. -->
@@ -537,12 +506,10 @@
           </button>
         </div>
 
-        <ng-container *ngIf="selectedDay">
-          <ng-container *ngIf="!selectedDay.showDescription; else dayDescBlock">
-            <button class="np-link" *ngIf="selectedDay.isRestDay" (click)="toggleDayDescription()">
-              <i-feather name="plus" class="np-ico"></i-feather>
-               {{ 'ADD_WORKOUT_DESCRIPTION' | translate }}
-            </button>
+        <!-- Description de la séance : jamais sur un jour de repos, ses « notes » sont ce même texte (2026-12-16). -->
+        <ng-container *ngIf="selectedDay && !selectedDay.isRestDay">
+          <ng-container *ngIf="selectedDay.showDescription">
+            <ng-container *ngTemplateOutlet="dayDescBlock"></ng-container>
           </ng-container>
 
           <ng-template #dayDescBlock>
