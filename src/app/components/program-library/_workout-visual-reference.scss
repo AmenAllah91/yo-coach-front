@@ -531,9 +531,8 @@ app-create-and-assign .np-root {
   align-items: center !important;
 }
 
-.wk-kebab {
-  display: none !important;
-}
+/* The day's ⋮ menu (copy the day, rest day, clear) stays visible: it was hidden here since the time
+   « Jour de repos » was its own button (2026-12-16). */
 
 .wk-restmark,
 .wk-restmark.is-active {

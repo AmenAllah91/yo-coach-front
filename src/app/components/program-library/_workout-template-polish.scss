@@ -231,8 +231,8 @@
   }
 
   /* Day header exactly follows template hierarchy: title/date/status, week, then full-width rest button. */
+  /* No fixed height (2026-12-16): the full-width rest button that needed it is gone. */
   .np-root .builder-rail .wk-day-editor__head {
-    min-height: 124px !important;
     padding: 18px 14px 14px !important;
     gap: 12px !important;
   }
