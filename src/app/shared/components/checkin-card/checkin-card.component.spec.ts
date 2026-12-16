@@ -36,4 +36,35 @@ describe('CheckinCardComponent', () => {
     expect(element.querySelector('.ci-tile-day')!.textContent!.trim()).toBe('--');
     expect(element.querySelector('.ci-chip')).toBeNull();
   });
+
+  it('shows no avatar without client', () => {
+    const element = render({ date: null, title: 'Form' });
+    expect(element.querySelector('.ci-avatar')).toBeNull();
+  });
+
+  it("shows the client's photo before the name", () => {
+    const element = render({ date: null, title: 'Julie', initials: 'JM', avatarUrl: 'https://example.com/julie.jpg', avatarTone: 2 });
+    const avatar = element.querySelector('.ci-avatar')!;
+    expect(avatar.getAttribute('data-tone')).toBe('2');
+    expect(avatar.querySelector('img')!.getAttribute('src')).toBe('https://example.com/julie.jpg');
+  });
+
+  it('shows the initials without photo', () => {
+    for (const avatarUrl of [null, 'not found']) {
+      const element = render({ date: null, title: 'Julie', initials: 'JM', avatarUrl });
+      const avatar = element.querySelector('.ci-avatar')!;
+      expect(avatar.querySelector('img')).toBeNull();
+      expect(avatar.textContent!.trim()).toBe('JM');
+    }
+  });
+
+  it('falls back to the initials when the photo does not load', () => {
+    const fixture = TestBed.createComponent(CheckinCardComponent);
+    Object.assign(fixture.componentInstance, { title: 'Julie', initials: 'JM', avatarUrl: 'https://example.com/broken.jpg' });
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.ci-avatar img').dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ci-avatar img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ci-avatar').textContent.trim()).toBe('JM');
+  });
 });

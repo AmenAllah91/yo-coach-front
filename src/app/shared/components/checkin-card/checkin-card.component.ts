@@ -7,6 +7,7 @@ export type CheckinCardTone = 'warning' | 'success' | 'danger' | 'info' | 'neutr
 /**
  * One check-in as in the mobile app: a date tile (weekday / day / month, coloured by status), the form or client,
  * one line of details and a status chip. Extra actions can be projected on the right.
+ * With `initials` (and `avatarUrl`), the client's photo sits before the name; the initials show when there is no photo.
  */
 @Component({
   selector: 'app-checkin-card',
@@ -20,6 +21,10 @@ export type CheckinCardTone = 'warning' | 'success' | 'danger' | 'info' | 'neutr
         <span class="ci-tile-day">{{ day }}</span>
         <span class="ci-tile-small">{{ month }}</span>
       </div>
+      <span class="ci-avatar" *ngIf="initials || avatarUrl" [attr.data-tone]="avatarTone" aria-hidden="true">
+        <img *ngIf="avatarUrl && !avatarBroken; else noPhoto" [src]="avatarUrl" alt="" loading="lazy" (error)="avatarBroken = true" />
+        <ng-template #noPhoto>{{ initials }}</ng-template>
+      </span>
       <div class="ci-text">
         <span class="ci-title">{{ title }}</span>
         <span class="ci-subtitle" *ngIf="subtitle">{{ subtitle }}</span>
@@ -52,6 +57,15 @@ export type CheckinCardTone = 'warning' | 'success' | 'danger' | 'info' | 'neutr
     }
     .ci-tile-small { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
     .ci-tile-day { font-size: 19px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .ci-avatar {
+      flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+      background: light-dark(#e6f2fa, #1f333f); color: light-dark(#1f78ad, #65b7f0); font-size: 11.5px; font-weight: 700; letter-spacing: .02em;
+    }
+    .ci-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ci-avatar[data-tone='1'] { background: light-dark(#e7f6ed, #1d3628); color: light-dark(#1d8450, #67c58d); }
+    .ci-avatar[data-tone='2'] { background: light-dark(#efebfb, #332c44); color: light-dark(#6a4fc4, #aea0ff); }
+    .ci-avatar[data-tone='3'] { background: light-dark(#fdf0e3, #3e2b15); color: light-dark(#b4661c, #e89653); }
+    .ci-avatar[data-tone='4'] { background: light-dark(#fbe9ef, #412731); color: light-dark(#b0416b, #f983ab); }
     .ci-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
     .ci-title { font-size: 14px; font-weight: 600; color: light-dark(#0f172a, #e8ecf6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ci-subtitle { font-size: 12px; color: light-dark(#7d889b, #979ca4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -71,6 +85,20 @@ export class CheckinCardComponent {
   @Input() clickable = true;
   /** Stands out (coloured border): something waits for the coach. */
   @Input() emphasis = false;
+  /** Client's initials: shows the client's round avatar before the name (photo if any, else these initials). */
+  @Input() initials: string | null = null;
+  /** Pastel colour of the initials (0 to 4, one per client). */
+  @Input() avatarTone = 0;
+  @Input() set avatarUrl(value: string | null | undefined) {
+    // "not found" is what the server writes for a user without photo.
+    this.photo = value && value !== 'not found' ? value : null;
+    this.avatarBroken = false;
+  }
+  get avatarUrl(): string | null {
+    return this.photo;
+  }
+  avatarBroken = false;
+  private photo: string | null = null;
   /** yyyy-MM-dd or ISO instant. */
   @Input() set date(value: string | Date | null | undefined) {
     const date = value ? new Date(value) : null;
