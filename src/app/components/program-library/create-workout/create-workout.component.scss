@@ -3954,3 +3954,37 @@
   .wk-sessions { padding-inline: 12px; }
   .wk-sessions__pick { max-width: 180px; }
 }
+
+/* Jour de repos sur une ligne (2026-12-16) : lune, phrase courte, « Transformer en séance ». */
+.np-root .wk-restbox.wk-restbox--compact,
+.wk-restbox.wk-restbox--compact {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px 12px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 14px 18px !important;
+  text-align: start !important;
+}
+.wk-restbox--compact .wk-restbox__moon { width: 18px; height: 18px; flex: none; color: light-dark(#64748b, #a9b0b8); }
+.wk-restbox--compact .wk-restbox__line { flex: 1 1 auto; font-size: 14px; color: light-dark(#4b5563, #bfc5cd); }
+.wk-restbox--compact .np-rest-turn { margin: 0 !important; }
+
+/* Day header (2026-12-16): the buttons stay beside the title when they fit, no empty line under it. */
+.np-root .builder-rail .wk-day-editor__head,
+.np-root .wk-day-editor__head {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  min-height: 0 !important;
+}
+.np-root .builder-rail .wk-day-editor__head .wk-day-editor__identity { flex: 1 1 260px !important; min-width: 0 !important; }
+.np-root .builder-rail .wk-day-editor__head .wk-day-editor__actions,
+.np-root .wk-day-editor__head .wk-day-editor__actions {
+  width: auto !important;
+  margin-top: 0 !important;
+  margin-inline-start: auto !important;
+  justify-content: flex-end !important;
+}
