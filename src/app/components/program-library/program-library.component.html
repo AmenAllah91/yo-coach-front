@@ -80,6 +80,13 @@
                 <div class="program-name">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
                 <div class="program-meta">{{ getProgramDescription(program) }}</div>
                 <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
+                <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
+                <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
+                        [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
+                        (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
+                  <i-feather name="users"></i-feather>
+                  {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
+                </button>
               </div>
             </div>
           </div>
@@ -376,4 +383,41 @@
 <input id="library-workout-replace-input" type="file" accept=".pdf,.xlsx" hidden (change)="onLibraryReplaceSelected($event)" />
 <div class="library-upload-progress" *ngIf="libraryReplaceSaving" role="status">
   {{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: libraryReplacePercent } }}
+</div>
+
+<!-- Who follows a program (2026-12-16): opened from « 2 en cours » in the list, never in the editor. -->
+<div class="copies-window-backdrop" *ngIf="copiesWindow as win" (click)="closeCopiesWindow()">
+  <div class="copies-window" role="dialog" aria-modal="true" [attr.aria-label]="win.name" (click)="$event.stopPropagation()"
+       (keydown.escape)="closeCopiesWindow()">
+    <div class="copies-window__head">
+      <h3 class="copies-window__title">{{ win.name || ('UNNAMED_PROGRAM' | translate) }}</h3>
+      <button type="button" class="copies-window__close" (click)="closeCopiesWindow()" [attr.aria-label]="'LIBRARY_COPIES_CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </div>
+    <p class="copies-window__hint">{{ 'LIBRARY_COPIES_WINDOW_HINT' | translate }}</p>
+    <div class="copies-window__body">
+      <div class="copies-window__loading" *ngIf="win.loading">…</div>
+      <ng-container *ngIf="!win.loading">
+        <ng-container *ngIf="win.split.inProgress.length">
+          <div class="copies-window__label">{{ 'LIBRARY_COPIES_IN_PROGRESS_HEAD' | translate }}</div>
+          <a class="copies-window__client" *ngFor="let copy of win.split.inProgress" [routerLink]="copy.link"
+             [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}
+            <i-feather name="chevron-right"></i-feather></a>
+        </ng-container>
+        <ng-container *ngIf="win.split.finished.length">
+          <button type="button" class="copies-window__fold" [attr.aria-expanded]="win.showFinished"
+                  (click)="win.showFinished = !win.showFinished">
+            <i-feather [name]="win.showFinished ? 'chevron-down' : 'chevron-right'"></i-feather>
+            {{ 'LIBRARY_COPIES_FINISHED_HEAD' | translate: { count: win.split.finished.length } }}
+          </button>
+          <ng-container *ngIf="win.showFinished">
+            <a class="copies-window__client copies-window__client--done" *ngFor="let copy of win.split.finished" [routerLink]="copy.link"
+               [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}
+              <i-feather name="chevron-right"></i-feather></a>
+          </ng-container>
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
 </div>
