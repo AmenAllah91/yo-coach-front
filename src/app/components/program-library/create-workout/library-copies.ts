@@ -11,6 +11,8 @@ export interface LibraryCopyClient {
   firstName?: string | null;
   lastName?: string | null;
   planId: string;
+  /** Every copy of this client is over (server 2026-12-16; absent on an older server: counted as in progress). */
+  finished?: boolean;
 }
 
 export interface LibraryCopyLink {
@@ -34,4 +36,30 @@ export function libraryCopiesBanner(clients: LibraryCopyClient[] | null | undefi
     link: ['/clients/create-workout', client.clientId, 'edit', client.planId],
   }));
   return { count: valid.length, shown, more: valid.length - shown.length };
+}
+
+/**
+ * The window of the library list (2026-12-16): who follows the program now, then, apart, who already finished it.
+ * Same links as the banner; nothing is cut (the window scrolls).
+ */
+export interface LibraryCopiesSplit {
+  inProgress: LibraryCopyLink[];
+  finished: LibraryCopyLink[];
+}
+
+export function libraryCopiesSplit(clients: LibraryCopyClient[] | null | undefined): LibraryCopiesSplit {
+  const valid = (clients || []).filter((client) => !!client?.clientId && !!client?.planId);
+  const link = (client: LibraryCopyClient): LibraryCopyLink => ({
+    name: displayFullName(client.firstName, client.lastName),
+    link: ['/clients/create-workout', client.clientId, 'edit', client.planId],
+  });
+  return {
+    inProgress: valid.filter((client) => client.finished !== true).map(link),
+    finished: valid.filter((client) => client.finished === true).map(link),
+  };
+}
+
+/** How many clients follow the program now: the message after « Enregistrer » in the editor. */
+export function libraryCopiesInProgress(clients: LibraryCopyClient[] | null | undefined): number {
+  return libraryCopiesSplit(clients).inProgress.length;
 }
