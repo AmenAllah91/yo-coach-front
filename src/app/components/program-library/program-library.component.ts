@@ -13,7 +13,7 @@ import {
 } from '../../service/exercise.service';
 import { AuthService } from '../../config/auth.service';
 import { ScrollLoaderComponent } from '../scroll-loader/scroll-loader.component';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModalAssignToclientComponent } from '../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { ClientService, Client } from 'app/service/client.service';
 import { WorkoutPlan } from '@shared/models/workout.models';
@@ -35,10 +35,11 @@ import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
 import { isRowOpen } from '@shared/row-click';
 import { TemplatePreviewComponent } from './template-preview/template-preview.component';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library-copies';
 @Component({
   selector: 'app-program-library',
   standalone: true,
-  imports: [IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
+  imports: [RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -56,6 +57,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     './program-library.component.scss',
     './superset-styles.scss',
     './exercise-modal-styles.scss',
+    './program-copies-window.scss',
   ],
 })
 export class ProgramLibraryComponent implements OnInit {
@@ -246,6 +248,7 @@ export class ProgramLibraryComponent implements OnInit {
           (response.content || []).filter((program) => this.isLibraryOnlyProgram(program))
         );
         this.applyProgramFilters();
+        this.loadInProgressCounts();
 
         if (this.activeTab === 'templates') {
           this.templatesCount = this.allPrograms.length;
@@ -263,6 +266,53 @@ export class ProgramLibraryComponent implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  /**
+   * « 2 en cours » on each program that clients follow now (2026-12-16), asked once for the whole list. Nothing in
+   * the editor any more; the names open in a small window from this label.
+   */
+  inProgressCounts: Record<string, number> = {};
+  private inProgressAsk = 0;
+
+  private loadInProgressCounts(): void {
+    const ask = ++this.inProgressAsk;
+    this.inProgressCounts = {};
+    if (this.readOnlyTemplates) return;
+    const ids = (this.allPrograms || []).map((program) => program.id).filter((id): id is string => !!id);
+    if (!ids.length) return;
+    this.workoutService.countInProgressCopies(ids).subscribe({
+      next: (counts) => {
+        if (ask === this.inProgressAsk) this.inProgressCounts = counts && typeof counts === 'object' ? counts : {};
+      },
+      error: () => {}, // an older server: no label, as before
+    });
+  }
+
+  inProgressCount(program: WorkoutPlan): number {
+    return (program?.id && Number(this.inProgressCounts[program.id])) || 0;
+  }
+
+  /** The window opened from « 2 en cours »: who follows it now, then who already finished it (folded). */
+  copiesWindow: { name: string; loading: boolean; split: LibraryCopiesSplit; showFinished: boolean } | null = null;
+
+  openCopiesWindow(program: WorkoutPlan, event?: Event): void {
+    event?.stopPropagation();
+    event?.preventDefault();
+    if (!program?.id) return;
+    const win = { name: program.name || '', loading: true, split: libraryCopiesSplit([]), showFinished: false };
+    this.copiesWindow = win;
+    this.workoutService.listClientCopies(program.id).subscribe({
+      next: (clients) => {
+        win.split = libraryCopiesSplit(Array.isArray(clients) ? clients : []);
+        win.loading = false;
+      },
+      error: () => (win.loading = false),
+    });
+  }
+
+  closeCopiesWindow(): void {
+    this.copiesWindow = null;
   }
 
   applyProgramFilters() {

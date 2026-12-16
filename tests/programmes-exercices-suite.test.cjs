@@ -140,3 +140,17 @@ test('every new text is in French, English and Arabic', () => {
   assert.equal(files[0].EXERCISE_CREATE_BUTTON, 'Créer un exercice');
   assert.equal(files[0].COPY_DAYS.BUTTON_COPY_WEEK_TO, 'Copier la semaine vers…');
 });
+
+test('library list window: in progress first, finished apart; an older server counts everyone in progress', () => {
+  const clients = [
+    { clientId: 'a', firstName: 'Julie', lastName: 'Martin', planId: 'p1', finished: false },
+    { clientId: 'b', firstName: 'Karim', lastName: 'Ben Ali', planId: 'p2', finished: true },
+    { clientId: 'c', firstName: 'Sami', planId: 'p3' },
+    { clientId: '', planId: 'p4' },
+  ];
+  const split = JSON.parse(JSON.stringify(copies.libraryCopiesSplit(clients)));
+  assert.deepEqual(split.inProgress.map((c) => c.link[1]), ['a', 'c']);
+  assert.deepEqual(split.finished.map((c) => c.link), [['/clients/create-workout', 'b', 'edit', 'p2']]);
+  assert.equal(copies.libraryCopiesInProgress(clients), 2);
+  assert.equal(copies.libraryCopiesInProgress(null), 0);
+});
