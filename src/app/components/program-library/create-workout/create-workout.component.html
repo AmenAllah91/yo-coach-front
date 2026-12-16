@@ -360,7 +360,7 @@
         <div class="wk-day-editor__head">
             <div class="wk-day-editor__identity">
               <div class="wk-day-editor__titleline">
-                <h3 class="wk-day-editor__title">{{ getDayDisplayTitle(selectedDay) }}</h3>
+                <h3 class="wk-day-editor__title">{{ dayNumberTitle(selectedDay) }}</h3>
                 <!-- Nom de la séance, modifiable dans le titre : « Jour 1 · Leg Day ✎ ». -->
                 <label class="wk-day-editor__name" *ngIf="!selectedDay.isRestDay && selectedWorkoutSession as session"
                        [class.is-empty]="!session.name?.trim()"

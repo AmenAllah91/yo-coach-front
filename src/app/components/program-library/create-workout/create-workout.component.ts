@@ -1,3 +1,4 @@
+import { workoutSessionName } from '../../clients/shared/client-plan-utils';
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { ProgramStructureRailComponent, RailWeek } from '@shared/program-structure-rail/program-structure-rail.component';
@@ -1119,10 +1120,18 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return this.translate.instant('WEEK_NUMBER', { number });
   }
 
+  /**
+   * One name per day (2026-12-16): the name of its workout, as the client reads it (« Cardio + Musculation »);
+   * « Jour 3 » when it has none. The day's own name (« Full Body A » in the examples) is not shown any more.
+   */
   getDayDisplayTitle(day: WorkoutDay): string {
-    const title = day.title || day.name || '';
-    const match = title.match(/^Day\s+(\d+)$/i);
-    return match ? this.translate.instant('DAY_NUMBER', { number: match[1] }) : title;
+    return workoutSessionName(day) || this.dayNumberTitle(day);
+  }
+
+  /** « Jour 3 »: the title of the day in the editor, the workout's name is typed beside it. */
+  dayNumberTitle(day: WorkoutDay): string {
+    const index = this.days.indexOf(day);
+    return this.translate.instant('DAY_NUMBER', { number: index >= 0 ? index + 1 : day.dayNumber || 1 });
   }
 
   getWeekWorkoutCount(days: WorkoutDay[]): number {
