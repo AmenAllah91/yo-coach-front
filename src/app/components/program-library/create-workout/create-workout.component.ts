@@ -57,7 +57,7 @@ import { arLocaleOr, intlLocale, normalizeLang, pickText } from '@shared/i18n/ap
 import { displayFullName } from '@shared/models/display-name';
 import { markAssignedInEditor } from '@shared/assigned-in-editor';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
-import { LibraryCopiesBanner, libraryCopiesBanner } from './library-copies';
+import { libraryCopiesInProgress } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
 import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
 import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
@@ -172,10 +172,11 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   /** The end saved on the server: a longer program is checked against the next one (backlog-programmes.md P9). */
   savedEnd: string | null = null;
   duplicating = false;
-  /** Library program: how many active clients have their own copy (changes here never reach them). */
+  /**
+   * Library program: how many active clients follow it now, each with his own copy (changes here never reach them).
+   * Not shown when the editor opens (2026-12-16): said once, after « Enregistrer ».
+   */
   libraryCopies = 0;
-  /** The clients who have a copy, by name, with a link to their program (empty: the number only). */
-  libraryCopyLinks: LibraryCopiesBanner = libraryCopiesBanner([]);
   @ViewChild(ProgramOverflowComponent) overflow?: ProgramOverflowComponent;
   /** The program as last loaded or saved: leaving with something else asks first. */
   private readonly savedContent = new SavedContent();
@@ -933,31 +934,28 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.loadLibraryCopies(plan);
   }
 
-  /**
-   * Library program only: the banner « Utilisé par Julie, Karim… » (each client has a copy that does not change), each
-   * name opening his program. A server without the names yet: « Utilisé par N clients », as before.
-   */
+  /** Library program only: how many clients follow it now (an older server: every client with a copy). */
   private loadLibraryCopies(plan: WorkoutPlan): void {
     this.libraryCopies = 0;
-    this.libraryCopyLinks = libraryCopiesBanner([]);
     if (this.clientId || (plan as any)?.client || !plan?.id) return;
     const id = plan.id;
     this.workoutService.listClientCopies(id).subscribe({
       next: (clients) => {
-        if (this.destroyed) return;
-        this.libraryCopyLinks = libraryCopiesBanner(Array.isArray(clients) ? clients : []);
-        this.libraryCopies = this.libraryCopyLinks.count;
+        if (!this.destroyed) this.libraryCopies = libraryCopiesInProgress(Array.isArray(clients) ? clients : []);
       },
-      error: () => this.countLibraryCopies(id),
+      error: () => (this.libraryCopies = 0),
     });
   }
 
-  private countLibraryCopies(id: string): void {
-    this.workoutService.countClientCopies(id).subscribe({
-      next: (res) => {
-        if (!this.destroyed) this.libraryCopies = Number(res?.activeClients) || 0;
-      },
-      error: () => (this.libraryCopies = 0),
+  /** After « Enregistrer » on a library program that clients follow: they keep their version (2026-12-16). */
+  private sayCopiesKept(): void {
+    if (this.clientId || this.libraryCopies <= 0) return;
+    this.toast.show({
+      type: 'success',
+      title: this.translate.instant('LIBRARY_SAVED_TITLE'),
+      message: this.translate.instant(this.libraryCopies === 1 ? 'LIBRARY_SAVED_COPIES_ONE' : 'LIBRARY_SAVED_COPIES_MANY',
+        { count: this.libraryCopies }),
+      duration: 6000,
     });
   }
 
@@ -3259,6 +3257,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       this.facade.updatePlan().subscribe({
         next: () => {
           this.markSaved(sent);
+          this.sayCopiesKept();
           if (navigateAfterSave) this.router.navigate([this.libraryUrl]);
         },
         error: (error) => this.onSaveError(error),

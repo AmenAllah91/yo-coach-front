@@ -104,20 +104,6 @@
           <ng-container *ngFor="let w of aiWarnings"> · {{ ('AI_WORKOUT_WARNING_' + w) | translate }}</ng-container>
         </p>
       </div>
-      <!-- Library program given to clients: they each have a copy, changes here do not reach them. Their names (2026-12-09),
-           each opening the client's program; the number only when the server does not give the names yet. -->
-      <div class="np-ai" *ngIf="!clientId && libraryCopies > 0" role="status">
-        <ng-container *ngIf="libraryCopyLinks.count; else copiesCountOnly">
-          <p class="np-copies"><span aria-hidden="true">ℹ</span> {{ (libraryCopyLinks.count === 1 ? 'LIBRARY_COPIES_SHORT_ONE' : 'LIBRARY_COPIES_SHORT_MANY') | translate: { count: libraryCopyLinks.count } }}
-            <a class="np-copies__link" *ngFor="let copy of libraryCopyLinks.shown" [routerLink]="copy.link"
-               [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}</a>
-            <span class="np-copies__more" *ngIf="libraryCopyLinks.more">{{ 'LIBRARY_COPIES_MORE' | translate: { count: libraryCopyLinks.more } }}</span>
-          </p>
-        </ng-container>
-        <ng-template #copiesCountOnly>
-          <p><span aria-hidden="true">ℹ</span> {{ (libraryCopies === 1 ? 'LIBRARY_COPIES_PROGRAM_ONE' : 'LIBRARY_COPIES_PROGRAM_MANY') | translate: { count: libraryCopies } }}</p>
-        </ng-template>
-      </div>
       <!-- A finished or stopped client program (A9): read-only, « Dupliquer » to reuse it. -->
       <div class="np-locked" *ngIf="readOnly" role="status">
         <i-feather name="lock" class="np-locked__icon"></i-feather>
