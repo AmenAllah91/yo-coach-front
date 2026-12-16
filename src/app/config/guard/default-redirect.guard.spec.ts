@@ -15,6 +15,8 @@ describe('Home redirect', () => {
     expect(await target(['ROLE_COACH'])).toBe('/coach-dashboard');
     expect(await target(['ROLE_CLIENT'])).toBe('/client-dashboard');
     expect(await target(['ROLE_ADMIN'])).toBe('/admin/dashboard');
+    expect(await target(['ROLE_ADMIN', 'ROLE_CLIENT'])).toBe('/admin/dashboard');
+    expect(await target(['ROLE_SUPER_ADMIN', 'ROLE_COACH'])).toBe('/admin/dashboard');
     expect(await target(['ROLE_SUPPORT'])).toBe('/admin/coaches');
     expect(await target([])).toBe('/landing-page');
   });
