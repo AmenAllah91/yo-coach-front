@@ -1005,6 +1005,8 @@
   "EXERCISE_TYPE": "Type d’exercice",
   "MAKE_TEMPLATE_EXERCISE": "Définir comme exercice modèle (disponible pour tous les coachs)",
   "PRIMARY_MUSCLE_GROUP": "Groupe musculaire principal",
+  "SECONDARY_MUSCLES": "Muscles secondaires (facultatif)",
+  "SECONDARY_MUSCLES_HINT": "Les autres muscles travaillés. Ex. développé couché : triceps et épaules.",
   "VIDEO_ATTACHMENT": "Vidéo jointe",
   "DROP_VIDEO_ATTACHMENT": "Déposez une vidéo ici",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB max",

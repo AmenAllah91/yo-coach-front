@@ -24,6 +24,8 @@ export interface ExerciseRef {
   description?: string;
   type?: string;
   muscle?: string;
+  /** Other muscles the exercise also works (never the main one). */
+  secondaryMuscles?: string[];
   equipment?: string;
   createdBy?: string;
   isTemplate?: boolean;
@@ -59,6 +61,8 @@ export interface Exercise {
 
   equipment?: string;
   muscle?: string;
+  /** Other muscles the exercise also works (never the main one). */
+  secondaryMuscles?: string[];
   isTemplate?: boolean;
   createdBy?: string;
 }

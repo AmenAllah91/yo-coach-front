@@ -1005,6 +1005,8 @@
   "EXERCISE_TYPE": "Exercise Type",
   "MAKE_TEMPLATE_EXERCISE": "Make this a template exercise (available to all coaches)",
   "PRIMARY_MUSCLE_GROUP": "Primary Muscle Group",
+  "SECONDARY_MUSCLES": "Secondary muscles (optional)",
+  "SECONDARY_MUSCLES_HINT": "Other muscles worked. E.g. bench press: triceps and shoulders.",
   "VIDEO_ATTACHMENT": "Video attachment",
   "DROP_VIDEO_ATTACHMENT": "Drop a video attachment here",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB max",
