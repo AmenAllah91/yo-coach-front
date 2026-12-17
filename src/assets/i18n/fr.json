@@ -5991,6 +5991,7 @@
     "DELETE_OFFER_TEXT": "Les paiements déjà demandés ne changent pas."
   },
   "REFERRAL_CODE_LABEL": "Code parrain (facultatif)",
+  "REFERRAL_CODE_HAVE_ONE": "Vous avez un code parrain ? Cliquez ici",
   "REFERRAL_CODE_PLACEHOLDER": "Ex. KHALIL-7F3K",
   "REFERRAL_CODE_CHECKING": "Vérification du code…",
   "REFERRAL_CODE_VALID": "Invité par {{name}}",
