@@ -239,7 +239,10 @@
             <a href="" (click)="$event.preventDefault(); showInviteField = true">{{ 'INVITE_CODE_HAVE_ONE' | translate }}</a>
           </p>
 
-          <div *ngIf="!isClientSignup" class="su-field su-referral">
+          <p *ngIf="!isClientSignup && !showReferralField" class="su-hint su-invite-toggle su-referral-toggle">
+            <a href="" (click)="$event.preventDefault(); showReferralField = true">{{ 'REFERRAL_CODE_HAVE_ONE' | translate }}</a>
+          </p>
+          <div *ngIf="!isClientSignup && showReferralField" class="su-field su-referral">
             <label for="referralCode" class="su-label">{{ 'REFERRAL_CODE_LABEL' | translate }}</label>
             <div class="su-control">
               <i class="bi bi-gift su-control__icon" aria-hidden="true"></i>

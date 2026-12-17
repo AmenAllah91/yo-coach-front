@@ -5983,6 +5983,7 @@
     "DELETE_OFFER_TEXT": "لا تتغير المدفوعات المطلوبة سابقًا."
   },
   "REFERRAL_CODE_LABEL": "رمز الإحالة (اختياري)",
+  "REFERRAL_CODE_HAVE_ONE": "لديك رمز إحالة؟ اضغط هنا",
   "REFERRAL_CODE_PLACEHOLDER": "مثال: KHALIL-7F3K",
   "REFERRAL_CODE_CHECKING": "جارٍ التحقق من الرمز…",
   "REFERRAL_CODE_VALID": "بدعوة من {{name}}",
