@@ -415,6 +415,21 @@
         </div>
 
         <div class="form-group">
+          <label>{{ 'SECONDARY_MUSCLES' | translate }}</label>
+          <p class="field-hint">{{ 'SECONDARY_MUSCLES_HINT' | translate }}</p>
+          <div class="secondary-muscles" role="group" [attr.aria-label]="'SECONDARY_MUSCLES' | translate">
+            <ng-container *ngFor="let mg of enums?.muscleGroup">
+              <button *ngIf="mg !== muscle" type="button" class="muscle-chip"
+                      [class.selected]="secondaryMuscles.includes(mg)"
+                      [attr.aria-pressed]="secondaryMuscles.includes(mg)"
+                      (click)="toggleSecondaryMuscle(mg)">
+                {{ getMuscleTranslationKey(mg) | translate }}
+              </button>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="form-group">
           <label>{{ 'VIDEO_ATTACHMENT' | translate }}</label>
 
           <div class="video-upload">
