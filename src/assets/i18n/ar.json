@@ -1007,6 +1007,7 @@
   "PRIMARY_MUSCLE_GROUP": "المجموعة العضلية الأساسية",
   "SECONDARY_MUSCLES": "العضلات الثانوية (اختياري)",
   "SECONDARY_MUSCLES_HINT": "العضلات الأخرى المستخدمة. مثال: ضغط البنش: الترايسبس والكتفان.",
+  "EQUIPMENT_SEVERAL_HINT": "اختر واحدًا أو أكثر. الأول هو الأساسي.",
   "VIDEO_ATTACHMENT": "فيديو مرفق",
   "DROP_VIDEO_ATTACHMENT": "أفلت فيديو مرفقًا هنا",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB كحد أقصى",
@@ -4750,13 +4751,14 @@
     "SAVING": "جارٍ الحفظ...",
     "REQUIRED": "هذا الحقل مطلوب.",
     "QUESTIONS": {
-      "ROLE": "ما الذي يصفك على أفضل وجه؟",
+      "ROLE": "ما الذي يصفك؟",
       "MODE": "كيف تدرّب عملاءك حاليًا؟",
       "ACTIVE_CLIENTS": "كم عدد العملاء النشطين الذين تدرّبهم حاليًا؟",
       "MANAGEMENT": "كيف تدير عملاءك حاليًا؟",
-      "CHALLENGE": "ما أكبر تحدٍّ تواجهه حاليًا في تدريب عملائك؟",
+      "CHALLENGE": "ما أكبر التحديات التي تواجهها حاليًا في تدريب عملائك؟",
       "GOALS": "ما الذي تودّ أن يساعدك YoCoach على تحقيقه؟",
-      "TARGET_CLIENTS": "كم عدد العملاء الذين تودّ تدريبهم خلال الأشهر الـ 6 القادمة؟"
+      "TARGET_CLIENTS": "كم عدد العملاء الذين تودّ تدريبهم خلال الأشهر الـ 6 القادمة؟",
+      "LAPTOP": "هل لديك حاسوب محمول؟"
     },
     "ROLE": {
       "PERSONAL_TRAINER": "مدرب شخصي",
@@ -4816,13 +4818,25 @@
       "TWENTY_ONE_TO_FIFTY": "21–50",
       "FIFTY_ONE_TO_HUNDRED": "51–100",
       "HUNDRED_PLUS": "100+"
-    }
+    },
+    "SELECT_ONE_OR_MORE": "اختر إجابة واحدة أو أكثر.",
+    "LAPTOP": {
+      "YES": "نعم",
+      "NO": "لا"
+    },
+    "OF_8_ANSWERED": "من 8 تمت الإجابة عنها"
   },
   "COACH_SECTION_OVERVIEW": "نظرة عامة",
   "COACH_SECTION_SUBSCRIPTION": "الاشتراك",
   "COACH_SECTION_PAYMENTS": "المدفوعات",
   "COACH_SECTION_CLIENTS": "العملاء",
   "COACH_SECTION_HISTORY": "النشاط / السجل",
+  "COACH_SECTION_ONBOARDING": "إجابات التسجيل",
+  "COACH_ONBOARDING_INTRO": "ما قاله المدرب عن نفسه وعن عملائه عند التسجيل.",
+  "COACH_ONBOARDING_NONE": "لم يُجب هذا المدرب عن الأسئلة بعد.",
+  "COACH_ONBOARDING_LOAD_ERROR": "تعذّر تحميل الإجابات.",
+  "COACH_ONBOARDING_SKIPPED": "لم يُجب",
+  "COACH_ONBOARDING_DONE_AT": "انتهى في",
   "COACH_START": "تاريخ البدء",
   "COACH_CYCLE": "دورة الفوترة",
   "COACH_CYCLE_MONTHLY": "شهري",

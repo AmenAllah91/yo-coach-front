@@ -1,0 +1,6 @@
+@import './admin-coaches.component.scss';
+.onboarding-answers dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+.onboarding-answers dd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.answer-chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: light-dark(#eef6fc, #13191d); color: light-dark(#0b6f91, #7fcbe8); }
+.answer-other { font-size: 12px; color: light-dark(#334155, #d4dae2); }
+.answer-none { font-size: 12px; color: light-dark(#94a3b8, #7c838c); }

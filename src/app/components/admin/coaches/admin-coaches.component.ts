@@ -1,3 +1,4 @@
+import { CoachOnboardingAnswersComponent } from './coach-onboarding-answers.component';
 import { CoachDiagnosticsComponent } from './coach-diagnostics.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
@@ -12,7 +13,7 @@ import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.s
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
@@ -25,7 +26,7 @@ export class AdminCoachesComponent implements OnInit {
   error = false;
   detailId: string | null = null;
   section = 'overview';
-  readonly sections = ['overview', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
+  readonly sections = ['overview', 'onboarding', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
   invoices: CoachInvoice[] = [];
   invoicesLoading = false;
   invoicesError = false;

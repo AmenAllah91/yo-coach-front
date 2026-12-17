@@ -1,0 +1,23 @@
+<section class="detail-card onboarding-answers">
+  <h2>{{ 'COACH_SECTION_ONBOARDING' | translate }}</h2>
+  <p class="hint">{{ 'COACH_ONBOARDING_INTRO' | translate }}</p>
+  <p *ngIf="loading" role="status">{{ 'ADMIN_LOADING' | translate }}</p>
+  <p *ngIf="error" class="notice error" role="alert">{{ 'COACH_ONBOARDING_LOAD_ERROR' | translate }} <button type="button" (click)="load()">{{ 'COACH_RETRY' | translate }}</button></p>
+  <p *ngIf="!loading && !error && !state" class="notice">{{ 'COACH_ONBOARDING_NONE' | translate }}</p>
+  <ng-container *ngIf="state as s">
+    <dl>
+      <ng-container *ngFor="let row of rows">
+        <dt>{{ row.question | translate }}</dt>
+        <dd>
+          <span *ngFor="let a of row.answers" class="answer-chip">{{ a | translate }}</span>
+          <span *ngIf="row.other" class="answer-other">« {{ row.other }} »</span>
+          <span *ngIf="!row.answers.length" class="answer-none">{{ 'COACH_ONBOARDING_SKIPPED' | translate }}</span>
+        </dd>
+      </ng-container>
+      <dt>{{ 'COACH_ONBOARDING.COUNTRY' | translate }}</dt><dd>{{ s.country || '—' }}</dd>
+      <dt>{{ 'COACH_ONBOARDING.TIMEZONE' | translate }}</dt><dd>{{ s.timezone || '—' }}</dd>
+      <dt>{{ 'COACH_ONBOARDING.LANGUAGE' | translate }}</dt><dd>{{ s.language || '—' }}</dd>
+      <ng-container *ngIf="s.completedAt"><dt>{{ 'COACH_ONBOARDING_DONE_AT' | translate }}</dt><dd>{{ s.completedAt | date:'medium' }}</dd></ng-container>
+    </dl>
+  </ng-container>
+</section>
