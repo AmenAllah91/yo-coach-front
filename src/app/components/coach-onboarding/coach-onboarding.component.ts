@@ -15,6 +15,8 @@ type Option = { value: string; label: string; icon?: string };
 export class CoachOnboardingComponent implements OnInit {
   readonly countries = ONBOARDING_COUNTRIES;
   readonly timezones = ONBOARDING_TIMEZONES;
+  detectedCountry = '';
+  detectedTimezone = '';
   readonly coachRoles: Option[] = [
     { value: 'PERSONAL_TRAINER', label: 'COACH_ONBOARDING.ROLE.PERSONAL_TRAINER', icon: 'dumbbell' }, { value: 'ONLINE_COACH', label: 'COACH_ONBOARDING.ROLE.ONLINE_COACH', icon: 'bi-laptop' },
     { value: 'NUTRITION_COACH', label: 'COACH_ONBOARDING.ROLE.NUTRITION_COACH', icon: 'bi-apple' }, { value: 'STRENGTH_CONDITIONING_COACH', label: 'COACH_ONBOARDING.ROLE.STRENGTH', icon: 'bi-activity' },
@@ -54,7 +56,9 @@ export class CoachOnboardingComponent implements OnInit {
       biggestChallenges: [[]], biggestChallengeOther: ['', Validators.maxLength(180)], businessGoals: [[]], targetClientsRange: [''],
     }, { validators: this.businessConditionalValidator });
     const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    this.locationForm = this.fb.group({ country: ['', Validators.required], timezone: [browserTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
+    this.detectedTimezone = (ONBOARDING_TIMEZONES as readonly string[]).includes(browserTimezone) ? browserTimezone : '';
+    this.detectedCountry = this.detectCountry(browserTimezone);
+    this.locationForm = this.fb.group({ country: [this.detectedCountry, Validators.required], timezone: [this.detectedTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
     this.unitsForm = this.fb.group({ weightUnit: ['kg', Validators.required], distanceUnit: ['km', Validators.required], measurementUnit: ['cm', Validators.required] });
   }
 
@@ -89,8 +93,19 @@ export class CoachOnboardingComponent implements OnInit {
   private applyStateData(state: CoachOnboardingState): void {
     const many = (list: string[] | undefined, one: string) => list?.length ? [...list] : one ? [one] : [];
     this.businessForm.patchValue({ coachRoles: many(state.coachRoles, state.coachRole), coachRoleOther: state.coachRoleOther || '', coachingModes: many(state.coachingModes, state.coachingMode), activeClientsRange: state.activeClientsRange || '', hasLaptop: state.hasLaptop || '', managementTools: state.managementTools || [], managementOther: state.managementOther || '', coachingSoftware: state.coachingSoftware || '', biggestChallenges: many(state.biggestChallenges, state.biggestChallenge), biggestChallengeOther: state.biggestChallengeOther || '', businessGoals: state.businessGoals || [], targetClientsRange: state.targetClientsRange || '' }, { emitEvent: false });
-    this.locationForm.patchValue({ country: state.country || '', timezone: state.timezone || this.locationForm.get('timezone')?.value, language: state.language || 'English' }, { emitEvent: false });
-    const hasSavedUnits = state.completedSteps?.includes('units') || state.currentStep === 'completed'; this.unitsForm.patchValue(hasSavedUnits ? { weightUnit: state.weightUnit || 'kg', distanceUnit: state.distanceUnit || 'km', measurementUnit: state.measurementUnit || 'cm' } : this.defaultUnitsForCountry(state.country), { emitEvent: false });
+    this.locationForm.patchValue({ country: state.country || this.detectedCountry, timezone: state.timezone || this.locationForm.get('timezone')?.value, language: state.language || 'English' }, { emitEvent: false });
+    const hasSavedUnits = state.completedSteps?.includes('units') || state.currentStep === 'completed'; this.unitsForm.patchValue(hasSavedUnits ? { weightUnit: state.weightUnit || 'kg', distanceUnit: state.distanceUnit || 'km', measurementUnit: state.measurementUnit || 'cm' } : this.defaultUnitsForCountry(state.country || this.detectedCountry), { emitEvent: false });
+  }
+  isDetected(field: 'country' | 'timezone'): boolean { const detected = field === 'country' ? this.detectedCountry : this.detectedTimezone; return !!detected && this.locationForm.get(field)?.value === detected; }
+  private detectCountry(timezone: string): string {
+    const byTimezone = Object.keys(ONBOARDING_COUNTRY_TIMEZONES).find((country) => ONBOARDING_COUNTRY_TIMEZONES[country] === timezone);
+    if (byTimezone) return byTimezone;
+    try {
+      const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+      const names = new Intl.DisplayNames(['en'], { type: 'region' });
+      for (const language of languages) { const region = language?.split(/[-_]/)[1]; const name = region && region.length === 2 ? names.of(region.toUpperCase()) : ''; if (name && (ONBOARDING_COUNTRIES as readonly string[]).includes(name)) return name; }
+    } catch { /* navigateur sans Intl.DisplayNames */ }
+    return '';
   }
   private defaultUnitsForCountry(country: string | null | undefined): { weightUnit: CoachWeightUnit; distanceUnit: CoachDistanceUnit; measurementUnit: CoachMeasurementUnit } { const normalized = String(country || '').toLowerCase(); if (normalized.includes('united states')) return { weightUnit: 'lbs', distanceUnit: 'miles', measurementUnit: 'in' }; if (normalized === 'united kingdom') return { weightUnit: 'kg', distanceUnit: 'miles', measurementUnit: 'cm' }; return { weightUnit: 'kg', distanceUnit: 'km', measurementUnit: 'cm' }; }
   private businessConditionalValidator(group: AbstractControl): ValidationErrors | null {
