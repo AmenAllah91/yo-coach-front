@@ -1007,6 +1007,7 @@
   "PRIMARY_MUSCLE_GROUP": "Groupe musculaire principal",
   "SECONDARY_MUSCLES": "Muscles secondaires (facultatif)",
   "SECONDARY_MUSCLES_HINT": "Les autres muscles travaillés. Ex. développé couché : triceps et épaules.",
+  "EQUIPMENT_SEVERAL_HINT": "Choisissez-en un ou plusieurs. Le premier choisi est le principal.",
   "VIDEO_ATTACHMENT": "Vidéo jointe",
   "DROP_VIDEO_ATTACHMENT": "Déposez une vidéo ici",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB max",
@@ -4758,13 +4759,14 @@
     "SAVING": "Enregistrement...",
     "REQUIRED": "Ce champ est obligatoire.",
     "QUESTIONS": {
-      "ROLE": "Qu'est-ce qui vous décrit le mieux ?",
+      "ROLE": "Qu'est-ce qui vous décrit ?",
       "MODE": "Comment coachez-vous actuellement vos clients ?",
       "ACTIVE_CLIENTS": "Combien de clients actifs coachez-vous actuellement ?",
       "MANAGEMENT": "Comment gérez-vous actuellement vos clients ?",
-      "CHALLENGE": "Quel est votre principal défi avec vos clients actuellement ?",
+      "CHALLENGE": "Quels sont vos principaux défis avec vos clients actuellement ?",
       "GOALS": "Que souhaitez-vous que YoCoach vous aide à accomplir ?",
-      "TARGET_CLIENTS": "Combien de clients souhaitez-vous coacher dans les 6 prochains mois ?"
+      "TARGET_CLIENTS": "Combien de clients souhaitez-vous coacher dans les 6 prochains mois ?",
+      "LAPTOP": "Avez-vous un ordinateur portable ?"
     },
     "ROLE": {
       "PERSONAL_TRAINER": "Coach personnel",
@@ -4824,13 +4826,25 @@
       "TWENTY_ONE_TO_FIFTY": "21–50",
       "FIFTY_ONE_TO_HUNDRED": "51–100",
       "HUNDRED_PLUS": "100+"
-    }
+    },
+    "SELECT_ONE_OR_MORE": "Choisissez-en un ou plusieurs.",
+    "LAPTOP": {
+      "YES": "Oui",
+      "NO": "Non"
+    },
+    "OF_8_ANSWERED": "réponses sur 8"
   },
   "COACH_SECTION_OVERVIEW": "Overview",
   "COACH_SECTION_SUBSCRIPTION": "Abonnement",
   "COACH_SECTION_PAYMENTS": "Paiements",
   "COACH_SECTION_CLIENTS": "Clients",
   "COACH_SECTION_HISTORY": "Activité / Historique",
+  "COACH_SECTION_ONBOARDING": "Réponses à l'inscription",
+  "COACH_ONBOARDING_INTRO": "Ce que le coach a dit de lui et de ses clients à l'inscription.",
+  "COACH_ONBOARDING_NONE": "Ce coach n'a pas encore répondu aux questions.",
+  "COACH_ONBOARDING_LOAD_ERROR": "Impossible de charger les réponses.",
+  "COACH_ONBOARDING_SKIPPED": "Pas répondu",
+  "COACH_ONBOARDING_DONE_AT": "Terminé le",
   "COACH_START": "Date de début",
   "COACH_CYCLE": "Cycle de facturation",
   "COACH_CYCLE_MONTHLY": "Mensuel",

@@ -1007,6 +1007,7 @@
   "PRIMARY_MUSCLE_GROUP": "Primary Muscle Group",
   "SECONDARY_MUSCLES": "Secondary muscles (optional)",
   "SECONDARY_MUSCLES_HINT": "Other muscles worked. E.g. bench press: triceps and shoulders.",
+  "EQUIPMENT_SEVERAL_HINT": "Choose one or more. The first one chosen is the main one.",
   "VIDEO_ATTACHMENT": "Video attachment",
   "DROP_VIDEO_ATTACHMENT": "Drop a video attachment here",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB max",
@@ -4758,13 +4759,14 @@
     "SAVING": "Saving...",
     "REQUIRED": "This field is required.",
     "QUESTIONS": {
-      "ROLE": "What best describes you?",
+      "ROLE": "What describes you?",
       "MODE": "How do you currently coach your clients?",
       "ACTIVE_CLIENTS": "How many active clients are you currently coaching?",
       "MANAGEMENT": "How do you currently manage your clients?",
-      "CHALLENGE": "What's your biggest challenge with coaching clients right now?",
+      "CHALLENGE": "What are your biggest challenges with coaching clients right now?",
       "GOALS": "What would you like YoCoach to help you achieve?",
-      "TARGET_CLIENTS": "How many clients would you like to coach in the next 6 months?"
+      "TARGET_CLIENTS": "How many clients would you like to coach in the next 6 months?",
+      "LAPTOP": "Do you have a laptop?"
     },
     "ROLE": {
       "PERSONAL_TRAINER": "Personal Trainer",
@@ -4824,13 +4826,25 @@
       "TWENTY_ONE_TO_FIFTY": "21–50",
       "FIFTY_ONE_TO_HUNDRED": "51–100",
       "HUNDRED_PLUS": "100+"
-    }
+    },
+    "SELECT_ONE_OR_MORE": "Choose one or more.",
+    "LAPTOP": {
+      "YES": "Yes",
+      "NO": "No"
+    },
+    "OF_8_ANSWERED": "of 8 answered"
   },
   "COACH_SECTION_OVERVIEW": "Overview",
   "COACH_SECTION_SUBSCRIPTION": "Subscription",
   "COACH_SECTION_PAYMENTS": "Payments",
   "COACH_SECTION_CLIENTS": "Clients",
   "COACH_SECTION_HISTORY": "Activity / History",
+  "COACH_SECTION_ONBOARDING": "Sign-up answers",
+  "COACH_ONBOARDING_INTRO": "What the coach said about themselves and their clients when signing up.",
+  "COACH_ONBOARDING_NONE": "This coach has not answered the questions yet.",
+  "COACH_ONBOARDING_LOAD_ERROR": "The answers could not be loaded.",
+  "COACH_ONBOARDING_SKIPPED": "Not answered",
+  "COACH_ONBOARDING_DONE_AT": "Finished on",
   "COACH_START": "Start date",
   "COACH_CYCLE": "Billing cycle",
   "COACH_CYCLE_MONTHLY": "Monthly",
