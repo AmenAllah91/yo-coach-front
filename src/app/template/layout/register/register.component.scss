@@ -1000,6 +1000,7 @@
 /* Personal invitation (2026-12-13) */
 .su-invite p { margin: 4px 0 0; }
 .su-invite-toggle { margin: -4px 0 0; a { font-weight: 600; } }
+.su-referral-toggle a { color: var(--blue-2); }
 
 /* Waiting for « on invitation or not » (2026-12-13) */
 .su-door-wait { display: flex; justify-content: center; margin: 24px 0; color: var(--blue-2); }

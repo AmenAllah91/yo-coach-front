@@ -82,6 +82,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** AFF-10: referral code of the coach sign-up (from the link, or typed). Never blocks the sign-up. */
   referralCode = '';
   referralSource: 'LINK' | 'CODE' = 'CODE';
+  /** Hidden behind a blue link (2026-12-17): everyone thought it was required. Shown when a code is already there. */
+  showReferralField = false;
   referralStatus: 'idle' | 'checking' | 'valid' | 'invalid' | 'unavailable' | 'unverified' = 'idle';
   referrerName = '';
   private referralCheckId = 0;
@@ -297,6 +299,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (code) {
       this.referralCode = code;
       this.referralSource = 'LINK';
+      this.showReferralField = true;
       this.checkReferralCode();
     }
   }

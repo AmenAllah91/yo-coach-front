@@ -5991,6 +5991,7 @@
     "DELETE_OFFER_TEXT": "Payments already asked do not change."
   },
   "REFERRAL_CODE_LABEL": "Referral code (optional)",
+  "REFERRAL_CODE_HAVE_ONE": "Have a referral code? Click here",
   "REFERRAL_CODE_PLACEHOLDER": "E.g. KHALIL-7F3K",
   "REFERRAL_CODE_CHECKING": "Checking the code…",
   "REFERRAL_CODE_VALID": "Invited by {{name}}",
