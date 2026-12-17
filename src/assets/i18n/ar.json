@@ -1005,6 +1005,8 @@
   "EXERCISE_TYPE": "نوع التمرين",
   "MAKE_TEMPLATE_EXERCISE": "اجعل هذا التمرين نموذجًا (متاحًا لكل المدربين)",
   "PRIMARY_MUSCLE_GROUP": "المجموعة العضلية الأساسية",
+  "SECONDARY_MUSCLES": "العضلات الثانوية (اختياري)",
+  "SECONDARY_MUSCLES_HINT": "العضلات الأخرى المستخدمة. مثال: ضغط البنش: الترايسبس والكتفان.",
   "VIDEO_ATTACHMENT": "فيديو مرفق",
   "DROP_VIDEO_ATTACHMENT": "أفلت فيديو مرفقًا هنا",
   "VIDEO_UPLOAD_REQUIREMENTS": "MP4 · 100 MB كحد أقصى",
