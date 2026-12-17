@@ -16,6 +16,10 @@ export interface RailDay<D = unknown> {
   /** « lun. 16 nov. » (vide pour un modèle sans dates). */
   date: string;
   state: RailDayState;
+  /** Le titre est une aide (séance sans nom : ses premiers exercices), en gris : le client ne le voit pas. */
+  hint?: boolean;
+  /** Devant l'état, sur la petite ligne : « Jour 1 · 2 séances » (2026-12-16). */
+  meta?: string;
   /** Programme d'un client : jour passé ou déjà commencé, il reste à sa place (comme dans le calendrier). */
   locked?: boolean;
 }
