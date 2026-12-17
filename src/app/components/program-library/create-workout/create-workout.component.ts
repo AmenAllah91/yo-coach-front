@@ -1217,6 +1217,33 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return workoutSessionName(day) || this.dayNumberTitle(day);
   }
 
+  /**
+   * A day in « Structure du programme » (2026-12-16): the names of its workouts (« Cardio + Séance 2 »), the day's
+   * number below (« Jour 2 · 2 séances »). A workout without a name: its first exercises in grey, a hint for the coach.
+   */
+  railDayName(day: WorkoutDay): { title: string; meta?: string; hint?: boolean } {
+    const number = this.dayNumberTitle(day);
+    if (day.isRestDay) return { title: number };
+    const sessions = (day.workoutSessions || []).filter((s) => s.exercises?.length || this.isOwnSessionName(s.name));
+    if (!sessions.length) return { title: number };
+    const meta = sessions.length > 1 ? `${number} · ${sessions.length} ${this.ht('workouts', 'séances')}` : number;
+    if (sessions.some((s) => this.isOwnSessionName(s.name))) {
+      const title = sessions
+        .map((s, i) => (this.isOwnSessionName(s.name) ? s.name!.trim() : `${this.ht('Workout', 'Séance')} ${i + 1}`))
+        .join(' + ');
+      return { title, meta };
+    }
+    const exercises = sessions.flatMap((s) => s.exercises || []).map((e: any) => String(e?.name ?? '').trim()).filter(Boolean);
+    return exercises.length ? { title: exercises.slice(0, 2).join(', '), meta, hint: true } : { title: number };
+  }
+
+  /** A name the coach typed (not « Main Session », « Day 3 »…). */
+  private isOwnSessionName(name: string | null | undefined): boolean {
+    const n = (name || '').trim().toLowerCase();
+    return !!n && !['main session', 'séance principale', 'session', 'séance', 'workout', 'rest day', 'jour de repos'].includes(n)
+      && !/^(day|jour)\s+\d+$/.test(n);
+  }
+
   /** « Jour 3 »: the title of the day in the editor, the workout's name is typed beside it. */
   dayNumberTitle(day: WorkoutDay): string {
     const index = this.days.indexOf(day);
@@ -1367,7 +1394,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       const days = week.days.map((d) => ({
         day: d,
         id: d.id,
-        title: this.getDayDisplayTitle(d),
+        ...this.railDayName(d),
         date: this.isClientMode ? this.getRailDateLabel(d) : '',
         state: this.dayRailState(d),
         locked: this.isDayLocked(d, today),
