@@ -106,10 +106,12 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1/invoices`).flush([{id:42,amount:6.667,currency:'TND',status:'PAID',invoiceDate:'2026-10-01',dueDate:'2026-10-05',planName:'Pro',events:[{id:1,eventType:'PAID',occurredAt:'2026-10-02T12:00:00'}]}]);
     fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_TRIAL_LIMIT');
     const tabs=fixture.nativeElement.querySelectorAll('.detail-nav button');
-    tabs[2].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
-    tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
-    tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
-    tabs[5].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
+    // 2026-12-17: « Réponses à l'inscription » is the second tab.
+    tabs[1].click(); fixture.detectChanges(); http.expectOne(`${url}/coach-1/onboarding`).flush(null, {status:204,statusText:'No Content'}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_ONBOARDING_NONE');
+    tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
+    tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
+    tabs[5].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
+    tabs[6].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
   });
   it('keeps list request errors visible and supports retry', () => {
     const fixture=TestBed.createComponent(AdminCoachesComponent); fixture.detectChanges();

@@ -27,6 +27,8 @@ export interface ExerciseRef {
   /** Other muscles the exercise also works (never the main one). */
   secondaryMuscles?: string[];
   equipment?: string;
+  /** Other equipment the exercise also needs (never the main one). */
+  secondaryEquipment?: string[];
   createdBy?: string;
   isTemplate?: boolean;
 }
@@ -60,6 +62,8 @@ export interface Exercise {
   notes?: string;
 
   equipment?: string;
+  /** Other equipment the exercise also needs (never the main one). */
+  secondaryEquipment?: string[];
   muscle?: string;
   /** Other muscles the exercise also works (never the main one). */
   secondaryMuscles?: string[];

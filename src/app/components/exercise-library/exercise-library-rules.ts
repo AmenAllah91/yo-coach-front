@@ -22,17 +22,24 @@ interface ListedExercise {
   type?: string;
 }
 
+/** Every piece of equipment of an exercise: the main one, then the others (2026-12-17). */
+export function exerciseEquipment(exercise: { equipment?: string | null; secondaryEquipment?: string[] | null } | null | undefined): string[] {
+  if (!exercise) return [];
+  const all = [exercise.equipment, ...(exercise.secondaryEquipment ?? [])].filter((e): e is string => !!e);
+  return [...new Set(all)];
+}
+
 /** What the list shows: the search (name, equipment, muscle, type), the three menus, and « Mes exercices ». */
-export function filterExercises<T extends ListedExercise>(list: T[], filters: ExerciseListFilters, isMine: (exercise: T) => boolean): T[] {
+export function filterExercises<T extends ListedExercise & { secondaryEquipment?: string[] }>(list: T[], filters: ExerciseListFilters, isMine: (exercise: T) => boolean): T[] {
   const q = (filters.search || '').trim().toLowerCase();
   return (list || []).filter((exercise) => {
     const matchesSearch = !q
       || (exercise.name || '').toLowerCase().includes(q)
-      || !!exercise.equipment?.toLowerCase().includes(q)
+      || exerciseEquipment(exercise).some((e) => e.toLowerCase().includes(q))
       || !!exercise.muscle?.toLowerCase().includes(q)
       || !!exercise.type?.toLowerCase().includes(q);
     return matchesSearch
-      && (!filters.equipment || exercise.equipment === filters.equipment)
+      && (!filters.equipment || exerciseEquipment(exercise).includes(filters.equipment))
       && (!filters.muscle || exercise.muscle === filters.muscle)
       && (!filters.type || exercise.type === filters.type)
       && (filters.owner !== 'MINE' || isMine(exercise));

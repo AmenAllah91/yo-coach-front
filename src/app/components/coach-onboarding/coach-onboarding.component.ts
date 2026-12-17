@@ -33,6 +33,7 @@ export class CoachOnboardingComponent implements OnInit {
   ];
   readonly challenges = this.options('CHALLENGE', ['TIME_MANAGEMENT', 'WORKOUT_PROGRAM_CREATION', 'NUTRITION_PLANS', 'PROGRESS_TRACKING', 'ACCOUNTABILITY', 'COMMUNICATION', 'GROWING_ONLINE_BUSINESS', 'PROFESSIONAL_IMAGE', 'TOOLS_FRAGMENTED', 'STARTING_BUSINESS']).concat([{ value: 'OTHER', label: 'COACH_ONBOARDING.OTHER' }]);
   readonly goalOptions = this.options('GOAL', ['SAVE_TIME', 'COACH_MORE_CLIENTS', 'INCREASE_REVENUE', 'START_ONLINE_COACHING', 'IMPROVE_RETENTION', 'PROFESSIONAL_CLIENT_EXPERIENCE', 'REPLACE_TOOLS', 'ORGANIZE_EVERYTHING']);
+  readonly laptopAnswers = this.options('LAPTOP', ['YES', 'NO']);
   readonly targetClientRanges = this.options('TARGET_RANGE', ['ONE_TO_TEN', 'ELEVEN_TO_TWENTY', 'TWENTY_ONE_TO_FIFTY', 'FIFTY_ONE_TO_HUNDRED', 'HUNDRED_PLUS']);
 
   readonly businessForm: FormGroup;
@@ -45,11 +46,12 @@ export class CoachOnboardingComponent implements OnInit {
   submitError = '';
 
   constructor(private readonly fb: FormBuilder, private readonly onboarding: CoachOnboardingService, private readonly languageService: LanguageService, private readonly router: Router) {
-    // The seven questions are optional since 2026-12-09 (« Passer »): only « Autre » still asks for its text.
+    // The questions are optional since 2026-12-09 (« Passer »): only « Autre » still asks for its text.
+    // 2026-12-17: role, way of coaching and challenges take several answers; « Do you have a laptop? » added.
     this.businessForm = this.fb.group({
-      coachRole: [''], coachRoleOther: ['', Validators.maxLength(120)], coachingMode: [''], activeClientsRange: [''],
+      coachRoles: [[]], coachRoleOther: ['', Validators.maxLength(120)], coachingModes: [[]], activeClientsRange: [''], hasLaptop: [''],
       managementTools: [[]], managementOther: ['', Validators.maxLength(120)], coachingSoftware: ['', Validators.maxLength(120)],
-      biggestChallenge: [''], biggestChallengeOther: ['', Validators.maxLength(180)], businessGoals: [[]], targetClientsRange: [''],
+      biggestChallenges: [[]], biggestChallengeOther: ['', Validators.maxLength(180)], businessGoals: [[]], targetClientsRange: [''],
     }, { validators: this.businessConditionalValidator });
     const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
     this.locationForm = this.fb.group({ country: ['', Validators.required], timezone: [browserTimezone, Validators.required], language: [this.languageService.languageCodeToName(this.languageService.getCurrentLanguage()), Validators.required] });
@@ -59,18 +61,24 @@ export class CoachOnboardingComponent implements OnInit {
   ngOnInit(): void { this.loadState(); this.locationForm.get('country')?.valueChanges.subscribe((country) => { const timezone = ONBOARDING_COUNTRY_TIMEZONES[country]; if (timezone) this.locationForm.get('timezone')?.setValue(timezone); if (this.unitsForm.pristine) this.unitsForm.patchValue(this.defaultUnitsForCountry(country), { emitEvent: false }); }); }
   get progressPercent(): number { return ((this.activeStepIndex + 1) / 3) * 100; }
   get currentForm(): FormGroup { return [this.businessForm, this.locationForm, this.unitsForm][this.activeStepIndex]; }
-  get answeredBusinessQuestions(): number { const v = this.businessForm.value; return [v.coachRole, v.coachingMode, v.activeClientsRange, v.managementTools?.length, v.biggestChallenge, v.businessGoals?.length, v.targetClientsRange].filter(Boolean).length; }
+  get answeredBusinessQuestions(): number { const v = this.businessForm.value; return [v.coachRoles?.length, v.coachingModes?.length, v.activeClientsRange, v.hasLaptop, v.managementTools?.length, v.biggestChallenges?.length, v.businessGoals?.length, v.targetClientsRange].filter(Boolean).length; }
   /** First step without any answer: the button says « Passer » (the questions are optional). */
   get skipsBusinessQuestions(): boolean { return this.activeStepIndex === 0 && this.answeredBusinessQuestions === 0; }
   loadState(force = false): void { this.loading = true; this.loadError = false; this.onboarding.load(force).pipe(finalize(() => (this.loading = false))).subscribe({ next: (state) => this.applyState(state), error: (error) => { console.error('Coach onboarding load failed', error); this.loadError = true; } }); }
   select(field: string, value: string): void { this.businessForm.get(field)?.setValue(value); this.businessForm.get(field)?.markAsTouched(); this.businessForm.updateValueAndValidity(); }
-  toggleMulti(field: 'managementTools' | 'businessGoals', value: string): void { const control = this.businessForm.get(field); const values = new Set<string>(control?.value || []); values.has(value) ? values.delete(value) : values.add(value); control?.setValue([...values]); control?.markAsTouched(); this.businessForm.updateValueAndValidity(); }
+  toggleMulti(field: 'managementTools' | 'businessGoals' | 'coachRoles' | 'coachingModes' | 'biggestChallenges', value: string): void { const control = this.businessForm.get(field); const values = new Set<string>(control?.value || []); values.has(value) ? values.delete(value) : values.add(value); control?.setValue([...values]); control?.markAsTouched(); this.businessForm.updateValueAndValidity(); }
   isSelected(field: string, value: string): boolean { const current = this.businessForm.get(field)?.value; return Array.isArray(current) ? current.includes(value) : current === value; }
   selectUnit(field: 'weightUnit' | 'distanceUnit' | 'measurementUnit', value: string): void { this.unitsForm.get(field)?.setValue(value); this.unitsForm.markAsDirty(); }
   continue(): void {
     this.submitError = ''; this.currentForm.markAllAsTouched(); this.currentForm.updateValueAndValidity(); if (this.currentForm.invalid || this.saving) return;
     this.saving = true; const step = this.activeStepIndex === 0 ? 'business-goals' : this.activeStepIndex === 1 ? 'location-timezone' : 'units';
-    this.onboarding.saveStep(step, this.currentForm.getRawValue()).pipe(finalize(() => (this.saving = false))).subscribe({ next: (state) => { this.applyStateData(state); if (this.activeStepIndex === 1) this.languageService.setLanguage(this.languageService.languageNameToCode(this.locationForm.get('language')?.value as CoachLanguage)); if (state.completed) { this.router.navigate(['/coach-welcome']); return; } this.activeStepIndex = Math.min(2, this.activeStepIndex + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }, error: (error) => { console.error('Coach onboarding save failed', error); this.submitError = String(error?.error?.error || 'ONBOARDING_SAVE_ERROR'); } });
+    this.onboarding.saveStep(step, this.payload()).pipe(finalize(() => (this.saving = false))).subscribe({ next: (state) => { this.applyStateData(state); if (this.activeStepIndex === 1) this.languageService.setLanguage(this.languageService.languageNameToCode(this.locationForm.get('language')?.value as CoachLanguage)); if (state.completed) { this.router.navigate(['/coach-welcome']); return; } this.activeStepIndex = Math.min(2, this.activeStepIndex + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }, error: (error) => { console.error('Coach onboarding save failed', error); this.submitError = String(error?.error?.error || 'ONBOARDING_SAVE_ERROR'); } });
+  }
+  /** What is sent: with several answers, the first one is also sent alone, as an older server expects. */
+  private payload(): any {
+    const value = this.currentForm.getRawValue();
+    if (this.activeStepIndex !== 0) return value;
+    return { ...value, coachRole: value.coachRoles?.[0] || '', coachingMode: value.coachingModes?.[0] || '', biggestChallenge: value.biggestChallenges?.[0] || '' };
   }
   back(): void { if (this.saving || this.activeStepIndex === 0) return; this.activeStepIndex--; this.submitError = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
   showError(controlName: string): boolean { const control = this.currentForm.get(controlName); return !!control && control.invalid && (control.touched || control.dirty); }
@@ -79,17 +87,18 @@ export class CoachOnboardingComponent implements OnInit {
   private options(group: string, values: string[]): Option[] { return values.map((value) => ({ value, label: `COACH_ONBOARDING.${group}.${value}` })); }
   private applyState(state: CoachOnboardingState): void { if (state.completed) { this.router.navigate(['/coach-dashboard']); return; } this.applyStateData(state); this.activeStepIndex = state.currentStep === 'location-timezone' ? 1 : state.currentStep === 'units' ? 2 : 0; this.businessForm.markAsPristine(); this.locationForm.markAsPristine(); this.unitsForm.markAsPristine(); }
   private applyStateData(state: CoachOnboardingState): void {
-    this.businessForm.patchValue({ coachRole: state.coachRole || '', coachRoleOther: state.coachRoleOther || '', coachingMode: state.coachingMode || '', activeClientsRange: state.activeClientsRange || '', managementTools: state.managementTools || [], managementOther: state.managementOther || '', coachingSoftware: state.coachingSoftware || '', biggestChallenge: state.biggestChallenge || '', biggestChallengeOther: state.biggestChallengeOther || '', businessGoals: state.businessGoals || [], targetClientsRange: state.targetClientsRange || '' }, { emitEvent: false });
+    const many = (list: string[] | undefined, one: string) => list?.length ? [...list] : one ? [one] : [];
+    this.businessForm.patchValue({ coachRoles: many(state.coachRoles, state.coachRole), coachRoleOther: state.coachRoleOther || '', coachingModes: many(state.coachingModes, state.coachingMode), activeClientsRange: state.activeClientsRange || '', hasLaptop: state.hasLaptop || '', managementTools: state.managementTools || [], managementOther: state.managementOther || '', coachingSoftware: state.coachingSoftware || '', biggestChallenges: many(state.biggestChallenges, state.biggestChallenge), biggestChallengeOther: state.biggestChallengeOther || '', businessGoals: state.businessGoals || [], targetClientsRange: state.targetClientsRange || '' }, { emitEvent: false });
     this.locationForm.patchValue({ country: state.country || '', timezone: state.timezone || this.locationForm.get('timezone')?.value, language: state.language || 'English' }, { emitEvent: false });
     const hasSavedUnits = state.completedSteps?.includes('units') || state.currentStep === 'completed'; this.unitsForm.patchValue(hasSavedUnits ? { weightUnit: state.weightUnit || 'kg', distanceUnit: state.distanceUnit || 'km', measurementUnit: state.measurementUnit || 'cm' } : this.defaultUnitsForCountry(state.country), { emitEvent: false });
   }
   private defaultUnitsForCountry(country: string | null | undefined): { weightUnit: CoachWeightUnit; distanceUnit: CoachDistanceUnit; measurementUnit: CoachMeasurementUnit } { const normalized = String(country || '').toLowerCase(); if (normalized.includes('united states')) return { weightUnit: 'lbs', distanceUnit: 'miles', measurementUnit: 'in' }; if (normalized === 'united kingdom') return { weightUnit: 'kg', distanceUnit: 'miles', measurementUnit: 'cm' }; return { weightUnit: 'kg', distanceUnit: 'km', measurementUnit: 'cm' }; }
   private businessConditionalValidator(group: AbstractControl): ValidationErrors | null {
     const tools: string[] = group.get('managementTools')?.value || []; const errors: Record<string, boolean> = {};
-    if (group.get('coachRole')?.value === 'OTHER' && !String(group.get('coachRoleOther')?.value || '').trim()) errors['coachRoleOtherRequired'] = true;
+    if ((group.get('coachRoles')?.value || []).includes('OTHER') && !String(group.get('coachRoleOther')?.value || '').trim()) errors['coachRoleOtherRequired'] = true;
     if (tools.includes('OTHER') && !String(group.get('managementOther')?.value || '').trim()) errors['managementOtherRequired'] = true;
     if (tools.includes('COACHING_SOFTWARE') && !String(group.get('coachingSoftware')?.value || '').trim()) errors['coachingSoftwareRequired'] = true;
-    if (group.get('biggestChallenge')?.value === 'OTHER' && !String(group.get('biggestChallengeOther')?.value || '').trim()) errors['challengeOtherRequired'] = true;
+    if ((group.get('biggestChallenges')?.value || []).includes('OTHER') && !String(group.get('biggestChallengeOther')?.value || '').trim()) errors['challengeOtherRequired'] = true;
     return Object.keys(errors).length ? errors : null;
   }
 }
