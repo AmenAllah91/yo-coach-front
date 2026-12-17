@@ -968,3 +968,19 @@
 /* La ligne sous « Type d'exercice » : à quoi sert le type (« Musculation » / « Force »). */
 .field-hint { color: light-dark(#5f6b7a, #a7abb4); font-size: 12px; margin: 5px 0 0; }
 .delete-error { margin-top: 12px; text-align: center; }
+
+// Muscles secondaires : des pastilles à toucher (le muscle principal n'y figure pas).
+.secondary-muscles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.muscle-chip {
+  border: 1px solid light-dark(#dfe4ec, #3a3f4a);
+  background: light-dark(#f4f6f9, #23262d);
+  color: light-dark(#334155, #d6d9df);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+  &:hover { border-color: var(--primary, #0e87cc); }
+  &.selected { background: var(--primary, #0e87cc); border-color: var(--primary, #0e87cc); color: #fff; }
+}

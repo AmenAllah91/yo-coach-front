@@ -164,6 +164,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   exerciseType = '';
   equipment = '';
   muscle = '';
+  /** Muscles also worked, besides the main one (optional). */
+  secondaryMuscles: string[] = [];
   videoLink = '';
   exerciseDescription = '';
   searchTerm = '';
@@ -514,7 +516,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   private modalContent(): string {
     return JSON.stringify([
-      this.exerciseName.trim(), this.exerciseType, this.equipment, this.muscle, this.videoLink.trim(),
+      this.exerciseName.trim(), this.exerciseType, this.equipment, this.muscle, this.secondaryMuscles.join(','), this.videoLink.trim(),
       this.exerciseDescription.trim(), this.isTemplate, this.imageFile?.name ?? '', this.videoFile?.name ?? '',
       this.uploadedImageUrl, this.uploadedVideoUrl,
     ]);
@@ -702,6 +704,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       const imageUrl = this.uploadedImageUrl || this.getExerciseImageUrl(this.editingExercise) || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '');
       const exercise: any = {
         name: this.exerciseName.trim(), type: this.exerciseType, equipment: this.equipment, muscle: this.muscle,
+        secondaryMuscles: this.secondaryMuscles.filter(m => m !== this.muscle),
         isTemplate: this.canCreateTemplate ? this.isTemplate : false,
         videoLink: this.uploadedVideoUrl || this.videoLink.trim(), description: this.exerciseDescription,
         createdBy: this.editingExercise?.createdBy || null, imageUrl, thumbnailUrl: imageUrl,
@@ -737,10 +740,19 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.exerciseType = '';
     this.equipment = '';
     this.muscle = '';
+    this.secondaryMuscles = [];
     this.videoLink = '';
     this.exerciseDescription = '';
     this.isTemplate = false;
     this.editingExercise = null;
+  }
+
+  /** Adds or removes a secondary muscle (the main muscle is never one). */
+  toggleSecondaryMuscle(mg: string): void {
+    if (mg === this.muscle) return;
+    this.secondaryMuscles = this.secondaryMuscles.includes(mg)
+      ? this.secondaryMuscles.filter(m => m !== mg)
+      : [...this.secondaryMuscles, mg];
   }
 
   editExercise(exercise: Exercise) {
@@ -756,6 +768,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.exerciseType = exercise.type;
     this.equipment = exercise.equipment;
     this.muscle = exercise.muscle;
+    this.secondaryMuscles = [...(exercise.secondaryMuscles ?? [])];
     this.isTemplate = this.canCreateTemplate ? exercise.isTemplate || false : false;
     const existingVideo = this.getExerciseVideoLink(exercise);
     this.videoLink = this.getYouTubeVideoId(existingVideo) ? existingVideo : '';
