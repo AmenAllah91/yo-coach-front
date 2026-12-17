@@ -1,3 +1,4 @@
+import { CoachOnboardingState } from '../models/coach-onboarding.model';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '@env/environment';
@@ -89,6 +90,8 @@ export class AdminCoachesService {
     }
     return this.http.get<CoachPage>(this.url, { params });
   }
+  /** The coach's sign-up answers (2026-12-17); null when the coach never opened the questions (204). */
+  onboarding(id:string){return this.http.get<CoachOnboardingState|null>(`${this.url}/${encodeURIComponent(id)}/onboarding`);}
   diagnostics(id:string){return this.http.get<CoachDiagnostics>(`${this.url}/${encodeURIComponent(id)}/diagnostics`);}
   resync(id:string){return this.http.post<CoachDiagnostics>(`${this.url}/${encodeURIComponent(id)}/diagnostics/resync`,{});}
   offerAccess(id:string,command:object){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary`,command);}

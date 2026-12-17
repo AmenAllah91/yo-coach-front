@@ -13,16 +13,20 @@
       <form *ngIf="activeStepIndex === 0" [formGroup]="businessForm" novalidate>
         <div class="title-block"><h1>{{ 'COACH_ONBOARDING.BUSINESS_TITLE' | translate }}</h1><p>{{ 'COACH_ONBOARDING.BUSINESS_SUBTITLE' | translate }}</p><p class="optional-note">{{ 'COACH_ONBOARDING.BUSINESS_OPTIONAL' | translate }}</p></div>
 
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ROLE' | translate }}</h2><div class="choice-grid">
-          <button *ngFor="let option of coachRoles" type="button" class="choice-card" [class.selected]="isSelected('coachRole', option.value)" (click)="select('coachRole', option.value)"><span *ngIf="option.icon" class="option-icon"><svg *ngIf="option.icon === 'dumbbell'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3.5 9v6M18 7v10M20.5 9v6M6 12h12"/></svg><i *ngIf="option.icon !== 'dumbbell'" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="radio"></i></button>
-        </div><input *ngIf="isSelected('coachRole','OTHER')" class="field-control nested" formControlName="coachRoleOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /><div class="field-error" *ngIf="businessForm.hasError('coachRoleOtherRequired') && businessForm.touched">{{ 'COACH_ONBOARDING.REQUIRED' | translate }}</div></section>
+        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ROLE' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ONE_OR_MORE' | translate }}</p><div class="choice-grid">
+          <button *ngFor="let option of coachRoles" type="button" class="choice-card" [class.selected]="isSelected('coachRoles', option.value)" (click)="toggleMulti('coachRoles', option.value)"><span *ngIf="option.icon" class="option-icon"><svg *ngIf="option.icon === 'dumbbell'" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3.5 9v6M18 7v10M20.5 9v6M6 12h12"/></svg><i *ngIf="option.icon !== 'dumbbell'" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
+        </div><input *ngIf="isSelected('coachRoles','OTHER')" class="field-control nested" formControlName="coachRoleOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /><div class="field-error" *ngIf="businessForm.hasError('coachRoleOtherRequired') && businessForm.touched">{{ 'COACH_ONBOARDING.REQUIRED' | translate }}</div></section>
 
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.MODE' | translate }}</h2><div class="choice-grid">
-          <button *ngFor="let option of coachingModes" type="button" class="choice-card" [class.selected]="isSelected('coachingMode', option.value)" (click)="select('coachingMode', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="radio"></i></button>
+        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.MODE' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ONE_OR_MORE' | translate }}</p><div class="choice-grid">
+          <button *ngFor="let option of coachingModes" type="button" class="choice-card" [class.selected]="isSelected('coachingModes', option.value)" (click)="toggleMulti('coachingModes', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
         </div></section>
 
         <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS' | translate }}</h2><div class="choice-grid ranges">
           <button *ngFor="let option of activeClientRanges" type="button" class="choice-card" [class.selected]="isSelected('activeClientsRange', option.value)" (click)="select('activeClientsRange', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
+        </div></section>
+
+        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.LAPTOP' | translate }}</h2><div class="choice-grid ranges">
+          <button *ngFor="let option of laptopAnswers" type="button" class="choice-card" [class.selected]="isSelected('hasLaptop', option.value)" (click)="select('hasLaptop', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
         </div></section>
 
         <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.MANAGEMENT_HEADING' | translate }}</h2></div>
@@ -33,9 +37,9 @@
           <div *ngIf="isSelected('managementTools','OTHER')" class="nested-field"><label>{{ 'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate }}</label><input class="field-control" formControlName="managementOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></div>
         </section>
 
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.CHALLENGE' | translate }}</h2><div class="choice-grid">
-          <button *ngFor="let option of challenges" type="button" class="choice-card" [class.selected]="isSelected('biggestChallenge', option.value)" (click)="select('biggestChallenge', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
-        </div><input *ngIf="isSelected('biggestChallenge','OTHER')" class="field-control nested" formControlName="biggestChallengeOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></section>
+        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.CHALLENGE' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ONE_OR_MORE' | translate }}</p><div class="choice-grid">
+          <button *ngFor="let option of challenges" type="button" class="choice-card" [class.selected]="isSelected('biggestChallenges', option.value)" (click)="toggleMulti('biggestChallenges', option.value)"><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
+        </div><input *ngIf="isSelected('biggestChallenges','OTHER')" class="field-control nested" formControlName="biggestChallengeOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></section>
 
         <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.GOALS_HEADING' | translate }}</h2></div>
         <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.GOALS' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ALL' | translate }}</p><div class="choice-grid">
@@ -65,7 +69,7 @@
     </main>
 
     <footer class="onboarding-footer">
-      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_7_ANSWERED' | translate }}</strong><span>{{ 'COACH_ONBOARDING.OPTIONAL' | translate }}</span></div>
+      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_8_ANSWERED' | translate }}</strong><span>{{ 'COACH_ONBOARDING.OPTIONAL' | translate }}</span></div>
       <!-- 2026-12-09: no « progress saved automatically » line: each step is saved by this button only. -->
       <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ((skipsBusinessQuestions ? 'COACH_ONBOARDING.SKIP' : 'COACH_ONBOARDING.CONTINUE') | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>

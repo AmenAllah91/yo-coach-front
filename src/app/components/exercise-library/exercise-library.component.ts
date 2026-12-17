@@ -16,7 +16,7 @@ import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-v
 import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from 'app/service/toast.service';
-import { ExerciseOwnerFilter, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
+import { ExerciseOwnerFilter, exerciseEquipment, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 
@@ -162,7 +162,9 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   exerciseName = '';
   exerciseType = '';
-  equipment = '';
+  /** Equipment chosen, several possible (2026-12-17): the first one is the main one. */
+  equipmentChoice: string[] = [];
+  get equipment(): string { return this.equipmentChoice[0] ?? ''; }
   muscle = '';
   /** Muscles also worked, besides the main one (optional). */
   secondaryMuscles: string[] = [];
@@ -516,7 +518,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   private modalContent(): string {
     return JSON.stringify([
-      this.exerciseName.trim(), this.exerciseType, this.equipment, this.muscle, this.secondaryMuscles.join(','), this.videoLink.trim(),
+      this.exerciseName.trim(), this.exerciseType, this.equipmentChoice.join(','), this.muscle, this.secondaryMuscles.join(','), this.videoLink.trim(),
       this.exerciseDescription.trim(), this.isTemplate, this.imageFile?.name ?? '', this.videoFile?.name ?? '',
       this.uploadedImageUrl, this.uploadedVideoUrl,
     ]);
@@ -705,6 +707,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       const exercise: any = {
         name: this.exerciseName.trim(), type: this.exerciseType, equipment: this.equipment, muscle: this.muscle,
         secondaryMuscles: this.secondaryMuscles.filter(m => m !== this.muscle),
+        secondaryEquipment: this.equipmentChoice.slice(1),
         isTemplate: this.canCreateTemplate ? this.isTemplate : false,
         videoLink: this.uploadedVideoUrl || this.videoLink.trim(), description: this.exerciseDescription,
         createdBy: this.editingExercise?.createdBy || null, imageUrl, thumbnailUrl: imageUrl,
@@ -738,7 +741,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.saveError = '';
     this.exerciseName = '';
     this.exerciseType = '';
-    this.equipment = '';
+    this.equipmentChoice = [];
     this.muscle = '';
     this.secondaryMuscles = [];
     this.videoLink = '';
@@ -755,6 +758,19 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       : [...this.secondaryMuscles, mg];
   }
 
+  /** Adds or removes a piece of equipment (the first one chosen stays the main one). */
+  toggleEquipment(eq: string): void {
+    this.equipmentChoice = this.equipmentChoice.includes(eq)
+      ? this.equipmentChoice.filter(e => e !== eq)
+      : [...this.equipmentChoice, eq];
+    this.touch('equipment');
+  }
+
+  /** « Haltères, Bande » for the list and the card. */
+  equipmentLabel(exercise: Exercise | null | undefined): string {
+    return exerciseEquipment(exercise).map(e => this.translate.instant(this.getEquipmentTranslationKey(e))).join(', ');
+  }
+
   editExercise(exercise: Exercise) {
     if (this.isSaving) return;
     if (!this.canManageExercise(exercise)) {
@@ -766,7 +782,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.editingExercise = exercise;
     this.exerciseName = exercise.name;
     this.exerciseType = exercise.type;
-    this.equipment = exercise.equipment;
+    this.equipmentChoice = exerciseEquipment(exercise);
     this.muscle = exercise.muscle;
     this.secondaryMuscles = [...(exercise.secondaryMuscles ?? [])];
     this.isTemplate = this.canCreateTemplate ? exercise.isTemplate || false : false;
