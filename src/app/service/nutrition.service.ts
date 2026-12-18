@@ -30,6 +30,9 @@ export interface Food {
   defaultServingId?: string | null;
   coachId?: string;
   isGeneral?: boolean;
+  /** 2026-12-18: family and allergens of a base catalog food (food sheet). */
+  category?: string | null;
+  tags?: string[] | null;
   createdDate?: string;
   lastModifiedDate?: string;
   imageUrl?: string;
