@@ -46,7 +46,7 @@
       </div>
 
       <div class="table-body">
-        <div class="food-row" *ngFor="let food of filteredFoods">
+        <div class="food-row food-row--open" *ngFor="let food of filteredFoods" tabindex="0" role="button" [attr.aria-label]="('FOOD_SHEET.OPEN' | translate) + ' ' + food.name" (click)="openSheet(food)" (keydown.enter)="openSheet(food)" (keydown.space)="openSheet(food); $event.preventDefault()">
           <div class="col-name">
             <div class="food-info">
               <span class="food-avatar">
@@ -70,7 +70,7 @@
               <span class="macro macro--calories">{{ food.calories ?? getCalculatedCalories(food.protein, getFoodCarbs(food), food.fat) }} kcal</span>
             </div>
           </div>
-          <div class="col-actions">
+          <div class="col-actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
             <div class="dropdown" [class.open]="openDropdownId === food.id">
               <button class="action-btn" (click)="toggleDropdown(food.id!, $event)">
                 <span>{{ 'ACTIONS' | translate }}</span>
@@ -135,6 +135,9 @@
     </div>
   </div>
   <!-- Add/Edit Food Modal -->
+  <app-food-sheet *ngIf="sheetFood" [food]="sheetFood" [canManage]="canManage(sheetFood)" [isAdmin]="isAdmin" [icon]="getFoodIcon(sheetFood.name)"
+    (closed)="sheetFood = null" (edit)="editFromSheet()" (remove)="removeFromSheet()"></app-food-sheet>
+
   <div class="modal-overlay" [class.show]="showAddModal" (click)="requestCloseAddModal()">
     <div class="modal-content food-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="modal-header">
