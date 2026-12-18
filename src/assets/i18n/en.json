@@ -7263,5 +7263,11 @@
   "FOUNDING_WELCOME_TITLE": "Congratulations, {{name}}!",
   "FOUNDING_WELCOME_TITLE_NO_NAME": "Congratulations!",
   "FOUNDING_WELCOME_TEXT": "You are one of the very first coaches of YoCoach. This badge is yours forever: it shows under your name, for you and for your clients.",
-  "FOUNDING_WELCOME_BUTTON": "Thanks, let's go"
+  "FOUNDING_WELCOME_BUTTON": "Thanks, let's go",
+  "WORKOUT_DRAFT": {
+    "TITLE": "Resume your draft?",
+    "TEXT": "Some changes to this program were not saved ({{time}}). Bring them back?",
+    "RESUME": "Resume",
+    "DISCARD": "No, discard them"
+  }
 }

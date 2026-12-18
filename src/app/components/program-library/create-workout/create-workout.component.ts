@@ -39,6 +39,7 @@ import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
+import { deleteProgramDraft, programDraftBase, programDraftKey, readProgramDraft, writeProgramDraft } from './program-editor-draft';
 import { MAX_PROGRAM_WEEKS, WorkoutAiDraft } from 'app/service/workout-ai.service';
 import { renumberDayTitle, weeksOfDays } from '@shared/models/workout-day-title';
 import { ExerciseHistoryService } from 'app/service/exercise-history.service';
@@ -877,6 +878,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         if (this.destroyed) return;
         this.savingDraft = false;
         this.facade.setPlan({...this.facade.plan, id: created.id});
+        this.startDraft(created.id, (created as WorkoutPlan).revision, false);
         // The program's own address, without reloading the editor: a reload or a shared link opens this program.
         this.location.replaceState(`/workout/edit-workout/${created.id}`, '', history.state);
       },
@@ -933,6 +935,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.forgetUnsaved();
     this.openRequestedWindow();
     this.loadLibraryCopies(plan);
+    this.startDraft(plan.id, plan.revision, true);
   }
 
   /** Library program only: how many clients follow it now (an older server: every client with a copy). */
@@ -1000,7 +1003,102 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
+    this.writeDraftNow();
     warnBeforeUnload(event, this);
+  }
+
+  // ---------- Brouillon dans ce navigateur (2026-12-18, comme l'app mobile ; program-editor-draft.ts) ----------
+  private draftKey: string | null = null;
+  private draftBase = '';
+  /** Pas d'écriture avant d'avoir proposé l'ancien brouillon (sinon on l'écraserait). */
+  private draftReady = false;
+  private draftTimer: ReturnType<typeof setInterval> | null = null;
+  private draftWritten = '';
+
+  /** Le programme existe sur le serveur : ses changements non enregistrés sont gardés ici toutes les 2 secondes. */
+  private startDraft(planId: string | null | undefined, revision: number | null | undefined, offer: boolean): void {
+    const key = programDraftKey(planId);
+    if (!key || this.readOnly || this.destroyed) return;
+    this.draftKey = key;
+    this.draftReady = false;
+    // Après le point de départ « rien de changé » pris par rememberAfterDisplay.
+    setTimeout(() => {
+      if (this.destroyed || this.draftKey !== key) return;
+      this.draftBase = programDraftBase(revision, this.content());
+      this.draftWritten = this.content();
+      if (this.draftTimer) clearInterval(this.draftTimer);
+      this.draftTimer = setInterval(() => this.writeDraftNow(), 2000);
+      if (offer) void this.offerDraft(key);
+      else this.draftReady = true;
+    });
+  }
+
+  private async offerDraft(key: string): Promise<void> {
+    const draft = readProgramDraft(key, this.draftBase);
+    if (!draft) {
+      this.draftReady = true;
+      return;
+    }
+    const savedAt = new Date(draft.savedAt);
+    const time = savedAt.toLocaleString(this.translate.currentLang === 'en' ? 'en-GB' : this.translate.currentLang || 'fr',
+      { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const resume = await this.confirmDialog.ask({
+      title: 'WORKOUT_DRAFT.TITLE',
+      text: 'WORKOUT_DRAFT.TEXT',
+      params: { time },
+      confirm: 'WORKOUT_DRAFT.RESUME',
+      cancel: 'WORKOUT_DRAFT.DISCARD',
+      icon: 'rotate-ccw',
+      tone: 'primary',
+    });
+    if (this.destroyed || this.draftKey !== key) return;
+    if (resume && !this.readOnly) {
+      const revision = this.facade.plan.revision;
+      this.facade.applyPlanForEdit({ ...draft.plan, id: this.facade.plan.id, revision });
+      this.isVisibleToOthers = this.canCreateTemplate && !this.clientId ? Boolean(draft.template) : false;
+      this.facade.setPlan({ ...this.facade.plan, isWorkoutPlanTemplate: this.isVisibleToOthers });
+      if (this.clientId) {
+        this.refreshDates();
+        this.facade.syncPlanDays();
+      }
+      // Le point de départ reste le programme du serveur : la barre dit « Modifications non enregistrées ».
+      this.forgetUnsaved();
+    } else {
+      deleteProgramDraft(key);
+    }
+    this.draftReady = true;
+  }
+
+  /** Garde ce qui n'est pas enregistré ; efface le brouillon quand tout l'est. */
+  private writeDraftNow(): void {
+    const key = this.draftKey;
+    if (!key || !this.draftReady || this.readOnly) return;
+    const content = this.content();
+    if (content === this.draftWritten) return;
+    this.draftWritten = content;
+    if (!this.savedContent.changed(content)) {
+      deleteProgramDraft(key);
+      return;
+    }
+    writeProgramDraft(key, {
+      base: this.draftBase,
+      savedAt: new Date().toISOString(),
+      plan: { ...this.facade.plan, workoutDays: this.days },
+      template: Boolean(this.isVisibleToOthers),
+    });
+  }
+
+  /** Enregistré, ou l'éditeur quitté (le coach a répondu à « quitter sans enregistrer ») : plus de brouillon. */
+  private stopDraft(): void {
+    if (this.draftTimer) clearInterval(this.draftTimer);
+    this.draftTimer = null;
+    deleteProgramDraft(this.draftKey);
+    this.draftKey = null;
+  }
+
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    this.writeDraftNow();
   }
 
   /** « Semaine 2 · Jour 3 »: the days are numbered 1 to 7 in each week. */
@@ -3216,6 +3314,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.stopDraft();
     if (this.unsavedTimer) clearTimeout(this.unsavedTimer);
     // Saved from the window over the profile: the next click reads the program again.
     if (this.embedded && this.savedAt) forgetDayWindowPlan(this.route.snapshot.paramMap.get('id'));
@@ -3231,6 +3330,12 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.savingDraft = false;
     this.savedAt = new Date();
     this.savedContent.remember(sent);
+    // Ce qui était gardé dans le navigateur est enregistré ; un changement fait pendant l'envoi le sera au tour suivant.
+    if (this.draftKey) {
+      this.draftWritten = '';
+      this.draftBase = programDraftBase(this.facade.plan.revision, sent);
+      this.writeDraftNow();
+    }
     this.aiDraftShown = false; // the AI program is saved: the coach's own now (the health warnings stay shown)
   }
 
