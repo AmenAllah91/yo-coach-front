@@ -14,6 +14,7 @@ export class User {
   bio!: string
   /** Founding Coach badge (2026-12-18), read only. */
   foundingCoach?: boolean;
+  foundingCoachNumber?: number | null;
 
 
 }

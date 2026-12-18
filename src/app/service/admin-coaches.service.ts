@@ -18,6 +18,8 @@ export interface AdminCoach {
   foundingCoach?: boolean;
   foundingCoachSince?: string | null;
   foundingCoachBy?: string | null;
+  /** N° of the Founding Coach (7 → « N° 007 »). */
+  foundingCoachNumber?: number | null;
   subscription: {
     subscriptionId: number | null;
     status: string | null;

@@ -181,14 +181,18 @@
     <button
       type="button"
       class="account-trigger"
+      [class.is-founding]="foundingCoach"
       [attr.aria-expanded]="accountMenuOpen"
       (click)="toggleAccountMenu($event)">
-      <img *ngIf="userPhotoUrl; else accountInitials" [src]="userPhotoUrl" (error)="onUserPhotoError()" alt="" />
-      <ng-template #accountInitials><span class="account-avatar-fallback">{{ userInitials }}</span></ng-template>
+      <span class="account-avatar">
+        <img *ngIf="userPhotoUrl; else accountInitials" [src]="userPhotoUrl" (error)="onUserPhotoError()" alt="" />
+        <ng-template #accountInitials><span class="account-avatar-fallback">{{ userInitials }}</span></ng-template>
+        <span *ngIf="foundingCoach && foundingNumberLabel" class="account-founding-number">{{ foundingNumberLabel }}</span>
+      </span>
       <span class="account-copy">
         <strong>{{ userFullName }}</strong>
         <small *ngIf="!foundingCoach">{{ userRoleKey | translate }}</small>
-        <small *ngIf="foundingCoach" class="account-founding"><i-feather name="star"></i-feather>{{ 'FOUNDING_COACH' | translate }}</small>
+        <small *ngIf="foundingCoach" class="account-founding"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.5 3h11l4 5.5L12 21 2.5 8.5 6.5 3Zm1 2-2.4 3.3h4.1L7.5 5Zm9 0-1.7 3.3h4.1L16.5 5Zm-6.9 0 1.6 3.3h1.6L14.4 5H9.6Zm-4.5 5.3 5.4 7.1-1.9-7.1H5.1Zm5.6 0L12 15.6l1.3-5.3h-2.6Zm4.6 0-1.9 7.1 5.4-7.1h-3.5Z"/></svg><span>{{ 'FOUNDING_COACH' | translate }}</span></small>
       </span>
       <i-feather name="chevron-up" [class.open]="accountMenuOpen"></i-feather>
     </button>

@@ -7253,5 +7253,6 @@
   "FOUNDING_REMOVE_TITLE": "Retirer le badge Founding Coach ?",
   "FOUNDING_REMOVE_TEXT": "{{name}} n'aura plus le badge Founding Coach.",
   "FOUNDING_SAVE_ERROR": "Le badge n'a pas pu être enregistré. Réessaie.",
-  "FOUNDING_SINCE": "Founding Coach depuis le {{date}} · donné par {{by}}"
+  "FOUNDING_SINCE": "Founding Coach depuis le {{date}} · donné par {{by}}",
+  "FOUNDING_NUMBER": "N° {{n}}"
 }
