@@ -230,15 +230,24 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     return this.isTrial || this.isFreePlan;
   }
 
+  /**
+   * 2026-12-18: the coach came with a personal invitation. The page only says « Invité »: what comes after is not
+   * decided, so no plan name, no date, never « unlimited forever ».
+   */
+  get isInvited(): boolean {
+    return !!this.state?.complimentary;
+  }
+
   /** The badge says "Free" on the free plan, the status otherwise. */
   get statusLabelKey(): string {
+    if (this.isInvited) return 'SUB_STATUS_INVITED';
     return this.isFreePlan ? 'SUB_STATUS_FREE' : 'SUB_STATUS_' + this.status;
   }
 
   /** The main date line of the summary, already translated with its date. */
   get dateLine(): { key: string; date: string } | null {
     const s = this.state;
-    if (!s) return null;
+    if (!s || this.isInvited) return null;
     const zone = s.timeZone || undefined;
     if (s.cancelAtPeriodEnd && s.accessUntil) {
       return { key: 'MY_SUB_ACCESS_UNTIL', date: MySubscriptionComponent.lastDay(s.accessUntil, zone) };
