@@ -7240,7 +7240,7 @@
   "FOUNDING_GIVE": "منح Founding Coach",
   "FOUNDING_REMOVE": "سحب Founding Coach",
   "FOUNDING_GIVE_TITLE": "منح شارة Founding Coach؟",
-  "FOUNDING_GIVE_TEXT": "سيحصل {{name}} على شارة Founding Coach بشكل دائم. السعر لا يتغير.",
+  "FOUNDING_GIVE_TEXT": "سيحصل {{name}} على شارة Founding Coach بشكل دائم. السعر لا يتغير. رقمه يتبع تاريخ تسجيله.",
   "FOUNDING_REMOVE_TITLE": "سحب شارة Founding Coach؟",
   "FOUNDING_REMOVE_TEXT": "لن يحمل {{name}} شارة Founding Coach بعد الآن. يتقدّم المدربون التالون مكانًا واحدًا.",
   "FOUNDING_SAVE_ERROR": "تعذّر حفظ الشارة. حاول مرة أخرى.",
