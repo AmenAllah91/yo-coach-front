@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener, inject } from '@angular/core';
+import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -101,6 +102,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   websiteLocked = false;
   private destroy$ = new Subject<void>();
   @Output() sidebarToggle = new EventEmitter<boolean>();
+
+  private foundingWelcome = inject(FoundingWelcomeService);
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -579,6 +582,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
             .filter(Boolean)
             .join(' ') || user.login || this.userFullName;
           this.foundingCoach = !!user.foundingCoach && this.roles.includes('ROLE_COACH');
+          // 2026-12-18: « Welcome, Founding Coach », once (after the sign-up, or when an admin gave the badge).
+          if (this.foundingCoach) this.foundingWelcome.showIfPending(user);
 
           this.loadCorrectProfilePhoto(userId);
         },
