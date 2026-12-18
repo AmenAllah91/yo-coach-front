@@ -7246,5 +7246,9 @@
   "FOUNDING_REMOVE_TEXT": "لن يحمل {{name}} شارة Founding Coach بعد الآن.",
   "FOUNDING_SAVE_ERROR": "تعذّر حفظ الشارة. حاول مرة أخرى.",
   "FOUNDING_SINCE": "Founding Coach منذ {{date}} · منحها {{by}}",
-  "FOUNDING_NUMBER": "رقم {{n}}"
+  "FOUNDING_NUMBER": "رقم {{n}}",
+  "FOUNDING_WELCOME_TITLE": "تهانينا يا {{name}}!",
+  "FOUNDING_WELCOME_TITLE_NO_NAME": "تهانينا!",
+  "FOUNDING_WELCOME_TEXT": "أنت من أوائل المدربين في YoCoach. هذه الشارة لك إلى الأبد: تظهر تحت اسمك، لك ولعملائك.",
+  "FOUNDING_WELCOME_BUTTON": "شكرًا، لنبدأ"
 }

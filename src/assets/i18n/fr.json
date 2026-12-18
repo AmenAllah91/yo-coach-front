@@ -7254,5 +7254,9 @@
   "FOUNDING_REMOVE_TEXT": "{{name}} n'aura plus le badge Founding Coach.",
   "FOUNDING_SAVE_ERROR": "Le badge n'a pas pu être enregistré. Réessaie.",
   "FOUNDING_SINCE": "Founding Coach depuis le {{date}} · donné par {{by}}",
-  "FOUNDING_NUMBER": "N° {{n}}"
+  "FOUNDING_NUMBER": "N° {{n}}",
+  "FOUNDING_WELCOME_TITLE": "Félicitations, {{name}} !",
+  "FOUNDING_WELCOME_TITLE_NO_NAME": "Félicitations !",
+  "FOUNDING_WELCOME_TEXT": "Vous faites partie des tout premiers coachs de YoCoach. Ce badge est à vous pour toujours : il s'affiche sous votre nom, pour vous et pour vos clients.",
+  "FOUNDING_WELCOME_BUTTON": "Merci, c'est parti"
 }
