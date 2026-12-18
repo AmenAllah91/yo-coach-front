@@ -19,6 +19,7 @@
 
 .cdash-heading {
   min-width: 0;
+  .cdash-founding { display: flex; margin-top: 4px; }
   h1 { margin: 4px 0 0; font-size: 21px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: $ink; }
 }
 
