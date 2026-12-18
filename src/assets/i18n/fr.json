@@ -7233,5 +7233,22 @@
     "FAILED": "Votre avis n'est pas parti. Réessayez.",
     "TOO_MANY": "Merci ! Vous avez déjà envoyé beaucoup d'avis aujourd'hui. Réessayez demain.",
     "RETRY": "Réessayer"
-  }
+  },
+  "FOUNDING_COACH": "Founding Coach",
+  "FOUNDING_COACH_HINT": "Un des premiers coachs de YoCoach. Badge gardé pour toujours.",
+  "FEATURE_SWITCH_FOUNDING_COACH": "Badge Founding Coach par invitation",
+  "FEATURE_SWITCH_FOUNDING_COACH_HINT": "Coupé : les codes d'invitation ne donnent plus le badge. Les coachs qui l'ont déjà le gardent.",
+  "INVITE_FOUNDING": "Donner le badge Founding Coach",
+  "INVITE_FOUNDING_STOPPED": "Le badge Founding Coach est arrêté : ce code ne le donnera pas tant que l'interrupteur est coupé.",
+  "INVITE_FOUNDING_NOT_GIVEN": "Badge Founding Coach pas donné (arrêté à l'inscription)",
+  "FOUNDING_ONLY": "Founding Coachs seulement",
+  "FOUNDING_OTHERS": "Les autres",
+  "FOUNDING_GIVE": "Donner Founding Coach",
+  "FOUNDING_REMOVE": "Retirer Founding Coach",
+  "FOUNDING_GIVE_TITLE": "Donner le badge Founding Coach ?",
+  "FOUNDING_GIVE_TEXT": "{{name}} aura le badge Founding Coach pour toujours. Son prix ne change pas.",
+  "FOUNDING_REMOVE_TITLE": "Retirer le badge Founding Coach ?",
+  "FOUNDING_REMOVE_TEXT": "{{name}} n'aura plus le badge Founding Coach.",
+  "FOUNDING_SAVE_ERROR": "Le badge n'a pas pu être enregistré. Réessaie.",
+  "FOUNDING_SINCE": "Founding Coach depuis le {{date}} · donné par {{by}}"
 }

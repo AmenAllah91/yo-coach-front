@@ -15,6 +15,9 @@ describe('Admin coaches flow', () => {
     f.componentInstance.filters.usage='REACHED';f.componentInstance.applyFilters();http.expectOne(r=>r.params.get('usage')==='REACHED'&&r.params.get('page')==='0').flush(page([{...coach,clientLimitStatus:'REACHED',activeClients:10}]));f.detectChanges();
     expect(f.nativeElement.querySelector('.coach-name').getAttribute('href')).toContain('usage=REACHED');
     f.componentInstance.reset();http.expectOne(r=>r.url===url&&!r.params.has('usage')).flush(page([]));
+    f.componentInstance.filters.founding='true';f.componentInstance.applyFilters();http.expectOne(r=>r.params.get('founding')==='true').flush(page([{...coach,foundingCoach:true}]));f.detectChanges();
+    expect(f.nativeElement.querySelector('app-founding-badge')).not.toBeNull();
+    f.componentInstance.reset();http.expectOne(r=>r.url===url&&!r.params.has('founding')).flush(page([]));
   });
   it('assigns only after plan comparison, reason and confirmation and preserves failure/reconfirmation',()=>{
     detailId='coach-1';const f=TestBed.createComponent(AdminCoachesComponent);f.detectChanges();http.expectOne(`${url}/coach-1`).flush(coach);http.expectOne(`${url}/coach-1/invoices`).flush([]);f.detectChanges();

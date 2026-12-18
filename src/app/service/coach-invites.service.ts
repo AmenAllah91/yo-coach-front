@@ -27,6 +27,10 @@ export interface CoachInvite {
   /** GIVEN: the free period is running; FAILED: to offer by hand in Admin › Coaches. */
   grantStatus: 'GIVEN' | 'FAILED' | null;
   cancelledAt: string | null;
+  /** 2026-12-18: the code gives the Founding Coach badge. */
+  foundingCoach?: boolean;
+  /** After the sign-up: false when the badge was not given (switch « founding.coach » off). */
+  foundingGiven?: boolean | null;
 }
 
 export interface CoachInviteRequest {
@@ -37,6 +41,7 @@ export interface CoachInviteRequest {
   duration: InviteDuration;
   amount: number | null;
   endDate: string | null;
+  foundingCoach: boolean;
 }
 
 /** What the sign-up page may know about a code (never who it was made for). */

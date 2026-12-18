@@ -86,6 +86,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   accountMenuOpen = false;
   userPhotoUrl = '';
   userFullName = sessionStorage.getItem('username') || '';
+  /** Founding Coach badge under the name (2026-12-18). */
+  foundingCoach = false;
   userRoleKey = 'CLIENT';
   /** Days of free trial left, null when the coach is not in a trial (button hidden). */
   trialDaysLeft: number | null = null;
@@ -575,6 +577,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           this.userFullName = [user.firstName, user.lastName]
             .filter(Boolean)
             .join(' ') || user.login || this.userFullName;
+          this.foundingCoach = !!user.foundingCoach && this.roles.includes('ROLE_COACH');
 
           this.loadCorrectProfilePhoto(userId);
         },
