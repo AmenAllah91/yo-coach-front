@@ -984,3 +984,21 @@
   &:hover { border-color: var(--primary, #0e87cc); }
   &.selected { background: var(--primary, #0e87cc); border-color: var(--primary, #0e87cc); color: #fff; }
 }
+
+/* Type en barre + bouton « Corps » (2026-12-18). */
+.body-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 0.75rem; }
+.body-filters .owner-filter { margin-bottom: 0; }
+.body-filters--picker { margin: 0 12px 8px; }
+.body-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #1d2125); color: light-dark(#475569, #bfc5ce);
+  font: inherit; font-size: 0.875rem; font-weight: 600;
+  svg { width: 18px; height: 18px; }
+  &:hover, &.active { border-color: #44b4df; color: light-dark(#0b6a96, #8fd3f3); }
+  &.active { background: light-dark(#e8f6fd, #173040); }
+}
+.body-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 0.9rem; }
+.body-tags--picker { margin: 0 12px 8px; }
+.body-tag { border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+  background: light-dark(#e8f6fd, #173040); color: light-dark(#0b6a96, #8fd3f3); }
+.body-tags__clear { border: 0; background: none; color: light-dark(#64748b, #9ea4ad); font-size: 12px; cursor: pointer; text-decoration: underline; }

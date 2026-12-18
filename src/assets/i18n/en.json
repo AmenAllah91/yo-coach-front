@@ -7269,5 +7269,24 @@
     "TEXT": "Some changes to this program were not saved ({{time}}). Bring them back?",
     "RESUME": "Resume",
     "DISCARD": "No, discard them"
+  },
+  "BODY_FILTER": {
+    "TITLE": "Choose by body",
+    "BUTTON": "Body",
+    "STEP_TYPE": "Type",
+    "STEP_MUSCLES": "Muscles",
+    "STEP_EQUIPMENT": "Equipment",
+    "ALL_TYPES": "All",
+    "TYPE_HINT": "What kind of exercise are you looking for?",
+    "MUSCLES_HINT": "Click one or more muscles. The stronger the blue, the more exercises.",
+    "EQUIPMENT_HINT": "The equipment your client has. Nothing chosen: all equipment.",
+    "FRONT": "Front",
+    "BACK": "Back",
+    "NO_MUSCLE": "No muscle chosen: all muscles.",
+    "COUNT": "{{count}} exercise(s)",
+    "CLEAR_STEP": "Untick all",
+    "CLEAR_ALL": "Clear",
+    "NEXT": "Next",
+    "SHOW": "Show {{count}} exercise(s)"
   }
 }

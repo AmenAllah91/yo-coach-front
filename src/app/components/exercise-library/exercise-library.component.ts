@@ -1,3 +1,5 @@
+import { BodyFilterComponent } from '@shared/components/body-map/body-filter.component';
+import { BodyFilter, BodyMapExercise, BodyTypeGroup, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
@@ -23,7 +25,7 @@ import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../con
 @Component({
   selector: 'app-exercise-library',
   standalone: true,
-  imports: [WriteActionDirective, YoFallbackDirective, 
+  imports: [BodyFilterComponent, WriteActionDirective, YoFallbackDirective, 
     CommonModule,
     FormsModule,
     HttpClientModule,
@@ -182,9 +184,14 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   editingExercise: Exercise | null = null;
   isTemplate = false;
 
-  selectedEquipment = '';
-  selectedMuscle = '';
-  selectedType = '';
+  /** Type, muscles et matériel (barre « Tous / Musculation / Cardio » et fenêtre « Corps », 2026-12-18). */
+  bodyFilter: BodyFilter = { ...EMPTY_BODY_FILTER };
+  showBodyFilter = false;
+  readonly typeChoices: { value: BodyTypeGroup; label: string }[] = [
+    { value: '', label: 'BODY_FILTER.ALL_TYPES' },
+    { value: 'MUSCULATION', label: 'EXERCISE_TYPE_MUSCULATION' },
+    { value: 'CARDIO', label: 'EXERCISE_TYPE_CARDIO' },
+  ];
   /** « Tous / Mes exercices »: every exercise, or only the ones the coach created. */
   ownerFilter: ExerciseOwnerFilter = 'ALL';
   /** The delete being sent, and why it was refused (shown in its window). */
@@ -854,13 +861,41 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   applyFilters() {
     this.filteredExercises = filterExercises(this.allExercises, {
       search: this.searchTerm,
-      equipment: this.selectedEquipment,
-      muscle: this.selectedMuscle,
-      type: this.selectedType,
+      equipment: '',
+      muscle: '',
+      type: '',
       owner: this.ownerFilter,
-    }, (exercise) => this.isCustomExercise(exercise));
+    }, (exercise) => this.isCustomExercise(exercise))
+      .filter((exercise) => matchesBodyFilter(exercise as BodyMapExercise, this.bodyFilter));
 
     this.clearSelectionIfFilteredOut();
+  }
+
+  setTypeFilter(type: BodyTypeGroup) {
+    // Cardio : pas de muscles (ils cacheraient les exercices de cardio sans muscle), comme dans la fenêtre « Corps ».
+    this.bodyFilter = { ...this.bodyFilter, type, muscles: type === 'CARDIO' ? [] : this.bodyFilter.muscles };
+    this.applyFilters();
+  }
+
+  applyBodyFilter(filter: BodyFilter) {
+    this.bodyFilter = filter;
+    this.showBodyFilter = false;
+    this.applyFilters();
+  }
+
+  removeMuscle(muscle: string) {
+    this.bodyFilter = { ...this.bodyFilter, muscles: this.bodyFilter.muscles.filter((m) => m !== muscle) };
+    this.applyFilters();
+  }
+
+  removeEquipment(equipment: string) {
+    this.bodyFilter = { ...this.bodyFilter, equipment: this.bodyFilter.equipment.filter((e) => e !== equipment) };
+    this.applyFilters();
+  }
+
+  clearBodyFilter() {
+    this.bodyFilter = { ...this.bodyFilter, muscles: [], equipment: [] };
+    this.applyFilters();
   }
 
   setOwnerFilter(owner: ExerciseOwnerFilter) {
