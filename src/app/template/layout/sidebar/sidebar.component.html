@@ -187,7 +187,8 @@
       <ng-template #accountInitials><span class="account-avatar-fallback">{{ userInitials }}</span></ng-template>
       <span class="account-copy">
         <strong>{{ userFullName }}</strong>
-        <small>{{ userRoleKey | translate }}</small>
+        <small *ngIf="!foundingCoach">{{ userRoleKey | translate }}</small>
+        <small *ngIf="foundingCoach" class="account-founding"><i-feather name="star"></i-feather>{{ 'FOUNDING_COACH' | translate }}</small>
       </span>
       <i-feather name="chevron-up" [class.open]="accountMenuOpen"></i-feather>
     </button>

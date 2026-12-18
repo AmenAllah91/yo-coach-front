@@ -21,3 +21,14 @@ input[type='text'], input[type='email'], input[type='number'], input[type='date'
 .status[data-status='USED'] { background: light-dark(#ecfdf3, #15291d); color: light-dark(#067647, #75e0a7); }
 .status[data-status='CANCELLED'] { background: light-dark(#f1f5f9, #22272d); color: light-dark(#64748b, #a5abb4); }
 a.secondary-btn { text-decoration: none; }
+
+/* 2026-12-18: the « Founding Coach » box of the form. */
+.founding-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  cursor: pointer;
+
+  input { width: 18px; height: 18px; margin: 0; }
+}

@@ -7225,5 +7225,22 @@
     "FAILED": "لم يُرسل رأيك. حاول مرة أخرى.",
     "TOO_MANY": "شكرًا! أرسلت الكثير من الآراء اليوم. حاول غدًا.",
     "RETRY": "حاول مرة أخرى"
-  }
+  },
+  "FOUNDING_COACH": "Founding Coach",
+  "FOUNDING_COACH_HINT": "من أوائل مدربي YoCoach. الشارة دائمة.",
+  "FEATURE_SWITCH_FOUNDING_COACH": "شارة Founding Coach عبر الدعوة",
+  "FEATURE_SWITCH_FOUNDING_COACH_HINT": "متوقفة: رموز الدعوة لم تعد تمنح الشارة. المدربون الذين حصلوا عليها يحتفظون بها.",
+  "INVITE_FOUNDING": "منح شارة Founding Coach",
+  "INVITE_FOUNDING_STOPPED": "شارة Founding Coach متوقفة: هذا الرمز لن يمنحها ما دام المفتاح مطفأ.",
+  "INVITE_FOUNDING_NOT_GIVEN": "لم تُمنح شارة Founding Coach (متوقفة عند التسجيل)",
+  "FOUNDING_ONLY": "Founding Coach فقط",
+  "FOUNDING_OTHERS": "الآخرون",
+  "FOUNDING_GIVE": "منح Founding Coach",
+  "FOUNDING_REMOVE": "سحب Founding Coach",
+  "FOUNDING_GIVE_TITLE": "منح شارة Founding Coach؟",
+  "FOUNDING_GIVE_TEXT": "سيحصل {{name}} على شارة Founding Coach بشكل دائم. السعر لا يتغير.",
+  "FOUNDING_REMOVE_TITLE": "سحب شارة Founding Coach؟",
+  "FOUNDING_REMOVE_TEXT": "لن يحمل {{name}} شارة Founding Coach بعد الآن.",
+  "FOUNDING_SAVE_ERROR": "تعذّر حفظ الشارة. حاول مرة أخرى.",
+  "FOUNDING_SINCE": "Founding Coach منذ {{date}} · منحها {{by}}"
 }
