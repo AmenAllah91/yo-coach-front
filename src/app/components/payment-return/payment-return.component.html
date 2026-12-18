@@ -21,10 +21,11 @@
   </div>
 
   <div *ngSwitchCase="'notApplied'" class="card" role="alert">
-    <i-feather name="alert-circle" class="icon failure"></i-feather>
-    <h1>{{ 'PAYMENT_FAILED_TITLE' | translate }}</h1>
+    <i-feather name="alert-circle" class="icon" [class.failure]="notAppliedReason !== 'rejected'" [class.pending]="notAppliedReason === 'rejected'"></i-feather>
+    <h1>{{ notAppliedTitleKey | translate }}</h1>
     <p *ngIf="notAppliedTextKey as textKey">{{ textKey | translate }}</p>
-    <button *ngIf="notAppliedReason === 'rejected'; else choosePlan" type="button" class="btn-primary" (click)="retry()">{{ 'PAYMENT_TRY_AGAIN' | translate }}</button>
+    <!-- Received but not applied, invoice still open (its amount changed): what is due now is on the invoice. -->
+    <button *ngIf="notAppliedReason === 'rejected' && !invoiceClosed; else choosePlan" type="button" class="btn-primary" (click)="retry()">{{ 'PAYMENT_SEE_INVOICE' | translate }}</button>
     <ng-template #choosePlan>
       <button type="button" class="btn-primary" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
     </ng-template>
