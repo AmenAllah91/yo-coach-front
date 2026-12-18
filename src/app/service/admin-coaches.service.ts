@@ -59,6 +59,8 @@ export interface CoachPage {
   billingAvailable: boolean;
   plans: { id: number; name: string }[];
 }
+/** The number a coach would get (null: test account), and how many Founding Coaches would move back one place. */
+export interface FoundingPreview { number: number | null; test: boolean; already: boolean; movedBack: number; }
 export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string; page: number; size: number; }
 export interface CoachInvoice {
   id: number; amount: number; currency: string; status: string; invoiceDate: string | null;
@@ -107,6 +109,11 @@ export class AdminCoachesService {
   /** Marks or unmarks a test account (2026-12-18): the Founding Coach numbers are done again. */
   setTest(id: string, test: boolean) {
     return this.http.put<AdminCoach>(`${this.url}/${encodeURIComponent(id)}/test`, { test });
+  }
+
+  /** What giving the badge now would do (2026-12-18): the number the coach would get. Changes nothing. */
+  foundingPreview(id: string) {
+    return this.http.get<FoundingPreview>(`${this.url}/${encodeURIComponent(id)}/founding/preview`);
   }
 
   /** Gives or takes away the Founding Coach badge (2026-12-18). */

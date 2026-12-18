@@ -7,6 +7,7 @@ import { allIcons } from 'angular-feather/icons';
 import { environment } from '@env/environment';
 import { AdminCoachesComponent } from './admin-coaches.component';
 import { AdminCoach } from '../../../service/admin-coaches.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 describe('Admin coaches flow', () => {
   it('shows server limit warnings and filters all coaches before pagination while preserving detail state',()=>{
@@ -178,5 +179,19 @@ describe('Admin coaches flow', () => {
     component.openAccountAction('ACTIVATE'); component.confirmAccountAction();
     http.expectOne(`${url}/coach-1/account`).flush('Unavailable',{status:503,statusText:'Unavailable'}); fixture.detectChanges();
     expect(component.coach!.accountStatus).toBe('DISABLED'); expect(component.actionError).toBe('COACH_ACTION_ERROR'); component.closeAccountAction();
+  });
+
+  it('shows the number the coach will get before giving the Founding Coach badge', async () => {
+    detailId='coach-1'; const fixture=TestBed.createComponent(AdminCoachesComponent); fixture.detectChanges();
+    http.expectOne(`${url}/coach-1`).flush(coach); http.expectOne(`${url}/coach-1/invoices`).flush([]); fixture.detectChanges();
+    const confirm=TestBed.inject(ConfirmDialogService); const ask=spyOn(confirm,'ask').and.resolveTo(true);
+    const done=fixture.componentInstance.toggleFounding();
+    http.expectOne(`${url}/coach-1/founding/preview`).flush({number:3,test:false,already:false,movedBack:2});
+    await new Promise(resolve=>setTimeout(resolve));
+    http.expectOne(r=>r.method==='PUT'&&r.url===`${url}/coach-1/founding`).flush({...coach,foundingCoach:true,foundingCoachNumber:3});
+    await done;
+    expect(ask.calls.mostRecent().args[0].text).toBe('FOUNDING_GIVE_TEXT_NUMBER_MOVED');
+    expect(ask.calls.mostRecent().args[0].params).toEqual(jasmine.objectContaining({number:'003',moved:2}));
+    expect(fixture.componentInstance.coach!.foundingCoachNumber).toBe(3);
   });
 });
