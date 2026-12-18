@@ -1,11 +1,11 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../config/auth.service';
 import { CoachInvitesService, InviteCheck } from '../../../service/coach-invites.service';
-import { InviteGateComponent, formatInviteBody, inviteCodeBody } from './invite-gate.component';
+import { INSTAGRAM_HANDLE, InviteGateComponent, formatInviteBody, inviteCodeBody } from './invite-gate.component';
 
 describe('invite code typing', () => {
   it('keeps the 8 letters and figures, with or without « YO » and dashes', () => {
@@ -98,6 +98,18 @@ describe('InviteGateComponent (closed door, 2026-12-13)', () => {
     expect(page.querySelector('.ig-welcome')).not.toBeNull();
     tick(0);
     expect(navigate).toHaveBeenCalledWith(['/register'], { queryParams: { invite: 'YO-7KD3-QF2M' } });
+    discardPeriodicTasks();
+  }));
+
+  it('moves the hand one notch every second (tick-tock), and stops once the code is valid', fakeAsync(() => {
+    const page = create();
+    const seal = page.querySelector<HTMLElement>('.ig-seal')!;
+    tick(3000);
+    expect(seal.style.getPropertyValue('--ig-angle')).toBe('18deg');
+    component.status = 'valid';
+    tick(2000);
+    expect(seal.style.getPropertyValue('--ig-angle')).toBe('18deg');
+    fixture.destroy();
   }));
 
   it('says why a code is refused', () => {
@@ -117,9 +129,23 @@ describe('InviteGateComponent (closed door, 2026-12-13)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('asks for an invitation by email', () => {
-    create();
-    expect(component.requestHref).toContain('mailto:yocoach.support@gmail.com?subject=');
+  it('sends a coach without a code to Instagram (follow, then « WAVE » in a direct message)', () => {
+    fixture = TestBed.createComponent(InviteGateComponent);
+    component = fixture.componentInstance;
+    component.instagramAccount = 'yocoach.app';
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const link = page.querySelector<HTMLAnchorElement>('.ig-apply__link')!;
+    expect(link.getAttribute('href')).toBe('https://ig.me/m/yocoach.app');
+    expect(link.target).toBe('_blank');
+    expect(page.querySelector('.ig-apply__how')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('hides the « No code? » bar while there is no Instagram account', () => {
+    const page = create();
+    expect(INSTAGRAM_HANDLE).toBe('');
+    expect(page.querySelector('.ig-apply')).toBeNull();
   });
 
   it('says « 1 month » or « 3 months », never « month(s) »', () => {
