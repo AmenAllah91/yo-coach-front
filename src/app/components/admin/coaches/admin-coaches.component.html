@@ -40,7 +40,7 @@
     </ng-container>
     <ng-container *ngIf="coach as item">
       <p *ngIf="!item.billingAvailable" role="status" class="notice warning">{{ 'COACH_BILLING_WARNING' | translate }}</p>
-      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }} <app-founding-badge *ngIf="item.foundingCoach" [number]="item.foundingCoachNumber"></app-founding-badge></h2><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
+      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}</h2><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [number]="item.foundingCoachNumber"></app-founding-badge></span><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
       <div class="account-actions" *ngIf="!canManage&&canExtendAsSupport&&canExtend&&item.billingAvailable&&item.subscription?.subscriptionId">
         <button type="button" class="secondary-btn" [disabled]="billingBusy" (click)="openBillingAction('EXTEND_TRIAL')">{{'COACH_EXTEND_TRIAL'|translate}}</button>
       </div>

@@ -58,7 +58,6 @@ const SWITCHED_PATHS: Record<string, FeatureSwitchCode> = {
   '/grow/contact-form': 'feature.contact_form',
 };
 
-import { foundingNumber } from '@shared/components/founding-badge/founding-badge.component';
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -89,8 +88,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   userFullName = sessionStorage.getItem('username') || '';
   /** Founding Coach badge under the name (2026-12-18). */
   foundingCoach = false;
-  /** « 007 », or '' without a number. */
-  foundingNumberLabel = '';
+
   userRoleKey = 'CLIENT';
   /** Days of free trial left, null when the coach is not in a trial (button hidden). */
   trialDaysLeft: number | null = null;
@@ -581,7 +579,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
             .filter(Boolean)
             .join(' ') || user.login || this.userFullName;
           this.foundingCoach = !!user.foundingCoach && this.roles.includes('ROLE_COACH');
-          this.foundingNumberLabel = this.foundingCoach ? foundingNumber(user.foundingCoachNumber) : '';
 
           this.loadCorrectProfilePhoto(userId);
         },
