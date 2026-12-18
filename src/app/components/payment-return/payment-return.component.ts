@@ -38,6 +38,8 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   phase: PaymentReturnPhase = 'checking';
   /** Set with the 'notApplied' phase. */
   notAppliedReason: NotAppliedReason | null = null;
+  /** Set with the 'notApplied' phase: the invoice was cancelled (VOID), it can no longer be paid. */
+  invoiceClosed = false;
   readonly checkoutPath = CHECKOUT_PATH;
   private invoiceId: number | null = null;
   private polling?: Subscription;
@@ -85,8 +87,14 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
     void this.router.navigate([this.checkoutPath]);
   }
 
-  /** Text of the 'notApplied' card, from the existing invoice messages; none for a rejected payment. */
+  /** Title of the 'notApplied' card: a payment received but not applied is never « not completed » (money was taken). */
+  get notAppliedTitleKey(): string {
+    return this.notAppliedReason === 'rejected' ? 'PAYMENT_NOT_APPLIED_TITLE' : 'PAYMENT_FAILED_TITLE';
+  }
+
+  /** Text of the 'notApplied' card. */
   get notAppliedTextKey(): string | null {
+    if (this.notAppliedReason === 'rejected') return 'PAYMENT_NOT_APPLIED_TEXT';
     if (this.notAppliedReason === 'void') return 'PAY_INVOICE_NOT_PAYABLE';
     if (this.notAppliedReason === 'notFound') return 'PAY_INVOICE_NOT_FOUND';
     return null;
@@ -96,10 +104,18 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/coach-dashboard']);
   }
 
-  /** Never paid by this payment: invoice cancelled (VOID) or payment received but not applied (to refund). */
+  /**
+   * Never paid by this payment: payment received but not applied (to refund) or invoice cancelled (VOID). 2026-12-19:
+   * a payment received comes first, even when the invoice was cancelled meanwhile (a page left open, then paid): the
+   * coach is told the money will be refunded, not only that the invoice can no longer be paid.
+   */
   static notAppliedReasonOf(status: InvoicePaymentStatus): NotAppliedReason | null {
-    if (status.invoiceVoid || status.status?.toUpperCase() === 'VOID') return 'void';
-    return status.paymentRejected ? 'rejected' : null;
+    if (status.paymentRejected) return 'rejected';
+    return PaymentReturnComponent.isClosed(status) ? 'void' : null;
+  }
+
+  private static isClosed(status: InvoicePaymentStatus): boolean {
+    return !!status.invoiceVoid || status.status?.toUpperCase() === 'VOID';
   }
 
   private poll(maxAttempts: number, returnedAsFailed: boolean): void {
@@ -129,7 +145,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
         }
         const notApplied = status ? PaymentReturnComponent.notAppliedReasonOf(status) : null;
         if (notApplied) {
-          this.notApplied(notApplied);
+          this.notApplied(notApplied, !!status && PaymentReturnComponent.isClosed(status));
           return;
         }
         if (status?.paymentFailed) {
@@ -145,8 +161,9 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
       });
   }
 
-  private notApplied(reason: NotAppliedReason): void {
+  private notApplied(reason: NotAppliedReason, invoiceClosed = reason !== 'rejected'): void {
     this.notAppliedReason = reason;
+    this.invoiceClosed = invoiceClosed;
     this.finish('notApplied');
     // The invoice or the subscription changed (cancelled invoice, refund to review): read the state again.
     this.stateService.refresh().subscribe();

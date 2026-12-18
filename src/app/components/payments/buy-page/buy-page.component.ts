@@ -76,6 +76,12 @@ export class BuyPageComponent implements OnInit, OnDestroy {
       next: ({ url }) => (window.location.href = url),
       error: (err) => {
         this.redirecting = false;
+        if (err?.status === 404) {
+          // 2026-12-19: the coach stopped selling this offer while the page stayed open: said as such, not « try again ».
+          this.offer = null;
+          this.notFound = true;
+          return;
+        }
         this.error = this.translate.instant(err?.status === 429 ? 'PAY_PUBLIC_TOO_MANY' : 'PAY_PUBLIC_START_ERROR');
       },
     });

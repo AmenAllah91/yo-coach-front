@@ -101,8 +101,40 @@ describe('PaymentReturnComponent (SUB-23)', () => {
     tick(0);
     expect(c.phase).toBe('notApplied');
     expect(c.notAppliedReason).toBe('rejected');
+    // 2026-12-19: the money was taken: « received, it will be refunded », never only « not completed ».
+    expect(c.notAppliedTitleKey).toBe('PAYMENT_NOT_APPLIED_TITLE');
+    expect(c.notAppliedTextKey).toBe('PAYMENT_NOT_APPLIED_TEXT');
+    expect(c.invoiceClosed).toBeFalse();
     tick(POLL_INTERVAL_MS * 3);
     expect(billing.getInvoicePaymentStatus).toHaveBeenCalledTimes(1);
+
+    // The invoice is still open (its amount changed): the coach sees what is due now.
+    c.retry();
+    expect(router.navigate).toHaveBeenCalledWith(['/billing/pay'], { queryParams: { invoiceId: 90 } });
+  }));
+
+  it('a page left open and paid after the invoice was cancelled says the payment will be refunded', fakeAsync(() => {
+    billing.getInvoicePaymentStatus.and.returnValue(
+      of({ invoiceId: 90, status: 'VOID', paid: false, paymentFailed: false, paymentRejected: true, invoiceVoid: true }));
+    const c = create('success', '90');
+
+    tick(0);
+    expect(c.phase).toBe('notApplied');
+    expect(c.notAppliedReason).toBe('rejected');
+    expect(c.notAppliedTitleKey).toBe('PAYMENT_NOT_APPLIED_TITLE');
+    expect(c.notAppliedTextKey).toBe('PAYMENT_NOT_APPLIED_TEXT');
+    expect(c.invoiceClosed).toBeTrue();
+  }));
+
+  it('a page that expired on a cancelled invoice (nothing taken) keeps « not completed »', fakeAsync(() => {
+    billing.getInvoicePaymentStatus.and.returnValue(
+      of({ invoiceId: 90, status: 'VOID', paid: false, paymentFailed: true, paymentRejected: false, invoiceVoid: true }));
+    const c = create('failed', '90');
+
+    tick(0);
+    expect(c.notAppliedReason).toBe('void');
+    expect(c.notAppliedTitleKey).toBe('PAYMENT_FAILED_TITLE');
+    expect(c.notAppliedTextKey).toBe('PAY_INVOICE_NOT_PAYABLE');
   }));
 
   it('a failed return checks once: a payment that went through anyway is shown as paid', fakeAsync(() => {

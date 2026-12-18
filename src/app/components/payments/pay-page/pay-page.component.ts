@@ -120,10 +120,29 @@ export class PayPageComponent implements OnInit, OnDestroy {
     const start$ = method === 'card' ? this.payments.startStripe(this.token) : this.payments.startPayPal(this.token);
     start$.pipe(takeUntil(this.destroy$)).subscribe({
       next: ({ url }) => (window.location.href = url),
-      error: () => {
+      error: (err: { status?: number }) => {
         this.redirecting = false;
+        if (err?.status === 400) {
+          // 2026-12-19: the link is no longer open (paid in another tab, or withdrawn by the coach while this page
+          // stayed open): the page is read again and says where it stands, instead of « try again ».
+          this.refreshAfterRefusal();
+          return;
+        }
         this.error = this.translate.instant('PAY_PUBLIC_START_ERROR');
       },
+    });
+  }
+
+  /** The payment as it stands now: paid or withdrawn shows its own message; still open keeps the error. */
+  private refreshAfterRefusal(): void {
+    this.payments.publicPayment(this.token).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (payment) => {
+        this.payment = payment;
+        this.notYet = false;
+        this.interrupted = false;
+        if (payment.status === 'PENDING') this.error = this.translate.instant('PAY_PUBLIC_START_ERROR');
+      },
+      error: (err) => this.failed(err),
     });
   }
 
