@@ -798,7 +798,7 @@
   <div *ngIf="toast" class="plan-toast" [class.success]="toast.tone === 'success'" [class.error]="toast.tone === 'error'" role="status">{{ toast.message }}</div>
 
   <div *ngIf="player" [hidden]="!!exercisePage">
-    <app-workout-player [groups]="player.groups" [startGroup]="player.startGroup" [getReady]="player.getReady" [showWeight]="showExerciseWeight" [time]="formattedTime" [fr]="fr"
+    <app-workout-player [groups]="player.groups" [startGroup]="player.startGroup" [getReady]="player.getReady" [showWeight]="showExerciseWeight" [time]="formattedTime" [fr]="fr" [freshUrl]="freshImageUrl"
                         [note]="overallNote" (noteChange)="overallNote = $event; scheduleDraftSave()"
                         (statusChange)="playerSetStatus($event)" (valueChange)="scheduleDraftSave()" (pausedChange)="playerPaused($event)"
                         (exercise)="playerOpenExercise($event)" (closed)="closePlayer($event)"></app-workout-player>

@@ -1142,7 +1142,6 @@
   "MARK_AS_REST_DAY": "Jour de repos",
   "DAY_OPTIONS": "Options du jour",
   "WKSET_MINUTES": "Minutes",
-  "WKSET_COPY_DOWN": "Recopier vers le bas",
   "DAY_MENU_TRAINING": "Remettre une séance",
   "DAY_MENU_CLEAR": "Vider la séance",
   "NUTRITION_DAY_MENU_CLEAR": "Vider le jour",
@@ -7264,5 +7263,30 @@
   "FOUNDING_WELCOME_TITLE": "Félicitations, {{name}} !",
   "FOUNDING_WELCOME_TITLE_NO_NAME": "Félicitations !",
   "FOUNDING_WELCOME_TEXT": "Vous faites partie des tout premiers coachs de YoCoach. Ce badge est à vous pour toujours : il s'affiche sous votre nom, pour vous et pour vos clients.",
-  "FOUNDING_WELCOME_BUTTON": "Merci, c'est parti"
+  "FOUNDING_WELCOME_BUTTON": "Merci, c'est parti",
+  "WORKOUT_DRAFT": {
+    "TITLE": "Reprendre votre brouillon ?",
+    "TEXT": "Des changements de ce programme n'ont pas été enregistrés (le {{time}}). Les reprendre ?",
+    "RESUME": "Reprendre",
+    "DISCARD": "Non, les effacer"
+  },
+  "BODY_FILTER": {
+    "TITLE": "Choisir par le corps",
+    "BUTTON": "Corps",
+    "STEP_TYPE": "Type",
+    "STEP_MUSCLES": "Muscles",
+    "STEP_EQUIPMENT": "Matériel",
+    "ALL_TYPES": "Tous",
+    "TYPE_HINT": "Quel genre d'exercice cherchez-vous ?",
+    "MUSCLES_HINT": "Cliquez sur un ou plusieurs muscles. Plus le bleu est fort, plus il y a d'exercices.",
+    "EQUIPMENT_HINT": "Le matériel que votre client a. Rien de choisi : tout le matériel.",
+    "FRONT": "Face",
+    "BACK": "Dos",
+    "NO_MUSCLE": "Aucun muscle choisi : tous les muscles.",
+    "COUNT": "{{count}} exercice(s)",
+    "CLEAR_STEP": "Tout décocher",
+    "CLEAR_ALL": "Effacer",
+    "NEXT": "Suivant",
+    "SHOW": "Voir {{count}} exercice(s)"
+  }
 }

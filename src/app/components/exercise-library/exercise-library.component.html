@@ -29,39 +29,22 @@
 
   <div class="content">
     <div class="left-panel" [class.mobile-hidden]="selectedExercise">
-      <div class="filters">
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedEquipment"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_EQUIPMENT' | translate }}</option>
-          <option *ngFor="let eq of enums?.equipment" [value]="eq">
-            {{ getEquipmentTranslationKey(eq) | translate }}
-          </option>
-        </select>
-
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedMuscle"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_MUSCLES' | translate }}</option>
-          <option *ngFor="let muscle of enums?.muscleGroup" [value]="muscle">
-            {{ getMuscleTranslationKey(muscle) | translate }}
-          </option>
-        </select>
-
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedType"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_TYPES' | translate }}</option>
-          <option *ngFor="let type of enums?.typeExercise" [value]="type">
-            {{ getTypeTranslationKey(type) | translate }}
-          </option>
-        </select>
+      <!-- Type en barre + bouton « Corps » (2026-12-18, comme l'app mobile) : muscles sur la silhouette et matériel. -->
+      <div class="body-filters">
+        <div class="owner-filter type-filter" role="group" [attr.aria-label]="'BODY_FILTER.STEP_TYPE' | translate">
+          <button type="button" class="owner-filter__btn" *ngFor="let t of typeChoices" [class.active]="bodyFilter.type === t.value"
+                  [attr.aria-pressed]="bodyFilter.type === t.value" (click)="setTypeFilter(t.value)">{{ t.label | translate }}</button>
+        </div>
+        <button type="button" class="body-btn" [class.active]="bodyFilter.muscles.length || bodyFilter.equipment.length" (click)="showBodyFilter = true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2" fill="currentColor"/><path d="M6 8.5h12M12 8.5v6.5M12 15l-3.5 6.5M12 15l3.5 6.5M8 8.5 6 14M16 8.5 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          {{ 'BODY_FILTER.BUTTON' | translate }}
+          <span class="owner-filter__count" *ngIf="bodyFilter.muscles.length + bodyFilter.equipment.length">{{ bodyFilter.muscles.length + bodyFilter.equipment.length }}</span>
+        </button>
+      </div>
+      <div class="body-tags" *ngIf="bodyFilter.muscles.length || bodyFilter.equipment.length">
+        <button type="button" class="body-tag" *ngFor="let m of bodyFilter.muscles" (click)="removeMuscle(m)">{{ getMuscleTranslationKey(m) | translate }} <span aria-hidden="true">×</span></button>
+        <button type="button" class="body-tag" *ngFor="let e of bodyFilter.equipment" (click)="removeEquipment(e)">{{ getEquipmentTranslationKey(e) | translate }} <span aria-hidden="true">×</span></button>
+        <button type="button" class="body-tags__clear" (click)="clearBodyFilter()">{{ 'BODY_FILTER.CLEAR_ALL' | translate }}</button>
       </div>
 
       <!-- « Tous / Mes exercices » (2026-12-09) : les exercices que le coach a créés, seuls. -->
@@ -274,16 +257,24 @@
         <h2>{{ 'SELECT_EXERCISE' | translate }}</h2>
         <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeExerciseSelectModal()"><i-feather name="x"></i-feather></button>
       </div>
-      <div class="mobile-exercise-picker__filters">
-        <select [(ngModel)]="selectedEquipment" (change)="onFilterChange()">
-          <option value="">{{ 'EQUIPMENT' | translate }}</option>
-          <option *ngFor="let eq of enums?.equipment" [value]="eq">{{ getEquipmentTranslationKey(eq) | translate }}</option>
-        </select>
-        <select [(ngModel)]="selectedMuscle" (change)="onFilterChange()">
-          <option value="">{{ 'MUSCLES' | translate }}</option>
-          <option *ngFor="let muscle of enums?.muscleGroup" [value]="muscle">{{ getMuscleTranslationKey(muscle) | translate }}</option>
-        </select>
+      <!-- Type en barre + bouton « Corps » (2026-12-18, comme l'app mobile) : muscles sur la silhouette et matériel. -->
+      <div class="body-filters body-filters--picker">
+        <div class="owner-filter type-filter" role="group" [attr.aria-label]="'BODY_FILTER.STEP_TYPE' | translate">
+          <button type="button" class="owner-filter__btn" *ngFor="let t of typeChoices" [class.active]="bodyFilter.type === t.value"
+                  [attr.aria-pressed]="bodyFilter.type === t.value" (click)="setTypeFilter(t.value)">{{ t.label | translate }}</button>
+        </div>
+        <button type="button" class="body-btn" [class.active]="bodyFilter.muscles.length || bodyFilter.equipment.length" (click)="showBodyFilter = true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2" fill="currentColor"/><path d="M6 8.5h12M12 8.5v6.5M12 15l-3.5 6.5M12 15l3.5 6.5M8 8.5 6 14M16 8.5 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          {{ 'BODY_FILTER.BUTTON' | translate }}
+          <span class="owner-filter__count" *ngIf="bodyFilter.muscles.length + bodyFilter.equipment.length">{{ bodyFilter.muscles.length + bodyFilter.equipment.length }}</span>
+        </button>
       </div>
+      <div class="body-tags body-tags--picker" *ngIf="bodyFilter.muscles.length || bodyFilter.equipment.length">
+        <button type="button" class="body-tag" *ngFor="let m of bodyFilter.muscles" (click)="removeMuscle(m)">{{ getMuscleTranslationKey(m) | translate }} <span aria-hidden="true">×</span></button>
+        <button type="button" class="body-tag" *ngFor="let e of bodyFilter.equipment" (click)="removeEquipment(e)">{{ getEquipmentTranslationKey(e) | translate }} <span aria-hidden="true">×</span></button>
+        <button type="button" class="body-tags__clear" (click)="clearBodyFilter()">{{ 'BODY_FILTER.CLEAR_ALL' | translate }}</button>
+      </div>
+
       <div class="owner-filter owner-filter--picker" role="group" [attr.aria-label]="'EXERCISE_FILTER_LABEL' | translate">
         <button type="button" class="owner-filter__btn" [class.active]="ownerFilter === 'ALL'" [attr.aria-pressed]="ownerFilter === 'ALL'" (click)="setOwnerFilter('ALL')">
           {{ 'EXERCISE_FILTER_ALL' | translate }}
@@ -521,3 +512,6 @@
     </div>
   </div>
 </div>
+
+<app-body-filter *ngIf="showBodyFilter" [exercises]="allExercises" [filter]="bodyFilter"
+                 (apply)="applyBodyFilter($event)" (closed)="showBodyFilter = false"></app-body-filter>

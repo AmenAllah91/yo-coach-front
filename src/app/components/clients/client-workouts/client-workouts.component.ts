@@ -685,7 +685,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     return parts.join(' · ');
   }
 
-  exerciseImage(exercise: any): string | null { return exerciseCardImage(exercise); }
+  readonly freshImageUrl = (url: string): string => this.documents.freshUrl(url);
+  exerciseImage(exercise: any): string | null { return exerciseCardImage(exercise, (url) => this.documents.freshUrl(url)); }
   capitalize(value: string): string { return capitalizeFirst(value); }
 
   weekdayShort(date: Date): string { return new Intl.DateTimeFormat(this.locale, { weekday: 'short' }).format(date).toUpperCase().replace('.', ''); }
@@ -2051,7 +2052,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   thumbnail(run: RunExercise): string | null {
     const image = this.clean(run.exercise?.imageUrl ?? run.exercise?.image ?? run.exercise?.thumbnailUrl) ?? this.clean(run.exercise?.exerciseRef?.imageUrl);
     const id = this.youtubeId(run);
-    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null;
   }
 
   playVideo(): void {
