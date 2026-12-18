@@ -369,6 +369,18 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   }
 
   strong { color: #fff; font-size: 13px; font-weight: 600; }
+
+  /* 2026-12-18: Founding Coach in gold, in place of « Coach ». */
+  small.account-founding {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #f5c451;
+    font-weight: 600;
+
+    i-feather { width: 11px; height: 11px; display: inline-flex; flex: none; }
+    i-feather ::ng-deep svg { width: 11px; height: 11px; fill: currentColor; }
+  }
   small { color: $text-muted; font-size: 11px; }
 }
 

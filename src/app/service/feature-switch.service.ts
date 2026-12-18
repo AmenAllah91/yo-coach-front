@@ -17,7 +17,8 @@ export type FeatureSwitchCode =
   | 'feature.contact_form'
   | 'feature.referral'
   | 'feature.video_call'
-  | 'signup.open';
+  | 'signup.open'
+  | 'founding.coach';
 
 /** Admin list line (CE FeatureSwitchService.AdminView). */
 export interface AdminFeatureSwitch {

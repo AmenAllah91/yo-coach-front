@@ -14,6 +14,10 @@ export interface AdminCoach {
   billingAvailable: boolean;
   clientLimitStatus?: string;
   accountHistory?: CoachAccountEvent[];
+  /** Founding Coach badge (2026-12-18). */
+  foundingCoach?: boolean;
+  foundingCoachSince?: string | null;
+  foundingCoachBy?: string | null;
   subscription: {
     subscriptionId: number | null;
     status: string | null;
@@ -51,7 +55,7 @@ export interface CoachPage {
   billingAvailable: boolean;
   plans: { id: number; name: string }[];
 }
-export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; page: number; size: number; }
+export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string; page: number; size: number; }
 export interface CoachInvoice {
   id: number; amount: number; currency: string; status: string; invoiceDate: string | null;
   dueDate: string | null; planName: string | null;
@@ -85,7 +89,7 @@ export class AdminCoachesService {
   constructor(private http: HttpClient) {}
   list(filters: CoachFilters) {
     let params = new HttpParams().set('page', filters.page).set('size', filters.size);
-    for (const key of ['search', 'account', 'trial', 'planId', 'usage'] as const) {
+    for (const key of ['search', 'account', 'trial', 'planId', 'usage', 'founding'] as const) {
       if (filters[key]?.trim()) params = params.set(key, filters[key]!.trim());
     }
     return this.http.get<CoachPage>(this.url, { params });
@@ -96,6 +100,10 @@ export class AdminCoachesService {
   resync(id:string){return this.http.post<CoachDiagnostics>(`${this.url}/${encodeURIComponent(id)}/diagnostics/resync`,{});}
   offerAccess(id:string,command:object){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary`,command);}
   revokeAccess(id:string,grantId:number){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary/${grantId}/revoke`,{});}
+  /** Gives or takes away the Founding Coach badge (2026-12-18). */
+  setFounding(id: string, founding: boolean) {
+    return this.http.put<AdminCoach>(`${this.url}/${encodeURIComponent(id)}/founding`, { founding });
+  }
   detail(id: string) { return this.http.get<AdminCoach>(`${this.url}/${encodeURIComponent(id)}`); }
   invoices(id: string) { return this.http.get<CoachInvoice[]>(`${this.url}/${encodeURIComponent(id)}/invoices`); }
   changeAccount(id: string, command: {action: CoachAccountAction; expectedStatus: string; reason: string | null; note: string | null}) {

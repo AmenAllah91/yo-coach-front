@@ -7236,5 +7236,22 @@
     "FAILED": "Your feedback was not sent. Try again.",
     "TOO_MANY": "Thanks! You've sent a lot of feedback today. Try again tomorrow.",
     "RETRY": "Try again"
-  }
+  },
+  "FOUNDING_COACH": "Founding Coach",
+  "FOUNDING_COACH_HINT": "One of the first coaches of YoCoach. Badge kept for ever.",
+  "FEATURE_SWITCH_FOUNDING_COACH": "Founding Coach badge by invitation",
+  "FEATURE_SWITCH_FOUNDING_COACH_HINT": "Off: invitation codes no longer give the badge. Coaches who already have it keep it.",
+  "INVITE_FOUNDING": "Give the Founding Coach badge",
+  "INVITE_FOUNDING_STOPPED": "The Founding Coach badge is stopped: this code will not give it while the switch is off.",
+  "INVITE_FOUNDING_NOT_GIVEN": "Founding Coach badge not given (stopped at sign-up)",
+  "FOUNDING_ONLY": "Founding Coaches only",
+  "FOUNDING_OTHERS": "The others",
+  "FOUNDING_GIVE": "Give Founding Coach",
+  "FOUNDING_REMOVE": "Remove Founding Coach",
+  "FOUNDING_GIVE_TITLE": "Give the Founding Coach badge?",
+  "FOUNDING_GIVE_TEXT": "{{name}} will have the Founding Coach badge for ever. Their price does not change.",
+  "FOUNDING_REMOVE_TITLE": "Remove the Founding Coach badge?",
+  "FOUNDING_REMOVE_TEXT": "{{name}} will no longer have the Founding Coach badge.",
+  "FOUNDING_SAVE_ERROR": "The badge could not be saved. Try again.",
+  "FOUNDING_SINCE": "Founding Coach since {{date}} · given by {{by}}"
 }
