@@ -3652,19 +3652,12 @@
 /* Colonne d'actions du détail : ↓ « Recopier vers le bas » puis la corbeille. */
 .np-root.np-layout .wkex-sets .wkex-sets__cell--action { display: flex !important; align-items: center; gap: 4px; }
 @media (min-width: 901px) { .np-root.np-layout .wkex-sets .wkex-sets__cell--action { justify-content: flex-start !important; } }
-.np-root.np-layout .wkex-sets .wkex-action--copydown { color: light-dark(#1EA2D2, #3bb5e6); }
-.np-root.np-layout .wkex-sets .wkex-action--copydown:hover { background: rgba(68,180,223,.10); }
-
-/* Détail d'un superset / circuit : une petite colonne pour ↓ « Recopier vers le bas ». */
-.wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 44px 104px 104px 28px; }
-.wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 44px 104px 28px; }
-.wkgrp-sets__grid .wkex-action--copydown { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; color: light-dark(#1EA2D2, #3bb5e6); }
-.wkgrp-sets__grid .wkex-action--copydown:hover { background: rgba(68,180,223,.10); }
-.wkgrp-sets__grid .wkex-action--copydown .wkex-action__icon { width: 14px; height: 14px; }
+/* Détail d'un superset / circuit (plus de colonne ↓ depuis le 2026-12-18 : la recopie est automatique). */
+.wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 44px 104px 104px; }
+.wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 44px 104px; }
 @media (max-width: 640px) {
-  .wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 28px; }
-  .wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 40px minmax(0, 1fr) 28px; }
+  .wkgrp-sets__grid.wkgrp-sets__grid--detail { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); }
+  .wkgrp-sets__grid.wkgrp-sets__grid--detail.wkgrp-sets__grid--no-weight { grid-template-columns: 40px minmax(0, 1fr); }
 }
 
 /* Nom de la séance dans le titre du jour : « Jour 1 · Leg Day ✎ » (sans cadre, souligné au survol). */

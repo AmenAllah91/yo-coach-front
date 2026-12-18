@@ -301,7 +301,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   get workoutInProgress(): boolean { return this.workoutStatus === 'IN_PROGRESS' || this.workoutStatus === 'PAUSED'; }
   get workoutMinutes(): number { return estimatedWorkoutMinutes(this.todayWorkoutItem?.day); }
   get workoutTitle(): string { return workoutDayTitle(this.todayWorkoutItem?.day, this.fr); }
-  get workoutThumbs(): string[] { return workoutThumbnails(this.todayWorkoutItem?.day); }
+  get workoutThumbs(): string[] { return workoutThumbnails(this.todayWorkoutItem?.day, 3, (url) => this.documents.freshUrl(url)); }
   get workoutSubtitle(): string {
     const item = this.todayWorkoutItem!;
     const week = programWeek(item.plan?.startDate, planDate(item.day?.date) || new Date());

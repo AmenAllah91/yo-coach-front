@@ -426,7 +426,9 @@ export class WorkoutPlayerComponent implements OnInit, OnDestroy {
   }
 
   name(run: PlayerRun): string { return capitalizeFirst(run.exercise?.name || run.exercise?.exerciseRef?.name || this.t('Exercise', 'Exercice')); }
-  image(run: PlayerRun): string | null { return exerciseCardImage(run.exercise); }
+  /** Renews our signed picture links (DocumentService.freshUrl, given by the page): valid 2 hours only. */
+  @Input() freshUrl?: (stored: string) => string;
+  image(run: PlayerRun): string | null { return exerciseCardImage(run.exercise, this.freshUrl); }
 
   private line(run: PlayerRun, value: PlayerPlanned): string {
     if (run.timed) return value.durationSec != null ? `${value.durationSec} s` : '— s';

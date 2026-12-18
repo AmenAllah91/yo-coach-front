@@ -1,0 +1,101 @@
+<div class="bf-backdrop" (click)="close()"></div>
+<div class="bf-window" role="dialog" aria-modal="true" [attr.aria-label]="'BODY_FILTER.TITLE' | translate">
+  <header class="bf-head">
+    <div>
+      <h2>{{ 'BODY_FILTER.TITLE' | translate }}</h2>
+      <ol class="bf-steps">
+        <li *ngFor="let s of steps" [class.is-on]="s === step">
+          <button type="button" (click)="goTo(s)">{{ stepNumber(s) }}. {{ ('BODY_FILTER.STEP_' + s.toUpperCase()) | translate }}</button>
+        </li>
+      </ol>
+    </div>
+    <button type="button" class="bf-close" [attr.aria-label]="'CLOSE' | translate" (click)="close()">×</button>
+  </header>
+
+  <!-- 1. Le type, en grandes cartes. -->
+  <section class="bf-body" *ngIf="step === 'type'">
+    <p class="bf-hint">{{ 'BODY_FILTER.TYPE_HINT' | translate }}</p>
+    <div class="bf-types">
+      <button type="button" class="bf-type" *ngFor="let t of types" [class.is-on]="draft.type === t.value" (click)="chooseType(t.value)">
+        <svg class="bf-type__icon" viewBox="0 0 48 48" aria-hidden="true" [ngSwitch]="t.icon">
+          <g *ngSwitchCase="'muscu'" fill="currentColor">
+            <rect x="4" y="18" width="6" height="12" rx="2"/><rect x="10" y="14" width="6" height="20" rx="2"/>
+            <rect x="16" y="22" width="16" height="4" rx="2"/>
+            <rect x="32" y="14" width="6" height="20" rx="2"/><rect x="38" y="18" width="6" height="12" rx="2"/>
+          </g>
+          <g *ngSwitchCase="'cardio'" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 40S6 29 6 17a9 9 0 0118-3 9 9 0 0118 3c0 12-18 23-18 23z"/>
+            <path d="M10 24h8l3-6 5 11 3-5h9"/>
+          </g>
+          <g *ngSwitchDefault fill="currentColor">
+            <rect x="8" y="8" width="14" height="14" rx="3"/><rect x="26" y="8" width="14" height="14" rx="3"/>
+            <rect x="8" y="26" width="14" height="14" rx="3"/><rect x="26" y="26" width="14" height="14" rx="3"/>
+          </g>
+        </svg>
+        <span class="bf-type__label">{{ t.label | translate }}</span>
+        <span class="bf-count">{{ 'BODY_FILTER.COUNT' | translate:{ count: typeCounts[t.value] || 0 } }}</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. Les muscles sur la silhouette, face et dos côte à côte. -->
+  <section class="bf-body" *ngIf="step === 'muscles'">
+    <p class="bf-hint">{{ 'BODY_FILTER.MUSCLES_HINT' | translate }}</p>
+    <div class="bf-bodies">
+      <figure class="bf-figure">
+        <svg viewBox="0 0 724 1448" role="group" [attr.aria-label]="'BODY_FILTER.FRONT' | translate">
+          <g *ngFor="let part of front; trackBy: trackPart" class="bf-part" [class.is-muscle]="!!part.muscle"
+             (click)="toggleMuscle(part.muscle)" (mouseenter)="hovered = part.muscle" (mouseleave)="hovered = ''">
+            <title *ngIf="part.muscle">{{ ('EXERCISE_MUSCLE_' + part.muscle) | translate }} · {{ muscleCounts[part.muscle] || 0 }}</title>
+            <path *ngFor="let d of part.paths" [attr.d]="d" [attr.fill]="partFill(part)" [class.is-hover]="hovered && hovered === part.muscle"></path>
+          </g>
+        </svg>
+        <figcaption>{{ 'BODY_FILTER.FRONT' | translate }}</figcaption>
+      </figure>
+      <figure class="bf-figure">
+        <svg viewBox="724 0 724 1448" role="group" [attr.aria-label]="'BODY_FILTER.BACK' | translate">
+          <g *ngFor="let part of back; trackBy: trackPart" class="bf-part" [class.is-muscle]="!!part.muscle"
+             (click)="toggleMuscle(part.muscle)" (mouseenter)="hovered = part.muscle" (mouseleave)="hovered = ''">
+            <title *ngIf="part.muscle">{{ ('EXERCISE_MUSCLE_' + part.muscle) | translate }} · {{ muscleCounts[part.muscle] || 0 }}</title>
+            <path *ngFor="let d of part.paths" [attr.d]="d" [attr.fill]="partFill(part)" [class.is-hover]="hovered && hovered === part.muscle"></path>
+          </g>
+        </svg>
+        <figcaption>{{ 'BODY_FILTER.BACK' | translate }}</figcaption>
+      </figure>
+    </div>
+    <p class="bf-hover">
+      <ng-container *ngIf="hovered; else chosenLine">
+        {{ ('EXERCISE_MUSCLE_' + hovered) | translate }} · {{ 'BODY_FILTER.COUNT' | translate:{ count: muscleCounts[hovered] || 0 } }}
+      </ng-container>
+      <ng-template #chosenLine>
+        <span *ngIf="!draft.muscles.length">{{ 'BODY_FILTER.NO_MUSCLE' | translate }}</span>
+      </ng-template>
+    </p>
+    <div class="bf-chips" *ngIf="draft.muscles.length">
+      <button type="button" class="bf-chip" *ngFor="let m of draft.muscles" (click)="toggleMuscle(m)">
+        {{ ('EXERCISE_MUSCLE_' + m) | translate }} <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. Le matériel, en tuiles avec leur nombre. -->
+  <section class="bf-body" *ngIf="step === 'equipment'">
+    <p class="bf-hint">{{ 'BODY_FILTER.EQUIPMENT_HINT' | translate }}</p>
+    <div class="bf-tiles">
+      <button type="button" class="bf-tile" *ngFor="let e of equipmentList" [class.is-on]="draft.equipment.includes(e)"
+              [class.is-empty]="!equipmentCounts[e]" (click)="toggleEquipment(e)">
+        <span class="bf-tile__label">{{ ('EXERCISE_EQUIPMENT_' + e) | translate }}</span>
+        <span class="bf-count">{{ equipmentCounts[e] || 0 }}</span>
+      </button>
+    </div>
+  </section>
+
+  <footer class="bf-foot">
+    <button type="button" class="bf-link" *ngIf="step !== 'type'" (click)="previous()">‹ {{ 'BACK' | translate }}</button>
+    <button type="button" class="bf-link" *ngIf="(step === 'muscles' && draft.muscles.length) || (step === 'equipment' && draft.equipment.length)"
+            (click)="clearStep()">{{ 'BODY_FILTER.CLEAR_STEP' | translate }}</button>
+    <span class="bf-spacer"></span>
+    <button type="button" class="bf-secondary" *ngIf="step !== 'equipment' && step !== 'type'" (click)="next()">{{ 'BODY_FILTER.NEXT' | translate }}</button>
+    <button type="button" class="bf-primary" (click)="done()">{{ 'BODY_FILTER.SHOW' | translate:{ count: resultCount } }}</button>
+  </footer>
+</div>
