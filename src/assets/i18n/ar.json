@@ -7242,5 +7242,6 @@
   "FOUNDING_REMOVE_TITLE": "سحب شارة Founding Coach؟",
   "FOUNDING_REMOVE_TEXT": "لن يحمل {{name}} شارة Founding Coach بعد الآن.",
   "FOUNDING_SAVE_ERROR": "تعذّر حفظ الشارة. حاول مرة أخرى.",
-  "FOUNDING_SINCE": "Founding Coach منذ {{date}} · منحها {{by}}"
+  "FOUNDING_SINCE": "Founding Coach منذ {{date}} · منحها {{by}}",
+  "FOUNDING_NUMBER": "رقم {{n}}"
 }

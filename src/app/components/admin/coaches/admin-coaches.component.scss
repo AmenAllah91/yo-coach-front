@@ -75,3 +75,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-card dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .detail-card dd { margin-bottom: 12px; }
 }
+
+/* 2026-12-18: the Founding Coach badge under the name. */
+.founding-line { display: block; margin: 3px 0 2px; }
