@@ -1,4 +1,4 @@
-import { Component, Injectable, OnDestroy, inject } from '@angular/core';
+import { Component, Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, Subscription } from 'rxjs';
@@ -20,6 +20,8 @@ export class FoundingWelcomeService {
   private http = inject(HttpClient);
   readonly welcome$ = new BehaviorSubject<FoundingWelcome | null>(null);
   private shown = false;
+  /** The signed-in coach has the badge (set by the menu, which reads the account): the dashboard shows the tag. */
+  readonly isFoundingCoach = signal(false);
 
   /** Called with the account read by the menu: opens the window when the server says it was never seen. */
   showIfPending(user: { foundingCoach?: boolean; foundingWelcomePending?: boolean; firstName?: string; foundingCoachNumber?: number | null }): void {

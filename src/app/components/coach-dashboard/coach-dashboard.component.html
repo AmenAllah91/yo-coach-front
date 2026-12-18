@@ -7,6 +7,7 @@
         <ng-container *ngIf="firstName; else noName">{{ 'CDASH.WELCOME' | translate: { name: firstName } }}</ng-container>
         <ng-template #noName>{{ 'CDASH.WELCOME_NO_NAME' | translate }}</ng-template>
       </h1>
+      <app-founding-badge *ngIf="founding() && !teamSpace.isTeamSpace()" class="cdash-founding"></app-founding-badge>
     </div>
 
     <div class="cdash-actions">
