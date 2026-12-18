@@ -102,7 +102,7 @@
           <tbody>
             <tr *ngIf="!items.length"><td colspan="5" class="empty">{{ 'INVITE_EMPTY' | translate }}</td></tr>
             <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
-              <td><strong>{{ i.name }}</strong> <app-founding-badge *ngIf="i.foundingCoach" [small]="true"></app-founding-badge><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
+              <td><strong>{{ i.name }}</strong><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
               <td class="code-cell">{{ i.code }}</td>
               <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
               <td>

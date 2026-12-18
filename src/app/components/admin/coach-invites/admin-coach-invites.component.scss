@@ -2,6 +2,8 @@
 
 table { min-width: 760px; }
 td small { display: block; margin-top: 2px; color: light-dark(#64748b, #a5abb4); font-size: 12px; }
+td small.danger { color: light-dark(#b42318, #f97066); }
+.founding-line { display: block; margin-top: 4px; }
 td .note { max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 input[type='text'], input[type='email'], input[type='number'], input[type='date'], select {
   width: 100%; min-height: 38px; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 8px;
@@ -31,4 +33,5 @@ a.secondary-btn { text-decoration: none; }
   cursor: pointer;
 
   input { width: 18px; height: 18px; margin: 0; }
+  > span { font-size: 13px; color: light-dark(#334155, #d1d7e0); }
 }
