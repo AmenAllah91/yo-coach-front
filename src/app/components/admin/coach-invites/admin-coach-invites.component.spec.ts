@@ -52,7 +52,7 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
 
     expect(api.create).toHaveBeenCalledOnceWith({
       name: 'Sami', email: null, note: null, planId: 9, duration: 'DATE', amount: null, endDate: '2027-03-31',
-      foundingCoach: false,
+      foundingCoach: false, testAccount: false,
     });
     expect(component.lastCreated).toBe(created);
     expect(component.items[0]).toBe(created);
