@@ -975,17 +975,7 @@
                             </div>
 
                             <div class="wkex-sets__cell wkex-sets__cell--action">
-                              <!-- ↓ : les séries d'en dessous prennent les chiffres de celle-ci (ex. 3 séries lourdes après l'échauffement). -->
-                              <button
-                                *ngIf="si < exercise.sets.length - 1"
-                                type="button"
-                                class="wkex-action wkex-action--copydown"
-                                [title]="'WKSET_COPY_DOWN' | translate"
-                                [attr.aria-label]="'WKSET_COPY_DOWN' | translate"
-                                (click)="facade.copySetDown(exercise, si)"
-                              >
-                                <i-feather name="arrow-down" class="wkex-action__icon"></i-feather>
-                              </button>
+                              <!-- Plus de flèche ↓ (2026-12-18) : la recopie vers le bas se fait toute seule (facade.cascadeDown). -->
                               <button
                                 *ngIf="exercise.sets.length > 1"
                                 type="button"
@@ -1023,7 +1013,6 @@
                           </div>
                           <div class="wkex-sets__th" *ngIf="facade.shouldShowWeightField() && exercise.type !== 'CARDIO'">{{ 'WEIGHT_WITH_UNIT' | translate:{ unit: facade.getWeightUnitLabel() } }}</div>
 
-                          <div class="wkex-sets__th"></div>
                           <!-- Une ligne par série (ou par tour), comme pour un exercice seul. -->
                           <ng-container *ngFor="let set of exercise.sets; let si = index">
                             <div class="wkgrp-sets__label">{{ si + 1 }}</div>
@@ -1057,18 +1046,6 @@
                               (blur)="$any($event.target).value = facade.weightText(set.weight)"
                               (keydown)="preventInvalidNumericKey($event, true)"
                             />
-                            <!-- ↓ : les séries (ou tours) d'en dessous prennent les chiffres de celle-ci. -->
-                            <button
-                              *ngIf="si < exercise.sets.length - 1; else wkgrpNoCopy"
-                              type="button"
-                              class="wkex-action wkex-action--copydown"
-                              [title]="'WKSET_COPY_DOWN' | translate"
-                              [attr.aria-label]="'WKSET_COPY_DOWN' | translate"
-                              (click)="facade.copySetDown(exercise, si)"
-                            >
-                              <i-feather name="arrow-down" class="wkex-action__icon"></i-feather>
-                            </button>
-                            <ng-template #wkgrpNoCopy><span></span></ng-template>
                           </ng-container>
                         </div>
                         <!-- Ce qui manque dans la grille, dit sous elle (les cases fautives sont encadrées en rouge). -->

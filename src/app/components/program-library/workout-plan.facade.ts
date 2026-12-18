@@ -1096,8 +1096,13 @@ export class WorkoutPlanFacade {
     } else if (field === 'rest') {
       const n = raw === '' || raw == null ? 0 : Number(raw);
       const total = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+      const old = this.restSeconds(ex.sets?.[si]);
       this.handleSetChange(id, si, 'restMin', Math.floor(total / 60));
       this.handleSetChange(id, si, 'restSec', total % 60);
+      const writeRest = (s: ExerciseSet, seconds: number) => { s.restMin = Math.floor(seconds / 60); s.restSec = seconds % 60; };
+      if (this.cascadeDown(ex, si, 'rest', old, (s) => this.restSeconds(s), writeRest) && this.currentSession) {
+        this.recomputeSession(this.currentSession);
+      }
     } else {
       const field2 = ex.type === 'CARDIO' ? 'duration' : measureOf(ex) === 'TIME' ? 'durationSec' : 'reps';
       this.handleSetChange(id, si, field2, raw as string);
@@ -1105,22 +1110,36 @@ export class WorkoutPlanFacade {
   }
 
   /**
-   * ↓ « Recopier vers le bas » : les séries sous `si` prennent ses reps (ou temps), son poids et son repos.
-   * Le type (échauffement, drop set…) reste celui de chaque série.
+   * Recopie automatique vers le bas (2026-12-18, comme l'app mobile ; remplace la flèche ↓) : le coach vient de
+   * changer un chiffre (reps / temps, poids ou repos) de la série `si`, qui valait `oldValue`. Les séries d'en
+   * dessous que le coach n'a pas encore touchées dans cette case et qui valaient le même chiffre prennent le
+   * nouveau. On s'arrête à la première série différente ou déjà touchée : une pyramide 12 / 10 / 8 ne bouge pas.
+   * Rend vrai si une série a changé.
    */
-  copySetDown(ex: Exercise, si: number) {
-    const source = ex.sets?.[si];
-    if (!source) return;
-    ex.sets!.forEach((s, k) => {
-      if (k <= si) return;
-      s.reps = source.reps;
-      s.duration = source.duration;
-      s.durationSec = source.durationSec;
-      s.weight = source.weight ?? null;
-      s.restMin = source.restMin;
-      s.restSec = source.restSec;
-    });
-    if (this.currentSession) this.recomputeSession(this.currentSession);
+  cascadeDown<T>(ex: Exercise, si: number, field: 'value' | 'weight' | 'rest', oldValue: T,
+                 read: (s: ExerciseSet) => T, write: (s: ExerciseSet, value: T) => void): boolean {
+    const sets = ex.sets || [];
+    const source = sets[si];
+    if (!source) return false;
+    this.touchedFields(source).add(field);
+    const same = (a: unknown, b: unknown) => String(a ?? '') === String(b ?? '');
+    const newValue = read(source);
+    if (same(newValue, oldValue)) return false;
+    let changed = false;
+    for (const s of sets.slice(si + 1)) {
+      if (this.touchedFields(s).has(field) || !same(read(s), oldValue)) break;
+      write(s, newValue);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Cases où le coach a écrit dans une série : la recopie automatique ne les change plus. */
+  private readonly touchedSets = new WeakMap<ExerciseSet, Set<string>>();
+  private touchedFields(s: ExerciseSet): Set<string> {
+    let fields = this.touchedSets.get(s);
+    if (!fields) { fields = new Set<string>(); this.touchedSets.set(s, fields); }
+    return fields;
   }
 
   /** « Vider la séance » (menu ⋮ du jour). */
@@ -1149,6 +1168,8 @@ export class WorkoutPlanFacade {
     const sets = si < 0 ? ex.sets || [] : ex.sets?.[si] ? [ex.sets[si]] : [];
     const n = raw === '' || raw == null ? null : Number(raw);
     const value = n == null || !Number.isFinite(n) ? null : Math.max(0, n);
+    const one = si >= 0 ? sets[0] : undefined;
+    const old = one ? (field === 'weight' ? one.weight : setValue(ex, one)) : undefined;
     sets.forEach((s) => {
       if (field === 'weight') {
         if (this.shouldShowWeightField()) s.weight = this.parseWeight(raw);
@@ -1156,6 +1177,10 @@ export class WorkoutPlanFacade {
         writeSetValue(ex, s, value);
       }
     });
+    if (one) {
+      if (field === 'weight') this.cascadeDown<number | null | undefined>(ex, si, 'weight', old, (s) => s.weight, (s, w) => { s.weight = w ?? null; });
+      else this.cascadeDown<number | null | undefined>(ex, si, 'value', old, (s) => setValue(ex, s), (s, v) => writeSetValue(ex, s, v ?? null));
+    }
     if (this.currentSession) this.recomputeSession(this.currentSession);
   }
 
@@ -1371,6 +1396,9 @@ export class WorkoutPlanFacade {
     if (!ex?.sets?.[setIndex]) return;
 
     const set: ExerciseSet = ex.sets[setIndex];
+    // Recopie automatique vers le bas pour les chiffres que le coach tape (cascadeDown).
+    const cascadeField = field === 'weight' ? 'weight' : ['reps', 'duration', 'durationSec'].includes(field) ? 'value' : null;
+    const before = cascadeField ? (set as any)[field] : undefined;
 
     const nonNegativeNumber = (rawValue: unknown): number | null => {
       if (rawValue === '' || rawValue == null) return null;
@@ -1398,6 +1426,9 @@ export class WorkoutPlanFacade {
     if (field === 'restSec') set.restSec = nonNegativeNumber(value) ?? 0;
     if (field === 'type') set.type = value as WorkoutSetType;
 
+    if (cascadeField) {
+      this.cascadeDown<unknown>(ex, setIndex, cascadeField, before, (s) => (s as any)[field], (s, v) => { (s as any)[field] = v; });
+    }
     set.setNumber = setIndex + 1;
     this.recomputeSession(session);
   }
