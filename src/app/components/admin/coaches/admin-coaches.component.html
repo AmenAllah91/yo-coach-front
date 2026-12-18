@@ -25,7 +25,7 @@
           <tbody>
             <tr *ngIf="!data.content.length"><td colspan="7" class="empty">{{ 'COACH_EMPTY' | translate }}</td></tr>
             <tr *ngFor="let item of data.content">
-              <td><div class="person"><span class="avatar">{{ initials(item.name) }}</span><div><a class="coach-name" [routerLink]="['/admin/coaches', item.id]" [queryParams]="listQuery">{{ item.name }}</a><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [small]="true" [number]="item.foundingCoachNumber"></app-founding-badge></span><span class="email">{{ item.email }}</span><span class="id">{{ item.id }}</span></div></div></td>
+              <td><div class="person"><span class="avatar">{{ initials(item.name) }}</span><div><a class="coach-name" [routerLink]="['/admin/coaches', item.id]" [queryParams]="listQuery">{{ item.name }}</a><span *ngIf="item.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [small]="true" [number]="item.foundingCoachNumber"></app-founding-badge></span><span class="email">{{ item.email }}</span><span class="id">{{ item.id }}</span></div></div></td>
               <td>{{ item.registeredAt ? (item.registeredAt | date:'mediumDate') : '—' }}</td>
               <td><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></td>
               <td><span class="status" [attr.data-status]="item.trialStatus">{{ label('TRIAL', item.trialStatus) | translate }}</span></td>
@@ -40,7 +40,7 @@
     </ng-container>
     <ng-container *ngIf="coach as item">
       <p *ngIf="!item.billingAvailable" role="status" class="notice warning">{{ 'COACH_BILLING_WARNING' | translate }}</p>
-      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}</h2><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [number]="item.foundingCoachNumber"></app-founding-badge></span><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
+      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}<span *ngIf="item.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span></h2><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [number]="item.foundingCoachNumber"></app-founding-badge></span><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
       <div class="account-actions" *ngIf="!canManage&&canExtendAsSupport&&canExtend&&item.billingAvailable&&item.subscription?.subscriptionId">
         <button type="button" class="secondary-btn" [disabled]="billingBusy" (click)="openBillingAction('EXTEND_TRIAL')">{{'COACH_EXTEND_TRIAL'|translate}}</button>
       </div>
@@ -52,8 +52,10 @@
           <button *ngIf="canDefer" type="button" class="secondary-btn" [disabled]="actionBusy||billingBusy" (click)="openBillingAction('DEFER_CUTOFF')">{{'COACH_DEFER_CUTOFF'|translate}}</button>
         </ng-container>
         <button type="button" class="secondary-btn" [disabled]="foundingBusy || loading" (click)="toggleFounding()"><i-feather name="award"></i-feather>{{ (item.foundingCoach ? 'FOUNDING_REMOVE' : 'FOUNDING_GIVE') | translate }}</button>
+        <button type="button" class="secondary-btn" [disabled]="testBusy || loading" (click)="toggleTest()"><i-feather name="tool"></i-feather>{{ (item.testAccount ? 'TEST_UNMARK' : 'TEST_MARK') | translate }}</button>
       </div>
       <p *ngIf="foundingError" role="alert" class="notice error">{{ 'FOUNDING_SAVE_ERROR' | translate }}</p>
+      <p *ngIf="testError" role="alert" class="notice error">{{ 'TEST_SAVE_ERROR' | translate }}</p>
       <p *ngIf="item.foundingCoach && item.foundingCoachSince" class="hint">{{ 'FOUNDING_SINCE' | translate:{ date: (item.foundingCoachSince | date:'mediumDate'), by: item.foundingCoachBy || '—' } }}</p>
       <p *ngIf="actionSuccess" role="status" class="notice">{{ 'COACH_ACTION_SUCCESS' | translate }}</p>
       <p *ngIf="billingSuccess" role="status" class="notice">{{'COACH_BILLING_ACTION_SUCCESS'|translate}}</p>
