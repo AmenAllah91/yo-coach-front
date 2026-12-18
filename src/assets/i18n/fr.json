@@ -7272,5 +7272,24 @@
     "TEXT": "Des changements de ce programme n'ont pas été enregistrés (le {{time}}). Les reprendre ?",
     "RESUME": "Reprendre",
     "DISCARD": "Non, les effacer"
+  },
+  "BODY_FILTER": {
+    "TITLE": "Choisir par le corps",
+    "BUTTON": "Corps",
+    "STEP_TYPE": "Type",
+    "STEP_MUSCLES": "Muscles",
+    "STEP_EQUIPMENT": "Matériel",
+    "ALL_TYPES": "Tous",
+    "TYPE_HINT": "Quel genre d'exercice cherchez-vous ?",
+    "MUSCLES_HINT": "Cliquez sur un ou plusieurs muscles. Plus le bleu est fort, plus il y a d'exercices.",
+    "EQUIPMENT_HINT": "Le matériel que votre client a. Rien de choisi : tout le matériel.",
+    "FRONT": "Face",
+    "BACK": "Dos",
+    "NO_MUSCLE": "Aucun muscle choisi : tous les muscles.",
+    "COUNT": "{{count}} exercice(s)",
+    "CLEAR_STEP": "Tout décocher",
+    "CLEAR_ALL": "Effacer",
+    "NEXT": "Suivant",
+    "SHOW": "Voir {{count}} exercice(s)"
   }
 }
