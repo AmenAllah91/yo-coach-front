@@ -2061,6 +2061,7 @@
   "MY_SUB_PLAN_ARCHIVED": "L'abonnement {{plan}} n’est plus proposé aux nouveaux coachs. Vous le gardez, au même prix, tant que vous n'en changez pas.",
   "SUB_STATUS_TRIAL": "Essai gratuit",
   "SUB_STATUS_ACTIVE": "Actif",
+  "SUB_STATUS_INVITED": "Invité",
   "SUB_STATUS_PAST_DUE": "Paiement en retard",
   "SUB_STATUS_EXPIRED": "Lecture seule",
   "SUB_STATUS_CANCELLED": "Annulé",

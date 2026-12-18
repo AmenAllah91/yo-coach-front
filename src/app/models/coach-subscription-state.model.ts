@@ -7,6 +7,8 @@ export interface CoachSubscriptionState {
   /** Null when the coach has no subscription. */
   status?: CoachSubscriptionStatus | null;
   readOnly: boolean;
+  /** 2026-12-18: personal invitation (access offered by YoCoach): shown as « Invité » only, nothing promised after. */
+  complimentary?: boolean;
   trialEndsAt?: string | null;
   /** Days of trial left in the coach's time zone, today included (1 = last day, 0 = over). Null outside a trial. */
   trialDaysLeft?: number | null;

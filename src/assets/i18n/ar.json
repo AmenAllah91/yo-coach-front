@@ -2062,6 +2062,7 @@
   "MY_SUB_PLAN_ARCHIVED": "لم تعد باقة {{plan}} متاحة للمدربين الجدد. تحتفظ بها بالسعر نفسه، ما دمت لا تغيّر باقتك.",
   "SUB_STATUS_TRIAL": "فترة تجريبية مجانية",
   "SUB_STATUS_ACTIVE": "نشط",
+  "SUB_STATUS_INVITED": "مدعو",
   "SUB_STATUS_PAST_DUE": "دفع متأخر",
   "SUB_STATUS_EXPIRED": "للقراءة فقط",
   "SUB_STATUS_CANCELLED": "ملغى",
