@@ -15,6 +15,7 @@ import { AdminBillingService, SalesPlan } from 'app/service/admin-billing.servic
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
+import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 
 export interface InviteForm {
   name: string;
@@ -24,6 +25,7 @@ export interface InviteForm {
   duration: InviteDuration;
   amount: number;
   endDate: string;
+  foundingCoach: boolean;
 }
 
 /**
@@ -34,7 +36,7 @@ export interface InviteForm {
 @Component({
   selector: 'app-admin-coach-invites',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, RouterLink],
+  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, RouterLink, FoundingBadgeComponent],
   templateUrl: './admin-coach-invites.component.html',
   styleUrl: './admin-coach-invites.component.scss',
 })
@@ -63,7 +65,7 @@ export class AdminCoachInvitesComponent implements OnInit {
   ) {}
 
   static emptyForm(): InviteForm {
-    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '' };
+    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '', foundingCoach: false };
   }
 
   ngOnInit(): void {
@@ -100,6 +102,11 @@ export class AdminCoachInvitesComponent implements OnInit {
   /** Sign-up open to everyone (switch « signup.open » on). */
   get signupOpen(): boolean {
     return this.switches.isOn('signup.open');
+  }
+
+  /** The codes give the Founding Coach badge (switch « founding.coach » on). */
+  get foundingOpen(): boolean {
+    return this.switches.isOn('founding.coach');
   }
 
   get counts(): { pending: number; used: number } {
@@ -145,6 +152,7 @@ export class AdminCoachInvitesComponent implements OnInit {
       duration: f.duration,
       amount: ['DAYS', 'MONTHS'].includes(f.duration) ? f.amount : null,
       endDate: f.duration === 'DATE' ? f.endDate : null,
+      foundingCoach: f.foundingCoach,
     }).subscribe({
       next: (invite) => {
         this.saving = false;
