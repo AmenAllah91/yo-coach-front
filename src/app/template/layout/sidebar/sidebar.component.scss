@@ -338,29 +338,6 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 
   .account-avatar { position: relative; display: inline-flex; flex: none; }
 
-  /* 2026-12-18: the Founding Coach's number, a small gold medal on the photo. */
-  .account-founding-number {
-    position: absolute;
-    inset-inline-end: -6px;
-    bottom: -4px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: #f3d27a;
-    color: #2b1d6b;
-    border: 1.5px solid #2b1d6b;
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 13px;
-    letter-spacing: 0.2px;
-  }
-
-  /* 2026-12-18: the Founding Coach's photo in a violet and gold ring. */
-  &.is-founding img,
-  &.is-founding .account-avatar-fallback {
-    border-color: #f3d27a;
-    box-shadow: 0 0 0 2px #6a4fd8;
-  }
-
   .account-avatar-fallback {
     display: inline-flex;
     align-items: center;
@@ -395,19 +372,15 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 
   strong { color: #fff; font-size: 13px; font-weight: 600; }
 
-  /* 2026-12-18: Founding Coach « violet royal », in place of « Coach ». */
+  /* 2026-12-18: « Founding Coach » in blue with its seal, in place of « Coach » (like Facebook's « Top fan »). */
   small.account-founding {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-top: 2px;
-    color: #c4b3ff;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    color: #5aa2ff;
+    font-weight: 600;
 
-    svg { width: 12px; height: 12px; flex: none; fill: #f3d27a; }
+    svg { width: 13px; height: 13px; flex: none; }
     span { overflow: hidden; text-overflow: ellipsis; }
   }
   small { color: $text-muted; font-size: 11px; }
