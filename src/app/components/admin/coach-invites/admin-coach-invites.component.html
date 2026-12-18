@@ -74,6 +74,10 @@
         <input type="checkbox" [(ngModel)]="form.foundingCoach">
         <span><app-founding-badge [small]="true"></app-founding-badge> {{ 'INVITE_FOUNDING' | translate }}</span>
       </label>
+      <label class="founding-choice">
+        <input type="checkbox" [(ngModel)]="form.testAccount">
+        <span><span class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span> {{ 'INVITE_TEST' | translate }}</span>
+      </label>
       <p *ngIf="form.foundingCoach && !foundingOpen" class="notice warning">{{ 'INVITE_FOUNDING_STOPPED' | translate }} <a routerLink="/admin/features">{{ 'INVITE_SIGNUP_CHANGE' | translate }}</a></p>
       <small class="hint">{{ 'INVITE_FORM_HINT' | translate }}</small>
       <p *ngIf="formError" class="notice error" role="alert">{{ formError }}</p>
@@ -102,7 +106,7 @@
           <tbody>
             <tr *ngIf="!items.length"><td colspan="5" class="empty">{{ 'INVITE_EMPTY' | translate }}</td></tr>
             <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
-              <td><strong>{{ i.name }}</strong><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
+              <td><strong>{{ i.name }}</strong><span *ngIf="i.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
               <td class="code-cell">{{ i.code }}</td>
               <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
               <td>

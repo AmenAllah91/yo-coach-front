@@ -20,6 +20,8 @@ export interface AdminCoach {
   foundingCoachBy?: string | null;
   /** N° of the Founding Coach (7 → « N° 007 »). */
   foundingCoachNumber?: number | null;
+  /** Test account (2026-12-18): never counted in the Founding Coach numbers. */
+  testAccount?: boolean;
   subscription: {
     subscriptionId: number | null;
     status: string | null;
@@ -102,6 +104,11 @@ export class AdminCoachesService {
   resync(id:string){return this.http.post<CoachDiagnostics>(`${this.url}/${encodeURIComponent(id)}/diagnostics/resync`,{});}
   offerAccess(id:string,command:object){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary`,command);}
   revokeAccess(id:string,grantId:number){return this.http.post(`${this.url}/${encodeURIComponent(id)}/complimentary/${grantId}/revoke`,{});}
+  /** Marks or unmarks a test account (2026-12-18): the Founding Coach numbers are done again. */
+  setTest(id: string, test: boolean) {
+    return this.http.put<AdminCoach>(`${this.url}/${encodeURIComponent(id)}/test`, { test });
+  }
+
   /** Gives or takes away the Founding Coach badge (2026-12-18). */
   setFounding(id: string, founding: boolean) {
     return this.http.put<AdminCoach>(`${this.url}/${encodeURIComponent(id)}/founding`, { founding });
