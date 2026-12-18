@@ -34,6 +34,8 @@ import { PostCreateAssignComponent } from './post-create-assign/post-create-assi
 import { ClientPickerComponent } from './client-picker/client-picker.component';
 import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsComponent } from './first-steps/first-steps.component';
+import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
+import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
 import { ALERT_ICONS, localeOf } from './shared/dashboard-format';
 import { ALERT_FEATURES, alertTileShown } from './shared/dashboard-features';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../service/coach-subscription-state.service';
@@ -62,6 +64,7 @@ const STALE_AFTER_MS = 60_000;
     PostCreateAssignComponent,
     ClientPickerComponent,
     FirstStepsComponent,
+    FoundingBadgeComponent,
   ],
   templateUrl: './coach-dashboard.component.html',
   styleUrl: './coach-dashboard.component.scss',
@@ -70,6 +73,8 @@ const STALE_AFTER_MS = 60_000;
 export class CoachDashboardComponent implements OnInit {
   /** Team of coaches (TEAM-10). */
   readonly teamSpace = inject(TeamSpaceService);
+  /** 2026-12-18: the small Founding Coach tag under « Hello » (never in a head coach's team space). */
+  readonly founding = inject(FoundingWelcomeService).isFoundingCoach;
   readonly widgets = DASHBOARD_WIDGETS;
   readonly alertTypes = TODO_ALERT_TYPES;
   readonly alertIcons = ALERT_ICONS;
