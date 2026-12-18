@@ -35,3 +35,9 @@ a.secondary-btn { text-decoration: none; }
   input { width: 18px; height: 18px; margin: 0; }
   > span { font-size: 13px; color: light-dark(#334155, #d1d7e0); }
 }
+
+/* 2026-12-18: a code for a test account (never counted in the Founding Coach numbers). */
+.test-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: middle;
+  background: #fff4e5; color: #9a5b00; font-size: 11px; font-weight: 600; line-height: 16px;
+}

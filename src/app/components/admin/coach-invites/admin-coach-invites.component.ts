@@ -26,6 +26,7 @@ export interface InviteForm {
   amount: number;
   endDate: string;
   foundingCoach: boolean;
+  testAccount: boolean;
 }
 
 /**
@@ -65,7 +66,7 @@ export class AdminCoachInvitesComponent implements OnInit {
   ) {}
 
   static emptyForm(): InviteForm {
-    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '', foundingCoach: false };
+    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '', foundingCoach: false, testAccount: false };
   }
 
   ngOnInit(): void {
@@ -153,6 +154,7 @@ export class AdminCoachInvitesComponent implements OnInit {
       amount: ['DAYS', 'MONTHS'].includes(f.duration) ? f.amount : null,
       endDate: f.duration === 'DATE' ? f.endDate : null,
       foundingCoach: f.foundingCoach,
+      testAccount: f.testAccount,
     }).subscribe({
       next: (invite) => {
         this.saving = false;

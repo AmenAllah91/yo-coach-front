@@ -23,6 +23,9 @@ export class AdminCoachesComponent implements OnInit {
   /** The Founding Coach badge being saved (2026-12-18). */
   foundingBusy = false;
   foundingError = false;
+  /** The « test account » mark being saved (2026-12-18). */
+  testBusy = false;
+  testError = false;
   result: CoachPage | null = null;
   plans: { id: number; name: string }[] = [];
   listQuery: Record<string, string | number> = {};
@@ -187,6 +190,25 @@ export class AdminCoachesComponent implements OnInit {
     this.service.setFounding(coach.id, give).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: updated => { this.coach = updated; this.foundingBusy = false; },
       error: () => { this.foundingBusy = false; this.foundingError = true; },
+    });
+  }
+  /** Marks or unmarks a test account, after a confirmation (2026-12-18): not counted in the Founding numbers. */
+  async toggleTest(): Promise<void> {
+    const coach = this.coach;
+    if (!coach || this.testBusy) return;
+    const mark = !coach.testAccount;
+    const ok = await this.confirm.ask({
+      title: mark ? 'TEST_MARK_TITLE' : 'TEST_UNMARK_TITLE',
+      text: mark ? 'TEST_MARK_TEXT' : 'TEST_UNMARK_TEXT',
+      params: { name: coach.name },
+      confirm: mark ? 'TEST_MARK' : 'TEST_UNMARK',
+      icon: 'tool',
+    });
+    if (!ok) return;
+    this.testBusy = true; this.testError = false;
+    this.service.setTest(coach.id, mark).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.coach = updated; this.testBusy = false; },
+      error: () => { this.testBusy = false; this.testError = true; },
     });
   }
   refresh(): void { if (!this.actionBusy&&!this.billingBusy) { this.closeAccountAction();this.closeBillingAction(); this.actionSuccess = false;this.billingSuccess=false; this.reload$.next(); } }
