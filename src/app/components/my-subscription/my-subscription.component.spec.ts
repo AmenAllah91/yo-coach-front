@@ -77,6 +77,14 @@ describe('MySubscriptionComponent (SUB-37)', () => {
     expect(c.canCancel).toBeTrue();
   });
 
+  it('an invited coach (2026-12-18) only reads « Invité »: no date, no « unlimited »', () => {
+    const c = create({ ...active, complimentary: true, planName: 'Illimité' });
+
+    expect(c.isInvited).toBeTrue();
+    expect(c.statusLabelKey).toBe('SUB_STATUS_INVITED');
+    expect(c.dateLine).toBeNull();
+  });
+
   it('pays an open invoice from the page (Flouci)', () => {
     billing.initiateInvoicePayment.and.returnValue(of({ redirectUrl: 'https://flouci.example/pay/90' }));
     const c = create(active);
