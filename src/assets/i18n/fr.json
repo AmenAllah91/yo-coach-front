@@ -7266,5 +7266,11 @@
   "FOUNDING_WELCOME_TITLE": "Félicitations, {{name}} !",
   "FOUNDING_WELCOME_TITLE_NO_NAME": "Félicitations !",
   "FOUNDING_WELCOME_TEXT": "Vous faites partie des tout premiers coachs de YoCoach. Ce badge est à vous pour toujours : il s'affiche sous votre nom, pour vous et pour vos clients.",
-  "FOUNDING_WELCOME_BUTTON": "Merci, c'est parti"
+  "FOUNDING_WELCOME_BUTTON": "Merci, c'est parti",
+  "WORKOUT_DRAFT": {
+    "TITLE": "Reprendre votre brouillon ?",
+    "TEXT": "Des changements de ce programme n'ont pas été enregistrés (le {{time}}). Les reprendre ?",
+    "RESUME": "Reprendre",
+    "DISCARD": "Non, les effacer"
+  }
 }
