@@ -872,8 +872,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   setTypeFilter(type: BodyTypeGroup) {
-    // Cardio : pas de muscles (ils cacheraient les exercices de cardio sans muscle), comme dans la fenêtre « Corps ».
-    this.bodyFilter = { ...this.bodyFilter, type, muscles: type === 'CARDIO' ? [] : this.bodyFilter.muscles };
+    // Cardio : tous les exercices de cardio, sans muscle ni matériel, comme dans la fenêtre « Corps ».
+    this.bodyFilter = type === 'CARDIO' ? { type, muscles: [], equipment: [] } : { ...this.bodyFilter, type };
     this.applyFilters();
   }
 

@@ -11,8 +11,8 @@ type Step = 'type' | 'muscles' | 'equipment';
 /**
  * Fenêtre « Corps » de la bibliothèque d'exercices (2026-12-18, comme l'app mobile) : 1. le type (Musculation,
  * Cardio, Tous), 2. les muscles sur la silhouette face et dos, 3. le matériel. Chaque choix dit son nombre
- * d'exercices ; « Voir N exercices » rend le filtre. Choisir Cardio passe directement au matériel (un exercice de
- * cardio n'a souvent pas de muscle).
+ * d'exercices ; « Voir N exercices » rend le filtre. Choisir Cardio montre tout de suite tous les exercices de cardio
+ * (2026-12-18) : ils sont peu nombreux, souvent sans muscle ni matériel précis.
  */
 @Component({
   selector: 'app-body-filter',
@@ -45,7 +45,7 @@ export class BodyFilterComponent implements OnInit {
   }
 
   get steps(): Step[] {
-    return this.draft.type === 'CARDIO' ? ['type', 'equipment'] : ['type', 'muscles', 'equipment'];
+    return this.draft.type === 'CARDIO' ? ['type'] : ['type', 'muscles', 'equipment'];
   }
 
   stepNumber(step: Step): number {
@@ -62,9 +62,14 @@ export class BodyFilterComponent implements OnInit {
 
   chooseType(type: BodyTypeGroup): void {
     this.draft.type = type;
-    // Cardio : pas de muscles (ils cacheraient les exercices de cardio sans muscle).
-    if (type === 'CARDIO') this.draft.muscles = [];
-    this.goTo(type === 'CARDIO' ? 'equipment' : 'muscles');
+    // Cardio : tous les exercices de cardio tout de suite, sans muscle ni matériel (ils en cacheraient).
+    if (type === 'CARDIO') {
+      this.draft.muscles = [];
+      this.draft.equipment = [];
+      this.done();
+      return;
+    }
+    this.goTo('muscles');
   }
 
   toggleMuscle(muscle: string): void {
