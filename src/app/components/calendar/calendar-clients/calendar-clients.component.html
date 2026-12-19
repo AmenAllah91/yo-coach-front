@@ -101,9 +101,11 @@
   </div>
 
   <!-- No client yet: the clients themselves, one click opens a calendar (the menu at the top right was easy to miss). -->
-  <section class="select-client-state" *ngIf="!hasSelectedClient()">
-    <h2 class="select-client-state__title">{{ 'CALENDAR_CHOOSE_CLIENT_TITLE' | translate }}</h2>
-    <p class="select-client-state__hint">{{ 'SELECT_CLIENT_CALENDAR_HINT' | translate }}</p>
+  <section class="select-client-state" [class.select-client-state--empty]="clientsLoaded && !clients.length" *ngIf="!hasSelectedClient()">
+    <ng-container *ngIf="!clientsLoaded || clients.length">
+      <h2 class="select-client-state__title">{{ 'CALENDAR_CHOOSE_CLIENT_TITLE' | translate }}</h2>
+      <p class="select-client-state__hint">{{ 'SELECT_CLIENT_CALENDAR_HINT' | translate }}</p>
+    </ng-container>
 
     <p class="select-client-state__note" *ngIf="!clientsLoaded">{{ 'LOADING' | translate }}</p>
 
@@ -121,12 +123,23 @@
         </div>
         <p class="select-client-state__note" *ngIf="!filteredClients.length">{{ 'CALENDAR_NO_CLIENT_FOUND' | translate }}</p>
       </ng-container>
+      <!-- No client at all: say what the calendar is for, and the one thing to do first (invite a client). -->
       <ng-template #noClients>
-        <p class="select-client-state__note">{{ 'CALENDAR_NO_ACTIVE_CLIENT' | translate }}</p>
+        <span class="empty-calendar__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle>
+            <line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line>
+          </svg>
+        </span>
+        <h2 class="select-client-state__title">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
+        <p class="empty-calendar__text">{{ 'CALENDAR_EMPTY_TEXT' | translate }}</p>
+        <button type="button" class="empty-calendar__button" (click)="showAddClient = true">+ {{ 'ADD_CLIENT' | translate }}</button>
         <a class="select-client-state__link" routerLink="/clients">{{ 'CALENDAR_GO_TO_CLIENTS' | translate }}</a>
       </ng-template>
     </ng-container>
   </section>
+
+  <app-add-client-modal [isVisible]="showAddClient" (onClose)="onAddClientClosed()"></app-add-client-modal>
 
   <!-- A client's round photo, or their initials without one (the menu and the cards). -->
   <ng-template #pickerAvatar let-client let-size="size">
