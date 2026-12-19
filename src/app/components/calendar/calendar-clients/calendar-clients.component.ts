@@ -307,6 +307,7 @@ import { ProgramFileViewerComponent } from '@shared/components/program-file-view
 import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { displayFullName, displayName } from '@shared/models/display-name';
+import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 /**
  * A check-in task is shown once, in the check-ins row: by its check-in once sent, else (2026-12-09) by the planned
  * send of the same check-in on the same day (the task does not carry the plan's id).
@@ -321,7 +322,7 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
     ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent],
   templateUrl: './calendar-clients.component.html',
   styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],
@@ -880,6 +881,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** The list of clients arrived (the empty page says « Chargement… » before). */
   clientsLoaded = false;
+  /** « Inviter un client » of the empty page (no client yet). */
+  showAddClient = false;
+
+  /** The invite window closed: read the clients again (one may have joined meanwhile). */
+  onAddClientClosed(): void {
+    this.showAddClient = false;
+    this.getClients();
+  }
   clientMenuOpen = false;
   /** The search typed in the menu or above the cards. */
   clientQuery = '';
