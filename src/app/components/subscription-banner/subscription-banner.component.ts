@@ -10,6 +10,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { SubscriptionNoticeService } from 'app/service/subscription-notice.service';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH, PAY_INVOICE_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { KEEP_CLIENTS_PATH } from 'app/components/free-plan-keep-clients/keep-clients.path';
 import { BANNER_HIDDEN_ON_KEY, bannerCanBeHidden, bannerHiddenToday, localDay } from './banner-hide';
 
 /** The trial banner appears in the last 7 days. */
@@ -22,8 +23,14 @@ export interface BannerView {
   textParams?: Record<string, unknown>;
   /** No button when absent (payment incident: nothing to do, the access continues). */
   actionKey?: string;
-  /** 'pay' = page of the open invoice (amount, then confirmation); 'checkout' = payment screen. */
-  action?: 'pay' | 'checkout';
+  /**
+   * 'pay' = page of the open invoice (amount, then confirmation); 'checkout' = payment screen; 'keep' = choose the
+   * clients kept on the free plan (test 15).
+   */
+  action?: 'pay' | 'checkout' | 'keep';
+  /** A second, lighter button (test 15: « Choisir une offre » next to « Garder mes clients »). */
+  secondaryActionKey?: string;
+  secondaryAction?: 'checkout';
 }
 
 /**
@@ -100,11 +107,16 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
     }
   }
 
-  act(): void {
+  act(which: 'main' | 'secondary' = 'main'): void {
     const view = this.view;
-    if (!view || !view.action) return;
+    const action = which === 'secondary' ? view?.secondaryAction : view?.action;
+    if (!view || !action) return;
+    if (action === 'keep') {
+      void this.router.navigate([KEEP_CLIENTS_PATH]);
+      return;
+    }
     const invoiceId = this.state?.openInvoiceId;
-    if (view.action === 'pay' && invoiceId) {
+    if (action === 'pay' && invoiceId) {
       // Late payment: the invoice page shows the amount and the method (or saved card) and pays only after the
       // coach confirms (payment audit CE-M6); the banner never charges in one click.
       void this.router.navigate([PAY_INVOICE_PATH], { queryParams: { invoiceId } });
@@ -178,6 +190,20 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
       case 'PENDING':
         return { tone: 'danger', icon: 'lock', textKey: 'BANNER_PENDING', actionKey: 'BANNER_PAY', action: 'checkout' };
       case 'ACTIVE':
+        // Test 15 (2026-12-19): moved to the free plan with more active clients than it allows: read-only until the
+        // coach keeps few enough (the others are archived) or chooses a plan.
+        if (state.freePlanOverLimit) {
+          return {
+            tone: 'danger',
+            icon: 'lock',
+            textKey: 'BANNER_FREE_PLAN_OVER_LIMIT',
+            textParams: { max: state.maxActiveClients ?? '', count: state.activeClients ?? '' },
+            actionKey: 'FREE_PLAN_KEEP_ACTION',
+            action: 'keep',
+            secondaryActionKey: 'NOTICE_CHOOSE_PLAN',
+            secondaryAction: 'checkout',
+          };
+        }
         return null;
       default:
         // No subscription at all: read-only.

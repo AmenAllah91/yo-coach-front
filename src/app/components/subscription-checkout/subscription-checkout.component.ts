@@ -89,9 +89,9 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
           return;
         }
         this.state = state;
-        // Free plan (2026-11-10): offered only to an account that never paid and is not already on it (YoSales
-        // refuses it otherwise).
-        const freeOffered = !state.freePlan && !state.currentPeriodStart && !state.currentPeriodEnd;
+        // Free plan (2026-11-10): offered to any account not already on it. Test 15 (2026-12-19): an account that
+        // already paid may choose it too (an end without payment moves there anyway).
+        const freeOffered = !state.freePlan;
         this.plans = plans
           .filter((p) => !this.isFree(p) || freeOffered)
           .sort((a, b) => (a.price ?? 0) - (b.price ?? 0));

@@ -8,6 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { SubscriptionNotice, SubscriptionNoticeService } from 'app/service/subscription-notice.service';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { KEEP_CLIENTS_PATH } from 'app/components/free-plan-keep-clients/keep-clients.path';
 import { formatAmount } from 'app/models/subscription-onboarding.model';
 import { CoachSubscriptionStateService, featureLabel } from 'app/service/coach-subscription-state.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -92,6 +93,17 @@ export class SubscriptionNoticeComponent implements OnInit, OnDestroy {
       actionKey: 'NOTICE_CHOOSE_PLAN',
       actionPath: CHECKOUT_PATH,
     };
+    if (notice.code === 'SUBSCRIPTION_READ_ONLY' && notice.reason === 'FREE_PLAN_OVER_LIMIT') {
+      // Test 15 (2026-12-19): on the free plan with too many active clients: keep few enough, or choose a plan (banner).
+      return {
+        icon: 'users',
+        titleKey: 'NOTICE_FREE_PLAN_OVER_TITLE',
+        textKey: 'NOTICE_FREE_PLAN_OVER_TEXT',
+        textParams: { max: notice.maxClients ?? '', count: notice.activeClients ?? '' },
+        actionKey: 'FREE_PLAN_KEEP_ACTION',
+        actionPath: KEEP_CLIENTS_PATH,
+      };
+    }
     if (notice.code === 'SUBSCRIPTION_READ_ONLY' || notice.reason === 'READ_ONLY') {
       return blocked;
     }
