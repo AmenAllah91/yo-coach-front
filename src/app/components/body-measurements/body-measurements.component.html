@@ -80,7 +80,7 @@
         <div class="chart-header">
           <span>{{ 'LAST' | translate }}</span>
           <strong>{{ latestValue }}</strong>
-          <span class="curve-change" *ngIf="curveChange as change" [class.curve-change--up]="change.up">{{ change.label }}</span>
+          <span class="curve-change" *ngIf="curveChange as change" [ngClass]="'curve-change--' + change.tone">{{ change.label }}</span>
           <div class="goal-summary" *ngIf="showGoalLine">
             {{ goalLabel }}
           </div>

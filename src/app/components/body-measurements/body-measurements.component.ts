@@ -479,9 +479,10 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
 
   /**
    * « −3,2 kg du 3 sept. au 28 nov. » (a period chosen) or « −3,2 kg depuis le 3 sept. »: the first record of the curve to
-   * its last; null below two records. `up` when the value went up.
+   * its last; null below two records. `tone`: green when it went the usual way (down for weight, fat and waist, up for
+   * biceps, shoulders, chest and thighs, as in the coach's app), amber the other way.
    */
-  get curveChange(): { label: string; up: boolean } | null {
+  get curveChange(): { label: string; tone: 'good' | 'bad' | 'flat' } | null {
     const items = this.selectedMeasurements;
     if (items.length < 2) return null;
     const first = items[0];
@@ -492,7 +493,14 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     const label = this.hasPeriod
       ? this.translate.instant('MEASUREMENTS_CHANGE_BETWEEN', { change, from: this.dayLabel(first.date), to: this.dayLabel(last.date) })
       : this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(first.date) });
-    return { label, up: Math.round(value * 10) > 0 };
+    const rounded = Math.round(value * 10);
+    const tone = rounded === 0 ? 'flat' : (rounded < 0) === BodyMeasurementsComponent.lowerIsBetter(type.key) ? 'good' : 'bad';
+    return { label, tone };
+  }
+
+  /** Measures where a drop is the usual goal (the coach's app `_lowerIsBetter`). */
+  private static lowerIsBetter(key: string): boolean {
+    return !['BICEPS_RIGHT', 'BICEPS_LEFT', 'SHOULDERS', 'CHEST', 'QUADRICEPS_RIGHT', 'QUADRICEPS_LEFT'].includes(key);
   }
 
   /** « 3 sept. », « 3 sept. 2025 » for another year. */

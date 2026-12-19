@@ -64,7 +64,7 @@ describe('BodyMeasurementsComponent', () => {
       expect(component.selectedMeasurements.map((item) => item.value)).toEqual([88, 86.5]);
       expect(component.history.map((item) => item.value)).toEqual([86.5, 88]);
       expect(component.latestMeasurement?.value).toBe(84);
-      expect(component.curveChange).toEqual({ label: 'MEASUREMENTS_CHANGE_BETWEEN', up: false });
+      expect(component.curveChange).toEqual({ label: 'MEASUREMENTS_CHANGE_BETWEEN', tone: 'good' });
     });
 
     it('an empty side stays open; « Tout afficher » shows everything again', () => {
@@ -74,6 +74,17 @@ describe('BodyMeasurementsComponent', () => {
       expect(component.hasPeriod).toBeFalse();
       expect(component.selectedMeasurements.length).toBe(4);
       expect(component.curveChange?.label).toBe('MEASUREMENTS_CHANGE_SINCE');
+    });
+
+    it('a drop is good for the weight, not for the biceps', () => {
+      component.measurements = [
+        ...component.measurements,
+        { clientId: 'c1', measurementType: 'BICEPS_RIGHT', value: 38, unit: 'cm', date: '2026-09-01' },
+        { clientId: 'c1', measurementType: 'BICEPS_RIGHT', value: 37, unit: 'cm', date: '2026-10-01' },
+      ];
+      expect(component.curveChange?.tone).toBe('good');
+      component.selectedType = 'BICEPS_RIGHT';
+      expect(component.curveChange?.tone).toBe('bad');
     });
 
     it('a period without a record leaves no change to show', () => {
