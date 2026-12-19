@@ -47,6 +47,8 @@ describe('CoachPaymentsComponent', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('fr', {
       PAY_LINKED_WITH: 'Relié (clé {{hint}})',
+      PAY_KEY_ENDING: 'Clé',
+      PAY_STATUS_LINKED: 'Relié',
       PAY_ERR_STRIPE_SECRET_KEY_REFUSED: 'Clé secrète refusée',
       PAY_ERROR: 'Erreur',
       PAY_STRIPE_LINKED: 'Stripe relié',
@@ -87,7 +89,9 @@ describe('CoachPaymentsComponent', () => {
     paste('stripeKey', ' rk' + '_live_51AbCdEfGhIjKlMnWXYZ\n');
 
     expect(service.linkStripe).toHaveBeenCalledWith('rk' + '_live_51AbCdEfGhIjKlMnWXYZ');
-    expect(text()).toContain('Relié (clé …WXYZ)');
+    // 2026-12-19: « Relié » next to the title, only the end of the key below.
+    expect(text()).toContain('Relié');
+    expect(text()).toContain('Clé …WXYZ');
   });
 
   it('does not send a pasted secret key and says why at once', () => {
@@ -137,7 +141,9 @@ describe('CoachPaymentsComponent', () => {
 
     expect(service.linkStripe).toHaveBeenCalledWith('rk' + '_live_51AbCdEfGhWXYZ');
     expect(fixture.componentInstance.stripeKey).toBe('');
-    expect(text()).toContain('Relié (clé …WXYZ)');
+    // 2026-12-19: « Relié » next to the title, only the end of the key below.
+    expect(text()).toContain('Relié');
+    expect(text()).toContain('Clé …WXYZ');
     expect(text()).not.toContain('rk' + '_live_');
     expect((fixture.nativeElement as HTMLElement).querySelector('input[name="stripeKey"]')).toBeNull();
   });
