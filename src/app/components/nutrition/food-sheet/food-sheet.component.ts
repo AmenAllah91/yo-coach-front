@@ -5,15 +5,12 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FoodServing } from '@shared/models/MealPlan';
 import { defaultServingOf, servingsOf } from '@shared/models/nutrition-math';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
-import {
-  FoodMacroSplit, FoodSheetRow, allergensOf, caloriesOf, categoryOf, detailRows, dietTagsOf, macroSplit, microRows,
-  readableAmount,
-} from './food-sheet-rules';
+import { FoodMacro, allergensOf, caloriesOf, categoryOf, dietTagsOf, macrosOf, readableAmount } from './food-sheet-rules';
 
 /**
  * Food sheet (2026-12-18): opens on a click on any food of the list, catalog foods included. Name, family, allergens,
- * serving choice, calories with the macro split, then the details and the vitamins and minerals of that serving.
- * Edit / delete stay for the foods the coach may change.
+ * serving choice, then the calories, protein, carbs and fat of that serving (2026-12-20: nothing more, so it reads at a
+ * glance). Edit / delete stay for the foods the coach may change.
  */
 @Component({
   selector: 'app-food-sheet',
@@ -35,7 +32,6 @@ export class FoodSheetComponent implements OnChanges {
 
   servings: FoodServing[] = [];
   selected = 0;
-  microsOpen = false;
   imageFailed = false;
 
   constructor(private translate: TranslateService) {}
@@ -44,22 +40,18 @@ export class FoodSheetComponent implements OnChanges {
     this.servings = servingsOf(this.food);
     const main = defaultServingOf(this.food);
     this.selected = Math.max(0, this.servings.indexOf(main));
-    this.microsOpen = false;
     this.imageFailed = false;
   }
 
   get serving(): FoodServing { return this.servings[this.selected] ?? this.servings[0]; }
   get calories(): number { return Math.round(caloriesOf(this.serving)); }
-  get macros(): FoodMacroSplit[] { return macroSplit(this.serving); }
-  get details(): FoodSheetRow[] { return detailRows(this.serving); }
-  get micros(): FoodSheetRow[] { return microRows(this.serving); }
+  get macros(): FoodMacro[] { return macrosOf(this.serving); }
   get allergens(): string[] { return allergensOf(this.food); }
   get dietTags(): string[] { return dietTagsOf(this.food); }
   get category(): string | null { return categoryOf(this.food); }
   get isCatalog(): boolean { return !!this.food?.isGeneral; }
   /** The base catalog comes from USDA FoodData Central (it is the only one with families). */
   get fromUsda(): boolean { return this.isCatalog && !!this.category; }
-  get hasMacros(): boolean { return this.macros.some((m) => m.grams > 0); }
 
   amount(value: number): string {
     return readableAmount(value, this.translate.currentLang || 'fr');
