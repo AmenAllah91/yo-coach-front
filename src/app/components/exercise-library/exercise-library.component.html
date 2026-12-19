@@ -74,7 +74,7 @@
         <div class="exercise-list">
           <div
             class="exercise-item"
-            *ngFor="let exercise of filteredExercises"
+            *ngFor="let exercise of filteredExercises; trackBy: trackExercise"
             [class.selected]="selectedExercise === exercise.id"
             (click)="selectExercise(exercise.id!)"
           >
@@ -293,7 +293,7 @@
         <button
           class="mobile-exercise-option"
           type="button"
-          *ngFor="let exercise of filteredExercises"
+          *ngFor="let exercise of filteredExercises; trackBy: trackExercise"
           [class.selected]="selectedExercise === exercise.id"
           (click)="selectExercise(exercise.id!); closeExerciseSelectModal()"
         >
