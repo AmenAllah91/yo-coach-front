@@ -7268,6 +7268,8 @@
   "FEATURE_SWITCH_FOUNDING_COACH_HINT": "Coupé : les codes d'invitation ne donnent plus le badge. Les coachs qui l'ont déjà le gardent.",
   "FEATURE_SWITCH_PROGRAMS_PAUSE": "Pause des programmes si le coach est bloqué",
   "FEATURE_SWITCH_PROGRAMS_PAUSE_HINT": "En marche : quand l'abonnement d'un coach est bloqué, ses clients voient « Votre programme est en pause » à la place de leurs séances et de leur nutrition. Coupé : ils gardent leurs programmes.",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE": "Mise à jour obligatoire de l'app iPhone",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE_HINT": "En marche : 6 heures après la sortie d'une nouvelle version sur l'App Store, un téléphone qui a une version plus ancienne doit la mettre à jour pour ouvrir l'app (avant ces 6 heures, une simple bande la propose). Coupé : l'app n'oblige plus à mettre à jour (sauf version minimale réglée sur le serveur).",
   "INVITE_FOUNDING": "Donner le badge Founding Coach",
   "INVITE_FOUNDING_STOPPED": "Le badge Founding Coach est arrêté : ce code ne le donnera pas tant que l'interrupteur est coupé.",
   "INVITE_FOUNDING_NOT_GIVEN": "Badge Founding Coach pas donné (arrêté à l'inscription)",

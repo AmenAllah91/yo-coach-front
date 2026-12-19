@@ -7268,6 +7268,8 @@
   "FEATURE_SWITCH_FOUNDING_COACH_HINT": "Off: invitation codes no longer give the badge. Coaches who already have it keep it.",
   "FEATURE_SWITCH_PROGRAMS_PAUSE": "Pause programs when the coach is blocked",
   "FEATURE_SWITCH_PROGRAMS_PAUSE_HINT": "On: when a coach's subscription is blocked, their clients see “Your program is paused” instead of their workouts and nutrition. Off: they keep their programs.",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE": "Required update of the iPhone app",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE_HINT": "On: 6 hours after a new version comes out on the App Store, a phone with an older version must update to open the app (before those 6 hours, a banner only offers it). Off: the app no longer requires the update (except a minimum version set on the server).",
   "INVITE_FOUNDING": "Give the Founding Coach badge",
   "INVITE_FOUNDING_STOPPED": "The Founding Coach badge is stopped: this code will not give it while the switch is off.",
   "INVITE_FOUNDING_NOT_GIVEN": "Founding Coach badge not given (stopped at sign-up)",
