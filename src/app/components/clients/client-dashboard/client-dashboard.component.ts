@@ -1,10 +1,11 @@
 import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription, catchError, forkJoin, map, of, timeout } from 'rxjs';
+import { Subscription, catchError, distinctUntilChanged, forkJoin, map, of, skip, timeout } from 'rxjs';
+import { ProgramPauseState } from 'app/service/program-pause.state';
 import { AuthService } from '@config/auth.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
@@ -96,6 +97,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   private loadRequest = 0;
   private subscriptions = new Subscription();
   private loadSubscriptions = new Subscription();
+  private readonly pause = inject(ProgramPauseState);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -116,8 +118,15 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
   private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
 
+  /** 2026-12-19: the coach's subscription is blocked: one card « Programme en pause » for today's workout and meals. */
+  get programsPaused(): boolean { return this.pause.paused$.value; }
+
   async ngOnInit(): Promise<void> {
     this.theme.ensureLoaded();
+    // The pause starts or ends (the coach is blocked / unblocked): today's plan is read again.
+    this.subscriptions.add(this.pause.paused$.pipe(distinctUntilChanged(), skip(1)).subscribe(() => {
+      if (this.clientId) this.load();
+    }));
     this.subscriptions.add(this.chatUnread.unreadCounts$.subscribe(counts => {
       this.unreadMessages = Array.from(counts.values()).reduce((total, count) => total + count, 0);
     }));

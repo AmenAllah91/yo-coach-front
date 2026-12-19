@@ -42,6 +42,18 @@
       <!-- Today's plan -->
       <h2 class="section-title">{{ fr ? "Programme d'aujourd'hui" : enOrAr("Today's plan") }}</h2>
 
+      <!-- 2026-12-19: the coach is blocked: the program is paused, nothing to price nor pay for the client. -->
+      <section *ngIf="programsPaused" class="yc-card rest-card" role="status" data-test="program-paused">
+        <span class="yc-icon-tile" style="--tile-size: 46px"><i-feather name="pause"></i-feather></span>
+        <div>
+          <h3 class="yc-card-title">{{ fr ? 'Programme en pause' : enOrAr('Program paused') }}</h3>
+          <p class="yc-subtitle">
+            {{ fr ? 'Votre programme est en pause pour le moment. Votre coach a été prévenu.' : enOrAr('Your program is paused for now. Your coach has been told.') }}
+          </p>
+        </div>
+      </section>
+
+      <ng-container *ngIf="!programsPaused">
       <section *ngIf="hasWorkout; else restDay" class="workout-card">
         <div class="workout-card__top">
           <span>{{ fr ? 'Séance' : enOrAr('Workout') }}</span>
@@ -117,6 +129,7 @@
           </div>
         </section>
       </ng-template>
+      </ng-container>
 
       <!-- Tasks -->
       <div class="tasks-head">
