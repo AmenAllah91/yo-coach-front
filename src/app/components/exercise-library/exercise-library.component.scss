@@ -908,45 +908,6 @@
 .image-from-video { margin: 6px 0 0; font-size: 12px; color: light-dark(#64748b, #9ea4ad); text-align: center; }
 
 /* « Tous / Mes exercices » (2026-12-09). */
-.owner-filter {
-  display: inline-flex;
-  gap: 4px;
-  margin-bottom: 1rem;
-  padding: 3px;
-  border: 1px solid light-dark(#cfd7e3, #363d46);
-  border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
-}
-.owner-filter__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: light-dark(#475569, #bfc5ce);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &.active {
-    background: light-dark(#e8f6fd, #173040);
-    color: light-dark(#0b6a96, #8fd3f3);
-  }
-  &:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
-}
-.owner-filter__count {
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: light-dark(#f1f5f9, #2a2f35);
-  font-size: 11px;
-  text-align: center;
-}
-.owner-filter--picker { margin: 0 12px 8px; }
 
 .no-exercises__create {
   display: inline-flex;
@@ -985,20 +946,6 @@
   &.selected { background: var(--primary, #0e87cc); border-color: var(--primary, #0e87cc); color: #fff; }
 }
 
-/* Type en barre + bouton « Corps » (2026-12-18). */
-.body-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 0.75rem; }
-.body-filters .owner-filter { margin-bottom: 0; }
-.body-filters--picker { margin: 0 12px 8px; }
-.body-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; cursor: pointer;
-  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #1d2125); color: light-dark(#475569, #bfc5ce);
-  font: inherit; font-size: 0.875rem; font-weight: 600;
-  svg { width: 18px; height: 18px; }
-  &:hover, &.active { border-color: #44b4df; color: light-dark(#0b6a96, #8fd3f3); }
-  &.active { background: light-dark(#e8f6fd, #173040); }
-}
-.body-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 0.9rem; }
-.body-tags--picker { margin: 0 12px 8px; }
-.body-tag { border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer;
-  background: light-dark(#e8f6fd, #173040); color: light-dark(#0b6a96, #8fd3f3); }
-.body-tags__clear { border: 0; background: none; color: light-dark(#64748b, #9ea4ad); font-size: 12px; cursor: pointer; text-decoration: underline; }
+/* Rangée de filtres (2026-12-19) : sous la recherche. */
+.library-filters { margin: -0.6rem 0 1rem; }
+.library-filters--picker { margin: 0 12px 10px; }

@@ -63,6 +63,7 @@ import { libraryCopiesInProgress } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
 import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
 import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
+import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -105,7 +106,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -600,28 +601,20 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.facade.searchQuery = v;
   }
 
-  get muscleFilter(): string {
-    return this.facade.muscleFilter;
+  /**
+   * « Créer « … » » du panneau reprend les filtres (2026-12-19) : le type choisi, le muscle et le matériel quand un
+   * seul est coché.
+   */
+  get quickExerciseType(): string {
+    return this.facade.bodyFilter.type;
   }
 
-  set muscleFilter(v: string) {
-    this.facade.muscleFilter = v;
+  get quickExerciseMuscle(): string {
+    return this.facade.bodyFilter.muscles.length === 1 ? this.facade.bodyFilter.muscles[0] : '';
   }
 
-  get equipmentFilter(): string {
-    return this.facade.equipmentFilter;
-  }
-
-  set equipmentFilter(v: string) {
-    this.facade.equipmentFilter = v;
-  }
-
-  get typeFilter(): string {
-    return this.facade.typeFilter;
-  }
-
-  set typeFilter(v: string) {
-    this.facade.typeFilter = v;
+  get quickExerciseEquipment(): string {
+    return this.facade.bodyFilter.equipment.length === 1 ? this.facade.bodyFilter.equipment[0] : '';
   }
 
   get editingExerciseDescription(): string | null {

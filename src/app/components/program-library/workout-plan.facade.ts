@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, tap } from 'rxjs';
 
-import { ExerciseService, PageResponse } from 'app/service/exercise.service';
+import { ExerciseService, LIBRARY_PAGE_SIZE, allPages } from 'app/service/exercise.service';
+import { BodyFilter, BodyMapExercise, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
+import { filterExercises, isOwnExercise } from '../exercise-library/exercise-library-rules';
 import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { restParts } from '@shared/models/coach-defaults';
@@ -84,13 +86,25 @@ export class WorkoutPlanFacade {
   replaceTarget: { id: string; name: string } | null = null;
 
   searchQuery = '';
-  muscleFilter = '';
-  equipmentFilter = '';
-  typeFilter = '';
+  /** La rangée « Corps / Muscles / Matériel » (2026-12-19), comme la bibliothèque, et « Mes exercices ». */
+  bodyFilter: BodyFilter = { ...EMPTY_BODY_FILTER };
+  mineOnly = false;
 
+  /**
+   * Tous les exercices que le panneau propose (ceux du coach, ceux de YoCoach), lus une fois en quelques grandes
+   * pages (2026-12-19) : la recherche et les filtres se font ici, car on coche plusieurs muscles et matériels, ce que
+   * le serveur ne sait pas faire. Avant : le serveur, 10 par 10, un seul muscle.
+   */
+  private drawerAll: Exercise[] = [];
+  /** La liste après la recherche et « Mes exercices », avant la rangée : ses nombres. */
+  drawerBase: Exercise[] = [];
+  /** Combien d'exercices du coach (bouton « Mes exercices »). */
+  myExerciseCount = 0;
+
+  /** The page shown (10 exercises of the filtered list). */
   exerciseDatabase: Exercise[] = [];
   loading = false;
-  /** Total of the current search (all pages), and whether the list was fetched once. */
+  /** Total of the current search and filters (all pages), and whether the list was fetched once. */
   totalExercises = 0;
   exercisesLoaded = false;
 
@@ -191,9 +205,8 @@ export class WorkoutPlanFacade {
     this.hoveringExerciseId = null;
 
     this.searchQuery = '';
-    this.muscleFilter = '';
-    this.equipmentFilter = '';
-    this.typeFilter = '';
+    this.bodyFilter = { ...EMPTY_BODY_FILTER };
+    this.mineOnly = false;
 
     this.page = 0;
     this.size = 10;
@@ -570,37 +583,47 @@ export class WorkoutPlanFacade {
   loadExercisesFromAPI() {
     this.loading = true;
 
-    const filters = {
-      name: this.searchQuery,
-      muscle: this.muscleFilter,
-      equipment: this.equipmentFilter,
-      type: this.typeFilter,
-    };
-
     // The exercise panel shows its own loading state: no full-screen loader.
-    this.exerciseRefService
-      .getExercises(this.page, this.size, filters, true)
-      .subscribe({
-        next: (res: PageResponse<Exercise>) => {
-          this.exerciseDatabase = (res.content || []).map((e: Exercise) =>
-            this.normalizeExerciseForDrawer(e),
-          );
+    allPages((page) => this.exerciseRefService.getExercises(page, LIBRARY_PAGE_SIZE, {}, true)).subscribe({
+      next: (list: Exercise[]) => {
+        this.drawerAll = list.map((e: Exercise) => this.normalizeExerciseForDrawer(e));
+        this.exercisesLoaded = true;
+        this.loading = false;
+        this.applyDrawerFilters();
+      },
+      error: (error) => {
+        console.error('Error loading exercises:', error);
+        this.loading = false;
+      },
+    });
+  }
 
-          this.totalPages = res.totalPages ?? 1;
-          this.totalExercises = res.totalElements ?? this.exerciseDatabase.length;
-          this.exercisesLoaded = true;
-          this.loading = false;
-        },
-        error: (error) => {
-          console.error('Error loading exercises:', error);
-          this.loading = false;
-        },
-      });
+  /** La recherche, « Mes exercices » puis la rangée, et la page montrée (2026-12-19). */
+  applyDrawerFilters() {
+    this.myExerciseCount = this.drawerAll.filter(isOwnExercise).length;
+    this.drawerBase = filterExercises<Exercise>(this.drawerAll, {
+      search: this.searchQuery, equipment: '', muscle: '', type: '', owner: this.mineOnly ? 'MINE' : 'ALL',
+    }, isOwnExercise);
+    const filtered = this.drawerBase.filter((e) => matchesBodyFilter(e as BodyMapExercise, this.bodyFilter));
+    this.totalExercises = filtered.length;
+    this.totalPages = Math.max(1, Math.ceil(filtered.length / this.size));
+    this.page = Math.min(this.page, this.totalPages - 1);
+    this.exerciseDatabase = filtered.slice(this.page * this.size, (this.page + 1) * this.size);
   }
 
   onFilterChange() {
     this.page = 0;
-    this.loadExercisesFromAPI();
+    this.applyDrawerFilters();
+  }
+
+  setBodyFilter(filter: BodyFilter) {
+    this.bodyFilter = filter;
+    this.onFilterChange();
+  }
+
+  setMineOnly(mine: boolean) {
+    this.mineOnly = mine;
+    this.onFilterChange();
   }
 
   /** « Créer « … » » of the exercise panel is open (its short form takes the list's place). */
@@ -609,22 +632,22 @@ export class WorkoutPlanFacade {
   /** An exercise just created from the panel: shown first in the list, ready to be added like the others. */
   addCreatedExercise(created: Exercise): Exercise {
     const exercise = this.normalizeExerciseForDrawer(created);
-    this.exerciseDatabase = [exercise, ...this.exerciseDatabase.filter((item) => !exercise.id || item.id !== exercise.id)];
-    this.totalExercises += 1;
+    this.drawerAll = [exercise, ...this.drawerAll.filter((item) => !exercise.id || item.id !== exercise.id)];
+    this.applyDrawerFilters();
     return exercise;
   }
 
   nextPage() {
     if (this.page + 1 < this.totalPages) {
       this.page++;
-      this.loadExercisesFromAPI();
+      this.applyDrawerFilters();
     }
   }
 
   prevPage() {
     if (this.page > 0) {
       this.page--;
-      this.loadExercisesFromAPI();
+      this.applyDrawerFilters();
     }
   }
 
@@ -633,7 +656,7 @@ export class WorkoutPlanFacade {
       return;
     }
     this.page = targetPage;
-    this.loadExercisesFromAPI();
+    this.applyDrawerFilters();
   }
 
   openExerciseSelector() {
