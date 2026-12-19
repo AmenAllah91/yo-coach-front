@@ -30,6 +30,8 @@
         <i-feather name="archive"></i-feather>
         <div>
           <p>{{ 'FREE_PLAN_KEEP_ARCHIVE_NOTE' | translate }}</p>
+          <!-- 2026-12-19: meanwhile, every client of the coach sees « Programme en pause ». -->
+          <p *ngIf="state?.clientProgramsPause" data-test="clients-paused">{{ 'FREE_PLAN_KEEP_CLIENTS_PAUSED' | translate }}</p>
         </div>
       </div>
 
