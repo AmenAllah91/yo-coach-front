@@ -680,3 +680,14 @@
 .list-empty__files {
   margin-top: 14px;
 }
+
+/* 2026-12-19: the coach is blocked, the program is paused (above the week, in place of the empty week). */
+.program-paused {
+  align-items: flex-start;
+  margin: 0 0 12px;
+
+  .program-paused__history {
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+}

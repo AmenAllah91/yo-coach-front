@@ -33,6 +33,11 @@ export interface CoachSubscriptionState {
    * (allowed false = locked). Empty or absent when the product has no catalog.
    */
   features?: CoachFeature[] | null;
+  /**
+   * 2026-12-19 (added by CE): once this subscription is blocked, the coach's clients see « Programme en pause » in place
+   * of their programs (false for an invited coach, the free plan, or when the admin switched the rule off).
+   */
+  clientProgramsPause?: boolean;
   /** Active clients of the coach, demo client excluded (added by CE, SUB-22). */
   activeClients?: number | null;
   /**

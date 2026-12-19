@@ -70,6 +70,24 @@ describe('SubscriptionBannerComponent (SUB-30)', () => {
     c.ngOnDestroy();
   });
 
+  it('2026-12-19: says what happens to the clients when their programs pause with the account', () => {
+    const paused = { clientProgramsPause: true };
+    expect(view(state({ ...paused, status: 'EXPIRED', readOnly: true, currentPeriodEnd: '2026-09-01T00:00:00Z' }))?.clientsKey)
+      .toBe('BANNER_CLIENTS_PAUSED');
+    expect(view(state({ ...paused, status: 'PAST_DUE', openInvoiceId: 4 }))?.clientsKey).toBe('BANNER_CLIENTS_LATER');
+    expect(view(state({ ...paused, status: 'TRIAL', trialDaysLeft: 3 }))?.clientsKey).toBe('BANNER_CLIENTS_LATER');
+    // The saved card pays at the end of the trial: nothing stops.
+    expect(view(state({ ...paused, status: 'TRIAL', trialDaysLeft: 3, autoCharge: true }))?.clientsKey).toBeUndefined();
+    // Payment incident: nobody is cut. No subscription at all: the clients are never paused.
+    expect(view(state({ ...paused, status: 'PAST_DUE', openInvoiceId: 4, paymentIncident: true }))?.clientsKey).toBeUndefined();
+    expect(view(state({ ...paused, readOnly: true }))?.clientsKey).toBeUndefined();
+    // The rule does not reach this coach (invited, free plan, switch off): the banners stay as they were.
+    expect(view(state({ status: 'EXPIRED', readOnly: true }))?.clientsKey).toBeUndefined();
+    // Test 15: the free plan over its limit pauses every client until the coach keeps few enough or pays.
+    expect(view(state({ ...paused, status: 'ACTIVE', freePlan: true, readOnly: true, freePlanOverLimit: true,
+      maxActiveClients: 3, activeClients: 5 }))?.clientsKey).toBe('BANNER_CLIENTS_PAUSED');
+  });
+
   it('no banner for an active subscription or an unknown state', () => {
     expect(view(state({ status: 'ACTIVE', brandingAllowed: true }))).toBeNull();
     expect(view(null)).toBeNull();

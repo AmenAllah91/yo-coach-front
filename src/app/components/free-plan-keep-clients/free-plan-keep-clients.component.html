@@ -20,6 +20,8 @@
       <div class="card">
         <p>{{ 'FREE_PLAN_KEEP_INTRO' | translate: { max: max, count: clients.length } }}</p>
         <p class="muted">{{ 'FREE_PLAN_KEEP_ARCHIVE_NOTE' | translate }}</p>
+        <!-- 2026-12-19: meanwhile, every client of the coach sees « Programme en pause ». -->
+        <p *ngIf="state?.clientProgramsPause" class="muted" data-test="clients-paused">{{ 'FREE_PLAN_KEEP_CLIENTS_PAUSED' | translate }}</p>
       </div>
 
       <p class="counter" [class.full]="kept.size === max">
