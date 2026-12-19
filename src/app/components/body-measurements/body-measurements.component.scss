@@ -1048,7 +1048,7 @@
   background: light-dark(#eef7fd, #1a2a35);
 }
 
-/* « −3,2 kg du 3 sept. au 28 nov. »: green when the value went down, amber when it went up (as on the mobile). */
+/* « −3,2 kg du 3 sept. au 28 nov. »: green the usual way, amber the other way, grey unchanged (as in the coach's app). */
 .chart-header .curve-change {
   display: inline-flex;
   align-items: center;
@@ -1062,9 +1062,14 @@
   font-weight: 650;
 }
 
-.chart-header .curve-change--up {
+.chart-header .curve-change--bad {
   color: light-dark(#d97706, #f0b46b);
   background: light-dark(#fff7ed, #33261a);
+}
+
+.chart-header .curve-change--flat {
+  color: light-dark(#6b7280, #a7abb4);
+  background: light-dark(#f3f4f6, #24282d);
 }
 
 @media (max-width: 768px) {
