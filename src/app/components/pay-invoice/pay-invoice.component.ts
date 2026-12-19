@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { catchError, forkJoin, of } from 'rxjs';
 
@@ -12,6 +12,7 @@ import { CoachInvoice } from 'app/models/coach-invoice.model';
 import { cardLabel } from 'app/models/coach-subscription-state.model';
 import { formatAmount } from 'app/models/subscription-onboarding.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 /**
  * SUB-36: target of the "Pay my invoice" link of the billing emails (/billing/pay?invoiceId=...). Payment audit CE-M6:
@@ -24,61 +25,8 @@ import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/compo
   selector: 'app-pay-invoice',
   standalone: true,
   imports: [CommonModule, TranslateModule, FeatherModule, PaymentIncidentNoticeComponent],
-  template: `
-    <section class="pay-invoice">
-      <!-- Audit 2026-11-27: payment down (payment incident): let in without paying, the invoice stays to pay. -->
-      <div class="card" *ngIf="notice" role="status">
-        <i-feather name="check-circle" class="icon ok"></i-feather>
-        <h1>{{ notice | translate }}</h1>
-        <button type="button" class="btn-primary" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
-      </div>
-      <ng-container *ngIf="!notice">
-      <div class="card" *ngIf="error; else ready" role="alert">
-        <i-feather name="alert-circle" class="icon"></i-feather>
-        <h1>{{ error | translate }}</h1>
-        <button type="button" class="btn-primary" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
-        <button type="button" class="btn-link" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
-      </div>
-      <ng-template #ready>
-        <div class="card" *ngIf="invoice && !paying; else waiting">
-          <h1>{{ 'MY_SUB_INVOICE' | translate }}<ng-container *ngIf="invoice.planName"> · {{ invoice.planName }}</ng-container></h1>
-          <p class="label">{{ 'CHECKOUT_TOTAL' | translate }}</p>
-          <p class="amount">{{ amount }}</p>
-          <app-payment-incident-notice></app-payment-incident-notice>
-          <button type="button" class="btn-primary" (click)="pay()">
-            {{ (savedCard ? 'MY_SUB_PAY_WITH_CARD' : method === 'STRIPE' || method === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
-          </button>
-          <p class="secure"><i-feather name="lock"></i-feather>{{ (method === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE' : method === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate }}</p>
-          <button type="button" class="btn-link" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
-        </div>
-      </ng-template>
-      <ng-template #waiting>
-        <div class="card" role="status">
-          <span class="spinner"></span>
-          <!-- While the invoice loads: only a spinner (nothing is charged without the click below). -->
-          <h1 *ngIf="paying">{{ 'CHECKOUT_REDIRECTING' | translate }}</h1>
-        </div>
-      </ng-template>
-      </ng-container>
-    </section>
-  `,
-  styles: [`
-    :host { display: block; min-height: 100vh; background: light-dark(#f7f8fb, #161a1e); }
-    .pay-invoice { display: flex; justify-content: center; padding: 48px 16px; box-sizing: border-box; color: light-dark(#111827, #e8ecf6); }
-    .card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 440px; padding: 32px 24px; border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 16px; background: light-dark(#ffffff, #1d2125); text-align: center; }
-    h1 { margin: 4px 0 0; font-size: 19px; font-weight: 700; }
-    .label { margin: 8px 0 0; color: light-dark(#6b7280, #a7abb4); font-size: 14px; }
-    .amount { margin: 0; font-size: 28px; font-weight: 800; }
-    .secure { display: flex; align-items: center; gap: 6px; margin: 0; color: light-dark(#6b7280, #a7abb4); font-size: 13px; }
-    .secure i-feather { width: 14px; height: 14px; }
-    .icon { width: 44px; height: 44px; color: light-dark(#d97706, #ee8a2c); }
-    .icon.ok { color: light-dark(#059669, #34d399); }
-    button { font: inherit; cursor: pointer; }
-    .btn-primary { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 10px; background: #38ace0; color: #ffffff; font-weight: 700; }
-    .btn-link { border: 0; background: none; color: light-dark(#4b5563, #bfc5cd); text-decoration: underline; }
-    .spinner { display: inline-block; width: 36px; height: 36px; border: 4px solid light-dark(#d9eef9, #2d3a40); border-top-color: #39aeef; border-radius: 50%; animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  `],
+  templateUrl: './pay-invoice.component.html',
+  styleUrl: './pay-invoice.component.scss',
 })
 export class PayInvoiceComponent implements OnInit {
   error = '';
@@ -92,10 +40,31 @@ export class PayInvoiceComponent implements OnInit {
   notice = '';
 
   constructor(private route: ActivatedRoute, private router: Router, private billing: CoachBillingService,
-              public states: CoachSubscriptionStateService) {}
+              public states: CoachSubscriptionStateService, @Optional() private translate?: TranslateService) {}
 
   get amount(): string {
     return formatAmount(this.invoice?.amount, this.invoice?.currency);
+  }
+
+  /** An amount of the invoice, in its currency. */
+  money(value: number | null | undefined): string {
+    return formatAmount(value ?? 0, this.invoice?.currency);
+  }
+
+  /** The invoice is late: its due day is past. */
+  get late(): boolean {
+    const due = this.invoice?.dueDate?.slice(0, 10);
+    return (this.invoice?.status ?? '').toUpperCase() === 'OVERDUE' || (!!due && due < new Date().toISOString().slice(0, 10));
+  }
+
+  /** yyyy-MM-dd as « 5 déc. 2026 » in the language of the app. */
+  day(value: string | null | undefined): string {
+    if (!value) return '';
+    const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return value;
+    const lang = this.translate?.currentLang || this.translate?.defaultLang || 'fr';
+    return new Intl.DateTimeFormat(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(y, m - 1, d, 12)));
   }
 
   ngOnInit(): void {

@@ -1,0 +1,79 @@
+<section class="pay-invoice">
+  <!-- Audit 2026-11-27: payment down (payment incident): let in without paying, the invoice stays to pay. -->
+  <div class="card card--center" *ngIf="notice" role="status">
+    <span class="result-icon result-icon--ok"><i-feather name="check"></i-feather></span>
+    <h1>{{ notice | translate }}</h1>
+    <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+  </div>
+  <ng-container *ngIf="!notice">
+    <div class="card card--center" *ngIf="error; else ready" role="alert">
+      <span class="result-icon result-icon--warn"><i-feather name="alert-circle"></i-feather></span>
+      <h1>{{ error | translate }}</h1>
+      <div class="actions">
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
+        <button type="button" class="bx-btn bx-btn--ghost bx-btn--block" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+      </div>
+    </div>
+    <ng-template #ready>
+      <article class="card invoice" *ngIf="invoice && !paying; else waiting" [attr.aria-label]="'BILLING_INVOICE_NO' | translate: { id: invoice.id }">
+        <header class="invoice__head">
+          <div>
+            <p class="brand">YoCoach</p>
+            <h1>{{ 'BILLING_INVOICE_NO' | translate: { id: invoice.id } }}</h1>
+          </div>
+          <span class="bx-pill" [class.bx-pill--warn]="late" [class.bx-pill--info]="!late">
+            {{ (late ? 'INVOICE_STATUS_OVERDUE' : 'INVOICE_STATUS_UNPAID') | translate }}
+          </span>
+        </header>
+
+        <div class="invoice__amount">
+          <p class="bx-eyebrow">{{ 'CHECKOUT_TOTAL' | translate }}</p>
+          <p class="amount bx-num">{{ amount }}</p>
+          <p *ngIf="invoice.dueDate" class="due" [class.due--late]="late">
+            <i-feather name="calendar"></i-feather>{{ 'BILLING_DETAIL_DUE' | translate }} · {{ day(invoice.dueDate) }}
+          </p>
+        </div>
+
+        <dl class="invoice__lines">
+          <div *ngIf="invoice.planName">
+            <dt>{{ 'BILLING_LINE_PLAN' | translate: { plan: invoice.planName } }}</dt>
+            <dd class="bx-num">{{ money(invoice.baseAmount ?? invoice.amount) }}</dd>
+          </div>
+          <div *ngIf="invoice.addonAmount">
+            <dt>{{ 'CHECKOUT_ADDONS' | translate }}</dt>
+            <dd class="bx-num">{{ money(invoice.addonAmount) }}</dd>
+          </div>
+          <div *ngIf="invoice.discountAmount" class="minus">
+            <dt>{{ 'CHECKOUT_DISCOUNT' | translate }}</dt>
+            <dd class="bx-num">− {{ money(invoice.discountAmount) }}</dd>
+          </div>
+          <div *ngIf="invoice.referralCreditAmount" class="minus">
+            <dt>{{ 'MY_SUB_REFERRAL_CREDIT' | translate }}</dt>
+            <dd class="bx-num">− {{ money(invoice.referralCreditAmount) }}</dd>
+          </div>
+          <div class="total">
+            <dt>{{ 'BILLING_TOTAL' | translate }}</dt>
+            <dd class="bx-num">{{ amount }}</dd>
+          </div>
+        </dl>
+
+        <div class="invoice__pay">
+          <app-payment-incident-notice></app-payment-incident-notice>
+          <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="pay()">
+            <i-feather name="lock"></i-feather>
+            {{ (savedCard ? 'MY_SUB_PAY_WITH_CARD' : method === 'STRIPE' || method === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
+          </button>
+          <p class="secure"><i-feather name="shield"></i-feather>{{ (method === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE' : method === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate }}</p>
+          <button type="button" class="bx-btn bx-btn--ghost bx-btn--block" (click)="toDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+        </div>
+      </article>
+    </ng-template>
+    <ng-template #waiting>
+      <div class="card card--center" role="status">
+        <span class="result-icon result-icon--info"><span class="bx-spinner"></span></span>
+        <!-- While the invoice loads: only a spinner (nothing is charged without the click below). -->
+        <h1 *ngIf="paying">{{ 'CHECKOUT_REDIRECTING' | translate }}</h1>
+      </div>
+    </ng-template>
+  </ng-container>
+</section>

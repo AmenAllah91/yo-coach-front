@@ -354,7 +354,9 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
   // ── At a glance, buying links, export ──
   get monthTotal(): string {
     const totals = this.summary?.receivedThisMonth || [];
-    return totals.length ? totals.map((t) => this.format.money(t.amount, t.currency)).join(' · ') : this.format.money(0, 'EUR');
+    // Nothing yet: 0 in the coach's own currency (first offer, else the first currency of the account), not always euros.
+    const currency = this.offers[0]?.currency || this.account?.currencies?.[0] || 'EUR';
+    return totals.length ? totals.map((t) => this.format.money(t.amount, t.currency)).join(' · ') : this.format.money(0, currency);
   }
 
   async copyBuyLink(offer: CoachOffer): Promise<void> {

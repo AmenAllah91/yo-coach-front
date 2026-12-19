@@ -236,6 +236,16 @@ function decimalsOf(code: string): number {
  * SUB-61: "50,000 TND" / "15 $" / "13,50 EUR": each currency with its own decimals (none when whole, except TND), the
  * code after the amount ("$" for dollars). Payment audit D6: never "TND" for another currency.
  */
+/**
+ * 2026-12-19: YoSales stores « no limit » as the largest whole number (2147483647): any limit this big is « unlimited »
+ * on screen (never « up to 2147483647 clients »).
+ */
+export const UNLIMITED_UNITS = 1_000_000;
+
+export function isUnlimitedUnits(units: number | null | undefined): boolean {
+  return units == null || units >= UNLIMITED_UNITS;
+}
+
 export function formatAmount(amount: number | null | undefined, currency: string | null | undefined, locale = 'fr-FR'): string {
   if (amount == null) {
     return '';

@@ -4,139 +4,151 @@
     <p>{{ 'CHECKOUT_SUBTITLE' | translate }}</p>
   </header>
 
-  <div *ngIf="loading" class="state-box" role="status">
-    <span class="spinner"></span>
+  <div *ngIf="loading" class="tiers tiers--loading" role="status">
     <span class="sr-only">{{ 'LOADING' | translate }}</span>
+    <div *ngFor="let _ of [1, 2, 3]" class="tier tier--ghost">
+      <span class="bx-skeleton" style="width: 40%"></span>
+      <span class="bx-skeleton" style="width: 70%; height: 26px"></span>
+      <span class="bx-skeleton"></span><span class="bx-skeleton" style="width: 80%"></span>
+    </div>
   </div>
 
-  <div *ngIf="!loading && loadError" class="state-box" role="alert">
+  <div *ngIf="!loading && loadError" class="bx-card bx-empty" role="alert">
+    <span class="bx-badge-icon"><i-feather name="alert-circle"></i-feather></span>
     <p>{{ 'CHECKOUT_LOAD_ERROR' | translate }}</p>
-    <button type="button" class="btn-secondary" (click)="load()">{{ 'RETRY' | translate }}</button>
+    <button type="button" class="bx-btn bx-btn--sm" (click)="load()">{{ 'RETRY' | translate }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !loadError && state">
     <!-- Already paying: nothing to start here. -->
-    <div *ngIf="!canPay && !embedded" class="state-box">
-      <i-feather name="check-circle" class="state-icon"></i-feather>
-      <p>{{ (state.status === 'PAST_DUE' ? 'CHECKOUT_PAST_DUE' : 'CHECKOUT_ALREADY_ACTIVE') | translate }}</p>
-      <button type="button" class="btn-secondary" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    <div *ngIf="!canPay && !embedded" class="bx-card bx-empty">
+      <span class="bx-badge-icon ok-icon"><i-feather name="check-circle"></i-feather></span>
+      <strong>{{ (state.status === 'PAST_DUE' ? 'CHECKOUT_PAST_DUE' : 'CHECKOUT_ALREADY_ACTIVE') | translate }}</strong>
+      <button type="button" class="bx-btn bx-btn--sm" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
     </div>
 
     <ng-container *ngIf="canPay">
-      <div *ngIf="isTrial" class="notice" role="note">
-        <i-feather name="info"></i-feather>
-        <span>{{ 'CHECKOUT_TRIAL_ENDS_TODAY' | translate }}</span>
-      </div>
-      <div *ngIf="isFreePlan" class="notice" role="note">
-        <i-feather name="info"></i-feather>
-        <span>{{ 'CHECKOUT_FROM_FREE_PLAN' | translate }}</span>
-      </div>
-
-      <div *ngIf="showCycleToggle" class="cycle-toggle" role="radiogroup" [attr.aria-label]="'CHECKOUT_BILLING_CYCLE' | translate">
-        <button type="button" role="radio" [attr.aria-checked]="cycle === 'MONTHLY'" [class.active]="cycle === 'MONTHLY'"
-          [disabled]="paying" (click)="setCycle('MONTHLY')">{{ 'CHECKOUT_MONTHLY' | translate }}</button>
-        <button type="button" role="radio" [attr.aria-checked]="cycle === 'YEARLY'" [class.active]="cycle === 'YEARLY'"
-          [disabled]="paying" (click)="setCycle('YEARLY')">{{ 'CHECKOUT_YEARLY' | translate }}</button>
+      <div class="toolbar">
+        <p *ngIf="state.activeClients != null" class="toolbar__clients">
+          <i-feather name="users"></i-feather>{{ 'CHECKOUT_ACTIVE_CLIENTS' | translate: { count: state.activeClients } }}
+        </p>
+        <div *ngIf="showCycleToggle" class="bx-segment" role="radiogroup" [attr.aria-label]="'CHECKOUT_BILLING_CYCLE' | translate">
+          <button type="button" role="radio" [attr.aria-checked]="cycle === 'MONTHLY'" [class.active]="cycle === 'MONTHLY'"
+            [disabled]="paying" (click)="setCycle('MONTHLY')">{{ 'CHECKOUT_MONTHLY' | translate }}</button>
+          <button type="button" role="radio" [attr.aria-checked]="cycle === 'YEARLY'" [class.active]="cycle === 'YEARLY'"
+            [disabled]="paying" (click)="setCycle('YEARLY')">{{ 'CHECKOUT_YEARLY' | translate }}</button>
+        </div>
       </div>
 
-      <p *ngIf="state.activeClients != null" class="active-clients">
-        {{ 'CHECKOUT_ACTIVE_CLIENTS' | translate: { count: state.activeClients } }}
-      </p>
+      <div *ngIf="isTrial" class="bx-callout bx-callout--info notice" role="note">
+        <i-feather name="info"></i-feather><p>{{ 'CHECKOUT_TRIAL_ENDS_TODAY' | translate }}</p>
+      </div>
+      <div *ngIf="isFreePlan" class="bx-callout bx-callout--info notice" role="note">
+        <i-feather name="info"></i-feather><p>{{ 'CHECKOUT_FROM_FREE_PLAN' | translate }}</p>
+      </div>
 
-      <div class="plan-list" role="radiogroup" [attr.aria-label]="'CHECKOUT_PLANS' | translate">
-        <button
+      <div class="tiers" role="radiogroup" [attr.aria-label]="'CHECKOUT_PLANS' | translate">
+        <div
           *ngFor="let plan of visiblePlans"
-          type="button"
+          class="tier"
           role="radio"
-          class="plan-card"
           [class.selected]="plan.id === selectedPlanId"
           [class.too-small]="isTooSmall(plan)"
+          [class.recommended]="plan.id === recommendedPlanId"
           [attr.aria-checked]="plan.id === selectedPlanId"
-          [attr.aria-disabled]="isTooSmall(plan)"
-          [disabled]="isTooSmall(plan) || paying"
-          (click)="select(plan)">
-          <span class="plan-main">
-            <strong class="plan-name">
-              {{ plan.name }}
-              <span *ngIf="isCurrent(plan)" class="plan-tag">{{ 'CHECKOUT_CURRENT_PLAN' | translate }}</span>
-            </strong>
-            <span class="plan-limit">
-              {{ plan.toUnits != null
-                  ? ('CHECKOUT_UP_TO_CLIENTS' | translate: { count: plan.toUnits })
-                  : ('CHECKOUT_UNLIMITED_CLIENTS' | translate) }}
-            </span>
-            <span *ngIf="isTooSmall(plan)" class="plan-warning">
-              {{ 'CHECKOUT_PLAN_TOO_SMALL_HINT' | translate: { count: state.activeClients, max: plan.toUnits } }}
-            </span>
+          [attr.aria-disabled]="isTooSmall(plan) || paying"
+          [attr.tabindex]="isTooSmall(plan) ? -1 : 0"
+          (click)="select(plan)"
+          (keydown.enter)="select(plan)"
+          (keydown.space)="$event.preventDefault(); select(plan)">
+          <div class="tier__tags">
+            <span *ngIf="plan.id === recommendedPlanId" class="bx-pill bx-pill--brand bx-pill--plain">{{ 'PLANS_RECOMMENDED' | translate }}</span>
+            <span *ngIf="isCurrent(plan)" class="bx-pill bx-pill--plain">{{ 'CHECKOUT_CURRENT_PLAN' | translate }}</span>
+          </div>
+          <h4 class="tier__name">{{ plan.name }}</h4>
+          <p class="tier__limit">
+            <i-feather name="users"></i-feather>
+            {{ unlimited(plan) ? ('CHECKOUT_UNLIMITED_CLIENTS' | translate) : ('CHECKOUT_UP_TO_CLIENTS' | translate: { count: plan.toUnits }) }}
+          </p>
+          <p class="tier__price">
+            <strong class="bx-num">{{ isFree(plan) ? money(0) : money(planPrice(plan)) }}</strong>
+            <span *ngIf="!isFree(plan)">{{ (plan.billingCycle === 'YEARLY' ? 'BILLING_PER_YEAR_SHORT' : 'BILLING_PER_MONTH_SHORT') | translate }}</span>
+          </p>
+          <small *ngIf="usd(plan.price) as d" class="tier__usd" [title]="'USD_CHARGED_IN_TND' | translate">{{ 'USD_APPROX' | translate: { amount: d } }}</small>
+          <!-- Plan features (2026-11-11): what each plan gives (YoSales) -->
+          <app-plan-feature-list [plan]="plan" class="tier__features"></app-plan-feature-list>
+          <p *ngIf="isTooSmall(plan)" class="tier__warning">
+            <i-feather name="alert-triangle"></i-feather>{{ 'CHECKOUT_PLAN_TOO_SMALL_HINT' | translate: { count: state.activeClients, max: plan.toUnits } }}
+          </p>
+          <span *ngIf="!isTooSmall(plan)" class="tier__choose" aria-hidden="true">
+            <i-feather *ngIf="plan.id === selectedPlanId" name="check"></i-feather>
+            {{ (plan.id === selectedPlanId ? 'PLANS_SELECTED' : 'PLANS_CHOOSE') | translate }}
           </span>
-          <span class="plan-price">
-            <strong>{{ isFree(plan) ? ('PLAN_FREE' | translate) : money(planPrice(plan)) }}</strong>
-            <small *ngIf="usd(plan.price) as d" class="usd-approx">{{ 'USD_APPROX' | translate: { amount: d } }}</small>
-            <small *ngIf="!isFree(plan)">{{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_PER_YEAR' : 'CHECKOUT_PER_MONTH') | translate }}</small>
-          </span>
-        </button>
-        <p *ngIf="!visiblePlans.length" class="empty">{{ 'CHECKOUT_NO_PLANS' | translate }}</p>
+        </div>
+        <p *ngIf="!visiblePlans.length" class="bx-muted empty">{{ 'CHECKOUT_NO_PLANS' | translate }}</p>
       </div>
 
-      <!-- Plan features (2026-11-11): what the chosen plan gives (YoSales) -->
-      <app-plan-feature-list *ngIf="selectedPlan" [plan]="selectedPlan" class="checkout-features"></app-plan-feature-list>
+      <section class="bx-card summary" *ngIf="selectedPlan as plan" [attr.aria-label]="'ORDER_SUMMARY' | translate">
+        <div class="summary__lines">
+          <p class="bx-eyebrow">{{ 'ORDER_SUMMARY' | translate }}</p>
+          <div class="summary-line">
+            <span>{{ plan.name }} · {{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_YEARLY' : 'CHECKOUT_MONTHLY') | translate }}</span>
+            <span class="bx-num">{{ money(selectedQuote?.baseAmount ?? planPrice(plan)) }}</span>
+          </div>
+          <ng-container *ngIf="selectedQuote as q">
+            <div *ngIf="q.addonAmount > 0" class="summary-line">
+              <span>{{ 'CHECKOUT_ADDONS' | translate }}</span>
+              <span class="bx-num">{{ money(q.addonAmount) }}</span>
+            </div>
+            <div *ngIf="q.discountAmount > 0" class="summary-line discount">
+              <span>{{ 'CHECKOUT_DISCOUNT' | translate }} ({{ q.couponsApplied.join(', ') }})</span>
+              <span class="bx-num">− {{ money(q.discountAmount) }}</span>
+            </div>
+            <small *ngFor="let code of q.couponsNotApplied" class="promo-note">
+              {{ 'CHECKOUT_PROMO_NOT_FOR_THIS_PLAN' | translate: { code: code } }}
+            </small>
+          </ng-container>
+          <small *ngIf="!selectedQuote" class="bx-muted">{{ 'CHECKOUT_AMOUNT_NOTE' | translate }}</small>
 
-      <div class="summary" *ngIf="selectedPlan as plan">
-        <div class="summary-line">
-          <span>{{ plan.name }} · {{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_YEARLY' : 'CHECKOUT_MONTHLY') | translate }}</span>
-          <strong>{{ money(selectedQuote?.baseAmount ?? planPrice(plan)) }}</strong>
+          <div class="promo">
+            <label for="promo-code" class="bx-label">{{ 'CHECKOUT_PROMO_LABEL' | translate }}</label>
+            <div class="promo-row">
+              <input id="promo-code" class="bx-input" type="text" autocomplete="off" maxlength="40" [value]="promoCode"
+                [placeholder]="'CHECKOUT_PROMO_PLACEHOLDER' | translate" [disabled]="promoBusy || paying"
+                (input)="setPromoCode($any($event.target).value)" (keydown.enter)="applyPromo()" />
+              <button type="button" class="bx-btn" [disabled]="!promoCode.trim() || promoBusy || paying" (click)="applyPromo()">
+                {{ 'CHECKOUT_PROMO_APPLY' | translate }}
+              </button>
+            </div>
+            <div *ngFor="let code of selectedQuote?.couponsApplied" class="promo-applied">
+              <i-feather name="tag"></i-feather>
+              <span>{{ 'CHECKOUT_PROMO_APPLIED' | translate: { code: code } }}</span>
+              <button type="button" class="link" [disabled]="promoBusy || paying" (click)="removePromo(code)">{{ 'CHECKOUT_PROMO_REMOVE' | translate }}</button>
+            </div>
+            <p *ngIf="promoError" class="field-error" role="alert">{{ promoError | translate }}</p>
+          </div>
         </div>
-        <ng-container *ngIf="selectedQuote as q">
-          <div *ngIf="q.addonAmount > 0" class="summary-line">
-            <span>{{ 'CHECKOUT_ADDONS' | translate }}</span>
-            <span>{{ money(q.addonAmount) }}</span>
-          </div>
-          <div *ngIf="q.discountAmount > 0" class="summary-line discount">
-            <span>{{ 'CHECKOUT_DISCOUNT' | translate }} ({{ q.couponsApplied.join(', ') }})</span>
-            <span>− {{ money(q.discountAmount) }}</span>
-          </div>
-          <div class="summary-line total">
-            <span>{{ 'CHECKOUT_TOTAL' | translate }}</span>
-            <strong>{{ money(q.amount) }}</strong>
-          </div>
-          <div *ngIf="usd(q.amount) as d" class="summary-line usd-line">
-            <span>{{ 'USD_APPROX' | translate: { amount: d } }}</span>
-            <small>{{ 'USD_CHARGED_IN_TND' | translate }}</small>
-          </div>
-          <small *ngFor="let code of q.couponsNotApplied" class="promo-note">
-            {{ 'CHECKOUT_PROMO_NOT_FOR_THIS_PLAN' | translate: { code: code } }}
-          </small>
-        </ng-container>
-        <small *ngIf="!selectedQuote">{{ 'CHECKOUT_AMOUNT_NOTE' | translate }}</small>
 
-        <div class="promo">
-          <label for="promo-code">{{ 'CHECKOUT_PROMO_LABEL' | translate }}</label>
-          <div class="promo-row">
-            <input id="promo-code" type="text" autocomplete="off" maxlength="40" [value]="promoCode"
-              [placeholder]="'CHECKOUT_PROMO_PLACEHOLDER' | translate" [disabled]="promoBusy || paying"
-              (input)="setPromoCode($any($event.target).value)" (keydown.enter)="applyPromo()" />
-            <button type="button" class="btn-secondary" [disabled]="!promoCode.trim() || promoBusy || paying" (click)="applyPromo()">
-              {{ 'CHECKOUT_PROMO_APPLY' | translate }}
-            </button>
-          </div>
-          <div *ngFor="let code of selectedQuote?.couponsApplied" class="promo-applied">
-            <i-feather name="tag"></i-feather>
-            <span>{{ 'CHECKOUT_PROMO_APPLIED' | translate: { code: code } }}</span>
-            <button type="button" class="link" [disabled]="promoBusy || paying" (click)="removePromo(code)">{{ 'CHECKOUT_PROMO_REMOVE' | translate }}</button>
-          </div>
-          <p *ngIf="promoError" class="pay-error" role="alert">{{ promoError | translate }}</p>
+        <div class="summary__pay">
+          <p class="bx-eyebrow">{{ 'CHECKOUT_TOTAL' | translate }}</p>
+          <p class="summary__total bx-num">{{ money(selectedQuote?.amount ?? planPrice(plan)) }}</p>
+          <small *ngIf="usd(selectedQuote?.amount ?? planPrice(plan)) as d" class="summary__usd">{{ 'USD_APPROX' | translate: { amount: d } }} · {{ 'USD_CHARGED_IN_TND' | translate }}</small>
+          <small *ngIf="!isFree(plan)" class="summary__renew">{{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_BILLED_YEARLY' : 'CHECKOUT_BILLED_MONTHLY') | translate }}</small>
+
+          <div *ngIf="payError" class="bx-callout bx-callout--bad" role="alert"><i-feather name="alert-circle"></i-feather><p>{{ payError | translate }}</p></div>
+          <div *ngIf="payNotice" class="bx-callout bx-callout--ok" role="status"><i-feather name="check-circle"></i-feather><p>{{ payNotice | translate }}</p></div>
+
+          <app-payment-incident-notice></app-payment-incident-notice>
+          <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block btn-pay" [disabled]="!selectedPlan || paying" (click)="pay()">
+            <span *ngIf="paying" class="bx-spinner small"></span>
+            <i-feather *ngIf="!paying" name="lock"></i-feather>
+            {{ (paying ? 'CHECKOUT_REDIRECTING' : nothingToPay ? 'CHECKOUT_ACTIVATE_FREE' : savedCard ? 'MY_SUB_PAY_WITH_CARD' : paymentMethod === 'STRIPE' || paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
+          </button>
+          <p class="secure">
+            <i-feather name="shield"></i-feather>{{ (paymentMethod === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE' : paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate }}
+          </p>
         </div>
-      </div>
-
-      <p *ngIf="payError" class="pay-error" role="alert">{{ payError | translate }}</p>
-      <p *ngIf="payNotice" class="pay-notice" role="status">{{ payNotice | translate }}</p>
-
-      <app-payment-incident-notice></app-payment-incident-notice>
-      <button type="button" class="btn-pay" [disabled]="!selectedPlan || paying" (click)="pay()">
-        <span *ngIf="paying" class="spinner small"></span>
-        {{ (paying ? 'CHECKOUT_REDIRECTING' : nothingToPay ? 'CHECKOUT_ACTIVATE_FREE' : savedCard ? 'MY_SUB_PAY_WITH_CARD' : paymentMethod === 'STRIPE' || paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_PAY_BY_CARD' : 'CHECKOUT_PAY_WITH_FLOUCI') | translate: { card: savedCard } }}
-      </button>
-      <p class="secure"><i-feather name="lock"></i-feather>{{ (paymentMethod === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE' : paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate }}</p>
+      </section>
     </ng-container>
   </ng-container>
 </section>

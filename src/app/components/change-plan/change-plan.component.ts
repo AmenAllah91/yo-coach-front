@@ -2,7 +2,7 @@ import { Component, HostBinding, Input, OnDestroy, OnInit } from '@angular/core'
 import { SubscriptionPlanDto } from 'app/models/subscription-onboarding.model';
 import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
 import { CoachSubscriptionState, cardLabel, guaranteedPriceOf, losesGuaranteedPrice, planChangePaidAhead } from 'app/models/coach-subscription-state.model';
-import { formatAmount } from 'app/models/subscription-onboarding.model';
+import { formatAmount, isUnlimitedUnits } from 'app/models/subscription-onboarding.model';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -153,6 +153,11 @@ export class ChangePlanComponent implements OnInit, OnDestroy {
         this.selectedPlanId = wanted && wanted.allowed ? wanted.planId : null;
         this.requestedPlanId = null;
       });
+  }
+
+  /** « Illimité » instead of « Jusqu'à 2147483647 clients » (YoSales stores no limit as a huge number). */
+  unlimited(plan: PlanChangeOption): boolean {
+    return isUnlimitedUnits(plan.toUnits);
   }
 
   get visiblePlans(): PlanChangeOption[] {
