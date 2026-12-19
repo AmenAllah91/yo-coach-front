@@ -22,6 +22,13 @@ export interface SubscriptionNotice {
   suggestedPlan?: { planId?: number; planName?: string; price?: number; proratedCost?: number | null; currency?: string | null } | null;
   /** CLIENT_LIMIT_REACHED with reason SCHEDULED_DOWNGRADE: the smaller plan asked for (its limit applies until the renewal). */
   scheduledPlanName?: string | null;
+  /**
+   * SUBSCRIPTION_READ_ONLY with reason FREE_PLAN_OVER_LIMIT (test 15, 2026-12-19): on the free plan with more active
+   * clients than it allows.
+   */
+  activeClients?: number | null;
+  maxClients?: number | null;
+  clientsToArchive?: number | null;
 }
 
 const CODES: SubscriptionNoticeCode[] = ['CLIENT_LIMIT_REACHED', 'FEATURE_LOCKED', 'SUBSCRIPTION_READ_ONLY'];

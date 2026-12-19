@@ -46,6 +46,30 @@ describe('SubscriptionBannerComponent (SUB-30)', () => {
       textKey: 'BANNER_CANCELLED', actionKey: 'BANNER_REACTIVATE', action: 'checkout' }));
   });
 
+  it('test 15: on the free plan with too many active clients, « Keep my clients » and « Choose a plan »', () => {
+    const v = view(state({ status: 'ACTIVE', freePlan: true, readOnly: true, freePlanOverLimit: true,
+      maxActiveClients: 3, activeClients: 5, clientsToArchive: 2 }))!;
+    expect(v).toEqual(jasmine.objectContaining({ tone: 'danger', textKey: 'BANNER_FREE_PLAN_OVER_LIMIT',
+      textParams: { max: 3, count: 5 }, actionKey: 'FREE_PLAN_KEEP_ACTION', action: 'keep',
+      secondaryActionKey: 'NOTICE_CHOOSE_PLAN', secondaryAction: 'checkout' }));
+    // The free plan within its limit: nothing to say.
+    expect(view(state({ status: 'ACTIVE', freePlan: true, maxActiveClients: 3, activeClients: 3 }))).toBeNull();
+
+    const states$ = new BehaviorSubject<CoachSubscriptionState | null>(state({ status: 'ACTIVE', freePlan: true,
+      readOnly: true, freePlanOverLimit: true, maxActiveClients: 3, activeClients: 5 }));
+    const stateService = { states$, getState: () => of(states$.value), refresh: () => of(states$.value) } as any;
+    const router = jasmine.createSpyObj('Router', ['navigate']);
+    router.navigate.and.returnValue(Promise.resolve(true));
+    const c = new SubscriptionBannerComponent(stateService, new SubscriptionNoticeService(), router);
+    c.ngOnInit();
+    c.act();
+    expect(router.navigate).toHaveBeenCalledWith(['/subscription/keep-clients']);
+    c.act('secondary');
+    expect(router.navigate).toHaveBeenCalledWith(['/subscription/checkout']);
+    expect(c.canHide).toBeFalse();
+    c.ngOnDestroy();
+  });
+
   it('no banner for an active subscription or an unknown state', () => {
     expect(view(state({ status: 'ACTIVE', brandingAllowed: true }))).toBeNull();
     expect(view(null)).toBeNull();
