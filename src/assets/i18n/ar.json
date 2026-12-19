@@ -7252,6 +7252,8 @@
   "FOUNDING_COACH_HINT": "من أوائل مدربي YoCoach. الشارة دائمة.",
   "FEATURE_SWITCH_FOUNDING_COACH": "شارة Founding Coach عبر الدعوة",
   "FEATURE_SWITCH_FOUNDING_COACH_HINT": "متوقفة: رموز الدعوة لم تعد تمنح الشارة. المدربون الذين حصلوا عليها يحتفظون بها.",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE": "تحديث إلزامي لتطبيق iPhone",
+  "FEATURE_SWITCH_APP_FORCE_UPDATE_HINT": "مفعّل: بعد 6 ساعات من صدور نسخة جديدة على App Store، يجب على الهاتف الذي يحمل نسخة أقدم أن يحدّثها لفتح التطبيق (قبل هذه الساعات الست، يقترحها شريط فقط). متوقف: لم يعد التطبيق يفرض التحديث (إلا إذا حُدّدت نسخة دنيا على الخادم).",
   "INVITE_FOUNDING": "منح شارة Founding Coach",
   "INVITE_FOUNDING_STOPPED": "شارة Founding Coach متوقفة: هذا الرمز لن يمنحها ما دام المفتاح مطفأ.",
   "INVITE_FOUNDING_NOT_GIVEN": "لم تُمنح شارة Founding Coach (متوقفة عند التسجيل)",
