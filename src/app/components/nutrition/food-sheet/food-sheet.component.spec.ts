@@ -29,10 +29,16 @@ describe('FoodSheetComponent', () => {
     imports: [FoodSheetComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
   }));
 
-  it('shows the calories and the details of the main serving, catalog foods included, without edit', () => {
+  const grams = () => Array.from(el.querySelectorAll('.fs-tile__g')).map((g) => g.textContent?.trim());
+
+  it('shows the calories, protein, carbs and fat of the main serving and nothing else, without edit', () => {
     show(chicken);
-    expect(el.querySelector('.fs-hero__kcal strong')?.textContent?.trim()).toBe('120');
-    expect(el.querySelectorAll('.fs-row').length).toBeGreaterThan(4);
+    expect(el.querySelector('.fs-main__kcal strong')?.textContent?.trim()).toBe('120');
+    expect(grams()).toEqual(['22,5 g', '0 g', '2,6 g']);
+    expect(el.querySelectorAll('.fs-row').length).toBe(0);
+    expect(el.textContent).not.toContain('FOOD_SHEET.DETAILS');
+    expect(el.textContent).not.toContain('FOOD_SHEET.MICROS');
+    expect(el.textContent).not.toContain('FOOD_SHEET.CHOLESTEROL');
     expect(el.querySelector('.fs__foot')).toBeNull();
     expect(el.textContent).toContain('FOOD_SHEET.CATEGORY.POULTRY');
   });
@@ -41,20 +47,13 @@ describe('FoodSheetComponent', () => {
     show(chicken);
     (el.querySelectorAll('.fs__servings button')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.querySelector('.fs-hero__kcal strong')?.textContent?.trim()).toBe('326');
-  });
-
-  it('vitamins and minerals open on demand', () => {
-    show(chicken);
-    expect(el.textContent).not.toContain('FOOD_SHEET.POTASSIUM');
-    (el.querySelector('.fs-block__toggle') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(el.textContent).toContain('FOOD_SHEET.POTASSIUM');
+    expect(el.querySelector('.fs-main__kcal strong')?.textContent?.trim()).toBe('326');
+    expect(grams()).toEqual(['61,2 g', '0 g', '7,1 g']);
   });
 
   it('own food: edit and delete; old food without servings still reads', () => {
     show({ id: 'm', name: 'Ma galette', isGeneral: false, servingSize: 50, servingUnit: 'g', calories: 180, protein: 6, carbs: 30, fat: 4 }, true);
-    expect(el.querySelector('.fs-hero__kcal strong')?.textContent?.trim()).toBe('180');
+    expect(el.querySelector('.fs-main__kcal strong')?.textContent?.trim()).toBe('180');
     let edited = false;
     fixture.componentInstance.edit.subscribe(() => (edited = true));
     (el.querySelector('.fs-btn--primary') as HTMLButtonElement).click();
