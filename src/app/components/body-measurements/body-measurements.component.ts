@@ -19,6 +19,11 @@ import { SectionLoaderComponent } from '@shared/components/section-loader/sectio
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { yearIfOther } from '@shared/models/date-year';
+import { inMeasurementPeriod, measurementDay, signedChange } from '@shared/models/measurement-period';
+
+/** The colour of a change: the usual way (green), the other way (amber), unchanged (grey). */
+type ChangeTone = 'good' | 'bad' | 'flat';
 
 @Component({
   selector: 'app-body-measurements',
@@ -52,6 +57,13 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   search = '';
   selectedType = 'BODYWEIGHT';
   historyLimit = this.historyPageSize;
+
+  /**
+   * « Du … au … » (2026-12-19): the curve, its change and the history only between these two days (« 2026-12-19 »,
+   * empty = open). Kept when another measure is chosen, to compare them over the same days.
+   */
+  periodFrom = '';
+  periodTo = '';
 
   showAddModal = false;
   valueTouched = false;
@@ -442,10 +454,122 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     return !this.valueError && !this.dateError && !this.noteError;
   }
 
-  get selectedMeasurements(): BodyMeasurement[] {
+  /** Every record of the measure shown, oldest first (« Dernière mesure » is the latest of all, whatever the period). */
+  get typeMeasurements(): BodyMeasurement[] {
     return this.measurements
       .filter((item) => item.measurementType === this.selectedType)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }
+
+  /** The records of the measure shown within « Du … au … », oldest first: the curve and the history. */
+  get selectedMeasurements(): BodyMeasurement[] {
+    return this.typeMeasurements.filter((item) => inMeasurementPeriod(item.date, this.periodFrom, this.periodTo));
+  }
+
+  get hasPeriod(): boolean {
+    return !!(this.periodFrom || this.periodTo);
+  }
+
+  onPeriodChange(): void {
+    this.historyLimit = this.historyPageSize;
+  }
+
+  clearPeriod(): void {
+    this.periodFrom = '';
+    this.periodTo = '';
+    this.historyLimit = this.historyPageSize;
+  }
+
+  /**
+   * Without a period, next to « Dernière mesure »: « −7,8 kg depuis le 2 juin », the first record to the last; null below
+   * two records or when a period is chosen (its change is then the top of the card, [periodSummary]).
+   */
+  get curveChange(): { label: string; tone: ChangeTone } | null {
+    const items = this.selectedMeasurements;
+    if (this.hasPeriod || items.length < 2) return null;
+    const type = this.currentType;
+    const value = this.toDisplayValue(items[items.length - 1].value, type) - this.toDisplayValue(items[0].value, type);
+    const change = `${signedChange(value, (v) => this.formatValue(v))} ${this.getDisplayUnit(type)}`.trim();
+    const label = this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(items[0].date) });
+    return { label, tone: this.changeTone(value, type.key) };
+  }
+
+  /**
+   * A period chosen (2026-12-20), the top of the card says what the coach came for, in big: « Évolution du 3 sept. au
+   * 26 nov. », « −3,2 kg », « de 88,1 à 84,9 kg · 7 mesures »; one record: « Le 1 oct. », « 86,9 kg », « Une seule
+   * mesure sur cette période ». Not the latest record of all, which may be outside the period. Null without a period or
+   * without a record in it.
+   */
+  get periodSummary(): { caption: string; value: string; unit: string; detail: string; tone: ChangeTone | 'single' } | null {
+    const items = this.selectedMeasurements;
+    if (!this.hasPeriod || !items.length) return null;
+    const type = this.currentType;
+    const unit = this.getDisplayUnit(type);
+    const first = items[0];
+    const last = items[items.length - 1];
+    const firstValue = this.toDisplayValue(first.value, type);
+    if (items.length === 1) {
+      return {
+        caption: this.translate.instant('MEASUREMENTS_ON_DAY', { date: this.dayLabel(first.date) }),
+        value: this.formatValue(firstValue),
+        unit,
+        detail: this.translate.instant('MEASUREMENTS_ONLY_ONE'),
+        tone: 'single',
+      };
+    }
+    const lastValue = this.toDisplayValue(last.value, type);
+    const change = lastValue - firstValue;
+    const values = this.translate.instant('MEASUREMENTS_VALUES_FROM_TO', {
+      start: this.formatValue(firstValue),
+      end: `${this.formatValue(lastValue)} ${unit}`.trim(),
+    });
+    const count = this.translate.instant('MEASUREMENTS_RECORD_COUNT', { count: items.length });
+    return {
+      caption: this.translate.instant('MEASUREMENTS_CHANGE_TITLE', { from: this.dayLabel(first.date), to: this.dayLabel(last.date) }),
+      value: signedChange(change, (v) => this.formatValue(v)),
+      unit,
+      detail: `${values} · ${count}`,
+      tone: this.changeTone(change, type.key),
+    };
+  }
+
+  /** The first and last days under the curve (« 3 sept. » … « 26 nov. »). */
+  get chartDates(): { first: string; last: string } | null {
+    const items = this.selectedMeasurements;
+    if (!items.length) return null;
+    return { first: this.dayLabel(items[0].date), last: items.length > 1 ? this.dayLabel(items[items.length - 1].date) : '' };
+  }
+
+  /** « −0,2 » in a history row: the change from the record just before it (even outside the period); null for the first. */
+  historyDelta(item: BodyMeasurement): { label: string; tone: ChangeTone } | null {
+    const all = this.typeMeasurements;
+    const previous = all[all.indexOf(item) - 1];
+    if (!previous) return null;
+    const type = this.currentType;
+    const change = this.toDisplayValue(item.value, type) - this.toDisplayValue(previous.value, type);
+    return { label: signedChange(change, (v) => this.formatValue(v)), tone: this.changeTone(change, type.key) };
+  }
+
+  /**
+   * Green when the value went the usual way (down for weight, fat and waist, up for biceps, shoulders, chest and thighs,
+   * as in the coach's app), amber the other way, grey unchanged.
+   */
+  private changeTone(change: number, key: string): ChangeTone {
+    const rounded = Math.round(change * 10);
+    if (rounded === 0) return 'flat';
+    return (rounded < 0) === BodyMeasurementsComponent.lowerIsBetter(key) ? 'good' : 'bad';
+  }
+
+  /** Measures where a drop is the usual goal (the coach's app `_lowerIsBetter`). */
+  private static lowerIsBetter(key: string): boolean {
+    return !['BICEPS_RIGHT', 'BICEPS_LEFT', 'SHOULDERS', 'CHEST', 'QUADRICEPS_RIGHT', 'QUADRICEPS_LEFT'].includes(key);
+  }
+
+  /** « 3 sept. », « 3 sept. 2025 » for another year. */
+  private dayLabel(value: string): string {
+    const date = measurementDay(value);
+    if (!date) return '';
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), { day: 'numeric', month: 'short', ...yearIfOther(date) });
   }
 
   get history(): BodyMeasurement[] {
@@ -467,7 +591,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   get latestMeasurement(): BodyMeasurement | null {
-    const items = this.selectedMeasurements;
+    const items = this.typeMeasurements;
     return items.length ? items[items.length - 1] : null;
   }
 

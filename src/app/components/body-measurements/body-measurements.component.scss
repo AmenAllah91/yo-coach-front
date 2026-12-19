@@ -997,3 +997,166 @@
     grid-template-columns: minmax(0, 1fr) 120px;
   }
 }
+
+/* « Du … au … » above the curve (2026-12-19): a « Période » line, then the two days and « Tout afficher ». */
+.measurement-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.measurement-period__title {
+  flex-basis: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: light-dark(#111827, #e8ecf6);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.measurement-period__title i {
+  color: light-dark(#6b7280, #a7abb4);
+  font-size: 13px;
+}
+
+.measurement-period__title small {
+  color: light-dark(#6b7280, #a7abb4);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.measurement-period__field {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  color: light-dark(#6b7280, #a7abb4);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.measurement-period__field input {
+  min-height: 40px;
+  min-width: 150px;
+  border: 1px solid light-dark(#dbe3ee, #343a43);
+  border-radius: 10px;
+  padding: 0 10px;
+  outline: 0;
+  background: light-dark(#ffffff, #1d2125);
+  color: light-dark(#111827, #e8ecf6);
+  font-size: 14px;
+}
+
+.measurement-period__field input:focus {
+  border-color: #39aeef;
+}
+
+.measurement-period__all {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: transparent;
+  color: #39aeef;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.measurement-period__all:hover {
+  background: light-dark(#eef7fd, #1a2a35);
+}
+
+/* « −3,2 kg du 3 sept. au 28 nov. »: green the usual way, amber the other way, grey unchanged (as in the coach's app). */
+.chart-header .curve-change {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  margin: 8px 8px 0 0;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: light-dark(#16a34a, #4ade80);
+  background: light-dark(#ecfdf3, #15291d);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.chart-header .curve-change--bad {
+  color: light-dark(#d97706, #f0b46b);
+  background: light-dark(#fff7ed, #33261a);
+}
+
+.chart-header .curve-change--flat {
+  color: light-dark(#6b7280, #a7abb4);
+  background: light-dark(#f3f4f6, #24282d);
+}
+
+/* The top of the card when a period is chosen: « Évolution du 3 sept. au 26 nov. », « −3,2 kg », « de 88,1 à 84,9 kg ». */
+.chart-header .period-summary__caption {
+  color: light-dark(#4b5563, #b8bec8);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.chart-header .period-summary__value {
+  margin-top: 4px;
+  color: light-dark(#111827, #e8ecf6);
+}
+
+.chart-header .period-summary__value small {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.chart-header .period-summary__value--good {
+  color: light-dark(#16a34a, #4ade80);
+}
+
+.chart-header .period-summary__value--bad {
+  color: light-dark(#d97706, #f0b46b);
+}
+
+.chart-header .period-summary__detail {
+  margin-top: 6px;
+  color: light-dark(#6b7280, #a7abb4);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+/* The first and last days under the curve, under its first and last points. */
+.x-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 7.1% 0 4.3%;
+  color: light-dark(#8b95a1, #90979f);
+  font-size: 12px;
+}
+
+/* « −0,2 » in a history row: the change from the record before. */
+.history-delta {
+  margin-inline-start: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: light-dark(#6b7280, #a7abb4);
+}
+
+.history-delta--good {
+  color: light-dark(#16a34a, #4ade80);
+}
+
+.history-delta--bad {
+  color: light-dark(#d97706, #f0b46b);
+}
+
+@media (max-width: 768px) {
+  .measurement-period__field {
+    flex: 1 1 140px;
+  }
+
+  .measurement-period__field input {
+    width: 100%;
+    min-width: 0;
+  }
+}
