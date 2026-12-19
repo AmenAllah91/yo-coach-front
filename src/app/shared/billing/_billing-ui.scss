@@ -1,0 +1,228 @@
+/*
+ * One look for every money screen of the coach (2026-12-19): subscription, plans, card, invoices, client payments.
+ * Calm surfaces, clear hierarchy, tabular figures, status pills with a dot — the level of the big SaaS billing pages.
+ * Day mode first; light-dark() gives the night colors.
+ */
+
+// ── Tokens ────────────────────────────────────────────────────────────────────────────────────────────────────────
+$bx-brand: #1aa3dc;
+$bx-brand-strong: #0b86bd;
+// Buttons with white text: dark enough to read (contrast 4.9:1).
+$bx-brand-deep: #0a78ab;
+$bx-brand-deeper: #08648f;
+$bx-brand-soft: light-dark(#eaf6fc, #16303b);
+$bx-brand-line: light-dark(#bfe3f5, #24506a);
+$bx-ink: light-dark(#0c1527, #e9eef6);
+$bx-ink-2: light-dark(#344054, #c6cdd8);
+$bx-muted: light-dark(#667085, #98a2b0);
+$bx-faint: light-dark(#98a2b3, #6f7883);
+$bx-line: light-dark(#e3e8ef, #2e353d);
+$bx-line-soft: light-dark(#eef2f6, #262c33);
+$bx-surface: light-dark(#ffffff, #1b1f24);
+$bx-subtle: light-dark(#f8fafc, #171b20);
+$bx-canvas: light-dark(#f4f6f9, #121519);
+$bx-radius: 14px;
+$bx-radius-sm: 10px;
+$bx-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .05);
+$bx-shadow-raised: 0 1px 2px rgba(16, 24, 40, .05), 0 12px 32px -12px rgba(16, 24, 40, .22);
+$bx-focus: 0 0 0 3px rgba(26, 163, 220, .28);
+
+$bx-ok: light-dark(#067647, #75e0a7);
+$bx-ok-bg: light-dark(#ecfdf3, #12301f);
+$bx-ok-line: light-dark(#abefc6, #1f5236);
+$bx-warn: light-dark(#b54708, #fdb022);
+$bx-warn-bg: light-dark(#fffaeb, #352a10);
+$bx-warn-line: light-dark(#fedf89, #5a4514);
+$bx-bad: light-dark(#b42318, #fda29b);
+$bx-bad-bg: light-dark(#fef3f2, #3a1f1d);
+$bx-bad-line: light-dark(#fecdca, #63302c);
+$bx-info: light-dark(#026aa2, #7cd4fd);
+$bx-info-bg: light-dark(#f0f9ff, #102a3a);
+$bx-info-line: light-dark(#b9e6fe, #1e4a62);
+
+// ── Text ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-eyebrow { margin: 0; font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: $bx-muted; }
+.bx-num { font-variant-numeric: tabular-nums; }
+.bx-muted { color: $bx-muted; }
+
+// ── Card ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-card { background: $bx-surface; border: 1px solid $bx-line; border-radius: $bx-radius; box-shadow: $bx-shadow; overflow: hidden; }
+.bx-card__head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  padding: 18px 22px; border-bottom: 1px solid $bx-line-soft;
+}
+.bx-card__title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: $bx-ink; }
+.bx-card__sub { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: $bx-muted; }
+.bx-card__body { padding: 20px 22px; }
+.bx-card__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap;
+  padding: 14px 22px; border-top: 1px solid $bx-line-soft; background: $bx-subtle;
+}
+
+// ── Section title (outside cards) ─────────────────────────────────────────────────────────────────────────────────
+.bx-section { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 8px 0 12px; }
+.bx-section__title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: $bx-ink; }
+.bx-section__sub { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: $bx-muted; }
+
+// ── Buttons ───────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border: 1px solid $bx-line; border-radius: $bx-radius-sm;
+  background: $bx-surface; color: $bx-ink-2; box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+  i-feather { width: 16px; height: 16px; flex: none; }
+  &:hover:not(:disabled) { background: $bx-subtle; border-color: light-dark(#cfd6df, #3b434c); color: $bx-ink; }
+  &:focus-visible { outline: none; box-shadow: $bx-focus; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+.bx-btn--primary {
+  background: $bx-brand-deep; border-color: $bx-brand-deep; color: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .1), inset 0 1px 0 rgba(255, 255, 255, .12);
+  &:hover:not(:disabled) { background: $bx-brand-deeper; border-color: $bx-brand-deeper; color: #fff; }
+}
+.bx-btn--dark {
+  background: light-dark(#0c1527, #e9eef6); border-color: light-dark(#0c1527, #e9eef6); color: light-dark(#fff, #0c1527);
+  &:hover:not(:disabled) { background: light-dark(#1d2939, #ffffff); border-color: light-dark(#1d2939, #ffffff); color: light-dark(#fff, #0c1527); }
+}
+.bx-btn--ghost { border-color: transparent; background: transparent; box-shadow: none; color: $bx-muted;
+  &:hover:not(:disabled) { background: $bx-subtle; border-color: transparent; } }
+.bx-btn--danger-text { border-color: transparent; background: transparent; box-shadow: none; color: $bx-bad; padding: 0 10px;
+  &:hover:not(:disabled) { background: $bx-bad-bg; border-color: transparent; color: $bx-bad; } }
+.bx-btn--sm { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+.bx-btn--lg { min-height: 48px; padding: 0 20px; font-size: 15px; border-radius: 12px; }
+.bx-btn--block { width: 100%; }
+.bx-icon-btn {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: $bx-muted; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+  i-feather { width: 16px; height: 16px; }
+  &:hover { background: $bx-line-soft; color: $bx-ink; }
+  &:focus-visible { outline: none; box-shadow: $bx-focus; }
+}
+.bx-link { padding: 0; border: 0; background: none; color: $bx-brand-strong; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+  &:hover { text-decoration: underline; } &:focus-visible { outline: none; box-shadow: $bx-focus; border-radius: 4px; } }
+
+// ── Status pill ───────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 8px; border: 1px solid transparent; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  background: $bx-line-soft; color: $bx-ink-2; border-color: $bx-line;
+  &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .9; }
+}
+.bx-pill--plain::before { content: none; }
+.bx-pill--ok { background: $bx-ok-bg; color: $bx-ok; border-color: $bx-ok-line; }
+.bx-pill--warn { background: $bx-warn-bg; color: $bx-warn; border-color: $bx-warn-line; }
+.bx-pill--bad { background: $bx-bad-bg; color: $bx-bad; border-color: $bx-bad-line; }
+.bx-pill--info { background: $bx-info-bg; color: $bx-info; border-color: $bx-info-line; }
+.bx-pill--brand { background: $bx-brand-soft; color: $bx-brand-strong; border-color: $bx-brand-line; }
+
+// ── Callout ───────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-callout {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid $bx-line; border-radius: 12px;
+  background: $bx-subtle; color: $bx-ink-2; font-size: 13.5px; line-height: 1.5;
+  > i-feather { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  p { margin: 0; }
+}
+.bx-callout--info { background: $bx-info-bg; border-color: $bx-info-line; color: $bx-info; }
+.bx-callout--ok { background: $bx-ok-bg; border-color: $bx-ok-line; color: $bx-ok; }
+.bx-callout--warn { background: $bx-warn-bg; border-color: $bx-warn-line; color: $bx-warn; }
+.bx-callout--bad { background: $bx-bad-bg; border-color: $bx-bad-line; color: $bx-bad; }
+
+// ── Meter ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-meter { height: 8px; border-radius: 999px; background: $bx-line-soft; overflow: hidden; }
+.bx-meter > span { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: $bx-brand; transition: width .4s ease; }
+.bx-meter--warn > span { background: light-dark(#f79009, #fdb022); }
+.bx-meter--full > span { background: light-dark(#f04438, #f97066); }
+
+// ── Icon badge (round icon in a soft square) ──────────────────────────────────────────────────────────────────────
+.bx-badge-icon {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 11px;
+  background: $bx-brand-soft; color: $bx-brand-strong; border: 1px solid $bx-brand-line;
+  i-feather { width: 19px; height: 19px; }
+}
+
+// ── Spinner / skeleton / empty state ──────────────────────────────────────────────────────────────────────────────
+.bx-spinner { display: inline-block; width: 22px; height: 22px; border: 2.5px solid $bx-line; border-top-color: $bx-brand; border-radius: 50%; animation: bx-spin .8s linear infinite; }
+.bx-skeleton { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, $bx-line-soft 0%, $bx-line 50%, $bx-line-soft 100%); background-size: 200% 100%; animation: bx-shimmer 1.4s ease infinite; }
+@keyframes bx-spin { to { transform: rotate(360deg); } }
+@keyframes bx-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .bx-spinner, .bx-skeleton { animation: none; } }
+
+.bx-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 20px; text-align: center;
+  .bx-badge-icon { margin-bottom: 6px; background: $bx-subtle; color: $bx-muted; border-color: $bx-line; }
+  strong { font-size: 14.5px; font-weight: 650; color: $bx-ink; }
+  p { margin: 0; max-width: 380px; font-size: 13px; line-height: 1.5; color: $bx-muted; }
+}
+
+// ── Table (a real table on a computer; each screen decides its phone layout) ──────────────────────────────────────
+.bx-table {
+  width: 100%; border-collapse: collapse; font-size: 13.5px; color: $bx-ink-2;
+  // The site-wide styles stack every table under 1024px: this one keeps its own layout.
+  thead { display: table-header-group; }
+  tbody { display: table-row-group; }
+  tr { display: table-row; border: 0; }
+  th {
+    padding: 10px 16px; border-bottom: 1px solid $bx-line; background: $bx-subtle; text-align: start; white-space: nowrap;
+    font-size: 12px; font-weight: 600; color: $bx-muted;
+  }
+  td { display: table-cell; padding: 13px 16px; border: 0; border-bottom: 1px solid $bx-line-soft; text-align: start; vertical-align: middle; }
+  td::before { content: none; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr { transition: background-color .12s ease; }
+  tbody tr:hover td { background: light-dark(#fbfcfe, #1e2328); }
+  .bx-right { text-align: end; }
+}
+
+// ── Form ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bx-label { font-size: 13px; font-weight: 600; color: $bx-ink-2; }
+.bx-input {
+  width: 100%; min-height: 42px; box-sizing: border-box; padding: 9px 12px; border: 1px solid $bx-line; border-radius: $bx-radius-sm;
+  background: $bx-surface; color: $bx-ink; font: inherit; font-size: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  transition: border-color .15s ease, box-shadow .15s ease;
+  &::placeholder { color: $bx-faint; }
+  &:focus { outline: none; border-color: $bx-brand; box-shadow: $bx-focus; }
+  &:disabled { background: $bx-subtle; color: $bx-muted; }
+}
+
+// ── Segmented control (Monthly / Yearly) ──────────────────────────────────────────────────────────────────────────
+.bx-segment {
+  display: inline-flex; padding: 3px; border: 1px solid $bx-line; border-radius: 11px; background: $bx-line-soft;
+  button {
+    min-height: 34px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: $bx-muted;
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease;
+    &.active { background: $bx-surface; color: $bx-ink; box-shadow: 0 1px 2px rgba(16, 24, 40, .1); }
+    &:focus-visible { outline: none; box-shadow: $bx-focus; }
+    &:disabled { cursor: not-allowed; }
+  }
+}
+
+// ── Saved card chip (VISA •••• 4242) ──────────────────────────────────────────────────────────────────────────────
+.bx-cardchip {
+  display: inline-grid; place-items: center; width: 46px; height: 30px; flex: none; border-radius: 6px;
+  background: linear-gradient(135deg, #1a1f71 0%, #2b3595 100%); color: #fff;
+  font-size: 10.5px; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.bx-cardchip--mastercard { background: linear-gradient(135deg, #252525 0%, #3a3a3a 100%); font-style: normal; }
+.bx-cardchip--amex { background: linear-gradient(135deg, #1f72cd 0%, #2e8be6 100%); font-style: normal; }
+.bx-cardchip--other { background: linear-gradient(135deg, #475467 0%, #667085 100%); font-style: normal; }
+
+// ── Modal ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+.bx-backdrop {
+  position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(12, 21, 39, .5); backdrop-filter: blur(3px);
+  animation: bx-fade .15s ease;
+}
+.bx-modal {
+  width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
+  border: 1px solid $bx-line; border-radius: 18px; background: $bx-surface; color: $bx-ink;
+  box-shadow: 0 24px 64px -16px rgba(12, 21, 39, .35);
+  animation: bx-rise .18s ease;
+}
+@keyframes bx-fade { from { opacity: 0; } }
+@keyframes bx-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .bx-backdrop, .bx-modal { animation: none; } }
+
+.bx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
