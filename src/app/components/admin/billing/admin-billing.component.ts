@@ -98,15 +98,15 @@ export class AdminBillingComponent implements OnInit, OnDestroy {
   private open() {this.saveError='';this.success=false;this.dialog?.nativeElement.showModal();}
   close() {if(!this.busy)this.dialog?.nativeElement.close();}
   cancel(event:Event) {if(this.busy)event.preventDefault();}
-  get valid():boolean {const f=this.form;return !!f.name.trim()&&!!f.planCode.trim()&&Number.isFinite(f.price)&&f.price>=0
+  get valid():boolean {const f=this.form;return !!f.name.trim()&&Number.isFinite(f.price)&&f.price>=0
     &&['MONTHLY','YEARLY'].includes(f.billingCycle)&&this.pricing.includes(f.pricingModel)
     &&Number.isInteger(f.fromUnits)&&f.fromUnits>=0&&f.fromUnits<=2147483647&&(this.unlimited||Number.isInteger(f.toUnits)&&f.toUnits>=Math.max(1,f.fromUnits)&&f.toUnits<=2147483647)
     &&Number.isInteger(f.freeTrialDays)&&f.freeTrialDays>=0&&Number.isFinite(f.extraFeePerUnit)&&f.extraFeePerUnit>=0
     &&(f.freeTrialDays===0||Number.isInteger(f.trialMaxClients)&&f.trialMaxClients!>=1)&&quotasValid(f.quotas);}
   save() {if(this.busy||!this.togglePlan&&!this.valid)return;this.busy=true;this.saveError='';
     const request=this.togglePlan?this.api.active(this.togglePlan.id!,this.togglePlan.active===false):this.api.save({...this.form,
-      name:this.form.name.trim(),planCode:this.form.planCode.trim(),toUnits:this.unlimited?2147483647:this.form.toUnits,
+      name:this.form.name.trim(),planCode:(this.form.planCode||'').trim(),toUnits:this.unlimited?2147483647:this.form.toUnits,
       quotas:[...featureLines(this.features),...cleanQuotas((this.form.quotas||[]).filter(q=>!isFeatureLine(q)))]});
     this.saveRequest=request.subscribe({next:()=>{this.busy=false;this.dialog?.nativeElement.close();this.success=true;this.loadPlans();},
-      error:e=>{this.busy=false;this.saveError=e.status===409?'BILLING_CODE_CONFLICT':'BILLING_SAVE_ERROR';}});}
+      error:e=>{this.busy=false;this.saveError=e.error?.code==='PRICE_CHANGE_IN_YOSALES'?'BILLING_PRICE_CHANGE_IN_YOSALES':e.status===409?'BILLING_CODE_CONFLICT':'BILLING_SAVE_ERROR';}});}
 }
