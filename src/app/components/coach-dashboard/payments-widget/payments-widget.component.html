@@ -19,7 +19,7 @@
 
   <!-- 2026-12-09: no Stripe nor PayPal yet, nothing asked: one line and the way to set it up. -->
   <div class="pw-setup" *ngIf="needsSetup">
-    <i-feather name="credit-card"></i-feather>
+    <span class="pw-setup__icon" aria-hidden="true"><i-feather name="credit-card"></i-feather></span>
     <p>{{ 'PAY_WIDGET_SETUP_TEXT' | translate }}</p>
     <a routerLink="/payments" class="pw-setup__btn">{{ 'PAY_WIDGET_SETUP' | translate }}</a>
   </div>
@@ -27,7 +27,7 @@
   <ul class="rows" *ngIf="status === 'ready' && summary && !empty">
     <li *ngFor="let p of summary.pending">
       <a class="wrow" [routerLink]="p.clientId ? ['/clients/profil-client', p.clientId] : '/payments'" [queryParams]="p.clientId ? { tab: 'payments' } : null">
-        <span class="pw-dot pw-dot--pending" aria-hidden="true"></span>
+        <span class="pw-avatar pw-avatar--pending" aria-hidden="true">{{ (p.clientName || '?').charAt(0) }}</span>
         <span class="row-text">
           <span class="row-title">{{ p.clientName || '—' }}</span>
           <span class="row-sub">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</span>
@@ -37,7 +37,7 @@
     </li>
     <li *ngFor="let e of summary.ended">
       <a class="wrow" [routerLink]="['/clients/profil-client', e.clientId]" [queryParams]="{ tab: 'payments' }">
-        <span class="pw-dot pw-dot--ended" aria-hidden="true"></span>
+        <span class="pw-avatar" aria-hidden="true">{{ (e.clientName || '?').charAt(0) }}</span>
         <span class="row-text">
           <span class="row-title">{{ e.clientName || '—' }}</span>
           <span class="row-sub">{{ 'PAY_STATE_EXPIRED' | translate: { date: format.date(e.endedOn) } }}</span>

@@ -1,125 +1,178 @@
 <section class="change-plan">
   <header *ngIf="!embedded" class="heading">
-    <button type="button" class="back" (click)="backToSubscription()">
+    <button type="button" class="bx-link back" (click)="backToSubscription()">
       <i-feather name="arrow-left"></i-feather>{{ 'CHANGE_PLAN_BACK' | translate }}
     </button>
     <h1>{{ 'CHANGE_PLAN_TITLE' | translate }}</h1>
     <p *ngIf="options?.currentPlanName">{{ 'CHANGE_PLAN_CURRENT' | translate: { plan: options?.currentPlanName } }}</p>
   </header>
 
-  <div *ngIf="loading && !options" class="state-box" role="status"><span class="spinner"></span></div>
+  <div *ngIf="loading && !options" class="tiers" role="status">
+    <span class="bx-sr">{{ 'LOADING' | translate }}</span>
+    <div *ngFor="let _ of [1, 2, 3]" class="tier tier--ghost">
+      <span class="bx-skeleton" style="width: 40%"></span>
+      <span class="bx-skeleton" style="width: 70%; height: 26px"></span>
+      <span class="bx-skeleton"></span><span class="bx-skeleton" style="width: 80%"></span>
+    </div>
+  </div>
 
-  <div *ngIf="!loading && loadError" class="state-box" role="alert">
+  <div *ngIf="!loading && loadError" class="bx-card bx-empty" role="alert">
+    <span class="bx-badge-icon"><i-feather name="alert-circle"></i-feather></span>
     <p>{{ 'CHANGE_PLAN_LOAD_ERROR' | translate }}</p>
-    <button type="button" class="btn-secondary" (click)="load()">{{ 'RETRY' | translate }}</button>
+    <button type="button" class="bx-btn bx-btn--sm" (click)="load()">{{ 'RETRY' | translate }}</button>
   </div>
 
   <ng-container *ngIf="options as o">
-    <p *ngIf="success" class="success" role="status">
-      <i-feather name="check-circle"></i-feather>{{ success.key | translate: success.params }}
-    </p>
+    <div *ngIf="success" class="bx-callout bx-callout--ok block" role="status">
+      <i-feather name="check-circle"></i-feather><p>{{ success.key | translate: success.params }}</p>
+    </div>
 
     <!-- Nothing can change now: say what to do instead. -->
-    <div *ngIf="blockedCode" class="notice warning" role="note">
+    <div *ngIf="blockedCode" class="bx-callout bx-callout--warn block" role="note">
       <i-feather name="alert-circle"></i-feather>
-      <div>
+      <div class="callout-body">
         <p>{{ blockedKey | translate }}</p>
-        <button *ngIf="blockedCode === 'PAY_FIRST' || blockedCode === 'UPGRADE_USE_CHECKOUT'" type="button" class="btn-secondary"
+        <button *ngIf="blockedCode === 'PAY_FIRST' || blockedCode === 'UPGRADE_USE_CHECKOUT'" type="button" class="bx-btn bx-btn--sm"
           (click)="goToPayment()">{{ (o.status === 'PAST_DUE' ? 'CHANGE_PLAN_PAY_RENEWAL' : 'CHANGE_PLAN_GO_CHECKOUT') | translate }}</button>
       </div>
     </div>
 
     <!-- A change waiting for payment (upgrade or yearly switch). -->
-    <div *ngIf="o.pendingRequest as p" class="pending card" role="region" [attr.aria-label]="'CHANGE_PLAN_PENDING_TITLE' | translate">
-      <h2>{{ 'CHANGE_PLAN_PENDING_TITLE' | translate }}</h2>
-      <p>{{ 'CHANGE_PLAN_PENDING_TEXT' | translate: { plan: p.planName, amount: amount(p.amount), date: day(p.expiresAt) } }}</p>
-      <p *ngIf="p.paymentInProgress" class="muted">{{ 'CHANGE_PLAN_PENDING_IN_PROGRESS' | translate }}</p>
-      <div class="actions">
+    <div *ngIf="o.pendingRequest as p" class="bx-card pending" role="region" [attr.aria-label]="'CHANGE_PLAN_PENDING_TITLE' | translate">
+      <span class="bx-badge-icon pending__icon pending__icon--warn"><i-feather name="clock"></i-feather></span>
+      <div class="pending__text">
+        <h3>{{ 'CHANGE_PLAN_PENDING_TITLE' | translate }}</h3>
+        <p>{{ 'CHANGE_PLAN_PENDING_TEXT' | translate: { plan: p.planName, amount: amount(p.amount), date: day(p.expiresAt) } }}</p>
+        <p *ngIf="p.paymentInProgress" class="pending__muted">
+          <span class="bx-spinner tiny"></span>{{ 'CHANGE_PLAN_PENDING_IN_PROGRESS' | translate }}
+        </p>
         <app-payment-incident-notice></app-payment-incident-notice>
-        <button type="button" class="btn-primary" [disabled]="busy || p.paymentInProgress" (click)="payPending()">
-          {{ 'CHANGE_PLAN_PAY_AMOUNT' | translate: { amount: amount(p.amount) } }}
+      </div>
+      <div class="pending__actions">
+        <button type="button" class="bx-btn bx-btn--primary" [disabled]="busy || p.paymentInProgress" (click)="payPending()">
+          <i-feather name="lock"></i-feather>{{ 'CHANGE_PLAN_PAY_AMOUNT' | translate: { amount: amount(p.amount) } }}
         </button>
-        <button type="button" class="btn-danger-link" [disabled]="busy || p.paymentInProgress" (click)="cancelPending()">
+        <button type="button" class="bx-btn bx-btn--danger-text bx-btn--sm" [disabled]="busy || p.paymentInProgress" (click)="cancelPending()">
           {{ 'CHANGE_PLAN_CANCEL_REQUEST' | translate }}
         </button>
       </div>
     </div>
 
     <!-- A change scheduled for the renewal (downgrade or yearly -> monthly). -->
-    <div *ngIf="o.scheduledChange as c" class="pending card" role="region" [attr.aria-label]="'CHANGE_PLAN_SCHEDULED_TITLE' | translate">
-      <h2>{{ 'CHANGE_PLAN_SCHEDULED_TITLE' | translate }}</h2>
-      <p>{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: { plan: c.planName, date: day(c.effectiveAt) } }}</p>
+    <div *ngIf="o.scheduledChange as c" class="bx-card pending" role="region" [attr.aria-label]="'CHANGE_PLAN_SCHEDULED_TITLE' | translate">
+      <span class="bx-badge-icon pending__icon"><i-feather name="calendar"></i-feather></span>
+      <div class="pending__text">
+        <h3>{{ 'CHANGE_PLAN_SCHEDULED_TITLE' | translate }}</h3>
+        <p>{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: { plan: c.planName, date: day(c.effectiveAt) } }}</p>
+      </div>
       <!-- Already paid (renewal paid ahead with that plan): YoSales refuses to take it back (PLAN_PAID_AHEAD). -->
-      <div *ngIf="!scheduledPaidAhead" class="actions">
-        <button type="button" class="btn-danger-link" [disabled]="busy" (click)="cancelScheduled()">{{ 'CHANGE_PLAN_CANCEL_SCHEDULED' | translate }}</button>
+      <div *ngIf="!scheduledPaidAhead" class="pending__actions">
+        <button type="button" class="bx-btn bx-btn--sm" [disabled]="busy" (click)="cancelScheduled()">{{ 'CHANGE_PLAN_CANCEL_SCHEDULED' | translate }}</button>
       </div>
     </div>
 
-    <div *ngIf="showCycleToggle" class="cycle-toggle" role="radiogroup" [attr.aria-label]="'CHECKOUT_BILLING_CYCLE' | translate">
-      <button type="button" role="radio" [attr.aria-checked]="cycle === 'MONTHLY'" [class.active]="cycle === 'MONTHLY'"
-        [disabled]="busy" (click)="setCycle('MONTHLY')">{{ 'CHECKOUT_MONTHLY' | translate }}</button>
-      <button type="button" role="radio" [attr.aria-checked]="cycle === 'YEARLY'" [class.active]="cycle === 'YEARLY'"
-        [disabled]="busy" (click)="setCycle('YEARLY')">{{ 'CHECKOUT_YEARLY' | translate }}</button>
+    <div class="toolbar">
+      <p *ngIf="o.activeClients != null" class="toolbar__clients">
+        <i-feather name="users"></i-feather>{{ 'CHECKOUT_ACTIVE_CLIENTS' | translate: { count: o.activeClients } }}
+      </p>
+      <div *ngIf="showCycleToggle" class="bx-segment" role="radiogroup" [attr.aria-label]="'CHECKOUT_BILLING_CYCLE' | translate">
+        <button type="button" role="radio" [attr.aria-checked]="cycle === 'MONTHLY'" [class.active]="cycle === 'MONTHLY'"
+          [disabled]="busy" (click)="setCycle('MONTHLY')">{{ 'CHECKOUT_MONTHLY' | translate }}</button>
+        <button type="button" role="radio" [attr.aria-checked]="cycle === 'YEARLY'" [class.active]="cycle === 'YEARLY'"
+          [disabled]="busy" (click)="setCycle('YEARLY')">{{ 'CHECKOUT_YEARLY' | translate }}</button>
+      </div>
     </div>
 
-    <p *ngIf="o.activeClients != null" class="muted">{{ 'CHECKOUT_ACTIVE_CLIENTS' | translate: { count: o.activeClients } }}</p>
-
-    <div class="plan-list" role="radiogroup" [attr.aria-label]="'CHECKOUT_PLANS' | translate">
-      <button *ngFor="let plan of visiblePlans" type="button" role="radio" class="plan-card"
+    <div class="tiers" role="radiogroup" [attr.aria-label]="'CHECKOUT_PLANS' | translate">
+      <div *ngFor="let plan of visiblePlans" class="tier" role="radio"
         [class.selected]="plan.planId === selectedPlanId" [class.current]="plan.kind === 'CURRENT'"
         [class.refused]="plan.kind !== 'CURRENT' && !plan.allowed"
-        [attr.aria-checked]="plan.planId === selectedPlanId" [attr.aria-disabled]="!plan.allowed"
-        [disabled]="!plan.allowed || busy" (click)="select(plan)">
-        <span class="plan-main">
-          <strong class="plan-name">
-            {{ plan.planName }}
-            <span *ngIf="plan.kind === 'CURRENT'" class="plan-tag">{{ 'CHECKOUT_CURRENT_PLAN' | translate }}</span>
-          </strong>
-          <span class="plan-limit">
-            {{ plan.toUnits != null ? ('CHECKOUT_UP_TO_CLIENTS' | translate: { count: plan.toUnits }) : ('CHECKOUT_UNLIMITED_CLIENTS' | translate) }}
-          </span>
-          <span *ngIf="lineOf(plan) as line" class="plan-line" [class.warning]="!plan.allowed && plan.kind !== 'CURRENT'">
-            {{ line.key | translate: line.params }}
-          </span>
+        [attr.aria-checked]="plan.planId === selectedPlanId" [attr.aria-disabled]="!plan.allowed || busy"
+        [attr.tabindex]="plan.allowed && plan.kind !== 'CURRENT' ? 0 : -1"
+        (click)="select(plan)" (keydown.enter)="select(plan)" (keydown.space)="$event.preventDefault(); select(plan)">
+        <div class="tier__tags">
+          <span *ngIf="plan.kind === 'CURRENT'" class="bx-pill bx-pill--brand bx-pill--plain">{{ 'CHECKOUT_CURRENT_PLAN' | translate }}</span>
+          <span *ngIf="keepsFormerPrice(plan)" class="bx-pill bx-pill--ok bx-pill--plain">{{ 'CHANGE_PLAN_FORMER_PRICE' | translate }}</span>
+        </div>
+        <h4 class="tier__name">{{ plan.planName }}</h4>
+        <p class="tier__limit">
+          <i-feather name="users"></i-feather>
+          {{ unlimited(plan) ? ('CHECKOUT_UNLIMITED_CLIENTS' | translate) : ('CHECKOUT_UP_TO_CLIENTS' | translate: { count: plan.toUnits }) }}
+        </p>
+        <p class="tier__price">
+          <strong class="bx-num">{{ plan.price === 0 ? money(0) : money(shownPrice(plan)) }}</strong>
+          <span *ngIf="plan.price !== 0">{{ (plan.billingCycle === 'YEARLY' ? 'BILLING_PER_YEAR_SHORT' : 'BILLING_PER_MONTH_SHORT') | translate }}</span>
+        </p>
+        <app-plan-feature-list *ngIf="catalogPlan(plan.planId) as feat" [plan]="feat" class="tier__features"></app-plan-feature-list>
+        <p *ngIf="plan.kind !== 'CURRENT' && lineOf(plan) as line" class="tier__line" [class.tier__line--warn]="!plan.allowed">
+          <i-feather [name]="plan.allowed ? 'info' : 'alert-triangle'"></i-feather>{{ line.key | translate: line.params }}
+        </p>
+        <span *ngIf="plan.kind === 'CURRENT'" class="tier__choose tier__choose--current" aria-hidden="true">
+          <i-feather name="check"></i-feather>{{ 'CHANGE_PLAN_LINE_CURRENT' | translate }}
         </span>
-        <span class="plan-price">
-          <strong>{{ plan.price === 0 ? ('PLAN_FREE' | translate) : money(shownPrice(plan)) }}</strong>
-          <small *ngIf="plan.price !== 0">{{ (plan.billingCycle === 'YEARLY' ? 'CHECKOUT_PER_YEAR' : 'CHECKOUT_PER_MONTH') | translate }}</small>
-          <small *ngIf="keepsFormerPrice(plan)" class="former-price">{{ 'CHANGE_PLAN_FORMER_PRICE' | translate }}</small>
+        <span *ngIf="plan.kind !== 'CURRENT' && plan.allowed" class="tier__choose" aria-hidden="true">
+          <i-feather *ngIf="plan.planId === selectedPlanId" name="check"></i-feather>
+          {{ (plan.planId === selectedPlanId ? 'PLANS_SELECTED' : 'PLANS_CHOOSE') | translate }}
         </span>
-      </button>
+      </div>
       <p *ngIf="!visiblePlans.length" class="empty">{{ 'CHECKOUT_NO_PLANS' | translate }}</p>
     </div>
 
     <!-- Confirmation: nothing is paid nor changed before this click. -->
-    <div *ngIf="selected as plan" class="confirm card" role="region" [attr.aria-label]="'CHANGE_PLAN_CONFIRM_TITLE' | translate">
-      <h2>{{ 'CHANGE_PLAN_CONFIRM_TITLE' | translate: { plan: plan.planName } }}</h2>
-      <p *ngIf="lineOf(plan) as line">{{ line.key | translate: line.params }}</p>
-      <!-- Plan features (2026-11-11): what the coach gains or loses with this plan -->
-      <app-plan-feature-list *ngIf="catalogPlan(plan.planId) as target" [plan]="target"
-        [compareTo]="currentCatalogPlan"></app-plan-feature-list>
-      <p *ngIf="plan.kind === 'DOWNGRADE' || plan.kind === 'TO_MONTHLY'" class="muted">{{ 'CHANGE_PLAN_NO_REFUND' | translate }}</p>
-      <!-- PRIX-07: a former price kept after an increase ends with the change -->
-      <p *ngIf="losesGuarantee(plan)" class="hint guarantee-lost" role="note">
-        {{ 'CHANGE_PLAN_LOSES_GUARANTEED_PRICE' | translate: { price: money(coachState?.guaranteedPrice) } }}
-      </p>
-      <p *ngIf="plan.planTooBig as big" class="hint">
-        {{ (big.suggestedPlan ? 'CHANGE_PLAN_TOO_BIG_SUGGESTED' : 'CHANGE_PLAN_TOO_BIG')
-            | translate: { min: big.minClients, count: big.activeClients, plan: big.suggestedPlan?.planName } }}
-      </p>
-      <p *ngFor="let code of plan.couponsNotKept" class="hint">{{ 'CHANGE_PLAN_COUPON_NOT_KEPT' | translate: { code: code } }}</p>
-      <app-payment-incident-notice></app-payment-incident-notice>
-      <button type="button" class="btn-pay" [disabled]="busy" (click)="confirm()">
-        <span *ngIf="busy" class="spinner small"></span>
-        {{ paysNow(plan)
-            ? ('CHANGE_PLAN_CONFIRM_AND_PAY' | translate: { amount: amount(plan.amountNow) })
-            : ('CHANGE_PLAN_CONFIRM' | translate) }}
-      </button>
-      <p *ngIf="paysNow(plan)" class="secure"><i-feather name="lock"></i-feather>{{ (savedCard ? 'CHANGE_PLAN_CHARGED_ON_CARD'
-          : paymentMethod === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE'
-          : paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate: { card: savedCard } }}</p>
-    </div>
+    <section *ngIf="selected as plan" class="bx-card confirm" role="region" [attr.aria-label]="'CHANGE_PLAN_CONFIRM_TITLE' | translate: { plan: plan.planName }">
+      <div class="confirm__main">
+        <p class="bx-eyebrow">{{ 'ORDER_SUMMARY' | translate }}</p>
+        <h3>{{ 'CHANGE_PLAN_CONFIRM_TITLE' | translate: { plan: plan.planName } }}</h3>
+        <!-- The yearly period is only said here; the amount or the date are on the right. -->
+        <p *ngIf="plan.kind === 'TO_YEARLY' && lineOf(plan) as line" class="confirm__line">{{ line.key | translate: line.params }}</p>
+        <!-- Plan features (2026-11-11): what the coach gains or loses with this plan -->
+        <app-plan-feature-list *ngIf="catalogPlan(plan.planId) as target" [plan]="target"
+          [compareTo]="currentCatalogPlan" class="confirm__features"></app-plan-feature-list>
+        <div class="confirm__hints">
+          <p *ngIf="plan.kind === 'DOWNGRADE' || plan.kind === 'TO_MONTHLY'" class="bx-callout bx-callout--info">
+            <i-feather name="info"></i-feather><span>{{ 'CHANGE_PLAN_NO_REFUND' | translate }}</span>
+          </p>
+          <!-- PRIX-07: a former price kept after an increase ends with the change -->
+          <p *ngIf="losesGuarantee(plan)" class="bx-callout bx-callout--warn guarantee-lost" role="note">
+            <i-feather name="alert-triangle"></i-feather>
+            <span>{{ 'CHANGE_PLAN_LOSES_GUARANTEED_PRICE' | translate: { price: money(coachState?.guaranteedPrice) } }}</span>
+          </p>
+          <p *ngIf="plan.planTooBig as big" class="bx-callout bx-callout--info">
+            <i-feather name="info"></i-feather>
+            <span>{{ (big.suggestedPlan ? 'CHANGE_PLAN_TOO_BIG_SUGGESTED' : 'CHANGE_PLAN_TOO_BIG')
+              | translate: { min: big.minClients, count: big.activeClients, plan: big.suggestedPlan?.planName } }}</span>
+          </p>
+          <p *ngFor="let code of plan.couponsNotKept" class="bx-callout bx-callout--warn">
+            <i-feather name="tag"></i-feather><span>{{ 'CHANGE_PLAN_COUPON_NOT_KEPT' | translate: { code: code } }}</span>
+          </p>
+        </div>
+      </div>
 
-    <p *ngIf="error" class="error" role="alert">{{ error | translate }}</p>
+      <div class="confirm__pay">
+        <ng-container *ngIf="plan.kind === 'UPGRADE' || plan.kind === 'TO_YEARLY'; else later">
+          <p class="bx-eyebrow">{{ 'CHANGE_PLAN_DUE_TODAY' | translate }}</p>
+          <p class="confirm__total bx-num">{{ amount(plan.amountNow) }}</p>
+          <small class="confirm__note">{{ 'CHANGE_PLAN_STARTS_NOW' | translate }}</small>
+        </ng-container>
+        <ng-template #later>
+          <p class="bx-eyebrow">{{ 'CHANGE_PLAN_TAKES_EFFECT' | translate }}</p>
+          <p class="confirm__date">{{ day(plan.effectiveAt) }}</p>
+          <small class="confirm__note">{{ 'CHANGE_PLAN_NOTHING_TODAY' | translate }}</small>
+        </ng-template>
+        <app-payment-incident-notice></app-payment-incident-notice>
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block btn-pay" [disabled]="busy" (click)="confirm()">
+          <span *ngIf="busy" class="bx-spinner small"></span>
+          <i-feather *ngIf="!busy && paysNow(plan)" name="lock"></i-feather>
+          {{ paysNow(plan)
+              ? ('CHANGE_PLAN_CONFIRM_AND_PAY' | translate: { amount: amount(plan.amountNow) })
+              : ('CHANGE_PLAN_CONFIRM' | translate) }}
+        </button>
+        <p *ngIf="paysNow(plan)" class="secure"><i-feather name="shield"></i-feather>{{ (savedCard ? 'CHANGE_PLAN_CHARGED_ON_CARD'
+            : paymentMethod === 'STRIPE' ? 'CHECKOUT_SECURE_STRIPE'
+            : paymentMethod === 'CLICTOPAY' ? 'CHECKOUT_SECURE_CLICTOPAY' : 'CHECKOUT_SECURE_FLOUCI') | translate: { card: savedCard } }}</p>
+      </div>
+    </section>
+
+    <div *ngIf="error" class="bx-callout bx-callout--bad block" role="alert"><i-feather name="alert-circle"></i-feather><p>{{ error | translate }}</p></div>
   </ng-container>
 </section>

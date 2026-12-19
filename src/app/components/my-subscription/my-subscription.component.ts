@@ -70,7 +70,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   constructor(
     protected stateService: CoachSubscriptionStateService,
     private billing: CoachBillingService,
-    private translate: TranslateService,
+    protected translate: TranslateService,
     private router: Router,
   ) {}
 

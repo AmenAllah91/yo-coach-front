@@ -10,48 +10,67 @@
   <div class="pay-feedback pay-feedback--error" *ngIf="error" role="alert">{{ error }}</div>
   <div class="pay-feedback pay-feedback--info" *ngIf="notice && !error" role="status">{{ notice }}</div>
 
-  <div class="pay-loading" *ngIf="loading">{{ 'LOADING' | translate }}</div>
+  <div class="pay-loading" *ngIf="loading" role="status">
+    <span class="bx-sr">{{ 'LOADING' | translate }}</span>
+    <div class="pay-glance"><div *ngFor="let _ of [1, 2, 3]" class="pay-skel"><span class="bx-skeleton" style="width: 50%"></span><span class="bx-skeleton" style="width: 30%; height: 22px"></span></div></div>
+  </div>
 
   <ng-container *ngIf="!loading && account">
     <!-- At a glance -->
     <div class="pay-glance" *ngIf="summary">
       <div class="pay-glance__item">
-        <span class="pay-glance__label">{{ 'PAY_GLANCE_MONTH' | translate }}</span>
-        <span class="pay-glance__value">{{ monthTotal }}</span>
+        <span class="pay-glance__icon pay-glance__icon--ok" aria-hidden="true"><i-feather name="trending-up"></i-feather></span>
+        <span class="pay-glance__text">
+          <span class="pay-glance__label">{{ 'PAY_GLANCE_MONTH' | translate }}</span>
+          <span class="pay-glance__value">{{ monthTotal }}</span>
+        </span>
       </div>
       <div class="pay-glance__item">
-        <span class="pay-glance__label">{{ 'PAY_GLANCE_PENDING' | translate }}</span>
-        <span class="pay-glance__value">{{ summary.pendingCount }}</span>
+        <span class="pay-glance__icon pay-glance__icon--warn" aria-hidden="true"><i-feather name="clock"></i-feather></span>
+        <span class="pay-glance__text">
+          <span class="pay-glance__label">{{ 'PAY_GLANCE_PENDING' | translate }}</span>
+          <span class="pay-glance__value">{{ summary.pendingCount }}</span>
+        </span>
       </div>
       <div class="pay-glance__item">
-        <span class="pay-glance__label">{{ 'PAY_GLANCE_TO_RENEW' | translate }}</span>
-        <span class="pay-glance__value">{{ summary.ended.length }}</span>
+        <span class="pay-glance__icon" aria-hidden="true"><i-feather name="refresh-cw"></i-feather></span>
+        <span class="pay-glance__text">
+          <span class="pay-glance__label">{{ 'PAY_GLANCE_TO_RENEW' | translate }}</span>
+          <span class="pay-glance__value">{{ summary.ended.length }}</span>
+        </span>
       </div>
     </div>
 
     <!-- Where the money goes: the coach's own Stripe and PayPal, 3 short steps each (2026-12-09) -->
-    <h2 class="pay-section-title">{{ 'PAY_RECEIVE_TITLE' | translate }}</h2>
-    <p class="pay-direct"><i-feather name="shield"></i-feather><span>{{ 'PAY_MONEY_DIRECT' | translate }}</span></p>
-    <p class="pay-hint pay-terms-hint">{{ 'PAY_COACH_TERMS' | translate }} <a href="/terms#paiements" target="_blank" rel="noopener">{{ 'PAY_TERMS_LINK' | translate }}</a>.</p>
+    <div class="pay-section-head pay-section-head--first">
+      <div>
+        <h2 class="pay-section-title">{{ 'PAY_RECEIVE_TITLE' | translate }}</h2>
+        <p class="pay-section-sub">{{ 'PAY_COACH_TERMS' | translate }} <a href="/terms#paiements" target="_blank" rel="noopener">{{ 'PAY_TERMS_LINK' | translate }}</a>.</p>
+      </div>
+      <p class="pay-direct"><i-feather name="shield"></i-feather><span>{{ 'PAY_MONEY_DIRECT' | translate }}</span></p>
+    </div>
     <div class="pay-methods">
       <!-- The coach's own Stripe: a restricted key -->
-      <article class="pay-card">
+      <article class="pay-card" [class.pay-card--on]="account.stripeConnected">
         <div class="pay-card__head">
-          <span class="pay-card__icon"><i-feather name="credit-card"></i-feather></span>
-          <div>
-            <h3>{{ 'PAY_STRIPE_TITLE' | translate }}</h3>
+          <span class="pay-card__icon pay-card__icon--stripe" aria-hidden="true"><i-feather name="credit-card"></i-feather></span>
+          <div class="pay-card__title">
+            <div class="pay-card__name">
+              <h3>{{ 'PAY_STRIPE_TITLE' | translate }}</h3>
+              <span class="bx-pill" [class.bx-pill--ok]="account.stripeConnected">{{ (account.stripeConnected ? 'PAY_STATUS_LINKED' : 'PAY_STATUS_NOT_LINKED') | translate }}</span>
+            </div>
             <p>{{ 'PAY_STRIPE_DESC' | translate }}</p>
           </div>
         </div>
 
         <ng-container *ngIf="account.stripeConnected; else stripeForm">
-          <div class="pay-state pay-state--ok">
-            <i-feather name="check-circle"></i-feather>
-            <span>{{ 'PAY_LINKED_WITH' | translate: { hint: account.stripeKeyHint } }}
-              <span class="pay-tag pay-tag--inline" *ngIf="account.stripeTestMode">{{ 'PAY_TEST_MODE' | translate }}</span></span>
-          </div>
-          <div class="pay-card__actions">
-            <button class="pay-button pay-button--quiet" type="button" [disabled]="stripeBusy" (click)="unlinkStripe()">{{ 'PAY_UNLINK' | translate }}</button>
+          <div class="pay-linked">
+            <span class="pay-key">
+              <i-feather name="key"></i-feather>
+              <span>{{ 'PAY_KEY_ENDING' | translate }} <code>{{ account.stripeKeyHint }}</code></span>
+            </span>
+            <span class="pay-tag pay-tag--inline" *ngIf="account.stripeTestMode">{{ 'PAY_TEST_MODE' | translate }}</span>
+            <button class="pay-button pay-button--quiet pay-unlink" type="button" [disabled]="stripeBusy" (click)="unlinkStripe()">{{ 'PAY_UNLINK' | translate }}</button>
           </div>
         </ng-container>
         <ng-template #stripeForm>
@@ -93,25 +112,28 @@
       </article>
 
       <!-- The coach's own PayPal: their app's Client ID and Secret -->
-      <article class="pay-card">
+      <article class="pay-card" [class.pay-card--on]="account.paypalConnected">
         <div class="pay-card__head">
-          <span class="pay-card__icon pay-card__icon--paypal"><i-feather name="dollar-sign"></i-feather></span>
-          <div>
-            <h3>{{ 'PAY_PAYPAL_TITLE' | translate }}</h3>
+          <span class="pay-card__icon pay-card__icon--paypal" aria-hidden="true"><i-feather name="dollar-sign"></i-feather></span>
+          <div class="pay-card__title">
+            <div class="pay-card__name">
+              <h3>{{ 'PAY_PAYPAL_TITLE' | translate }}</h3>
+              <span class="bx-pill" [class.bx-pill--ok]="account.paypalConnected">{{ (account.paypalConnected ? 'PAY_STATUS_LINKED' : 'PAY_STATUS_NOT_LINKED') | translate }}</span>
+            </div>
             <p>{{ 'PAY_PAYPAL_DESC' | translate }}</p>
           </div>
         </div>
 
         <ng-container *ngIf="account.paypalConnected; else paypalForm">
-          <div class="pay-state pay-state--ok">
-            <i-feather name="check-circle"></i-feather>
-            <span>{{ 'PAY_LINKED_WITH' | translate: { hint: account.paypalClientIdHint } }}
-              <span class="pay-tag pay-tag--inline" *ngIf="account.paypalSandbox">{{ 'PAY_TEST_MODE' | translate }}</span></span>
+          <div class="pay-linked">
+            <span class="pay-key">
+              <i-feather name="key"></i-feather>
+              <span>{{ 'PAY_KEY_ENDING' | translate }} <code>{{ account.paypalClientIdHint }}</code></span>
+            </span>
+            <span class="pay-tag pay-tag--inline" *ngIf="account.paypalSandbox">{{ 'PAY_TEST_MODE' | translate }}</span>
+            <button class="pay-button pay-button--quiet pay-unlink" type="button" [disabled]="paypalBusy" (click)="unlinkPayPal()">{{ 'PAY_UNLINK' | translate }}</button>
           </div>
           <p class="pay-hint">{{ 'PAY_PAYPAL_CURRENCIES' | translate: { list: paypalCurrencies } }}</p>
-          <div class="pay-card__actions">
-            <button class="pay-button pay-button--quiet" type="button" [disabled]="paypalBusy" (click)="unlinkPayPal()">{{ 'PAY_UNLINK' | translate }}</button>
-          </div>
         </ng-container>
         <ng-template #paypalForm>
           <ol class="pay-steps pay-steps--paypal">
@@ -167,38 +189,53 @@
     </div>
     <!-- Offers -->
     <div class="pay-section-head">
-      <h2 class="pay-section-title">{{ 'PAY_OFFERS_TITLE' | translate }}</h2>
+      <div>
+        <h2 class="pay-section-title">{{ 'PAY_OFFERS_TITLE' | translate }}</h2>
+        <p class="pay-section-sub" *ngIf="offers.length > 0">{{ 'PAY_OFFERS_SUB' | translate }}</p>
+      </div>
       <button class="pay-button pay-button--primary" type="button" (click)="newOffer()">
         <i-feather name="plus"></i-feather>{{ 'PAY_NEW_OFFER' | translate }}
       </button>
     </div>
-    <p class="pay-empty" *ngIf="offers.length === 0">{{ 'PAY_OFFERS_EMPTY' | translate }}</p>
+    <div class="pay-empty" *ngIf="offers.length === 0">
+      <span class="pay-empty__icon" aria-hidden="true"><i-feather name="tag"></i-feather></span>
+      <p>{{ 'PAY_OFFERS_EMPTY' | translate }}</p>
+    </div>
     <div class="pay-offers" *ngIf="offers.length > 0">
       <article class="pay-offer" *ngFor="let offer of offers">
-        <div class="pay-offer__main">
+        <div class="pay-offer__top">
           <h3>{{ offer.name }}</h3>
-          <div class="pay-offer__price">{{ format.money(offer.amount, offer.currency) }} <span>· {{ format.duration(offer.durationDays) }}</span></div>
-          <p class="pay-offer__desc" *ngIf="offer.description">{{ offer.description }}</p>
+          <div class="pay-offer__actions">
+            <button class="pay-icon-button" type="button" [attr.aria-label]="'PAY_EDIT_OFFER' | translate" [title]="'PAY_EDIT_OFFER' | translate" (click)="editOffer(offer)"><i-feather name="edit-2"></i-feather></button>
+            <button class="pay-icon-button pay-icon-button--danger" type="button" [attr.aria-label]="'PAY_ARCHIVE_OFFER' | translate" [title]="'PAY_ARCHIVE_OFFER' | translate" (click)="archiveOffer(offer)"><i-feather name="trash-2"></i-feather></button>
+          </div>
+        </div>
+        <div class="pay-offer__price">{{ format.money(offer.amount, offer.currency) }}</div>
+        <div class="pay-offer__tags">
+          <span class="pay-tag pay-tag--soft"><i-feather name="calendar"></i-feather>{{ format.duration(offer.durationDays) }}</span>
           <span class="pay-tag" *ngIf="!paypalTakes(offer.currency)">{{ 'PAY_CARD_ONLY' | translate }}</span>
         </div>
-        <div class="pay-offer__actions">
-          <button *ngIf="offer.buyUrl" class="pay-icon-button" type="button" [attr.aria-label]="'PAY_COPY_BUY_LINK' | translate" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)"><i-feather name="share-2"></i-feather></button>
-          <button class="pay-icon-button" type="button" [attr.aria-label]="'PAY_EDIT_OFFER' | translate" [title]="'PAY_EDIT_OFFER' | translate" (click)="editOffer(offer)"><i-feather name="edit-2"></i-feather></button>
-          <button class="pay-icon-button" type="button" [attr.aria-label]="'PAY_ARCHIVE_OFFER' | translate" [title]="'PAY_ARCHIVE_OFFER' | translate" (click)="archiveOffer(offer)"><i-feather name="trash-2"></i-feather></button>
-        </div>
+        <p class="pay-offer__desc" *ngIf="offer.description">{{ offer.description }}</p>
+        <button *ngIf="offer.buyUrl" class="pay-button pay-offer__share" type="button" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)">
+          <i-feather name="link-2"></i-feather>{{ 'PAY_COPY_BUY_LINK' | translate }}
+        </button>
       </article>
     </div>
 
-    <p class="pay-hint pay-offers-hint" *ngIf="offers.length > 0">{{ 'PAY_BUY_LINK_HINT' | translate }}</p>
-
     <!-- Payments -->
     <div class="pay-section-head">
-      <h2 class="pay-section-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h2>
-      <button class="pay-button" type="button" [disabled]="exporting" (click)="exportCsv()">
+      <div>
+        <h2 class="pay-section-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h2>
+        <p class="pay-section-sub">{{ 'PAY_HISTORY_SUB' | translate }}</p>
+      </div>
+      <button class="pay-button" type="button" [disabled]="exporting || payments.length === 0" (click)="exportCsv()">
         <i-feather name="download"></i-feather>{{ 'PAY_EXPORT' | translate }}
       </button>
     </div>
-    <p class="pay-empty" *ngIf="payments.length === 0">{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    <div class="pay-empty" *ngIf="payments.length === 0">
+      <span class="pay-empty__icon" aria-hidden="true"><i-feather name="inbox"></i-feather></span>
+      <p>{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    </div>
     <div class="pay-table-wrap" *ngIf="payments.length > 0">
       <table class="pay-table">
         <thead>
@@ -213,7 +250,12 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of payments">
-            <td class="pay-cell--client"><button type="button" class="pay-link" (click)="openClient(p)">{{ p.clientName || '—' }}</button></td>
+            <td class="pay-cell--client">
+              <span class="pay-who">
+                <span class="pay-avatar" aria-hidden="true">{{ (p.clientName || '?').charAt(0) }}</span>
+                <button type="button" class="pay-link" (click)="openClient(p)">{{ p.clientName || '—' }}</button>
+              </span>
+            </td>
             <td class="pay-cell--offer">{{ p.offerName }} <span class="pay-tag pay-tag--soft" *ngIf="p.renewal">{{ 'PAY_RENEWAL' | translate }}</span></td>
             <td class="pay-num pay-cell--amount">{{ format.money(p.amount, p.currency) }}</td>
             <td class="pay-cell--status">
@@ -234,7 +276,9 @@
         </tbody>
       </table>
     </div>
-    <button *ngIf="!paymentsLast" class="pay-button pay-more" type="button" (click)="loadPayments(paymentsPage + 1)">{{ 'PAY_LOAD_MORE' | translate }}</button>
+    <button *ngIf="!paymentsLast" class="pay-button pay-more" type="button" (click)="loadPayments(paymentsPage + 1)">
+      <i-feather name="chevron-down"></i-feather>{{ 'PAY_LOAD_MORE' | translate }}
+    </button>
   </ng-container>
 </section>
 

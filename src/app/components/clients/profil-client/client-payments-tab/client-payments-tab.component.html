@@ -2,12 +2,16 @@
   <div class="pay-feedback pay-feedback--error" *ngIf="error" role="alert">{{ error }}</div>
   <div class="pay-feedback pay-feedback--info" *ngIf="notice && !error" role="status">{{ notice }}</div>
 
-  <p class="cp-loading" *ngIf="loading">{{ 'LOADING' | translate }}</p>
+  <div class="cp-loading" *ngIf="loading" role="status">
+    <span class="bx-sr">{{ 'LOADING' | translate }}</span>
+    <span class="bx-skeleton" style="width: 40%; height: 18px"></span><span class="bx-skeleton" style="width: 70%"></span>
+  </div>
 
   <ng-container *ngIf="!loading && data">
     <!-- Where the client stands -->
     <div class="cp-summary">
-      <div>
+      <span class="cp-summary__icon" aria-hidden="true"><i-feather name="credit-card"></i-feather></span>
+      <div class="cp-summary__text">
         <span class="pay-status pay-status--{{ data.state | lowercase }}">{{ stateLabel }}</span>
         <p class="cp-summary__hint" *ngIf="data.pending">
           {{ data.pending.offerName }} · {{ format.money(data.pending.amount, data.pending.currency) }}
@@ -58,7 +62,8 @@
 
     <!-- The payment waiting -->
     <div class="cp-pending" *ngIf="data.pending as pending">
-      <div>
+      <span class="cp-pending__icon" aria-hidden="true"><i-feather name="clock"></i-feather></span>
+      <div class="cp-pending__text">
         <strong>{{ pending.offerName }}</strong>
         <span class="cp-pending__meta">{{ format.money(pending.amount, pending.currency) }} · {{ 'PAY_ASKED_ON' | translate: { date: format.date(pending.createdAt) } }}</span>
       </div>
@@ -70,9 +75,14 @@
 
     <!-- History -->
     <h3 class="cp-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h3>
-    <p class="cp-empty" *ngIf="data.history.length === 0">{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    <div class="cp-empty" *ngIf="data.history.length === 0">
+      <i-feather name="inbox"></i-feather><p>{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    </div>
     <ul class="cp-history" *ngIf="data.history.length > 0">
       <li *ngFor="let p of data.history">
+        <span class="cp-history__icon" [class.cp-history__icon--paid]="p.status === 'PAID'" aria-hidden="true">
+          <i-feather [name]="p.status === 'PAID' ? 'check' : 'clock'"></i-feather>
+        </span>
         <div class="cp-history__main">
           <strong>{{ p.offerName }}</strong>
           <span *ngIf="p.status === 'PAID' && p.coveredFrom">{{ 'PAY_PERIOD' | translate: { from: format.date(p.coveredFrom), until: format.date(p.coveredUntil) } }}</span>

@@ -11,7 +11,7 @@ import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachSubscriptionState, indicativeUsd, cardLabel } from 'app/models/coach-subscription-state.model';
-import { CheckoutQuote, SalesBillingCycle, SubscriptionPlanDto, priceInCurrency, formatAmount } from 'app/models/subscription-onboarding.model';
+import { CheckoutQuote, SalesBillingCycle, SubscriptionPlanDto, priceInCurrency, formatAmount, isUnlimitedUnits } from 'app/models/subscription-onboarding.model';
 
 /** Promo code refusals that have their own message (SUB-45); anything else gets the generic one. */
 const PROMO_ERRORS = ['COUPON_NOT_FOUND', 'COUPON_EXPIRED', 'COUPON_NOT_FOR_PLAN', 'COUPON_EXHAUSTED',
@@ -251,6 +251,21 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
   isTooSmall(plan: SubscriptionPlanDto): boolean {
     const active = this.state?.activeClients;
     return active != null && plan.toUnits != null && active > plan.toUnits;
+  }
+
+  /** No client limit (YoSales stores it as the largest whole number). */
+  unlimited(plan: SubscriptionPlanDto): boolean {
+    return isUnlimitedUnits(plan.toUnits);
+  }
+
+  /**
+   * 2026-12-19: the plan marked « Recommandé »: the smallest paid plan that holds the coach's active clients (only when
+   * there is a choice between several paid plans).
+   */
+  get recommendedPlanId(): number | null {
+    const paid = this.visiblePlans.filter((p) => !this.isFree(p) && !this.isTooSmall(p));
+    if (paid.length < 2 || this.visiblePlans.filter((p) => !this.isFree(p)).length < 2) return null;
+    return paid.reduce((best, p) => ((p.toUnits ?? Infinity) < (best.toUnits ?? Infinity) ? p : best)).id;
   }
 
   isCurrent(plan: SubscriptionPlanDto): boolean {
