@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { FeatherModule } from 'angular-feather';
 
 import { ClientMeasurementsComponent } from './client-measurements.component';
 import { BodyMeasurement, BodyMeasurementsService } from 'app/service/body-measurements.service';
@@ -31,7 +32,8 @@ describe('ClientMeasurementsComponent', () => {
     api.create.calls.reset();
     confirm.ask.calls.reset();
     TestBed.configureTestingModule({
-      imports: [ClientMeasurementsComponent],
+      // The page's icons are not drawn here; without one picked, angular-feather refuses to start.
+      imports: [ClientMeasurementsComponent, FeatherModule.pick({})],
       providers: [
         { provide: BodyMeasurementsService, useValue: api },
         { provide: CoachSettingsService, useValue: { getWeightUnit: () => 'kg', getMeasurementUnit: () => 'cm', loadConfig: () => of({}) } },
@@ -50,6 +52,30 @@ describe('ClientMeasurementsComponent', () => {
     expect(component.changeLabel).toContain(String(year - 1));
     expect(component.xLabels[0]).toContain(String(year - 1));
     expect(component.xLabels[1]).not.toContain(String(year));
+  });
+
+  it('« Du … au … »: the curve, its change and the history between the two days; « Dernier » stays the latest', () => {
+    const component = create();
+    component.measurements = [
+      weighIn(90, '2026-08-20'), weighIn(88, '2026-09-03'), weighIn(86.5, '2026-09-28'), weighIn(84, '2026-11-15'),
+    ];
+    component.periodFrom = '2026-09-01';
+    component.periodTo = '2026-09-30';
+    expect(component.values).toEqual([88, 86.5]);
+    expect(component.changeLabel).toMatch(/^−1\.5 kg du 3 sept\.? au 28 sept\.?$/);
+    expect(component.latestValue).toBe(84);
+    expect(component.visibleHistory.map(item => item.value)).toEqual([86.5, 88]);
+    // The oldest record of the period still shows its change from the record before it (90 → 88).
+    expect(component.delta(component.visibleHistory[1])).toBe(-2);
+
+    component.periodFrom = '2026-10-01';
+    component.periodTo = '2026-10-31';
+    expect(component.values).toEqual([]);
+    expect(component.periodEmpty).toBeTrue();
+
+    component.clearPeriod();
+    expect(component.values.length).toBe(4);
+    expect(component.changeLabel).toContain('depuis le');
   });
 
   it('a weigh-in more than 20 % from the closest one asks first; « Corriger » saves nothing', async () => {

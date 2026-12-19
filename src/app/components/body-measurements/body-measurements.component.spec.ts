@@ -46,6 +46,44 @@ describe('BodyMeasurementsComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  /** « Du … au … » above the curve (2026-12-19). */
+  describe('period', () => {
+    const weighIn = (value: number, date: string): BodyMeasurement =>
+      ({ clientId: 'c1', measurementType: 'BODYWEIGHT', value, unit: 'kg', date });
+
+    beforeEach(() => {
+      component.selectedType = 'BODYWEIGHT';
+      component.measurements = [
+        weighIn(90, '2026-08-20'), weighIn(88, '2026-09-03'), weighIn(86.5, '2026-09-28'), weighIn(84, '2026-11-15'),
+      ];
+    });
+
+    it('keeps the curve and the history between the two days; the latest record stays the latest of all', () => {
+      component.periodFrom = '2026-09-01';
+      component.periodTo = '2026-09-30';
+      expect(component.selectedMeasurements.map((item) => item.value)).toEqual([88, 86.5]);
+      expect(component.history.map((item) => item.value)).toEqual([86.5, 88]);
+      expect(component.latestMeasurement?.value).toBe(84);
+      expect(component.curveChange).toEqual({ label: 'MEASUREMENTS_CHANGE_BETWEEN', up: false });
+    });
+
+    it('an empty side stays open; « Tout afficher » shows everything again', () => {
+      component.periodFrom = '2026-09-10';
+      expect(component.selectedMeasurements.map((item) => item.value)).toEqual([86.5, 84]);
+      component.clearPeriod();
+      expect(component.hasPeriod).toBeFalse();
+      expect(component.selectedMeasurements.length).toBe(4);
+      expect(component.curveChange?.label).toBe('MEASUREMENTS_CHANGE_SINCE');
+    });
+
+    it('a period without a record leaves no change to show', () => {
+      component.periodFrom = '2026-10-01';
+      component.periodTo = '2026-10-31';
+      expect(component.selectedMeasurements).toEqual([]);
+      expect(component.curveChange).toBeNull();
+    });
+  });
+
   /** A weigh-in more than 20 % away from the closest one asks first (2026-11-26, as on the mobile). */
   describe('unusual weigh-in', () => {
     const weighIn = (value: number, date: string): BodyMeasurement =>

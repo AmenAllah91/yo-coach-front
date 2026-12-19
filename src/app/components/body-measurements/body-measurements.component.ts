@@ -19,6 +19,8 @@ import { SectionLoaderComponent } from '@shared/components/section-loader/sectio
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { yearIfOther } from '@shared/models/date-year';
+import { inMeasurementPeriod, measurementDay, signedChange } from '@shared/models/measurement-period';
 
 @Component({
   selector: 'app-body-measurements',
@@ -52,6 +54,13 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   search = '';
   selectedType = 'BODYWEIGHT';
   historyLimit = this.historyPageSize;
+
+  /**
+   * « Du … au … » (2026-12-19): the curve, its change and the history only between these two days (« 2026-12-19 »,
+   * empty = open). Kept when another measure is chosen, to compare them over the same days.
+   */
+  periodFrom = '';
+  periodTo = '';
 
   showAddModal = false;
   valueTouched = false;
@@ -442,10 +451,55 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     return !this.valueError && !this.dateError && !this.noteError;
   }
 
-  get selectedMeasurements(): BodyMeasurement[] {
+  /** Every record of the measure shown, oldest first (« Dernière mesure » is the latest of all, whatever the period). */
+  get typeMeasurements(): BodyMeasurement[] {
     return this.measurements
       .filter((item) => item.measurementType === this.selectedType)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }
+
+  /** The records of the measure shown within « Du … au … », oldest first: the curve and the history. */
+  get selectedMeasurements(): BodyMeasurement[] {
+    return this.typeMeasurements.filter((item) => inMeasurementPeriod(item.date, this.periodFrom, this.periodTo));
+  }
+
+  get hasPeriod(): boolean {
+    return !!(this.periodFrom || this.periodTo);
+  }
+
+  onPeriodChange(): void {
+    this.historyLimit = this.historyPageSize;
+  }
+
+  clearPeriod(): void {
+    this.periodFrom = '';
+    this.periodTo = '';
+    this.historyLimit = this.historyPageSize;
+  }
+
+  /**
+   * « −3,2 kg du 3 sept. au 28 nov. » (a period chosen) or « −3,2 kg depuis le 3 sept. »: the first record of the curve to
+   * its last; null below two records. `up` when the value went up.
+   */
+  get curveChange(): { label: string; up: boolean } | null {
+    const items = this.selectedMeasurements;
+    if (items.length < 2) return null;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const type = this.currentType;
+    const value = this.toDisplayValue(last.value, type) - this.toDisplayValue(first.value, type);
+    const change = `${signedChange(value, (v) => this.formatValue(v))} ${this.getDisplayUnit(type)}`.trim();
+    const label = this.hasPeriod
+      ? this.translate.instant('MEASUREMENTS_CHANGE_BETWEEN', { change, from: this.dayLabel(first.date), to: this.dayLabel(last.date) })
+      : this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(first.date) });
+    return { label, up: Math.round(value * 10) > 0 };
+  }
+
+  /** « 3 sept. », « 3 sept. 2025 » for another year. */
+  private dayLabel(value: string): string {
+    const date = measurementDay(value);
+    if (!date) return '';
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), { day: 'numeric', month: 'short', ...yearIfOther(date) });
   }
 
   get history(): BodyMeasurement[] {
@@ -467,7 +521,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   get latestMeasurement(): BodyMeasurement | null {
-    const items = this.selectedMeasurements;
+    const items = this.typeMeasurements;
     return items.length ? items[items.length - 1] : null;
   }
 

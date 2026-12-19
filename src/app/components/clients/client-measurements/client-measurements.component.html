@@ -32,6 +32,19 @@
         </div>
       </div>
 
+      <!-- « Du … au … » (2026-12-19): the curve, its change and the history between two days; both empty = everything. -->
+      <div class="period" role="group" [attr.aria-label]="t('Period', 'Période')">
+        <label class="period__field">
+          <span>{{ t('From', 'Du') }}</span>
+          <input type="date" class="yc-input" [(ngModel)]="periodFrom" [max]="periodTo || today" (ngModelChange)="onPeriodChange()" />
+        </label>
+        <label class="period__field">
+          <span>{{ t('To', 'Au') }}</span>
+          <input type="date" class="yc-input" [(ngModel)]="periodTo" [min]="periodFrom" [max]="today" (ngModelChange)="onPeriodChange()" />
+        </label>
+        <button *ngIf="hasPeriod" type="button" class="period__all" (click)="clearPeriod()">{{ t('Show all', 'Tout afficher') }}</button>
+      </div>
+
       <section class="yc-card latest">
         <div class="latest__head">
           <div>
@@ -43,7 +56,7 @@
 
         <div *ngIf="!values.length" class="chart-empty">
           <i-feather name="trending-up"></i-feather>
-          <span>{{ t('No data yet', 'Aucune donnée pour le moment') }}</span>
+          <span>{{ periodEmpty ? t('No record between these dates.', 'Aucune mesure entre ces dates.') : t('No data yet', 'Aucune donnée pour le moment') }}</span>
         </div>
         <div *ngIf="values.length" class="chart">
           <div class="chart__y"><span *ngFor="let label of yLabels">{{ label }}</span></div>
@@ -69,20 +82,20 @@
 
       <h2 class="history-title">{{ t('History', 'Historique') }}</h2>
       <section *ngIf="!visibleHistory.length" class="yc-card history-empty">
-        <p class="yc-subtitle">{{ t('No record for this measurement yet.', 'Aucun enregistrement pour cette mesure.') }}</p>
+        <p class="yc-subtitle">{{ periodEmpty ? t('No record between these dates.', 'Aucune mesure entre ces dates.') : t('No record for this measurement yet.', 'Aucun enregistrement pour cette mesure.') }}</p>
       </section>
       <section *ngIf="visibleHistory.length" class="yc-card yc-card--flush">
         <ng-container *ngFor="let item of visibleHistory; let i = index">
           <hr *ngIf="i > 0" class="yc-divider" />
           <div class="history-row">
             <strong>{{ format(displayValue(item)) }} {{ unit }}</strong>
-            <span class="history-row__delta" [class.down]="(delta(i) ?? 0) < 0" [class.up]="(delta(i) ?? 0) > 0">{{ deltaLabel(delta(i)) }}</span>
+            <span class="history-row__delta" [class.down]="(delta(item) ?? 0) < 0" [class.up]="(delta(item) ?? 0) > 0">{{ deltaLabel(delta(item)) }}</span>
             <span class="history-row__date">{{ shortDate(item) }}</span>
           </div>
         </ng-container>
       </section>
       <button *ngIf="hasMoreHistory" type="button" class="more-btn" (click)="showAllHistory()">
-        {{ t('Show all ' + selected.length + ' records', 'Voir les ' + selected.length + ' enregistrements') }}
+        {{ t('Show all ' + shown.length + ' records', 'Voir les ' + shown.length + ' enregistrements') }}
       </button>
     </ng-container>
   </div>
