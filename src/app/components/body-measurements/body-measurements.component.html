@@ -63,6 +63,11 @@
       <ng-container *ngIf="loaded">
       <!-- « Du … au … » (2026-12-19): the curve, its change and the history between two days; both empty = everything. -->
       <div class="measurement-period" role="group" [attr.aria-label]="'MEASUREMENTS_PERIOD' | translate">
+        <div class="measurement-period__title">
+          <i class="fas fa-calendar-days" aria-hidden="true"></i>
+          {{ 'MEASUREMENTS_PERIOD' | translate }}
+          <small *ngIf="!hasPeriod">{{ 'MEASUREMENTS_PERIOD_HINT' | translate }}</small>
+        </div>
         <label class="measurement-period__field">
           <span>{{ 'MEASUREMENTS_PERIOD_FROM' | translate }}</span>
           <input type="date" [(ngModel)]="periodFrom" [max]="periodTo || today" (ngModelChange)="onPeriodChange()" />
@@ -78,8 +83,18 @@
 
       <div class="chart-card">
         <div class="chart-header">
-          <span>{{ 'LAST' | translate }}</span>
-          <strong>{{ latestValue }}</strong>
+          <!-- A period chosen: its change in big, not the latest record of all (which may be outside it), 2026-12-20. -->
+          <div class="period-summary" *ngIf="periodSummary as summary">
+            <span class="period-summary__caption">{{ summary.caption }}</span>
+            <strong class="period-summary__value" [ngClass]="'period-summary__value--' + summary.tone">
+              {{ summary.value }}<small *ngIf="summary.unit"> {{ summary.unit }}</small>
+            </strong>
+            <span class="period-summary__detail">{{ summary.detail }}</span>
+          </div>
+          <ng-container *ngIf="!hasPeriod">
+            <span>{{ 'LAST' | translate }}</span>
+            <strong>{{ latestValue }}</strong>
+          </ng-container>
           <span class="curve-change" *ngIf="curveChange as change" [ngClass]="'curve-change--' + change.tone">{{ change.label }}</span>
           <div class="goal-summary" *ngIf="showGoalLine">
             {{ goalLabel }}
@@ -129,6 +144,10 @@
             <span *ngFor="let label of yAxisLabels">{{ formatValue(label) }}</span>
           </div>
         </div>
+        <div class="x-axis" *ngIf="chartDates as dates">
+          <span>{{ dates.first }}</span>
+          <span>{{ dates.last }}</span>
+        </div>
 
         <div class="empty-chart" *ngIf="selectedMeasurements.length === 0">
           <i class="fas fa-chart-line"></i>
@@ -152,6 +171,7 @@
 
             <div class="history-value">
               {{ formatValue(toDisplayValue(item.value, currentType)) }} {{ getDisplayUnit(currentType) }}
+              <span class="history-delta" *ngIf="historyDelta(item) as delta" [ngClass]="'history-delta--' + delta.tone">{{ delta.label }}</span>
             </div>
 
             <div class="history-actions">

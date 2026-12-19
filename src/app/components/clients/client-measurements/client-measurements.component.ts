@@ -202,7 +202,8 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get latestRecordLine(): string {
     const latest = this.selected[0];
     if (!latest) return this.t('No record yet', 'Aucun enregistrement');
-    return `${this.t('Latest record', 'Dernier relevé')} ${this.shortDate(latest)}`;
+    // « Dernier relevé 10 déc. »: short enough not to be cut next to « Ajouter » on a phone (2026-12-20).
+    return `${this.t('Latest record', 'Dernier relevé')} ${this.monthDay(this.dateOf(latest))}`;
   }
 
   pick(key: string): void { this.selectedType = key; this.historyLimit = HISTORY_PAGE; this.showPicker = false; }
@@ -222,12 +223,41 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get changeLabel(): string {
     const change = this.change;
     if (change == null) return '';
+    const first = this.selectedAsc[0];
+    return `${change < 0 ? '−' : '+'}${this.format(Math.abs(change))} ${this.unit} ${this.t('since', 'depuis le')} ${this.monthDay(this.dateOf(first))}`;
+  }
+
+  /**
+   * A period chosen (2026-12-20), the top of the card says what the client came for, in big: « Évolution du 3 sept. au
+   * 26 nov. », « −3.2 kg », « de 88.1 à 84.9 kg · 7 mesures »; one record: « Le 1 oct. », « 86.9 kg », « Une seule
+   * mesure sur cette période ». Not the latest record of all, which may be outside the period. Null without a period or
+   * without a record in it.
+   */
+  get periodSummary(): { caption: string; value: string; detail: string; up: boolean | null } | null {
     const asc = this.selectedAsc;
-    const first = this.monthDay(this.dateOf(asc[0]));
-    const amount = `${change < 0 ? '−' : '+'}${this.format(Math.abs(change))} ${this.unit}`;
-    if (!this.hasPeriod) return `${amount} ${this.t('since', 'depuis le')} ${first}`;
-    // « −3,2 kg du 3 sept. au 28 nov. »: the first and last records of the period (2026-12-19).
-    return `${amount} ${this.t('from', 'du')} ${first} ${this.t('to', 'au')} ${this.monthDay(this.dateOf(asc[asc.length - 1]))}`;
+    if (!this.hasPeriod || !asc.length) return null;
+    const first = asc[0];
+    const last = asc[asc.length - 1];
+    const firstDay = this.monthDay(this.dateOf(first));
+    if (asc.length === 1) {
+      return {
+        caption: this.t(`On ${firstDay}`, `Le ${firstDay}`),
+        value: this.format(this.displayValue(first)),
+        detail: this.t('Only one record in this period', 'Une seule mesure sur cette période'),
+        up: null,
+      };
+    }
+    const lastDay = this.monthDay(this.dateOf(last));
+    const change = Math.round((this.displayValue(last) - this.displayValue(first)) * 10) / 10;
+    const start = this.format(this.displayValue(first));
+    const end = `${this.format(this.displayValue(last))} ${this.unit}`.trim();
+    const count = asc.length;
+    return {
+      caption: this.t(`Change from ${firstDay} to ${lastDay}`, `Évolution du ${firstDay} au ${lastDay}`),
+      value: `${change < 0 ? '−' : change > 0 ? '+' : ''}${this.format(Math.abs(change))}`,
+      detail: `${this.t(`from ${start} to ${end}`, `de ${start} à ${end}`)} · ${this.t(`${count} records`, `${count} mesures`)}`,
+      up: change === 0 ? null : change > 0,
+    };
   }
 
   get goal(): number | null {
