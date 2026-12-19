@@ -34,10 +34,15 @@ describe('Admin YoSales subscriptions and plans',()=>{
   });
   it('creates a yearly unlimited plan only after confirmation and keeps a failed form available',()=>{
     const f=startPlans();const c=f.componentInstance;c.edit();expect(f.nativeElement.querySelector('dialog').open).toBeTrue();http.expectNone(r=>r.method==='POST');
-    c.close();http.expectNone(r=>r.method==='POST');c.edit();c.form.name='Unlimited';c.form.planCode='PRO_YEARLY';c.form.billingCycle='YEARLY';c.form.price=180;c.unlimited=true;
-    c.save();c.save();const request=http.expectOne(`${url}/plans`);expect(request.request.method).toBe('POST');expect(request.request.body.toUnits).toBe(2147483647);expect(request.request.body.billingCycle).toBe('YEARLY');
+    c.close();http.expectNone(r=>r.method==='POST');c.edit();c.form.name='Unlimited';c.form.billingCycle='YEARLY';c.form.price=180;c.unlimited=true;
+    c.save();c.save();const request=http.expectOne(`${url}/plans`);expect(request.request.method).toBe('POST');expect(request.request.body.toUnits).toBe(2147483647);expect(request.request.body.billingCycle).toBe('YEARLY');expect(request.request.body.planCode).toBe('');
     request.flush({}, {status:409,statusText:'Conflict'});f.detectChanges();expect(c.saveError).toBe('BILLING_CODE_CONFLICT');expect(f.nativeElement.querySelector('dialog').open).toBeTrue();
-    c.form.planCode='UNLIMITED_YEARLY';c.save();http.expectOne(`${url}/plans`).flush({...c.form,id:2});http.expectOne(`${url}/plans`).flush([plan,{...c.form,id:2}]);expect(f.nativeElement.querySelector('dialog').open).toBeFalse();
+    c.save();http.expectOne(`${url}/plans`).flush({...c.form,id:2});http.expectOne(`${url}/plans`).flush([plan,{...c.form,id:2}]);expect(f.nativeElement.querySelector('dialog').open).toBeFalse();
+  });
+  it('says to change the price in YoSales when coaches already pay for the plan (2026-12-19)',()=>{
+    const f=startPlans();const c=f.componentInstance;c.edit(plan);c.form.price=55;c.save();
+    http.expectOne(`${url}/plans/1`).flush({code:'PRICE_CHANGE_IN_YOSALES'},{status:409,statusText:'Conflict'});f.detectChanges();
+    expect(c.saveError).toBe('BILLING_PRICE_CHANGE_IN_YOSALES');expect(f.nativeElement.querySelector('dialog').open).toBeTrue();
   });
   it('edits existing pricing/trial fields and prevents invalid client limits',()=>{
     const f=startPlans();const c=f.componentInstance;c.edit(plan);c.form.toUnits=0;c.save();http.expectNone(r=>r.method==='PUT');
