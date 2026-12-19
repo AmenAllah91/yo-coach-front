@@ -35,6 +35,13 @@ export interface CoachSubscriptionState {
   features?: CoachFeature[] | null;
   /** Active clients of the coach, demo client excluded (added by CE, SUB-22). */
   activeClients?: number | null;
+  /**
+   * Test 15 (2026-12-19, added by CE): moved to the free plan with more active clients than it allows (readOnly is then
+   * true). The coach keeps maxActiveClients of them (the others are archived) or chooses a plan.
+   */
+  freePlanOverLimit?: boolean;
+  /** With freePlanOverLimit: how many active clients to archive to fit the free plan. */
+  clientsToArchive?: number | null;
   openInvoiceId?: number | null;
   /** SUB-35: cancelled by the coach; access until accessUntil, then read-only. */
   cancelAtPeriodEnd?: boolean;

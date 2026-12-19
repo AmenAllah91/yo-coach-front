@@ -1,0 +1,48 @@
+<div class="keep-clients">
+  <div class="heading">
+    <h1>{{ 'FREE_PLAN_KEEP_TITLE' | translate }}</h1>
+  </div>
+
+  <div *ngIf="loading" class="state-box">{{ 'LOADING' | translate }}</div>
+
+  <div *ngIf="!loading && loadError" class="state-box">
+    <p>{{ 'FREE_PLAN_KEEP_LOAD_ERROR' | translate }}</p>
+    <button type="button" class="btn-secondary" (click)="back()">{{ 'FREE_PLAN_KEEP_BACK' | translate }}</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !loadError">
+    <div *ngIf="!overLimit" class="state-box">
+      <p>{{ 'FREE_PLAN_KEEP_NOTHING_TO_DO' | translate }}</p>
+      <button type="button" class="btn-secondary" (click)="back()">{{ 'FREE_PLAN_KEEP_BACK' | translate }}</button>
+    </div>
+
+    <ng-container *ngIf="overLimit">
+      <div class="card">
+        <p>{{ 'FREE_PLAN_KEEP_INTRO' | translate: { max: max, count: clients.length } }}</p>
+        <p class="muted">{{ 'FREE_PLAN_KEEP_ARCHIVE_NOTE' | translate }}</p>
+      </div>
+
+      <p class="counter" [class.full]="kept.size === max">
+        {{ 'FREE_PLAN_KEEP_COUNTER' | translate: { kept: kept.size, max: max } }}
+      </p>
+
+      <ul class="client-list">
+        <li *ngFor="let client of clients">
+          <label class="client-row" [class.kept]="isKept(client)" [class.disabled]="!canTick(client)">
+            <input type="checkbox" [checked]="isKept(client)" [disabled]="!canTick(client)" (change)="toggle(client)" />
+            <span class="client-name">{{ nameOf(client) }}</span>
+            <span class="client-email" *ngIf="client.email">{{ client.email }}</span>
+          </label>
+        </li>
+      </ul>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" [disabled]="saving" (click)="keep()">
+          {{ (archivedCount > 0 ? 'FREE_PLAN_KEEP_CONFIRM' : 'FREE_PLAN_KEEP_CONFIRM_NONE') | translate: { kept: kept.size, archived: archivedCount } }}
+        </button>
+        <button type="button" class="btn-secondary" (click)="choosePlan()">{{ 'FREE_PLAN_KEEP_OR_PLAN' | translate }}</button>
+      </div>
+      <p *ngIf="saveError" class="error">{{ 'FREE_PLAN_KEEP_SAVE_ERROR' | translate }}</p>
+    </ng-container>
+  </ng-container>
+</div>

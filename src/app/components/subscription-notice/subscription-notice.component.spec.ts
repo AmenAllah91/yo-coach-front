@@ -9,6 +9,18 @@ const TRANSLATE = { currentLang: 'fr' } as any;
 describe('SubscriptionNoticeComponent (SUB-29)', () => {
   const view = SubscriptionNoticeComponent.viewOf;
 
+  it('test 15: read-only because the free plan allows fewer active clients: keep some, with the figures', () => {
+    const v = view({ code: 'SUBSCRIPTION_READ_ONLY', reason: 'FREE_PLAN_OVER_LIMIT', activeClients: 5, maxClients: 3,
+      clientsToArchive: 2 });
+    expect(v.titleKey).toBe('NOTICE_FREE_PLAN_OVER_TITLE');
+    expect(v.textKey).toBe('NOTICE_FREE_PLAN_OVER_TEXT');
+    expect(v.textParams).toEqual({ max: 3, count: 5 });
+    expect(v.actionKey).toBe('FREE_PLAN_KEEP_ACTION');
+    expect(v.actionPath).toBe('/subscription/keep-clients');
+    // Any other read-only refusal keeps « choose a plan ».
+    expect(view({ code: 'SUBSCRIPTION_READ_ONLY' }).titleKey).toBe('NOTICE_READ_ONLY_TITLE');
+  });
+
   it('trial limit: "Limit reached (5 active clients)" and a button to the payment screen', () => {
     const v = view({ code: 'CLIENT_LIMIT_REACHED', reason: 'TRIAL', limit: 5, current: 5 });
     expect(v.titleKey).toBe('NOTICE_LIMIT_TITLE');
