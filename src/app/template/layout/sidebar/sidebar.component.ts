@@ -282,10 +282,35 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return BRANDING_PATHS.includes(item.path) ? 'BRANDING_PAID_FEATURE' : 'PLAN_FEATURE_LOCKED';
   }
 
-  /** YoSales counts today: 1 = today is the last day, 0 = the trial is over. */
-  get trialDaysLeftKey(): string {
-    if (this.trialDaysLeft === 0) return 'COACH_TRIAL_ENDED';
-    return this.trialDaysLeft === 1 ? 'TRIAL_LAST_DAY' : 'TRIAL_DAYS_LEFT';
+  /** Upgrade card (2026-12-19): the small line, « Essai gratuit » or « Abonnement gratuit ». */
+  get upgradeLabelKey(): string {
+    return this.trialDaysLeft !== null ? 'FREE_TRIAL' : 'FREE_PLAN_LABEL';
+  }
+
+  /**
+   * Upgrade card: the big line. YoSales counts today: 1 = today is the last day, 0 = the trial is over. Free plan:
+   * « 2 / 3 clients »; null without a limit (the card then shows « Abonnement gratuit » alone).
+   */
+  get upgradeValueKey(): string | null {
+    if (this.trialDaysLeft !== null) {
+      if (this.trialDaysLeft === 0) return 'COACH_TRIAL_ENDED';
+      return this.trialDaysLeft === 1 ? 'SIDEBAR_TRIAL_LAST_DAY' : 'SIDEBAR_TRIAL_DAYS_LEFT';
+    }
+    return this.freePlanUsage?.max != null ? 'SIDEBAR_FREE_CLIENTS' : null;
+  }
+
+  /** Upgrade card: share of the free plan's clients used (0–100), null during a trial or without a limit. */
+  get upgradeMeter(): number | null {
+    const usage = this.trialDaysLeft === null ? this.freePlanUsage : null;
+    if (!usage || usage.max == null || usage.max <= 0) return null;
+    return Math.min(100, Math.round((usage.count / usage.max) * 100));
+  }
+
+  /** Upgrade card in amber: 3 days of trial or less, or every client of the free plan used. */
+  get upgradeUrgent(): boolean {
+    if (this.trialDaysLeft !== null) return this.trialDaysLeft <= 3;
+    const usage = this.freePlanUsage;
+    return !!usage && usage.max != null && usage.count >= usage.max;
   }
 
   onUpgradeClick(): void {
