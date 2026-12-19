@@ -116,18 +116,29 @@
     </span>
   </a>
 
-  <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan. -->
+  <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan.
+       2026-12-19: a card on the dark menu (the state, the clients used, a real button with white text) in place of a
+       light blue strip with black text and a cut title. -->
   <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null || freePlanUsage">
     <a
-      class="upgrade-cta"
+      class="upgrade-card"
+      [class.urgent]="upgradeUrgent"
       [routerLink]="checkoutPath"
       (click)="onUpgradeClick()"
       [attr.title]="'UPGRADE_TO_PAID_PLAN' | translate">
-      <i-feather name="zap" class="upgrade-icon"></i-feather>
-      <span class="upgrade-copy">
-        <strong>{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</strong>
-        <small *ngIf="trialDaysLeft !== null">{{ trialDaysLeftKey | translate: { count: trialDaysLeft } }}</small>
-        <small *ngIf="trialDaysLeft === null && freePlanUsage as usage">{{ (usage.max != null ? 'FREE_PLAN_USAGE' : 'FREE_PLAN_LABEL') | translate: usage }}</small>
+      <span class="upgrade-card__head">
+        <span class="upgrade-card__icon"><i-feather name="zap"></i-feather></span>
+        <span class="upgrade-card__copy">
+          <small *ngIf="upgradeValueKey">{{ upgradeLabelKey | translate }}</small>
+          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: trialDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
+        </span>
+      </span>
+      <span class="upgrade-card__meter" *ngIf="upgradeMeter !== null" aria-hidden="true">
+        <span [style.width.%]="upgradeMeter"></span>
+      </span>
+      <span class="upgrade-card__button">
+        <span>{{ 'NOTICE_CHOOSE_PLAN' | translate }}</span>
+        <i-feather name="arrow-right"></i-feather>
       </span>
     </a>
   </div>
