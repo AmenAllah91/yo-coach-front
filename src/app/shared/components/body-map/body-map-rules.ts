@@ -107,3 +107,50 @@ export function muscleShade(count: number, max: number): number {
   if (!count || !max) return 0;
   return 0.25 + 0.35 * Math.min(1, count / max);
 }
+
+/*
+ * Rangée de filtres (2026-12-19) : « Corps », « Muscles », « Matériel », « Mes exercices », la même dans la
+ * bibliothèque et dans l'ajout d'exercice de l'éditeur. Les menus « Muscles » et « Matériel » lisent et changent le
+ * même filtre que la fenêtre « Corps ».
+ */
+
+/** Les muscles du menu « Muscles », du haut du corps vers le bas. */
+export const MUSCLE_MENU_ORDER = [
+  'CHEST', 'BACK', 'SHOULDERS', 'BICEPS', 'TRICEPS', 'FOREARMS', 'CORE', 'QUADRICEPS', 'HAMSTRINGS', 'GLUTES', 'CALVES',
+];
+
+/** « Cardio » du menu « Muscles » : tout le cardio, comme dans « Corps » ; les muscles cochés s'en vont, le matériel reste. */
+export function toggleCardio(filter: BodyFilter): BodyFilter {
+  return filter.type === 'CARDIO'
+    ? { ...filter, type: '' }
+    : { type: 'CARDIO', muscles: [], equipment: [...filter.equipment] };
+}
+
+/** Cocher ou décocher un muscle : on quitte « Cardio » ; « Musculation » choisi dans « Corps » reste. */
+export function toggleMenuMuscle(filter: BodyFilter, muscle: string): BodyFilter {
+  const muscles = filter.muscles.includes(muscle) ? filter.muscles.filter((m) => m !== muscle) : [...filter.muscles, muscle];
+  return { type: filter.type === 'CARDIO' ? '' : filter.type, muscles, equipment: [...filter.equipment] };
+}
+
+/** Cocher ou décocher un matériel (plusieurs possibles : un exercice passe s'il en a au moins un). */
+export function toggleMenuEquipment(filter: BodyFilter, equipment: string): BodyFilter {
+  const list = filter.equipment.includes(equipment)
+    ? filter.equipment.filter((e) => e !== equipment)
+    : [...filter.equipment, equipment];
+  return { ...filter, muscles: [...filter.muscles], equipment: list };
+}
+
+/** Le nombre sur le bouton « Muscles » : les muscles cochés, Cardio compte pour un. */
+export function muscleMenuChosen(filter: BodyFilter): number {
+  return filter.muscles.length + (filter.type === 'CARDIO' ? 1 : 0);
+}
+
+/**
+ * Les nombres du menu « Muscles » : pour chaque muscle, ce que donnerait la liste en le cochant (hors Cardio, qu'un
+ * muscle coché quitte) ; sous la clé CARDIO, tous les exercices de cardio avec le matériel choisi.
+ */
+export function muscleMenuCounts(list: BodyMapExercise[], filter: BodyFilter): Record<string, number> {
+  const counts = countBy(list, filter.type === 'CARDIO' ? { ...filter, type: '' } : filter, 'muscles');
+  counts['CARDIO'] = countBy(list, { ...filter, muscles: [] }, 'type')['CARDIO'] ?? 0;
+  return counts;
+}

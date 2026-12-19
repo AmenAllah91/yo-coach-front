@@ -154,3 +154,13 @@ test('library list window: in progress first, finished apart; an older server co
   assert.equal(copies.libraryCopiesInProgress(clients), 2);
   assert.equal(copies.libraryCopiesInProgress(null), 0);
 });
+
+// « Mes exercices » du panneau de l'éditeur (2026-12-19) : ceux du coach ont un auteur et ne sont pas publics.
+test('editor panel: the coach own exercises are the authored, non-public ones', () => {
+  assert.equal(rules.isOwnExercise({ createdBy: 'coach-1', isTemplate: false }), true);
+  assert.equal(rules.isOwnExercise({ createdBy: 'coach-1' }), true);
+  assert.equal(rules.isOwnExercise({ createdBy: 'admin', isTemplate: true }), false);
+  assert.equal(rules.isOwnExercise({ createdBy: null }), false);
+  assert.equal(rules.isOwnExercise({ createdBy: '  ' }), false);
+  assert.equal(rules.isOwnExercise(null), false);
+});

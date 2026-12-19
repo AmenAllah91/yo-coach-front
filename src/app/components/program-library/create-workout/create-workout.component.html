@@ -1193,83 +1193,10 @@
             />
           </div>
 
-          <div class="wkdrawer__filters">
-            <div class="wkselectwrap">
-              <select class="wkselect" [(ngModel)]="muscleFilter" (ngModelChange)="onFilterChange()">
-                <option value="">{{ 'MUSCLES' | translate }}</option>
-                <option value="CHEST">{{ 'EXERCISE_MUSCLE_CHEST' | translate }}</option>
-                <option value="BACK">{{ 'EXERCISE_MUSCLE_BACK' | translate }}</option>
-                <option value="SHOULDERS">{{ 'EXERCISE_MUSCLE_SHOULDERS' | translate }}</option>
-                <option value="BICEPS">{{ 'EXERCISE_MUSCLE_BICEPS' | translate }}</option>
-                <option value="TRICEPS">{{ 'EXERCISE_MUSCLE_TRICEPS' | translate }}</option>
-                <option value="FOREARMS">{{ 'EXERCISE_MUSCLE_FOREARMS' | translate }}</option>
-                <option value="QUADRICEPS">{{ 'EXERCISE_MUSCLE_QUADRICEPS' | translate }}</option>
-                <option value="HAMSTRINGS">{{ 'EXERCISE_MUSCLE_HAMSTRINGS' | translate }}</option>
-                <option value="GLUTES">{{ 'EXERCISE_MUSCLE_GLUTES' | translate }}</option>
-                <option value="CALVES">{{ 'EXERCISE_MUSCLE_CALVES' | translate }}</option>
-                <option value="CORE">{{ 'EXERCISE_MUSCLE_CORE' | translate }}</option>
-                <option value="ARMS">{{ 'EXERCISE_MUSCLE_ARMS' | translate }}</option>
-                <option value="LEGS">{{ 'EXERCISE_MUSCLE_LEGS' | translate }}</option>
-              </select>
-
-              <svg class="wkselect__chev" viewBox="0 0 24 24">
-                <polyline
-                  points="6 9 12 15 18 9"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></polyline>
-              </svg>
-            </div>
-
-            <div class="wkselectwrap">
-              <select class="wkselect" [(ngModel)]="equipmentFilter" (ngModelChange)="onFilterChange()">
-                <option value="">{{ 'EQUIPMENT' | translate }}</option>
-                <option value="BARBELL">{{ 'EXERCISE_EQUIPMENT_BARBELL' | translate }}</option>
-                <option value="DUMBBELL">{{ 'EXERCISE_EQUIPMENT_DUMBBELL' | translate }}</option>
-                <option value="KETTLEBELL">{{ 'EXERCISE_EQUIPMENT_KETTLEBELL' | translate }}</option>
-                <option value="CABLE">{{ 'EXERCISE_EQUIPMENT_CABLE' | translate }}</option>
-                <option value="MACHINE">{{ 'EXERCISE_EQUIPMENT_MACHINE' | translate }}</option>
-                <option value="BAND">{{ 'EXERCISE_EQUIPMENT_BAND' | translate }}</option>
-                <option value="PULL_UP_BAR">{{ 'EXERCISE_EQUIPMENT_PULL_UP_BAR' | translate }}</option>
-                <option value="BODYWEIGHT">{{ 'EXERCISE_EQUIPMENT_BODYWEIGHT' | translate }}</option>
-                <option value="OTHER">{{ 'EXERCISE_EQUIPMENT_OTHER' | translate }}</option>
-              </select>
-
-              <svg class="wkselect__chev" viewBox="0 0 24 24">
-                <polyline
-                  points="6 9 12 15 18 9"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></polyline>
-              </svg>
-            </div>
-
-            <div class="wkselectwrap">
-              <select class="wkselect" [(ngModel)]="typeFilter" (ngModelChange)="onFilterChange()">
-                <option value="">{{ 'ALL_TYPES' | translate }}</option>
-                <option value="CARDIO">{{ 'EXERCISE_TYPE_CARDIO' | translate }}</option>
-                <option value="MUSCULATION">{{ 'EXERCISE_TYPE_MUSCULATION' | translate }}</option>
-                <option value="STRENGTH">{{ 'EXERCISE_TYPE_STRENGTH' | translate }}</option>
-              </select>
-
-              <svg class="wkselect__chev" viewBox="0 0 24 24">
-                <polyline
-                  points="6 9 12 15 18 9"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></polyline>
-              </svg>
-            </div>
-          </div>
+          <!-- Rangée de filtres (2026-12-19) : Corps, Muscles, Matériel, Mes exercices, comme la bibliothèque et l'app. -->
+          <app-exercise-filter-bar class="wkdrawer__filters" *ngIf="!loading" [exercises]="facade.drawerBase" [filter]="facade.bodyFilter"
+                                   [mine]="facade.mineOnly" [mineCount]="facade.myExerciseCount"
+                                   (filterChange)="facade.setBodyFilter($event)" (mineChange)="facade.setMineOnly($event)"></app-exercise-filter-bar>
 
           <div *ngIf="loading" class="wkloader">{{ 'LOADING_EXERCISES' | translate }}</div>
 
@@ -1277,9 +1204,9 @@
           <app-exercise-quick-create
             *ngIf="facade.quickExerciseOpen"
             [name]="quickExerciseName || searchQuery"
-            [type]="typeFilter"
-            [muscle]="muscleFilter"
-            [equipment]="equipmentFilter"
+            [type]="quickExerciseType"
+            [muscle]="quickExerciseMuscle"
+            [equipment]="quickExerciseEquipment"
             (created)="onQuickExerciseCreated($event)"
             (cancelled)="facade.quickExerciseOpen = false"
           ></app-exercise-quick-create>

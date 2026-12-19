@@ -46,6 +46,15 @@ export function filterExercises<T extends ListedExercise & { secondaryEquipment?
   });
 }
 
+/**
+ * An exercise of the editor's panel that the coach made (2026-12-19, « Mes exercices »). The panel's list holds the
+ * coach's exercises, the system ones (no author) and YoCoach's public ones (isTemplate): the coach's have an author and
+ * are not public.
+ */
+export function isOwnExercise(exercise: { isTemplate?: boolean | null; createdBy?: string | null } | null | undefined): boolean {
+  return !!exercise && exercise.isTemplate !== true && !!String(exercise.createdBy ?? '').trim();
+}
+
 const HINTED_TYPES = ['MUSCULATION', 'STRENGTH', 'CARDIO'];
 
 /** The line under « Type d'exercice »: what the chosen type is for, or how « Musculation » and « Force » differ. */

@@ -1,0 +1,69 @@
+<div class="xf-row" role="group" [attr.aria-label]="'EXERCISE_FILTER_LABEL' | translate">
+  <button type="button" class="xf-btn" [class.active]="bodyActive" (click)="openBody()">
+    <svg class="xf-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2" fill="currentColor"/><path d="M6 8.5h12M12 8.5v6.5M12 15l-3.5 6.5M12 15l3.5 6.5M8 8.5 6 14M16 8.5 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    {{ 'BODY_FILTER.BUTTON' | translate }}
+  </button>
+
+  <button type="button" class="xf-btn" [class.active]="muscleChosen" [class.is-open]="open === 'muscles'"
+          aria-haspopup="true" [attr.aria-expanded]="open === 'muscles'" (click)="toggleMenu('muscles')">
+    {{ 'BODY_FILTER.STEP_MUSCLES' | translate }}
+    <span class="xf-count" *ngIf="muscleChosen">{{ muscleChosen }}</span>
+    <svg class="xf-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <button type="button" class="xf-btn" [class.active]="filter.equipment.length" [class.is-open]="open === 'equipment'"
+          aria-haspopup="true" [attr.aria-expanded]="open === 'equipment'" (click)="toggleMenu('equipment')">
+    {{ 'BODY_FILTER.STEP_EQUIPMENT' | translate }}
+    <span class="xf-count" *ngIf="filter.equipment.length">{{ filter.equipment.length }}</span>
+    <svg class="xf-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <button type="button" class="xf-btn" *ngIf="mineCount !== null" [class.active]="mine" [attr.aria-pressed]="mine" (click)="setMine(!mine)">
+    {{ 'EXERCISE_FILTER_MINE' | translate }}
+    <span class="xf-count xf-count--plain">{{ mineCount }}</span>
+  </button>
+
+  <div class="xf-menu" *ngIf="open" role="group"
+       [attr.aria-label]="(open === 'muscles' ? 'BODY_FILTER.STEP_MUSCLES' : 'BODY_FILTER.STEP_EQUIPMENT') | translate">
+    <div class="xf-menu__list">
+      <ng-container *ngIf="open === 'muscles'; else equipmentOptions">
+        <button type="button" class="xf-opt" role="checkbox" [class.is-on]="filter.type === 'CARDIO'"
+                [attr.aria-checked]="filter.type === 'CARDIO'" (click)="toggleCardio()">
+          <span class="xf-box" aria-hidden="true"></span>
+          <span class="xf-opt__label">{{ 'EXERCISE_TYPE_CARDIO' | translate }}</span>
+          <span class="xf-opt__n">{{ muscleCounts['CARDIO'] || 0 }}</span>
+        </button>
+        <div class="xf-sep" role="separator"></div>
+        <button type="button" class="xf-opt" role="checkbox" *ngFor="let m of muscles; trackBy: trackCode"
+                [class.is-on]="filter.muscles.includes(m)" [attr.aria-checked]="filter.muscles.includes(m)" (click)="toggleMuscle(m)">
+          <span class="xf-box" aria-hidden="true"></span>
+          <span class="xf-opt__label">{{ 'EXERCISE_MUSCLE_' + m | translate }}</span>
+          <span class="xf-opt__n">{{ muscleCounts[m] || 0 }}</span>
+        </button>
+      </ng-container>
+      <ng-template #equipmentOptions>
+        <button type="button" class="xf-opt" role="checkbox" *ngFor="let e of equipmentList; trackBy: trackCode"
+                [class.is-on]="filter.equipment.includes(e)" [attr.aria-checked]="filter.equipment.includes(e)" (click)="toggleEquipment(e)">
+          <span class="xf-box" aria-hidden="true"></span>
+          <span class="xf-opt__label">{{ 'EXERCISE_EQUIPMENT_' + e | translate }}</span>
+          <span class="xf-opt__n">{{ equipmentCounts[e] || 0 }}</span>
+        </button>
+      </ng-template>
+    </div>
+    <div class="xf-menu__foot">
+      <button type="button" class="xf-link" (click)="clearMenu()">{{ 'BODY_FILTER.CLEAR_STEP' | translate }}</button>
+      <button type="button" class="xf-done" (click)="closeMenu()">{{ 'BODY_FILTER.SHOW' | translate: { count: resultCount } }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="xf-tags" *ngIf="hasChoice">
+  <button type="button" class="xf-tag" *ngIf="filter.type" (click)="removeType()">{{ 'EXERCISE_TYPE_' + filter.type | translate }} <span aria-hidden="true">×</span></button>
+  <button type="button" class="xf-tag" *ngFor="let m of filter.muscles" (click)="removeMuscle(m)">{{ 'EXERCISE_MUSCLE_' + m | translate }} <span aria-hidden="true">×</span></button>
+  <button type="button" class="xf-tag" *ngFor="let e of filter.equipment" (click)="removeEquipment(e)">{{ 'EXERCISE_EQUIPMENT_' + e | translate }} <span aria-hidden="true">×</span></button>
+  <button type="button" class="xf-tag" *ngIf="mine" (click)="setMine(false)">{{ 'EXERCISE_FILTER_MINE' | translate }} <span aria-hidden="true">×</span></button>
+  <button type="button" class="xf-clear" (click)="clearAll()">{{ 'BODY_FILTER.CLEAR_ALL' | translate }}</button>
+</div>
+
+<app-body-filter *ngIf="showBody" [exercises]="exercises" [filter]="filter"
+                 (apply)="onBody($event)" (closed)="showBody = false"></app-body-filter>

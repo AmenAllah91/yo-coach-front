@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnInit, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { BODY_BACK_PARTS, BODY_FRONT_PARTS, BodyPart } from './body-map-paths';
@@ -21,7 +21,7 @@ type Step = 'type' | 'muscles' | 'equipment';
   templateUrl: './body-filter.component.html',
   styleUrls: ['./body-filter.component.scss'],
 })
-export class BodyFilterComponent implements OnInit {
+export class BodyFilterComponent implements OnInit, OnDestroy {
   @Input() exercises: BodyMapExercise[] = [];
   @Input() filter: BodyFilter = { type: '', muscles: [], equipment: [] };
   @Output() apply = new EventEmitter<BodyFilter>();
@@ -40,8 +40,16 @@ export class BodyFilterComponent implements OnInit {
   draft: BodyFilter = { type: '', muscles: [], equipment: [] };
   hovered = '';
 
+  constructor(private host: ElementRef<HTMLElement>) {}
+
   ngOnInit(): void {
     this.draft = { type: this.filter.type, muscles: [...this.filter.muscles], equipment: [...this.filter.equipment] };
+    // Au-dessus de tout (2026-12-19) : ouverte depuis le panneau de l'éditeur, la fenêtre restait sous l'en-tête du site.
+    document.body.appendChild(this.host.nativeElement);
+  }
+
+  ngOnDestroy(): void {
+    this.host.nativeElement.remove();
   }
 
   get steps(): Step[] {
