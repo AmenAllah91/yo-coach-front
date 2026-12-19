@@ -14,6 +14,7 @@ import { yearIfOther } from '@shared/models/date-year';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { inMeasurementPeriod } from '@shared/models/measurement-period';
 
 const KG_TO_LBS = 2.2046226218;
 const HISTORY_PAGE = 5;
@@ -52,6 +53,9 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   taskDate: string | null = null;
   showPicker = false;
   toast = '';
+  /** « Du … au … » (2026-12-19): the curve, its change and the history between two days (« 2026-12-19 », empty = open). */
+  periodFrom = '';
+  periodTo = '';
 
   // Add sheet
   showAdd = false;
@@ -175,10 +179,20 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
     return this.measurements.filter(item => item.measurementType === this.selectedType)
       .sort((a, b) => this.dateOf(b).getTime() - this.dateOf(a).getTime());
   }
-  get selectedAsc(): BodyMeasurement[] { return [...this.selected].reverse(); }
-  get visibleHistory(): BodyMeasurement[] { return this.selected.slice(0, this.historyLimit); }
-  get hasMoreHistory(): boolean { return this.historyLimit < this.selected.length; }
-  showAllHistory(): void { this.historyLimit = this.selected.length; }
+  /** The records of [selected] within « Du … au … », newest first: the curve, its change and the history. */
+  get shown(): BodyMeasurement[] {
+    return this.selected.filter(item => inMeasurementPeriod(item.date, this.periodFrom, this.periodTo));
+  }
+  get selectedAsc(): BodyMeasurement[] { return [...this.shown].reverse(); }
+  get visibleHistory(): BodyMeasurement[] { return this.shown.slice(0, this.historyLimit); }
+  get hasMoreHistory(): boolean { return this.historyLimit < this.shown.length; }
+  showAllHistory(): void { this.historyLimit = this.shown.length; }
+
+  get hasPeriod(): boolean { return !!(this.periodFrom || this.periodTo); }
+  onPeriodChange(): void { this.historyLimit = HISTORY_PAGE; }
+  clearPeriod(): void { this.periodFrom = ''; this.periodTo = ''; this.historyLimit = HISTORY_PAGE; }
+  /** A period chosen but no record of this measure in it (the measure has records). */
+  get periodEmpty(): boolean { return this.hasPeriod && !this.shown.length && !!this.selected.length; }
 
   latestOf(key: string): BodyMeasurement | null {
     return this.measurements.filter(item => item.measurementType === key)
@@ -198,7 +212,8 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   // Latest card + chart
   get unit(): string { return this.unitFor(this.selectedType); }
   get values(): number[] { return this.selectedAsc.map(item => this.displayValue(item)); }
-  get latestValue(): number | null { const v = this.values; return v.length ? v[v.length - 1] : null; }
+  /** « Dernier »: the latest record of all, whatever the period. */
+  get latestValue(): number | null { const latest = this.selected[0]; return latest ? this.displayValue(latest) : null; }
 
   get change(): number | null {
     const v = this.values;
@@ -207,8 +222,12 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
   get changeLabel(): string {
     const change = this.change;
     if (change == null) return '';
-    const first = this.selectedAsc[0];
-    return `${change < 0 ? '−' : '+'}${this.format(Math.abs(change))} ${this.unit} ${this.t('since', 'depuis le')} ${this.monthDay(this.dateOf(first))}`;
+    const asc = this.selectedAsc;
+    const first = this.monthDay(this.dateOf(asc[0]));
+    const amount = `${change < 0 ? '−' : '+'}${this.format(Math.abs(change))} ${this.unit}`;
+    if (!this.hasPeriod) return `${amount} ${this.t('since', 'depuis le')} ${first}`;
+    // « −3,2 kg du 3 sept. au 28 nov. »: the first and last records of the period (2026-12-19).
+    return `${amount} ${this.t('from', 'du')} ${first} ${this.t('to', 'au')} ${this.monthDay(this.dateOf(asc[asc.length - 1]))}`;
   }
 
   get goal(): number | null {
@@ -255,11 +274,11 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
     return asc.length > 1 ? [first, this.monthDay(this.dateOf(asc[asc.length - 1]))] : [first];
   }
 
-  /** Change from the previous (older) record, in the display unit. */
-  delta(index: number): number | null {
+  /** Change from the previous (older) record, in the display unit: the one just before, even outside the period. */
+  delta(item: BodyMeasurement): number | null {
     const all = this.selected;
-    const previous = all[index + 1];
-    return previous ? this.displayValue(all[index]) - this.displayValue(previous) : null;
+    const previous = all[all.indexOf(item) + 1];
+    return previous ? this.displayValue(item) - this.displayValue(previous) : null;
   }
   deltaLabel(delta: number | null): string {
     if (delta == null) return '';

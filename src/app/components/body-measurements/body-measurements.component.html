@@ -61,10 +61,26 @@
 
       <app-section-loader *ngIf="!loaded"></app-section-loader>
       <ng-container *ngIf="loaded">
+      <!-- « Du … au … » (2026-12-19): the curve, its change and the history between two days; both empty = everything. -->
+      <div class="measurement-period" role="group" [attr.aria-label]="'MEASUREMENTS_PERIOD' | translate">
+        <label class="measurement-period__field">
+          <span>{{ 'MEASUREMENTS_PERIOD_FROM' | translate }}</span>
+          <input type="date" [(ngModel)]="periodFrom" [max]="periodTo || today" (ngModelChange)="onPeriodChange()" />
+        </label>
+        <label class="measurement-period__field">
+          <span>{{ 'MEASUREMENTS_PERIOD_TO' | translate }}</span>
+          <input type="date" [(ngModel)]="periodTo" [min]="periodFrom" [max]="today" (ngModelChange)="onPeriodChange()" />
+        </label>
+        <button type="button" class="measurement-period__all" *ngIf="hasPeriod" (click)="clearPeriod()">
+          {{ 'MEASUREMENTS_PERIOD_ALL' | translate }}
+        </button>
+      </div>
+
       <div class="chart-card">
         <div class="chart-header">
           <span>{{ 'LAST' | translate }}</span>
           <strong>{{ latestValue }}</strong>
+          <span class="curve-change" *ngIf="curveChange as change" [class.curve-change--up]="change.up">{{ change.label }}</span>
           <div class="goal-summary" *ngIf="showGoalLine">
             {{ goalLabel }}
           </div>
@@ -116,7 +132,8 @@
 
         <div class="empty-chart" *ngIf="selectedMeasurements.length === 0">
           <i class="fas fa-chart-line"></i>
-          <span>{{ 'NO_DATA_YET_FOR' | translate }} {{ currentType.label | translate }}</span>
+          <span *ngIf="!hasPeriod || !typeMeasurements.length">{{ 'NO_DATA_YET_FOR' | translate }} {{ currentType.label | translate }}</span>
+          <span *ngIf="hasPeriod && typeMeasurements.length">{{ 'MEASUREMENTS_PERIOD_EMPTY' | translate }}</span>
           <small *ngIf="showGoalLine">{{ goalLabel }}</small>
         </div>
       </div>
@@ -166,7 +183,7 @@
         </div>
 
         <div class="history-empty" *ngIf="history.length === 0">
-          {{ 'NO_MEASUREMENT_HISTORY' | translate }}
+          {{ (hasPeriod && typeMeasurements.length ? 'MEASUREMENTS_PERIOD_EMPTY' : 'NO_MEASUREMENT_HISTORY') | translate }}
         </div>
       </div>
       </ng-container>
