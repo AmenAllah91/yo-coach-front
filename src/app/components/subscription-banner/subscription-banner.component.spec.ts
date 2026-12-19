@@ -83,9 +83,9 @@ describe('SubscriptionBannerComponent (SUB-30)', () => {
     expect(view(state({ ...paused, readOnly: true }))?.clientsKey).toBeUndefined();
     // The rule does not reach this coach (invited, free plan, switch off): the banners stay as they were.
     expect(view(state({ status: 'EXPIRED', readOnly: true }))?.clientsKey).toBeUndefined();
-    // Test 15: the free plan over its limit never pauses the clients.
+    // Test 15: the free plan over its limit pauses every client until the coach keeps few enough or pays.
     expect(view(state({ ...paused, status: 'ACTIVE', freePlan: true, readOnly: true, freePlanOverLimit: true,
-      maxActiveClients: 3, activeClients: 5 }))?.clientsKey).toBeUndefined();
+      maxActiveClients: 3, activeClients: 5 }))?.clientsKey).toBe('BANNER_CLIENTS_PAUSED');
   });
 
   it('no banner for an active subscription or an unknown state', () => {

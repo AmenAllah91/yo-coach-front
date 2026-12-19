@@ -137,12 +137,13 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * 2026-12-19: the coach's clients see « Programme en pause » while the account is blocked (server rule, said by
-   * clientProgramsPause). Nothing during a payment incident (nobody is cut), nor before a trial the saved card pays.
+   * 2026-12-19: the coach's clients see « Programme en pause » while the account is blocked or over the free plan
+   * (server rule, said by clientProgramsPause: before the end, only when the free plan cannot hold every client).
+   * Nothing during a payment incident (nobody is cut), nor before a trial the saved card pays.
    */
   private static clientsKeyOf(state: CoachSubscriptionState, view: BannerView): string | null {
-    if (!state.clientProgramsPause || state.freePlanOverLimit
-        || view.textKey === 'BANNER_PAYMENT_INCIDENT' || view.textKey === 'BANNER_NO_SUBSCRIPTION') return null;
+    if (!state.clientProgramsPause || view.textKey === 'BANNER_PAYMENT_INCIDENT' || view.textKey === 'BANNER_NO_SUBSCRIPTION') return null;
+    // Blocked, or the free plan over its limit (test 15): paused now, until the coach pays or keeps few enough.
     if (state.readOnly) return 'BANNER_CLIENTS_PAUSED';
     if (state.status === 'TRIAL' && state.autoCharge) return null;
     return view.tone === 'danger' ? null : 'BANNER_CLIENTS_LATER';
