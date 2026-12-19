@@ -2,6 +2,7 @@
   <i-feather [name]="v.icon" class="banner-icon"></i-feather>
   <span class="banner-text">{{ v.textKey | translate: v.textParams }}</span>
   <button *ngIf="v.actionKey" type="button" class="banner-action" (click)="act()">{{ v.actionKey | translate }}</button>
+  <button *ngIf="v.secondaryActionKey" type="button" class="banner-action banner-action-secondary" (click)="act('secondary')">{{ v.secondaryActionKey | translate }}</button>
   <!-- Trial prompts (2026-12-09): an information banner can be hidden until tomorrow. -->
   <button *ngIf="canHide" type="button" class="banner-close" (click)="hideForToday()"
           [attr.aria-label]="'BANNER_HIDE_TODAY' | translate" [title]="'BANNER_HIDE_TODAY' | translate">
