@@ -38,7 +38,8 @@
     <ng-container *ngIf="togglePlan as p; else planEditor"><p>{{p.name}} · {{p.billingCycle}}</p><p>{{'BILLING_TOGGLE_NOTE'|translate}}</p></ng-container>
     <ng-template #planEditor><div class="form-grid">
       <label>{{'BILLING_PLAN_NAME'|translate}}<input name="name" [(ngModel)]="form.name" required maxlength="255"></label>
-      <label>{{'BILLING_PLAN_CODE'|translate}}<input name="code" [(ngModel)]="form.planCode" required maxlength="255"></label>
+      <!-- 2026-12-19: the code is made by YoSales; shown when editing, never typed. -->
+      <label *ngIf="form.id">{{'BILLING_PLAN_CODE'|translate}}<input name="code" [ngModel]="form.planCode" readonly></label>
       <label>{{'BILLING_CYCLE'|translate}}<select name="cycle" [(ngModel)]="form.billingCycle"><option value="MONTHLY">{{'COACH_CYCLE_MONTHLY'|translate}}</option><option value="YEARLY">{{'COACH_CYCLE_YEARLY'|translate}}</option></select></label>
       <label>{{(form.billingCycle==='MONTHLY'?'BILLING_MONTHLY_PRICE':'BILLING_YEARLY_PRICE')|translate}}<input name="price" type="number" min="0" step="0.01" [(ngModel)]="form.price" required><small *ngIf="form.price===0" class="hint">{{'BILLING_FREE_PLAN_HINT'|translate}}</small></label>
       <label>{{'BILLING_PRICING_MODEL'|translate}}<select name="pricing" [(ngModel)]="form.pricingModel"><option *ngFor="let p of pricing" [value]="p">{{p}}</option></select></label>
