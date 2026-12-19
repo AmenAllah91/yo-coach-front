@@ -34,19 +34,31 @@
 
       <!-- « Du … au … » (2026-12-19): the curve, its change and the history between two days; both empty = everything. -->
       <div class="period" role="group" [attr.aria-label]="t('Period', 'Période')">
-        <label class="period__field">
-          <span>{{ t('From', 'Du') }}</span>
-          <input type="date" class="yc-input" [(ngModel)]="periodFrom" [max]="periodTo || today" (ngModelChange)="onPeriodChange()" />
-        </label>
-        <label class="period__field">
-          <span>{{ t('To', 'Au') }}</span>
-          <input type="date" class="yc-input" [(ngModel)]="periodTo" [min]="periodFrom" [max]="today" (ngModelChange)="onPeriodChange()" />
-        </label>
-        <button *ngIf="hasPeriod" type="button" class="period__all" (click)="clearPeriod()">{{ t('Show all', 'Tout afficher') }}</button>
+        <div class="period__head">
+          <i-feather name="calendar"></i-feather>
+          <strong>{{ t('Period', 'Période') }}</strong>
+          <button *ngIf="hasPeriod" type="button" class="period__all" (click)="clearPeriod()">{{ t('Show all', 'Tout afficher') }}</button>
+        </div>
+        <div class="period__fields">
+          <label class="period__field">
+            <span>{{ t('From', 'Du') }}</span>
+            <input type="date" class="yc-input" [class.chosen]="periodFrom" [(ngModel)]="periodFrom" [max]="periodTo || today" (ngModelChange)="onPeriodChange()" />
+          </label>
+          <label class="period__field">
+            <span>{{ t('To', 'Au') }}</span>
+            <input type="date" class="yc-input" [class.chosen]="periodTo" [(ngModel)]="periodTo" [min]="periodFrom" [max]="today" (ngModelChange)="onPeriodChange()" />
+          </label>
+        </div>
       </div>
 
       <section class="yc-card latest">
-        <div class="latest__head">
+        <!-- A period chosen: its change in big, not the latest record of all (which may be outside it), 2026-12-20. -->
+        <div class="latest__period" *ngIf="periodSummary as summary">
+          <span class="latest__period-caption">{{ summary.caption }}</span>
+          <p class="latest__value" [class.down]="summary.up === false" [class.up]="summary.up === true">{{ summary.value }}<small *ngIf="unit"> {{ unit }}</small></p>
+          <span class="latest__period-detail">{{ summary.detail }}</span>
+        </div>
+        <div class="latest__head" *ngIf="!hasPeriod">
           <div>
             <span class="yc-caption">{{ t('Latest', 'Dernier') }}</span>
             <p class="latest__value">{{ latestValue == null ? '—' : format(latestValue) }}<small *ngIf="latestValue != null && unit"> {{ unit }}</small></p>

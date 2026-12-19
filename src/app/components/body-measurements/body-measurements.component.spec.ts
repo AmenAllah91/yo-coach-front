@@ -64,7 +64,14 @@ describe('BodyMeasurementsComponent', () => {
       expect(component.selectedMeasurements.map((item) => item.value)).toEqual([88, 86.5]);
       expect(component.history.map((item) => item.value)).toEqual([86.5, 88]);
       expect(component.latestMeasurement?.value).toBe(84);
-      expect(component.curveChange).toEqual({ label: 'MEASUREMENTS_CHANGE_BETWEEN', tone: 'good' });
+      // The top of the card: the change of the period in big; no « depuis le » next to it.
+      expect(component.periodSummary).toEqual({
+        caption: 'MEASUREMENTS_CHANGE_TITLE', value: '−1,5', unit: 'kg', detail: 'MEASUREMENTS_VALUES_FROM_TO · MEASUREMENTS_RECORD_COUNT', tone: 'good',
+      });
+      expect(component.curveChange).toBeNull();
+      expect(component.chartDates?.first).toMatch(/^Sep 3|^3 sept/);
+      // A history row's change is from the record just before it, even outside the period (90 → 88).
+      expect(component.historyDelta(component.history[1])).toEqual({ label: '−2', tone: 'good' });
     });
 
     it('an empty side stays open; « Tout afficher » shows everything again', () => {
@@ -87,10 +94,15 @@ describe('BodyMeasurementsComponent', () => {
       expect(component.curveChange?.tone).toBe('bad');
     });
 
-    it('a period without a record leaves no change to show', () => {
-      component.periodFrom = '2026-10-01';
+    it('one record in the period: its value and day; none: nothing above the curve', () => {
+      component.periodFrom = '2026-09-20';
       component.periodTo = '2026-10-31';
+      expect(component.periodSummary).toEqual(jasmine.objectContaining({
+        caption: 'MEASUREMENTS_ON_DAY', value: '86,5', detail: 'MEASUREMENTS_ONLY_ONE', tone: 'single',
+      }));
+      component.periodFrom = '2026-10-01';
       expect(component.selectedMeasurements).toEqual([]);
+      expect(component.periodSummary).toBeNull();
       expect(component.curveChange).toBeNull();
     });
   });

@@ -119,16 +119,38 @@
   }
 }
 
-/* « Du … au … » above the curve (2026-12-19). */
+/* « Du … au … » above the curve (2026-12-19): a « Période » line (« Tout afficher » at its end), the two days below. */
 .period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  margin-top: 12px;
+  margin-top: 14px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    font-size: 14px;
+    color: var(--yc-text-primary);
+
+    i-feather {
+      width: 16px;
+      height: 16px;
+      color: var(--yc-text-secondary);
+    }
+
+    strong {
+      flex: 1;
+      font-weight: 600;
+    }
+  }
+
+  &__fields {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+  }
 
   &__field {
-    flex: 1 1 120px;
+    flex: 1 1 0;
     min-width: 0;
     display: grid;
     gap: 5px;
@@ -138,16 +160,21 @@
     color: var(--yc-text-secondary);
 
     .yc-input {
-      min-height: 44px;
+      min-height: 46px;
       padding: 8px 12px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: 14.5px;
+
+      &.chosen {
+        border-color: var(--yc-primary);
+        font-weight: 600;
+      }
     }
   }
 
   &__all {
     flex: none;
-    min-height: 44px;
+    min-height: 34px;
     padding: 0 10px;
     border: 0;
     border-radius: 12px;
@@ -204,6 +231,33 @@
       background: rgba(217, 119, 6, 0.1);
       color: light-dark(#d97706, #ee8a2c);
     }
+  }
+
+  /* A period chosen: « Évolution du 3 sept. au 26 nov. », « −3.2 kg » (green down, amber up), « de 88.1 à 84.9 kg ». */
+  &__period-caption {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--yc-text-secondary);
+  }
+
+  &__period .latest__value {
+    &.down,
+    &.down small {
+      color: light-dark(#16a34a, #49c66b);
+    }
+
+    &.up,
+    &.up small {
+      color: light-dark(#d97706, #ee8a2c);
+    }
+  }
+
+  &__period-detail {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--yc-text-secondary);
   }
 }
 

@@ -22,6 +22,9 @@ import { intlLocale } from '@shared/i18n/app-lang';
 import { yearIfOther } from '@shared/models/date-year';
 import { inMeasurementPeriod, measurementDay, signedChange } from '@shared/models/measurement-period';
 
+/** The colour of a change: the usual way (green), the other way (amber), unchanged (grey). */
+type ChangeTone = 'good' | 'bad' | 'flat';
+
 @Component({
   selector: 'app-body-measurements',
   standalone: true,
@@ -478,24 +481,83 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   /**
-   * « −3,2 kg du 3 sept. au 28 nov. » (a period chosen) or « −3,2 kg depuis le 3 sept. »: the first record of the curve to
-   * its last; null below two records. `tone`: green when it went the usual way (down for weight, fat and waist, up for
-   * biceps, shoulders, chest and thighs, as in the coach's app), amber the other way.
+   * Without a period, next to « Dernière mesure »: « −7,8 kg depuis le 2 juin », the first record to the last; null below
+   * two records or when a period is chosen (its change is then the top of the card, [periodSummary]).
    */
-  get curveChange(): { label: string; tone: 'good' | 'bad' | 'flat' } | null {
+  get curveChange(): { label: string; tone: ChangeTone } | null {
     const items = this.selectedMeasurements;
-    if (items.length < 2) return null;
+    if (this.hasPeriod || items.length < 2) return null;
+    const type = this.currentType;
+    const value = this.toDisplayValue(items[items.length - 1].value, type) - this.toDisplayValue(items[0].value, type);
+    const change = `${signedChange(value, (v) => this.formatValue(v))} ${this.getDisplayUnit(type)}`.trim();
+    const label = this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(items[0].date) });
+    return { label, tone: this.changeTone(value, type.key) };
+  }
+
+  /**
+   * A period chosen (2026-12-20), the top of the card says what the coach came for, in big: « Évolution du 3 sept. au
+   * 26 nov. », « −3,2 kg », « de 88,1 à 84,9 kg · 7 mesures »; one record: « Le 1 oct. », « 86,9 kg », « Une seule
+   * mesure sur cette période ». Not the latest record of all, which may be outside the period. Null without a period or
+   * without a record in it.
+   */
+  get periodSummary(): { caption: string; value: string; unit: string; detail: string; tone: ChangeTone | 'single' } | null {
+    const items = this.selectedMeasurements;
+    if (!this.hasPeriod || !items.length) return null;
+    const type = this.currentType;
+    const unit = this.getDisplayUnit(type);
     const first = items[0];
     const last = items[items.length - 1];
+    const firstValue = this.toDisplayValue(first.value, type);
+    if (items.length === 1) {
+      return {
+        caption: this.translate.instant('MEASUREMENTS_ON_DAY', { date: this.dayLabel(first.date) }),
+        value: this.formatValue(firstValue),
+        unit,
+        detail: this.translate.instant('MEASUREMENTS_ONLY_ONE'),
+        tone: 'single',
+      };
+    }
+    const lastValue = this.toDisplayValue(last.value, type);
+    const change = lastValue - firstValue;
+    const values = this.translate.instant('MEASUREMENTS_VALUES_FROM_TO', {
+      start: this.formatValue(firstValue),
+      end: `${this.formatValue(lastValue)} ${unit}`.trim(),
+    });
+    const count = this.translate.instant('MEASUREMENTS_RECORD_COUNT', { count: items.length });
+    return {
+      caption: this.translate.instant('MEASUREMENTS_CHANGE_TITLE', { from: this.dayLabel(first.date), to: this.dayLabel(last.date) }),
+      value: signedChange(change, (v) => this.formatValue(v)),
+      unit,
+      detail: `${values} · ${count}`,
+      tone: this.changeTone(change, type.key),
+    };
+  }
+
+  /** The first and last days under the curve (« 3 sept. » … « 26 nov. »). */
+  get chartDates(): { first: string; last: string } | null {
+    const items = this.selectedMeasurements;
+    if (!items.length) return null;
+    return { first: this.dayLabel(items[0].date), last: items.length > 1 ? this.dayLabel(items[items.length - 1].date) : '' };
+  }
+
+  /** « −0,2 » in a history row: the change from the record just before it (even outside the period); null for the first. */
+  historyDelta(item: BodyMeasurement): { label: string; tone: ChangeTone } | null {
+    const all = this.typeMeasurements;
+    const previous = all[all.indexOf(item) - 1];
+    if (!previous) return null;
     const type = this.currentType;
-    const value = this.toDisplayValue(last.value, type) - this.toDisplayValue(first.value, type);
-    const change = `${signedChange(value, (v) => this.formatValue(v))} ${this.getDisplayUnit(type)}`.trim();
-    const label = this.hasPeriod
-      ? this.translate.instant('MEASUREMENTS_CHANGE_BETWEEN', { change, from: this.dayLabel(first.date), to: this.dayLabel(last.date) })
-      : this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(first.date) });
-    const rounded = Math.round(value * 10);
-    const tone = rounded === 0 ? 'flat' : (rounded < 0) === BodyMeasurementsComponent.lowerIsBetter(type.key) ? 'good' : 'bad';
-    return { label, tone };
+    const change = this.toDisplayValue(item.value, type) - this.toDisplayValue(previous.value, type);
+    return { label: signedChange(change, (v) => this.formatValue(v)), tone: this.changeTone(change, type.key) };
+  }
+
+  /**
+   * Green when the value went the usual way (down for weight, fat and waist, up for biceps, shoulders, chest and thighs,
+   * as in the coach's app), amber the other way, grey unchanged.
+   */
+  private changeTone(change: number, key: string): ChangeTone {
+    const rounded = Math.round(change * 10);
+    if (rounded === 0) return 'flat';
+    return (rounded < 0) === BodyMeasurementsComponent.lowerIsBetter(key) ? 'good' : 'bad';
   }
 
   /** Measures where a drop is the usual goal (the coach's app `_lowerIsBetter`). */

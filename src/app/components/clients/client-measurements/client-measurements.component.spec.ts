@@ -62,16 +62,28 @@ describe('ClientMeasurementsComponent', () => {
     component.periodFrom = '2026-09-01';
     component.periodTo = '2026-09-30';
     expect(component.values).toEqual([88, 86.5]);
-    expect(component.changeLabel).toMatch(/^−1\.5 kg du 3 sept\.? au 28 sept\.?$/);
+    // The top of the card: the change of the period in big, « Dernier » (84 kg, outside the period) not shown there.
+    expect(component.periodSummary).toEqual({
+      caption: jasmine.stringMatching(/^Évolution du 3 sept\.? au 28 sept\.?$/),
+      value: '−1.5',
+      detail: 'de 88 à 86.5 kg · 2 mesures',
+      up: false,
+    });
     expect(component.latestValue).toBe(84);
     expect(component.visibleHistory.map(item => item.value)).toEqual([86.5, 88]);
     // The oldest record of the period still shows its change from the record before it (90 → 88).
     expect(component.delta(component.visibleHistory[1])).toBe(-2);
 
+    component.periodFrom = '2026-09-20';
+    expect(component.periodSummary).toEqual({
+      caption: jasmine.stringMatching(/^Le 28 sept\.?$/), value: '86.5', detail: 'Une seule mesure sur cette période', up: null,
+    });
+
     component.periodFrom = '2026-10-01';
     component.periodTo = '2026-10-31';
     expect(component.values).toEqual([]);
     expect(component.periodEmpty).toBeTrue();
+    expect(component.periodSummary).toBeNull();
 
     component.clearPeriod();
     expect(component.values.length).toBe(4);
