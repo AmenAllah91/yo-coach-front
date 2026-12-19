@@ -179,116 +179,43 @@
 
 .fs__per { margin: 0; color: var(--fs-muted); font-size: 13px; font-weight: 600; }
 
-.fs-hero {
+/* 2026-12-20: the calories in big, then protein, carbs and fat in three tiles. */
+.fs-main {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 22px;
-  padding: 18px;
+  gap: 16px;
+  padding: 16px;
   border: 1px solid var(--fs-line);
   border-radius: 16px;
-  background: linear-gradient(180deg, var(--fs-surface), var(--fs-soft));
-
-  @media (max-width: 420px) { grid-template-columns: 1fr; gap: 14px; }
+  background: var(--fs-soft);
 }
 
-.fs-hero__kcal {
-  display: grid;
-  justify-items: start;
-
-  strong { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-  span { margin-top: 4px; color: var(--fs-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-}
-
-.fs-hero__macros { display: grid; gap: 8px; }
-
-.fs-bar {
+.fs-main__kcal {
   display: flex;
-  gap: 3px;
-  height: 8px;
-  margin-bottom: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-
-  .fs-bar__part { min-width: 0; flex-basis: 0; border-radius: 999px; }
-}
-
-.fs-macro {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto 44px;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
-  font-size: 14px;
+  margin: 0;
 
-  &__dot { width: 10px; height: 10px; border-radius: 50%; }
-  &__name { color: var(--fs-muted); font-weight: 600; }
-  &__g { font-variant-numeric: tabular-nums; }
-  &__pct { color: var(--fs-muted); font-size: 12px; text-align: end; font-variant-numeric: tabular-nums; }
+  strong { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  span { color: var(--fs-muted); font-size: 18px; font-weight: 700; }
 }
 
-.fs--protein { background: var(--fs-protein); }
-.fs--carbs { background: var(--fs-carbs); }
-.fs--fat { background: var(--fs-fat); }
+.fs-main__macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
-.fs-block {
-  border: 1px solid var(--fs-line);
-  border-radius: 16px;
-  overflow: hidden;
+.fs-tile {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 8px 12px 12px;
+  border-top: 3px solid var(--fs-tile-color);
+  border-radius: 14px;
+  background: var(--fs-surface);
 
-  h3 { margin: 0; padding: 14px 16px 6px; font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+  &--protein { --fs-tile-color: var(--fs-protein); }
+  &--carbs { --fs-tile-color: var(--fs-carbs); }
+  &--fat { --fs-tile-color: var(--fs-fat); }
 
-  &__toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 0 16px 0 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-
-    h3 { flex: 1; padding-bottom: 14px; }
-    i-feather { width: 18px; height: 18px; color: var(--fs-muted); }
-    &:hover { background: var(--fs-soft); }
-  }
-
-  &__count {
-    min-width: 22px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--fs-soft);
-    color: var(--fs-muted);
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-  }
-}
-
-.fs-rows { margin: 0; padding: 0 16px 8px; }
-
-.fs-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid var(--fs-line);
-  font-size: 14px;
-
-  &:first-child { border-top: 0; }
-  dt { font-weight: 600; }
-  dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-  &--sub {
-    padding: 6px 0;
-    border-top: 0;
-    font-size: 13px;
-
-    dt { padding-inline-start: 14px; color: var(--fs-muted); font-weight: 500; }
-    dd { color: var(--fs-muted); font-weight: 600; }
-  }
+  &__name { overflow: hidden; color: var(--fs-muted); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  &__g { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 }
 
 .fs__source { margin: 0; color: var(--fs-muted); font-size: 11.5px; text-align: center; }

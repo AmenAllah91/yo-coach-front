@@ -37,47 +37,15 @@
         {{ 'FOOD_SHEET.PER' | translate }} {{ amount(serving.size) }} {{ serving.unit | servingUnit }}
       </p>
 
-      <div class="fs-hero">
-        <div class="fs-hero__kcal">
-          <strong>{{ calories }}</strong>
-          <span>kcal</span>
-        </div>
-        <div class="fs-hero__macros">
-          <div class="fs-bar" *ngIf="hasMacros" aria-hidden="true">
-            <i *ngFor="let m of macros" [class]="'fs-bar__part fs--' + m.key" [style.flex-grow]="m.percent"></i>
-          </div>
-          <div class="fs-macro" *ngFor="let m of macros">
-            <span class="fs-macro__dot" [ngClass]="'fs--' + m.key"></span>
-            <span class="fs-macro__name">{{ m.label | translate }}</span>
-            <strong class="fs-macro__g">{{ amount(m.grams) }} g</strong>
-            <span class="fs-macro__pct" *ngIf="hasMacros">{{ m.percent }} %</span>
+      <div class="fs-main">
+        <p class="fs-main__kcal"><strong>{{ calories }}</strong><span>kcal</span></p>
+        <div class="fs-main__macros">
+          <div class="fs-tile" *ngFor="let m of macros" [ngClass]="'fs-tile--' + m.key">
+            <span class="fs-tile__name">{{ m.label | translate }}</span>
+            <strong class="fs-tile__g">{{ amount(m.grams) }} g</strong>
           </div>
         </div>
       </div>
-
-      <section class="fs-block" *ngIf="details.length">
-        <h3>{{ 'FOOD_SHEET.DETAILS' | translate }}</h3>
-        <dl class="fs-rows">
-          <div class="fs-row" *ngFor="let row of details" [class.fs-row--sub]="row.sub">
-            <dt>{{ row.label | translate }}</dt>
-            <dd>{{ amount(row.value) }} {{ row.unit }}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="fs-block" *ngIf="micros.length">
-        <button type="button" class="fs-block__toggle" [attr.aria-expanded]="microsOpen" (click)="microsOpen = !microsOpen">
-          <h3>{{ 'FOOD_SHEET.MICROS' | translate }}</h3>
-          <span class="fs-block__count">{{ micros.length }}</span>
-          <i-feather [name]="microsOpen ? 'chevron-up' : 'chevron-down'"></i-feather>
-        </button>
-        <dl class="fs-rows" *ngIf="microsOpen">
-          <div class="fs-row" *ngFor="let row of micros">
-            <dt>{{ row.label | translate }}</dt>
-            <dd>{{ amount(row.value) }} {{ row.unit }}</dd>
-          </div>
-        </dl>
-      </section>
 
       <p class="fs__source" *ngIf="fromUsda">{{ 'FOOD_SHEET.SOURCE_USDA' | translate }}</p>
     </div>

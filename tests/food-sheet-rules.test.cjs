@@ -1,4 +1,5 @@
 // Fiche d'aliment (2026-12-18) : ce qu'elle montre, pareil sur le site et dans l'app.
+// 2026-12-20 : calories, protéines, glucides, lipides seulement.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -20,25 +21,14 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 const chicken = { energy: 120, protein: 22.5, carbohydrates: 0, fat: 2.62, saturatedFat: 0.563, sugar: 0, fiber: 0,
   sodium: 0.1125, cholesterol: 73, potassium: 334, iron: 0.37, vitaminA: 9, vitaminC: 0, polyols: null, tranFat: undefined };
 
-test('details: order, parts under their line, salt in g, cholesterol in mg, empty values left out', () => {
-  const rows = r.detailRows(chicken);
-  assert.deepEqual(plain(rows.map((x) => x.key)), ['carbohydrates', 'sugar', 'fiber', 'fat', 'saturatedFat', 'protein', 'sodium', 'cholesterol']);
-  assert.equal(rows.find((x) => x.key === 'sugar').sub, true);
-  assert.equal(rows.find((x) => x.key === 'sodium').unit, 'g');
-  assert.equal(rows.find((x) => x.key === 'cholesterol').unit, 'mg');
-});
-
-test('vitamins and minerals: units, a 0 kept, null left out', () => {
-  assert.deepEqual(plain(r.microRows(chicken).map((x) => [x.key, x.unit])),
-    [['potassium', 'mg'], ['iron', 'mg'], ['vitaminA', 'µg'], ['vitaminC', 'mg']]);
-  assert.deepEqual(plain(r.microRows({ protein: 3 })), []);
-});
-
-test('macro split: share of calories, the three make 100; no macros = 0', () => {
-  const split = r.macroSplit({ protein: 10, carbs: 10, fat: 10 });
-  assert.deepEqual(plain(split.map((m) => m.percent)), [24, 23, 53]);
-  assert.equal(split.reduce((a, m) => a + m.percent, 0), 100);
-  assert.deepEqual(plain(r.macroSplit({}).map((m) => m.percent)), [0, 0, 0]);
+test('the sheet shows protein, carbs and fat of the serving; a missing value counts as 0', () => {
+  assert.deepEqual(plain(r.macrosOf(chicken).map((m) => [m.key, m.label, m.grams])),
+    [['protein', 'PROTEIN', 22.5], ['carbs', 'CARBS', 0], ['fat', 'FAT', 2.62]]);
+  assert.deepEqual(plain(r.macrosOf({ carbs: 30 }).map((m) => m.grams)), [0, 30, 0]);
+  assert.deepEqual(plain(r.macrosOf({}).map((m) => m.grams)), [0, 0, 0]);
+  // Nothing else is offered any more.
+  assert.equal(r.detailRows, undefined);
+  assert.equal(r.microRows, undefined);
 });
 
 test('calories: stored value, else 4/4/9', () => {
