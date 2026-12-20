@@ -16,34 +16,6 @@
   </div>
 
   <ng-container *ngIf="form && !loading">
-    <!-- What the page is for, in three plain steps; the last one leads to the requests. -->
-    <ol class="cf-how" [attr.aria-label]="'CONTACT_HOW_TITLE' | translate">
-      <li class="cf-how__step">
-        <span class="cf-how__icon"><i-feather name="share-2"></i-feather></span>
-        <div>
-          <strong>{{ 'CONTACT_HOW_1_TITLE' | translate }}</strong>
-          <span>{{ 'CONTACT_HOW_1_TEXT' | translate }}</span>
-        </div>
-      </li>
-      <li class="cf-how__step">
-        <span class="cf-how__icon"><i-feather name="edit-3"></i-feather></span>
-        <div>
-          <strong>{{ 'CONTACT_HOW_2_TITLE' | translate }}</strong>
-          <span>{{ 'CONTACT_HOW_2_TEXT' | translate }}</span>
-        </div>
-      </li>
-      <li class="cf-how__step">
-        <span class="cf-how__icon"><i-feather name="inbox"></i-feather></span>
-        <div>
-          <strong>{{ 'CONTACT_HOW_3_TITLE' | translate }}</strong>
-          <a routerLink="/websites/leads" [queryParams]="{ source: 'CONTACT_FORM' }">
-            {{ 'VIEW_LEADS' | translate }}<ng-container *ngIf="summary"> ({{ summary.contactForm }})</ng-container>
-            <i-feather name="arrow-right"></i-feather>
-          </a>
-        </div>
-      </li>
-    </ol>
-
     <div class="cf-layout">
       <div class="cf-column">
         <!-- 1. The link: the one thing to do on this page. -->
@@ -51,7 +23,10 @@
           <div class="cf-card__top">
             <div class="cf-card__title">
               <h2>{{ 'CONTACT_LINK_TITLE' | translate }}</h2>
-              <p>{{ 'CONTACT_LINK_HINT' | translate }}</p>
+              <a class="cf-leads" routerLink="/websites/leads" [queryParams]="{ source: 'CONTACT_FORM' }">
+                {{ 'VIEW_LEADS' | translate }}<ng-container *ngIf="summary"> ({{ summary.contactForm }})</ng-container>
+                <i-feather name="arrow-right"></i-feather>
+              </a>
             </div>
             <!-- Online / offline applies at once. -->
             <button
@@ -92,8 +67,7 @@
         <!-- 2. Optional look: a few settings, each with a small sketch showing where it lands on the page. -->
         <section class="cf-card">
           <div class="cf-card__title">
-            <h2>{{ 'CONTACT_LOOK_TITLE' | translate }} <span class="cf-badge">{{ 'CONTACT_OPTIONAL' | translate }}</span></h2>
-            <p>{{ 'CONTACT_LOOK_HINT' | translate }}</p>
+            <h2>{{ 'CONTACT_LOOK_TITLE' | translate }}</h2>
           </div>
 
           <div class="look-item">
@@ -128,7 +102,6 @@
             </span>
             <div class="look-item__body">
               <label class="cf-label" for="contactMessage">{{ 'CONTACT_TITLE_LABEL' | translate }}</label>
-              <p class="look-item__hint">{{ 'CONTACT_TITLE_HINT' | translate }}</p>
               <textarea
                 id="contactMessage"
                 rows="2"
@@ -138,7 +111,6 @@
                 [placeholder]="'CONTACT_DEFAULT_MESSAGE' | translate"
               ></textarea>
               <div class="cf-field__foot">
-                <span class="field-hint">{{ 'CONTACT_TITLE_EMPTY_HINT' | translate }}</span>
                 <span class="field-count" [class.is-limit]="draft.message.length >= messageMax">{{ draft.message.length }}/{{ messageMax }}</span>
               </div>
               <div class="field-error" *ngIf="messageError">{{ messageError }}</div>
@@ -151,7 +123,6 @@
             </span>
             <div class="look-item__body">
               <span class="cf-label" id="contactLanguageLabel">{{ 'PAGE_LANGUAGE' | translate }}</span>
-              <p class="look-item__hint">{{ 'PAGE_LANGUAGE_HINT' | translate }}</p>
               <div class="lang-switch" role="group" aria-labelledby="contactLanguageLabel">
                 <button type="button" *ngFor="let l of pageLanguages" [class.is-active]="draft.language === l" [attr.aria-pressed]="draft.language === l" [attr.lang]="l" [disabled]="saving" (click)="setLanguage(l)">{{ pageLanguageNames[l] }}</button>
               </div>
@@ -164,7 +135,6 @@
             </span>
             <div class="look-item__body">
               <span class="cf-label" id="contactPhoneLabel">{{ 'CONTACT_PHONE_SETTING_LABEL' | translate }}</span>
-              <p class="look-item__hint">{{ 'CONTACT_PHONE_SETTING_HINT' | translate }}</p>
               <div class="lang-switch" role="group" aria-labelledby="contactPhoneLabel">
                 <button type="button" *ngFor="let m of phoneModes" [class.is-active]="phoneMode === m.value" [attr.aria-pressed]="phoneMode === m.value" [disabled]="saving" (click)="setPhoneMode(m.value)">{{ m.label | translate }}</button>
               </div>
@@ -178,7 +148,6 @@
             <span class="cf-savebar__status">
               <ng-container *ngIf="dirty"><span class="dot"></span>{{ 'UNSAVED_CHANGES' | translate }}</ng-container>
               <ng-container *ngIf="!dirty && saved"><i-feather name="check-circle"></i-feather>{{ 'CHANGES_SAVED' | translate }}</ng-container>
-              <ng-container *ngIf="!dirty && !saved">{{ 'CONTACT_NO_CHANGES' | translate }}</ng-container>
             </span>
             <div class="cf-savebar__actions">
               <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="resetDraft()">{{ 'CANCEL' | translate }}</button>
