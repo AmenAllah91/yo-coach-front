@@ -171,6 +171,16 @@ input[type='text'], input[type='email'], input[type='tel'], textarea {
 }
 
 input[type='text'], input[type='email'], input[type='tel'] { height: 44px; }
+
+// E-mail and phone are always written left to right. In Arabic the icon sits on
+// the right, so keep the text left-to-right but aligned right, with room for the icon.
+.public-page[dir='rtl'] input[type='email'],
+.public-page[dir='rtl'] input[type='tel'] {
+  direction: ltr;
+  text-align: right;
+  padding-left: 12px;
+  padding-right: 40px;
+}
 textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 
 .has-error input, .has-error textarea { border-color: #e06c7c; }
