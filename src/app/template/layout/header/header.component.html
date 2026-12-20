@@ -36,7 +36,7 @@
       <span class="header-sep" aria-hidden="true"></span>
     }
 
-      <div class="header-menu" ngbDropdown placement="bottom-end">
+      <div class="header-menu" ngbDropdown display="static">
         <button type="button" class="header-round" ngbDropdownToggle
                 [attr.aria-label]="'HEADER_LANG_AND_LOOK' | translate" [title]="'HEADER_LANG_AND_LOOK' | translate">
           <i-feather name="globe"></i-feather>
@@ -69,7 +69,7 @@
       </div>
 
       @if(isCoach) {
-        <div class="header-menu" ngbDropdown placement="bottom-end">
+        <div class="header-menu" ngbDropdown display="static">
           <button type="button" class="header-round" ngbDropdownToggle
                   [attr.aria-label]="'HEADER_HELP' | translate" [title]="'HEADER_HELP' | translate">
             <i-feather name="help-circle"></i-feather>
