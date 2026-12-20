@@ -10,6 +10,16 @@
     </div>
   </header>
 
+  <div class="assistant-color" *ngIf="assistantColor && !brandingLocked" role="status">
+    <span class="assistant-color__swatch" [style.background]="assistantColor" aria-hidden="true"></span>
+    <span class="assistant-color__text">
+      <strong>{{ 'BRAND_ASSISTANT_DRAFT' | translate }}</strong>
+      {{ 'BRAND_ASSISTANT_DRAFT_HINT' | translate: { color: assistantColor } }}
+    </span>
+    <button type="button" class="assistant-color__apply" (click)="applyAssistantColor()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
+    <button type="button" class="assistant-color__ignore" (click)="ignoreAssistantColor()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
+  </div>
+
   <div class="brand-layout">
     <fieldset class="brand-steps" [disabled]="brandingLocked">
       <!-- 1. Logo -->
@@ -124,6 +134,16 @@
         <p class="brand-note brand-note--warn" *ngIf="colorTooLight">
           <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'BRAND_COLOR_TOO_LIGHT' | translate }}
         </p>
+
+        <div class="ask-ai">
+          <div class="ask-ai__copy">
+            <strong>{{ 'BRAND_AI_TITLE' | translate }}</strong>
+            <small>{{ 'BRAND_AI_HINT' | translate }} <a routerLink="/configuration" [queryParams]="{ tab: 'aiConnect' }">{{ 'WIZ_AI_LINK' | translate }}</a></small>
+          </div>
+          <button type="button" class="ask-ai__btn" (click)="copyAiPhrase()">
+            <i class="bi" [class.bi-check2]="aiPhraseCopied" [class.bi-copy]="!aiPhraseCopied" aria-hidden="true"></i>{{ (aiPhraseCopied ? 'WIZ_COPIED' : 'WIZ_AI_COPY') | translate }}
+          </button>
+        </div>
       </section>
 
       <!-- 3. Publish -->
