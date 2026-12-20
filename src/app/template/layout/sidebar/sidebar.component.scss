@@ -253,6 +253,20 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   color: #f5c46b;
 }
 
+/* Pro preview (2026-12-20): the plan that puts the website / branding online. */
+.nav-pro {
+  width: auto;
+  height: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38ace0, #2563eb);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.3px;
+}
+
 .sidebar-upgrade {
   flex: 0 0 auto;
   padding: 10px 10px 0;

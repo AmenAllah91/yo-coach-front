@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -11,6 +11,8 @@ import { UsersService } from '../../../service/users.service';
 import { DocumentService } from '../../../service/document.service';
 import { CoachSettingsService } from '../../../service/coach-settings.service';
 import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner/branding-lock-banner.component';
+import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { PlanPreviewService } from 'app/service/plan-preview.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { toWebsiteVideoEmbedUrl } from '../models/website-video';
 import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog.component';
@@ -126,7 +128,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })
-export class WebsiteBuilderComponent implements OnInit {
+export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   constructor(
     private router: Router,
@@ -139,7 +141,77 @@ export class WebsiteBuilderComponent implements OnInit {
     protected subscriptionState: CoachSubscriptionStateService,
     private translate: TranslateService,
     private aiQuotas: AiQuotaService,
+    private planPreview: PlanPreviewService,
   ) {}
+
+  // --- Pro preview (2026-12-20) --------------------------------------------------------------------------------------
+  // A coach whose plan has no website builds it anyway and sees it; it is kept as a draft for them alone (saved by
+  // itself every few seconds). « Mettre en ligne » needs the plan. Once on the plan, the draft opens in the builder and
+  // the normal save puts it online.
+  /** The builder shows the coach's draft of the preview (a coach now on the plan: « Enregistrer » puts it online). */
+  previewDraftLoaded = false;
+  private builderReady = false;
+  private previewDraftRead = false;
+  private previewDraftContent: Record<string, any> | null = null;
+  private lastDraftSnapshot = '';
+  private draftTimer?: ReturnType<typeof setInterval>;
+
+  private loadPreviewDraft(): void {
+    this.planPreview.get('website').subscribe({
+      next: (draft) => {
+        this.previewDraftContent = draft?.content || null;
+        this.previewDraftRead = true;
+        this.applyPreviewDraft();
+      },
+      error: () => { this.previewDraftRead = true; this.applyPreviewDraft(); },
+    });
+  }
+
+  /** The site (or the coach's profile) is on screen: the draft can go over it. */
+  private markBuilderReady(): void {
+    this.builderReady = true;
+    this.applyPreviewDraft();
+  }
+
+  private applyPreviewDraft(): void {
+    if (!this.builderReady || !this.previewDraftRead) return;
+    const content = this.previewDraftContent;
+    this.previewDraftContent = null;
+    if (content && Object.keys(content).length) {
+      // Only what the coach builds: the state of the address and of the domain stays the one of the saved site.
+      this.populateCommon(content);
+      this.video.url = content['videoUrl'] || content['video']?.url || '';
+      if (typeof content['published'] === 'boolean') this.published = content['published'];
+      this.previewDraftLoaded = true;
+    }
+    this.lastDraftSnapshot = this.snapshot();
+  }
+
+  private previewContent(): Record<string, any> {
+    return { ...this.payload(), videoUrl: this.video.url };
+  }
+
+  /** Locked plan: what changed since the last time is kept. */
+  saveDraftNow(): void {
+    if (!this.brandingLocked || this.loading || !this.builderReady || !this.previewDraftRead) return;
+    const snap = this.snapshot();
+    if (snap === this.lastDraftSnapshot) return;
+    this.lastDraftSnapshot = snap;
+    this.planPreview.save('website', this.previewContent()).subscribe({
+      error: () => (this.lastDraftSnapshot = ''),
+    });
+  }
+
+  /** « Mettre en ligne (plan Pro) »: the draft is kept, then the plans. */
+  goPublishWithPro(): void {
+    this.saveDraftNow();
+    this.router.navigateByUrl(CHECKOUT_PATH);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.draftTimer);
+    this.saveDraftNow();
+  }
 
   /** IA-21: the AI website (questions in a dialog, draft put in the builder, nothing saved). */
   @ViewChild(WebsiteAiDialogComponent) aiDialog?: WebsiteAiDialogComponent;
@@ -396,7 +468,6 @@ export class WebsiteBuilderComponent implements OnInit {
   private wizardOffered = false;
 
   openWizard(photosOnly = false): void {
-    if (this.brandingLocked) return;
     this.wizardPhotosOnly = photosOnly;
     this.wizardOpen = true;
     this.wizardOffered = true;
@@ -464,6 +535,7 @@ export class WebsiteBuilderComponent implements OnInit {
     // IA-23: the website has its own yes / no in the plan (no longer the same lock as the app colors).
     this.subscriptionState.websiteLocked().subscribe((locked) => (this.brandingLocked = locked));
     this.loadWebsiteOrUserData();
+    this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
     this.loadAiQuota();
     this.loadAssistantDraft();
   }
@@ -481,12 +553,17 @@ export class WebsiteBuilderComponent implements OnInit {
       this.published = saved.published !== false;
       this.activeSection = saved.activeSection || this.activeSection;
       this.assistantApplied = !!saved.assistantApplied;
+      this.previewDraftLoaded = !!saved.previewDraftLoaded;
       this.builderState.clearDraft();
       this.loading = false;
+      // Back from the preview: what is on screen is newer than the kept draft, and is kept at the next tick.
+      this.previewDraftRead = true;
+      this.builderReady = true;
       this.loadPublicProfilePhoto();
       return;
     }
 
+    this.loadPreviewDraft();
     this.websiteService.getMyWebsite().subscribe({
       next: (website) => {
         if (website) {
@@ -495,6 +572,7 @@ export class WebsiteBuilderComponent implements OnInit {
           this.published = website.published !== false;
           this.savedSnapshot = this.snapshot();
           this.loading = false;
+          this.markBuilderReady();
           this.loadPublicProfilePhoto();
           this.offerWizard();
         } else {
@@ -569,10 +647,11 @@ export class WebsiteBuilderComponent implements OnInit {
         this.profile.image = avatarUrl && avatarUrl.toLowerCase() !== 'not found' ? avatarUrl : '';
         this.savedSnapshot = '';
         this.loading = false;
+        this.markBuilderReady();
         this.loadPublicProfilePhoto();
         this.offerWizard();
       },
-      error: () => (this.loading = false),
+      error: () => { this.loading = false; this.markBuilderReady(); },
     });
   }
 
@@ -958,6 +1037,8 @@ export class WebsiteBuilderComponent implements OnInit {
       hasSavedSite: this.hasSavedSite,
       activeSection: this.activeSection,
       assistantApplied: this.assistantApplied,
+      previewDraftLoaded: this.previewDraftLoaded,
+      previewOnly: this.brandingLocked,
       savedCustomDomain: this.savedCustomDomain,
       customDomainStatus: this.customDomainStatus,
       customDomainToken: this.customDomainToken,
@@ -976,6 +1057,10 @@ export class WebsiteBuilderComponent implements OnInit {
   }
 
   saveWebsite(): void {
+    if (this.brandingLocked) { // Pro preview: kept as a draft, never online
+      this.saveDraftNow();
+      return;
+    }
     if (!this.canSave) {
       if (this.slugError) this.activeSection = 'address';
       else if (this.customDomainError) this.activeSection = 'domain';
@@ -1002,6 +1087,10 @@ export class WebsiteBuilderComponent implements OnInit {
         this.savedSnapshot = this.snapshot();
         this.savedRecently = true;
         this.aiApplied = false; // the AI texts are now the coach's saved texts
+        if (this.previewDraftLoaded) { // Pro preview: the draft is now the coach's site
+          this.previewDraftLoaded = false;
+          this.planPreview.delete('website').subscribe({ error: () => {} });
+        }
         if (this.assistantApplied) { // the draft of ChatGPT / Claude is now the coach's saved site
           this.assistantApplied = false;
           this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });

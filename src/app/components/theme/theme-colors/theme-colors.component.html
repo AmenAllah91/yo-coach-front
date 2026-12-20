@@ -10,7 +10,11 @@
     </div>
   </header>
 
-  <div class="assistant-color" *ngIf="assistantColor && !brandingLocked" role="status">
+  <div class="assistant-color" *ngIf="previewDraftLoaded && !brandingLocked" role="status">
+    <span class="assistant-color__text">{{ 'PRO_PREVIEW_READY_TO_PUBLISH_BRAND' | translate }}</span>
+  </div>
+
+  <div class="assistant-color" *ngIf="assistantColor" role="status">
     <span class="assistant-color__swatches" aria-hidden="true">
       <span class="assistant-color__swatch" *ngFor="let color of assistantPreview" [style.background]="color"></span>
     </span>
@@ -29,7 +33,7 @@
   </div>
 
   <div class="brand-layout">
-    <fieldset class="brand-steps" [disabled]="brandingLocked">
+    <fieldset class="brand-steps">
       <!-- 1. Logo -->
       <section class="brand-card">
         <h2><span class="brand-step">1</span>{{ 'BRAND_STEP_LOGO' | translate }}</h2>
@@ -49,7 +53,7 @@
             type="file"
             accept="image/png,image/jpeg,image/webp"
             (change)="onLogoInput($event)"
-            [disabled]="uploadingLogo || brandingLocked"
+            [disabled]="uploadingLogo"
             hidden
           />
 
@@ -156,11 +160,17 @@
 
       <!-- 3. Publish -->
       <section class="brand-card brand-card--publish">
-        <button type="button" class="publish-btn" (click)="publish()" [disabled]="saving || uploadingLogo || brandingLocked">
+        <ng-container *ngIf="brandingLocked">
+          <button type="button" class="publish-btn" (click)="goPublishWithPro()" [disabled]="uploadingLogo">
+            {{ 'PRO_PUBLISH_BUTTON' | translate }}
+          </button>
+          <p class="publish-state">{{ 'PRO_PREVIEW_BRAND_HINT' | translate }}</p>
+        </ng-container>
+        <button *ngIf="!brandingLocked" type="button" class="publish-btn" (click)="publish()" [disabled]="saving || uploadingLogo">
           <span *ngIf="saving" class="publish-btn__spinner" aria-hidden="true"></span>
           {{ (saving ? 'BRAND_PUBLISHING' : 'BRAND_PUBLISH') | translate }}
         </button>
-        <p class="publish-state" [ngSwitch]="publishState" role="status">
+        <p class="publish-state" *ngIf="!brandingLocked" [ngSwitch]="publishState" role="status">
           <span *ngSwitchCase="'unsaved'" class="publish-state--warn">
             <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'THEME_UNSAVED_HINT' | translate }}
           </span>
@@ -224,6 +234,11 @@
               [title]="'LIVE_MOBILE_PREVIEW' | translate"
               (load)="onFlutterIframeLoaded()"
             ></iframe>
+
+            <!-- Pro preview (2026-12-20): only the coach sees these colors for now. -->
+            <div class="preview-watermark" *ngIf="brandingLocked" aria-hidden="true">
+              <span>{{ 'PRO_PREVIEW_WATERMARK' | translate }}</span>
+            </div>
 
             <div class="preview-loading" *ngIf="!previewReady && !previewStalled" role="status">
               <span class="preview-loading__spinner" aria-hidden="true"></span>
