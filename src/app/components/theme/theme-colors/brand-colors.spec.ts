@@ -23,4 +23,13 @@ describe('brand colors', () => {
     expect(tooLightOn('#FEF9C3', '#F4F6F9')).toBeTrue();
     expect(tooLightOn('#0C86C8', '#F4F6F9')).toBeFalse();
   });
+
+  it('keeps the workout card readable, and its button visible, for every color', () => {
+    // A very light yellow (#FACC15) is not here: the page already warns it is too light (tooLightOn).
+    for (const brand of ['#0C86C8', '#16A34A', '#E11D48', '#111827', '#C9A227', '#EA580C']) {
+      const next = withBrandColor(theme, brand);
+      expect(contrast(next.buttonText!, next.activeBg!)).withContext(brand).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(next.primary!, next.activeBg!)).withContext(brand).toBeGreaterThanOrEqual(1.5);
+    }
+  });
 });

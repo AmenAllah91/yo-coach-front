@@ -7,6 +7,13 @@ import {
   AppThemeColorsPage,
 } from '../models/app-theme-colors.model';
 
+/** Branding by ChatGPT / Claude: the brand color, and any other color of the page (background, textPrimary...). */
+export interface BrandingAssistantDraft {
+  primary: string;
+  colors?: Record<string, string>;
+  createdAt?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -65,5 +72,17 @@ export class AppThemeColorsService {
       `${this.baseUrl}/mobile-logo`,
       formData
     );
+  }
+
+  /** Branding by ChatGPT / Claude (2026-12-20): the color the coach's linked AI prepared, or null. */
+  getAssistantDraft(): Observable<BrandingAssistantDraft | null> {
+    return this.http.get<BrandingAssistantDraft | null>(`${this.baseUrl}/me/assistant-draft`, {
+      headers: { 'X-Skip-Loader': 'true' },
+    });
+  }
+
+  /** The coach ignored the color, or applied and published it. */
+  deleteAssistantDraft(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
   }
 }
