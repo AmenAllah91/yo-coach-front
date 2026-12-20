@@ -2112,3 +2112,10 @@
   display: inline-flex !important; width: 16px !important; height: 16px !important; margin: 0 !important; }
 .psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head > .np-link.np-link.np-link:hover { background: rgba(68,180,223,.10); }
 .psr.psr.psr.psr.psr .np-aside__head.np-aside__head.np-aside__head .np-h6.np-h6 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Séance sans nom : ses premiers exercices, en gris et en italique (2026-12-16). */
+.psr .np-day__title.np-day__title.is-hint {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--text-muted, #94a3b8);
+}
