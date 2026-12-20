@@ -678,3 +678,13 @@
   margin-top: 4px;
   color: light-dark(#7d889b, #858a8e);
 }
+
+.unsaved-hint {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: light-dark(#b45309, #fbbf24);
+}

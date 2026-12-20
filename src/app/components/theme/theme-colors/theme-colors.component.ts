@@ -3,6 +3,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   NgZone,
   OnDestroy,
   OnInit,
@@ -18,6 +19,7 @@ import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ThemeModeService } from 'app/core/service/theme-mode.service';
+import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
 
 type ColorField = keyof Pick<
   AppThemeColors,
@@ -94,7 +96,7 @@ const SECTION_TITLES: Record<ThemeSection, string> = {
   templateUrl: './theme-colors.component.html',
   styleUrls: ['./theme-colors.component.scss'],
 })
-export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, LeavesUnsavedChanges {
   @ViewChild('flutterPreview') flutterPreview?: ElementRef<HTMLIFrameElement>;
   @ViewChild('previewStage') previewStage?: ElementRef<HTMLElement>;
 
@@ -275,6 +277,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   private readonly subscriptions = new Subscription();
+  /** The theme as last loaded or saved: a new logo, a removed logo or a color changed since is not saved yet. */
+  private readonly saved = new SavedContent();
   private stageObserver?: ResizeObserver;
   private successTimer?: ReturnType<typeof setTimeout>;
   private previewWatchdog?: ReturnType<typeof setTimeout>;
@@ -328,6 +332,26 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     window.removeEventListener('message', this.onWindowMessage);
     if (this.successTimer) clearTimeout(this.successTimer);
     if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
+  }
+
+  /** Something changed since the last load or save (leaving asks first, the save button says so). */
+  hasUnsavedChanges(): boolean {
+    return !this.brandingLocked && this.saved.changed(this.savedContent());
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
+  /** What the save sends that the coach edits: name, colors and logo (its stored file, not its signed URL). */
+  private savedContent(): string {
+    const theme = this.selectedTheme;
+    return JSON.stringify([
+      (theme.name || '').trim(),
+      theme.mobileLogoPath || theme.mobileLogoUrl || '',
+      ...this.controls.map((control) => (theme[control.key] || '').toUpperCase()),
+    ]);
   }
 
   goBack(): void {
@@ -402,7 +426,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     const previewTheme = {
       ...this.selectedTheme,
       mobileLogoUrl: this.getLogoPreviewUrl(this.selectedTheme.mobileLogoUrl),
-      lang: this.translate.currentLang === 'en' ? 'en' : 'fr',
+      lang: ['en', 'ar'].includes(this.translate.currentLang) ? this.translate.currentLang : 'fr',
       dark: this.previewDark,
     };
 
@@ -453,6 +477,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
           if (failure?.status === 404) {
             this.selectedTheme = this.createDefaultTheme();
             this.selectedPreset = this.presets[0].name;
+            this.saved.remember(this.savedContent());
             this.error = this.translate.instant('NO_THEME_FOUND_HINT');
           } else {
             this.error = this.extractError(failure);
@@ -465,6 +490,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
   private showTheme(theme: AppThemeColors): void {
     this.selectedTheme = this.normalizeTheme(theme);
     this.selectedPreset = this.presets.find((preset) => this.sameColors(preset, this.selectedTheme))?.name ?? '';
+    this.saved.remember(this.savedContent());
     this.sendThemeToFlutter();
   }
 
@@ -511,7 +537,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     input.value = ''; // the same file can be picked again after an error
     if (!file) return;
 
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+    // No SVG: the clients' app (Image.network) cannot show one, the coach would see their logo here and YoCoach's on the phones.
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
       this.error = this.translate.instant('LOGO_FILE_TYPES_ERROR');
       return;
