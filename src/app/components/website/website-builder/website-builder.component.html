@@ -42,6 +42,16 @@
 
   <app-branding-lock-banner *ngIf="brandingLocked"></app-branding-lock-banner>
 
+  <div class="wb-alert wb-alert--info wb-assistant" *ngIf="assistantDraft && !loading" role="status">
+    <span aria-hidden="true">✨</span>
+    <span>
+      <strong>{{ 'WB_ASSISTANT_DRAFT' | translate }}</strong>
+      {{ 'WB_ASSISTANT_DRAFT_HINT' | translate }}
+    </span>
+    <button type="button" class="wb-button wb-button--primary" (click)="applyAssistantDraft()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
+    <button type="button" class="wb-button" (click)="ignoreAssistantDraft()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
+  </div>
+
   <div class="wb-alert wb-alert--info" *ngIf="aiApplied" role="status">
     <span aria-hidden="true">✨</span>
     <span>{{ (brandingLocked ? 'AI_SITE_PREVIEW_ONLY' : 'AI_SITE_APPLIED') | translate }}</span>

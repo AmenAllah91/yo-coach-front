@@ -175,6 +175,16 @@ export interface WebsiteAiDraft {
   ctaLabel: string; descriptionBlocks: string[]; preset: string;
 }
 
+/**
+ * Website by ChatGPT / Claude (2026-12-20): the draft the coach's linked AI prepared. Nothing is online before the
+ * coach applies it in the builder and saves. slug: proposed address, only for a coach without a saved site.
+ */
+export interface WebsiteAssistantDraft extends WebsiteAiDraft {
+  language?: string | null;
+  slug?: string | null;
+  createdAt?: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -205,6 +215,16 @@ export class WebsiteService {
   /** IA-20: texts and design proposed by the AI (a draft: nothing is saved). Counted in the ai.website quota. */
   draftWithAi(answers: WebsiteAiDraftRequest): Observable<WebsiteAiDraft> {
     return this.http.post<WebsiteAiDraft>(`${this.resourceUrl}/me/ai-draft`, answers, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Website by ChatGPT / Claude: the waiting draft, or null. */
+  getAssistantDraft(): Observable<WebsiteAssistantDraft | null> {
+    return this.http.get<WebsiteAssistantDraft | null>(`${this.resourceUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Website by ChatGPT / Claude: the coach ignored the draft, or applied and saved it. */
+  deleteAssistantDraft(): Observable<void> {
+    return this.http.delete<void>(`${this.resourceUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   verifyCustomDomain(): Observable<CustomDomainCheck> {
