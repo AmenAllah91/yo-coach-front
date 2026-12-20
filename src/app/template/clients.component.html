@@ -319,9 +319,9 @@
                   {{ 'ARCHIVE_CLIENT' | translate }}
                 </button>
 
-                <button *ngIf="!client.demo" class="dropdown-item delete" (click)="deleteClient(client); $event.stopPropagation()">
+                <button class="dropdown-item delete" (click)="deleteClient(client); $event.stopPropagation()">
                   <i-feather name="user-minus"></i-feather>
-                  {{ 'DELETE_CLIENT' | translate }}
+                  {{ (client.demo ? 'COACH_GUIDE.REMOVE_EXAMPLE' : 'DELETE_CLIENT') | translate }}
                 </button>
               </div>
             </div>
@@ -368,6 +368,7 @@
   <app-delete-client-modal
     [isVisible]="showDeleteModal"
     [clientName]="(clientToDelete?.firstName || clientToDelete?.lastName || '').trim() | displayName"
+    [example]="!!clientToDelete?.demo"
     [busy]="isRemoving"
     (onClose)="closeDeleteModal()"
     (onConfirm)="confirmDelete()">

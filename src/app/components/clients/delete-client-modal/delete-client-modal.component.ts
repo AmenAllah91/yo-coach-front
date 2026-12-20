@@ -15,6 +15,8 @@ export class DeleteClientModalComponent {
   @Input() clientName = '';
   /** The removal is being saved: buttons disabled, a second click does nothing. */
   @Input() busy = false;
+  /** The example client (2026-12-20): it and its sample data are deleted, so the window says so. */
+  @Input() example = false;
 
   @Output() onClose = new EventEmitter<void>();
   @Output() onConfirm = new EventEmitter<void>();

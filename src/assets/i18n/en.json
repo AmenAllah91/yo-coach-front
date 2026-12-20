@@ -5283,6 +5283,7 @@
     "INVITE_FIRST": "Invite a client first",
     "EXAMPLE_ACTIVE": "{{name}} is an example client: he does not count in your subscription and receives no message.",
     "REMOVE_EXAMPLE": "Remove the example client",
+    "EXAMPLE_REMOVED_TOAST": "{{name}} and their sample data were deleted.",
     "REMOVE_CONFIRM": "Remove {{name}} and all his example data? Your own data is not touched.",
     "REMOVE": "Remove",
     "REMOVING": "Removing…",
