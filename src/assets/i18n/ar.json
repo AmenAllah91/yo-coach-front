@@ -1687,6 +1687,8 @@
   "FEATURES": "الميزات",
   "THEME_PREVIEW_MODE": "وضع المعاينة",
   "THEME_PREVIEW_DARK_HINT": "عملاؤك الذين يستخدمون الوضع الداكن يرون هذه النسخة، المحسوبة من ألوانك: يبقى لون علامتك كما هو، وتصبح الخلفيات داكنة.",
+  "HEADER_HELP": "مساعدة",
+  "HEADER_LANG_AND_LOOK": "اللغة والمظهر",
   "THEME_APPEARANCE": "المظهر",
   "THEME_LIGHT": "فاتح",
   "THEME_DARK": "داكن",

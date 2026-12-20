@@ -1686,6 +1686,8 @@
   "FEATURES": "Features",
   "THEME_PREVIEW_MODE": "Preview mode",
   "THEME_PREVIEW_DARK_HINT": "Your clients who use dark mode get this version, computed from your colors: your brand color stays, the backgrounds turn dark.",
+  "HEADER_HELP": "Help",
+  "HEADER_LANG_AND_LOOK": "Language and appearance",
   "THEME_APPEARANCE": "Appearance",
   "THEME_LIGHT": "Light",
   "THEME_DARK": "Dark",

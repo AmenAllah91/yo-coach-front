@@ -11,7 +11,7 @@
     <div class="header-actions">
     <!-- Team of coaches (TEAM-10): the space the app works in, when the account has more than one. -->
     @if(teamSpace.hasChoice()) {
-      <label class="team-space me-3" [title]="'COACH_TEAM_SPACE_LABEL' | translate">
+      <label class="team-space" [title]="'COACH_TEAM_SPACE_LABEL' | translate">
         <span class="visually-hidden">{{ 'COACH_TEAM_SPACE_LABEL' | translate }}</span>
         <!-- Phone: a round button with this icon, the phone's own list opens on tap (no room for the list in the header). -->
         <i-feather name="users" class="team-space__icon" aria-hidden="true"></i-feather>
@@ -23,42 +23,37 @@
         </select>
       </label>
     } @else if(teamSpace.active()) {
-      <span class="team-space-badge me-3" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
+      <span class="team-space-badge" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
     }
     @if(referralCredit && !teamSpace.isTeamSpace() && referralOn) {
-      <a class="referral-credit me-3" routerLink="/referral" [title]="'HEADER_REFERRAL_CREDIT' | translate:{ amount: referralCredit }">
+      <a class="referral-credit" routerLink="/referral" [title]="'HEADER_REFERRAL_CREDIT' | translate:{ amount: referralCredit }">
         <i-feather name="gift"></i-feather><span>{{ referralCredit }}</span>
       </a>
     }
-    <li class="dropdown dropdown-list-toggle list-unstyled me-3" ngbDropdown>
-      <a class="nav-link nav-link-lg lang-toggle remove-caret d-flex align-items-center" ngbDropdownToggle>
-        @if(flagvalue)
-        {
-          <img src="{{flagvalue}}" alt="Header Language" class="lang-flag me-2">
-        }
-        @else {
-          <img src="{{defaultFlag}}" alt="Header Language" class="lang-flag me-2">
-        }
-        <span class="lang-text">{{ 'lang' | translate }}</span>
-      </a>
-      <div class="dropdown-menu header-dropdown dropdown-menu-end lang-dropdown-list pullDown" ngbDropdownMenu>
-        @for(item of listLang; track item) {
-          <a class="dropdown-item lang-item-list"
-             (click)="chooseLanguage(item)"
-             [ngClass]="{'active': langStoreValue === item.lang}">
-            <img src="{{item.flag}}" alt="user-image" class="lang-flag me-2">
-            <span class="align-middle" [attr.lang]="item.lang">{{ item.text }}</span>
-          </a>
-        }
-      </div>
-    </li>
+    <!-- Header tidied (2026-12-20): the team space and the referral credit on the left of a thin line, then round buttons
+         of one size. Language and appearance share the globe (both are rarely changed); « ? » opens help for coaches. -->
+    @if(teamSpace.hasChoice() || teamSpace.active() || (referralCredit && !teamSpace.isTeamSpace() && referralOn)) {
+      <span class="header-sep" aria-hidden="true"></span>
+    }
 
-      <div class="theme-switch me-3" ngbDropdown placement="bottom-end">
-        <button type="button" class="theme-switch__trigger" ngbDropdownToggle
-                [attr.aria-label]="'THEME_APPEARANCE' | translate" [title]="'THEME_APPEARANCE' | translate">
-          <i-feather [name]="(themeMode.dark$ | async) ? 'moon' : 'sun'"></i-feather>
+      <div class="header-menu" ngbDropdown display="static">
+        <button type="button" class="header-round" ngbDropdownToggle
+                [attr.aria-label]="'HEADER_LANG_AND_LOOK' | translate" [title]="'HEADER_LANG_AND_LOOK' | translate">
+          <i-feather name="globe"></i-feather>
         </button>
         <div class="theme-switch__menu" ngbDropdownMenu role="menu">
+          <div class="theme-switch__title">{{ 'LANGUAGE' | translate }}</div>
+          @for(item of listLang; track item.lang) {
+            <button type="button" class="theme-switch__option" ngbDropdownItem role="menuitemradio"
+                    [attr.aria-checked]="langStoreValue === item.lang"
+                    [class.is-active]="langStoreValue === item.lang"
+                    (click)="chooseLanguage(item)">
+              <img [src]="item.flag" alt="" class="header-menu__flag">
+              <span [attr.lang]="item.lang">{{ item.text }}</span>
+              <i-feather name="check" class="theme-switch__check"></i-feather>
+            </button>
+          }
+          <div class="header-menu__line"></div>
           <div class="theme-switch__title">{{ 'THEME_APPEARANCE' | translate }}</div>
           @for (option of themeOptions; track option.mode) {
             <button type="button" class="theme-switch__option" ngbDropdownItem role="menuitemradio"
@@ -73,8 +68,28 @@
         </div>
       </div>
 
-      <div class="dropdown me-3">
-        <a class="nav-link position-relative" id="conversationsDropdown" (click)="openConversationList()">
+      @if(isCoach) {
+        <div class="header-menu" ngbDropdown display="static">
+          <button type="button" class="header-round" ngbDropdownToggle
+                  [attr.aria-label]="'HEADER_HELP' | translate" [title]="'HEADER_HELP' | translate">
+            <i-feather name="help-circle"></i-feather>
+          </button>
+          <div class="theme-switch__menu" ngbDropdownMenu role="menu">
+            <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openSupport()">
+              <i-feather name="mail"></i-feather>
+              <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
+            </button>
+            <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openFeedback()">
+              <i-feather name="smile"></i-feather>
+              <span>{{ 'FEEDBACK.MENU' | translate }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="dropdown">
+        <a class="nav-link position-relative header-round" id="conversationsDropdown" role="button" (click)="openConversationList()"
+           [attr.aria-label]="'MESSAGES' | translate" [title]="'MESSAGES' | translate">
           <i-feather name="message-circle" class="bell"></i-feather>
           @if(unreadConversations > 0) {
             <span class="badge badge-notification notification-pulse">{{unreadConversations}}</span>
@@ -82,7 +97,7 @@
         </a>
       </div>
 
-    <div class="dropdown me-3">
+    <div class="dropdown">
       <a class="nav-link position-relative notification-trigger" id="notificationsDropdown" data-bs-toggle="dropdown" aria-expanded="false"
          role="button" [attr.aria-label]="'NOTIFICATIONS' | translate" [title]="'NOTIFICATIONS' | translate">
         <i-feather name="bell" class="bell"></i-feather>
