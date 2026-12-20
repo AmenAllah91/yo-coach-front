@@ -36,7 +36,7 @@ describe('ReferralComponent (AFF-22 to AFF-27)', () => {
     amount: 13.35, currency: 'TND', status: 'PENDING' as const, availableAt: '2026-11-04T23:00:00Z', reason: null };
   const reversal = { ...commission, id: 22, type: 'REVERSAL' as const, amount: -13.35, status: 'APPROVED' as const, availableAt: null };
 
-  function setUp(state: ReferralState | 'ERROR'): void {
+  function setUp(state: ReferralState | 'ERROR' | 'NO_ACCOUNT'): void {
     api = jasmine.createSpyObj<ReferralService>('ReferralService', ['state', 'rulesText', 'activate', 'referrals', 'referral',
       'earnings', 'credit', 'creditHistory', 'codeAvailability', 'changeCode', 'invite', 'reportMissing', 'partner', 'partnerPayouts',
       'partnerStatement', 'savePartnerAccount']);
@@ -48,7 +48,8 @@ describe('ReferralComponent (AFF-22 to AFF-27)', () => {
     api.partnerPayouts.and.returnValue(of([{ id: 1, period: '2026-10', total: 120, withholding: 1.8, netPaid: 118.2, currency: 'TND',
       status: 'PAID' as const, method: 'BANK_TRANSFER', accountMasked: '0800 •••• 2100', paidOn: '2026-11-11T10:00:00', reference: 'VIR-1' }]));
     api.partnerStatement.and.returnValue(of({ period: '2026-10', validated: 124.45, takenBack: -4.45, paid: 120, balanceAfter: 0, currency: 'TND' }));
-    api.state.and.returnValue(state === 'ERROR' ? throwError(() => ({ status: 503 })) : of(state));
+    api.state.and.returnValue(state === 'ERROR' ? throwError(() => ({ status: 503 }))
+      : state === 'NO_ACCOUNT' ? throwError(() => ({ status: 404, error: { code: 'NO_YOSALES_CUSTOMER' } })) : of(state));
     api.rulesText.and.returnValue(of({ currentVersion: 2, text: 'Règlement v2', publishedAt: '2026-10-01T00:00:00Z', acceptedVersion: null }));
     api.referrals.and.returnValue(of({ items: [referral, invitation], total: 2, page: 0, size: 10 }));
     api.referral.and.returnValue(of({ referral, timeline: [{ type: 'SIGNED_UP' as const, at: referral.signedUpAt, amount: null, currency: null, status: null, reason: null }] }));
@@ -234,6 +235,15 @@ describe('ReferralComponent (AFF-22 to AFF-27)', () => {
 
     expect(component.loadError).toBeTrue();
     expect(text()).toContain('REFERRAL_PAGE.RETRY');
+  });
+
+  it('an account without YoSales customer (404) says referral is not for this account, without retry', () => {
+    setUp('NO_ACCOUNT');
+
+    expect(component.loadError).toBeFalse();
+    expect(component.notForAccount).toBeTrue();
+    expect(text()).toContain('REFERRAL_PAGE.NOT_FOR_ACCOUNT');
+    expect(text()).not.toContain('REFERRAL_PAGE.RETRY');
   });
 
   it('a negative balance (reward taken back) shows 0 and says it is never asked for', () => {

@@ -261,8 +261,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const switchCode = item.path ? SWITCHED_PATHS[item.path] : undefined;
     if (switchCode && this.featureSwitches?.isOff(switchCode) === true) return true;
     // Feature switches (2026-12-11): also hidden while the admin turned the referral off for every coach.
+    // 2026-12-20: also hidden for an account without YoSales customer (404): its referral page cannot load.
     return item.path === REFERRAL_PATH
-      && (this.subscriptionState?.referralProgramAvailable === false || this.featureSwitches?.isOff('feature.referral') === true);
+      && (this.subscriptionState?.referralProgramAvailable === false || this.featureSwitches?.isOff('feature.referral') === true
+        || this.subscriptionStateService?.noSubscription === true);
   }
 
   private readonly featureSwitches = inject(FeatureSwitchService);

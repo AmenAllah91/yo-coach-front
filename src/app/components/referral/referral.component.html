@@ -19,6 +19,11 @@
     <button type="button" class="btn-secondary" (click)="load()">{{ 'REFERRAL_PAGE.RETRY' | translate }}</button>
   </div>
 
+  <div *ngIf="!loading && notForAccount" class="card state-box">
+    <i-feather name="gift"></i-feather>
+    <p>{{ 'REFERRAL_PAGE.NOT_FOR_ACCOUNT' | translate }}</p>
+  </div>
+
   <ng-container *ngIf="!loading && state">
     <!-- Not available -->
     <div *ngIf="!state.activated && !state.programAvailable" class="card state-box">
