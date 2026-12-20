@@ -1268,7 +1268,7 @@
   "CLIENT_WATCH_PROGRAM_ENDED": "انتهى البرنامج",
   "CLIENT_WATCH_INACTIVE_DAYS": "غير نشط منذ {{count}} يومًا",
   "CLIENT_WATCH_NEVER_ACTIVE": "لم يكن نشطًا في التطبيق أبدًا",
-  "CLIENT_SORT_CUT": "تم ترتيب أول {{count}} عميل فقط (حسب الاسم).",
+  "CLIENT_SORT_CUT": "يتم عرض أول {{count}} عميل فقط (حسب الاسم): استخدم البحث للعثور على الآخرين.",
   "CLIENT_TAG_FILTER_LABEL": "الوسم",
   "CLIENT_TAG_FILTER_ALL": "الكل",
   "CLIENT_TAG_FILTER_CLEAR": "إزالة التصفية",

@@ -53,5 +53,5 @@ test('every reason has its text in the three languages', () => {
 
 test('the dashboard figure opens the list filtered', () => {
   const html = fs.readFileSync('src/app/components/coach-dashboard/coach-dashboard.component.html', 'utf8');
-  assert.ok(html.includes("[queryParams]=\"{ sort: 'activity', watch: 1 }\""));
+  assert.ok(html.includes("[queryParams]=\"{ watch: 1 }\""));
 });
