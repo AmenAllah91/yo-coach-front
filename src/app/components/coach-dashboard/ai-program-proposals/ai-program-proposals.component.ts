@@ -119,9 +119,11 @@ export class AiProgramProposalsComponent implements OnInit, OnChanges {
     return (draft.changes || []).map(changeLine);
   }
 
-  /** « le lundi, le vendredi · du 22/12 au 31/12 » for one change, or ''. */
+  /** « dans « Déjeuner » · lundi, vendredi · jusqu'au 10 janv. » for one change, or ''. */
   limits(change: ProgramAssistantChange): string {
     const parts: string[] = [];
+    const place = change.op === 'ADD_EXERCISE' || change.op === 'ADD_FOOD' ? null : change.sessionName || change.mealName;
+    if (place) parts.push(this.translate.instant('AIPROG.IN', { place }));
     if (change.weekdays?.length) {
       const formatter = new Intl.DateTimeFormat(this.lang, { weekday: 'long' });
       // 2026-12-20 is a Sunday: day index → a date of that weekday.

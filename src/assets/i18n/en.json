@@ -7622,6 +7622,7 @@
     "APPLIED_DAYS": "Changes made on {{count}} day(s).",
     "NOTHING_LEFT": "Nothing left to change: those days are done or the program changed. You can ignore this proposal.",
     "PROGRAM_GONE": "This program no longer exists.",
-    "APPLY_FAILED": "The changes could not be made. Please try again."
+    "APPLY_FAILED": "The changes could not be made. Please try again.",
+    "IN": "in “{{place}}”"
   }
 }
