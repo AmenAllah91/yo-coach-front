@@ -59,4 +59,17 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
     expect(component.brandColor).toBe('#0C86C8');
     expect(themeService.deleteAssistantDraft).toHaveBeenCalledTimes(1);
   });
+
+  it('applies every color the AI chose, after the brand-led ones', () => {
+    create({ primary: '#c9a227', colors: { background: '#111111', textPrimary: '#f5f0e6', activeBg: '#000000', unknown: '#123456' } });
+    expect(component.assistantHasMore).toBeTrue();
+    expect(component.assistantPreview).toEqual(['#C9A227', '#111111', '#F5F0E6']);
+    component.applyAssistantColor();
+    expect(component.selectedTheme.primary).toBe('#C9A227');
+    expect(component.selectedTheme.background).toBe('#111111');
+    expect(component.selectedTheme.textPrimary).toBe('#F5F0E6');
+    expect(component.selectedTheme.activeBg).toBe('#000000');
+    expect((component.selectedTheme as any).unknown).toBeUndefined();
+    expect(component.selectedTheme.headerStart).not.toBe('#071018');
+  });
 });

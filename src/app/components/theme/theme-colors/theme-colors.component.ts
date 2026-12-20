@@ -130,6 +130,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   /** Branding by ChatGPT / Claude (2026-12-20): the color the coach's AI prepared, offered until applied or ignored. */
   assistantColor: string | null = null;
+  /** The other colors the AI chose (« Réglages avancés » too), by key of the page. */
+  assistantColors: Partial<Record<ColorField, string>> = {};
   /** The AI's color was applied: its draft is removed once the coach publishes. */
   assistantApplied = false;
   /** « Copier la phrase » for ChatGPT / Claude was just pressed. */
@@ -381,6 +383,13 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
       next: (draft) => {
         const color = (draft?.primary || '').trim();
         this.assistantColor = /^#[0-9A-Fa-f]{6}$/.test(color) ? color.toUpperCase() : null;
+        const keys = this.controls.map((control) => control.key);
+        this.assistantColors = {};
+        for (const [key, value] of Object.entries(draft?.colors || {})) {
+          if (keys.includes(key as ColorField) && /^#[0-9A-Fa-f]{6}$/.test((value || '').trim())) {
+            this.assistantColors[key as ColorField] = value.trim().toUpperCase();
+          }
+        }
       },
       error: () => (this.assistantColor = null),
     });
@@ -390,8 +399,24 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   applyAssistantColor(): void {
     if (!this.assistantColor || this.brandingLocked) return;
     this.pickColor(this.assistantColor);
+    // The AI's other colors come after the ones worked out from the brand color.
+    if (this.assistantHasMore) this.selectedTheme = { ...this.selectedTheme, ...this.assistantColors };
+    this.sendThemeToFlutter();
     this.assistantColor = null;
+    this.assistantColors = {};
     this.assistantApplied = true;
+  }
+
+  /** The AI chose more than the brand color (background, texts...). */
+  get assistantHasMore(): boolean {
+    return Object.keys(this.assistantColors).length > 0;
+  }
+
+  /** The colors shown in the banner: brand, background, cards, text. */
+  get assistantPreview(): string[] {
+    if (!this.assistantColor) return [];
+    const c = this.assistantColors;
+    return [this.assistantColor, c.background, c.card, c.textPrimary].filter((v): v is string => !!v);
   }
 
   /** A sentence to paste in the ChatGPT / Claude linked to the account (no website needed). */
@@ -407,6 +432,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   ignoreAssistantColor(): void {
     this.assistantColor = null;
+    this.assistantColors = {};
     this.assistantApplied = false;
     this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
   }

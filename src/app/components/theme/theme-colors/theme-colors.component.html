@@ -11,10 +11,18 @@
   </header>
 
   <div class="assistant-color" *ngIf="assistantColor && !brandingLocked" role="status">
-    <span class="assistant-color__swatch" [style.background]="assistantColor" aria-hidden="true"></span>
+    <span class="assistant-color__swatches" aria-hidden="true">
+      <span class="assistant-color__swatch" *ngFor="let color of assistantPreview" [style.background]="color"></span>
+    </span>
     <span class="assistant-color__text">
-      <strong>{{ 'BRAND_ASSISTANT_DRAFT' | translate }}</strong>
-      {{ 'BRAND_ASSISTANT_DRAFT_HINT' | translate: { color: assistantColor } }}
+      <ng-container *ngIf="!assistantHasMore">
+        <strong>{{ 'BRAND_ASSISTANT_DRAFT' | translate }}</strong>
+        {{ 'BRAND_ASSISTANT_DRAFT_HINT' | translate: { color: assistantColor } }}
+      </ng-container>
+      <ng-container *ngIf="assistantHasMore">
+        <strong>{{ 'BRAND_ASSISTANT_DRAFT_ALL' | translate }}</strong>
+        {{ 'BRAND_ASSISTANT_DRAFT_ALL_HINT' | translate }}
+      </ng-container>
     </span>
     <button type="button" class="assistant-color__apply" (click)="applyAssistantColor()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
     <button type="button" class="assistant-color__ignore" (click)="ignoreAssistantColor()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
