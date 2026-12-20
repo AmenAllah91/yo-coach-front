@@ -12,7 +12,8 @@
     </div>
 
     <div class="wb-topbar__actions">
-      <span class="wb-state" [ngClass]="{
+      <span class="wb-state wb-state--preview" *ngIf="brandingLocked">{{ 'PRO_PREVIEW_STATE' | translate }}</span>
+      <span class="wb-state" *ngIf="!brandingLocked" [ngClass]="{
         'wb-state--saving': saving,
         'wb-state--dirty': !saving && (dirty || !hasSavedSite),
         'wb-state--ok': !saving && !dirty && hasSavedSite
@@ -27,16 +28,19 @@
         <span aria-hidden="true">✨</span><span>{{ 'AI_SITE_BUTTON' | translate }}</span>
         <small class="wb-ai-count" *ngIf="aiQuota && aiQuota.limit !== null">{{ aiQuota.remaining }}/{{ aiQuota.limit }}</small>
       </button>
-      <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading || brandingLocked">
+      <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading">
         <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
       </button>
       <button type="button" class="wb-button" (click)="openPreview()">
         <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
       </button>
-      <button type="button" class="wb-button" (click)="openPublicSite()" [disabled]="!hasSavedSite || !published" [title]="hasSavedSite ? '' : ('WB_SAVE_FIRST' | translate)">
+      <button *ngIf="!brandingLocked" type="button" class="wb-button" (click)="openPublicSite()" [disabled]="!hasSavedSite || !published" [title]="hasSavedSite ? '' : ('WB_SAVE_FIRST' | translate)">
         <i-feather name="external-link"></i-feather><span>{{ 'WB_OPEN_SITE' | translate }}</span>
       </button>
-      <button type="button" class="wb-button wb-button--primary" (click)="saveWebsite()" [disabled]="!canSave">
+      <button *ngIf="brandingLocked" type="button" class="wb-button wb-button--primary" (click)="goPublishWithPro()" [disabled]="loading">
+        <i-feather name="upload-cloud"></i-feather><span>{{ 'PRO_PUBLISH_BUTTON' | translate }}</span>
+      </button>
+      <button *ngIf="!brandingLocked" type="button" class="wb-button wb-button--primary" (click)="saveWebsite()" [disabled]="!canSave">
         <i-feather [name]="savedRecently && !dirty ? 'check' : 'save'"></i-feather>
         <span>{{ (saving ? 'SAVING' : (savedRecently && !dirty ? 'CHANGES_SAVED' : 'SAVE_WEBSITE')) | translate }}</span>
       </button>
@@ -44,6 +48,11 @@
   </header>
 
   <app-branding-lock-banner *ngIf="brandingLocked"></app-branding-lock-banner>
+
+  <div class="wb-alert wb-alert--info" *ngIf="previewDraftLoaded && !brandingLocked && !loading" role="status">
+    <i-feather name="eye"></i-feather>
+    <span>{{ 'PRO_PREVIEW_READY_TO_PUBLISH' | translate }}</span>
+  </div>
 
   <div class="wb-alert wb-alert--info wb-assistant" *ngIf="assistantDraft && !loading" role="status">
     <span aria-hidden="true">✨</span>
@@ -88,7 +97,7 @@
 
   <div class="wb-loading" *ngIf="loading"><span class="wb-spinner"></span></div>
 
-  <fieldset class="wb-lock" [disabled]="brandingLocked" *ngIf="!loading">
+  <fieldset class="wb-lock" *ngIf="!loading">
     <div class="wb-layout">
       <!-- Sections -->
       <nav class="wb-nav" [attr.aria-label]="'PAGE_CONTENT' | translate">
