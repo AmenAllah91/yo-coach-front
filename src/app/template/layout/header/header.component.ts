@@ -34,6 +34,8 @@ import { currentLang, isRtlLang } from '@shared/i18n/app-lang';
 import { TeamSpaceService } from '../../../service/team-space.service';
 import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { SupportService } from 'app/service/support.service';
+import { AppFeedbackService } from 'app/service/app-feedback.service';
 
 @Component({
   selector: 'app-header',
@@ -108,7 +110,8 @@ this.translate.use(lang);}
    */
   notificationsEnabled = true;
   private notificationPreferences: any = null;
-  private isCoach = false;
+  /** Coach account: the « ? » help button is theirs (support and feedback). */
+  isCoach = false;
   /** AFF-22: referral credit of the coach shown in the header ("" when none). */
   referralCredit = '';
   private readonly destroy$ = new Subject<void>();
@@ -135,6 +138,18 @@ this.translate.use(lang);}
 
   /** Feature switches (2026-12-11): the referral credit leaves the header while the referral is turned off. */
   private readonly featureSwitches = inject(FeatureSwitchService);
+
+  /** « ? » (2026-12-20): the same two windows as the account menu at the bottom of the side menu. */
+  private readonly support = inject(SupportService);
+  private readonly appFeedback = inject(AppFeedbackService);
+
+  openSupport(): void {
+    this.support.open();
+  }
+
+  openFeedback(): void {
+    this.appFeedback.open();
+  }
 
   get referralOn(): boolean {
     return this.featureSwitches.loaded() && this.featureSwitches.isOn('feature.referral');
