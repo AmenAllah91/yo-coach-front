@@ -14,7 +14,7 @@
       <div class="avatar" aria-hidden="true">{{ coachInitials }}</div>
 
       <div class="card-body">
-        <h1 *ngIf="form.message">{{ form.message }}</h1>
+        <h1 *ngIf="form.message" dir="auto">{{ form.message }}</h1>
         <h1 *ngIf="!form.message">{{ 'CONTACT_DEFAULT_MESSAGE' | translate }}</h1>
         <div class="coach-name"><bdi>{{ form.coachName }}</bdi></div>
 
