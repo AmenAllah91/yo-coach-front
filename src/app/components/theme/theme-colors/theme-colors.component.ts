@@ -410,12 +410,17 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
       }
     }
     if (data?.type === PREVIEW_READY_MESSAGE) {
-      this.zone.run(() => {
-        this.previewReady = true;
-        this.previewStalled = false;
-      });
       if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
+      // The coach's theme first; the loading cover is lifted just after, so the YoCoach blue is never seen.
       this.sendThemeToFlutter();
+      setTimeout(
+        () =>
+          this.zone.run(() => {
+            this.previewReady = true;
+            this.previewStalled = false;
+          }),
+        150
+      );
     }
   };
 

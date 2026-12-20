@@ -108,6 +108,11 @@
               (load)="onFlutterIframeLoaded()"
             ></iframe>
 
+            <div class="preview-loading" *ngIf="!previewReady && !previewStalled" role="status">
+              <span class="preview-loading__spinner" aria-hidden="true"></span>
+              <p>{{ 'MOBILE_PREVIEW_LOADING' | translate }}</p>
+            </div>
+
             <div class="preview-stalled" *ngIf="previewStalled" role="status">
               <p>{{ 'MOBILE_PREVIEW_NOT_ANSWERING' | translate }}</p>
               <button type="button" (click)="reloadPreview()">{{ 'RELOAD_MOBILE_PREVIEW' | translate }}</button>

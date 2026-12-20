@@ -4361,6 +4361,7 @@
   "LIVE_MOBILE_PREVIEW": "Aperçu mobile en direct",
   "PREVIEW_TABS_HINT": "Touchez les onglets du téléphone pour parcourir les écrans de vos clients.",
   "MOBILE_PREVIEW_NOT_ANSWERING": "L'aperçu ne répond pas. Il est peut-être en cours de reconstruction : réessayez dans un instant.",
+  "MOBILE_PREVIEW_LOADING": "Chargement de l'aperçu…",
   "RELOAD_MOBILE_PREVIEW": "Recharger l'aperçu",
   "BASIC_SETTINGS": "Paramètres de base",
   "THEME_SETTINGS_HINT": "Choisissez les couleurs et les modèles pour personnaliser rapidement votre application.",

@@ -4361,6 +4361,7 @@
   "LIVE_MOBILE_PREVIEW": "Live Mobile Preview",
   "PREVIEW_TABS_HINT": "Tap the phone's tabs to browse your clients' screens.",
   "MOBILE_PREVIEW_NOT_ANSWERING": "The preview is not answering. It may be being rebuilt: try again in a moment.",
+  "MOBILE_PREVIEW_LOADING": "Loading the preview…",
   "RELOAD_MOBILE_PREVIEW": "Reload the preview",
   "BASIC_SETTINGS": "Basic Settings",
   "THEME_SETTINGS_HINT": "Choose theme colors and templates to quickly customize your app.",

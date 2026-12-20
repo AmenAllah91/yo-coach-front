@@ -4362,6 +4362,7 @@
   "LIVE_MOBILE_PREVIEW": "معاينة مباشرة على الجوال",
   "PREVIEW_TABS_HINT": "المس تبويبات الهاتف لتصفح الشاشات التي يراها عملاؤك.",
   "MOBILE_PREVIEW_NOT_ANSWERING": "المعاينة لا تستجيب. ربما تجري إعادة إنشائها: حاول مرة أخرى بعد لحظة.",
+  "MOBILE_PREVIEW_LOADING": "جارٍ تحميل المعاينة…",
   "RELOAD_MOBILE_PREVIEW": "إعادة تحميل المعاينة",
   "BASIC_SETTINGS": "الإعدادات الأساسية",
   "THEME_SETTINGS_HINT": "اختر ألوان السمة والقوالب لتخصيص تطبيقك بسرعة.",
