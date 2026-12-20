@@ -181,7 +181,8 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   grid-template-columns: 34px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
-  margin: 10px;
+  // 2026-12-20: no bottom margin, the account below already has 10px of padding (20px gap before, 10px now).
+  margin: 10px 10px 0;
   padding: 8px 10px;
   color: $text-light;
   text-decoration: none;
