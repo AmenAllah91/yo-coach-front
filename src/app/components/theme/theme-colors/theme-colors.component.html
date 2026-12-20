@@ -90,20 +90,32 @@
             (click)="pickColor(color)"
           ></button>
 
-          <label
-            class="swatch swatch--custom"
-            [class.is-active]="isCustomColor"
-            [style.background]="isCustomColor ? brandColor : null"
-            [title]="'BRAND_OTHER_COLOR' | translate"
-          >
+        </div>
+
+        <div class="own-color" [class.is-active]="isCustomColor">
+          <label class="own-color__pick" [style.background]="brandColor" [title]="'BRAND_OTHER_COLOR' | translate">
             <input
               type="color"
               [attr.aria-label]="'BRAND_OTHER_COLOR' | translate"
               [ngModel]="pickerValue('primary')"
               (ngModelChange)="pickColor($event)"
             />
-            <i *ngIf="!isCustomColor" class="bi bi-plus-lg" aria-hidden="true"></i>
+            <i class="bi bi-eyedropper" aria-hidden="true"></i>
           </label>
+          <div class="own-color__copy">
+            <strong>{{ 'BRAND_OWN_COLOR' | translate }}</strong>
+            <span>{{ 'BRAND_OWN_COLOR_HINT' | translate }}</span>
+          </div>
+          <input
+            class="own-color__code"
+            type="text"
+            spellcheck="false"
+            maxlength="7"
+            placeholder="#0C86C8"
+            [attr.aria-label]="'BRAND_OWN_COLOR_CODE' | translate"
+            [ngModel]="brandColor"
+            (ngModelChange)="onColorCodeTyped($event)"
+          />
         </div>
 
         <p class="brand-note" *ngIf="logoColorApplied">
