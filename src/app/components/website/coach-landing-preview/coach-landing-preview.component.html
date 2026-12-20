@@ -102,14 +102,13 @@
                   <h2>{{ 'MY_APPROACH' | translate }}</h2>
                 </header>
                 <div class="cs-prose">
-                  <ng-container *ngIf="hasDescriptionBlocks; else bioOnly">
-                    <ng-container *ngFor="let block of descriptionBlocks; trackBy: trackByIndex">
-                      <h3 *ngIf="block.type === 'heading'">{{ block.content }}</h3>
-                      <p *ngIf="block.type === 'text'">{{ block.content }}</p>
-                      <img *ngIf="block.type === 'image'" [src]="block.content" alt="" class="cs-prose__image" />
-                    </ng-container>
+                  <!-- 2026-12-20: the bio is shown first, then the paragraphs (it used to be hidden as soon as a paragraph existed). -->
+                  <p class="cs-prose__bio" *ngIf="profile?.bio?.trim()">{{ profile.bio }}</p>
+                  <ng-container *ngFor="let block of descriptionBlocks; trackBy: trackByIndex">
+                    <h3 *ngIf="block.type === 'heading'">{{ block.content }}</h3>
+                    <p *ngIf="block.type === 'text'">{{ block.content }}</p>
+                    <img *ngIf="block.type === 'image'" [src]="block.content" alt="" class="cs-prose__image" />
                   </ng-container>
-                  <ng-template #bioOnly><p>{{ profile?.bio }}</p></ng-template>
                 </div>
               </div>
             </section>
