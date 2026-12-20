@@ -42,6 +42,8 @@ export class CoachLandingPreviewComponent implements OnChanges {
   @Input() results: any[] = [];
   @Input() certificates: any[] = [];
   @Input() testimonials: any[] = [];
+  /** Lot 2 (2026-12-20): « Questions fréquentes ». */
+  @Input() faq: { question: string; answer: string }[] = [];
   @Input() descriptionBlocks: any[] = [];
   @Input() design: Partial<WebsiteDesign> | null = null;
   @Input() socialLinks: Partial<SocialLinks> | null = null;
@@ -144,8 +146,26 @@ export class CoachLandingPreviewComponent implements OnChanges {
       case 'results': return this.results?.length > 0;
       case 'certificates': return this.certificates?.length > 0;
       case 'testimonials': return this.testimonials?.length > 0;
+      case 'faq': return this.filledFaq.length > 0;
       case 'contact': return true;
     }
+  }
+
+  get filledFaq(): { question: string; answer: string }[] {
+    return (this.faq || []).filter((item) => item?.question?.trim() && item?.answer?.trim());
+  }
+
+  /** Price columns: the middle offer stands out (the second of two or more). */
+  get featuredService(): number {
+    return (this.services?.length || 0) >= 2 ? 1 : -1;
+  }
+
+  /** Big quote: the review shown. */
+  quoteIndex = 0;
+
+  showQuote(step: number): void {
+    const count = this.testimonials?.length || 0;
+    if (count) this.quoteIndex = (this.quoteIndex + step + count) % count;
   }
 
   get filledStats(): StatItem[] {

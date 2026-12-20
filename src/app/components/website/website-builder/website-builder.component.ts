@@ -21,15 +21,17 @@ import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.ser
 import {
   ButtonStyle, EMPTY_SOCIAL_LINKS, FontPairing, HeroBackground, HeroLayout, Radius, SECTION_KEYS, SectionKey, SiteColors,
   SiteMode, SocialLinks, StatItem, THEME_PRESETS, ThemePreset, WebsiteDesign, ensureWebsiteFontsLoaded, normalizeDesign,
-  readableTextOn,
+  readableTextOn, ServicesStyle, TestimonialsStyle,
 } from '../models/website-design';
+import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readImagePixels } from '../models/photo-palette';
+import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
 export type BuilderSection =
   | 'address' | 'domain' | 'theme' | 'sections' | 'profile' | 'video' | 'description' | 'stats' | 'results' | 'services'
-  | 'certificates' | 'testimonials' | 'social' | 'announcement' | 'cta' | 'leadForm' | 'tracking';
+  | 'certificates' | 'testimonials' | 'faq' | 'social' | 'announcement' | 'cta' | 'leadForm' | 'tracking';
 
 interface DescriptionBlock {
   id: string;
@@ -189,6 +191,18 @@ export class WebsiteBuilderComponent implements OnInit {
     });
     if (draft.language) this.language = pageLanguage(draft.language);
     if (draft.slug && !this.hasSavedSite) this.siteSlug = draft.slug;
+    // Lot 2: the AI chose the whole look; the coach's photo behind the top of the page stays.
+    if (draft.design) {
+      this.design = normalizeDesign({ ...this.design, ...draft.design, heroImage: this.design.heroImage });
+      ensureWebsiteFontsLoaded(this.design.font);
+    }
+    if (draft.colors) {
+      this.colors = { ...this.colors, ...draft.colors };
+      this.announcement.bgColor = this.colors.announcementBg;
+      this.announcement.textColor = this.colors.announcementText;
+    }
+    const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
+    if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
     this.assistantDraft = null;
     this.assistantApplied = true;
   }
@@ -251,6 +265,7 @@ export class WebsiteBuilderComponent implements OnInit {
         { key: 'results', label: 'WEBSITE_RESULTS', icon: 'trending-up' },
         { key: 'certificates', label: 'CERTIFICATES', icon: 'award' },
         { key: 'testimonials', label: 'TESTIMONIALS', icon: 'message-square' },
+        { key: 'faq', label: 'WB_FAQ_EYEBROW', icon: 'help-circle' },
         { key: 'social', label: 'WB_SECTION_SOCIAL', icon: 'share-2' },
       ],
     },
@@ -300,6 +315,20 @@ export class WebsiteBuilderComponent implements OnInit {
     { value: 'gradient', label: 'WB_HERO_GRADIENT' },
     { value: 'image', label: 'WB_HERO_IMAGE' },
   ];
+  /** Lot 2 (2026-12-20): how the services and the reviews are drawn, chosen in one click. */
+  readonly servicesStyleOptions: DesignOption<ServicesStyle>[] = [
+    { value: 'cards', label: 'WB_SERVICES_STYLE_CARDS', hint: 'WB_SERVICES_STYLE_CARDS_HINT' },
+    { value: 'list', label: 'WB_SERVICES_STYLE_LIST', hint: 'WB_SERVICES_STYLE_LIST_HINT' },
+    { value: 'pricing', label: 'WB_SERVICES_STYLE_PRICING', hint: 'WB_SERVICES_STYLE_PRICING_HINT' },
+  ];
+  readonly testimonialsStyleOptions: DesignOption<TestimonialsStyle>[] = [
+    { value: 'grid', label: 'WB_REVIEWS_STYLE_GRID', hint: 'WB_REVIEWS_STYLE_GRID_HINT' },
+    { value: 'carousel', label: 'WB_REVIEWS_STYLE_CAROUSEL', hint: 'WB_REVIEWS_STYLE_CAROUSEL_HINT' },
+    { value: 'quote', label: 'WB_REVIEWS_STYLE_QUOTE', hint: 'WB_REVIEWS_STYLE_QUOTE_HINT' },
+  ];
+  /** Questions a visitor often asks: one click adds the question, the coach writes the answer. */
+  readonly faqSuggestions = ['WB_FAQ_SUGGEST_1', 'WB_FAQ_SUGGEST_2', 'WB_FAQ_SUGGEST_3', 'WB_FAQ_SUGGEST_4', 'WB_FAQ_SUGGEST_5', 'WB_FAQ_SUGGEST_6'];
+  static readonly MAX_FAQ = 12;
 
   activeSection: BuilderSection = 'profile';
   siteSlug = '';
@@ -430,6 +459,7 @@ export class WebsiteBuilderComponent implements OnInit {
     this.results = data.results || [];
     this.certificates = data.certificates || [];
     this.testimonials = data.testimonials || [];
+    this.faq = Array.isArray(data.faq) ? data.faq.map((f: any) => ({ question: f?.question || '', answer: f?.answer || '' })) : [];
   }
 
   loadUserProfile(): void {
@@ -500,6 +530,7 @@ export class WebsiteBuilderComponent implements OnInit {
   services: ServiceItem[] = [];
   certificates: CertificateItem[] = [];
   testimonials: TestimonialItem[] = [];
+  faq: FaqItem[] = [];
 
   setSection(section: BuilderSection): void {
     this.activeSection = section;
@@ -515,6 +546,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length ? `${this.results.length}` : '';
       case 'certificates': return this.certificates.length ? `${this.certificates.length}` : '';
       case 'testimonials': return this.testimonials.length ? `${this.testimonials.length}` : '';
+      case 'faq': return this.filledFaq().length ? `${this.filledFaq().length}` : '';
       case 'description': return this.filledBlocks().length ? `${this.filledBlocks().length}` : '';
       case 'stats': return this.filledStats().length ? `${this.filledStats().length}` : '';
       case 'social': { const n = this.socialCount; return n ? `${n}` : ''; }
@@ -537,6 +569,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length > 0;
       case 'certificates': return this.certificates.length > 0;
       case 'testimonials': return this.testimonials.length > 0;
+      case 'faq': return this.filledFaq().length > 0;
       case 'social': return this.socialCount > 0;
       case 'leadForm': return this.leadFields.email || this.leadFields.phone;
       case 'cta': return this.cta.enabled;
@@ -582,6 +615,84 @@ export class WebsiteBuilderComponent implements OnInit {
   /** Text color that reads on a color (for the swatches and samples). */
   readableOn(color: string): string { return readableTextOn(color); }
 
+  // ---------- Colors from the photo (lot 2) ----------
+
+  photoPalettes: PhotoPalette[] = [];
+  readingPhoto = false;
+  /** '' | 'none' (no color in the photo) | 'blocked' (the saved photo cannot be read: pick it again). */
+  photoPaletteProblem: '' | 'none' | 'blocked' = '';
+
+  /** The text is hard to read on the page background (shown under the colors, the coach decides). */
+  get textHardToRead(): boolean {
+    return /^#[0-9a-f]{6}$/i.test(this.colors.text || '') && /^#[0-9a-f]{6}$/i.test(this.colors.background || '')
+      && contrastRatio(this.colors.text, this.colors.background) < 4.5;
+  }
+
+  /** Palettes from the profile photo already on the page. */
+  colorsFromPhoto(): void {
+    if (!this.profile.image) return;
+    this.readPalettes(this.profile.image, true);
+  }
+
+  /** A photo picked only to read its colors (nothing is sent). */
+  onPalettePhotoSelected(event: Event): void {
+    const file = this.pickImage(event);
+    if (file) this.readPalettes(file, true);
+  }
+
+  private readPalettes(source: string | Blob, tellProblems: boolean): void {
+    this.readingPhoto = true;
+    this.photoPaletteProblem = '';
+    readImagePixels(source).then((pixels) => {
+      this.readingPhoto = false;
+      this.photoPalettes = palettesFromColors(dominantColors(pixels));
+      if (!this.photoPalettes.length && tellProblems) this.photoPaletteProblem = 'none';
+    }).catch(() => {
+      this.readingPhoto = false;
+      if (tellProblems) this.photoPaletteProblem = 'blocked';
+    });
+  }
+
+  applyPhotoPalette(palette: PhotoPalette): void {
+    this.colors = { ...palette.colors };
+    this.announcement.bgColor = palette.colors.announcementBg;
+    this.announcement.textColor = palette.colors.announcementText;
+    this.setDesign('mode', palette.mode);
+  }
+
+  isPhotoPaletteApplied(palette: PhotoPalette): boolean {
+    return this.colors.primary === palette.colors.primary && this.colors.background === palette.colors.background
+      && this.colors.accent === palette.colors.accent;
+  }
+
+  // ---------- Questions (lot 2) ----------
+
+  get canAddFaq(): boolean { return this.faq.length < WebsiteBuilderComponent.MAX_FAQ; }
+
+  /** Suggestions not yet in the list. */
+  get unusedFaqSuggestions(): string[] {
+    const asked = new Set(this.faq.map((f) => f.question.trim()));
+    return this.faqSuggestions.filter((key) => !asked.has(this.translate.instant(key)));
+  }
+
+  addFaq(questionKey?: string): void {
+    if (!this.canAddFaq) return;
+    this.faq.push({ question: questionKey ? this.translate.instant(questionKey) : '', answer: '' });
+  }
+
+  removeFaq(index: number): void { this.faq.splice(index, 1); }
+
+  moveFaq(index: number, step: number): void {
+    const target = index + step;
+    if (target < 0 || target >= this.faq.length) return;
+    [this.faq[index], this.faq[target]] = [this.faq[target], this.faq[index]];
+  }
+
+  private filledFaq(): FaqItem[] {
+    return this.faq.filter((f) => f.question?.trim() && f.answer?.trim())
+      .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }));
+  }
+
   onHeroImageSelected(event: Event): void {
     const file = this.pickImage(event);
     if (file) this.uploadWebsiteImage(file, url => this.setDesign('heroImage', url));
@@ -624,6 +735,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length > 0;
       case 'certificates': return this.certificates.length > 0;
       case 'testimonials': return this.testimonials.length > 0;
+      case 'faq': return this.filledFaq().length > 0;
       case 'contact': return true;
     }
   }
@@ -825,7 +937,10 @@ export class WebsiteBuilderComponent implements OnInit {
 
   onProfileImageSelected(event: Event): void {
     const file = this.pickImage(event);
-    if (file) this.uploadWebsiteImage(file, url => this.profile.image = url);
+    if (file) {
+      this.uploadWebsiteImage(file, url => this.profile.image = url);
+      this.readPalettes(file, false);
+    }
   }
 
   removeProfileImage(): void {
@@ -873,6 +988,7 @@ export class WebsiteBuilderComponent implements OnInit {
       results: this.results,
       certificates: this.certificates,
       testimonials: this.testimonials,
+      faq: this.filledFaq(),
       published: this.published,
     };
   }

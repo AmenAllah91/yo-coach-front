@@ -508,6 +508,10 @@
 .cs-stars { color: var(--c-accent); font-size: 18px; letter-spacing: 2px; line-height: 1; }
 .cs-testimonial p { font-size: 15.5px; line-height: 1.65; flex: 1; overflow-wrap: anywhere; }
 .cs-testimonial footer { display: flex; align-items: center; gap: 10px; }
+/* Dark page: the primary is as dark as the page, the initial takes the accent. */
+.cs--dark .cs-testimonial__avatar { background: var(--c-accent); color: var(--c-on-accent); }
+/* The app paints every <footer> white with padding (global style): not on the coach's page. */
+.cs-testimonial footer, .cs-quote footer { background: transparent; padding: 0; }
 .cs-testimonial footer > span:last-child { display: flex; flex-direction: column; }
 .cs-testimonial strong { font-size: 14.5px; }
 .cs-testimonial small { color: var(--c-muted); font-size: 12.5px; }
@@ -577,7 +581,7 @@
 .cs-form__check { width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--c-accent) 16%, transparent); color: var(--c-accent); font-size: 26px; font-weight: 800; }
 
 /* ---------- Footer ---------- */
-.cs-footer { padding: 36px 0 110px; border-top: 1px solid var(--c-line); }
+.cs-footer { padding: 36px 0 110px; border-top: 1px solid var(--c-line); background: transparent; }
 .cs-footer__inner { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
 .cs-footer__brand { display: flex; flex-direction: column; min-width: 0; strong { font-family: var(--font-heading); font-size: 16px; } span { color: var(--c-muted); font-size: 13.5px; } }
 .cs-footer__socials { display: flex; gap: 2px; margin-inline-start: auto; }
@@ -598,6 +602,75 @@
   .cs-btn { pointer-events: auto; box-shadow: 0 14px 34px rgba(15, 23, 42, .25); }
 }
 .cs-preview__frame--mobile .cs-sticky { position: sticky; }
+
+/* ---------- Lot 2 (2026-12-20): shapes of the services and reviews, questions ---------- */
+
+/* Services as a simple list: one row each, the price on the side. */
+.cs-grid--services.cs-services--list { grid-template-columns: 1fr; gap: 0; max-width: 860px; margin-inline: auto; }
+.cs-services--list .cs-service {
+  flex-direction: row; align-items: stretch; border-radius: 0; border-width: 0 0 1px; background: transparent; box-shadow: none;
+  &:first-child { border-top-width: 1px; }
+  &:hover { transform: none; box-shadow: none; }
+}
+.cs-services--list .cs-service__image { width: 120px; height: auto; min-height: 96px; flex: none; border-radius: var(--radius-sm); margin: 18px 0; }
+.cs-services--list .cs-service__body {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 24px; row-gap: 6px; padding: 22px 0 22px 20px;
+  h3 { grid-column: 1; }
+  p { grid-column: 1; }
+}
+.cs-services--list .cs-service__foot { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; justify-content: center; margin: 0; }
+.cs-services--list .cs-service:not(:has(.cs-service__image)) .cs-service__body { padding-inline-start: 0; }
+
+/* Services as price columns: the price on top, the middle offer stands out. */
+.cs-grid--services.cs-services--pricing { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: stretch; }
+.cs-services--pricing .cs-service { text-align: center; }
+.cs-services--pricing .cs-service__image { height: 130px; }
+.cs-services--pricing .cs-service__body { align-items: center; padding: 28px 22px 24px; }
+.cs-services--pricing .cs-service__foot { justify-content: center; margin-top: 10px; width: 100%; }
+.cs-services--pricing .cs-service__foot .cs-btn { width: 100%; justify-content: center; }
+.cs-price--top { font-size: 32px; line-height: 1.1; }
+.cs-services--pricing .cs-service h3 { font-size: 18px; text-transform: uppercase; letter-spacing: .06em; }
+.cs-services--pricing .cs-service.is-featured {
+  border: 2px solid var(--c-accent);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--c-accent) 22%, transparent);
+  .cs-btn--ghost { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+}
+
+/* Reviews in one row that scrolls sideways. */
+.cs-grid--testimonials.cs-reviews--carousel {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 18px; padding-bottom: 12px;
+  scrollbar-width: thin;
+  > .cs-testimonial { flex: 0 0 min(340px, 82%); scroll-snap-align: start; }
+}
+
+/* One big quote at a time. */
+.cs-quote {
+  max-width: 760px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px;
+  blockquote { margin: 0; font-family: var(--font-heading); font-size: clamp(21px, 2.6vw, 28px); line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
+  footer { display: flex; align-items: center; gap: 10px; text-align: start; }
+  footer > span:last-child { display: flex; flex-direction: column; }
+  small { color: var(--c-muted); font-size: 12.5px; }
+}
+.cs-quote__nav { display: flex; align-items: center; gap: 14px; }
+.cs-quote__arrow {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text);
+  font-size: 22px; line-height: 1; cursor: pointer;
+  &:hover { border-color: var(--c-accent); color: var(--c-accent); }
+}
+.cs-quote__dots { display: flex; gap: 6px; i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-line); } i.is-on { background: var(--c-accent); } }
+
+/* Questions: each one opens with a tap. */
+.cs-faq { display: flex; flex-direction: column; gap: 12px; }
+.cs-faq__item {
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-sm); padding: 0 20px;
+  summary {
+    list-style: none; cursor: pointer; padding: 18px 0; font-weight: 700; font-size: 16.5px; display: flex; justify-content: space-between; gap: 16px;
+    &::-webkit-details-marker { display: none; }
+    &::after { content: '+'; color: var(--c-accent); font-size: 22px; line-height: 1; flex: none; transition: transform .2s; }
+  }
+  &[open] summary::after { transform: rotate(45deg); }
+  p { padding: 0 0 18px; color: var(--c-muted); white-space: pre-line; overflow-wrap: anywhere; }
+}
 
 /* ---------- Small screens (and the phone preview) ---------- */
 @media (max-width: 860px) {
@@ -624,6 +697,9 @@
 
   .cs-section { padding: 52px 0; }
   .cs-section__head { margin-bottom: 26px; }
+  .cs-services--list .cs-service__body { grid-template-columns: 1fr; }
+  .cs-services--list .cs-service__foot { grid-column: 1; grid-row: auto; flex-direction: row; align-items: center; justify-content: space-between; }
+  .cs-services--list .cs-service__image { width: 84px; }
   .cs-contact { padding: 22px 18px; }
   .cs-footer { padding-bottom: 96px; }
 }
@@ -651,6 +727,10 @@
   .cs-section__head { margin-bottom: 24px; }
   .cs-section__head h2 { font-size: 26px; }
   .cs-grid { grid-template-columns: 1fr; }
+  .cs-services--list .cs-service__body { grid-template-columns: 1fr; }
+  .cs-services--list .cs-service__foot { grid-column: 1; grid-row: auto; flex-direction: row; align-items: center; justify-content: space-between; }
+  .cs-services--list .cs-service__image { width: 84px; }
+  .cs-grid--testimonials.cs-reviews--carousel { display: flex; }
   .cs-form__row { grid-template-columns: 1fr; }
   .cs-contact { padding: 22px 18px; }
 }

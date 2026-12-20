@@ -41,7 +41,8 @@ import { WebsiteService } from '../../../service/website.service';
       [services]="website.services || []"
       [results]="website.results || []"
       [certificates]="website.certificates || []"
-      [testimonials]="website.testimonials || []">
+      [testimonials]="website.testimonials || []"
+      [faq]="website.faq || []">
     </app-coach-landing-preview>
   `,
   styles: [`

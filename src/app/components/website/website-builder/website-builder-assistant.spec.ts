@@ -112,4 +112,59 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     expect(fixture.nativeElement.querySelector('.wb-assistant')).toBeNull();
   });
 
+
+  // --- Lot 2 (2026-12-20) ---
+
+  it('Apply also puts the whole design, the colors and the questions of the AI', async () => {
+    await create({ ...savedSite, design: { heroImage: 'https://cdn/hero.jpg' } }, {
+      ...draft,
+      design: { layout: 'cover', mode: 'dark', servicesStyle: 'pricing', testimonialsStyle: 'quote', sectionOrder: ['faq', 'services'] },
+      colors: { primary: '#111111', secondary: '#1f1f1f', accent: '#e11d48', background: '#0a0a0a', text: '#f5f5f5', announcementBg: '#111111', announcementText: '#ffffff' },
+      faq: [{ question: 'Matériel ?', answer: 'Non.' }],
+    });
+    component.applyAssistantDraft();
+    expect(component.design.layout).toBe('cover');
+    expect(component.design.servicesStyle).toBe('pricing');
+    expect(component.design.sectionOrder[0]).toBe('faq');
+    expect(component.design.heroImage).toBe('https://cdn/hero.jpg');
+    expect(component.colors.accent).toBe('#e11d48');
+    expect(component.faq).toEqual([{ question: 'Matériel ?', answer: 'Non.' }]);
+  });
+
+  it('keeps the coach colors and questions when the AI sends none', async () => {
+    await create({ ...savedSite, colors: { primary: '#123456', secondary: '#eeeeee', accent: '#ff0000', background: '#ffffff', text: '#111111', announcementBg: '#123456', announcementText: '#ffffff' },
+      faq: [{ question: 'Q ?', answer: 'R.' }] }, draft);
+    component.applyAssistantDraft();
+    expect(component.colors.primary).toBe('#123456');
+    expect(component.faq.length).toBe(1);
+  });
+
+  it('adds a suggested question in one click, saves only filled questions', async () => {
+    await create(savedSite, null);
+    component.addFaq('WB_FAQ_SUGGEST_2');
+    component.addFaq();
+    expect(component.faq.length).toBe(2);
+    expect(component.unusedFaqSuggestions).not.toContain('WB_FAQ_SUGGEST_2');
+    component.faq[0].answer = 'Non, des haltères suffisent.';
+    component.saveWebsite();
+    const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
+    expect(payload.faq).toEqual([{ question: 'WB_FAQ_SUGGEST_2', answer: 'Non, des haltères suffisent.' }]);
+  });
+
+  it('warns when the text is hard to read on the background', async () => {
+    await create(savedSite, null);
+    component.colors = { ...component.colors, text: '#777777', background: '#888888' };
+    expect(component.textHardToRead).toBeTrue();
+    component.colors = { ...component.colors, text: '#111111', background: '#ffffff' };
+    expect(component.textHardToRead).toBeFalse();
+  });
+
+  it('a palette from the photo sets the colors and light or dark', async () => {
+    await create(savedSite, null);
+    component.photoPalettes = (await import('../models/photo-palette')).palettesFromColors(['#e11d48']);
+    component.applyPhotoPalette(component.photoPalettes[2]);
+    expect(component.design.mode).toBe('dark');
+    expect(component.colors.background).toBe(component.photoPalettes[2].colors.background);
+    expect(component.isPhotoPaletteApplied(component.photoPalettes[2])).toBeTrue();
+  });
 });

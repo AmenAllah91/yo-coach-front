@@ -9,7 +9,10 @@ export type Radius = 'sharp' | 'soft' | 'round';
 export type ButtonStyle = 'square' | 'rounded' | 'pill';
 export type SiteMode = 'light' | 'dark';
 export type HeroBackground = 'solid' | 'gradient' | 'image';
-export type SectionKey = 'video' | 'about' | 'stats' | 'services' | 'results' | 'certificates' | 'testimonials' | 'contact';
+export type SectionKey = 'video' | 'about' | 'stats' | 'services' | 'results' | 'certificates' | 'testimonials' | 'faq' | 'contact';
+/** Lot 2 (2026-12-20): how a section is drawn, so two coaches with the same content get different pages. */
+export type ServicesStyle = 'cards' | 'list' | 'pricing';
+export type TestimonialsStyle = 'grid' | 'carousel' | 'quote';
 
 export interface WebsiteDesign {
   layout: HeroLayout;
@@ -19,6 +22,8 @@ export interface WebsiteDesign {
   mode: SiteMode;
   heroBackground: HeroBackground;
   heroImage: string;
+  servicesStyle: ServicesStyle;
+  testimonialsStyle: TestimonialsStyle;
   sectionOrder: SectionKey[];
   hiddenSections: SectionKey[];
 }
@@ -54,12 +59,12 @@ export interface ThemePreset {
   /** i18n key of the one-line description. */
   description: string;
   tags: string[];
-  design: Omit<WebsiteDesign, 'heroImage' | 'sectionOrder' | 'hiddenSections'>;
+  design: Omit<WebsiteDesign, 'heroImage' | 'sectionOrder' | 'hiddenSections' | 'servicesStyle' | 'testimonialsStyle'>;
   colors: SiteColors;
 }
 
 /** Order of the page when the coach has not moved anything; the contact form is always last by default. */
-export const SECTION_KEYS: SectionKey[] = ['video', 'about', 'stats', 'services', 'results', 'certificates', 'testimonials', 'contact'];
+export const SECTION_KEYS: SectionKey[] = ['video', 'about', 'stats', 'services', 'results', 'certificates', 'testimonials', 'faq', 'contact'];
 
 export const DEFAULT_DESIGN: WebsiteDesign = {
   layout: 'split',
@@ -69,6 +74,8 @@ export const DEFAULT_DESIGN: WebsiteDesign = {
   mode: 'light',
   heroBackground: 'solid',
   heroImage: '',
+  servicesStyle: 'cards',
+  testimonialsStyle: 'grid',
   sectionOrder: [...SECTION_KEYS],
   hiddenSections: [],
 };
@@ -148,6 +155,21 @@ export function designFromLegacyTheme(themeKey?: string): WebsiteDesign {
   return { ...DEFAULT_DESIGN, sectionOrder: [...SECTION_KEYS], hiddenSections: [], ...(byKey[themeKey || ''] || {}) };
 }
 
+/**
+ * Sections added later (the questions, 2026-12-20) take their place before the contact form, which stays last,
+ * instead of landing after it in an order saved before they existed.
+ */
+function withNewSections(order: SectionKey[]): SectionKey[] {
+  const result = [...order];
+  for (const key of SECTION_KEYS) {
+    if (result.includes(key)) continue;
+    const contact = result.indexOf('contact');
+    if (key !== 'contact' && contact >= 0) result.splice(contact, 0, key);
+    else result.push(key);
+  }
+  return result;
+}
+
 /** A complete design from whatever was saved (missing or unknown values fall back to the defaults). */
 export function normalizeDesign(raw: Partial<WebsiteDesign> | null | undefined, themeKey?: string): WebsiteDesign {
   const base = raw ? { ...DEFAULT_DESIGN, ...raw } : designFromLegacyTheme(themeKey);
@@ -163,7 +185,9 @@ export function normalizeDesign(raw: Partial<WebsiteDesign> | null | undefined, 
     mode: pick(base.mode, ['light', 'dark'] as const, 'light'),
     heroBackground: pick(base.heroBackground, ['solid', 'gradient', 'image'] as const, 'solid'),
     heroImage: typeof base.heroImage === 'string' ? base.heroImage : '',
-    sectionOrder: [...order, ...SECTION_KEYS.filter((k) => !order.includes(k))],
+    servicesStyle: pick(base.servicesStyle, ['cards', 'list', 'pricing'] as const, 'cards'),
+    testimonialsStyle: pick(base.testimonialsStyle, ['grid', 'carousel', 'quote'] as const, 'grid'),
+    sectionOrder: withNewSections(order),
     hiddenSections: Array.from(new Set(hidden)),
   };
 }

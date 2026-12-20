@@ -74,6 +74,12 @@ export interface TestimonialItem {
   text: string;
 }
 
+/** Lot 2 (2026-12-20): one question of the « Questions fréquentes » section. */
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface VideoSection {
   url: string;
 }
