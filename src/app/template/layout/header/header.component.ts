@@ -137,7 +137,7 @@ this.translate.use(lang);}
   private readonly featureSwitches = inject(FeatureSwitchService);
 
   get referralOn(): boolean {
-    return this.featureSwitches.isOn('feature.referral');
+    return this.featureSwitches.loaded() && this.featureSwitches.isOn('feature.referral');
   }
 
   ngOnInit() {

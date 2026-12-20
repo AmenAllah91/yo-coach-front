@@ -221,6 +221,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.brandingLocked = featureLocked(state, 'theme');
         this.websiteLocked = featureLocked(state, 'website');
         this.subscriptionState = state;
+        this.subscriptionStateLoaded = true;
       });
   }
 
@@ -232,6 +233,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /** Last subscription state read (plan features of the menu). */
   private subscriptionState: CoachSubscriptionState | null = null;
+  /** 2026-12-20: the referral card waits for the first answer (it showed 1–2 s, then left during a trial). */
+  private subscriptionStateLoaded = false;
 
   /** Plan features (2026-11-11): padlock on a menu entry whose feature the plan does not include. */
   isLocked(item: RouteInfo): boolean {
@@ -276,7 +279,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
    */
   get showReferralCard(): boolean {
     const item = { path: REFERRAL_PATH } as RouteInfo;
-    return this.userRoleKey === 'COACH' && this.trialDaysLeft === null && !this.isHidden(item) && !this.isLocked(item);
+    return this.userRoleKey === 'COACH' && this.subscriptionStateLoaded && this.featureSwitches.loaded()
+      && this.trialDaysLeft === null && !this.isHidden(item) && !this.isLocked(item);
   }
 
   /** Tooltip of the padlock: "paid feature" for the branding, "not in your plan" for the others. */
