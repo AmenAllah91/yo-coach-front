@@ -64,12 +64,7 @@
       </button>
     </div>
 
-    <!-- No hint on the main client list: obvious, keep the screen light (2026-12-20). -->
-    <div class="helper-line" *ngIf="showRequests || showInvited || statusFilter === 'ARCHIVED'">
-      <i-feather name="info"></i-feather>
-      {{ (showRequests ? 'JOIN.REQUESTS_TAB_HINT' : showInvited ? 'INVITED_TAB_HINT'
-          : 'CLIENT_ARCHIVED_TAB_HINT') | translate }}
-    </div>
+    <!-- No helper line on the client list tabs: the tabs speak for themselves (2026-12-20). -->
 
     <!-- Dashboard « Clients à surveiller » (?watch=1): only those clients, each with why (2026-12-09). -->
     <div class="watch-banner" *ngIf="watchActive" role="status">
