@@ -5277,6 +5277,8 @@
     "PART_START": "2 · Démarrer pour de vrai",
     "PART_START_ALONE": "Démarrer pour de vrai",
     "OPTIONAL": "(facultatif)",
+    "WAITING_CLIENT": "En attente que votre client rejoigne",
+    "INVITE_FIRST": "Invitez d’abord un client",
     "EXAMPLE_ACTIVE": "{{name}} est un client exemple : il ne compte pas dans votre abonnement et ne reçoit aucun message.",
     "REMOVE_EXAMPLE": "Supprimer le client exemple",
     "REMOVE_CONFIRM": "Supprimer {{name}} et toutes ses données d’exemple ? Vos propres données ne sont pas touchées.",
@@ -5317,25 +5319,30 @@
         "HINT": "Ajoutez votre photo : vos clients la verront dans leur appli.",
         "ACTION": "Compléter"
       },
-      "BRANDING": {
-        "TITLE": "Personnaliser votre logo et vos couleurs",
-        "HINT": "L’appli de vos clients prend les couleurs de votre marque.",
-        "ACTION": "Personnaliser"
+      "WORKOUT_PROGRAM": {
+        "TITLE": "Créer votre programme d’entraînement",
+        "HINT": "Il va dans votre bibliothèque, prêt à être assigné.",
+        "ACTION": "Créer"
       },
-      "WEBSITE": {
-        "TITLE": "Créer votre site coach",
-        "HINT": "Une page pour vous présenter et recevoir des demandes de clients.",
-        "ACTION": "Créer mon site"
-      },
-      "PROGRAM": {
-        "TITLE": "Créer votre premier programme",
-        "HINT": "Il ira dans votre bibliothèque, prêt à être assigné à vos clients.",
+      "NUTRITION_PLAN": {
+        "TITLE": "Créer votre plan nutrition",
+        "HINT": "Repas, objectifs du jour ou fichier : prêt à être assigné.",
         "ACTION": "Créer"
       },
       "INVITE": {
         "TITLE": "Inviter votre premier vrai client",
         "HINT": "Il reçoit un email pour créer son compte et rejoindre votre espace.",
         "ACTION": "Inviter"
+      },
+      "ASSIGN": {
+        "TITLE": "Assigner un programme à votre client",
+        "HINT": "Entraînement ou nutrition : il le retrouve tout de suite dans son appli.",
+        "ACTION": "Assigner"
+      },
+      "CHECKIN": {
+        "TITLE": "Envoyer son premier check-in",
+        "HINT": "Une fois ou chaque semaine, pour suivre ses progrès.",
+        "ACTION": "Envoyer"
       }
     }
   },
