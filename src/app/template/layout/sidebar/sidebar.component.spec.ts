@@ -71,7 +71,8 @@ describe('SidebarComponent empty « Business » (2026-12-15)', () => {
 describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
   const shown = (ctx: Record<string, unknown> = {}): boolean =>
     Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'showReferralCard')!.get!.call(
-      { userRoleKey: 'COACH', trialDaysLeft: null, isHidden: () => false, isLocked: () => false, ...ctx });
+      { userRoleKey: 'COACH', trialDaysLeft: null, isHidden: () => false, isLocked: () => false,
+        subscriptionStateLoaded: true, featureSwitches: { loaded: () => true }, ...ctx });
 
   it('is shown to the coach, hidden like the menu entry and when the plan locks the referral', () => {
     expect(shown()).toBeTrue();
@@ -79,6 +80,11 @@ describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
     expect(shown({ isHidden: () => true })).toBeFalse();  // program off in YoSales
     expect(shown({ isLocked: () => true })).toBeFalse();  // not in the plan
     expect(shown({ trialDaysLeft: 5 })).toBeFalse();     // during the trial (2026-12-09)
+  });
+
+  it('waits for the subscription and the switches before showing (no 1–2 s flash, 2026-12-20)', () => {
+    expect(shown({ subscriptionStateLoaded: false })).toBeFalse();
+    expect(shown({ featureSwitches: { loaded: () => false } })).toBeFalse();
   });
 });
 
