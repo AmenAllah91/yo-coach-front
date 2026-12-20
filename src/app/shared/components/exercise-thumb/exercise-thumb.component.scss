@@ -1,0 +1,23 @@
+// La taille vient de qui l'utilise (width / height sur l'hôte) ; par défaut, un carré de 48 px.
+:host {
+  display: inline-flex;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(135deg,
+    light-dark(hsl(var(--thumb-hue) 70% 94%), hsl(var(--thumb-hue) 30% 22%)),
+    light-dark(hsl(calc(var(--thumb-hue) + 40) 70% 88%), hsl(calc(var(--thumb-hue) + 40) 30% 16%)));
+  box-shadow: inset 0 0 0 1px light-dark(rgba(15, 23, 42, .06), rgba(255, 255, 255, .06));
+}
+
+img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.thumb__letters {
+  margin: auto;
+  font-size: .95em;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: light-dark(hsl(var(--thumb-hue) 45% 38%), hsl(var(--thumb-hue) 60% 78%));
+}
