@@ -1268,7 +1268,7 @@
   "CLIENT_WATCH_PROGRAM_ENDED": "Programme terminé",
   "CLIENT_WATCH_INACTIVE_DAYS": "Inactif depuis {{count}} jours",
   "CLIENT_WATCH_NEVER_ACTIVE": "Jamais actif dans l’app",
-  "CLIENT_SORT_CUT": "Seuls vos {{count}} premiers clients (par nom) sont triés.",
+  "CLIENT_SORT_CUT": "Seuls vos {{count}} premiers clients (par nom) sont affichés : utilisez la recherche pour trouver les autres.",
   "CLIENT_TAG_FILTER_LABEL": "Étiquette",
   "CLIENT_TAG_FILTER_ALL": "Toutes",
   "CLIENT_TAG_FILTER_CLEAR": "Retirer le filtre",
