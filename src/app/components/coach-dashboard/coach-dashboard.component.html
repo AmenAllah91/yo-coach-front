@@ -82,8 +82,8 @@
       </ng-container>
     </a>
 
-    <!-- The client list, only the clients to watch (each with why), the ones to chase first on top. -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'activity', watch: 1 }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
+    <!-- The client list, only the clients to watch (each with why). -->
+    <a class="kpi" routerLink="/clients" [queryParams]="{ watch: 1 }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
       <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
       <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
@@ -92,8 +92,8 @@
       </ng-container>
     </a>
 
-    <!-- The client list, the weakest adherence first. -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ sort: 'adherence' }" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
+    <!-- The client list (2026-12-20: by name, its « Suivi » column shows each client's adherence). -->
+    <a class="kpi" routerLink="/clients" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
       <span class="kpi-label">{{ 'CDASH.KPI.ADHERENCE' | translate }}</span>
       <i-feather class="kpi-icon" name="trending-up"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
