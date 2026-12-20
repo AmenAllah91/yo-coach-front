@@ -188,6 +188,10 @@ export interface WebsiteAssistantDraft extends WebsiteAiDraft {
   /** Lot 2: the AI's colors; null when the coach keeps theirs. */
   colors?: CoachWebsitePayload['colors'] | null;
   faq?: { question: string; answer: string }[] | null;
+  /** Assistant (2026-12-20): only what the coach gave. */
+  stats?: { value: string; label: string }[] | null;
+  socialLinks?: Partial<SocialLinks> | null;
+  videoUrl?: string | null;
   language?: string | null;
   slug?: string | null;
   createdAt?: string | null;

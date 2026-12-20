@@ -508,6 +508,9 @@
 .cs-stars { color: var(--c-accent); font-size: 18px; letter-spacing: 2px; line-height: 1; }
 .cs-testimonial p { font-size: 15.5px; line-height: 1.65; flex: 1; overflow-wrap: anywhere; }
 .cs-testimonial footer { display: flex; align-items: center; gap: 10px; }
+/* Assistant (2026-12-20): the coach's logo in the top bar. */
+.cs-nav__logo { height: 38px; width: auto; max-width: 140px; object-fit: contain; border-radius: 6px; flex: none; }
+
 /* Dark page: the primary is as dark as the page, the initial takes the accent. */
 .cs--dark .cs-testimonial__avatar { background: var(--c-accent); color: var(--c-on-accent); }
 /* The app paints every <footer> white with padding (global style): not on the coach's page. */
