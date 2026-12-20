@@ -246,7 +246,13 @@
                 >
               </div>
               <div class="client-details">
-                <h4>{{ client.firstName | displayName }} {{ client.lastName | displayName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span></h4>
+                <h4>{{ client.firstName | displayName }} {{ client.lastName | displayName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span>
+                  <!-- The example client can be removed in one click, right on its line (2026-12-20). -->
+                  <button type="button" class="example-remove-btn" *ngIf="client.demo"
+                          [title]="'COACH_GUIDE.REMOVE_EXAMPLE' | translate"
+                          (click)="deleteClient(client); $event.stopPropagation()">
+                    <i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}
+                  </button></h4>
                 <p>{{ getClientProgram(client) }}</p>
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
