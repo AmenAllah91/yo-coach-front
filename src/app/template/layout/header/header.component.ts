@@ -123,7 +123,6 @@ this.translate.use(lang);}
   readonly themeOptions: { mode: ThemeMode; icon: string; label: string }[] = [
     { mode: 'light', icon: 'sun', label: 'THEME_LIGHT' },
     { mode: 'dark', icon: 'moon', label: 'THEME_DARK' },
-    { mode: 'system', icon: 'monitor', label: 'THEME_SYSTEM' },
   ];
 
   listLang = [

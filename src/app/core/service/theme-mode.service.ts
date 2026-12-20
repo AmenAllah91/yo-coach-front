@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
+/** No automatic mode (2026-12-17): light unless the user picks dark. */
+export type ThemeMode = 'light' | 'dark';
 
 /**
  * Light / dark appearance of the whole app, chosen by each user on their device (same key as the
@@ -14,21 +15,13 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export class ThemeModeService {
   static readonly STORAGE_KEY = 'yc-theme-mode';
 
-  private readonly media = typeof window !== 'undefined' && window.matchMedia
-    ? window.matchMedia('(prefers-color-scheme: dark)')
-    : null;
   private readonly modeSubject = new BehaviorSubject<ThemeMode>(this.readStoredMode());
-  private readonly systemDark = new BehaviorSubject<boolean>(!!this.media?.matches);
 
   readonly mode$ = this.modeSubject.asObservable();
-  /** True when the dark colors are shown (chosen, or "system" on a dark device). */
+  /** True when the dark colors are shown. */
   readonly dark$ = new BehaviorSubject<boolean>(this.resolve());
 
   constructor() {
-    this.media?.addEventListener?.('change', (event) => {
-      this.systemDark.next(event.matches);
-      this.refresh();
-    });
     // Another tab changed the choice.
     window.addEventListener('storage', (event) => {
       if (event.key === ThemeModeService.STORAGE_KEY) {
@@ -63,8 +56,7 @@ export class ThemeModeService {
   }
 
   private resolve(): boolean {
-    const mode = this.modeSubject.value;
-    return mode === 'dark' || (mode === 'system' && this.systemDark.value);
+    return this.modeSubject.value === 'dark';
   }
 
   private refresh(): void {
@@ -83,9 +75,9 @@ export class ThemeModeService {
   private readStoredMode(): ThemeMode {
     try {
       const value = localStorage.getItem(ThemeModeService.STORAGE_KEY);
-      return value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+      return value === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'system';
+      return 'light';
     }
   }
 }
