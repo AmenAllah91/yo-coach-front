@@ -1191,6 +1191,15 @@
 
 .header-menu { position: relative; }
 
+/* Menus of the globe and « ? »: under the button, their end edge on the button's (never past the screen). */
+.header-menu .theme-switch__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+  margin: 0;
+}
+
 .header-round,
 #conversationsDropdown.header-round {
   width: 40px;
