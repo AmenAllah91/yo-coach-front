@@ -143,6 +143,14 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-button--ai { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 600; }
 .wb-ai-count { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid $line; color: $muted; }
 .wb-alert a { color: inherit; font-weight: 600; text-decoration: underline; }
+.wb-assistant {
+  flex-wrap: wrap;
+  > span[aria-hidden] { flex: none; }
+  strong { margin-right: 4px; }
+  button.wb-button { min-height: 34px; padding: 0 12px; font-size: 13px; flex: none; border: 1px solid $line;
+    background: light-dark(#fff, #1d2125); color: $ink; }
+  button.wb-button--primary { background: $brand; border-color: $brand; color: #fff; }
+}
 .wb-alert--info { background: light-dark(#eef8fd, #1e313a); border: 1px solid light-dark(#cdeaf7, #334c56); color: light-dark(#11709a, #69bbe8); }
 .wb-alert--success { background: light-dark(#ecfbf3, #1b3428); border: 1px solid light-dark(#bfead3, #2a513e); color: light-dark(#127a4c, #6cc694); }
 .wb-alert--warn { background: light-dark(#fff7e8, #382b12); border: 1px solid light-dark(#f4dfb3, #57451d); color: light-dark(#8a5a00, #daa65f); }
