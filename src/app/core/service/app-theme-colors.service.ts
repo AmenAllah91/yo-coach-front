@@ -66,4 +66,16 @@ export class AppThemeColorsService {
       formData
     );
   }
+
+  /** Branding by ChatGPT / Claude (2026-12-20): the color the coach's linked AI prepared, or null. */
+  getAssistantDraft(): Observable<{ primary: string; createdAt?: string } | null> {
+    return this.http.get<{ primary: string; createdAt?: string } | null>(`${this.baseUrl}/me/assistant-draft`, {
+      headers: { 'X-Skip-Loader': 'true' },
+    });
+  }
+
+  /** The coach ignored the color, or applied and published it. */
+  deleteAssistantDraft(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
 }

@@ -10,6 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subscription, finalize } from 'rxjs';
 import { environment } from '@env/environment';
@@ -95,7 +96,7 @@ const ADVANCED_GROUPS: AdvancedGroup[] = [
 @Component({
   selector: 'app-theme-colors',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, BrandingLockBannerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, BrandingLockBannerComponent],
   templateUrl: './theme-colors.component.html',
   styleUrls: ['./theme-colors.component.scss'],
 })
@@ -126,6 +127,13 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   draggingLogo = false;
   /** The main color of the coach's logo, when there is one (null for a black and white logo). */
   logoColor: string | null = null;
+
+  /** Branding by ChatGPT / Claude (2026-12-20): the color the coach's AI prepared, offered until applied or ignored. */
+  assistantColor: string | null = null;
+  /** The AI's color was applied: its draft is removed once the coach publishes. */
+  assistantApplied = false;
+  /** « Copier la phrase » for ChatGPT / Claude was just pressed. */
+  aiPhraseCopied = false;
 
   /** SUB-27/29: the mobile theme is a paid feature. Visible, but nothing can be changed during the trial. */
   brandingLocked = false;
@@ -190,6 +198,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     this.subscriptions.add(this.translate.onLangChange.subscribe(() => this.sendThemeToFlutter()));
     window.addEventListener('message', this.onWindowMessage);
     this.loadTheme(true);
+    this.loadAssistantDraft();
   }
 
   ngAfterViewInit(): void {
@@ -365,6 +374,43 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     if (/^#[0-9A-Fa-f]{6}$/.test(code)) this.pickColor(code);
   }
 
+  // --- ChatGPT / Claude ---------------------------------------------------------------------------------------------
+
+  private loadAssistantDraft(): void {
+    this.themeService.getAssistantDraft().subscribe({
+      next: (draft) => {
+        const color = (draft?.primary || '').trim();
+        this.assistantColor = /^#[0-9A-Fa-f]{6}$/.test(color) ? color.toUpperCase() : null;
+      },
+      error: () => (this.assistantColor = null),
+    });
+  }
+
+  /** The AI's color goes on the phone preview; the clients see it after « Publier ». */
+  applyAssistantColor(): void {
+    if (!this.assistantColor || this.brandingLocked) return;
+    this.pickColor(this.assistantColor);
+    this.assistantColor = null;
+    this.assistantApplied = true;
+  }
+
+  /** A sentence to paste in the ChatGPT / Claude linked to the account (no website needed). */
+  copyAiPhrase(): void {
+    navigator.clipboard
+      ?.writeText(this.translate.instant('BRAND_AI_PHRASE'))
+      .then(() => {
+        this.aiPhraseCopied = true;
+        setTimeout(() => (this.aiPhraseCopied = false), 2000);
+      })
+      .catch(() => undefined);
+  }
+
+  ignoreAssistantColor(): void {
+    this.assistantColor = null;
+    this.assistantApplied = false;
+    this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
+  }
+
   // --- 3. publish ----------------------------------------------------------------------------------------------------
 
   publish(): void {
@@ -391,6 +437,10 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
         this.themeService.currentSnapshot = saved;
         this.showTheme(saved);
         this.published = true;
+        if (this.assistantApplied) {
+          this.assistantApplied = false;
+          this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
+        }
       },
       error: (err) => (this.error = this.extractError(err)),
     });
