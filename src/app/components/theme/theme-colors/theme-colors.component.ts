@@ -3,6 +3,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   NgZone,
   OnDestroy,
   OnInit,
@@ -18,6 +19,8 @@ import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ThemeModeService } from 'app/core/service/theme-mode.service';
+import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
+import { BRAND_SWATCHES, YOCOACH_BLUE, logoMainColor, tooLightOn, withBrandColor } from './brand-colors';
 
 type ColorField = keyof Pick<
   AppThemeColors,
@@ -54,8 +57,10 @@ interface ColorControl {
   label: string;
 }
 
-type ThemeSection = 'branding' | 'templates' | ColorSection;
-type ColorSection = 'brand' | 'background' | 'text' | 'status' | 'navigation';
+interface AdvancedGroup {
+  title: string;
+  keys: ColorField[];
+}
 
 /** Messages exchanged with the Flutter preview (yo-coach-mobile/lib/services/web_theme_bridge_web.dart). */
 const PREVIEW_THEME_MESSAGE = 'YOCOACH_THEME_UPDATE';
@@ -68,25 +73,25 @@ const PREVIEW_READY_TIMEOUT_MS = 20_000;
 const PHONE_WIDTH = 360;
 const PHONE_HEIGHT = 672;
 
-/** Colors of each section. The colors the clients' app never reads (secondary, header gradient) are not offered. */
-const SECTION_COLORS: Record<ColorSection, ColorField[]> = {
-  brand: ['primary', 'buttonText'],
-  background: ['background', 'surface', 'card', 'cardSurface', 'border', 'divider', 'emptyStateBg'],
-  text: ['textPrimary', 'textSecondary', 'textHint', 'disabled'],
-  status: ['success', 'successLight', 'error', 'errorLight', 'warning', 'warningLight'],
-  navigation: ['selectedTabBg', 'activeBg', 'dragHandle'],
-};
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const LOGO_MAX_MB = 2;
 
-const SECTION_TITLES: Record<ThemeSection, string> = {
-  branding: 'MOBILE_LOGO',
-  templates: 'THEME_TEMPLATES',
-  brand: 'BRAND_COLORS',
-  background: 'BACKGROUND_AND_CARDS',
-  text: 'TEXT_COLORS',
-  status: 'STATUS_COLORS',
-  navigation: 'NAVIGATION_AND_HEADER',
-};
+/**
+ * « Réglages avancés »: every color, by group. The colors the clients' app never reads (secondary, header gradient)
+ * are not offered; they follow the brand color.
+ */
+const ADVANCED_GROUPS: AdvancedGroup[] = [
+  { title: 'BRAND_COLORS', keys: ['primary', 'buttonText'] },
+  { title: 'BACKGROUND_AND_CARDS', keys: ['background', 'surface', 'card', 'cardSurface', 'border', 'divider', 'emptyStateBg'] },
+  { title: 'TEXT_COLORS', keys: ['textPrimary', 'textSecondary', 'textHint', 'disabled'] },
+  { title: 'STATUS_COLORS', keys: ['success', 'successLight', 'error', 'errorLight', 'warning', 'warningLight'] },
+  { title: 'NAVIGATION_AND_HEADER', keys: ['selectedTabBg', 'activeBg', 'dragHandle'] },
+];
 
+/**
+ * Branding of the clients' app, kept as simple as possible (2026-12-20): 1. the logo, 2. one color (everything else
+ * is worked out from it), 3. « Publier ». Every color stays reachable in « Réglages avancés », folded.
+ */
 @Component({
   selector: 'app-theme-colors',
   standalone: true,
@@ -94,7 +99,7 @@ const SECTION_TITLES: Record<ThemeSection, string> = {
   templateUrl: './theme-colors.component.html',
   styleUrls: ['./theme-colors.component.scss'],
 })
-export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, LeavesUnsavedChanges {
   @ViewChild('flutterPreview') flutterPreview?: ElementRef<HTMLIFrameElement>;
   @ViewChild('previewStage') previewStage?: ElementRef<HTMLElement>;
 
@@ -104,180 +109,65 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
   loading = false;
   saving = false;
   error: string | null = null;
-  success: string | null = null;
+  /** Said under « Publier » once the theme is saved, until the next change. */
+  published = false;
+  /** Said under the colors after the logo's color was picked by itself. */
+  logoColorApplied = false;
 
   flutterPreviewUrl: SafeResourceUrl;
   /** The preview answered (YOCOACH_PREVIEW_READY) since it was last loaded. */
   previewReady = false;
   /** Loaded, but silent for too long: an empty phone, offered to be reloaded. */
   previewStalled = false;
+  /** The phone shows the dark version of the theme (computed from the coach's colors, as the client app does). */
+  previewDark = false;
 
-  activeColorSection: ThemeSection = 'templates';
-  selectedPreset = '';
   uploadingLogo = false;
+  draggingLogo = false;
+  /** The main color of the coach's logo, when there is one (null for a black and white logo). */
+  logoColor: string | null = null;
 
   /** SUB-27/29: the mobile theme is a paid feature. Visible, but nothing can be changed during the trial. */
   brandingLocked = false;
 
+  readonly swatches = BRAND_SWATCHES;
+  readonly advancedGroups = ADVANCED_GROUPS;
+
   readonly controls: ColorControl[] = [
     { key: 'primary', label: 'PRIMARY_COLOR' },
     { key: 'secondary', label: 'SECONDARY_COLOR' },
-
     { key: 'background', label: 'BACKGROUND_COLOR' },
     { key: 'surface', label: 'SURFACE_COLOR' },
     { key: 'card', label: 'CARD_COLOR' },
     { key: 'cardSurface', label: 'CARD_SURFACE_COLOR' },
-
     { key: 'textPrimary', label: 'PRIMARY_TEXT_COLOR' },
     { key: 'textSecondary', label: 'SECONDARY_TEXT_COLOR' },
     { key: 'textHint', label: 'HINT_TEXT_COLOR' },
-
     { key: 'success', label: 'SUCCESS_COLOR' },
     { key: 'successLight', label: 'SUCCESS_LIGHT_COLOR' },
     { key: 'error', label: 'ERROR_COLOR' },
     { key: 'errorLight', label: 'ERROR_LIGHT_COLOR' },
     { key: 'warning', label: 'WARNING_COLOR' },
     { key: 'warningLight', label: 'WARNING_LIGHT_COLOR' },
-
     { key: 'border', label: 'BORDER_COLOR' },
     { key: 'divider', label: 'DIVIDER_COLOR' },
     { key: 'disabled', label: 'DISABLED_COLOR' },
     { key: 'dragHandle', label: 'DRAG_HANDLE_COLOR' },
     { key: 'emptyStateBg', label: 'EMPTY_STATE_BACKGROUND_COLOR' },
-
     { key: 'buttonText', label: 'BUTTON_TEXT_COLOR' },
-
     { key: 'selectedTabBg', label: 'SELECTED_TAB_BACKGROUND_COLOR' },
     { key: 'activeBg', label: 'ACTIVE_BACKGROUND_COLOR' },
-
     { key: 'headerStart', label: 'HEADER_START_COLOR' },
     { key: 'headerMid', label: 'HEADER_MIDDLE_COLOR' },
     { key: 'headerEnd', label: 'HEADER_END_COLOR' },
   ];
 
-  /** Starting points: only their colors are applied, the theme keeps its name and logo. */
-  readonly presets: AppThemeColors[] = [
-    this.createDefaultTheme(),
-    {
-      ...this.createDefaultTheme(),
-      name: 'Oceanic Aura',
-
-      primary: '#2563EB',
-      secondary: '#1E40AF',
-
-      background: '#F8FAFC',
-      surface: '#FFFFFF',
-      card: '#FFFFFF',
-      cardSurface: '#F8FAFC',
-
-      textPrimary: '#0F172A',
-      textSecondary: '#64748B',
-      textHint: '#94A3B8',
-
-      success: '#22C55E',
-      successLight: '#DCFCE7',
-      error: '#EF4444',
-      errorLight: '#FEE2E2',
-      warning: '#F59E0B',
-      warningLight: '#FEF3C7',
-
-      border: '#E2E8F0',
-      divider: '#E5E7EB',
-      disabled: '#CBD5E1',
-      dragHandle: '#CBD5E1',
-      emptyStateBg: '#F1F5F9',
-
-      buttonText: '#FFFFFF',
-
-      selectedTabBg: '#DBEAFE',
-      activeBg: '#1E3A8A',
-
-      headerStart: '#1E3A8A',
-      headerMid: '#1D4ED8',
-      headerEnd: '#3B82F6',
-    },
-    {
-      ...this.createDefaultTheme(),
-      name: 'Aqua Oasis',
-
-      primary: '#06B6D4',
-      secondary: '#0891B2',
-
-      background: '#ECFEFF',
-      surface: '#FFFFFF',
-      card: '#FFFFFF',
-      cardSurface: '#F0FDFA',
-
-      textPrimary: '#164E63',
-      textSecondary: '#64748B',
-      textHint: '#94A3B8',
-
-      success: '#10B981',
-      successLight: '#D1FAE5',
-      error: '#EF4444',
-      errorLight: '#FEE2E2',
-      warning: '#F59E0B',
-      warningLight: '#FEF3C7',
-
-      border: '#CFFAFE',
-      divider: '#E0F2FE',
-      disabled: '#A5F3FC',
-      dragHandle: '#A5F3FC',
-      emptyStateBg: '#F0FDFA',
-
-      buttonText: '#FFFFFF',
-
-      selectedTabBg: '#CFFAFE',
-      activeBg: '#155E75',
-
-      headerStart: '#164E63',
-      headerMid: '#0891B2',
-      headerEnd: '#22D3EE',
-    },
-    {
-      ...this.createDefaultTheme(),
-      name: 'Noir Elegant',
-
-      primary: '#111827',
-      secondary: '#000000',
-
-      background: '#F3F4F6',
-      surface: '#FFFFFF',
-      card: '#FFFFFF',
-      cardSurface: '#F9FAFB',
-
-      textPrimary: '#111827',
-      textSecondary: '#6B7280',
-      textHint: '#9CA3AF',
-
-      success: '#22C55E',
-      successLight: '#EAF8F0',
-      error: '#EF4444',
-      errorLight: '#FEE2E2',
-      warning: '#F59E0B',
-      warningLight: '#FFF3E0',
-
-      border: '#E5E7EB',
-      divider: '#EEEEEE',
-      disabled: '#BDBDBD',
-      dragHandle: '#D1D5DB',
-      emptyStateBg: '#F9FAFB',
-
-      buttonText: '#FFFFFF',
-
-      selectedTabBg: '#E5E7EB',
-      activeBg: '#000000',
-
-      headerStart: '#000000',
-      headerMid: '#111827',
-      headerEnd: '#1F2937',
-    },
-  ];
-
   private readonly subscriptions = new Subscription();
+  /** The theme as last loaded or saved: a new logo, a removed logo or a color changed since is not saved yet. */
+  private readonly saved = new SavedContent();
   private stageObserver?: ResizeObserver;
-  private successTimer?: ReturnType<typeof setTimeout>;
   private previewWatchdog?: ReturnType<typeof setTimeout>;
+  private dragDepth = 0;
 
   constructor(
     private themeService: AppThemeColorsService,
@@ -290,15 +180,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {
     this.flutterPreviewUrl = this.previewSource();
     this.previewDark = themeMode.isDark;
-  }
-
-  /** The phone shows the dark version of the theme (computed from the coach's colors, as the client app does). */
-  previewDark = false;
-
-  setPreviewDark(dark: boolean): void {
-    if (this.previewDark === dark) return;
-    this.previewDark = dark;
-    this.sendThemeToFlutter();
   }
 
   ngOnInit(): void {
@@ -314,9 +195,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     const stage = this.previewStage?.nativeElement;
     if (!stage || typeof ResizeObserver === 'undefined') return;
-    // The phone keeps its 360×672 logical size and is scaled to the room left by the title and the label (the first
-    // version computed this scale in CSS with a division of lengths, which is invalid: the phone was never scaled and
-    // its bottom was cut off on a laptop screen).
+    // The phone keeps its 360×672 logical size and is scaled to the room of its column.
     this.stageObserver = new ResizeObserver(() => this.fitPhone(stage));
     this.stageObserver.observe(stage);
     this.fitPhone(stage);
@@ -326,7 +205,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subscriptions.unsubscribe();
     this.stageObserver?.disconnect();
     window.removeEventListener('message', this.onWindowMessage);
-    if (this.successTimer) clearTimeout(this.successTimer);
     if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
   }
 
@@ -334,23 +212,246 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     window.history.back();
   }
 
-  // --- sections ------------------------------------------------------------------------------------------------------
+  // --- unsaved changes -----------------------------------------------------------------------------------------------
 
-  get isColorSection(): boolean {
-    return this.activeColorSection !== 'branding' && this.activeColorSection !== 'templates';
+  /** Something changed since the last load or save (leaving asks first, the publish button says so). */
+  hasUnsavedChanges(): boolean {
+    return !this.brandingLocked && this.saved.changed(this.savedContent());
   }
 
-  get visibleControls(): ColorControl[] {
-    if (!this.isColorSection) return [];
-    const keys = SECTION_COLORS[this.activeColorSection as ColorSection];
-    return this.controls.filter((control) => keys.includes(control.key));
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
   }
 
-  getSectionTitle(): string {
-    return SECTION_TITLES[this.activeColorSection];
+  /** What the save sends that the coach edits: colors and logo (its stored file, not its signed URL). */
+  private savedContent(): string {
+    const theme = this.selectedTheme;
+    return JSON.stringify([
+      theme.mobileLogoPath || theme.mobileLogoUrl || '',
+      ...this.controls.map((control) => (theme[control.key] || '').toUpperCase()),
+    ]);
+  }
+
+  // --- 1. logo -------------------------------------------------------------------------------------------------------
+
+  get hasLogo(): boolean {
+    return !!this.selectedTheme.mobileLogoUrl;
+  }
+
+  onLogoInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // the same file can be picked again after an error
+    if (file) this.useLogoFile(file);
+  }
+
+  onLogoDragEnter(event: DragEvent): void {
+    event.preventDefault();
+    if (this.brandingLocked) return;
+    this.dragDepth++;
+    this.draggingLogo = true;
+  }
+
+  onLogoDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = this.brandingLocked ? 'none' : 'copy';
+  }
+
+  onLogoDragLeave(): void {
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (this.dragDepth === 0) this.draggingLogo = false;
+  }
+
+  onLogoDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragDepth = 0;
+    this.draggingLogo = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file && !this.brandingLocked) this.useLogoFile(file);
+  }
+
+  private useLogoFile(file: File): void {
+    if (this.uploadingLogo) return;
+    // No SVG: the clients' app (Image.network) cannot show one, the coach would see their logo here and YoCoach's on the phones.
+    if (!LOGO_TYPES.includes(file.type)) {
+      this.error = this.translate.instant('LOGO_FILE_TYPES_ERROR');
+      return;
+    }
+    if (file.size > LOGO_MAX_MB * 1024 * 1024) {
+      this.error = this.translate.instant('LOGO_SIZE_ERROR', { size: LOGO_MAX_MB });
+      return;
+    }
+
+    this.uploadingLogo = true;
+    this.error = null;
+
+    // The logo's color is read from the file itself (a signed storage URL may not let the browser read its pixels).
+    const localUrl = URL.createObjectURL(file);
+    const colorRead = logoMainColor(localUrl).finally(() => URL.revokeObjectURL(localUrl));
+
+    this.themeService
+      .uploadMobileLogo(file)
+      .pipe(finalize(() => (this.uploadingLogo = false)))
+      .subscribe({
+        next: async (res) => {
+          this.selectedTheme = {
+            ...this.selectedTheme,
+            mobileLogoUrl: res.url,
+            mobileLogoPath: res.objectPath ?? this.selectedTheme.mobileLogoPath,
+          };
+          this.sendThemeToFlutter();
+          const color = await colorRead;
+          this.zone.run(() => {
+            this.logoColor = color;
+            // A coach still on the YoCoach blue gets their logo's color at once: one step less.
+            if (color && this.isYoCoachBlue) {
+              this.pickColor(color);
+              this.logoColorApplied = true;
+            }
+          });
+        },
+        error: (err) => (this.error = this.extractError(err)),
+      });
+  }
+
+  removeMobileLogo(): void {
+    this.selectedTheme = { ...this.selectedTheme, mobileLogoUrl: undefined, mobileLogoPath: undefined };
+    this.logoColor = null;
+    this.logoColorApplied = false;
+    this.error = null;
+    this.sendThemeToFlutter();
+  }
+
+  /** The API answers with a signed URL; a relative one (older theme, signing failure) is completed with the API base. */
+  getLogoPreviewUrl(url?: string): string {
+    const value = (url || '').trim();
+    if (!value) return '';
+    if (value.startsWith('http://') || value.startsWith('https://')) return value;
+
+    const apiBase = environment.baseApiUrl.replace(/\/$/, '');
+    return value.startsWith('/') ? `${apiBase}${value}` : `${apiBase}/${value}`;
+  }
+
+  // --- 2. color ------------------------------------------------------------------------------------------------------
+
+  get brandColor(): string {
+    return (this.selectedTheme.primary || YOCOACH_BLUE).toUpperCase();
+  }
+
+  get isYoCoachBlue(): boolean {
+    return this.brandColor === YOCOACH_BLUE;
+  }
+
+  /** The brand color is none of the round buttons: the « other color » button shows it as chosen. */
+  get isCustomColor(): boolean {
+    return !this.swatches.includes(this.brandColor) && this.brandColor !== (this.logoColor || '').toUpperCase();
+  }
+
+  get colorTooLight(): boolean {
+    return tooLightOn(this.brandColor, this.selectedTheme.background || '#FFFFFF');
+  }
+
+  pickColor(color: string): void {
+    if (this.brandingLocked || !color) return;
+    this.selectedTheme = withBrandColor(this.selectedTheme, color);
+    this.logoColorApplied = false;
+    this.sendThemeToFlutter();
+  }
+
+  /** A color code typed by the coach (#E11D48, or without #): applied once it is a full code. */
+  onColorCodeTyped(value: string): void {
+    const code = (value || '').trim().replace(/^#?/, '#');
+    if (/^#[0-9A-Fa-f]{6}$/.test(code)) this.pickColor(code);
+  }
+
+  // --- 3. publish ----------------------------------------------------------------------------------------------------
+
+  publish(): void {
+    if (this.brandingLocked || this.saving) return;
+    this.error = null;
+    this.normalizeAllColors();
+
+    const invalid = this.controls.find((control) => !this.isValidHex(this.getColor(control.key)));
+    if (invalid) {
+      this.error = this.translate.instant('INVALID_HEX_COLOR', { field: this.translate.instant(invalid.label) });
+      return;
+    }
+
+    this.saving = true;
+
+    // active: the API makes it the coach's current theme (and the coach's own copy when it was a platform theme).
+    // The theme's name is not asked any more: the coach has one theme.
+    const name = this.selectedTheme.name?.trim() || this.translate.instant('BRAND_THEME_DEFAULT_NAME');
+    const payload: AppThemeColors = { ...this.selectedTheme, name, active: true };
+    const request$ = payload.id ? this.themeService.update(payload.id, payload) : this.themeService.create(payload);
+
+    request$.pipe(finalize(() => (this.saving = false))).subscribe({
+      next: (saved) => {
+        this.themeService.currentSnapshot = saved;
+        this.showTheme(saved);
+        this.published = true;
+      },
+      error: (err) => (this.error = this.extractError(err)),
+    });
+  }
+
+  /** « Publier » says what it does: nothing to publish, being published, or published. */
+  get publishState(): 'saving' | 'unsaved' | 'published' | 'idle' {
+    if (this.saving) return 'saving';
+    if (this.hasUnsavedChanges()) return 'unsaved';
+    return this.published ? 'published' : 'idle';
+  }
+
+  // --- advanced ------------------------------------------------------------------------------------------------------
+
+  controlsOf(group: AdvancedGroup): ColorControl[] {
+    return this.controls.filter((control) => group.keys.includes(control.key));
+  }
+
+  resetToYoCoachColors(): void {
+    if (this.brandingLocked) return;
+    const defaults = this.createDefaultTheme();
+    const next: AppThemeColors = { ...this.selectedTheme };
+    for (const control of this.controls) next[control.key] = defaults[control.key];
+    this.selectedTheme = next;
+    this.logoColorApplied = false;
+    this.error = null;
+    this.sendThemeToFlutter();
+  }
+
+  getColor(key: ColorField): string {
+    return this.selectedTheme[key] || '#000000';
+  }
+
+  setColor(key: ColorField, value: string): void {
+    this.selectedTheme = { ...this.selectedTheme, [key]: (value || '').toUpperCase() };
+    this.logoColorApplied = false;
+    this.sendThemeToFlutter();
+  }
+
+  /** What the color picker can show: a 6-digit color (an 8-digit one keeps its alpha in the text field only). */
+  pickerValue(key: ColorField): string {
+    const value = this.getColor(key).trim();
+    return /^#[0-9A-Fa-f]{6}$/.test(value) ? value : /^#[0-9A-Fa-f]{8}$/.test(value) ? `#${value.slice(3)}` : '#000000';
+  }
+
+  normalizeHex(key: ColorField): void {
+    this.selectedTheme = { ...this.selectedTheme, [key]: this.normalizeHexValue(this.getColor(key)) };
+    this.sendThemeToFlutter();
+  }
+
+  trackByKey(_: number, control: ColorControl): string {
+    return control.key;
   }
 
   // --- preview -------------------------------------------------------------------------------------------------------
+
+  setPreviewDark(dark: boolean): void {
+    if (this.previewDark === dark) return;
+    this.previewDark = dark;
+    this.sendThemeToFlutter();
+  }
 
   onFlutterIframeLoaded(): void {
     // The engine is not listening yet when the document loads; the preview says when it is (YOCOACH_PREVIEW_READY).
@@ -386,12 +487,17 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }
     if (data?.type === PREVIEW_READY_MESSAGE) {
-      this.zone.run(() => {
-        this.previewReady = true;
-        this.previewStalled = false;
-      });
       if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
+      // The coach's theme first; the loading cover is lifted just after, so the YoCoach blue is never seen.
       this.sendThemeToFlutter();
+      setTimeout(
+        () =>
+          this.zone.run(() => {
+            this.previewReady = true;
+            this.previewStalled = false;
+          }),
+        150
+      );
     }
   };
 
@@ -402,7 +508,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     const previewTheme = {
       ...this.selectedTheme,
       mobileLogoUrl: this.getLogoPreviewUrl(this.selectedTheme.mobileLogoUrl),
-      lang: this.translate.currentLang === 'en' ? 'en' : 'fr',
+      lang: ['en', 'ar'].includes(this.translate.currentLang) ? this.translate.currentLang : 'fr',
       dark: this.previewDark,
     };
 
@@ -415,16 +521,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (width <= 0) return;
     const scale = Math.min(1, width / PHONE_WIDTH, height > 0 ? height / PHONE_HEIGHT : 1);
     this.host.nativeElement.style.setProperty('--phone-scale', (Math.floor(scale * 1000) / 1000).toString());
-  }
-
-  /** The API answers with a signed URL; a relative one (older theme, signing failure) is completed with the API base. */
-  getLogoPreviewUrl(url?: string): string {
-    const value = (url || '').trim();
-    if (!value) return '';
-    if (value.startsWith('http://') || value.startsWith('https://')) return value;
-
-    const apiBase = environment.baseApiUrl.replace(/\/$/, '');
-    return value.startsWith('/') ? `${apiBase}${value}` : `${apiBase}/${value}`;
   }
 
   // --- loading -------------------------------------------------------------------------------------------------------
@@ -448,12 +544,12 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe({
         next: (theme) => {
           if (JSON.stringify(this.selectedTheme) === shown) this.showTheme(theme);
+          this.readLogoColor();
         },
         error: (failure) => {
           if (failure?.status === 404) {
             this.selectedTheme = this.createDefaultTheme();
-            this.selectedPreset = this.presets[0].name;
-            this.error = this.translate.instant('NO_THEME_FOUND_HINT');
+            this.saved.remember(this.savedContent());
           } else {
             this.error = this.extractError(failure);
           }
@@ -462,165 +558,20 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  /** The color of a logo saved before: offered among the round buttons when the storage lets the browser read it. */
+  private readLogoColor(): void {
+    const url = this.getLogoPreviewUrl(this.selectedTheme.mobileLogoUrl);
+    if (!url) return;
+    logoMainColor(url).then((color) => this.zone.run(() => (this.logoColor = color)));
+  }
+
   private showTheme(theme: AppThemeColors): void {
     this.selectedTheme = this.normalizeTheme(theme);
-    this.selectedPreset = this.presets.find((preset) => this.sameColors(preset, this.selectedTheme))?.name ?? '';
+    this.saved.remember(this.savedContent());
     this.sendThemeToFlutter();
-  }
-
-  // --- saving --------------------------------------------------------------------------------------------------------
-
-  saveAndUseTheme(): void {
-    if (this.brandingLocked || this.saving) return;
-    this.error = null;
-    this.success = null;
-    this.normalizeAllColors();
-
-    if (!this.selectedTheme.name?.trim()) {
-      this.error = this.translate.instant('THEME_NAME_REQUIRED');
-      return;
-    }
-
-    const invalid = this.controls.find((control) => !this.isValidHex(this.getColor(control.key)));
-    if (invalid) {
-      this.error = this.translate.instant('INVALID_HEX_COLOR', { field: this.translate.instant(invalid.label) });
-      return;
-    }
-
-    this.saving = true;
-
-    // active: the API makes it the coach's current theme (and the coach's own copy when it was a platform theme).
-    const payload: AppThemeColors = { ...this.selectedTheme, name: this.selectedTheme.name.trim(), active: true };
-    const request$ = payload.id ? this.themeService.update(payload.id, payload) : this.themeService.create(payload);
-
-    request$.pipe(finalize(() => (this.saving = false))).subscribe({
-      next: (saved) => {
-        this.themeService.currentSnapshot = saved;
-        this.showTheme(saved);
-        this.flash(this.translate.instant('THEME_SAVED_APPLIED'));
-      },
-      error: (err) => (this.error = this.extractError(err)),
-    });
-  }
-
-  // --- logo ----------------------------------------------------------------------------------------------------------
-
-  onMobileLogoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = ''; // the same file can be picked again after an error
-    if (!file) return;
-
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
-    if (!allowedTypes.includes(file.type)) {
-      this.error = this.translate.instant('LOGO_FILE_TYPES_ERROR');
-      return;
-    }
-
-    const maxSizeMb = 2;
-    if (file.size > maxSizeMb * 1024 * 1024) {
-      this.error = this.translate.instant('LOGO_SIZE_ERROR', { size: maxSizeMb });
-      return;
-    }
-
-    this.uploadingLogo = true;
-    this.error = null;
-    this.success = null;
-
-    this.themeService
-      .uploadMobileLogo(file)
-      .pipe(finalize(() => (this.uploadingLogo = false)))
-      .subscribe({
-        next: (res) => {
-          this.selectedTheme = {
-            ...this.selectedTheme,
-            mobileLogoUrl: res.url,
-            mobileLogoPath: res.objectPath ?? this.selectedTheme.mobileLogoPath,
-          };
-          this.flash(this.translate.instant('LOGO_UPLOADED_SUCCESS'));
-          this.sendThemeToFlutter();
-        },
-        error: (err) => (this.error = this.extractError(err)),
-      });
-  }
-
-  removeMobileLogo(): void {
-    this.selectedTheme = { ...this.selectedTheme, mobileLogoUrl: undefined, mobileLogoPath: undefined };
-    this.flash(this.translate.instant('LOGO_REMOVED_SUCCESS'));
-    this.error = null;
-    this.sendThemeToFlutter();
-  }
-
-  // --- colors --------------------------------------------------------------------------------------------------------
-
-  applyPreset(preset: AppThemeColors): void {
-    this.selectedPreset = preset.name;
-    this.selectedTheme = this.withColorsOf(this.selectedTheme, preset);
-    this.success = null;
-    this.error = null;
-    this.sendThemeToFlutter();
-  }
-
-  resetToDefaultColors(): void {
-    const defaults = this.presets[0];
-    this.selectedPreset = defaults.name;
-    this.selectedTheme = this.withColorsOf(this.selectedTheme, defaults);
-    this.flash(this.translate.instant('DEFAULT_COLORS_RESTORED'));
-    this.error = null;
-    this.sendThemeToFlutter();
-  }
-
-  getColor(key: ColorField): string {
-    return this.selectedTheme[key] || '#000000';
-  }
-
-  setColor(key: ColorField, value: string): void {
-    this.selectedTheme = { ...this.selectedTheme, [key]: (value || '').toUpperCase() };
-    this.selectedPreset = this.presets.find((preset) => this.sameColors(preset, this.selectedTheme))?.name ?? '';
-    this.sendThemeToFlutter();
-  }
-
-  /** What the color picker can show: a 6-digit color (an 8-digit one keeps its alpha in the text field only). */
-  pickerValue(key: ColorField): string {
-    const value = this.getColor(key).trim();
-    return /^#[0-9A-Fa-f]{6}$/.test(value) ? value : /^#[0-9A-Fa-f]{8}$/.test(value) ? `#${value.slice(3)}` : '#000000';
-  }
-
-  normalizeHex(key: ColorField): void {
-    this.selectedTheme = { ...this.selectedTheme, [key]: this.normalizeHexValue(this.getColor(key)) };
-    this.sendThemeToFlutter();
-  }
-
-  trackByControl(_: number, control: ColorControl): string {
-    return control.key;
-  }
-
-  trackByPreset(_: number, preset: AppThemeColors): string {
-    return preset.name;
   }
 
   // --- helpers -------------------------------------------------------------------------------------------------------
-
-  /** The theme with the colors of another one; name, logo and identity are kept. */
-  private withColorsOf(theme: AppThemeColors, colors: AppThemeColors): AppThemeColors {
-    const next: AppThemeColors = { ...theme };
-    for (const control of this.controls) {
-      next[control.key] = colors[control.key];
-    }
-    return next;
-  }
-
-  private sameColors(a: AppThemeColors, b: AppThemeColors): boolean {
-    return this.controls.every(
-      (control) => (a[control.key] || '').toUpperCase() === (b[control.key] || '').toUpperCase()
-    );
-  }
-
-  private flash(message: string): void {
-    this.success = message;
-    if (this.successTimer) clearTimeout(this.successTimer);
-    this.successTimer = setTimeout(() => this.zone.run(() => (this.success = null)), 5000);
-  }
 
   private createDefaultTheme(): AppThemeColors {
     return {
@@ -630,7 +581,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
       mobileLogoUrl: undefined,
       mobileLogoPath: undefined,
 
-      primary: '#0C86C8',
+      primary: YOCOACH_BLUE,
       secondary: '#070D12',
 
       background: '#F4F6F9',
@@ -703,11 +654,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (error?.status === 404) {
       return this.translate.instant('NO_ACTIVE_THEME_BACKEND');
     }
-    return (
-      error?.error?.message ||
-      error?.error?.detail ||
-      error?.message ||
-      this.translate.instant('SOMETHING_WENT_WRONG')
-    );
+    // The API's own message is technical English ("Invalid hex color for field…"); the logo's format and size are
+    // checked here before sending, with their own sentence.
+    return this.translate.instant('SOMETHING_WENT_WRONG');
   }
 }
