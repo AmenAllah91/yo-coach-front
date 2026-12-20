@@ -5,7 +5,7 @@
       <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
       <div class="wb-topbar__copy">
         <h1>{{ 'COACH_WEBSITE' | translate }}</h1>
-        <button type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
+        <button type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainEnabled && customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
           <i-feather name="globe"></i-feather><span>{{ publicSiteUrl }}</span>
         </button>
       </div>
@@ -150,7 +150,7 @@
             </button>
           </div>
 
-          <button type="button" class="wb-link-card" (click)="setSection('domain')">
+          <button type="button" class="wb-link-card" *ngIf="customDomainEnabled" (click)="setSection('domain')">
             <i-feather name="globe"></i-feather>
             <span>{{ 'WB_DOMAIN_FROM_ADDRESS' | translate }}</span>
             <i-feather name="arrow-right"></i-feather>
@@ -158,7 +158,7 @@
         </section>
 
         <!-- CUSTOM DOMAIN -->
-        <section *ngIf="activeSection === 'domain'">
+        <section *ngIf="customDomainEnabled && activeSection === 'domain'">
           <header class="wb-panel__head">
             <h2>{{ 'WB_SECTION_DOMAIN' | translate }}</h2>
             <p>{{ 'WB_DOMAIN_HINT' | translate }}</p>

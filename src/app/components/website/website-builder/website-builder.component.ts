@@ -258,12 +258,15 @@ export class WebsiteBuilderComponent implements OnInit {
   /** SUB-27/29: the whole website is a paid feature. Visible, but nothing can be changed during the trial. */
   brandingLocked = false;
 
+  /** A domain of the coach's own does not open yet (no Cloudflare setup): the step is hidden until it works. */
+  readonly customDomainEnabled = false;
+
   readonly navGroups: { title: string; items: NavItem[] }[] = [
     {
       title: 'WB_GROUP_SETUP',
       items: [
         { key: 'address', label: 'WB_SECTION_ADDRESS', icon: 'link' },
-        { key: 'domain', label: 'WB_SECTION_DOMAIN', icon: 'globe' },
+        ...(this.customDomainEnabled ? [{ key: 'domain' as BuilderSection, label: 'WB_SECTION_DOMAIN', icon: 'globe' }] : []),
         { key: 'theme', label: 'WB_SECTION_THEME', icon: 'droplet' },
         { key: 'sections', label: 'WB_SECTION_LAYOUT', icon: 'layout' },
       ],
@@ -865,7 +868,7 @@ export class WebsiteBuilderComponent implements OnInit {
 
   /** The address visitors use: the coach's domain once it is verified, the slug otherwise. */
   get publicSiteUrl(): string {
-    return this.customDomainStatus === 'VERIFIED' && this.savedCustomDomain && this.savedCustomDomain === this.normalizedDomain
+    return this.customDomainEnabled && this.customDomainStatus === 'VERIFIED' && this.savedCustomDomain && this.savedCustomDomain === this.normalizedDomain
       ? `https://${this.savedCustomDomain}` : this.slugSiteUrl;
   }
 
@@ -876,7 +879,7 @@ export class WebsiteBuilderComponent implements OnInit {
 
   get customDomainError(): string {
     const domain = this.normalizedDomain;
-    if (!domain) return '';
+    if (!domain || !this.customDomainEnabled) return '';
     if (!DOMAIN_PATTERN.test(domain)) return 'WB_DOMAIN_INVALID';
     if (domain === this.publicHost || domain.endsWith('.' + this.publicHost)) return 'WB_DOMAIN_PLATFORM';
     return '';
