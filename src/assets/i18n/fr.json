@@ -434,7 +434,7 @@
   "LEAD_EMAIL_SUBJECT": "Suite à votre demande de coaching",
   "LEAD_MINUTES_AGO": "Il y a {{count}} min",
   "LEAD_HOURS_AGO": "Il y a {{count}} h",
-  "CONTACT_FORM_PAGE_SUBTITLE": "Une page où les personnes intéressées vous laissent leur nom, leur email et un message.",
+  "CONTACT_FORM_PAGE_SUBTITLE": "Une page où les personnes intéressées vous envoient leurs coordonnées et un message.",
   "CONTACT_HOW_TITLE": "Comment ça marche",
   "CONTACT_HOW_1_TITLE": "Partagez votre lien",
   "CONTACT_HOW_1_TEXT": "Bio Instagram ou TikTok, statut WhatsApp, email…",
