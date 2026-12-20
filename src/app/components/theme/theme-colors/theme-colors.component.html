@@ -156,7 +156,7 @@
             <label class="upload-logo-btn" [class.disabled]="uploadingLogo">
               <input
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp"
                 (change)="onMobileLogoSelected($event)"
                 [disabled]="uploadingLogo"
                 hidden
@@ -227,6 +227,9 @@
       </div>
 
       <div class="theme-actions-card">
+        <p class="unsaved-hint" *ngIf="hasUnsavedChanges() && !saving" role="status">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'THEME_UNSAVED_HINT' | translate }}
+        </p>
         <button
           type="button"
           class="action-btn light"
