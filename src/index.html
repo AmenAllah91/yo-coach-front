@@ -11,9 +11,10 @@
   <script>
     // Light / dark choice applied before the first paint (ThemeModeService, same key).
     (function () {
-      var mode = 'system';
-      try { mode = localStorage.getItem('yc-theme-mode') || 'system'; } catch (e) {}
-      var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      // No automatic mode (2026-12-17): light unless the user picked dark.
+      var mode = 'light';
+      try { mode = localStorage.getItem('yc-theme-mode') || 'light'; } catch (e) {}
+      var dark = mode === 'dark';
       var root = document.documentElement;
       root.setAttribute('data-theme', dark ? 'dark' : 'light');
       root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');

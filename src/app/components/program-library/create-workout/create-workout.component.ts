@@ -63,6 +63,7 @@ import { libraryCopiesInProgress } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
 import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
 import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
+import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -105,7 +106,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -600,28 +601,20 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.facade.searchQuery = v;
   }
 
-  get muscleFilter(): string {
-    return this.facade.muscleFilter;
+  /**
+   * « Créer « … » » du panneau reprend les filtres (2026-12-19) : le type choisi, le muscle et le matériel quand un
+   * seul est coché.
+   */
+  get quickExerciseType(): string {
+    return this.facade.bodyFilter.type;
   }
 
-  set muscleFilter(v: string) {
-    this.facade.muscleFilter = v;
+  get quickExerciseMuscle(): string {
+    return this.facade.bodyFilter.muscles.length === 1 ? this.facade.bodyFilter.muscles[0] : '';
   }
 
-  get equipmentFilter(): string {
-    return this.facade.equipmentFilter;
-  }
-
-  set equipmentFilter(v: string) {
-    this.facade.equipmentFilter = v;
-  }
-
-  get typeFilter(): string {
-    return this.facade.typeFilter;
-  }
-
-  set typeFilter(v: string) {
-    this.facade.typeFilter = v;
+  get quickExerciseEquipment(): string {
+    return this.facade.bodyFilter.equipment.length === 1 ? this.facade.bodyFilter.equipment[0] : '';
   }
 
   get editingExerciseDescription(): string | null {
@@ -1224,6 +1217,33 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     return workoutSessionName(day) || this.dayNumberTitle(day);
   }
 
+  /**
+   * A day in « Structure du programme » (2026-12-16): the names of its workouts (« Cardio + Séance 2 »), the day's
+   * number below (« Jour 2 · 2 séances »). A workout without a name: its first exercises in grey, a hint for the coach.
+   */
+  railDayName(day: WorkoutDay): { title: string; meta?: string; hint?: boolean } {
+    const number = this.dayNumberTitle(day);
+    if (day.isRestDay) return { title: number };
+    const sessions = (day.workoutSessions || []).filter((s) => s.exercises?.length || this.isOwnSessionName(s.name));
+    if (!sessions.length) return { title: number };
+    const meta = sessions.length > 1 ? `${number} · ${sessions.length} ${this.ht('workouts', 'séances')}` : number;
+    if (sessions.some((s) => this.isOwnSessionName(s.name))) {
+      const title = sessions
+        .map((s, i) => (this.isOwnSessionName(s.name) ? s.name!.trim() : `${this.ht('Workout', 'Séance')} ${i + 1}`))
+        .join(' + ');
+      return { title, meta };
+    }
+    const exercises = sessions.flatMap((s) => s.exercises || []).map((e: any) => String(e?.name ?? '').trim()).filter(Boolean);
+    return exercises.length ? { title: exercises.slice(0, 2).join(', '), meta, hint: true } : { title: number };
+  }
+
+  /** A name the coach typed (not « Main Session », « Day 3 »…). */
+  private isOwnSessionName(name: string | null | undefined): boolean {
+    const n = (name || '').trim().toLowerCase();
+    return !!n && !['main session', 'séance principale', 'session', 'séance', 'workout', 'rest day', 'jour de repos'].includes(n)
+      && !/^(day|jour)\s+\d+$/.test(n);
+  }
+
   /** « Jour 3 »: the title of the day in the editor, the workout's name is typed beside it. */
   dayNumberTitle(day: WorkoutDay): string {
     const index = this.days.indexOf(day);
@@ -1374,7 +1394,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       const days = week.days.map((d) => ({
         day: d,
         id: d.id,
-        title: this.getDayDisplayTitle(d),
+        ...this.railDayName(d),
         date: this.isClientMode ? this.getRailDateLabel(d) : '',
         state: this.dayRailState(d),
         locked: this.isDayLocked(d, today),

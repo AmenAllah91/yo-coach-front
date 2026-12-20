@@ -971,7 +971,6 @@
 .wkdrawer { top:72px !important; z-index:100 !important; }
 .wkdrawer__body { padding: 12px 16px 24px; }
 .wkinput.wkinput--search { min-height: 42px; font-size: 14px; }
-.wkselect { min-height: 42px; font-size: 14px; }
 
 /* Search */
 .wkdrawer__search{ position:relative; margin-bottom:12px; }
@@ -979,15 +978,8 @@
 .wkinput.wkinput--search{ width:100%; padding-block:10px 10px; padding-inline:34px 12px; border:1px solid light-dark(#d1d5db, #3a3d42); border-radius:8px; outline:none; }
 .wkinput--search:focus{ border-color:#44b4df; box-shadow:0 0 0 3px rgba(68,180,223,.18); }
 
-/* Filters */
-.wkdrawer__filters{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
-.wkselectwrap{ position:relative; }
-.wkselect{
-  width:100%; appearance:none; background:light-dark(#fff, #1d2125);
-  border:1px solid light-dark(#d1d5db, #3a3d42); border-radius:8px; padding-block:10px 10px; padding-inline:12px 34px; outline:none; font-size:14px;
-}
-.wkselect:focus{ border-color:#44b4df; box-shadow:0 0 0 3px rgba(68,180,223,.18); }
-.wkselect__chev{ position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:light-dark(#9aa3b2, #8c9199); pointer-events:none; }
+/* Filters: the row « Corps / Muscles / Matériel / Mes exercices » (2026-12-19). */
+.wkdrawer__filters{ display:block; margin-bottom:12px; }
 
 /* List */
 .wkdrawer__list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
@@ -1004,38 +996,6 @@
   border:0; background:#44b4df; color:#fff; border-radius:8px; width:32px; height:32px; cursor:pointer; font-size:18px; line-height:1;
 }
 .wkdrawer__add:hover{ filter:brightness(0.95); }
-/* Rangée de filtres : 3 colonnes sur desktop, wrap en mobile */
-.wkdrawer__filters{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 12px;
-}
-@media (max-width: 520px){
-  .wkdrawer__filters{ grid-template-columns: 1fr; }
-}
-
-/* Sélecteurs (réutilise ton style existant) */
-.wkselectwrap{ position: relative; }
-.wkselect{
-  width: 100%;
-  appearance: none;
-  background: light-dark(#fff, #1d2125);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
-  border-radius: 8px;
-  padding-block: 10px 10px; padding-inline: 12px 36px;
-  font: inherit;
-}
-.wkselect:focus{
-  outline: 0;
-  border-color: #44b4df;
-  box-shadow: 0 0 0 3px rgba(68,180,223,.14);
-}
-.wkselect__chev{
-  position: absolute; inset-inline-end: 10px; top: 50%;
-  transform: translateY(-50%);
-  width: 18px; height: 18px; color: light-dark(#9aa3b2, #8c9199); pointer-events: none;
-}
 /* === Couleurs === */
 :root{
   --rail: #9BD7EE;   /* bleu ciel du trait/bordure */
@@ -1744,11 +1704,6 @@
 
   .wkdrawer__body {
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
-  }
-
-  .wkdrawer__filters {
-    grid-template-columns: 1fr;
-    gap: 8px;
   }
 
   .wkdrawer__item {
