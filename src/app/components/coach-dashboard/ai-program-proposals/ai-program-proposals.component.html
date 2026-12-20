@@ -1,0 +1,65 @@
+<section class="aip" *ngIf="drafts.length" [attr.aria-label]="'AIPROG.TITLE' | translate">
+  <header class="aip-head">
+    <span class="aip-icon" aria-hidden="true"><i-feather name="zap"></i-feather></span>
+    <div>
+      <h2 class="aip-title">{{ 'AIPROG.TITLE' | translate }}</h2>
+      <p class="aip-sub">{{ 'AIPROG.SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <article class="aip-item" *ngFor="let draft of drafts">
+    <!-- A program to give -->
+    <ng-container *ngIf="draft.kind === 'ASSIGN'; else changeTpl">
+      <p class="aip-what">
+        <i-feather [name]="draft.type === 'WORKOUT' ? 'activity' : 'coffee'" class="aip-kind"></i-feather>
+        <span>{{ 'AIPROG.ASSIGN_LINE' | translate: { program: draft.programName || '—', clients: clientNames(draft), date: date(draft.startDate) } }}</span>
+      </p>
+      <p class="aip-note" *ngIf="draft.note">« {{ draft.note }} »</p>
+      <div class="aip-actions">
+        <button type="button" class="aip-primary" [disabled]="busyId === draft.id" (click)="openAssign(draft)">
+          {{ 'AIPROG.SEE_AND_ASSIGN' | translate }}
+        </button>
+        <button type="button" class="aip-secondary" [disabled]="busyId === draft.id" (click)="ignore(draft)">{{ 'AIPROG.IGNORE' | translate }}</button>
+      </div>
+    </ng-container>
+
+    <!-- Changes to a client's program -->
+    <ng-template #changeTpl>
+      <p class="aip-what">
+        <i-feather [name]="draft.type === 'WORKOUT' ? 'activity' : 'coffee'" class="aip-kind"></i-feather>
+        <span>{{ (draft.type === 'WORKOUT' ? 'AIPROG.CHANGE_LINE_WORKOUT' : 'AIPROG.CHANGE_LINE_NUTRITION') | translate: { client: draft.clients[0]?.name || '—', program: draft.programName || '—' } }}</span>
+      </p>
+      <ul class="aip-changes">
+        <li *ngFor="let change of draft.changes; let i = index">
+          <ng-container *ngIf="lines(draft)[i] as line">
+            <span>{{ line.key | translate: line.params }}</span>
+            <span class="aip-days">{{ (line.workout ? 'AIPROG.SESSIONS' : 'AIPROG.DAYS') | translate: { count: line.days } }}</span>
+            <span class="aip-limits" *ngIf="limits(change) as text">{{ text }}</span>
+          </ng-container>
+        </li>
+      </ul>
+      <p class="aip-note" *ngIf="draft.note">« {{ draft.note }} »</p>
+      <p class="aip-hint">{{ 'AIPROG.ONLY_NOT_DONE' | translate }}</p>
+      <div class="aip-actions">
+        <button type="button" class="aip-primary" [disabled]="busyId === draft.id" (click)="apply(draft)">
+          {{ (busyId === draft.id ? 'AIPROG.APPLYING' : 'AIPROG.APPLY') | translate }}
+        </button>
+        <a class="aip-link" [routerLink]="clientLink(draft)">{{ 'AIPROG.SEE_PROGRAM' | translate }}</a>
+        <button type="button" class="aip-secondary" [disabled]="busyId === draft.id" (click)="ignore(draft)">{{ 'AIPROG.IGNORE' | translate }}</button>
+      </div>
+    </ng-template>
+  </article>
+</section>
+
+<app-modal-assign-toclient
+  *ngIf="assigning"
+  [programName]="assigning.draft.programName || ''"
+  [program]="assigning.program"
+  [assignmentType]="assigning.draft.type === 'WORKOUT' ? 'workout' : 'nutrition'"
+  [showEndDate]="assigningFile"
+  [presetClients]="assigning.clients"
+  [presetStartDate]="assigning.draft.startDate || ''"
+  (closeModal)="closeAssign()"
+  (cancel)="closeAssign()"
+  (assigned)="onAssigned()"
+></app-modal-assign-toclient>

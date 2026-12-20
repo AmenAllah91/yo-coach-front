@@ -46,6 +46,8 @@ export class ModalAssignToclientComponent implements OnInit {
   /** Assign to these clients only (client profile): no list to choose from. */
   @Input() presetClients: Client[] | null = null;
 
+  /** Programs by ChatGPT / Claude (2026-12-20): the start date it prepared; the coach can still change it. */
+  @Input() presetStartDate = '';
   @Output() closeModal = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
   /** The assignment is done (the message with « Annuler » is shown by the window). */
@@ -68,6 +70,7 @@ export class ModalAssignToclientComponent implements OnInit {
   constructor(private clientService: ClientService, public schedule: ProgramScheduleService) {}
 
   ngOnInit(): void {
+    if (this.presetStartDate) this.startDate = this.presetStartDate;
     if (this.presetClients?.length) {
       this.clients = this.presetClients.filter(client => !!client.id);
       this.selectedIds = this.clients.map(client => String(client.id));
