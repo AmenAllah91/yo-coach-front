@@ -1,0 +1,42 @@
+@use '../../../shared/billing/billing-ui' as bx;
+
+// Programs by ChatGPT / Claude (2026-12-20): one card on the dashboard, gone when there is nothing to decide.
+.aip {
+  margin: 0 0 18px; padding: 16px 18px; border-radius: 14px;
+  border: 1px solid bx.$bx-brand-line; background: bx.$bx-surface;
+}
+.aip-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.aip-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px;
+  background: bx.$bx-brand-soft; color: bx.$bx-brand-strong;
+  i-feather { width: 17px; height: 17px; }
+}
+.aip-title { margin: 0; font-size: 15px; font-weight: 700; }
+.aip-sub { margin: 2px 0 0; font-size: 12.5px; color: bx.$bx-muted; }
+.aip-item {
+  padding: 12px 0 2px; border-top: 1px solid bx.$bx-line-soft; margin-top: 10px;
+  &:first-of-type { border-top: 0; margin-top: 4px; }
+}
+.aip-what { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; line-height: 1.45; }
+.aip-kind { width: 16px; height: 16px; flex: none; margin-top: 2px; color: bx.$bx-brand-strong; }
+.aip-changes {
+  margin: 8px 0 0; padding: 0 0 0 24px; font-size: 13.5px; line-height: 1.5;
+  li { margin: 2px 0; }
+}
+.aip-days {
+  margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: bx.$bx-brand-soft; color: bx.$bx-brand-strong; white-space: nowrap;
+}
+.aip-limits { display: block; font-size: 12px; color: bx.$bx-muted; }
+.aip-note { margin: 6px 0 0 24px; font-size: 13px; font-style: italic; color: bx.$bx-muted; }
+.aip-hint { margin: 6px 0 0 24px; font-size: 12px; color: bx.$bx-muted; }
+.aip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 6px 24px; }
+.aip-primary, .aip-secondary, .aip-link {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 8px;
+  font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+  &:focus-visible { outline: 2px solid #39aeef; outline-offset: 2px; }
+  &:disabled { opacity: .6; cursor: default; }
+}
+.aip-primary { border: 0; background: bx.$bx-brand-deep; color: #fff; &:hover:not(:disabled) { background: bx.$bx-brand-deeper; } }
+.aip-secondary { border: 1px solid bx.$bx-line; background: transparent; color: bx.$bx-muted; }
+.aip-link { border: 1px solid bx.$bx-brand-line; color: bx.$bx-brand-strong; background: transparent; }
