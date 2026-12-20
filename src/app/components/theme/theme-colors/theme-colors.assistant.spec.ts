@@ -21,7 +21,8 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
     const subscriptionState: any = { brandingLocked: () => of(false) };
     component = new ThemeColorsComponent(
       themeService, sanitizer, translate, subscriptionState,
-      new ElementRef(document.createElement('div')), new NgZone({}), { isDark: false } as any
+      new ElementRef(document.createElement('div')), new NgZone({}), { isDark: false } as any,
+      { get: () => of(null), save: () => of({}), delete: () => of(undefined) } as any, { navigateByUrl: () => true } as any
     );
     component.ngOnInit();
   }

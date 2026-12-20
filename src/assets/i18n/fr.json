@@ -7623,5 +7623,17 @@
     "PROGRAM_GONE": "Ce programme n'existe plus.",
     "APPLY_FAILED": "Les changements n'ont pas pu être faits. Réessayez.",
     "IN": "dans « {{place}} »"
-  }
+  },
+  "PRO_BADGE": "Pro",
+  "PRO_BADGE_HINT": "Créez et voyez le résultat. La mise en ligne est incluse dans le plan Pro.",
+  "PRO_PREVIEW_TITLE": "Aperçu : vous seul le voyez",
+  "PRO_PREVIEW_TEXT": "Créez et essayez librement, avec l'IA aussi. Pour le mettre en ligne, passez au plan Pro.",
+  "PRO_PREVIEW_CTA": "Passer au plan Pro",
+  "PRO_PUBLISH_BUTTON": "Mettre en ligne (plan Pro)",
+  "PRO_PREVIEW_STATE": "Aperçu, pas en ligne",
+  "PRO_PREVIEW_WATERMARK": "Aperçu",
+  "PRO_PREVIEW_PILL": "Aperçu : vous seul le voyez. Mise en ligne avec le plan Pro.",
+  "PRO_PREVIEW_BRAND_HINT": "Vos clients voient encore les couleurs YoCoach. Votre essai est gardé : avec le plan Pro, il passe sur leurs téléphones.",
+  "PRO_PREVIEW_READY_TO_PUBLISH": "Votre aperçu est repris ici. Cliquez sur « Enregistrer le site » pour le mettre en ligne.",
+  "PRO_PREVIEW_READY_TO_PUBLISH_BRAND": "Votre aperçu est repris ici. Cliquez sur « Publier pour mes clients » pour le mettre sur leurs téléphones."
 }

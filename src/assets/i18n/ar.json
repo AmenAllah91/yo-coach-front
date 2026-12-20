@@ -7615,5 +7615,17 @@
     "PROGRAM_GONE": "هذا البرنامج لم يعد موجودًا.",
     "APPLY_FAILED": "تعذّر إجراء التعديلات. حاول مرة أخرى.",
     "IN": "في «{{place}}»"
-  }
+  },
+  "PRO_BADGE": "Pro",
+  "PRO_BADGE_HINT": "أنشئ وشاهد النتيجة. النشر متاح في خطة Pro.",
+  "PRO_PREVIEW_TITLE": "معاينة: أنت وحدك تراها",
+  "PRO_PREVIEW_TEXT": "أنشئ وجرّب بحرية، مع الذكاء الاصطناعي أيضًا. للنشر، انتقل إلى خطة Pro.",
+  "PRO_PREVIEW_CTA": "الانتقال إلى Pro",
+  "PRO_PUBLISH_BUTTON": "النشر (خطة Pro)",
+  "PRO_PREVIEW_STATE": "معاينة، غير منشورة",
+  "PRO_PREVIEW_WATERMARK": "معاينة",
+  "PRO_PREVIEW_PILL": "معاينة: أنت وحدك تراها. النشر مع خطة Pro.",
+  "PRO_PREVIEW_BRAND_HINT": "ما زال عملاؤك يرون ألوان YoCoach. تجربتك محفوظة: مع خطة Pro تظهر على هواتفهم.",
+  "PRO_PREVIEW_READY_TO_PUBLISH": "معاينتك هنا. اضغط « حفظ الموقع » لنشرها.",
+  "PRO_PREVIEW_READY_TO_PUBLISH_BRAND": "معاينتك هنا. اضغط « نشر لعملائي » لتظهر على هواتفهم."
 }

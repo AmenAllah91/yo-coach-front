@@ -231,6 +231,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return item.path === WEBSITE_PATH ? this.websiteLocked : this.brandingLocked;
   }
 
+  /**
+   * Pro preview (2026-12-20): the website and the branding say the plan that puts them online (« Pro ») instead of a
+   * padlock; the coach opens them, builds and sees the result.
+   */
+  isProBadge(item: RouteInfo): boolean {
+    return this.isBrandingLocked(item);
+  }
+
   /** Last subscription state read (plan features of the menu). */
   private subscriptionState: CoachSubscriptionState | null = null;
   /** 2026-12-20: the referral card waits for the first answer (it showed 1–2 s, then left during a trial). */
