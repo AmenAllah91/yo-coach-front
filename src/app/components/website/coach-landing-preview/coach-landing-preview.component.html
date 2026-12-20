@@ -37,7 +37,8 @@
         <header class="cs-nav">
           <div class="cs-container cs-nav__inner">
             <a class="cs-nav__brand" href="#" (click)="$event.preventDefault()">
-              <span class="cs-nav__mark" aria-hidden="true">{{ initials }}</span>
+              <img *ngIf="logoSrc" class="cs-nav__logo" [src]="logoSrc" alt="" (error)="logoFailed = true" />
+              <span *ngIf="!logoSrc" class="cs-nav__mark" aria-hidden="true">{{ initials }}</span>
               <span class="cs-nav__name"><bdi>{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</bdi></span>
             </a>
             <nav class="cs-nav__links" *ngIf="socials.length">

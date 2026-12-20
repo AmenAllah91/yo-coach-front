@@ -27,6 +27,9 @@
         <span aria-hidden="true">✨</span><span>{{ 'AI_SITE_BUTTON' | translate }}</span>
         <small class="wb-ai-count" *ngIf="aiQuota && aiQuota.limit !== null">{{ aiQuota.remaining }}/{{ aiQuota.limit }}</small>
       </button>
+      <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading || brandingLocked">
+        <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
+      </button>
       <button type="button" class="wb-button" (click)="openPreview()">
         <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
       </button>
@@ -58,6 +61,16 @@
     <a *ngIf="brandingLocked" routerLink="/subscription/change-plan">{{ 'AI_SEE_PLANS' | translate }}</a>
     <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="aiApplied = false"><i-feather name="x"></i-feather></button>
   </div>
+
+  <div class="wb-alert wb-alert--success" *ngIf="wizardPhotosSaved" role="status">
+    <i-feather name="check-circle"></i-feather>
+    <span>{{ 'WIZ_PHOTOS_SAVED' | translate }}</span>
+    <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="wizardPhotosSaved = false"><i-feather name="x"></i-feather></button>
+  </div>
+
+  <app-website-wizard *ngIf="wizardOpen" [language]="language" [fullName]="profile.fullName" [photo]="profile.image" [logo]="profile.logo || ''"
+                      [hasSite]="hasSavedSite" [photosOnly]="wizardPhotosOnly" [publicAddress]="publicSiteUrl"
+                      (finished)="applyWizard($event)" (closed)="wizardOpen = false"></app-website-wizard>
 
   <app-website-ai-dialog [hasTexts]="aiHasTexts" [quota]="aiQuota" [language]="language" (drafted)="applyAiDraft($event)"></app-website-ai-dialog>
 
@@ -475,6 +488,22 @@
                 <button *ngIf="profile.image" type="button" class="wb-button wb-button--small" (click)="removeProfileImage()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
               </div>
               <span class="wb-hint">{{ 'WB_IMAGE_RULES' | translate }} {{ 'WB_PHOTO_FALLBACK_HINT' | translate }}</span>
+            </div>
+          </div>
+          <div class="wb-photo wb-photo--logo">
+            <div class="wb-photo__image wb-photo__image--logo" [style.backgroundImage]="cssImage(profile.logo || '')">
+              <i-feather name="star" *ngIf="!profile.logo"></i-feather>
+            </div>
+            <div class="wb-photo__actions">
+              <span class="wb-label">{{ 'WIZ_MY_LOGO' | translate }}</span>
+              <div class="wb-inline-actions">
+                <label class="wb-button wb-button--small">
+                  <i-feather name="upload"></i-feather>{{ (profile.logo ? 'CHANGE_IMAGE' : 'UPLOAD_IMAGE') | translate }}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onLogoSelected($event)" />
+                </label>
+                <button *ngIf="profile.logo" type="button" class="wb-button wb-button--small" (click)="profile.logo = ''"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
+              </div>
+              <span class="wb-hint">{{ 'WIZ_LOGO_HINT' | translate }}</span>
             </div>
           </div>
           <div class="wb-grid-2">

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
@@ -26,6 +26,7 @@ import {
 import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readImagePixels } from '../models/photo-palette';
 import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { WebsiteWizardComponent, WizardResult } from '../website-wizard/website-wizard.component';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
@@ -45,6 +46,8 @@ interface ProfileSection {
   title: string;
   slogan: string;
   bio: string;
+  /** Assistant (2026-12-20): logo in the top bar of the page. */
+  logo?: string;
 }
 
 interface VideoSection {
@@ -119,7 +122,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 @Component({
   selector: 'app-yo-coach-builder',
   standalone: true,
-  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent, WebsiteWizardComponent],
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })
@@ -174,7 +177,13 @@ export class WebsiteBuilderComponent implements OnInit {
   private loadAssistantDraft(): void {
     this.websiteService.getAssistantDraft().subscribe({
       // Already in the page (back from the preview): not offered again.
-      next: (draft) => (this.assistantDraft = draft?.title && !this.assistantApplied ? draft : null),
+      next: (draft) => {
+        this.assistantDraft = draft?.title && !this.assistantApplied ? draft : null;
+        // ChatGPT / Claude already prepared the site: its banner shows instead of the assistant that opened by itself.
+        if (this.assistantDraft && this.wizardOpen && !this.wizardPhotosOnly && !this.route?.snapshot?.queryParamMap?.get('assistant')) {
+          this.wizardOpen = false;
+        }
+      },
       error: () => (this.assistantDraft = null),
     });
   }
@@ -201,6 +210,11 @@ export class WebsiteBuilderComponent implements OnInit {
       this.announcement.bgColor = this.colors.announcementBg;
       this.announcement.textColor = this.colors.announcementText;
     }
+    if (draft.stats?.length) this.stats = draft.stats.map((s) => ({ value: s.value, label: s.label }));
+    for (const [key, value] of Object.entries(draft.socialLinks || {})) {
+      if (value) (this.socialLinks as any)[key] = value;
+    }
+    if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
     this.assistantDraft = null;
@@ -368,6 +382,81 @@ export class WebsiteBuilderComponent implements OnInit {
   domainError = '';
   copiedValue = '';
 
+  // ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ----------
+
+  wizardOpen = false;
+  wizardPhotosOnly = false;
+  /** The photos sent from ChatGPT / Claude's link are saved: the coach goes back to the conversation. */
+  wizardPhotosSaved = false;
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  /** The wizard opens by itself for a coach without a site (once per visit). */
+  private wizardOffered = false;
+
+  openWizard(photosOnly = false): void {
+    if (this.brandingLocked) return;
+    this.wizardPhotosOnly = photosOnly;
+    this.wizardOpen = true;
+    this.wizardOffered = true;
+  }
+
+  private offerWizard(): void {
+    const asked = this.route?.snapshot?.queryParamMap?.get('assistant');
+    if (asked) { this.openWizard(asked === 'photos'); return; }
+    if (!this.hasSavedSite && !this.assistantDraft && !this.wizardOffered) this.openWizard(false);
+  }
+
+  applyWizard(result: WizardResult): void {
+    this.wizardOpen = false;
+    if (result.photo) this.profile.image = result.photo;
+    if (result.logo) this.profile = { ...this.profile, logo: result.logo };
+    this.certificates.push(...result.diplomas.map((d) => ({ image: d.image, title: d.title.trim(), organization: '', year: '' })));
+    this.results.push(...result.pairs.map((p) => ({ beforeImage: p.before, afterImage: p.after, text: '' })));
+
+    if (result.photosOnly) {
+      // A site made only of photos waits offline for the texts of ChatGPT / Claude.
+      if (!this.hasSavedSite) this.published = false;
+      this.wizardPhotosSaved = true;
+      this.saveWebsite();
+      return;
+    }
+
+    const t = result.texts!;
+    const look = result.look!;
+    if (result.fullName) this.profile.fullName = result.fullName;
+    if (result.language) this.language = result.language;
+    const merged = mergeWebsiteAiDraft(
+      { profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks },
+      { title: t.title, slogan: t.slogan, bio: t.bio, services: t.services, ctaLabel: t.ctaLabel, descriptionBlocks: t.blocks,
+        preset: look.presetKey } as WebsiteAiDraft,
+      () => this.generateId());
+    this.profile = merged.profile;
+    this.services = merged.services;
+    this.cta = merged.cta;
+    this.descriptionBlocks = merged.descriptionBlocks;
+    this.faq = t.faq.map((f) => ({ ...f }));
+    if (t.stats.length) this.stats = t.stats.map((s) => ({ ...s }));
+    const links = result.socialLinks || {};
+    for (const [key, value] of Object.entries(links)) {
+      if (value) (this.socialLinks as any)[key] = value;
+    }
+    this.selectedPresetKey = look.presetKey;
+    this.design = normalizeDesign({ ...this.design, ...look.design, heroImage: this.design.heroImage });
+    ensureWebsiteFontsLoaded(this.design.font);
+    this.colors = { ...look.colors };
+    this.announcement.bgColor = look.colors.announcementBg;
+    this.announcement.textColor = look.colors.announcementText;
+    this.activeSection = 'profile';
+    if (result.publish) {
+      this.published = true;
+      this.saveWebsite();
+    }
+  }
+
+  onLogoSelected(event: Event): void {
+    const file = this.pickImage(event);
+    if (file) this.uploadWebsiteImage(file, (url) => (this.profile = { ...this.profile, logo: url }));
+  }
+
   ngOnInit(): void {
     // IA-23: the website has its own yes / no in the plan (no longer the same lock as the app colors).
     this.subscriptionState.websiteLocked().subscribe((locked) => (this.brandingLocked = locked));
@@ -404,6 +493,7 @@ export class WebsiteBuilderComponent implements OnInit {
           this.savedSnapshot = this.snapshot();
           this.loading = false;
           this.loadPublicProfilePhoto();
+          this.offerWizard();
         } else {
           this.loadUserProfile();
         }
@@ -477,6 +567,7 @@ export class WebsiteBuilderComponent implements OnInit {
         this.savedSnapshot = '';
         this.loading = false;
         this.loadPublicProfilePhoto();
+        this.offerWizard();
       },
       error: () => (this.loading = false),
     });

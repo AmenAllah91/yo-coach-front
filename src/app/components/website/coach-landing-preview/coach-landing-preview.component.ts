@@ -113,6 +113,9 @@ export class CoachLandingPreviewComponent implements OnChanges {
     return url ? `url("${url.replace(/"/g, '%22')}")` : '';
   }
 
+  logoFailed = false;
+  get logoSrc(): string { return this.logoFailed ? '' : (this.profile?.logo || ''); }
+
   get avatarSrc(): string {
     return this.imageFailed ? '' : (this.profile?.image || '');
   }

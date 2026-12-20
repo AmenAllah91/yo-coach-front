@@ -1128,3 +1128,8 @@ $soft: light-dark(#f5f8fb, #161a1e);
 @media (max-width: 600px) {
   .wb-options--shape, .wb-photo-colors__list { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ---------- */
+.wb-button--wizard { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 650; }
+.wb-photo--logo { margin-top: 14px; }
+.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #11161b); }
