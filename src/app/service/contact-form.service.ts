@@ -15,6 +15,10 @@ export interface CoachContactForm {
   /** Language of the form's fixed labels, chosen by the coach (French for forms saved before the choice). */
   language: PageLanguage;
   published: boolean;
+  /** The form asks the visitor for a phone number (chosen by the coach). */
+  phoneShown?: boolean;
+  /** The phone number must be given (only when it is asked). */
+  phoneRequired?: boolean;
   /** Public form only: the Meta Pixel set in the coach's website builder. */
   metaPixelId?: string | null;
 }
@@ -26,12 +30,17 @@ export interface CoachContactFormPayload {
   /** Absent: the saved language is kept. */
   language?: PageLanguage;
   published: boolean;
+  /** Absent: the saved choice is kept. */
+  phoneShown?: boolean;
+  phoneRequired?: boolean;
 }
 
 export interface ContactLeadPayload {
   fullName: string;
   email: string;
   message: string;
+  /** Only when the form asks for it. */
+  phone?: string;
   termsAccepted: boolean;
   website?: string;
 }

@@ -10,7 +10,9 @@ import { LanguageService } from 'app/service/language.service';
 import { loadMetaPixel, trackMetaPixelEvent } from '../models/meta-pixel';
 import { PageLanguage, pageDirection, pageLanguage, pageTranslateProviders, usePageLanguage } from '../models/page-language';
 
-export const CONTACT_LIMITS = { fullName: 100, email: 254, message: 2000 };
+export const CONTACT_LIMITS = { fullName: 100, email: 254, phone: 30, message: 2000 };
+/** Same rule as the server: digits, spaces, ( ) . - and a leading +. */
+const PHONE_PATTERN = /^\+?[0-9 ().-]{6,30}$/;
 
 /**
  * Public page of a coach's contact form: a visitor leaves a name, an email and a message.
@@ -40,8 +42,8 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
   submitted = false;
   error = '';
 
-  lead = { fullName: '', email: '', message: '', termsAccepted: false, website: '' };
-  touched = { fullName: false, email: false, message: false, terms: false };
+  lead = { fullName: '', email: '', phone: '', message: '', termsAccepted: false, website: '' };
+  touched = { fullName: false, email: false, phone: false, message: false, terms: false };
 
   /** The app's service (the coach's language, or the visitor's): its copy of the language files is reused. */
   private readonly appTranslate = inject(TranslateService, { skipSelf: true });
@@ -122,6 +124,11 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
   private get trimmedName(): string { return this.lead.fullName.trim(); }
   private get trimmedEmail(): string { return this.lead.email.trim(); }
   private get trimmedMessage(): string { return this.lead.message.trim(); }
+  private get trimmedPhone(): string { return this.lead.phone.trim(); }
+
+  /** The coach chooses whether the form asks for a phone number, and whether it is required. */
+  get phoneShown(): boolean { return !!this.form?.phoneShown; }
+  get phoneRequired(): boolean { return this.phoneShown && !!this.form?.phoneRequired; }
 
   get fullNameError(): string {
     if (!this.trimmedName) return 'CONTACT_ERROR_NAME_REQUIRED';
@@ -136,6 +143,13 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     return '';
   }
 
+  get phoneError(): string {
+    if (!this.phoneShown) return '';
+    if (!this.trimmedPhone) return this.phoneRequired ? 'CONTACT_ERROR_PHONE_REQUIRED' : '';
+    if (!PHONE_PATTERN.test(this.trimmedPhone)) return 'CONTACT_ERROR_PHONE_INVALID';
+    return '';
+  }
+
   get messageError(): string {
     if (!this.trimmedMessage) return 'CONTACT_ERROR_MESSAGE_REQUIRED';
     if (this.trimmedMessage.length > this.limits.message) return 'CONTACT_ERROR_MESSAGE_LENGTH';
@@ -147,14 +161,14 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   get canSubmit(): boolean {
-    return !this.fullNameError && !this.emailError && !this.messageError && !this.termsError && !this.submitting && !this.submitted;
+    return !this.fullNameError && !this.emailError && !this.phoneError && !this.messageError && !this.termsError && !this.submitting && !this.submitted;
   }
 
   submit(): void {
     if (!this.form || this.submitting || this.submitted) return;
     if (!this.canSubmit) {
       // Show every problem at once instead of a disabled button that does not say why.
-      this.touched = { fullName: true, email: true, message: true, terms: true };
+      this.touched = { fullName: true, email: true, phone: true, message: true, terms: true };
       return;
     }
     this.submitting = true;
@@ -163,6 +177,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
       fullName: this.trimmedName,
       email: this.trimmedEmail,
       message: this.trimmedMessage,
+      ...(this.phoneShown && this.trimmedPhone ? { phone: this.trimmedPhone } : {}),
       termsAccepted: this.lead.termsAccepted,
       website: this.lead.website,
     }).subscribe({
