@@ -255,15 +255,11 @@
   inset: 0;
   border: 1px solid rgba(92, 198, 255, 0.35);
   border-radius: 50%;
-  animation: ig-ripple 3.6s var(--ease-out) infinite;
   opacity: 0;
 
-  &--2 {
-    animation-delay: 1.2s;
-  }
-
-  &--3 {
-    animation-delay: 2.4s;
+  /* Started by tick(), together with the hand. */
+  &.is-wave {
+    animation: ig-ripple 2.6s var(--ease-out);
   }
 }
 
@@ -278,7 +274,7 @@
   -webkit-mask: radial-gradient(circle, transparent 54%, #000 55%, #000 60%, transparent 61%);
   mask: radial-gradient(circle, transparent 54%, #000 55%, #000 60%, transparent 61%);
   opacity: 0.7;
-  animation: ig-turn 40s linear infinite;
+  /* The face of the clock stays still; the hand (.ig-hand) does the tick-tock. */
   transition: opacity 0.6s var(--ease-out);
 
   &--inner {
@@ -286,13 +282,50 @@
     background: repeating-conic-gradient(from 3deg, rgba(92, 198, 255, 0.45) 0deg 1deg, transparent 1deg 12deg);
     -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%, #000 68%, transparent 69%);
     mask: radial-gradient(circle, transparent 62%, #000 63%, #000 68%, transparent 69%);
-    animation-direction: reverse;
-    animation-duration: 28s;
+    animation: ig-turn 28s linear infinite reverse;
   }
 }
 
 .ig-seal.is-busy .ig-dial {
-  animation-duration: 1.6s;
+  animation: ig-turn 1.6s linear infinite;
+}
+
+/* The hand: jumps one notch every second with a small spring (« tac »), driven by tick() in the component. */
+.ig-hand {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 2px;
+  height: 28px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff, rgba(92, 198, 255, 0.9) 40%, rgba(92, 198, 255, 0));
+  box-shadow: 0 0 10px rgba(92, 198, 255, 0.9);
+  transform: rotate(var(--ig-angle, 0deg));
+  transform-origin: 50% 63px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.8, 0.5, 1), opacity 0.4s var(--ease-out);
+
+  /* The bright tip. */
+  &::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 8px 2px rgba(92, 198, 255, 1), 0 0 22px 6px rgba(31, 169, 236, 0.6);
+  }
+}
+
+.ig-seal.is-busy .ig-hand {
+  animation: ig-turn 0.8s linear infinite;
+}
+
+.ig-seal.is-open .ig-hand {
+  opacity: 0;
 }
 
 .ig-seal.is-open .ig-dial {
@@ -300,6 +333,17 @@
 }
 
 .ig-seal__core {
+  /* A soft beat on every tick. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border: 1px solid rgba(92, 198, 255, 0.6);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   position: relative;
   display: grid;
   place-items: center;
@@ -324,7 +368,17 @@
   }
 }
 
+.ig-seal.is-tick .ig-seal__core::after {
+  animation: ig-tick 0.9s var(--ease-out);
+}
+
 .ig-seal.is-open {
+  /* Open: the clock stops. */
+  .ig-seal__core::after {
+    animation: none;
+    opacity: 0;
+  }
+
   .ig-seal__core {
     color: var(--success);
     border-color: rgba(52, 211, 153, 0.55);
@@ -344,6 +398,11 @@
 .ig-head {
   @media (min-width: 720px) {
     margin-inline: -90px;
+  }
+
+  /* The long title stays on 2 lines on a computer. */
+  @media (min-width: 1100px) {
+    margin-inline: -230px;
   }
 
   display: flex;
@@ -383,17 +442,18 @@
   margin: 20px 0 0;
   color: var(--ice);
   font-family: var(--display);
-  font-size: 40px;
+  font-size: 38px;
   letter-spacing: -0.04em;
-  line-height: 1.02;
+  line-height: 1.04;
 
   @media (min-width: 640px) {
-    font-size: 62px;
+    font-size: 56px;
   }
 }
 
 .ig-heading__line {
   display: block;
+  text-wrap: balance;
 }
 
 .ig-heading__accent {
@@ -834,61 +894,73 @@
 }
 
 /* ── Under the card ───────────────────────────────────────── */
-.ig-facts {
+/* No code: one compact bar under the card (Instagram). */
+.ig-apply {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.02);
 
-  /* One line under the card on a computer. */
-  @media (min-width: 720px) {
-    margin-inline: -80px;
-  }
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.025);
-    color: rgba(234, 244, 255, 0.6);
-    font-size: 12.5px;
-  }
-
-  i {
-    color: var(--blue-2);
-    font-size: 14px;
+  @media (max-width: 520px) {
+    flex-wrap: wrap;
   }
 }
 
-.ig-apply {
-  margin: 30px 0 0;
-  text-align: center;
+.ig-apply__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(45deg, #feda75, #fa7e1e 30%, #d62976 60%, #962fbf 85%, #4f5bd5);
+  color: #fff;
+  font-size: 19px;
+  box-shadow: 0 6px 20px -8px rgba(214, 41, 118, 0.7);
+}
 
-  p {
-    margin: 0;
-    color: rgba(234, 244, 255, 0.5);
-    font-size: 14px;
+.ig-apply__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ig-apply__title {
+  margin: 0;
+  color: var(--ice);
+  font-size: 14px;
+}
+
+.ig-apply__how {
+  margin: 2px 0 0;
+  color: rgba(234, 244, 255, 0.55);
+  font-size: 13px;
+  line-height: 1.45;
+
+  ::ng-deep strong {
+    color: var(--ice);
+    font-weight: 600;
   }
 }
 
 .ig-apply__link {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 10px 18px;
+  height: 40px;
+  padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--ice);
   font-size: 14px;
   text-decoration: none;
+  white-space: nowrap;
   transition: border-color 0.3s var(--ease-out), background-color 0.3s var(--ease-out);
 
   &:hover {
@@ -899,10 +971,14 @@
       transform: translateX(calc(4px * var(--yc-dir, 1))) scaleX(var(--ig-flip, 1));
     }
   }
+
+  @media (max-width: 520px) {
+    width: 100%;
+  }
 }
 
 .ig-member {
-  margin: 28px 0 0;
+  margin: 22px 0 0;
   color: rgba(234, 244, 255, 0.45);
   font-size: 14px;
   text-align: center;
@@ -1003,6 +1079,17 @@
   }
 }
 
+@keyframes ig-tick {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
 @keyframes ig-turn {
   to {
     transform: rotate(360deg);
@@ -1018,8 +1105,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ig-wrap,
   .ig-orb,
-  .ig-ring,
+  .ig-ring.is-wave,
   .ig-dial,
+  .ig-hand,
+  .ig-seal.is-tick .ig-seal__core::after,
   .ig-eyebrow::before,
   .ig-welcome,
   .ig-welcome__check,
@@ -1033,7 +1122,8 @@
 
   .ig-submit,
   .ig-submit::before,
-  .ig-seal__core {
+  .ig-seal__core,
+  .ig-hand {
     transition: none;
   }
 }
@@ -1053,6 +1143,7 @@
   .yc-login,
   .ig-submit,
   .ig-apply__link,
+  .ig-apply__title,
   .ig-member a,
   .ig-code input,
   .ig-code__prefix {
