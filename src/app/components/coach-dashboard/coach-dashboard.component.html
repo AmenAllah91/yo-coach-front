@@ -65,7 +65,7 @@
 
   <!-- First steps of a new coach (discover with the example client, then start for real). -->
   <!-- Team of coaches (TEAM-10): the first-steps guide is the head coach's account, not shown to an assistant. -->
-  <app-first-steps *ngIf="!teamSpace.isTeamSpace()" class="cdash-first-steps" (exampleChanged)="refresh()"></app-first-steps>
+  <app-first-steps *ngIf="!teamSpace.isTeamSpace()" class="cdash-first-steps" (exampleChanged)="refresh()" (startAction)="onFirstStep($event)"></app-first-steps>
 
   <!-- ===================== KPIs ===================== -->
   <section class="kpis" *ngIf="isVisible('KPIS')" [attr.aria-label]="'CDASH.KPIS' | translate">
@@ -191,7 +191,7 @@
     (importFile)="importNutritionFile()"
   ></app-choose-plan-type-modal>
 
-  <app-client-picker [action]="pickerAction" (closed)="pickerAction = null"></app-client-picker>
+  <app-client-picker [action]="pickerAction" [realOnly]="pickerRealOnly" (closed)="pickerAction = null"></app-client-picker>
 
   <app-post-create-assign (assigned)="refresh()"></app-post-create-assign>
 </div>

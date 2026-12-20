@@ -25,10 +25,11 @@ describe('First steps checklist', () => {
     ],
     start: [
       { key: 'PROFILE', done: false, optional: false },
-      { key: 'BRANDING', done: false, optional: false },
-      { key: 'PROGRAM', done: false, optional: false },
+      { key: 'WORKOUT_PROGRAM', done: false, optional: false },
+      { key: 'NUTRITION_PLAN', done: false, optional: false },
       { key: 'INVITE', done: false, optional: false },
-      { key: 'WEBSITE', done: false, optional: true },
+      { key: 'ASSIGN', done: false, optional: false, waiting: true },
+      { key: 'CHECKIN', done: false, optional: false, waiting: true },
     ],
     completed: false,
     ...patch,
@@ -47,9 +48,9 @@ describe('First steps checklist', () => {
     fixture.detectChanges();
   });
 
-  it('counts the discovery steps and the required real steps, not the optional website', () => {
+  it('counts the discovery steps and the required real steps', () => {
     const component = fixture.componentInstance;
-    expect(component.steps.length).toBe(9);
+    expect(component.steps.length).toBe(11);
     expect(component.doneCount).toBe(1);
     expect(component.exampleName).toBe('Sami');
     expect(fixture.nativeElement.querySelector('.first-steps')).not.toBeNull();
@@ -60,9 +61,72 @@ describe('First steps checklist', () => {
     fixture.componentInstance.status = status();
     fixture.detectChanges();
     const component = fixture.componentInstance;
-    expect(component.steps.length).toBe(8);
+    expect(component.steps.length).toBe(10);
     expect(component.discoverSteps.map((s) => s.key)).not.toContain('AI_PROGRAM');
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('COACH_GUIDE.STEP.AI_PROGRAM.TITLE');
+  });
+
+  it('2026-12-20: no logo, colours or website step; an optional step is not counted', () => {
+    const component = fixture.componentInstance;
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(component.startSteps.map((s) => s.key)).toEqual(['PROFILE', 'WORKOUT_PROGRAM', 'NUTRITION_PLAN', 'INVITE', 'ASSIGN', 'CHECKIN']);
+    expect(text).not.toContain('BRANDING');
+    expect(text).not.toContain('WEBSITE');
+    component.status = status();
+    component.status.start[1].optional = true; // a nutrition coach: the workout program is optional
+    expect(component.steps.length).toBe(10);
+  });
+
+  it('Assigner and Check-in wait for the client: invite first, then « waiting for your client »', () => {
+    const rows = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.fs-steps li'));
+    const row = (key: string) => rows().find((li) => li.textContent?.includes(`COACH_GUIDE.STEP.${key}.TITLE`))!;
+    expect(row('ASSIGN').querySelector('.fs-action')).toBeNull();
+    expect(row('ASSIGN').querySelector('.fs-waiting')?.textContent).toContain('COACH_GUIDE.INVITE_FIRST');
+    expect(row('CHECKIN').querySelector('.fs-waiting')?.textContent).toContain('COACH_GUIDE.INVITE_FIRST');
+    expect(row('INVITE').querySelector('.fs-action')).not.toBeNull();
+
+    const invited = status();
+    invited.start[3].done = true;
+    guide.load.and.returnValue(of(invited));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(row('ASSIGN').querySelector('.fs-waiting')?.textContent).toContain('COACH_GUIDE.WAITING_CLIENT');
+
+    const joined = status();
+    joined.start[3].done = true;
+    joined.start[4].waiting = false;
+    joined.start[5].waiting = false;
+    guide.load.and.returnValue(of(joined));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(row('ASSIGN').querySelector('.fs-waiting')).toBeNull();
+    expect(row('ASSIGN').querySelector('.fs-action')).not.toBeNull();
+    expect(row('CHECKIN').querySelector('.fs-action')).not.toBeNull();
+  });
+
+  it('opens each « start for real » step where it is done', () => {
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    const asked: string[] = [];
+    component.startAction.subscribe((action) => asked.push(action));
+
+    component.openStart('WORKOUT_PROGRAM');
+    expect(router.navigate).toHaveBeenCalledWith(['/workout/create-workout'], { queryParams: { returnUrl: '/coach-dashboard' } });
+    component.openStart('NUTRITION_PLAN');
+    component.openStart('ASSIGN');
+    component.openStart('CHECKIN');
+    expect(asked).toEqual(['nutrition-plan', 'assign-workout', 'checkin']);
+    component.openStart('INVITE');
+    expect(component.showAddClient).toBeTrue();
+
+    // Only a nutrition plan made, or a nutrition coach: « Assigner » opens the nutrition plans.
+    component.status!.start[2].done = true;
+    component.openStart('ASSIGN');
+    component.status = status();
+    component.status.start[1].optional = true;
+    component.openStart('ASSIGN');
+    expect(asked.slice(3)).toEqual(['assign-nutrition', 'assign-nutrition']);
   });
 
   it('opens the example client and records the step', () => {
