@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { FeatherModule } from 'angular-feather';
@@ -36,11 +36,11 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     descriptionBlocks: [], video: { url: '' }, published: true,
   };
 
-  async function create(site: any, waiting: WebsiteAssistantDraft | null): Promise<void> {
+  async function create(site: any, waiting: WebsiteAssistantDraft | null, query: Record<string, string> = {}): Promise<void> {
     websites = jasmine.createSpyObj<WebsiteService>('WebsiteService',
       ['getMyWebsite', 'getAssistantDraft', 'deleteAssistantDraft', 'saveMyWebsite']);
-    websites.getMyWebsite.and.returnValue(of(site));
-    websites.getAssistantDraft.and.returnValue(of(waiting));
+    websites.getMyWebsite.and.returnValue(of(site ? JSON.parse(JSON.stringify(site)) : site));
+    websites.getAssistantDraft.and.returnValue(of(waiting ? JSON.parse(JSON.stringify(waiting)) : waiting));
     websites.deleteAssistantDraft.and.returnValue(of(undefined));
     websites.saveMyWebsite.and.callFake((payload: any) => of(payload));
     await TestBed.configureTestingModule({
@@ -52,6 +52,7 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
         { provide: CoachSettingsService, useValue: { loadConfig: () => of({}) } },
         { provide: CoachSubscriptionStateService, useValue: { websiteLocked: () => of(false) } },
         { provide: AiQuotaService, useValue: { overview: () => of({}) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(WebsiteBuilderComponent);
@@ -112,4 +113,124 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     expect(fixture.nativeElement.querySelector('.wb-assistant')).toBeNull();
   });
 
+
+  // --- Lot 2 (2026-12-20) ---
+
+  it('Apply also puts the whole design, the colors and the questions of the AI', async () => {
+    await create({ ...savedSite, design: { heroImage: 'https://cdn/hero.jpg' } }, {
+      ...draft,
+      design: { layout: 'cover', mode: 'dark', servicesStyle: 'pricing', testimonialsStyle: 'quote', sectionOrder: ['faq', 'services'] },
+      colors: { primary: '#111111', secondary: '#1f1f1f', accent: '#e11d48', background: '#0a0a0a', text: '#f5f5f5', announcementBg: '#111111', announcementText: '#ffffff' },
+      faq: [{ question: 'Matériel ?', answer: 'Non.' }],
+    });
+    component.applyAssistantDraft();
+    expect(component.design.layout).toBe('cover');
+    expect(component.design.servicesStyle).toBe('pricing');
+    expect(component.design.sectionOrder[0]).toBe('faq');
+    expect(component.design.heroImage).toBe('https://cdn/hero.jpg');
+    expect(component.colors.accent).toBe('#e11d48');
+    expect(component.faq).toEqual([{ question: 'Matériel ?', answer: 'Non.' }]);
+  });
+
+  it('keeps the coach colors and questions when the AI sends none', async () => {
+    await create({ ...savedSite, colors: { primary: '#123456', secondary: '#eeeeee', accent: '#ff0000', background: '#ffffff', text: '#111111', announcementBg: '#123456', announcementText: '#ffffff' },
+      faq: [{ question: 'Q ?', answer: 'R.' }] }, draft);
+    component.applyAssistantDraft();
+    expect(component.colors.primary).toBe('#123456');
+    expect(component.faq.length).toBe(1);
+  });
+
+  it('adds a suggested question in one click, saves only filled questions', async () => {
+    await create(savedSite, null);
+    component.addFaq('WB_FAQ_SUGGEST_2');
+    component.addFaq();
+    expect(component.faq.length).toBe(2);
+    expect(component.unusedFaqSuggestions).not.toContain('WB_FAQ_SUGGEST_2');
+    component.faq[0].answer = 'Non, des haltères suffisent.';
+    component.saveWebsite();
+    const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
+    expect(payload.faq).toEqual([{ question: 'WB_FAQ_SUGGEST_2', answer: 'Non, des haltères suffisent.' }]);
+  });
+
+  it('warns when the text is hard to read on the background', async () => {
+    await create(savedSite, null);
+    component.colors = { ...component.colors, text: '#777777', background: '#888888' };
+    expect(component.textHardToRead).toBeTrue();
+    component.colors = { ...component.colors, text: '#111111', background: '#ffffff' };
+    expect(component.textHardToRead).toBeFalse();
+  });
+
+  it('a palette from the photo sets the colors and light or dark', async () => {
+    await create(savedSite, null);
+    component.photoPalettes = (await import('../models/photo-palette')).palettesFromColors(['#e11d48']);
+    component.applyPhotoPalette(component.photoPalettes[2]);
+    expect(component.design.mode).toBe('dark');
+    expect(component.colors.background).toBe(component.photoPalettes[2].colors.background);
+    expect(component.isPhotoPaletteApplied(component.photoPalettes[2])).toBeTrue();
+  });
+
+  // --- Assistant « Mon site en 5 minutes » (2026-12-20) ---
+
+  it('opens the assistant by itself for a coach without a site, not for one with a site', async () => {
+    await create(null, null);
+    expect(component.wizardOpen).toBeTrue();
+    expect(component.wizardPhotosOnly).toBeFalse();
+    TestBed.resetTestingModule();
+    await create(savedSite, null);
+    expect(component.wizardOpen).toBeFalse();
+  });
+
+  it('opens only the photos from the link of ChatGPT / Claude', async () => {
+    await create(savedSite, null, { assistant: 'photos' });
+    expect(component.wizardOpen).toBeTrue();
+    expect(component.wizardPhotosOnly).toBeTrue();
+  });
+
+  it('puts the chosen site in the page and publishes it', async () => {
+    await create(savedSite, null);
+    const look = { key: 'look-0', presetKey: 'noir', design: { layout: 'cover', mode: 'dark', servicesStyle: 'pricing' } as any,
+      colors: { primary: '#111111', secondary: '#1f1f1f', accent: '#e11d48', background: '#0a0a0a', text: '#f5f5f5', announcementBg: '#111111', announcementText: '#ffffff' } };
+    component.applyWizard({
+      photosOnly: false, publish: true, photo: 'https://cdn/new.jpg', logo: 'https://cdn/logo.png',
+      diplomas: [{ image: 'https://cdn/d.jpg', title: 'BPJEPS' }], pairs: [{ before: 'https://cdn/b.jpg', after: 'https://cdn/a.jpg' }],
+      fullName: 'Sara Ben Ali', language: 'fr', look,
+      texts: { title: 'Coach nutrition', slogan: 'Mieux manger.', bio: 'Je suis Sara, coach nutrition en ligne. J\'aide les femmes.',
+        blocks: ['Ma méthode.'], services: [{ title: 'Bilan', description: 'Vos habitudes.', price: '50 TND' }], ctaLabel: 'Prendre rendez-vous',
+        faq: [{ question: 'Q ?', answer: 'R.' }], stats: [{ value: '8 ans', label: 'd\'expérience' }] },
+      socialLinks: { instagram: 'https://instagram.com/sara', facebook: '', tiktok: '', whatsapp: '+216 20 123 456' },
+    });
+    expect(component.profile.title).toBe('Coach nutrition');
+    expect(component.profile.logo).toBe('https://cdn/logo.png');
+    expect(component.services[0].image).toBe('https://cdn/service.jpg'); // photo of the first offer kept
+    expect(component.certificates.length).toBe(1);
+    expect(component.results.length).toBe(1);
+    expect(component.testimonials.length).toBe(1); // reviews stay
+    expect(component.design.layout).toBe('cover');
+    expect(component.colors.accent).toBe('#e11d48');
+    expect(component.selectedPresetKey).toBe('noir');
+    expect(component.socialLinks.whatsapp).toBe('+216 20 123 456');
+    expect(component.stats.length).toBe(1);
+    const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
+    expect(payload.published).toBeTrue();
+    expect(payload.profile.logo).toBe('https://cdn/logo.png');
+    expect(payload.faq).toEqual([{ question: 'Q ?', answer: 'R.' }]);
+  });
+
+  it('saves the photos of a coach without a site offline, waiting for the texts', async () => {
+    await create(null, null, { assistant: 'photos' });
+    component.applyWizard({ photosOnly: true, publish: false, photo: 'https://cdn/p.jpg', logo: '', diplomas: [], pairs: [] });
+    expect(component.wizardPhotosSaved).toBeTrue();
+    const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
+    expect(payload.published).toBeFalse();
+    expect(payload.profile.image).toBe('https://cdn/p.jpg');
+  });
+
+  it('Apply of ChatGPT / Claude also puts figures, links and video', async () => {
+    await create(savedSite, { ...draft, stats: [{ value: '8 ans', label: 'd\'expérience' }],
+      socialLinks: { instagram: 'https://instagram.com/sara' }, videoUrl: 'https://youtu.be/abc123' });
+    component.applyAssistantDraft();
+    expect(component.stats).toEqual([{ value: '8 ans', label: 'd\'expérience' }]);
+    expect(component.socialLinks.instagram).toBe('https://instagram.com/sara');
+    expect(component.video.url).toBe('https://youtu.be/abc123');
+  });
 });

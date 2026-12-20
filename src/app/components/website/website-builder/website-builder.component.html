@@ -27,6 +27,9 @@
         <span aria-hidden="true">✨</span><span>{{ 'AI_SITE_BUTTON' | translate }}</span>
         <small class="wb-ai-count" *ngIf="aiQuota && aiQuota.limit !== null">{{ aiQuota.remaining }}/{{ aiQuota.limit }}</small>
       </button>
+      <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading || brandingLocked">
+        <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
+      </button>
       <button type="button" class="wb-button" (click)="openPreview()">
         <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
       </button>
@@ -58,6 +61,16 @@
     <a *ngIf="brandingLocked" routerLink="/subscription/change-plan">{{ 'AI_SEE_PLANS' | translate }}</a>
     <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="aiApplied = false"><i-feather name="x"></i-feather></button>
   </div>
+
+  <div class="wb-alert wb-alert--success" *ngIf="wizardPhotosSaved" role="status">
+    <i-feather name="check-circle"></i-feather>
+    <span>{{ 'WIZ_PHOTOS_SAVED' | translate }}</span>
+    <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="wizardPhotosSaved = false"><i-feather name="x"></i-feather></button>
+  </div>
+
+  <app-website-wizard *ngIf="wizardOpen" [language]="language" [fullName]="profile.fullName" [photo]="profile.image" [logo]="profile.logo || ''"
+                      [hasSite]="hasSavedSite" [photosOnly]="wizardPhotosOnly" [publicAddress]="publicSiteUrl"
+                      (finished)="applyWizard($event)" (closed)="wizardOpen = false"></app-website-wizard>
 
   <app-website-ai-dialog [hasTexts]="aiHasTexts" [quota]="aiQuota" [language]="language" (drafted)="applyAiDraft($event)"></app-website-ai-dialog>
 
@@ -352,6 +365,38 @@
             </div>
             <button type="button" class="wb-button wb-button--small" (click)="resetThemeColors()"><i-feather name="rotate-ccw"></i-feather>{{ 'WB_RESET_COLORS' | translate }}</button>
           </div>
+          <!-- Colors from the photo (lot 2) -->
+          <div class="wb-photo-colors">
+            <div class="wb-photo-colors__head">
+              <i-feather name="image"></i-feather>
+              <div>
+                <strong>{{ 'WB_PHOTO_COLORS' | translate }}</strong>
+                <small>{{ 'WB_PHOTO_COLORS_HINT' | translate }}</small>
+              </div>
+              <button *ngIf="profile.image" type="button" class="wb-button wb-button--small" (click)="colorsFromPhoto()" [disabled]="readingPhoto">
+                {{ (readingPhoto ? 'WB_PHOTO_COLORS_READING' : 'WB_PHOTO_COLORS_USE_MINE') | translate }}
+              </button>
+              <label class="wb-button wb-button--small">
+                {{ 'WB_PHOTO_COLORS_PICK' | translate }}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPalettePhotoSelected($event)" />
+              </label>
+            </div>
+            <p class="wb-hint" *ngIf="photoPaletteProblem === 'none'">{{ 'WB_PHOTO_COLORS_NONE' | translate }}</p>
+            <p class="wb-hint" *ngIf="photoPaletteProblem === 'blocked'">{{ 'WB_PHOTO_COLORS_BLOCKED' | translate }}</p>
+            <div class="wb-photo-colors__list" *ngIf="photoPalettes.length">
+              <button type="button" class="wb-palette" *ngFor="let palette of photoPalettes"
+                      [class.is-selected]="isPhotoPaletteApplied(palette)" [attr.aria-pressed]="isPhotoPaletteApplied(palette)" (click)="applyPhotoPalette(palette)">
+                <span class="wb-palette__sample" [style.background]="palette.colors.background" [style.color]="palette.colors.text">
+                  <span class="wb-palette__bar" [style.background]="palette.colors.primary"></span>
+                  <b>Aa</b>
+                  <span class="wb-palette__btn" [style.background]="palette.colors.accent"></span>
+                  <span class="wb-palette__card" [style.background]="palette.colors.secondary"></span>
+                </span>
+                <strong>{{ palette.label | translate }}</strong>
+              </button>
+            </div>
+          </div>
+
           <div class="wb-colors">
             <label class="wb-color">
               <input type="color" [(ngModel)]="colors.primary" />
@@ -379,6 +424,8 @@
               <code>{{ colors.text }}</code>
             </label>
           </div>
+
+          <p class="wb-alert wb-alert--warn wb-contrast" *ngIf="textHardToRead"><i-feather name="alert-triangle"></i-feather>{{ 'WB_TEXT_HARD_TO_READ' | translate }}</p>
 
           <div class="wb-sample wb-sample--design" [style.background]="colors.background" [style.color]="colors.text">
             <span class="wb-label" [style.color]="colors.text">{{ 'PREVIEW_FORM' | translate }}</span>
@@ -441,6 +488,22 @@
                 <button *ngIf="profile.image" type="button" class="wb-button wb-button--small" (click)="removeProfileImage()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
               </div>
               <span class="wb-hint">{{ 'WB_IMAGE_RULES' | translate }} {{ 'WB_PHOTO_FALLBACK_HINT' | translate }}</span>
+            </div>
+          </div>
+          <div class="wb-photo wb-photo--logo">
+            <div class="wb-photo__image wb-photo__image--logo" [style.backgroundImage]="cssImage(profile.logo || '')">
+              <i-feather name="star" *ngIf="!profile.logo"></i-feather>
+            </div>
+            <div class="wb-photo__actions">
+              <span class="wb-label">{{ 'WIZ_MY_LOGO' | translate }}</span>
+              <div class="wb-inline-actions">
+                <label class="wb-button wb-button--small">
+                  <i-feather name="upload"></i-feather>{{ (profile.logo ? 'CHANGE_IMAGE' : 'UPLOAD_IMAGE') | translate }}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onLogoSelected($event)" />
+                </label>
+                <button *ngIf="profile.logo" type="button" class="wb-button wb-button--small" (click)="profile.logo = ''"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
+              </div>
+              <span class="wb-hint">{{ 'WIZ_LOGO_HINT' | translate }}</span>
             </div>
           </div>
           <div class="wb-grid-2">
@@ -555,6 +618,14 @@
             <h2>{{ 'SERVICES' | translate }}</h2>
             <p>{{ 'WB_SERVICES_HINT' | translate }}</p>
           </header>
+          <div class="wb-label">{{ 'WB_SECTION_SHAPE' | translate }}</div>
+          <div class="wb-options wb-options--shape">
+            <button type="button" class="wb-option" *ngFor="let option of servicesStyleOptions" [class.is-selected]="design.servicesStyle === option.value" [attr.aria-pressed]="design.servicesStyle === option.value" (click)="setDesign('servicesStyle', option.value)">
+              <span class="wb-shape" [ngClass]="'is-' + option.value"><i></i><i></i><i></i></span>
+              <strong>{{ option.label | translate }}</strong>
+              <small>{{ option.hint | translate }}</small>
+            </button>
+          </div>
           <div class="wb-empty" *ngIf="!services.length"><i-feather name="briefcase"></i-feather><span>{{ 'WB_SERVICES_EMPTY' | translate }}</span></div>
           <div class="wb-item" *ngFor="let service of services; let i = index; trackBy: trackByIndex">
             <div class="wb-item__head">
@@ -666,6 +737,14 @@
             <h2>{{ 'TESTIMONIALS' | translate }}</h2>
             <p>{{ 'WB_TESTIMONIALS_HINT' | translate }}</p>
           </header>
+          <div class="wb-label">{{ 'WB_SECTION_SHAPE' | translate }}</div>
+          <div class="wb-options wb-options--shape">
+            <button type="button" class="wb-option" *ngFor="let option of testimonialsStyleOptions" [class.is-selected]="design.testimonialsStyle === option.value" [attr.aria-pressed]="design.testimonialsStyle === option.value" (click)="setDesign('testimonialsStyle', option.value)">
+              <span class="wb-shape" [ngClass]="'is-' + option.value"><i></i><i></i><i></i></span>
+              <strong>{{ option.label | translate }}</strong>
+              <small>{{ option.hint | translate }}</small>
+            </button>
+          </div>
           <div class="wb-empty" *ngIf="!testimonials.length"><i-feather name="message-square"></i-feather><span>{{ 'WB_TESTIMONIALS_EMPTY' | translate }}</span></div>
           <div class="wb-item" *ngFor="let testimonial of testimonials; let i = index; trackBy: trackByIndex">
             <div class="wb-item__head">
@@ -693,6 +772,41 @@
           </div>
           <p class="wb-hint wb-hint--consent" *ngIf="testimonials.length"><i-feather name="shield"></i-feather>{{ 'WB_TESTIMONIALS_CONSENT' | translate }}</p>
           <button type="button" class="wb-button wb-button--add" (click)="addTestimonial()"><i-feather name="plus"></i-feather>{{ 'ADD_TESTIMONIAL' | translate }}</button>
+        </section>
+
+        <!-- QUESTIONS (lot 2) -->
+        <section *ngIf="activeSection === 'faq'">
+          <header class="wb-panel__head">
+            <h2>{{ 'WB_SECTION_FAQ' | translate }}</h2>
+            <p>{{ 'WB_FAQ_HINT' | translate }}</p>
+          </header>
+          <div class="wb-faq-suggest" *ngIf="canAddFaq && unusedFaqSuggestions.length">
+            <span class="wb-label">{{ 'WB_FAQ_SUGGESTIONS' | translate }}</span>
+            <div class="wb-chips">
+              <button type="button" class="wb-chip" *ngFor="let key of unusedFaqSuggestions" (click)="addFaq(key)"><i-feather name="plus"></i-feather>{{ key | translate }}</button>
+            </div>
+          </div>
+          <div class="wb-empty" *ngIf="!faq.length"><i-feather name="help-circle"></i-feather><span>{{ 'WB_FAQ_EMPTY' | translate }}</span></div>
+          <div class="wb-item" *ngFor="let item of faq; let i = index; trackBy: trackByIndex">
+            <div class="wb-item__head">
+              <span class="wb-item__kind">{{ 'WB_FAQ_ITEM' | translate:{ number: i + 1 } }}</span>
+              <div class="wb-item__tools">
+                <button type="button" class="wb-icon" (click)="moveFaq(i, -1)" [disabled]="i === 0" [attr.aria-label]="'WB_MOVE_UP' | translate"><i-feather name="arrow-up"></i-feather></button>
+                <button type="button" class="wb-icon" (click)="moveFaq(i, 1)" [disabled]="i === faq.length - 1" [attr.aria-label]="'WB_MOVE_DOWN' | translate"><i-feather name="arrow-down"></i-feather></button>
+                <button type="button" class="wb-icon wb-icon--danger" (click)="removeFaq(i)" [attr.aria-label]="'DELETE' | translate"><i-feather name="trash-2"></i-feather></button>
+              </div>
+            </div>
+            <div class="wb-field">
+              <label class="wb-label">{{ 'WB_FAQ_QUESTION' | translate }}</label>
+              <input class="wb-input" type="text" maxlength="200" [(ngModel)]="item.question" [placeholder]="'WB_FAQ_QUESTION_PLACEHOLDER' | translate" />
+            </div>
+            <div class="wb-field">
+              <label class="wb-label">{{ 'WB_FAQ_ANSWER' | translate }}</label>
+              <textarea class="wb-textarea" rows="3" maxlength="1000" [(ngModel)]="item.answer" [placeholder]="'WB_FAQ_ANSWER_PLACEHOLDER' | translate"></textarea>
+              <small class="wb-hint" *ngIf="item.question.trim() && !item.answer.trim()">{{ 'WB_FAQ_NEEDS_ANSWER' | translate }}</small>
+            </div>
+          </div>
+          <button type="button" class="wb-button wb-button--add" *ngIf="canAddFaq" (click)="addFaq()"><i-feather name="plus"></i-feather>{{ 'WB_FAQ_ADD' | translate }}</button>
         </section>
 
         <!-- SOCIAL LINKS -->
