@@ -405,6 +405,7 @@ export const APP_ROUTE: Route[] = [
       {
         path: 'theme', canActivate: [featureOnGuard('feature.branding')],
         loadComponent: () => import('./components/theme/theme-colors/theme-colors.component').then((m) => m.ThemeColorsComponent),
+        canDeactivate: [unsavedChangesGuard],
       },
     ],
   },
