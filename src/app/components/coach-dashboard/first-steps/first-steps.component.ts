@@ -14,9 +14,15 @@ import { AddClientModalComponent } from '../../clients/add-client-modal/add-clie
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
 /**
+ * What the dashboard opens for a « start for real » step (2026-12-20): the nutrition chooser of « Nouveau », or the
+ * client picker (real clients only) before the profile's own « Assigner » or check-in window.
+ */
+export type FirstStepsAction = 'nutrition-plan' | 'assign-workout' | 'assign-nutrition' | 'checkin';
+
+/**
  * "First steps" checklist of the coach dashboard. Part 1 (while the example client exists): discover the app on him.
- * Part 2: start for real; those steps tick themselves from the coach's real data. The example client can be removed,
- * or brought back, from here at any time.
+ * Part 2: start for real (photo, workout program, nutrition plan, invite, assign, check-in); those steps tick
+ * themselves from the coach's real data. The example client can be removed, or brought back, from here at any time.
  */
 @Component({
   selector: 'app-first-steps',
@@ -29,6 +35,8 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 export class FirstStepsComponent implements OnInit {
   /** The example client was removed or brought back: the dashboard reads its numbers again. */
   @Output() exampleChanged = new EventEmitter<void>();
+  /** A step the dashboard opens with its own windows (nutrition chooser, client picker). */
+  @Output() startAction = new EventEmitter<FirstStepsAction>();
 
   status: CoachGuideStatus | null = null;
   busy = false;
@@ -66,15 +74,13 @@ export class FirstStepsComponent implements OnInit {
     return this.switches.isOff('ai.workout') ? steps.filter((step) => step.key !== 'AI_PROGRAM') : steps;
   }
 
-  /** The « start » steps without the ones the admin turned off. */
   get startSteps(): CoachGuideStep<string>[] {
-    return (this.status?.start ?? []).filter((step) => !this.switchedOff(step.key));
+    return this.status?.start ?? [];
   }
 
-  /** Feature switches (2026-12-15): the branding and website steps go away while the admin turned them off. */
-  private switchedOff(key: string): boolean {
-    return (key === 'BRANDING' && this.switches.isOff('feature.branding'))
-      || (key === 'WEBSITE' && this.switches.isOff('feature.website'));
+  /** The invitation is sent (or a client is there): a waiting step then waits for the client to join. */
+  get invited(): boolean {
+    return !!this.status?.start.find((step) => step.key === 'INVITE')?.done;
   }
 
   get steps(): CoachGuideStep<string>[] {
@@ -117,14 +123,25 @@ export class FirstStepsComponent implements OnInit {
     switch (step) {
       // The photo and the presentation the clients see: Réglages › Ma présentation (2026-12-09).
       case 'PROFILE': void this.router.navigate(['/configuration'], { queryParams: { tab: 'publicProfile' } }); break;
-      case 'BRANDING': void this.router.navigate(['/theme']); break;
-      case 'WEBSITE': void this.router.navigate(['/websites/create']); break;
-      case 'PROGRAM':
-        void this.router.navigate([this.status?.challenge === 'NUTRITION_PLANS' ? '/nutrition/plans' : '/workout/create-workout'],
-          { queryParams: { returnUrl: '/coach-dashboard' } });
+      case 'WORKOUT_PROGRAM':
+        void this.router.navigate(['/workout/create-workout'], { queryParams: { returnUrl: '/coach-dashboard' } });
         break;
+      case 'NUTRITION_PLAN': this.startAction.emit('nutrition-plan'); break;
       case 'INVITE': this.showAddClient = true; break;
+      case 'ASSIGN': this.startAction.emit(this.assignNutrition ? 'assign-nutrition' : 'assign-workout'); break;
+      case 'CHECKIN': this.startAction.emit('checkin'); break;
     }
+  }
+
+  /**
+   * « Assigner »: a nutrition plan when the coach made one and no workout program yet, or when the workout step is
+   * optional (a nutrition coach); a workout program otherwise.
+   */
+  private get assignNutrition(): boolean {
+    const workout = this.status?.start.find((step) => step.key === 'WORKOUT_PROGRAM');
+    const nutrition = this.status?.start.find((step) => step.key === 'NUTRITION_PLAN');
+    if (nutrition?.done && !workout?.done) return true;
+    return !!workout?.optional && !workout.done;
   }
 
   removeExample(): void {

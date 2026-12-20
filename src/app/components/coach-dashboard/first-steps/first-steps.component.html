@@ -42,9 +42,13 @@
             </strong>
             <small>{{ 'COACH_GUIDE.STEP.' + step.key + '.HINT' | translate }}</small>
           </span>
-          <button type="button" class="fs-action" *ngIf="!step.done" (click)="openStart(step.key)">
+          <button type="button" class="fs-action" *ngIf="!step.done && !step.waiting" (click)="openStart(step.key)">
             {{ 'COACH_GUIDE.STEP.' + step.key + '.ACTION' | translate }}
           </button>
+          <!-- Assigner / Check-in need a client who joined: no button that leads nowhere (2026-12-20). -->
+          <span class="fs-waiting" *ngIf="!step.done && step.waiting">
+            {{ (invited ? 'COACH_GUIDE.WAITING_CLIENT' : 'COACH_GUIDE.INVITE_FIRST') | translate }}
+          </span>
         </li>
       </ul>
     </div>

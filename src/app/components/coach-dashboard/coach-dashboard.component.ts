@@ -33,7 +33,7 @@ import { RecentActivitiesComponent } from './recent-activities/recent-activities
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
 import { ClientPickerComponent } from './client-picker/client-picker.component';
 import { PickerAction } from './client-picker/client-picker.rules';
-import { FirstStepsComponent } from './first-steps/first-steps.component';
+import { FirstStepsAction, FirstStepsComponent } from './first-steps/first-steps.component';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
 import { ALERT_ICONS, localeOf } from './shared/dashboard-format';
@@ -102,6 +102,8 @@ export class CoachDashboardComponent implements OnInit {
   showChoosePlanTypeModal = false;
   /** « Nouveau › Pour un client »: the client picker is open for this action. */
   pickerAction: PickerAction | null = null;
+  /** The picker was opened by the « Premiers pas » guide: real clients only. */
+  pickerRealOnly = false;
 
   private loadedAt = 0;
   private readonly summaryLoads = new Subject<void>();
@@ -384,9 +386,20 @@ export class CoachDashboardComponent implements OnInit {
   // ---- « Nouveau » menu
 
   /** « Envoyer un check-in à… », « Assigner un programme à… », … : the client first, then the profile's own window. */
-  pickClientFor(action: PickerAction): void {
+  pickClientFor(action: PickerAction, realOnly = false): void {
     this.quickActionsOpen = false;
+    this.pickerRealOnly = realOnly;
     this.pickerAction = action;
+  }
+
+  /** « Premiers pas » (2026-12-20): the same windows as « Nouveau », the example client left out of the picker. */
+  onFirstStep(action: FirstStepsAction): void {
+    switch (action) {
+      case 'nutrition-plan': this.addNutritionPlan(); break;
+      case 'assign-workout': this.pickClientFor('workout', true); break;
+      case 'assign-nutrition': this.pickClientFor('nutrition', true); break;
+      case 'checkin': this.pickClientFor('checkin', true); break;
+    }
   }
 
   addClient(): void {
