@@ -28,6 +28,7 @@ import { CoachLandingPreviewComponent } from "../coach-landing-preview/coach-lan
       [results]="data.results"
       [certificates]="data.certificates"
       [testimonials]="data.testimonials"
+      [faq]="data.faq || []"
       [descriptionBlocks]="data.descriptionBlocks">
     </app-coach-landing-preview>
   `

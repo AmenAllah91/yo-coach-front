@@ -153,6 +153,9 @@ export interface CoachWebsitePayload {
     text: string;
   }>;
 
+  /** Lot 2 (2026-12-20): « Questions fréquentes ». */
+  faq: Array<{ question: string; answer: string }>;
+
   published: boolean;
 }
 /** IA-20: the coach's answers for the AI website (fixed codes, a few short texts, nothing personal). */
@@ -180,6 +183,15 @@ export interface WebsiteAiDraft {
  * coach applies it in the builder and saves. slug: proposed address, only for a coach without a saved site.
  */
 export interface WebsiteAssistantDraft extends WebsiteAiDraft {
+  /** Lot 2: the whole design chosen by the AI (on top of the preset). */
+  design?: Partial<WebsiteDesign> | null;
+  /** Lot 2: the AI's colors; null when the coach keeps theirs. */
+  colors?: CoachWebsitePayload['colors'] | null;
+  faq?: { question: string; answer: string }[] | null;
+  /** Assistant (2026-12-20): only what the coach gave. */
+  stats?: { value: string; label: string }[] | null;
+  socialLinks?: Partial<SocialLinks> | null;
+  videoUrl?: string | null;
   language?: string | null;
   slug?: string | null;
   createdAt?: string | null;
