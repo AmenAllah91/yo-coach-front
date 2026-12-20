@@ -16,7 +16,7 @@ import { toWebsiteVideoEmbedUrl } from '../models/website-video';
 import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog.component';
 import { hasWebsiteTexts, mergeWebsiteAiDraft } from '../models/website-ai';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
-import { WebsiteAiDraft } from '../../../service/website.service';
+import { WebsiteAiDraft, WebsiteAssistantDraft } from '../../../service/website.service';
 import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.service';
 import {
   ButtonStyle, EMPTY_SOCIAL_LINKS, FontPairing, HeroBackground, HeroLayout, Radius, SECTION_KEYS, SectionKey, SiteColors,
@@ -158,6 +158,47 @@ export class WebsiteBuilderComponent implements OnInit {
    * preset is applied; a coach who already saved a site keeps their colors (only the layout, fonts and shapes change).
    */
   applyAiDraft(draft: WebsiteAiDraft): void {
+    this.putDraftInPage(draft);
+    if (this.aiQuota && this.aiQuota.limit !== null) {
+      this.aiQuota = { ...this.aiQuota, used: this.aiQuota.used + 1, remaining: Math.max(0, (this.aiQuota.remaining ?? 0) - 1) };
+    }
+  }
+
+  /** Website by ChatGPT / Claude (2026-12-20): the draft prepared by the coach's linked AI, shown in a banner. */
+  assistantDraft: WebsiteAssistantDraft | null = null;
+  /** The draft is in the page: it is deleted once the coach saves. */
+  assistantApplied = false;
+
+  private loadAssistantDraft(): void {
+    this.websiteService.getAssistantDraft().subscribe({
+      // Already in the page (back from the preview): not offered again.
+      next: (draft) => (this.assistantDraft = draft?.title && !this.assistantApplied ? draft : null),
+      error: () => (this.assistantDraft = null),
+    });
+  }
+
+  /** Same merge as the AI website: texts and design change, photos, name, testimonials... stay. */
+  applyAssistantDraft(): void {
+    const draft = this.assistantDraft;
+    if (!draft) return;
+    this.putDraftInPage({
+      ...draft,
+      slogan: draft.slogan || '',
+      services: (draft.services || []).map((s) => ({ title: s.title, description: s.description || '', price: s.price || '' })),
+      descriptionBlocks: draft.descriptionBlocks || [],
+    });
+    if (draft.language) this.language = pageLanguage(draft.language);
+    if (draft.slug && !this.hasSavedSite) this.siteSlug = draft.slug;
+    this.assistantDraft = null;
+    this.assistantApplied = true;
+  }
+
+  ignoreAssistantDraft(): void {
+    this.assistantDraft = null;
+    this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
+  }
+
+  private putDraftInPage(draft: WebsiteAiDraft): void {
     const merged = mergeWebsiteAiDraft(
       { profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks },
       draft, () => this.generateId());
@@ -177,9 +218,6 @@ export class WebsiteBuilderComponent implements OnInit {
     }
     this.aiApplied = true;
     this.activeSection = 'profile';
-    if (this.aiQuota && this.aiQuota.limit !== null) {
-      this.aiQuota = { ...this.aiQuota, used: this.aiQuota.used + 1, remaining: Math.max(0, (this.aiQuota.remaining ?? 0) - 1) };
-    }
   }
 
   private loadAiQuota(): void {
@@ -306,6 +344,7 @@ export class WebsiteBuilderComponent implements OnInit {
     this.subscriptionState.websiteLocked().subscribe((locked) => (this.brandingLocked = locked));
     this.loadWebsiteOrUserData();
     this.loadAiQuota();
+    this.loadAssistantDraft();
   }
 
   goBack(): void { window.history.back(); }
@@ -320,6 +359,7 @@ export class WebsiteBuilderComponent implements OnInit {
       this.hasSavedSite = !!saved.hasSavedSite;
       this.published = saved.published !== false;
       this.activeSection = saved.activeSection || this.activeSection;
+      this.assistantApplied = !!saved.assistantApplied;
       this.builderState.clearDraft();
       this.loading = false;
       this.loadPublicProfilePhoto();
@@ -711,6 +751,7 @@ export class WebsiteBuilderComponent implements OnInit {
       savedSnapshot: this.savedSnapshot,
       hasSavedSite: this.hasSavedSite,
       activeSection: this.activeSection,
+      assistantApplied: this.assistantApplied,
       savedCustomDomain: this.savedCustomDomain,
       customDomainStatus: this.customDomainStatus,
       customDomainToken: this.customDomainToken,
@@ -755,6 +796,10 @@ export class WebsiteBuilderComponent implements OnInit {
         this.savedSnapshot = this.snapshot();
         this.savedRecently = true;
         this.aiApplied = false; // the AI texts are now the coach's saved texts
+        if (this.assistantApplied) { // the draft of ChatGPT / Claude is now the coach's saved site
+          this.assistantApplied = false;
+          this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
+        }
         clearTimeout(this.savedTimer);
         this.savedTimer = setTimeout(() => (this.savedRecently = false), 3000);
       },
