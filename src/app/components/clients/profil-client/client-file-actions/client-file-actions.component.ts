@@ -4,6 +4,8 @@ import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Client, ClientService, clientStatusErrorKey } from 'app/service/client.service';
 import { ToastService } from 'app/service/toast.service';
+import { Observable } from 'rxjs';
+import { CoachGuideService } from 'app/service/coach-guide.service';
 import { displayFullName, displayName } from '@shared/models/display-name';
 import { ClientStatusChoice, ClientStatusModalComponent } from '../../client-status-modal/client-status-modal.component';
 import { DeleteClientModalComponent } from '../../delete-client-modal/delete-client-modal.component';
@@ -31,8 +33,8 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
         <button type="button" role="menuitem" *ngIf="!archived" (click)="ask('ARCHIVED')">
           <i-feather name="archive"></i-feather>{{ 'ARCHIVE_CLIENT' | translate }}
         </button>
-        <button type="button" role="menuitem" class="cfa__danger" *ngIf="!client?.demo" (click)="askRemove()">
-          <i-feather name="user-minus"></i-feather>{{ 'DELETE_CLIENT' | translate }}
+        <button type="button" role="menuitem" class="cfa__danger" (click)="askRemove()">
+          <i-feather name="user-minus"></i-feather>{{ (client?.demo ? 'COACH_GUIDE.REMOVE_EXAMPLE' : 'DELETE_CLIENT') | translate }}
         </button>
       </div>
     </div>
@@ -49,6 +51,7 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
     <app-delete-client-modal
       [isVisible]="removeOpen"
       [clientName]="firstName"
+      [example]="!!client?.demo"
       [busy]="busy"
       (onClose)="closeRemove()"
       (onConfirm)="remove()">
@@ -99,6 +102,7 @@ export class ClientFileActionsComponent {
     private toast: ToastService,
     private translate: TranslateService,
     private host: ElementRef<HTMLElement>,
+    private guide: CoachGuideService,
   ) {}
 
   get archived(): boolean {
@@ -142,7 +146,6 @@ export class ClientFileActionsComponent {
 
   askRemove(): void {
     this.menuOpen = false;
-    if (this.client?.demo) return;
     this.removeOpen = true;
   }
 
@@ -172,16 +175,20 @@ export class ClientFileActionsComponent {
     });
   }
 
-  /** The client leaves the coach's lists; their account and history are not erased. */
+  /**
+   * The client leaves the coach's lists; their account and history are not erased. The example client (2026-12-20) is
+   * deleted with its sample data, as from « Premiers pas », which a coach may have hidden for good.
+   */
   remove(): void {
-    if (!this.clientId || this.busy || this.client?.demo) return;
+    if (!this.clientId || this.busy) return;
     this.busy = true;
     const name = this.firstName;
-    this.clientService.deleteClient(this.clientId).subscribe({
+    const done: Observable<unknown> = this.client?.demo ? this.guide.start('SCRATCH') : this.clientService.deleteClient(this.clientId);
+    done.subscribe({
       next: () => {
         this.busy = false;
         this.removeOpen = false;
-        this.toast.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name }));
+        this.toast.success(this.translate.instant(this.client?.demo ? 'COACH_GUIDE.EXAMPLE_REMOVED_TOAST' : 'CLIENT_REMOVED_TOAST', { name }));
         this.removed.emit();
       },
       error: () => {

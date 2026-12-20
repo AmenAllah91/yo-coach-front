@@ -47,6 +47,7 @@ interface StatusCountResponse {
   total: number;
 }
 
+import { CoachGuideService } from 'app/service/coach-guide.service';
 @Component({
   selector: 'app-clients',
   templateUrl: './clients.component.html',
@@ -138,6 +139,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     private coachDashboard: CoachDashboardService,
     private route: ActivatedRoute,
     private clientNotes: ClientNotesService,
+    private coachGuide: CoachGuideService,
   ) {}
 
   /**
@@ -718,9 +720,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** "Remove from my list" (2026-11-23): never offered for the example client. */
+  /** "Remove from my list" (2026-11-23); for the example client (2026-12-20), it is deleted with its sample data. */
   deleteClient(client: Client) {
-    if (client.demo) return;
     this.clientToDelete = client;
     this.showDeleteModal = true;
     this.openDropdownId = null;
@@ -734,10 +735,12 @@ export class ClientsComponent implements OnInit, OnDestroy {
     const client = this.clientToDelete;
     if (!client?.id || this.isRemoving) return;
     this.isRemoving = true;
-    this.clientService.deleteClient(client.id).subscribe({
+    const done: Observable<unknown> = client.demo ? this.coachGuide.start('SCRATCH') : this.clientService.deleteClient(client.id);
+    done.subscribe({
       next: () => {
         this.isRemoving = false;
-        this.toastService.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name: displayName(client.firstName) }));
+        const toast = client.demo ? 'COACH_GUIDE.EXAMPLE_REMOVED_TOAST' : 'CLIENT_REMOVED_TOAST';
+        this.toastService.success(this.translate.instant(toast, { name: displayName(client.firstName) }));
         this.closeDeleteModal();
         this.loadClients();
       },
