@@ -7618,6 +7618,7 @@
     "APPLIED_DAYS": "Changements faits sur {{count}} jour(s).",
     "NOTHING_LEFT": "Plus rien à changer : ces jours sont déjà faits ou le programme a changé. Vous pouvez ignorer la proposition.",
     "PROGRAM_GONE": "Ce programme n'existe plus.",
-    "APPLY_FAILED": "Les changements n'ont pas pu être faits. Réessayez."
+    "APPLY_FAILED": "Les changements n'ont pas pu être faits. Réessayez.",
+    "IN": "dans « {{place}} »"
   }
 }
