@@ -2,7 +2,7 @@
 <div class="modal-overlay" [class.show]="isVisible" (click)="closeModal()">
   <div class="modal-content delete" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h2>{{ 'DELETE_CLIENT' | translate }}</h2>
+      <h2>{{ (example ? 'COACH_GUIDE.REMOVE_EXAMPLE' : 'DELETE_CLIENT') | translate }}</h2>
       <button class="close-btn" (click)="closeModal()" [disabled]="busy">
         <i-feather name="x"></i-feather>
       </button>
@@ -13,13 +13,13 @@
         <i-feather name="user-minus" size="24"></i-feather>
       </div>
       <h3>{{ 'ARE_YOU_SURE' | translate }}</h3>
-      <p>{{ 'DELETE_CLIENT_CONFIRMATION' | translate:{ name: clientName } }}</p>
+      <p>{{ (example ? 'COACH_GUIDE.REMOVE_CONFIRM' : 'DELETE_CLIENT_CONFIRMATION') | translate:{ name: clientName } }}</p>
     </div>
 
     <div class="modal-footer">
       <button class="cancel-btn" (click)="closeModal()" [disabled]="busy">{{ 'CANCEL' | translate }}</button>
       <button class="confirm-btn danger" (click)="confirmDelete()" [disabled]="busy">
-        {{ (busy ? 'SAVING' : 'DELETE_CLIENT') | translate }}
+        {{ (busy ? 'SAVING' : (example ? 'COACH_GUIDE.REMOVE' : 'DELETE_CLIENT')) | translate }}
       </button>
     </div>
   </div>
