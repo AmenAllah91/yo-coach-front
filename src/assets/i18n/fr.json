@@ -5280,6 +5280,7 @@
     "INVITE_FIRST": "Invitez d’abord un client",
     "EXAMPLE_ACTIVE": "{{name}} est un client exemple : il ne compte pas dans votre abonnement et ne reçoit aucun message.",
     "REMOVE_EXAMPLE": "Supprimer le client exemple",
+    "EXAMPLE_REMOVED_TOAST": "{{name}} et ses données d’exemple sont supprimés.",
     "REMOVE_CONFIRM": "Supprimer {{name}} et toutes ses données d’exemple ? Vos propres données ne sont pas touchées.",
     "REMOVE": "Supprimer",
     "REMOVING": "Suppression…",
