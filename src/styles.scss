@@ -1360,6 +1360,10 @@ html body app-root app-client-programs .cp .cp-day .cp-day-name[class][class][cl
 
 /* The example client of the demo workspace (COACH_GUIDE.EXAMPLE_BADGE), wherever his name is shown. */
 .example-badge { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border: 1px solid #44b4df; border-radius: 999px; color: light-dark(#1f8fbd, #51b7e6); background: light-dark(#fff, #1d2125); font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.example-remove-btn { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; padding: 1px 8px; border: 1px solid light-dark(#f1b0b0, #7a3a3a); border-radius: 999px; color: light-dark(#c0392b, #ff8a80); background: light-dark(#fff, #1d2125); font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; white-space: nowrap; cursor: pointer; }
+.example-remove-btn:hover { background: light-dark(#fdecec, #3a2222); }
+.example-remove-btn i-feather { width: 12px; height: 12px; }
+.example-remove-btn i-feather svg { width: 12px; height: 12px; }
 
 // Right to left (Arabic): icons, third-party CSS, Arabic text.
 @import './app/shared/styles/rtl';
