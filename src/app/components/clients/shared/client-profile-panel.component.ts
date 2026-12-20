@@ -41,10 +41,9 @@ interface ProfileRow {
               <img *ngIf="photo && !photoFailed; else initialsTpl" [src]="photo" [alt]="name" (error)="photoFailed = true" />
               <ng-template #initialsTpl>{{ initials }}</ng-template>
             </span>
-            <h2>{{ name }}</h2>
-            <p class="cpp__meta">
-              <span class="cpp-status" [attr.data-status]="status"><i></i>{{ statusLabel }}</span>
-              <span *ngIf="clientSince">{{ t('Client depuis', 'Client since') }} {{ clientSince }}</span>
+            <h2><span class="cpp__name">{{ name }}</span><span class="cpp-status" [attr.data-status]="status"><i></i>{{ statusLabel }}</span></h2>
+            <p class="cpp__meta" *ngIf="clientSince">
+              <span>{{ t('Client depuis', 'Client since') }} {{ clientSince }}</span>
             </p>
             <div class="cpp__actions">
               <button type="button" class="cpp-btn cpp-btn--dark" (click)="message.emit()">
@@ -115,7 +114,7 @@ interface ProfileRow {
     .cpp__hero { padding: 26px 22px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; background: linear-gradient(180deg, light-dark(#fff, #1d2125) 0%, light-dark(#f7f9fc, #171a1e) 100%); border-bottom: 1px solid var(--line); }
     .cpp__avatar { position: relative; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, light-dark(#e0f2fe, #143446), light-dark(#bae6fd, #0a3a4e)); color: light-dark(#075985, #81c6f8); font-size: 24px; font-weight: 700; letter-spacing: .5px; box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(12, 134, 200, .18); }
     .cpp__avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-    .cpp__hero h2 { margin: 14px 0 6px; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.2px; }
+    .cpp__hero h2 { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 6px; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.2px; }
     .cpp__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
     .cpp__actions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .cpp-btn { height: 38px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(#fff, #1d2125); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -123,7 +122,8 @@ interface ProfileRow {
     .cpp-btn--dark { border-color: #07142b; background: #07142b; color: #fff; }
     .cpp-btn--dark:hover { border-color: #0c86c8; background: #0c86c8; }
 
-    .cpp-status { display: inline-flex; align-items: center; gap: 6px; padding-block: 3px 3px; padding-inline: 8px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: light-dark(#e8f8f1, #1a352b); color: light-dark(#0b8a5f, #5cc596); }
+    .cpp__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cpp-status { flex: none; display: inline-flex; letter-spacing: 0; line-height: 18px; align-items: center; gap: 6px; padding-block: 3px 3px; padding-inline: 8px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: light-dark(#e8f8f1, #1a352b); color: light-dark(#0b8a5f, #5cc596); }
     .cpp-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .cpp-status[data-status='ARCHIVED'] { background: light-dark(#eef2f6, #14171b); color: light-dark(#5b6b80, #acb3bb); }
 
