@@ -359,6 +359,12 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     this.sendThemeToFlutter();
   }
 
+  /** A color code typed by the coach (#E11D48, or without #): applied once it is a full code. */
+  onColorCodeTyped(value: string): void {
+    const code = (value || '').trim().replace(/^#?/, '#');
+    if (/^#[0-9A-Fa-f]{6}$/.test(code)) this.pickColor(code);
+  }
+
   // --- 3. publish ----------------------------------------------------------------------------------------------------
 
   publish(): void {
