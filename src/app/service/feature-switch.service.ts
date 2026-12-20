@@ -47,6 +47,8 @@ export class FeatureSwitchService implements OnDestroy {
   private readonly offCodes = signal<ReadonlySet<string>>(new Set());
   private timer: ReturnType<typeof setInterval> | null = null;
   private firstLoad: Promise<void> | null = null;
+  /** 2026-12-20: true once the first answer came (or failed). Cards that would flash before it wait for it. */
+  readonly loaded = signal(false);
 
   /** HttpClient taken when first needed: a page that only reads the switches never needs it (simpler tests). */
   constructor(private injector: Injector) {}
@@ -85,10 +87,12 @@ export class FeatureSwitchService implements OnDestroy {
       this.http.get<{ off?: string[] }>(`${this.base}/feature-switches`).subscribe({
         next: (r) => {
           this.offCodes.set(new Set(Array.isArray(r?.off) ? r.off : []));
+          this.loaded.set(true);
           resolve();
         },
         error: () => {
           // The last answer stays (a network problem never hides a feature that was on).
+          this.loaded.set(true);
           resolve();
         },
       });
@@ -98,6 +102,7 @@ export class FeatureSwitchService implements OnDestroy {
   /** For the tests and the admin page: the answer of the server, as if just read. */
   apply(off: string[]): void {
     this.offCodes.set(new Set(off));
+    this.loaded.set(true);
   }
 
   adminList() {
