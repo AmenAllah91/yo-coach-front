@@ -15,6 +15,13 @@ const state = (s: Partial<CoachSubscriptionState>): CoachSubscriptionState => ({
 describe('SubscriptionBannerComponent (SUB-30)', () => {
   const view = SubscriptionBannerComponent.viewOf;
 
+  it('2026-12-20: invited coach: no banner, whatever the plan under the invitation', () => {
+    const base = { readOnly: false, brandingAllowed: true, complimentary: true };
+    expect(view({ ...base, status: 'TRIAL', trialDaysLeft: 1 })).toBeNull();
+    expect(view({ ...base, status: 'EXPIRED' })).toBeNull();
+    expect(view({ ...base, status: 'PAST_DUE', openInvoiceId: 9 })).toBeNull();
+  });
+
   it('trial: a banner only in the last 7 days, with the days left', () => {
     expect(view(state({ status: 'TRIAL', trialDaysLeft: TRIAL_BANNER_DAYS + 1 }))).toBeNull();
     expect(view(state({ status: 'TRIAL', trialDaysLeft: 5 }))).toEqual(jasmine.objectContaining({

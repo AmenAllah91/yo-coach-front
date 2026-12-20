@@ -58,7 +58,7 @@
   <div class="wb-alert wb-alert--info" *ngIf="aiApplied" role="status">
     <span aria-hidden="true">✨</span>
     <span>{{ (brandingLocked ? 'AI_SITE_PREVIEW_ONLY' : 'AI_SITE_APPLIED') | translate }}</span>
-    <a *ngIf="brandingLocked" routerLink="/subscription/change-plan">{{ 'AI_SEE_PLANS' | translate }}</a>
+    <a *ngIf="brandingLocked && !subscriptionState.snapshot?.complimentary" routerLink="/subscription/change-plan">{{ 'AI_SEE_PLANS' | translate }}</a>
     <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="aiApplied = false"><i-feather name="x"></i-feather></button>
   </div>
 

@@ -21,6 +21,21 @@ describe('SubscriptionNoticeComponent (SUB-29)', () => {
     expect(view({ code: 'SUBSCRIPTION_READ_ONLY' }).titleKey).toBe('NOTICE_READ_ONLY_TITLE');
   });
 
+  it('2026-12-20: invited coach: the limit and lock messages name the invitation, never a plan or a price', () => {
+    const limit = SubscriptionNoticeComponent.invitedView(
+      view({ code: 'CLIENT_LIMIT_REACHED', reason: 'PLAN', limit: 10, current: 10, suggestedPlan: { planId: 2, planName: 'Pro', price: 89 } } as any),
+      { code: 'CLIENT_LIMIT_REACHED', reason: 'PLAN' });
+    expect(limit.textKey).toBe('NOTICE_LIMIT_INVITED_TEXT');
+    expect(limit.textParams).toBeUndefined();
+    expect(limit.actionKey).toBeUndefined();
+    expect(limit.actionPath).toBeUndefined();
+
+    const locked = SubscriptionNoticeComponent.invitedView(view({ code: 'FEATURE_LOCKED', feature: 'feature.join_link' } as any),
+      { code: 'FEATURE_LOCKED' });
+    expect(locked.textKey).toBe('NOTICE_FEATURE_INVITED_TEXT');
+    expect(locked.actionKey).toBeUndefined();
+  });
+
   it('trial limit: "Limit reached (5 active clients)" and a button to the payment screen', () => {
     const v = view({ code: 'CLIENT_LIMIT_REACHED', reason: 'TRIAL', limit: 5, current: 5 });
     expect(v.titleKey).toBe('NOTICE_LIMIT_TITLE');
