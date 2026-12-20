@@ -31,6 +31,7 @@ import { MessagesWidgetComponent } from './messages-widget/messages-widget.compo
 import { PaymentsWidgetComponent } from './payments-widget/payments-widget.component';
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
+import { AiProgramProposalsComponent } from './ai-program-proposals/ai-program-proposals.component';
 import { ClientPickerComponent } from './client-picker/client-picker.component';
 import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsAction, FirstStepsComponent } from './first-steps/first-steps.component';
@@ -48,6 +49,7 @@ const STALE_AFTER_MS = 60_000;
   selector: 'app-coach-dashboard',
   standalone: true,
   imports: [
+    AiProgramProposalsComponent,
     CommonModule,
     RouterLink,
     TranslateModule,
