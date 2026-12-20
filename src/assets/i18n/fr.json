@@ -1686,6 +1686,8 @@
   "FEATURES": "Fonctionnalités",
   "THEME_PREVIEW_MODE": "Mode de l’aperçu",
   "THEME_PREVIEW_DARK_HINT": "Vos clients en mode sombre voient cette version, calculée à partir de vos couleurs : votre couleur principale reste, les fonds passent en sombre.",
+  "HEADER_HELP": "Aide",
+  "HEADER_LANG_AND_LOOK": "Langue et apparence",
   "THEME_APPEARANCE": "Apparence",
   "THEME_LIGHT": "Clair",
   "THEME_DARK": "Sombre",

@@ -1184,3 +1184,81 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Header tidied (2026-12-20): round buttons of one size (globe, help, messages, bell), a thin line after the team space
+   and the referral credit, no extra margins between the items. */
+.header-actions { gap: 8px; }
+
+.header-menu { position: relative; }
+
+.header-round,
+#conversationsDropdown.header-round {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid light-dark(#e3e8ef, #33393f);
+  border-radius: 50%;
+  background: light-dark(#fff, #22272c);
+  color: light-dark(#263750, #e8ecef) !important;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
+
+  &::after { display: none; }
+  &:hover { background: light-dark(#f5f8fb, #2a2f35); }
+  &:focus-visible { outline: 2px solid #20abe8; outline-offset: 2px; }
+  &.show,
+  &[aria-expanded="true"] {
+    border-color: var(--yc-primary, #12a8e4);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--yc-primary, #12a8e4) 18%, transparent);
+  }
+
+  i-feather, .bell { width: 20px; height: 20px; stroke: light-dark(#263750, #e8ecef) !important; }
+
+  .badge-notification {
+    top: -4px;
+    inset-inline-end: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center;
+    border: 2px solid light-dark(#fff, #1d2125);
+    border-radius: 999px;
+    background: #e5484d;
+    font-size: 11px;
+    line-height: 1;
+  }
+}
+
+.header-sep {
+  width: 1px;
+  height: 24px;
+  margin-inline: 4px;
+  background: light-dark(#e3e8ef, #33393f);
+}
+
+.header-menu__flag {
+  width: 20px;
+  height: 14px;
+  flex: none;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.header-menu__line {
+  height: 1px;
+  margin: 6px 4px;
+  background: light-dark(#edf1f5, #32373c);
+}
+
+/* Phone: the same 40 px circles for every button, the line between groups hidden (no room). */
+@media (max-width: 768px) {
+  .header-actions { gap: 6px; }
+  .header-sep { display: none; }
+  #conversationsDropdown.header-round,
+  #notificationsDropdown.notification-trigger { width: 40px; height: 40px; }
+  #conversationsDropdown.header-round .bell,
+  #notificationsDropdown.notification-trigger .bell { width: 20px; height: 20px; }
+}
