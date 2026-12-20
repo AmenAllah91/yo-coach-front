@@ -141,7 +141,7 @@ export class PlanBillingTabComponent extends MySubscriptionComponent implements 
   /** At least one action can be shown in the footer of the plan card. */
   /** Late (PAST_DUE): the invoice to pay, offered as the first action of the plan card. */
   get lateInvoice(): CoachInvoice | null {
-    if ((this.state?.status ?? '').toUpperCase() !== 'PAST_DUE') return null;
+    if (this.isInvited || (this.state?.status ?? '').toUpperCase() !== 'PAST_DUE') return null;
     return this.invoices.find((invoice) => this.isPayable(invoice)) ?? null;
   }
 

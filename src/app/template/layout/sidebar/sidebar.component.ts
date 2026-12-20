@@ -211,9 +211,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .states$
       .pipe(takeUntil(this.destroy$))
       .subscribe((state) => {
+        // 2026-12-20: an invited coach never sees the upgrade card (no plan, no price while the invitation runs).
+        const invited = !!state?.complimentary;
         this.trialDaysLeft =
-          state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
-        this.freePlanUsage = state?.freePlan
+          !invited && state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
+        this.freePlanUsage = !invited && state?.freePlan
           ? { count: state.activeClients ?? 0, max: state.maxActiveClients ?? null }
           : null;
         this.brandingLocked = featureLocked(state, 'theme');

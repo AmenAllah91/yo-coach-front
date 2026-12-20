@@ -85,7 +85,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
 
   /** SUB-62: the subscription is paid by card (Stripe): card, automatic renewal, change of card. */
   get paidByCard(): boolean {
-    return (this.state?.paymentGateway ?? '').toUpperCase() === 'STRIPE';
+    return !this.isInvited && (this.state?.paymentGateway ?? '').toUpperCase() === 'STRIPE';
   }
 
   get cardLabel(): string {
@@ -205,14 +205,16 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   }
 
   get canCancel(): boolean {
-    return CANCELLABLE.includes(this.status) && !this.state?.cancelAtPeriodEnd && !this.isFreePlan;
+    return !this.isInvited && CANCELLABLE.includes(this.status) && !this.state?.cancelAtPeriodEnd && !this.isFreePlan;
   }
 
   get canResume(): boolean {
-    return CANCELLABLE.includes(this.status) && !!this.state?.cancelAtPeriodEnd;
+    return !this.isInvited && CANCELLABLE.includes(this.status) && !!this.state?.cancelAtPeriodEnd;
   }
 
   get isReadOnly(): boolean {
+    // An invited coach has full access whatever the status of the plan under the invitation (a trial over...).
+    if (this.isInvited) return false;
     return READ_ONLY.includes(this.status) || (!!this.state?.readOnly && !this.state?.status);
   }
 
@@ -225,14 +227,18 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     return !!this.state?.freePlan;
   }
 
-  /** "Upgrade to a paid plan": during the trial and on the free plan (both lead to the payment screen). */
+  /**
+   * "Upgrade to a paid plan": during the trial and on the free plan (both lead to the payment screen). Never for an
+   * invited coach (2026-12-20): no plan, no price while the invitation runs.
+   */
   get canUpgradeToPaid(): boolean {
-    return this.isTrial || this.isFreePlan;
+    return !this.isInvited && (this.isTrial || this.isFreePlan);
   }
 
   /**
    * 2026-12-18: the coach came with a personal invitation. The page only says « Invité »: what comes after is not
-   * decided, so no plan name, no date, never « unlimited forever ».
+   * decided, so no plan name, no date, never « unlimited forever ». 2026-12-20: no price either: no plans, no buttons to
+   * pay or change, no card, no invoices, no referral credit. Everything comes back by itself once the invitation ends.
    */
   get isInvited(): boolean {
     return !!this.state?.complimentary;
@@ -272,13 +278,13 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   /** Plan change scheduled by YoSales (downgrade, yearly -> monthly, renewal paid ahead): target plan and day. */
   get pendingChange(): { plan: string; date: string } | null {
     const change = this.state?.pendingPlanChange;
-    if (!change?.planName || !change.effectiveAt) return null;
+    if (this.isInvited || !change?.planName || !change.effectiveAt) return null;
     return { plan: change.planName, date: MySubscriptionComponent.day(change.effectiveAt, this.state?.timeZone || undefined) };
   }
 
   /** PRIX-07: "former price kept" after a price increase, with the day the current price applies when it ends. */
   get guaranteedLine(): { key: string; params: Record<string, string> } | null {
-    const g = guaranteedPriceOf(this.state);
+    const g = this.isInvited ? null : guaranteedPriceOf(this.state);
     if (!g) return null;
     return {
       key: g.until ? 'MY_SUB_PRICE_GUARANTEED_UNTIL' : 'MY_SUB_PRICE_GUARANTEED',
@@ -380,7 +386,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
 
   /** SUB-46: a paying coach changes plan (upgrade, downgrade, monthly / yearly). */
   get canChangePlan(): boolean {
-    return this.status === 'ACTIVE' && !this.isFreePlan;
+    return !this.isInvited && this.status === 'ACTIVE' && !this.isFreePlan;
   }
 
   changePlan(planId?: number): void {

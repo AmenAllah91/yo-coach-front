@@ -75,6 +75,11 @@ export class AddClientModalComponent implements OnChanges {
     return featureLocked(this.subscriptionState.snapshot, FEATURE.JOIN_LINK);
   }
 
+  /** 2026-12-20: an invited coach is never sent to the plans. */
+  get invited(): boolean {
+    return !!this.subscriptionState.snapshot?.complimentary;
+  }
+
   ngOnChanges(): void {
     if (this.isVisible && !this.joinLink && !this.joinLinkLoading) this.loadJoinLink();
   }

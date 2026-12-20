@@ -119,7 +119,7 @@
         <p class="acm-plan-lock" *ngIf="joinLinkLocked" role="status">
           <i-feather name="lock"></i-feather>
           <span>{{ 'JOIN_LINK_NOT_IN_PLAN' | translate }}</span>
-          <a [routerLink]="changePlanPath">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</a>
+          <a *ngIf="!invited" [routerLink]="changePlanPath">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</a>
         </p>
 
         <p class="acm-desc" *ngIf="joinLinkLoading">{{ 'LOADING' | translate }}</p>

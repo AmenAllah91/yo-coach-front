@@ -47,6 +47,28 @@ describe('PlanBillingTabComponent (settings, same as My subscription)', () => {
     expect(c.hasPlanActions).toBeTrue();
   });
 
+  it('2026-12-20: invited coach: no plan, no price, no button, no card, nothing to pay, even on an ended trial', () => {
+    for (const base of [
+      { ...active, complimentary: true, freePlan: true },
+      { ...active, complimentary: true, status: 'TRIAL' as const, trialDaysLeft: 2 },
+      { ...active, complimentary: true, status: 'EXPIRED' as const, paymentGateway: 'STRIPE', planPrice: 45 },
+      { ...active, complimentary: true, status: 'PAST_DUE' as const, guaranteedPrice: 30, guaranteedPlanId: 1, planId: 1, planPrice: 45,
+        pendingPlanChange: { planId: 4, planName: 'Starter', effectiveAt: '2026-11-14T23:00:00Z' } },
+    ]) {
+      const c = create(base);
+      expect(c.isInvited).withContext(base.status).toBeTrue();
+      expect(c.plansShown).withContext(base.status).toBeNull();
+      expect(c.hasPlanActions).withContext(base.status).toBeFalse();
+      expect(c.isReadOnly).withContext(base.status).toBeFalse();
+      expect(c.priceLine).withContext(base.status).toBeNull();
+      expect(c.lateInvoice).withContext(base.status).toBeNull();
+      expect(c.paidByCard).withContext(base.status).toBeFalse();
+      expect(c.guaranteedLine).withContext(base.status).toBeNull();
+      expect(c.pendingChange).withContext(base.status).toBeNull();
+      expect(c.dateLine).withContext(base.status).toBeNull();
+    }
+  });
+
   it('fills the usage bar with the active clients out of the plan limit', () => {
     expect(create(active).usagePercent).toBe(35);
     expect(create({ ...active, activeClients: 30 }).usagePercent).toBe(100);
