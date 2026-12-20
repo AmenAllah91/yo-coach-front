@@ -7,12 +7,14 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ExerciseHistoryService } from 'app/service/exercise-history.service';
 import {
   ExerciseHistory, HistorySession, HistoryWords, historyBest, historyChartPoints, historyDelta,
-  metricText, sessionBelowPlan, sessionDoneLine, sessionPlannedLine,
+  historySetText, metricText, sessionBelowPlan, sessionDoneLine, sessionPlannedLine,
 } from '@shared/models/exercise-history';
 import { arLocaleOr, enOrAr, normalizeLang } from '@shared/i18n/app-lang';
 
 const CHART_W = 560;
-const CHART_H = 150;
+const CHART_H = 180;
+/** Marge de la courbe dans son cadre (les points ne touchent pas les bords). */
+const CHART_PAD = 16;
 
 /**
  * Tout l'historique d'un exercice pour un client : chiffres clés, courbe datée, et chaque séance (fait, prévu,
@@ -34,6 +36,8 @@ export class ExerciseProgressDetailComponent implements OnChanges {
   failed = false;
   notDone = false;
   history: ExerciseHistory | null = null;
+  /** Le point survolé de la courbe (rang dans `points`). */
+  hovered: number | null = null;
   readonly chartW = CHART_W;
   readonly chartH = CHART_H;
 
@@ -52,6 +56,7 @@ export class ExerciseProgressDetailComponent implements OnChanges {
 
   private load(): void {
     this.history = null;
+    this.hovered = null;
     this.failed = false;
     this.notDone = false;
     if (!this.clientId || !this.exercise) return;
@@ -130,6 +135,28 @@ export class ExerciseProgressDetailComponent implements OnChanges {
     }
   }
 
+  /** Chaque série du jour en petite pastille : « 60 kg × 12 », « Manquée ». */
+  setChips(history: ExerciseHistory, session: HistorySession): { text: string; missed: boolean }[] {
+    const chips: { text: string; missed: boolean }[] = [];
+    session.sets.forEach(set => {
+      if (set.status === 'MISSED') chips.push({ text: this.t('Missed', 'Manquée'), missed: true });
+      else {
+        const text = historySetText(set, history.metric, this.words);
+        if (text) chips.push({ text, missed: false });
+      }
+    });
+    return chips;
+  }
+
+  /** Le jour et le mois, pour la petite pastille de date. */
+  dayOf(session: HistorySession): string { return String(new Date(`${session.date}T00:00:00`).getDate()); }
+  monthOf(session: HistorySession): string {
+    return new Date(`${session.date}T00:00:00`).toLocaleDateString(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { month: 'short' }).replace('.', '');
+  }
+  weekdayOf(session: HistorySession): string {
+    return new Date(`${session.date}T00:00:00`).toLocaleDateString(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { weekday: 'long' });
+  }
+
   /** Les séances, la plus récente en premier. */
   recent(history: ExerciseHistory): HistorySession[] { return [...history.sessions].reverse(); }
 
@@ -137,7 +164,48 @@ export class ExerciseProgressDetailComponent implements OnChanges {
   // Courbe
   // ---------------------------------------------------------------------------
   points(history: ExerciseHistory) {
-    return historyChartPoints(history.sessions.map(session => session.value), CHART_W, CHART_H, 16);
+    return historyChartPoints(history.sessions.map(session => session.value), CHART_W, CHART_H, CHART_PAD);
+  }
+
+  /** La surface sous la courbe (dégradé). */
+  area(history: ExerciseHistory): string {
+    const points = this.points(history);
+    if (points.length < 2) return '';
+    const line = points.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+    return `${points[0].x.toFixed(1)},${CHART_H} ${line} ${points[points.length - 1].x.toFixed(1)},${CHART_H}`;
+  }
+
+  /** Trois repères à gauche : le plus haut, le milieu, le plus bas (un seul si tout est égal). */
+  ticks(history: ExerciseHistory): { y: number; top: number; label: string }[] {
+    const values = this.points(history).map(point => point.value);
+    if (!values.length) return [];
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (min === max) return [{ y: CHART_H / 2, top: 50, label: this.value(history, max) }];
+    const span = CHART_H - CHART_PAD * 2;
+    return [max, (min + max) / 2, min].map((value, index) => {
+      const y = CHART_PAD + (span / 2) * index;
+      return { y, top: (y / CHART_H) * 100, label: this.value(history, index === 1 ? Math.round(value * 10) / 10 : value) };
+    });
+  }
+
+  /** Le point le plus haut (le record), mis en avant. */
+  isBestPoint(history: ExerciseHistory, value: number): boolean {
+    const best = historyBest(history);
+    return history.sessions.length > 1 && best != null && value === best;
+  }
+
+  /** La bulle du point survolé, placée en % du cadre. */
+  tooltip(history: ExerciseHistory): { left: number; top: number; value: string; date: string } | null {
+    if (this.hovered == null) return null;
+    const point = this.points(history)[this.hovered];
+    if (!point) return null;
+    return {
+      left: (point.x / CHART_W) * 100,
+      top: (point.y / CHART_H) * 100,
+      value: this.value(history, point.value),
+      date: this.date(history.sessions[point.index], false),
+    };
   }
 
   polyline(history: ExerciseHistory): string {

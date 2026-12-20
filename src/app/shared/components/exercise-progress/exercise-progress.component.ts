@@ -6,6 +6,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ExerciseHistoryService } from 'app/service/exercise-history.service';
 import { ExerciseProgressDetailComponent } from '@shared/components/exercise-progress-detail/exercise-progress-detail.component';
+import { ExerciseThumbComponent } from '@shared/components/exercise-thumb/exercise-thumb.component';
 import {
   ExerciseFlag, ExerciseSummary, HistoryWords, exerciseHistoryKey, historyChartPoints, metricText,
 } from '@shared/models/exercise-history';
@@ -32,7 +33,7 @@ const NO_MUSCLE = 'NONE';
 @Component({
   selector: 'app-exercise-progress',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, ExerciseProgressDetailComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, ExerciseProgressDetailComponent, ExerciseThumbComponent],
   templateUrl: './exercise-progress.component.html',
   styleUrl: './exercise-progress.component.scss',
 })
@@ -56,6 +57,13 @@ export class ExerciseProgressComponent implements OnChanges {
   pinned: ExerciseSummary[] = [];
   list: ExerciseSummary[] = [];
   muscles: { value: string; label: string }[] = [];
+  /** Le bandeau du haut : exercices suivis, records récents, à regarder, dernière séance. */
+  stats: { tracked: number; records: number; toWatch: number; lastDate: string | null } = { tracked: 0, records: 0, toWatch: 0, lastDate: null };
+  readonly periods: { value: Period; en: string; fr: string }[] = [
+    { value: 'ALL', en: 'All time', fr: 'Tout' },
+    { value: '3M', en: '3 months', fr: '3 mois' },
+    { value: '4W', en: '4 weeks', fr: '4 semaines' },
+  ];
 
   selectedKey: string | null = null;
 
@@ -86,6 +94,7 @@ export class ExerciseProgressComponent implements OnChanges {
         this.pinnedKeys = data.pinned;
         this.loading = false;
         this.muscles = this.muscleOptions();
+        this.stats = this.computeStats();
         this.refresh();
         if (!this.narrow) this.selectedKey = (this.pinned[0] || this.watch[0] || this.list[0])?.key ?? null;
       },
@@ -101,6 +110,22 @@ export class ExerciseProgressComponent implements OnChanges {
   onFilter(): void {
     this.limit = PAGE;
     this.refresh();
+  }
+
+  setPeriod(period: Period): void {
+    if (this.period === period) return;
+    this.period = period;
+    this.onFilter();
+  }
+
+  private computeStats() {
+    const lastDate = this.all.reduce<string | null>((latest, item) => !latest || item.lastDate > latest ? item.lastDate : latest, null);
+    return {
+      tracked: this.all.length,
+      records: this.all.filter(item => item.flags?.includes('RECORD')).length,
+      toWatch: this.all.filter(item => item.flags?.some(flag => flag !== 'RECORD')).length,
+      lastDate,
+    };
   }
 
   refresh(): void {
@@ -256,6 +281,22 @@ export class ExerciseProgressComponent implements OnChanges {
   spark(item: ExerciseSummary): string {
     return historyChartPoints(item.recent, 72, 28, 3).map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
   }
+
+  /** Le fond doux sous la petite courbe. */
+  sparkArea(item: ExerciseSummary): string {
+    const points = historyChartPoints(item.recent, 72, 28, 3);
+    if (points.length < 2) return '';
+    const line = points.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+    return `${points[0].x.toFixed(1)},28 ${line} ${points[points.length - 1].x.toFixed(1)},28`;
+  }
+
+  /** La courbe monte, descend ou reste à plat (couleur de la petite courbe). */
+  trend(item: ExerciseSummary): 'up' | 'down' | 'flat' {
+    const change = this.delta(item);
+    return !change || change.flat ? 'flat' : change.up ? 'up' : 'down';
+  }
+
+  shortDate(day: string | null): string { return day ? this.date(day) : '—'; }
 
   trackByKey = (_: number, item: ExerciseSummary) => item.key;
 }
