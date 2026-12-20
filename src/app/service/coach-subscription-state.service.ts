@@ -80,6 +80,11 @@ export class CoachSubscriptionStateService implements OnDestroy {
   /** The last answer was 404 (no subscription for this account). */
   private withoutSubscription = false;
 
+  /** 2026-12-20: the last answer was 404 (an account without YoSales customer, e.g. the Apple review account). */
+  get noSubscription(): boolean {
+    return this.withoutSubscription;
+  }
+
   private readonly onReturn = () => this.refreshIfStale();
 
   constructor(private http: HttpClient, @Inject(DOCUMENT) private document: Document) {

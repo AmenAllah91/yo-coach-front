@@ -6093,6 +6093,7 @@
     "LOAD_ERROR": "The page could not be loaded.",
     "RETRY": "Try again",
     "PROGRAM_UNAVAILABLE": "Referral is not available right now.",
+    "NOT_FOR_ACCOUNT": "Referral is not available for this account.",
     "HOW_TITLE": "How does it work?",
     "STEP1_TITLE": "Share your link",
     "STEP1_TEXT": "Send your link or your code to a coach who has no YoCoach account yet.",
