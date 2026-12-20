@@ -50,7 +50,8 @@
                 <i-feather [name]="item.icon" class="nav-icon"></i-feather>
                 <span class="nav-label">{{ item.title | translate }}</span>
 
-                <i-feather *ngIf="isLocked(item)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(item) | translate"></i-feather>
+                <span *ngIf="isProBadge(item)" class="nav-lock nav-pro" [attr.title]="'PRO_BADGE_HINT' | translate">{{ 'PRO_BADGE' | translate }}</span>
+                <i-feather *ngIf="isLocked(item) && !isProBadge(item)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(item) | translate"></i-feather>
                 <ng-container *ngIf="item.badge">
                   <span class="nav-badge">
                     {{ item.badge }}
@@ -92,7 +93,8 @@
                       (click)="activateSubmenu(item, subItem)">
                       <i-feather [name]="subItem.icon" class="submenu-icon"></i-feather>
                       <span class="submenu-label">{{ subItem.title | translate }}</span>
-                      <i-feather *ngIf="isLocked(subItem)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(subItem) | translate"></i-feather>
+                      <span *ngIf="isProBadge(subItem)" class="nav-lock nav-pro" [attr.title]="'PRO_BADGE_HINT' | translate">{{ 'PRO_BADGE' | translate }}</span>
+                <i-feather *ngIf="isLocked(subItem) && !isProBadge(subItem)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(subItem) | translate"></i-feather>
                       <span *ngIf="subItem.badge" class="nav-badge">{{ subItem.badge }}</span>
                     </a>
                   </li>

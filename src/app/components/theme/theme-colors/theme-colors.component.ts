@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subscription, finalize } from 'rxjs';
 import { environment } from '@env/environment';
@@ -18,6 +18,8 @@ import { AppThemeColors } from '../../../core/models/app-theme-colors.model';
 import { AppThemeColorsService } from '../../../core/service/app-theme-colors.service';
 import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner/branding-lock-banner.component';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { PlanPreviewService } from 'app/service/plan-preview.service';
+import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ThemeModeService } from 'app/core/service/theme-mode.service';
 import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
@@ -137,8 +139,18 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   /** « Copier la phrase » for ChatGPT / Claude was just pressed. */
   aiPhraseCopied = false;
 
-  /** SUB-27/29: the mobile theme is a paid feature. Visible, but nothing can be changed during the trial. */
+  /**
+   * SUB-27/29: the mobile theme is a paid feature. Pro preview (2026-12-20): without it the coach still builds their
+   * colors and logo and sees them on the phone; it is kept as a draft for them alone, « Publier » needs the plan.
+   */
   brandingLocked = false;
+  /** The page shows the coach's draft of the preview (a coach now on the plan: « Publier » puts it on the phones). */
+  previewDraftLoaded = false;
+  private themeLoaded = false;
+  private previewDraftRead = false;
+  private previewDraftContent: Record<string, any> | null = null;
+  private lastDraftContent = '';
+  private draftTimer?: ReturnType<typeof setInterval>;
 
   readonly swatches = BRAND_SWATCHES;
   readonly advancedGroups = ADVANCED_GROUPS;
@@ -186,7 +198,9 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     private subscriptionState: CoachSubscriptionStateService,
     private host: ElementRef<HTMLElement>,
     private zone: NgZone,
-    themeMode: ThemeModeService
+    themeMode: ThemeModeService,
+    private planPreview: PlanPreviewService,
+    private router: Router,
   ) {
     this.flutterPreviewUrl = this.previewSource();
     this.previewDark = themeMode.isDark;
@@ -201,6 +215,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     window.addEventListener('message', this.onWindowMessage);
     this.loadTheme(true);
     this.loadAssistantDraft();
+    this.loadPreviewDraft();
+    this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
   }
 
   ngAfterViewInit(): void {
@@ -217,6 +233,64 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     this.stageObserver?.disconnect();
     window.removeEventListener('message', this.onWindowMessage);
     if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
+    clearInterval(this.draftTimer);
+    this.saveDraftNow();
+  }
+
+  // --- Pro preview (2026-12-20) --------------------------------------------------------------------------------------
+
+  private static readonly DRAFT_KEYS = ['mobileLogoUrl', 'mobileLogoPath'];
+
+  private loadPreviewDraft(): void {
+    this.planPreview.get('branding').subscribe({
+      next: (draft) => {
+        this.previewDraftContent = draft?.content || null;
+        this.previewDraftRead = true;
+        this.applyPreviewDraft();
+      },
+      error: () => { this.previewDraftRead = true; this.applyPreviewDraft(); },
+    });
+  }
+
+  /** Over the published theme: the colors and logo the coach tried (what was published stays the « saved » one). */
+  private applyPreviewDraft(): void {
+    if (!this.themeLoaded || !this.previewDraftRead) return;
+    const content = this.previewDraftContent;
+    this.previewDraftContent = null;
+    if (content && Object.keys(content).length) {
+      const next: AppThemeColors = { ...this.selectedTheme };
+      for (const key of [...this.controls.map((c) => c.key as string), ...ThemeColorsComponent.DRAFT_KEYS]) {
+        if (typeof content[key] === 'string') (next as any)[key] = content[key];
+      }
+      this.selectedTheme = next;
+      this.previewDraftLoaded = true;
+      this.sendThemeToFlutter();
+    }
+    this.lastDraftContent = this.savedContent();
+  }
+
+  private draftContent(): Record<string, any> {
+    const out: Record<string, any> = {};
+    for (const key of [...this.controls.map((c) => c.key as string), ...ThemeColorsComponent.DRAFT_KEYS]) {
+      const value = (this.selectedTheme as any)[key];
+      if (value) out[key] = value;
+    }
+    return out;
+  }
+
+  /** Locked plan: what changed since the last time is kept. */
+  saveDraftNow(): void {
+    if (!this.brandingLocked || !this.themeLoaded || !this.previewDraftRead) return;
+    const content = this.savedContent();
+    if (content === this.lastDraftContent) return;
+    this.lastDraftContent = content;
+    this.planPreview.save('branding', this.draftContent()).subscribe({ error: () => (this.lastDraftContent = '') });
+  }
+
+  /** « Mettre en ligne (plan Pro) »: the draft is kept, then the plans. */
+  goPublishWithPro(): void {
+    this.saveDraftNow();
+    this.router.navigateByUrl(CHECKOUT_PATH);
   }
 
   goBack(): void {
@@ -259,14 +333,13 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   onLogoDragEnter(event: DragEvent): void {
     event.preventDefault();
-    if (this.brandingLocked) return;
     this.dragDepth++;
     this.draggingLogo = true;
   }
 
   onLogoDragOver(event: DragEvent): void {
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = this.brandingLocked ? 'none' : 'copy';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
   }
 
   onLogoDragLeave(): void {
@@ -279,7 +352,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     this.dragDepth = 0;
     this.draggingLogo = false;
     const file = event.dataTransfer?.files?.[0];
-    if (file && !this.brandingLocked) this.useLogoFile(file);
+    if (file) this.useLogoFile(file);
   }
 
   private useLogoFile(file: File): void {
@@ -364,7 +437,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   }
 
   pickColor(color: string): void {
-    if (this.brandingLocked || !color) return;
+    if (!color) return;
     this.selectedTheme = withBrandColor(this.selectedTheme, color);
     this.logoColorApplied = false;
     this.sendThemeToFlutter();
@@ -397,7 +470,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   /** The AI's color goes on the phone preview; the clients see it after « Publier ». */
   applyAssistantColor(): void {
-    if (!this.assistantColor || this.brandingLocked) return;
+    if (!this.assistantColor) return;
     this.pickColor(this.assistantColor);
     // The AI's other colors come after the ones worked out from the brand color.
     if (this.assistantHasMore) this.selectedTheme = { ...this.selectedTheme, ...this.assistantColors };
@@ -463,6 +536,10 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
         this.themeService.currentSnapshot = saved;
         this.showTheme(saved);
         this.published = true;
+        if (this.previewDraftLoaded) { // Pro preview: the draft is now on the phones
+          this.previewDraftLoaded = false;
+          this.planPreview.delete('branding').subscribe({ error: () => undefined });
+        }
         if (this.assistantApplied) {
           this.assistantApplied = false;
           this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
@@ -486,7 +563,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   }
 
   resetToYoCoachColors(): void {
-    if (this.brandingLocked) return;
     const defaults = this.createDefaultTheme();
     const next: AppThemeColors = { ...this.selectedTheme };
     for (const control of this.controls) next[control.key] = defaults[control.key];
@@ -616,7 +692,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
     this.themeService
       .getCurrent(true)
-      .pipe(finalize(() => (this.loading = false)))
+      .pipe(finalize(() => { this.loading = false; this.markThemeLoaded(); }))
       .subscribe({
         next: (theme) => {
           if (JSON.stringify(this.selectedTheme) === shown) this.showTheme(theme);
@@ -632,6 +708,12 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
           this.sendThemeToFlutter();
         },
       });
+  }
+
+  private markThemeLoaded(): void {
+    if (this.themeLoaded) return;
+    this.themeLoaded = true;
+    this.applyPreviewDraft();
   }
 
   /** The color of a logo saved before: offered among the round buttons when the storage lets the browser read it. */

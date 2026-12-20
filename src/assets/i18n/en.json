@@ -7623,5 +7623,17 @@
     "PROGRAM_GONE": "This program no longer exists.",
     "APPLY_FAILED": "The changes could not be made. Please try again.",
     "IN": "in “{{place}}”"
-  }
+  },
+  "PRO_BADGE": "Pro",
+  "PRO_BADGE_HINT": "Build it and see the result. Putting it online is part of the Pro plan.",
+  "PRO_PREVIEW_TITLE": "Preview: only you can see it",
+  "PRO_PREVIEW_TEXT": "Build and try freely, with the AI too. To put it online, move to the Pro plan.",
+  "PRO_PREVIEW_CTA": "Move to Pro",
+  "PRO_PUBLISH_BUTTON": "Put online (Pro plan)",
+  "PRO_PREVIEW_STATE": "Preview, not online",
+  "PRO_PREVIEW_WATERMARK": "Preview",
+  "PRO_PREVIEW_PILL": "Preview: only you can see it. Goes online with the Pro plan.",
+  "PRO_PREVIEW_BRAND_HINT": "Your clients still see the YoCoach colors. Your try is kept: with the Pro plan, it goes to their phones.",
+  "PRO_PREVIEW_READY_TO_PUBLISH": "Your preview is back here. Click « Save website » to put it online.",
+  "PRO_PREVIEW_READY_TO_PUBLISH_BRAND": "Your preview is back here. Click « Publish for my clients » to put it on their phones."
 }

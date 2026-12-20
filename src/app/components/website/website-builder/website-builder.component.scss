@@ -78,6 +78,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
 .wb-state--ok { background: light-dark(#ecfbf3, #1b3428); color: light-dark(#127a4c, #6cc694); }
 .wb-state--dirty { background: light-dark(#fff6e6, #392b10); color: light-dark(#9a6300, #dca154); }
+.wb-state--preview { background: light-dark(#eef4ff, #1c2a44); color: light-dark(#2456a6, #8fb4f0); }
 .wb-state--saving { background: light-dark(#e8f6fc, #1b333c); color: $brand-strong; }
 
 .wb-button {
