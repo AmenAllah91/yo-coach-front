@@ -67,6 +67,9 @@
   <!-- Team of coaches (TEAM-10): the first-steps guide is the head coach's account, not shown to an assistant. -->
   <app-first-steps *ngIf="!teamSpace.isTeamSpace()" class="cdash-first-steps" (exampleChanged)="refresh()" (startAction)="onFirstStep($event)"></app-first-steps>
 
+  <!-- Programs by ChatGPT / Claude (2026-12-20): what the coach's linked AI prepared, to assign or apply. -->
+  <app-ai-program-proposals *ngIf="!teamSpace.isTeamSpace()" [lang]="lang || 'fr'" [refreshKey]="refreshKey" (changed)="refresh()"></app-ai-program-proposals>
+
   <!-- ===================== KPIs ===================== -->
   <section class="kpis" *ngIf="isVisible('KPIS')" [attr.aria-label]="'CDASH.KPIS' | translate">
     <a class="kpi" routerLink="/clients">
