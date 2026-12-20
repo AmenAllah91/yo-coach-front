@@ -3017,9 +3017,11 @@ body.client-preview-open { overflow: hidden; }
 .client-hero__avatar[data-status='ARCHIVED'] .client-hero__dot { background: light-dark(#94a3b8, #3a4759); }
 
 .client-hero__text { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.client-hero__title { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
-.client-hero__title h1 { min-width: 0; margin: 0; font-size: 23px; line-height: 28px; font-weight: 700; letter-spacing: -.3px; }
+/* The status stays beside the name (2026-12-20): a long name is cut with « … », never pushed to its own line. */
+.client-hero__title { min-width: 0; display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; }
+.client-hero__title h1 { min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 23px; line-height: 28px; font-weight: 700; letter-spacing: -.3px; }
 .client-hero__title h1 button {
+  min-width: 0;
   max-width: 100%;
   padding: 0;
   overflow: hidden;
@@ -3035,7 +3037,9 @@ body.client-preview-open { overflow: hidden; }
 }
 .client-hero__title h1 button:hover { color: var(--hero-brand); }
 
+.client-hero__title .example-badge { flex: none; }
 .client-status {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
