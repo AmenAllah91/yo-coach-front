@@ -44,6 +44,9 @@ export interface ExerciseHistory {
   muscle: string | null;
   /** De la plus ancienne à la plus récente. */
   sessions: HistorySession[];
+  /** Image de la bibliothèque et vidéo, pour la vignette (absentes sur un ancien serveur). */
+  imageUrl?: string | null;
+  videoLink?: string | null;
 }
 
 /** RECORD : nouveau record (14 derniers jours) ; DOWN : en baisse 2 fois de suite ; STALLED : même chiffre 3 fois ; HARD : « Dur » 2 fois. */
@@ -68,6 +71,9 @@ export interface ExerciseSummary {
   /** La dernière séance, entière (« Dernière fois » dans l'éditeur). */
   last: HistorySession;
   flags: ExerciseFlag[];
+  /** Image de la bibliothèque et vidéo, pour la vignette (absentes sur un ancien serveur). */
+  imageUrl?: string | null;
+  videoLink?: string | null;
 }
 
 export interface ExerciseSummaryList {
