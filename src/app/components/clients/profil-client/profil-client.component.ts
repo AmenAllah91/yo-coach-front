@@ -251,7 +251,7 @@ export class ProfilClientComponent {
   private formNames = new Map<string, string>();
   clientPreviewOpen = false;
   clientPreviewFiles = false;
-  clientPreviewDevice: 'desktop' | 'mobile' = 'desktop';
+  clientPreviewDevice: 'desktop' | 'mobile' = 'mobile';
   clientPreviewSection: ClientPreviewSection = 'workouts';
   /** Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). */
   readonly clientPreviewMenu: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
@@ -2711,9 +2711,10 @@ export class ProfilClientComponent {
   /** {@code files}: « Voir comme mon client » on a file (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab. */
   openClientPreview(section: 'workouts' | 'nutrition' = 'workouts', files = false): void {
     this.clientPreviewFiles = files;
-    this.clientPreviewDevice = files || window.innerWidth <= 768 ? 'mobile' : 'desktop';
+    // The phone first: most clients use the app (2026-12-20); « Ordinateur » stays one click away.
+    this.clientPreviewDevice = 'mobile';
     this.clientPreviewSection = section;
-    this.clientPreviewSidebarOpen = this.clientPreviewDevice === 'desktop';
+    this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
     document.body.classList.add('client-preview-open');
   }
