@@ -18,11 +18,12 @@ import { AuthService } from '@config/auth.service';
 import * as XLSX from 'xlsx';
 import { FoodImportPreview, FoodImportReport, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
 import { FoodToggleComponent } from './food-toggle.component';
+import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent],
+  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
@@ -161,6 +162,26 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     this.importPreview = null;
     this.importReport = null;
     this.importError = '';
+  }
+
+  /** Food sheet (2026-12-18): any food of the list opens on a click, catalog foods included. */
+  sheetFood: Food | null = null;
+
+  openSheet(food: Food): void {
+    this.openDropdownId = null;
+    this.sheetFood = food;
+  }
+
+  editFromSheet(): void {
+    const food = this.sheetFood;
+    this.sheetFood = null;
+    if (food) this.editFood(food);
+  }
+
+  removeFromSheet(): void {
+    const food = this.sheetFood;
+    this.sheetFood = null;
+    if (food) this.deleteFood(food);
   }
 
   canManage(food: Food): boolean {

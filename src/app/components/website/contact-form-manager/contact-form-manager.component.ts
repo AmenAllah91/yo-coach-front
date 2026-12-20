@@ -17,6 +17,8 @@ import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from 
 
 export const CONTACT_MESSAGE_MAX = 500;
 
+export type PhoneMode = 'off' | 'optional' | 'required';
+
 /**
  * The coach's contact form: its public link, its look and the leads it brought.
  * The live preview is the public page component itself, fed with the draft.
@@ -34,6 +36,11 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   readonly messageMax = CONTACT_MESSAGE_MAX;
   readonly pageLanguages = PAGE_LANGUAGES;
   readonly pageLanguageNames = PAGE_LANGUAGE_NAMES;
+  readonly phoneModes: { value: PhoneMode; label: string }[] = [
+    { value: 'off', label: 'CONTACT_PHONE_OFF' },
+    { value: 'optional', label: 'CONTACT_PHONE_OPTIONAL' },
+    { value: 'required', label: 'CONTACT_PHONE_REQUIRED' },
+  ];
 
   form: CoachContactForm | null = null;
   draft: CoachContactFormPayload = this.emptyDraft();
@@ -76,11 +83,13 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   get previewForm(): CoachContactForm | null {
     if (!this.form) return null;
     const language = this.draftLanguage;
-    const key = `${this.form.coachName}\u0000${this.draft.coverImage || ''}\u0000${this.draft.message}\u0000${language}`;
+    const phoneShown = !!this.draft.phoneShown;
+    const phoneRequired = phoneShown && !!this.draft.phoneRequired;
+    const key = `${this.form.coachName}\u0000${this.draft.coverImage || ''}\u0000${this.draft.message}\u0000${language}\u0000${phoneShown}\u0000${phoneRequired}`;
     if (!this.previewCache || this.previewCache.key !== key) {
       this.previewCache = {
         key,
-        value: { ...this.form, coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language },
+        value: { ...this.form, coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired },
       };
     }
     return this.previewCache.value;
@@ -109,7 +118,25 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     if (!this.form) return false;
     return this.draft.message.trim() !== (this.form.message || '').trim()
       || (this.draft.coverImage || '') !== (this.form.coverImage || '')
-      || this.draftLanguage !== pageLanguage(this.form.language);
+      || this.draftLanguage !== pageLanguage(this.form.language)
+      || this.phoneMode !== this.savedPhoneMode;
+  }
+
+  /** One choice for the coach: the phone is not asked, optional or required. */
+  get phoneMode(): PhoneMode {
+    if (!this.draft.phoneShown) return 'off';
+    return this.draft.phoneRequired ? 'required' : 'optional';
+  }
+
+  private get savedPhoneMode(): PhoneMode {
+    if (!this.form?.phoneShown) return 'off';
+    return this.form.phoneRequired ? 'required' : 'optional';
+  }
+
+  setPhoneMode(mode: PhoneMode): void {
+    if (this.saving) return;
+    this.draft.phoneShown = mode !== 'off';
+    this.draft.phoneRequired = mode === 'required';
   }
 
   private get draftLanguage(): PageLanguage {
@@ -154,6 +181,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       message: this.form.message || '',
       language: pageLanguage(this.form.language),
       published: this.form.published !== false,
+      phoneShown: !!this.form.phoneShown,
+      phoneRequired: !!this.form.phoneShown && !!this.form.phoneRequired,
     };
     this.uploadError = '';
     if (this.coverInput) this.coverInput.nativeElement.value = '';
@@ -282,6 +311,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   private emptyDraft(): CoachContactFormPayload {
-    return { slug: '', coverImage: '', message: '', language: 'fr', published: true };
+    return { slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false };
   }
 }

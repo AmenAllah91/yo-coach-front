@@ -3,6 +3,15 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { AuthService } from '../config/auth.service';
 import { environment } from '../../environments/environment';
+import { ProgramPause, ProgramPauseState } from './program-pause.state';
+
+interface AccessAnswer {
+  status: string;
+  coachId?: string;
+  programsPaused?: boolean;
+  programsPausedSince?: string | null;
+  programPauses?: ProgramPause[] | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CoachingAccessService {
@@ -11,12 +20,14 @@ export class CoachingAccessService {
   readonly noCoach$ = new BehaviorSubject(false);
   /** Blocked because the server could not be reached (no answer), not because the coach archived the client. */
   readonly unreachable$ = new BehaviorSubject(false);
+  /** 2026-12-19: the client's programs are paused (coach blocked): see ProgramPauseState. */
+  get programsPaused$(): BehaviorSubject<boolean> { return this.pause.paused$; }
   private revision = 0;
   /** The last answer of the server in this session: access granted, refused, or no answer yet. */
   private lastAnswer: 'ACTIVE' | 'REFUSED' | null = null;
   /** Time of the last answer (a failed check is not kept). */
   private checkedAt = 0;
-  constructor(private http: HttpClient, private auth: AuthService) {}
+  constructor(private http: HttpClient, private auth: AuthService, private pause: ProgramPauseState) {}
 
   /**
    * For the route guards. The app checks again every 30 s, on window focus and when the server reports an archived
@@ -41,23 +52,33 @@ export class CoachingAccessService {
     }
   }
 
+  /** A day of a pause of the client's coach (shown « En pause », never late nor missed). */
+  isPausedDay(date: Date, now: Date = new Date()): boolean { return this.pause.isPausedDay(date, now); }
+
+  private setPause(paused: boolean, pauses: ProgramPause[]): void { this.pause.set(paused, pauses); }
+
   async refresh(): Promise<boolean> {
     const revision = ++this.revision;
     if (!this.auth.isLoggedIn()) {
+      this.setPause(false, []);
       this.blocked$.next(false); this.noCoach$.next(false); this.unreachable$.next(false);
       this.lastAnswer = null; this.checkedAt = 0; return true;
     }
     const roles = await this.auth.extractRoles();
     if (revision !== this.revision) return !this.blocked$.value;
     if (!this.clientOnly(roles)) {
+      this.setPause(false, []);
       this.blocked$.next(false); this.noCoach$.next(false); this.unreachable$.next(false); this.checkedAt = Date.now(); return true;
     }
     try {
-      const result = await firstValueFrom(this.http.get<{status: string; coachId?: string}>(
+      const result = await firstValueFrom(this.http.get<AccessAnswer>(
         `${environment.baseApiUrl}/gym_coaching/clients/access`,
         { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } }));
       const active = result.status === 'ACTIVE';
       if (revision !== this.revision) return !this.blocked$.value;
+      // An older server says nothing: nothing is paused.
+      this.setPause(active && result.programsPaused === true,
+        (result.programPauses || []).filter(pause => !!pause?.from).map(pause => ({ from: pause.from, until: pause.until || null })));
       this.blocked$.next(!active);
       this.unreachable$.next(false);
       this.lastAnswer = active ? 'ACTIVE' : 'REFUSED';

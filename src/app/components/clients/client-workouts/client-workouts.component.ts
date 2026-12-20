@@ -6,7 +6,8 @@ import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, of, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, distinctUntilChanged, of, skip, tap } from 'rxjs';
+import { ProgramPauseState } from 'app/service/program-pause.state';
 import { WorkoutService } from 'app/service/workout.service';
 import { DocumentService } from 'app/service/document.service';
 import { WorkoutDayService } from 'app/service/workout-day.service';
@@ -213,6 +214,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   private plansRequest?: Subscription;
 
   private readonly documents = inject(DocumentService);
+  private readonly pause = inject(ProgramPauseState);
 
   constructor(
     private workoutService: WorkoutService,
@@ -237,6 +239,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     if (this.previewClientId) this.clientId = this.previewClientId;
     this.subscriptions.add(this.coachSettings.loadConfig(true).subscribe({ error: () => undefined }));
     if (!this.previewMode) {
+      // 2026-12-19: the pause starts or ends (the coach is blocked / unblocked): the programs are read again.
+      this.subscriptions.add(this.pause.paused$.pipe(distinctUntilChanged(), skip(1)).subscribe(() => this.load()));
       this.subscriptions.add(this.route.queryParamMap.subscribe(params => {
         this.initialDayId = params.get('dayId') || '';
         this.initialPlanId = params.get('planId') || '';
@@ -454,7 +458,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     for (const row of this.weekRows) {
       for (const item of row.items) {
         const status = this.dayStatus(item);
-        if (status === 'NOTHING') continue;
+        if (status === 'NOTHING' || status === 'COACH_PAUSE') continue;
         const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'MISSED' ? 'missed' : status === 'OVERDUE' ? 'late' : 'planned';
         if (!marks[row.key] || rank.indexOf(mark) < rank.indexOf(marks[row.key])) marks[row.key] = mark;
       }
@@ -566,7 +570,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     for (const [key, items] of Object.entries(byDay)) {
       for (const item of items) {
         const status = this.dayStatus(item);
-        if (status === 'NOTHING') continue;
+        if (status === 'NOTHING' || status === 'COACH_PAUSE') continue;
         const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'MISSED' ? 'missed' : status === 'OVERDUE' ? 'late' : 'planned';
         if (!marks[key] || rank.indexOf(mark) < rank.indexOf(marks[key])) marks[key] = mark;
       }
@@ -576,13 +580,22 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
 
   isToday(item: DayItem): boolean { return item.date.getTime() === this.today.getTime(); }
 
-  /** Persisted status, or OVERDUE for a past day that was never resolved. */
+  /**
+   * 2026-12-19: the coach's subscription is blocked: « Votre programme est en pause » in place of the program (never in
+   * the coach's preview of his client's pages).
+   */
+  get programsPaused(): boolean { return !this.previewMode && this.pause.paused$.value; }
+
+  /** A day of a pause of the coach: « En pause », never late. */
+  pausedDay(date: Date): boolean { return !this.previewMode && this.pause.isPausedDay(date); }
+
+  /** Persisted status, or OVERDUE for a past day that was never resolved (COACH_PAUSE when the coach was blocked). */
   dayStatus(item: DayItem): string {
     const persisted = String(item.day?.status || 'PENDING').toUpperCase();
     // Rest day or no exercise: nothing to do, so never "overdue" nor "to do" (the server refuses any log).
     if (nothingToLog(item.day) && !['COMPLETED', 'MISSED'].includes(persisted)) return 'NOTHING';
     return item.date.getTime() < this.today.getTime() && ['PENDING', 'NOT_STARTED', 'IN_PROGRESS', 'PAUSED'].includes(persisted)
-      ? 'OVERDUE' : persisted;
+      ? (this.pausedDay(item.date) ? 'COACH_PAUSE' : 'OVERDUE') : persisted;
   }
 
   highlighted(item: DayItem): boolean {
@@ -604,6 +617,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       }
       case 'MISSED': return { label: this.t('Missed', 'Manqué'), color: '#D93A3A', icon: 'x' };
       case 'OVERDUE': return { label: this.t('Overdue', 'En retard'), color: '#D99100' };
+      case 'COACH_PAUSE': return { label: this.t('Paused', 'En pause'), color: 'var(--yc-text-secondary)', icon: 'pause' };
       case 'NOTHING': return isRestDay(item.day) ? { label: this.t('Rest day', 'Repos'), color: '#7455D9' }
         : { label: this.t('No exercise', 'Aucun exercice'), color: 'var(--yc-text-secondary)' };
       case 'IN_PROGRESS':
@@ -685,7 +699,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     return parts.join(' · ');
   }
 
-  exerciseImage(exercise: any): string | null { return exerciseCardImage(exercise); }
+  readonly freshImageUrl = (url: string): string => this.documents.freshUrl(url);
+  exerciseImage(exercise: any): string | null { return exerciseCardImage(exercise, (url) => this.documents.freshUrl(url)); }
   capitalize(value: string): string { return capitalizeFirst(value); }
 
   weekdayShort(date: Date): string { return new Intl.DateTimeFormat(this.locale, { weekday: 'short' }).format(date).toUpperCase().replace('.', ''); }
@@ -1323,15 +1338,19 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     return `${date} · ${this.planLine(this.item)}`;
   }
 
+  /** The day opened was paused (the coach was blocked): no « overdue » warning. */
+  get runPausedDay(): boolean { return !!this.item && this.pausedDay(this.item.date); }
+
   get runBadge(): { label: string; color: string } {
     const labels: Record<RunStatus, string> = {
       NOT_STARTED: this.t('Not started', 'Non commencé'), IN_PROGRESS: this.t('In progress', 'En cours'),
       PAUSED: this.t('Paused', 'En pause'), LOG_WORKOUT: this.t('Logging afterwards', 'Saisie après coup'),
-      OVERDUE: this.t('Overdue', 'En retard'), MISSED: this.t('Missed', 'Manqué'),
+      OVERDUE: this.runPausedDay ? this.t('Paused', 'En pause') : this.t('Overdue', 'En retard'), MISSED: this.t('Missed', 'Manqué'),
       COMPLETED: this.t('Finished', 'Terminée'), ALREADY_COMPLETED: this.t('Finished (logged afterwards)', 'Terminée (saisie après coup)'),
       EDIT: this.t('Editing', 'Modification'),
     };
-    const color = this.runStatus === 'OVERDUE' ? '#D99100' : this.runStatus === 'MISSED' ? '#D93A3A'
+    const color = this.runStatus === 'OVERDUE' && this.runPausedDay ? 'var(--yc-text-secondary)'
+      : this.runStatus === 'OVERDUE' ? '#D99100' : this.runStatus === 'MISSED' ? '#D93A3A'
       : this.runStatus === 'IN_PROGRESS' || this.runStatus === 'LOG_WORKOUT' ? 'var(--yc-primary)'
       : this.runStatus === 'PAUSED' ? '#B57A00' : this.isFinished ? '#1E8E4E' : 'var(--yc-text-secondary)';
     return { label: labels[this.runStatus], color };
@@ -2051,7 +2070,7 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   thumbnail(run: RunExercise): string | null {
     const image = this.clean(run.exercise?.imageUrl ?? run.exercise?.image ?? run.exercise?.thumbnailUrl) ?? this.clean(run.exercise?.exerciseRef?.imageUrl);
     const id = this.youtubeId(run);
-    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+    return image ? this.documents.freshUrl(image) : id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null;
   }
 
   playVideo(): void {

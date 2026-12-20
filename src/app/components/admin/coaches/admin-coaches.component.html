@@ -12,6 +12,7 @@
       <label>{{ 'COACH_TRIAL_STATUS' | translate }}<select [(ngModel)]="filters.trial" (change)="applyFilters()"><option value="">{{ 'COACH_ALL' | translate }}</option><option value="RUNNING">{{ 'COACH_TRIAL_RUNNING' | translate }}</option><option value="ENDED">{{ 'COACH_TRIAL_ENDED' | translate }}</option><option value="NONE">{{ 'COACH_TRIAL_NONE' | translate }}</option><option value="UNKNOWN">{{ 'COACH_TRIAL_UNKNOWN' | translate }}</option></select></label>
       <label>{{ 'COACH_PLAN' | translate }}<select [(ngModel)]="filters.planId" (change)="applyFilters()"><option value="">{{ 'COACH_ALL' | translate }}</option><option *ngFor="let plan of plans" [value]="plan.id">{{ plan.name }}</option></select></label>
       <label>{{'COACH_USAGE_FILTER'|translate}}<select [(ngModel)]="filters.usage" (change)="applyFilters()"><option value="">{{'COACH_ALL'|translate}}</option><option *ngFor="let status of ['NEAR','REACHED','EXCEEDED','UNLIMITED','BELOW','NO_PLAN','UNKNOWN']" [value]="status">{{('COACH_USAGE_'+status)|translate}}</option></select></label>
+      <label>{{'FOUNDING_COACH'|translate}}<select [(ngModel)]="filters.founding" (change)="applyFilters()"><option value="">{{'COACH_ALL'|translate}}</option><option value="true">{{'FOUNDING_ONLY'|translate}}</option><option value="false">{{'FOUNDING_OTHERS'|translate}}</option></select></label>
       <button class="secondary-btn reset" type="button" (click)="reset()">{{ 'COACH_RESET' | translate }}</button>
     </div>
     <p *ngIf="loading" role="status" class="notice">{{ 'ADMIN_LOADING' | translate }}</p>
@@ -24,7 +25,7 @@
           <tbody>
             <tr *ngIf="!data.content.length"><td colspan="7" class="empty">{{ 'COACH_EMPTY' | translate }}</td></tr>
             <tr *ngFor="let item of data.content">
-              <td><div class="person"><span class="avatar">{{ initials(item.name) }}</span><div><a class="coach-name" [routerLink]="['/admin/coaches', item.id]" [queryParams]="listQuery">{{ item.name }}</a><span class="email">{{ item.email }}</span><span class="id">{{ item.id }}</span></div></div></td>
+              <td><div class="person"><span class="avatar">{{ initials(item.name) }}</span><div><a class="coach-name" [routerLink]="['/admin/coaches', item.id]" [queryParams]="listQuery">{{ item.name }}</a><span *ngIf="item.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [small]="true" [number]="item.foundingCoachNumber"></app-founding-badge></span><span class="email">{{ item.email }}</span><span class="id">{{ item.id }}</span></div></div></td>
               <td>{{ item.registeredAt ? (item.registeredAt | date:'mediumDate') : '—' }}</td>
               <td><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></td>
               <td><span class="status" [attr.data-status]="item.trialStatus">{{ label('TRIAL', item.trialStatus) | translate }}</span></td>
@@ -39,7 +40,7 @@
     </ng-container>
     <ng-container *ngIf="coach as item">
       <p *ngIf="!item.billingAvailable" role="status" class="notice warning">{{ 'COACH_BILLING_WARNING' | translate }}</p>
-      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}</h2><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
+      <section class="profile"><span class="avatar avatar--large">{{ initials(item.name) }}</span><div><h2>{{ item.name }}<span *ngIf="item.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span></h2><span *ngIf="item.foundingCoach" class="founding-line"><app-founding-badge [number]="item.foundingCoachNumber"></app-founding-badge></span><p>{{ item.email }}</p><span class="id">{{ item.id }}</span></div><span class="status" [attr.data-status]="item.accountStatus">{{ label('ACCOUNT', item.accountStatus) | translate }}</span></section>
       <div class="account-actions" *ngIf="!canManage&&canExtendAsSupport&&canExtend&&item.billingAvailable&&item.subscription?.subscriptionId">
         <button type="button" class="secondary-btn" [disabled]="billingBusy" (click)="openBillingAction('EXTEND_TRIAL')">{{'COACH_EXTEND_TRIAL'|translate}}</button>
       </div>
@@ -50,11 +51,17 @@
           <button *ngIf="canExtend" type="button" class="secondary-btn" [disabled]="actionBusy||billingBusy" (click)="openBillingAction('EXTEND_TRIAL')">{{'COACH_EXTEND_TRIAL'|translate}}</button>
           <button *ngIf="canDefer" type="button" class="secondary-btn" [disabled]="actionBusy||billingBusy" (click)="openBillingAction('DEFER_CUTOFF')">{{'COACH_DEFER_CUTOFF'|translate}}</button>
         </ng-container>
+        <button type="button" class="secondary-btn" [disabled]="foundingBusy || loading" (click)="toggleFounding()"><i-feather name="award"></i-feather>{{ (item.foundingCoach ? 'FOUNDING_REMOVE' : 'FOUNDING_GIVE') | translate }}</button>
+        <button type="button" class="secondary-btn" [disabled]="testBusy || loading" (click)="toggleTest()"><i-feather name="tool"></i-feather>{{ (item.testAccount ? 'TEST_UNMARK' : 'TEST_MARK') | translate }}</button>
       </div>
+      <p *ngIf="foundingError" role="alert" class="notice error">{{ 'FOUNDING_SAVE_ERROR' | translate }}</p>
+      <p *ngIf="testError" role="alert" class="notice error">{{ 'TEST_SAVE_ERROR' | translate }}</p>
+      <p *ngIf="item.foundingCoach && item.foundingCoachSince" class="hint">{{ 'FOUNDING_SINCE' | translate:{ date: (item.foundingCoachSince | date:'mediumDate'), by: item.foundingCoachBy || '—' } }}</p>
       <p *ngIf="actionSuccess" role="status" class="notice">{{ 'COACH_ACTION_SUCCESS' | translate }}</p>
       <p *ngIf="billingSuccess" role="status" class="notice">{{'COACH_BILLING_ACTION_SUCCESS'|translate}}</p>
       <section *ngIf="item.accountStatus === 'BANNED'" class="block-reason notice warning"><strong>{{ 'COACH_BLOCK_REASON' | translate }}: {{ currentBlock?.reason ? (label('REASON', currentBlock?.reason) | translate) : ('COACH_NOT_RECORDED' | translate) }}</strong><p *ngIf="currentBlock?.note">{{ currentBlock?.note }}</p><small *ngIf="currentBlock">{{ currentBlock?.occurredAt | date:'medium' }}</small></section>
       <nav class="detail-nav" aria-label="Coach sections"><button *ngFor="let tab of sections" type="button" [class.selected]="section === tab" [attr.aria-current]="section === tab ? 'page' : null" (click)="selectSection(tab)">{{ ('COACH_SECTION_' + tab.toUpperCase()) | translate }}</button></nav>
+      <app-coach-onboarding-answers *ngIf="section==='onboarding'" [coachId]="item.id"></app-coach-onboarding-answers>
       <app-coach-diagnostics *ngIf="section==='diagnostics'" [coachId]="item.id" (accountAction)="openAccountAction($event)" (billingAction)="openBillingAction($event)" (changed)="refresh()" (openHistory)="selectSection('history')"></app-coach-diagnostics>
       <div class="detail-grid" *ngIf="section === 'overview'">
         <section class="detail-card"><h2><i-feather name="user"></i-feather>{{ 'COACH_ACCOUNT' | translate }}</h2><dl><dt>{{ 'NAME' | translate }}</dt><dd>{{ item.name }}</dd><dt>{{ 'EMAIL' | translate }}</dt><dd>{{ item.email }}</dd><dt>ID</dt><dd class="id">{{ item.id }}</dd><dt>{{ 'COACH_REGISTERED' | translate }}</dt><dd>{{ item.registeredAt ? (item.registeredAt | date:'medium') : '—' }}</dd><dt>{{ 'COACH_ACCOUNT_STATUS' | translate }}</dt><dd>{{ label('ACCOUNT', item.accountStatus) | translate }}</dd></dl><p *ngIf="item.subscription?.readOnly" class="hint">{{ 'COACH_READ_ONLY' | translate }}</p></section>

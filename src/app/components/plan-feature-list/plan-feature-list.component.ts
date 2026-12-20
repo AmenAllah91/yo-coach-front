@@ -57,15 +57,18 @@ import {
   `,
   styles: [`
     :host { display: block; }
-    .pfl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; text-align: start; }
+    .pfl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; font-size: 14px; line-height: 1.4; text-align: start; }
     .pfl li { display: flex; gap: 8px; align-items: flex-start; }
-    .pfl-icon { width: 16px; flex: none; text-align: center; font-weight: 700; color: var(--primary, #2563eb); }
-    .pfl-afterTrial, .pfl-excluded { opacity: .6; }
+    .pfl-icon { width: 16px; flex: none; text-align: center; font-weight: 700; color: light-dark(#067647, #75e0a7); }
+    .pfl-afterTrial, .pfl-excluded { opacity: .55; }
     .pfl-excluded .pfl-icon { color: inherit; }
     .pfl-excluded .pfl-text { text-decoration: line-through; }
+    .pfl-diff .pfl-excluded { opacity: 1; color: light-dark(#b42318, #fda29b); }
+    .pfl-diff .pfl-excluded .pfl-icon { color: inherit; }
     .pfl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     em { font-style: normal; font-size: 12px; opacity: .8; }
-    .pfl-title { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
+    .pfl-title { margin: 12px 0 0; font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: light-dark(#667085, #98a2b0); }
+    .pfl-title:first-child { margin-top: 0; }
   `],
 })
 export class PlanFeatureListComponent {

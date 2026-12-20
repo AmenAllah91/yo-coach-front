@@ -235,7 +235,10 @@ export class ClientPaymentsService {
 export function formatMoney(amount: string | number, currency: string, locale: string): string {
   const value = typeof amount === 'number' ? amount : Number(amount);
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
+    // 2026-12-19: a whole amount without its zeros (« 150 TND », not « 150,000 TND » that reads as 150 thousand).
+    const whole = Number.isFinite(value) && Math.round(value * 1000) % 1000 === 0;
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) })
+      .format(value);
   } catch {
     return `${amount} ${currency}`;
   }

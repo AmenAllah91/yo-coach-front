@@ -2,6 +2,8 @@
 
 table { min-width: 760px; }
 td small { display: block; margin-top: 2px; color: light-dark(#64748b, #a5abb4); font-size: 12px; }
+td small.danger { color: light-dark(#b42318, #f97066); }
+.founding-line { display: block; margin-top: 4px; }
 td .note { max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 input[type='text'], input[type='email'], input[type='number'], input[type='date'], select {
   width: 100%; min-height: 38px; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 8px;
@@ -21,3 +23,21 @@ input[type='text'], input[type='email'], input[type='number'], input[type='date'
 .status[data-status='USED'] { background: light-dark(#ecfdf3, #15291d); color: light-dark(#067647, #75e0a7); }
 .status[data-status='CANCELLED'] { background: light-dark(#f1f5f9, #22272d); color: light-dark(#64748b, #a5abb4); }
 a.secondary-btn { text-decoration: none; }
+
+/* 2026-12-18: the « Founding Coach » box of the form. */
+.founding-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  cursor: pointer;
+
+  input { width: 18px; height: 18px; margin: 0; }
+  > span { font-size: 13px; color: light-dark(#334155, #d1d7e0); }
+}
+
+/* 2026-12-18: a code for a test account (never counted in the Founding Coach numbers). */
+.test-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: middle;
+  background: #fff4e5; color: #9a5b00; font-size: 11px; font-weight: 600; line-height: 16px;
+}

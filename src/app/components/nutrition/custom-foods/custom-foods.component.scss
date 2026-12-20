@@ -962,3 +962,8 @@
 }
 .food-status {padding:14px 16px;background:light-dark(#eef6fc, #13191d);color:light-dark(#47627b, #b4bcc4);border-radius:8px;font-size:13px;}
 .food-status--error {background:light-dark(#fff0ee, #3e2826);color:light-dark(#a6352c, #ff8b7d);button{text-decoration:underline;margin-inline-start:8px;}}
+
+/* Food sheet (2026-12-18): the whole row opens the sheet of the food. */
+.foods-table .food-row--open { cursor: pointer; }
+.foods-table .food-row--open:focus-visible { outline: 2px solid #44b4df; outline-offset: -2px; }
+.foods-table .food-row--open .col-actions { cursor: default; }

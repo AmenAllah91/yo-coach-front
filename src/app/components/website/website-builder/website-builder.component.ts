@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
@@ -16,20 +16,23 @@ import { toWebsiteVideoEmbedUrl } from '../models/website-video';
 import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog.component';
 import { hasWebsiteTexts, mergeWebsiteAiDraft } from '../models/website-ai';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
-import { WebsiteAiDraft } from '../../../service/website.service';
+import { WebsiteAiDraft, WebsiteAssistantDraft } from '../../../service/website.service';
 import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.service';
 import {
   ButtonStyle, EMPTY_SOCIAL_LINKS, FontPairing, HeroBackground, HeroLayout, Radius, SECTION_KEYS, SectionKey, SiteColors,
   SiteMode, SocialLinks, StatItem, THEME_PRESETS, ThemePreset, WebsiteDesign, ensureWebsiteFontsLoaded, normalizeDesign,
-  readableTextOn,
+  readableTextOn, ServicesStyle, TestimonialsStyle,
 } from '../models/website-design';
+import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readImagePixels } from '../models/photo-palette';
+import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { WebsiteWizardComponent, WizardResult } from '../website-wizard/website-wizard.component';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
 export type BuilderSection =
   | 'address' | 'domain' | 'theme' | 'sections' | 'profile' | 'video' | 'description' | 'stats' | 'results' | 'services'
-  | 'certificates' | 'testimonials' | 'social' | 'announcement' | 'cta' | 'leadForm' | 'tracking';
+  | 'certificates' | 'testimonials' | 'faq' | 'social' | 'announcement' | 'cta' | 'leadForm' | 'tracking';
 
 interface DescriptionBlock {
   id: string;
@@ -43,6 +46,8 @@ interface ProfileSection {
   title: string;
   slogan: string;
   bio: string;
+  /** Assistant (2026-12-20): logo in the top bar of the page. */
+  logo?: string;
 }
 
 interface VideoSection {
@@ -117,7 +122,7 @@ const DOMAIN_PATTERN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 @Component({
   selector: 'app-yo-coach-builder',
   standalone: true,
-  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, BrandingLockBannerComponent, WebsiteAiDialogComponent, WebsiteWizardComponent],
   templateUrl: './website-builder.component.html',
   styleUrls: ['./website-builder.component.scss']
 })
@@ -158,6 +163,70 @@ export class WebsiteBuilderComponent implements OnInit {
    * preset is applied; a coach who already saved a site keeps their colors (only the layout, fonts and shapes change).
    */
   applyAiDraft(draft: WebsiteAiDraft): void {
+    this.putDraftInPage(draft);
+    if (this.aiQuota && this.aiQuota.limit !== null) {
+      this.aiQuota = { ...this.aiQuota, used: this.aiQuota.used + 1, remaining: Math.max(0, (this.aiQuota.remaining ?? 0) - 1) };
+    }
+  }
+
+  /** Website by ChatGPT / Claude (2026-12-20): the draft prepared by the coach's linked AI, shown in a banner. */
+  assistantDraft: WebsiteAssistantDraft | null = null;
+  /** The draft is in the page: it is deleted once the coach saves. */
+  assistantApplied = false;
+
+  private loadAssistantDraft(): void {
+    this.websiteService.getAssistantDraft().subscribe({
+      // Already in the page (back from the preview): not offered again.
+      next: (draft) => {
+        this.assistantDraft = draft?.title && !this.assistantApplied ? draft : null;
+        // ChatGPT / Claude already prepared the site: its banner shows instead of the assistant that opened by itself.
+        if (this.assistantDraft && this.wizardOpen && !this.wizardPhotosOnly && !this.route?.snapshot?.queryParamMap?.get('assistant')) {
+          this.wizardOpen = false;
+        }
+      },
+      error: () => (this.assistantDraft = null),
+    });
+  }
+
+  /** Same merge as the AI website: texts and design change, photos, name, testimonials... stay. */
+  applyAssistantDraft(): void {
+    const draft = this.assistantDraft;
+    if (!draft) return;
+    this.putDraftInPage({
+      ...draft,
+      slogan: draft.slogan || '',
+      services: (draft.services || []).map((s) => ({ title: s.title, description: s.description || '', price: s.price || '' })),
+      descriptionBlocks: draft.descriptionBlocks || [],
+    });
+    if (draft.language) this.language = pageLanguage(draft.language);
+    if (draft.slug && !this.hasSavedSite) this.siteSlug = draft.slug;
+    // Lot 2: the AI chose the whole look; the coach's photo behind the top of the page stays.
+    if (draft.design) {
+      this.design = normalizeDesign({ ...this.design, ...draft.design, heroImage: this.design.heroImage });
+      ensureWebsiteFontsLoaded(this.design.font);
+    }
+    if (draft.colors) {
+      this.colors = { ...this.colors, ...draft.colors };
+      this.announcement.bgColor = this.colors.announcementBg;
+      this.announcement.textColor = this.colors.announcementText;
+    }
+    if (draft.stats?.length) this.stats = draft.stats.map((s) => ({ value: s.value, label: s.label }));
+    for (const [key, value] of Object.entries(draft.socialLinks || {})) {
+      if (value) (this.socialLinks as any)[key] = value;
+    }
+    if (draft.videoUrl) this.video.url = draft.videoUrl;
+    const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
+    if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
+    this.assistantDraft = null;
+    this.assistantApplied = true;
+  }
+
+  ignoreAssistantDraft(): void {
+    this.assistantDraft = null;
+    this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
+  }
+
+  private putDraftInPage(draft: WebsiteAiDraft): void {
     const merged = mergeWebsiteAiDraft(
       { profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks },
       draft, () => this.generateId());
@@ -177,9 +246,6 @@ export class WebsiteBuilderComponent implements OnInit {
     }
     this.aiApplied = true;
     this.activeSection = 'profile';
-    if (this.aiQuota && this.aiQuota.limit !== null) {
-      this.aiQuota = { ...this.aiQuota, used: this.aiQuota.used + 1, remaining: Math.max(0, (this.aiQuota.remaining ?? 0) - 1) };
-    }
   }
 
   private loadAiQuota(): void {
@@ -213,6 +279,7 @@ export class WebsiteBuilderComponent implements OnInit {
         { key: 'results', label: 'WEBSITE_RESULTS', icon: 'trending-up' },
         { key: 'certificates', label: 'CERTIFICATES', icon: 'award' },
         { key: 'testimonials', label: 'TESTIMONIALS', icon: 'message-square' },
+        { key: 'faq', label: 'WB_FAQ_EYEBROW', icon: 'help-circle' },
         { key: 'social', label: 'WB_SECTION_SOCIAL', icon: 'share-2' },
       ],
     },
@@ -262,6 +329,20 @@ export class WebsiteBuilderComponent implements OnInit {
     { value: 'gradient', label: 'WB_HERO_GRADIENT' },
     { value: 'image', label: 'WB_HERO_IMAGE' },
   ];
+  /** Lot 2 (2026-12-20): how the services and the reviews are drawn, chosen in one click. */
+  readonly servicesStyleOptions: DesignOption<ServicesStyle>[] = [
+    { value: 'cards', label: 'WB_SERVICES_STYLE_CARDS', hint: 'WB_SERVICES_STYLE_CARDS_HINT' },
+    { value: 'list', label: 'WB_SERVICES_STYLE_LIST', hint: 'WB_SERVICES_STYLE_LIST_HINT' },
+    { value: 'pricing', label: 'WB_SERVICES_STYLE_PRICING', hint: 'WB_SERVICES_STYLE_PRICING_HINT' },
+  ];
+  readonly testimonialsStyleOptions: DesignOption<TestimonialsStyle>[] = [
+    { value: 'grid', label: 'WB_REVIEWS_STYLE_GRID', hint: 'WB_REVIEWS_STYLE_GRID_HINT' },
+    { value: 'carousel', label: 'WB_REVIEWS_STYLE_CAROUSEL', hint: 'WB_REVIEWS_STYLE_CAROUSEL_HINT' },
+    { value: 'quote', label: 'WB_REVIEWS_STYLE_QUOTE', hint: 'WB_REVIEWS_STYLE_QUOTE_HINT' },
+  ];
+  /** Questions a visitor often asks: one click adds the question, the coach writes the answer. */
+  readonly faqSuggestions = ['WB_FAQ_SUGGEST_1', 'WB_FAQ_SUGGEST_2', 'WB_FAQ_SUGGEST_3', 'WB_FAQ_SUGGEST_4', 'WB_FAQ_SUGGEST_5', 'WB_FAQ_SUGGEST_6'];
+  static readonly MAX_FAQ = 12;
 
   activeSection: BuilderSection = 'profile';
   siteSlug = '';
@@ -301,11 +382,87 @@ export class WebsiteBuilderComponent implements OnInit {
   domainError = '';
   copiedValue = '';
 
+  // ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ----------
+
+  wizardOpen = false;
+  wizardPhotosOnly = false;
+  /** The photos sent from ChatGPT / Claude's link are saved: the coach goes back to the conversation. */
+  wizardPhotosSaved = false;
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  /** The wizard opens by itself for a coach without a site (once per visit). */
+  private wizardOffered = false;
+
+  openWizard(photosOnly = false): void {
+    if (this.brandingLocked) return;
+    this.wizardPhotosOnly = photosOnly;
+    this.wizardOpen = true;
+    this.wizardOffered = true;
+  }
+
+  private offerWizard(): void {
+    const asked = this.route?.snapshot?.queryParamMap?.get('assistant');
+    if (asked) { this.openWizard(asked === 'photos'); return; }
+    if (!this.hasSavedSite && !this.assistantDraft && !this.wizardOffered) this.openWizard(false);
+  }
+
+  applyWizard(result: WizardResult): void {
+    this.wizardOpen = false;
+    if (result.photo) this.profile.image = result.photo;
+    if (result.logo) this.profile = { ...this.profile, logo: result.logo };
+    this.certificates.push(...result.diplomas.map((d) => ({ image: d.image, title: d.title.trim(), organization: '', year: '' })));
+    this.results.push(...result.pairs.map((p) => ({ beforeImage: p.before, afterImage: p.after, text: '' })));
+
+    if (result.photosOnly) {
+      // A site made only of photos waits offline for the texts of ChatGPT / Claude.
+      if (!this.hasSavedSite) this.published = false;
+      this.wizardPhotosSaved = true;
+      this.saveWebsite();
+      return;
+    }
+
+    const t = result.texts!;
+    const look = result.look!;
+    if (result.fullName) this.profile.fullName = result.fullName;
+    if (result.language) this.language = result.language;
+    const merged = mergeWebsiteAiDraft(
+      { profile: this.profile, services: this.services, cta: this.cta, descriptionBlocks: this.descriptionBlocks },
+      { title: t.title, slogan: t.slogan, bio: t.bio, services: t.services, ctaLabel: t.ctaLabel, descriptionBlocks: t.blocks,
+        preset: look.presetKey } as WebsiteAiDraft,
+      () => this.generateId());
+    this.profile = merged.profile;
+    this.services = merged.services;
+    this.cta = merged.cta;
+    this.descriptionBlocks = merged.descriptionBlocks;
+    this.faq = t.faq.map((f) => ({ ...f }));
+    if (t.stats.length) this.stats = t.stats.map((s) => ({ ...s }));
+    const links = result.socialLinks || {};
+    for (const [key, value] of Object.entries(links)) {
+      if (value) (this.socialLinks as any)[key] = value;
+    }
+    this.selectedPresetKey = look.presetKey;
+    this.design = normalizeDesign({ ...this.design, ...look.design, heroImage: this.design.heroImage });
+    ensureWebsiteFontsLoaded(this.design.font);
+    this.colors = { ...look.colors };
+    this.announcement.bgColor = look.colors.announcementBg;
+    this.announcement.textColor = look.colors.announcementText;
+    this.activeSection = 'profile';
+    if (result.publish) {
+      this.published = true;
+      this.saveWebsite();
+    }
+  }
+
+  onLogoSelected(event: Event): void {
+    const file = this.pickImage(event);
+    if (file) this.uploadWebsiteImage(file, (url) => (this.profile = { ...this.profile, logo: url }));
+  }
+
   ngOnInit(): void {
     // IA-23: the website has its own yes / no in the plan (no longer the same lock as the app colors).
     this.subscriptionState.websiteLocked().subscribe((locked) => (this.brandingLocked = locked));
     this.loadWebsiteOrUserData();
     this.loadAiQuota();
+    this.loadAssistantDraft();
   }
 
   goBack(): void { window.history.back(); }
@@ -320,6 +477,7 @@ export class WebsiteBuilderComponent implements OnInit {
       this.hasSavedSite = !!saved.hasSavedSite;
       this.published = saved.published !== false;
       this.activeSection = saved.activeSection || this.activeSection;
+      this.assistantApplied = !!saved.assistantApplied;
       this.builderState.clearDraft();
       this.loading = false;
       this.loadPublicProfilePhoto();
@@ -335,6 +493,7 @@ export class WebsiteBuilderComponent implements OnInit {
           this.savedSnapshot = this.snapshot();
           this.loading = false;
           this.loadPublicProfilePhoto();
+          this.offerWizard();
         } else {
           this.loadUserProfile();
         }
@@ -390,6 +549,7 @@ export class WebsiteBuilderComponent implements OnInit {
     this.results = data.results || [];
     this.certificates = data.certificates || [];
     this.testimonials = data.testimonials || [];
+    this.faq = Array.isArray(data.faq) ? data.faq.map((f: any) => ({ question: f?.question || '', answer: f?.answer || '' })) : [];
   }
 
   loadUserProfile(): void {
@@ -407,6 +567,7 @@ export class WebsiteBuilderComponent implements OnInit {
         this.savedSnapshot = '';
         this.loading = false;
         this.loadPublicProfilePhoto();
+        this.offerWizard();
       },
       error: () => (this.loading = false),
     });
@@ -460,6 +621,7 @@ export class WebsiteBuilderComponent implements OnInit {
   services: ServiceItem[] = [];
   certificates: CertificateItem[] = [];
   testimonials: TestimonialItem[] = [];
+  faq: FaqItem[] = [];
 
   setSection(section: BuilderSection): void {
     this.activeSection = section;
@@ -475,6 +637,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length ? `${this.results.length}` : '';
       case 'certificates': return this.certificates.length ? `${this.certificates.length}` : '';
       case 'testimonials': return this.testimonials.length ? `${this.testimonials.length}` : '';
+      case 'faq': return this.filledFaq().length ? `${this.filledFaq().length}` : '';
       case 'description': return this.filledBlocks().length ? `${this.filledBlocks().length}` : '';
       case 'stats': return this.filledStats().length ? `${this.filledStats().length}` : '';
       case 'social': { const n = this.socialCount; return n ? `${n}` : ''; }
@@ -497,6 +660,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length > 0;
       case 'certificates': return this.certificates.length > 0;
       case 'testimonials': return this.testimonials.length > 0;
+      case 'faq': return this.filledFaq().length > 0;
       case 'social': return this.socialCount > 0;
       case 'leadForm': return this.leadFields.email || this.leadFields.phone;
       case 'cta': return this.cta.enabled;
@@ -542,6 +706,84 @@ export class WebsiteBuilderComponent implements OnInit {
   /** Text color that reads on a color (for the swatches and samples). */
   readableOn(color: string): string { return readableTextOn(color); }
 
+  // ---------- Colors from the photo (lot 2) ----------
+
+  photoPalettes: PhotoPalette[] = [];
+  readingPhoto = false;
+  /** '' | 'none' (no color in the photo) | 'blocked' (the saved photo cannot be read: pick it again). */
+  photoPaletteProblem: '' | 'none' | 'blocked' = '';
+
+  /** The text is hard to read on the page background (shown under the colors, the coach decides). */
+  get textHardToRead(): boolean {
+    return /^#[0-9a-f]{6}$/i.test(this.colors.text || '') && /^#[0-9a-f]{6}$/i.test(this.colors.background || '')
+      && contrastRatio(this.colors.text, this.colors.background) < 4.5;
+  }
+
+  /** Palettes from the profile photo already on the page. */
+  colorsFromPhoto(): void {
+    if (!this.profile.image) return;
+    this.readPalettes(this.profile.image, true);
+  }
+
+  /** A photo picked only to read its colors (nothing is sent). */
+  onPalettePhotoSelected(event: Event): void {
+    const file = this.pickImage(event);
+    if (file) this.readPalettes(file, true);
+  }
+
+  private readPalettes(source: string | Blob, tellProblems: boolean): void {
+    this.readingPhoto = true;
+    this.photoPaletteProblem = '';
+    readImagePixels(source).then((pixels) => {
+      this.readingPhoto = false;
+      this.photoPalettes = palettesFromColors(dominantColors(pixels));
+      if (!this.photoPalettes.length && tellProblems) this.photoPaletteProblem = 'none';
+    }).catch(() => {
+      this.readingPhoto = false;
+      if (tellProblems) this.photoPaletteProblem = 'blocked';
+    });
+  }
+
+  applyPhotoPalette(palette: PhotoPalette): void {
+    this.colors = { ...palette.colors };
+    this.announcement.bgColor = palette.colors.announcementBg;
+    this.announcement.textColor = palette.colors.announcementText;
+    this.setDesign('mode', palette.mode);
+  }
+
+  isPhotoPaletteApplied(palette: PhotoPalette): boolean {
+    return this.colors.primary === palette.colors.primary && this.colors.background === palette.colors.background
+      && this.colors.accent === palette.colors.accent;
+  }
+
+  // ---------- Questions (lot 2) ----------
+
+  get canAddFaq(): boolean { return this.faq.length < WebsiteBuilderComponent.MAX_FAQ; }
+
+  /** Suggestions not yet in the list. */
+  get unusedFaqSuggestions(): string[] {
+    const asked = new Set(this.faq.map((f) => f.question.trim()));
+    return this.faqSuggestions.filter((key) => !asked.has(this.translate.instant(key)));
+  }
+
+  addFaq(questionKey?: string): void {
+    if (!this.canAddFaq) return;
+    this.faq.push({ question: questionKey ? this.translate.instant(questionKey) : '', answer: '' });
+  }
+
+  removeFaq(index: number): void { this.faq.splice(index, 1); }
+
+  moveFaq(index: number, step: number): void {
+    const target = index + step;
+    if (target < 0 || target >= this.faq.length) return;
+    [this.faq[index], this.faq[target]] = [this.faq[target], this.faq[index]];
+  }
+
+  private filledFaq(): FaqItem[] {
+    return this.faq.filter((f) => f.question?.trim() && f.answer?.trim())
+      .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }));
+  }
+
   onHeroImageSelected(event: Event): void {
     const file = this.pickImage(event);
     if (file) this.uploadWebsiteImage(file, url => this.setDesign('heroImage', url));
@@ -584,6 +826,7 @@ export class WebsiteBuilderComponent implements OnInit {
       case 'results': return this.results.length > 0;
       case 'certificates': return this.certificates.length > 0;
       case 'testimonials': return this.testimonials.length > 0;
+      case 'faq': return this.filledFaq().length > 0;
       case 'contact': return true;
     }
   }
@@ -711,6 +954,7 @@ export class WebsiteBuilderComponent implements OnInit {
       savedSnapshot: this.savedSnapshot,
       hasSavedSite: this.hasSavedSite,
       activeSection: this.activeSection,
+      assistantApplied: this.assistantApplied,
       savedCustomDomain: this.savedCustomDomain,
       customDomainStatus: this.customDomainStatus,
       customDomainToken: this.customDomainToken,
@@ -755,6 +999,10 @@ export class WebsiteBuilderComponent implements OnInit {
         this.savedSnapshot = this.snapshot();
         this.savedRecently = true;
         this.aiApplied = false; // the AI texts are now the coach's saved texts
+        if (this.assistantApplied) { // the draft of ChatGPT / Claude is now the coach's saved site
+          this.assistantApplied = false;
+          this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
+        }
         clearTimeout(this.savedTimer);
         this.savedTimer = setTimeout(() => (this.savedRecently = false), 3000);
       },
@@ -780,7 +1028,10 @@ export class WebsiteBuilderComponent implements OnInit {
 
   onProfileImageSelected(event: Event): void {
     const file = this.pickImage(event);
-    if (file) this.uploadWebsiteImage(file, url => this.profile.image = url);
+    if (file) {
+      this.uploadWebsiteImage(file, url => this.profile.image = url);
+      this.readPalettes(file, false);
+    }
   }
 
   removeProfileImage(): void {
@@ -828,6 +1079,7 @@ export class WebsiteBuilderComponent implements OnInit {
       results: this.results,
       certificates: this.certificates,
       testimonials: this.testimonials,
+      faq: this.filledFaq(),
       published: this.published,
     };
   }

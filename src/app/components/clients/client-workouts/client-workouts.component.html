@@ -22,8 +22,17 @@
       <p *ngIf="!loading && error" class="yc-subtitle center-text">{{ error }}</p>
 
       <ng-container *ngIf="!loading && !error">
+        <!-- 2026-12-19: the coach is blocked: the program is paused (the server only sent the days before the pause). -->
+        <div *ngIf="programsPaused" class="yc-card preparing-next program-paused" role="status" data-test="program-paused">
+          <span class="yc-icon-tile" style="--tile-size: 44px"><i-feather name="pause"></i-feather></span>
+          <div>
+            <strong>{{ t('Program paused', 'Programme en pause') }}</strong>
+            <p class="yc-subtitle">{{ t('Your program is paused for now. Your coach has been told.', 'Votre programme est en pause pour le moment. Votre coach a été prévenu.') }}</p>
+            <p class="yc-subtitle program-paused__history">{{ t('Your past workouts stay in the history.', 'Vos séances passées restent dans l’historique.') }}</p>
+          </div>
+        </div>
         <ng-container *ngIf="weekRows as rows">
-          <div *ngIf="weekIsEmpty(rows) && !preparingNextWeek" class="list-empty">
+          <div *ngIf="weekIsEmpty(rows) && !preparingNextWeek && !programsPaused" class="list-empty">
             <span class="yc-icon-tile" style="--tile-size: 64px"><i-feather name="dumbbell"></i-feather></span>
             <ng-container *ngIf="plans.length; else nothingShared">
               <h3>{{ t('Nothing planned this week', 'Rien de prévu cette semaine') }}</h3>
@@ -128,7 +137,7 @@
           </ng-container>
 
           <!-- The next days are not filled yet (backlog-programmes.md R6) -->
-          <div *ngIf="preparingNextWeek" class="yc-card preparing-next" role="status">
+          <div *ngIf="preparingNextWeek && !programsPaused" class="yc-card preparing-next" role="status">
             <span class="yc-icon-tile" style="--tile-size: 44px"><i-feather name="edit-3"></i-feather></span>
             <div>
               <strong>{{ t('Your coach is preparing what comes next', 'Votre coach prépare la suite') }}</strong>
@@ -335,7 +344,7 @@
         <i-feather name="edit-2"></i-feather>
         <p>{{ t('Correct your sets and notes, then save. Every set must be done or missed. Corrections are possible until ' + editDeadlineLabel + '.', 'Corrigez vos séries et vos notes, puis enregistrez. Chaque série doit être faite ou manquée. Corrections possibles jusqu’au ' + editDeadlineLabel + '.') }}</p>
       </div>
-      <div *ngIf="runStatus === 'OVERDUE'" class="banner banner--warning">
+      <div *ngIf="runStatus === 'OVERDUE' && !runPausedDay" class="banner banner--warning">
         <i-feather name="alert-circle"></i-feather>
         <p>{{ t('This workout is overdue. Log it as completed if it was done, or mark it as missed if it was skipped.', 'Cet entraînement est en retard. Enregistrez-le comme terminé s’il a été effectué, ou marquez-le comme manqué s’il a été sauté.') }}</p>
       </div>
@@ -798,7 +807,7 @@
   <div *ngIf="toast" class="plan-toast" [class.success]="toast.tone === 'success'" [class.error]="toast.tone === 'error'" role="status">{{ toast.message }}</div>
 
   <div *ngIf="player" [hidden]="!!exercisePage">
-    <app-workout-player [groups]="player.groups" [startGroup]="player.startGroup" [getReady]="player.getReady" [showWeight]="showExerciseWeight" [time]="formattedTime" [fr]="fr"
+    <app-workout-player [groups]="player.groups" [startGroup]="player.startGroup" [getReady]="player.getReady" [showWeight]="showExerciseWeight" [time]="formattedTime" [fr]="fr" [freshUrl]="freshImageUrl"
                         [note]="overallNote" (noteChange)="overallNote = $event; scheduleDraftSave()"
                         (statusChange)="playerSetStatus($event)" (valueChange)="scheduleDraftSave()" (pausedChange)="playerPaused($event)"
                         (exercise)="playerOpenExercise($event)" (closed)="closePlayer($event)"></app-workout-player>

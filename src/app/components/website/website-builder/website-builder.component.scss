@@ -143,6 +143,14 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-button--ai { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 600; }
 .wb-ai-count { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid $line; color: $muted; }
 .wb-alert a { color: inherit; font-weight: 600; text-decoration: underline; }
+.wb-assistant {
+  flex-wrap: wrap;
+  > span[aria-hidden] { flex: none; }
+  strong { margin-right: 4px; }
+  button.wb-button { min-height: 34px; padding: 0 12px; font-size: 13px; flex: none; border: 1px solid $line;
+    background: light-dark(#fff, #1d2125); color: $ink; }
+  button.wb-button--primary { background: $brand; border-color: $brand; color: #fff; }
+}
 .wb-alert--info { background: light-dark(#eef8fd, #1e313a); border: 1px solid light-dark(#cdeaf7, #334c56); color: light-dark(#11709a, #69bbe8); }
 .wb-alert--success { background: light-dark(#ecfbf3, #1b3428); border: 1px solid light-dark(#bfead3, #2a513e); color: light-dark(#127a4c, #6cc694); }
 .wb-alert--warn { background: light-dark(#fff7e8, #382b12); border: 1px solid light-dark(#f4dfb3, #57451d); color: light-dark(#8a5a00, #daa65f); }
@@ -1064,3 +1072,64 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-hero-image { margin-top: 12px; }
 .wb-image-drop--wide { min-height: 170px; }
 .wb-hero-image .wb-inline-actions { margin-top: 8px; align-items: center; justify-content: space-between; }
+
+/* ---------- Lot 2 (2026-12-20): shapes, questions, colors from the photo ---------- */
+
+.wb-options--shape { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 18px; }
+
+/* Small drawings of each shape. */
+.wb-shape {
+  width: 100%; height: 54px; margin-bottom: 6px; border-radius: 8px; background: $soft; padding: 9px;
+  display: grid; gap: 5px; overflow: hidden;
+  i { display: block; border-radius: 3px; background: light-dark(#c9d6e3, #38404a); }
+  &.is-cards, &.is-grid { grid-template-columns: repeat(3, 1fr); }
+  &.is-list { grid-template-rows: repeat(3, 1fr); i { position: relative; } i::after { content: ''; position: absolute; right: 3px; top: 25%; width: 18%; height: 50%; border-radius: 2px; background: $brand; } }
+  &.is-pricing { grid-template-columns: repeat(3, 1fr); align-items: stretch; i:nth-child(2) { background: transparent; border: 2px solid $brand; } }
+  &.is-carousel { grid-template-columns: 1fr 1fr .45fr; i:last-child { opacity: .5; } }
+  &.is-quote { grid-template-columns: 1fr; justify-items: center; align-content: center;
+    i { height: 5px; } i:nth-child(1) { width: 80%; } i:nth-child(2) { width: 60%; } i:nth-child(3) { width: 22%; height: 5px; background: $brand; } }
+}
+
+/* Questions */
+.wb-faq-suggest { margin-bottom: 16px; }
+.wb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.wb-faq-suggest .wb-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px dashed light-dark(#b9c6d5, #44505c); background: light-dark(#fff, #1d2125); color: $ink; font-size: 13px; text-align: start;
+  i-feather { width: 14px; height: 14px; color: $brand-strong; flex: none; }
+  &:hover { border-color: $brand; border-style: solid; }
+}
+
+/* Colors from the photo */
+.wb-photo-colors { border: 1px solid $line; border-radius: 12px; padding: 14px; margin-bottom: 16px; background: $soft; }
+.wb-photo-colors__head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  > i-feather { width: 20px; height: 20px; color: $brand-strong; flex: none; }
+  > div { flex: 1; min-width: 180px; display: flex; flex-direction: column; strong { font-size: 14px; color: $ink; } small { color: $muted; font-size: 12.5px; } }
+  label.wb-button { cursor: pointer; }
+}
+.wb-photo-colors .wb-hint { margin-top: 10px; }
+.wb-photo-colors__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.wb-palette {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid $line; border-radius: 12px; background: light-dark(#fff, #1d2125); cursor: pointer; text-align: start;
+  strong { font-size: 13px; color: light-dark(#34465f, #ccd2db); }
+  &:hover { border-color: light-dark(#c9d6e3, #353e47); }
+  &.is-selected { border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .16); strong { color: $brand-strong; } }
+}
+.wb-palette__sample {
+  position: relative; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid light-dark(rgba(0, 0, 0, .08), rgba(255, 255, 255, .08));
+  b { position: absolute; left: 10px; top: 18px; font-size: 18px; font-weight: 800; }
+}
+.wb-palette__bar { position: absolute; inset: 0 0 auto 0; height: 10px; }
+.wb-palette__btn { position: absolute; left: 10px; bottom: 9px; width: 38px; height: 10px; border-radius: 5px; }
+.wb-palette__card { position: absolute; right: 9px; top: 18px; bottom: 9px; width: 40%; border-radius: 6px; }
+.wb-contrast { margin: 10px 0 0; }
+
+@media (max-width: 600px) {
+  .wb-options--shape, .wb-photo-colors__list { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ---------- */
+.wb-button--wizard { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 650; }
+.wb-photo--logo { margin-top: 14px; }
+.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #11161b); }

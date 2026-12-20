@@ -1,11 +1,12 @@
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
+import { Subscription, catchError, distinctUntilChanged, forkJoin, map, of, skip } from 'rxjs';
+import { ProgramPauseState } from 'app/service/program-pause.state';
 import { environment } from '@env/environment';
 import { NutritionService } from 'app/service/nutrition.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
@@ -129,6 +130,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private subscriptions = new Subscription();
   private plansRequest?: Subscription;
+  private readonly pause = inject(ProgramPauseState);
 
   constructor(
     private nutritionService: NutritionService,
@@ -148,6 +150,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.theme.ensureLoaded();
     if (this.previewClientId) this.clientId = this.previewClientId;
     if (!this.previewMode) {
+      // 2026-12-19: the pause starts or ends (the coach is blocked / unblocked): the plans are read again.
+      this.subscriptions.add(this.pause.paused$.pipe(distinctUntilChanged(), skip(1)).subscribe(() => this.load()));
       this.subscriptions.add(this.route.queryParamMap.subscribe(params => {
         this.initialDayId = params.get('dayId') || '';
         this.initialPlanId = params.get('planId') || '';
@@ -340,6 +344,15 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
 
   weekIsEmpty(rows: WeekRow[]): boolean { return rows.every(row => !row.items.length); }
 
+  /** 2026-12-19: the coach's subscription is blocked: « Votre programme est en pause » (never in the coach's preview). */
+  get programsPaused(): boolean { return !this.previewMode && this.pause.paused$.value; }
+
+  /** A past day of a pause of the coach, not finished: « En pause », never late nor « not logged ». */
+  pausedDay(item: DayItem): boolean {
+    return !this.previewMode && item.date.getTime() < this.today.getTime()
+      && !['COMPLETED', 'OFF_PLAN'].includes(this.dayStatus(item)) && this.pause.isPausedDay(item.date);
+  }
+
   /** Mark under each day of the strip: ✓ completed, a dot for a planned day (orange when a past day was not finished). */
   get weekMarks(): Record<string, WeekMark> {
     const marks: Record<string, WeekMark> = {};
@@ -348,6 +361,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     for (const row of this.weekRows) {
       for (const item of row.items) {
         const status = this.dayStatus(item);
+        if (this.pausedDay(item)) continue;
         const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'OFF_PLAN' ? 'off' : item.date.getTime() < today ? 'late' : 'planned';
         if (!marks[row.key] || rank.indexOf(mark) < rank.indexOf(marks[row.key])) marks[row.key] = mark;
       }
@@ -452,6 +466,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     for (const [key, items] of Object.entries(byDay)) {
       for (const item of items) {
         const status = this.dayStatus(item);
+        if (this.pausedDay(item)) continue;
         const mark: WeekMark = status === 'COMPLETED' ? 'done' : status === 'OFF_PLAN' ? 'off' : item.date.getTime() < today ? 'late' : 'planned';
         if (!marks[key] || rank.indexOf(mark) < rank.indexOf(marks[key])) marks[key] = mark;
       }
@@ -484,6 +499,7 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   listStatus(item: DayItem): { label: string; color: string; icon?: string } {
     const status = this.dayStatus(item);
     const today = this.isToday(item);
+    if (this.pausedDay(item)) return { label: this.t('Paused', 'En pause'), color: 'var(--yc-text-secondary)', icon: 'pause' };
     // A past day is never « planned » nor « in progress »: never logged, or partly logged.
     if (item.date.getTime() < this.today.getTime() && !['COMPLETED', 'OFF_PLAN'].includes(status)) {
       return this.dayLogged(item.day)

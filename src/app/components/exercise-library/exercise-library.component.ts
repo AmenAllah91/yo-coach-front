@@ -1,3 +1,5 @@
+import { BodyFilterComponent } from '@shared/components/body-map/body-filter.component';
+import { BodyFilter, BodyMapExercise, BodyTypeGroup, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
@@ -6,24 +8,25 @@ import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { FeatherModule } from 'angular-feather';
 import { YouTubePlayerModule } from '@angular/youtube-player';
-import { ExerciseService, PageResponse } from '../../service/exercise.service';
+import { ExerciseService } from '../../service/exercise.service';
+import { TeamSpaceService } from '../../service/team-space.service';
 import { AuthService } from '../../config/auth.service';
 import { ScrollLoaderComponent } from '../scroll-loader/scroll-loader.component';
 import { EnumResponse, Exercise } from '@shared/models/exercice.models';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { DocumentService } from '../../service/document.service';
 import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-validation';
 import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from 'app/service/toast.service';
-import { ExerciseOwnerFilter, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
+import { ExerciseOwnerFilter, exerciseEquipment, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 
 @Component({
   selector: 'app-exercise-library',
   standalone: true,
-  imports: [WriteActionDirective, YoFallbackDirective, 
+  imports: [BodyFilterComponent, WriteActionDirective, YoFallbackDirective, 
     CommonModule,
     FormsModule,
     HttpClientModule,
@@ -162,7 +165,9 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   exerciseName = '';
   exerciseType = '';
-  equipment = '';
+  /** Equipment chosen, several possible (2026-12-17): the first one is the main one. */
+  equipmentChoice: string[] = [];
+  get equipment(): string { return this.equipmentChoice[0] ?? ''; }
   muscle = '';
   /** Muscles also worked, besides the main one (optional). */
   secondaryMuscles: string[] = [];
@@ -174,15 +179,26 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   filteredExercises: Exercise[] = [];
   myExercisesForTemplateFilter: Exercise[] = [];
   private customExercises = new Set<Exercise>();
+  /** Ids of the coach's own exercises: still theirs when the list is read again (new objects). */
+  private customIds = new Set<string>();
+  /** YoCoach's exercises as the server gives them (the list shows those not already among the coach's). */
+  private templateExercises: Exercise[] = [];
+  /** Changes made here (create, edit, delete): a list asked before one of them is out of date. */
+  private localChanges = 0;
   isLoading = false;
   enums: EnumResponse | null = null;
 
   editingExercise: Exercise | null = null;
   isTemplate = false;
 
-  selectedEquipment = '';
-  selectedMuscle = '';
-  selectedType = '';
+  /** Type, muscles et matériel (barre « Tous / Musculation / Cardio » et fenêtre « Corps », 2026-12-18). */
+  bodyFilter: BodyFilter = { ...EMPTY_BODY_FILTER };
+  showBodyFilter = false;
+  readonly typeChoices: { value: BodyTypeGroup; label: string }[] = [
+    { value: '', label: 'BODY_FILTER.ALL_TYPES' },
+    { value: 'MUSCULATION', label: 'EXERCISE_TYPE_MUSCULATION' },
+    { value: 'CARDIO', label: 'EXERCISE_TYPE_CARDIO' },
+  ];
   /** « Tous / Mes exercices »: every exercise, or only the ones the coach created. */
   ownerFilter: ExerciseOwnerFilter = 'ALL';
   /** The delete being sent, and why it was refused (shown in its window). */
@@ -516,7 +532,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   private modalContent(): string {
     return JSON.stringify([
-      this.exerciseName.trim(), this.exerciseType, this.equipment, this.muscle, this.secondaryMuscles.join(','), this.videoLink.trim(),
+      this.exerciseName.trim(), this.exerciseType, this.equipmentChoice.join(','), this.muscle, this.secondaryMuscles.join(','), this.videoLink.trim(),
       this.exerciseDescription.trim(), this.isTemplate, this.imageFile?.name ?? '', this.videoFile?.name ?? '',
       this.uploadedImageUrl, this.uploadedVideoUrl,
     ]);
@@ -569,45 +585,89 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     });
   }
 
+  /**
+   * The coach's exercises and YoCoach's, every page, both at the same time. Opened again during the visit, the
+   * library shows the lists it kept at once, then reads them again without the loader.
+   */
   loadAllExercises() {
-    this.isLoading = true;
-    this.exerciseService.getMyExercises(0, 1000).subscribe({
-      next: (myResponse: PageResponse<Exercise>) => {
-        this.myExercisesForTemplateFilter = myResponse.content || [];
-        this.customExercises = new Set(this.myExercisesForTemplateFilter);
+    const key = this.libraryKey();
+    const kept = this.exerciseService.libraryCache;
+    const fromCache = !!kept && kept.key === key;
+    if (fromCache) this.setLists(kept!.mine, kept!.templates, false);
+    else this.isLoading = true;
 
-        this.exerciseService
-          .getTemplateExercises(0, 1000)
-          .subscribe({
-            next: (templateResponse: PageResponse<Exercise>) => {
-              const visibleTemplates = (templateResponse.content || []).filter(
-                (template) => !this.templateAlreadyInMyExercises(template),
-              );
-              this.applyExercises([
-                ...visibleTemplates,
-                ...this.myExercisesForTemplateFilter,
-              ]);
-            },
-            error: (error) => {
-              console.error('Error loading template exercises:', error);
-              this.applyExercises(this.myExercisesForTemplateFilter);
-            },
-          });
-      },
-      error: () => {
-        this.myExercisesForTemplateFilter = [];
-        this.customExercises.clear();
-
-        this.exerciseService
-          .getTemplateExercises(0, 1000)
-          .subscribe({
-            next: (response: PageResponse<Exercise>) => {
-              this.applyExercises(response.content || []);
-            },
-            error: (error) => this.handleLoadError(error),
-          });
-      },
+    const changesAtStart = this.localChanges;
+    forkJoin({
+      mine: this.exerciseService.getAllMyExercises(fromCache).pipe(
+        catchError((error) => { console.error('Error loading my exercises:', error); return of(null); }),
+      ),
+      templates: this.exerciseService.getAllTemplateExercises(fromCache).pipe(
+        catchError((error) => { console.error('Error loading template exercises:', error); return of(null); }),
+      ),
+    }).subscribe(({ mine, templates }) => {
+      // A change made meanwhile is already in the lists: this answer was asked before it.
+      if (this.localChanges !== changesAtStart) {
+        this.isLoading = false;
+        return;
+      }
+      if (mine === null && templates === null) {
+        if (!fromCache) this.handleLoadError('both lists failed');
+        return;
+      }
+      // Half an answer does not replace complete lists.
+      if (fromCache && (mine === null || templates === null)) return;
+      this.setLists(mine ?? [], templates ?? [], mine !== null && templates !== null);
     });
+  }
+
+  /** The coach and the team space they work in: the kept lists belong to them only. */
+  private libraryKey(): string {
+    return `${this.currentUserId}|${TeamSpaceService.storedOwnerId() ?? ''}`;
+  }
+
+  /** Shows the two lists (YoCoach's without those already among the coach's, then the coach's); `keep`: for the visit. */
+  private setLists(mine: Exercise[], templates: Exercise[], keep: boolean) {
+    this.myExercisesForTemplateFilter = mine;
+    this.customExercises = new Set(mine);
+    this.customIds = new Set(mine.map((exercise) => exercise.id).filter((id): id is string => !!id));
+    this.templateExercises = templates;
+    if (keep) this.exerciseService.libraryCache = { key: this.libraryKey(), mine, templates };
+    const visibleTemplates = templates.filter((template) => !this.templateAlreadyInMyExercises(template));
+    this.applyExercises([...visibleTemplates, ...mine]);
+  }
+
+  /** Complete lists are kept for this coach: a change made here goes into them too. */
+  private get listsKept(): boolean {
+    return this.exerciseService.libraryCache?.key === this.libraryKey();
+  }
+
+  /** The exercise just saved takes its place in the list (or joins it): the library is not read again. */
+  private keepSaved(saved: Exercise | null | undefined) {
+    if (!saved?.id) {
+      this.loadAllExercises();
+      return;
+    }
+    this.localChanges++;
+    const mine = [...this.myExercisesForTemplateFilter];
+    const index = mine.findIndex((exercise) => exercise.id === saved.id);
+    if (index >= 0) mine[index] = saved;
+    else mine.push(saved);
+    this.setLists(mine, this.templateExercises, this.listsKept);
+  }
+
+  /** The exercise just deleted leaves the list: the library is not read again. */
+  private dropDeleted(id: string) {
+    this.localChanges++;
+    this.setLists(
+      this.myExercisesForTemplateFilter.filter((exercise) => exercise.id !== id),
+      this.templateExercises.filter((exercise) => exercise.id !== id),
+      this.listsKept,
+    );
+  }
+
+  /** Same exercise from one reading of the list to the next: its line is kept, not drawn again. */
+  trackExercise(index: number, exercise: Exercise): string | number {
+    return exercise.id ?? index;
   }
 
   private applyExercises(exercises: Exercise[]) {
@@ -705,17 +765,18 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       const exercise: any = {
         name: this.exerciseName.trim(), type: this.exerciseType, equipment: this.equipment, muscle: this.muscle,
         secondaryMuscles: this.secondaryMuscles.filter(m => m !== this.muscle),
+        secondaryEquipment: this.equipmentChoice.slice(1),
         isTemplate: this.canCreateTemplate ? this.isTemplate : false,
         videoLink: this.uploadedVideoUrl || this.videoLink.trim(), description: this.exerciseDescription,
         createdBy: this.editingExercise?.createdBy || null, imageUrl, thumbnailUrl: imageUrl,
       };
       const updated = !!this.editingExercise;
-      await firstValueFrom(this.editingExercise
+      const saved = await firstValueFrom(this.editingExercise
         ? this.exerciseService.updateExercise(this.editingExercise.id!, exercise)
         : this.exerciseService.createExercise(exercise));
       this.isSaving = false;
       this.closeCreateModal();
-      this.loadAllExercises();
+      this.keepSaved(saved);
       this.toast.success(this.translate.instant(updated ? 'EXERCISE_UPDATED' : 'EXERCISE_CREATED'));
     } catch (error: any) {
       if (stage !== 'save') {
@@ -738,7 +799,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.saveError = '';
     this.exerciseName = '';
     this.exerciseType = '';
-    this.equipment = '';
+    this.equipmentChoice = [];
     this.muscle = '';
     this.secondaryMuscles = [];
     this.videoLink = '';
@@ -755,6 +816,19 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       : [...this.secondaryMuscles, mg];
   }
 
+  /** Adds or removes a piece of equipment (the first one chosen stays the main one). */
+  toggleEquipment(eq: string): void {
+    this.equipmentChoice = this.equipmentChoice.includes(eq)
+      ? this.equipmentChoice.filter(e => e !== eq)
+      : [...this.equipmentChoice, eq];
+    this.touch('equipment');
+  }
+
+  /** « Haltères, Bande » for the list and the card. */
+  equipmentLabel(exercise: Exercise | null | undefined): string {
+    return exerciseEquipment(exercise).map(e => this.translate.instant(this.getEquipmentTranslationKey(e))).join(', ');
+  }
+
   editExercise(exercise: Exercise) {
     if (this.isSaving) return;
     if (!this.canManageExercise(exercise)) {
@@ -766,7 +840,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.editingExercise = exercise;
     this.exerciseName = exercise.name;
     this.exerciseType = exercise.type;
-    this.equipment = exercise.equipment;
+    this.equipmentChoice = exerciseEquipment(exercise);
     this.muscle = exercise.muscle;
     this.secondaryMuscles = [...(exercise.secondaryMuscles ?? [])];
     this.isTemplate = this.canCreateTemplate ? exercise.isTemplate || false : false;
@@ -799,10 +873,11 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
       this.deleting = true;
       this.deleteError = '';
-      this.exerciseService.deleteExercise(this.exerciseToDelete.id!).subscribe({
+      const deletedId = this.exerciseToDelete.id!;
+      this.exerciseService.deleteExercise(deletedId).subscribe({
         next: () => {
           this.deleting = false;
-          this.loadAllExercises();
+          this.dropDeleted(deletedId);
           this.closeDeleteModal();
           this.toast.success(this.translate.instant('EXERCISE_DELETED'));
         },
@@ -838,13 +913,41 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   applyFilters() {
     this.filteredExercises = filterExercises(this.allExercises, {
       search: this.searchTerm,
-      equipment: this.selectedEquipment,
-      muscle: this.selectedMuscle,
-      type: this.selectedType,
+      equipment: '',
+      muscle: '',
+      type: '',
       owner: this.ownerFilter,
-    }, (exercise) => this.isCustomExercise(exercise));
+    }, (exercise) => this.isCustomExercise(exercise))
+      .filter((exercise) => matchesBodyFilter(exercise as BodyMapExercise, this.bodyFilter));
 
     this.clearSelectionIfFilteredOut();
+  }
+
+  setTypeFilter(type: BodyTypeGroup) {
+    // Cardio : tous les exercices de cardio, sans muscle ni matériel, comme dans la fenêtre « Corps ».
+    this.bodyFilter = type === 'CARDIO' ? { type, muscles: [], equipment: [] } : { ...this.bodyFilter, type };
+    this.applyFilters();
+  }
+
+  applyBodyFilter(filter: BodyFilter) {
+    this.bodyFilter = filter;
+    this.showBodyFilter = false;
+    this.applyFilters();
+  }
+
+  removeMuscle(muscle: string) {
+    this.bodyFilter = { ...this.bodyFilter, muscles: this.bodyFilter.muscles.filter((m) => m !== muscle) };
+    this.applyFilters();
+  }
+
+  removeEquipment(equipment: string) {
+    this.bodyFilter = { ...this.bodyFilter, equipment: this.bodyFilter.equipment.filter((e) => e !== equipment) };
+    this.applyFilters();
+  }
+
+  clearBodyFilter() {
+    this.bodyFilter = { ...this.bodyFilter, muscles: [], equipment: [] };
+    this.applyFilters();
   }
 
   setOwnerFilter(owner: ExerciseOwnerFilter) {
@@ -875,7 +978,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   isCustomExercise(exercise: Exercise): boolean {
-    return this.customExercises.has(exercise);
+    // By id too: an exercise opened before the list was read again is still the coach's.
+    return this.customExercises.has(exercise) || (!!exercise?.id && this.customIds.has(exercise.id));
   }
 
   private clearSelectionIfFilteredOut() {

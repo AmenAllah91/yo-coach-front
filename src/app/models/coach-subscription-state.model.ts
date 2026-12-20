@@ -7,6 +7,8 @@ export interface CoachSubscriptionState {
   /** Null when the coach has no subscription. */
   status?: CoachSubscriptionStatus | null;
   readOnly: boolean;
+  /** 2026-12-18: personal invitation (access offered by YoCoach): shown as « Invité » only, nothing promised after. */
+  complimentary?: boolean;
   trialEndsAt?: string | null;
   /** Days of trial left in the coach's time zone, today included (1 = last day, 0 = over). Null outside a trial. */
   trialDaysLeft?: number | null;
@@ -31,8 +33,20 @@ export interface CoachSubscriptionState {
    * (allowed false = locked). Empty or absent when the product has no catalog.
    */
   features?: CoachFeature[] | null;
+  /**
+   * 2026-12-19 (added by CE): once this subscription is blocked, the coach's clients see « Programme en pause » in place
+   * of their programs (false for an invited coach, the free plan, or when the admin switched the rule off).
+   */
+  clientProgramsPause?: boolean;
   /** Active clients of the coach, demo client excluded (added by CE, SUB-22). */
   activeClients?: number | null;
+  /**
+   * Test 15 (2026-12-19, added by CE): moved to the free plan with more active clients than it allows (readOnly is then
+   * true). The coach keeps maxActiveClients of them (the others are archived) or chooses a plan.
+   */
+  freePlanOverLimit?: boolean;
+  /** With freePlanOverLimit: how many active clients to archive to fit the free plan. */
+  clientsToArchive?: number | null;
   openInvoiceId?: number | null;
   /** SUB-35: cancelled by the coach; access until accessUntil, then read-only. */
   cancelAtPeriodEnd?: boolean;

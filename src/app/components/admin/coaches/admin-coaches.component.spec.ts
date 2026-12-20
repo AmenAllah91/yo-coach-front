@@ -15,6 +15,9 @@ describe('Admin coaches flow', () => {
     f.componentInstance.filters.usage='REACHED';f.componentInstance.applyFilters();http.expectOne(r=>r.params.get('usage')==='REACHED'&&r.params.get('page')==='0').flush(page([{...coach,clientLimitStatus:'REACHED',activeClients:10}]));f.detectChanges();
     expect(f.nativeElement.querySelector('.coach-name').getAttribute('href')).toContain('usage=REACHED');
     f.componentInstance.reset();http.expectOne(r=>r.url===url&&!r.params.has('usage')).flush(page([]));
+    f.componentInstance.filters.founding='true';f.componentInstance.applyFilters();http.expectOne(r=>r.params.get('founding')==='true').flush(page([{...coach,foundingCoach:true}]));f.detectChanges();
+    expect(f.nativeElement.querySelector('app-founding-badge')).not.toBeNull();
+    f.componentInstance.reset();http.expectOne(r=>r.url===url&&!r.params.has('founding')).flush(page([]));
   });
   it('assigns only after plan comparison, reason and confirmation and preserves failure/reconfirmation',()=>{
     detailId='coach-1';const f=TestBed.createComponent(AdminCoachesComponent);f.detectChanges();http.expectOne(`${url}/coach-1`).flush(coach);http.expectOne(`${url}/coach-1/invoices`).flush([]);f.detectChanges();
@@ -106,10 +109,12 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1/invoices`).flush([{id:42,amount:6.667,currency:'TND',status:'PAID',invoiceDate:'2026-10-01',dueDate:'2026-10-05',planName:'Pro',events:[{id:1,eventType:'PAID',occurredAt:'2026-10-02T12:00:00'}]}]);
     fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_TRIAL_LIMIT');
     const tabs=fixture.nativeElement.querySelectorAll('.detail-nav button');
-    tabs[2].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
-    tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
-    tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
-    tabs[5].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
+    // 2026-12-17: « Réponses à l'inscription » is the second tab.
+    tabs[1].click(); fixture.detectChanges(); http.expectOne(`${url}/coach-1/onboarding`).flush(null, {status:204,statusText:'No Content'}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_ONBOARDING_NONE');
+    tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
+    tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
+    tabs[5].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
+    tabs[6].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
   });
   it('keeps list request errors visible and supports retry', () => {
     const fixture=TestBed.createComponent(AdminCoachesComponent); fixture.detectChanges();

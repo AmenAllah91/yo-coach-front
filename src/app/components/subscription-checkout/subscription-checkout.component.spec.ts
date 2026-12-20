@@ -208,11 +208,12 @@ describe('SubscriptionCheckoutComponent (SUB-22)', () => {
       expect(blocked.selectedPlan?.id).toBe(1);
     });
 
-    it('a coach who already paid is never offered the free plan', () => {
+    it('a coach who already paid may choose the free plan too (test 15), never preselected', () => {
       const c = create({ status: 'EXPIRED', readOnly: true, planId: 2, activeClients: 2,
         currentPeriodStart: '2026-09-01T00:00:00Z', currentPeriodEnd: '2026-10-01T00:00:00Z' });
 
-      expect(c.visiblePlans.map((p) => p.id)).toEqual([1, 2]);
+      expect(c.visiblePlans.map((p) => p.id)).toEqual([9, 1, 2]);
+      expect(c.isFree(c.selectedPlan!)).toBeFalse();
     });
 
     it('without the flag of YoSales, a price of 0 is a free plan', () => {

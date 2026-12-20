@@ -1,3 +1,4 @@
+import { CoachOnboardingAnswersComponent } from './coach-onboarding-answers.component';
 import { CoachDiagnosticsComponent } from './coach-diagnostics.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
@@ -9,14 +10,22 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap } from 'rxjs';
 import { AdminCoach, AdminCoachesService, CoachFilters, CoachPage, CoachInvoice, CoachAccountAction, SubscriptionAdminEvent } from '../../../service/admin-coaches.service';
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
-  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', page: 0, size: 10 };
+  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 };
+  /** The Founding Coach badge being saved (2026-12-18). */
+  foundingBusy = false;
+  foundingError = false;
+  /** The « test account » mark being saved (2026-12-18). */
+  testBusy = false;
+  testError = false;
   result: CoachPage | null = null;
   plans: { id: number; name: string }[] = [];
   listQuery: Record<string, string | number> = {};
@@ -25,7 +34,7 @@ export class AdminCoachesComponent implements OnInit {
   error = false;
   detailId: string | null = null;
   section = 'overview';
-  readonly sections = ['overview', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
+  readonly sections = ['overview', 'onboarding', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
   invoices: CoachInvoice[] = [];
   invoicesLoading = false;
   invoicesError = false;
@@ -133,12 +142,13 @@ export class AdminCoachesComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private reload$ = new BehaviorSubject<void>(undefined);
   private search$ = new Subject<string>();
-  constructor(private service: AdminCoachesService, private route: ActivatedRoute, private location: Location,private billingApi:AdminBillingService) {}
+  constructor(private service: AdminCoachesService, private route: ActivatedRoute, private location: Location,private billingApi:AdminBillingService,
+              private confirm: ConfirmDialogService) {}
 
   ngOnInit(): void {
     const query = this.route.snapshot.queryParamMap;
     this.filters = { search: query.get('search') || '', account: query.get('account') || '',
-      trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'',
+      trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'', founding: query.get('founding') || '',
       page: Math.max(0, Math.floor(Number(query.get('page')) || 0)), size: 10 };
     this.listQuery = { ...this.filters };
     this.detailId = this.route.snapshot.paramMap.get('id');
@@ -161,7 +171,46 @@ export class AdminCoachesComponent implements OnInit {
   }
   search(value: string): void { this.filters.search = value; this.search$.next(value); }
   applyFilters(): void { this.filters.page = 0; this.reload$.next(); }
-  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', page: 0, size: 10 }; this.reload$.next(); }
+  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 }; this.reload$.next(); }
+  /** Gives or takes away the Founding Coach badge, after a confirmation (2026-12-18). */
+  async toggleFounding(): Promise<void> {
+    const coach = this.coach;
+    if (!coach || this.foundingBusy) return;
+    const give = !coach.foundingCoach;
+    const ok = await this.confirm.ask({
+      title: give ? 'FOUNDING_GIVE_TITLE' : 'FOUNDING_REMOVE_TITLE',
+      text: give ? 'FOUNDING_GIVE_TEXT' : 'FOUNDING_REMOVE_TEXT',
+      params: { name: coach.name },
+      confirm: give ? 'FOUNDING_GIVE' : 'FOUNDING_REMOVE',
+      icon: 'star',
+      tone: give ? 'primary' : undefined,
+    });
+    if (!ok) return;
+    this.foundingBusy = true; this.foundingError = false;
+    this.service.setFounding(coach.id, give).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.coach = updated; this.foundingBusy = false; },
+      error: () => { this.foundingBusy = false; this.foundingError = true; },
+    });
+  }
+  /** Marks or unmarks a test account, after a confirmation (2026-12-18): not counted in the Founding numbers. */
+  async toggleTest(): Promise<void> {
+    const coach = this.coach;
+    if (!coach || this.testBusy) return;
+    const mark = !coach.testAccount;
+    const ok = await this.confirm.ask({
+      title: mark ? 'TEST_MARK_TITLE' : 'TEST_UNMARK_TITLE',
+      text: mark ? 'TEST_MARK_TEXT' : 'TEST_UNMARK_TEXT',
+      params: { name: coach.name },
+      confirm: mark ? 'TEST_MARK' : 'TEST_UNMARK',
+      icon: 'tool',
+    });
+    if (!ok) return;
+    this.testBusy = true; this.testError = false;
+    this.service.setTest(coach.id, mark).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.coach = updated; this.testBusy = false; },
+      error: () => { this.testBusy = false; this.testError = true; },
+    });
+  }
   refresh(): void { if (!this.actionBusy&&!this.billingBusy) { this.closeAccountAction();this.closeBillingAction(); this.actionSuccess = false;this.billingSuccess=false; this.reload$.next(); } }
   page(delta: number): void { this.filters.page += delta; this.reload$.next(); }
   goBack(): void { this.location.back(); }

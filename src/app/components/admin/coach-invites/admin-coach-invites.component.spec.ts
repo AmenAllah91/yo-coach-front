@@ -52,11 +52,23 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
 
     expect(api.create).toHaveBeenCalledOnceWith({
       name: 'Sami', email: null, note: null, planId: 9, duration: 'DATE', amount: null, endDate: '2027-03-31',
+      foundingCoach: false, testAccount: false,
     });
     expect(component.lastCreated).toBe(created);
     expect(component.items[0]).toBe(created);
     expect(component.link(created)).toBe(`${window.location.origin}/register?invite=YO-7KD3-QF2M`);
     expect(component.period(created)).toBe('INVITE_PERIOD_DATE:{"count":0,"date":"31/03/2027"}');
+  });
+
+  it('sends the Founding Coach box when ticked', () => {
+    api.create.and.returnValue(of(invite()));
+    component.openNew();
+    component.form.name = 'Sami';
+    component.form.planId = '9';
+    component.form.duration = 'INDEFINITE';
+    component.form.foundingCoach = true;
+    component.save();
+    expect(api.create.calls.mostRecent().args[0].foundingCoach).toBeTrue();
   });
 
   it('never sends an incomplete invitation', () => {

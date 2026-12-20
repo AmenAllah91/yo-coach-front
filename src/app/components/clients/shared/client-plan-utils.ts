@@ -177,19 +177,25 @@ export function youtubeVideoId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-/** Best thumbnail for an exercise: YouTube preview when a video is attached, otherwise the uploaded image. */
-export function exerciseCardImage(exercise: any): string | null {
+/**
+ * Best thumbnail for an exercise: our own picture first (taken from the uploaded video, or sent by the coach),
+ * as the coach's library and the mobile app; the YouTube preview only when there is none (2026-12-18).
+ * `fresh` renews our signed links (DocumentService.freshUrl): they are valid 2 hours only.
+ */
+export function exerciseCardImage(exercise: any, fresh?: (stored: string) => string): string | null {
   const clean = (value: any) => { const text = String(value ?? '').trim(); return text || null; };
+  const own = clean(exercise?.imageUrl) ?? clean(exercise?.exerciseRef?.imageUrl);
+  if (own) return fresh ? fresh(own) || own : own;
   const video = clean(exercise?.videoLink ?? exercise?.exerciseRef?.videoLink);
   const youtube = video ? youtubeVideoId(video) : null;
-  if (youtube) return `https://img.youtube.com/vi/${youtube}/hqdefault.jpg`;
-  return clean(exercise?.imageUrl ?? exercise?.exerciseRef?.imageUrl);
+  // « mqdefault »: 16:9 like the video; « hqdefault » is 4:3 with black bands above and below.
+  return youtube ? `https://img.youtube.com/vi/${youtube}/mqdefault.jpg` : null;
 }
 
-export function workoutThumbnails(day: any, max = 3): string[] {
+export function workoutThumbnails(day: any, max = 3, fresh?: (stored: string) => string): string[] {
   const urls: string[] = [];
   for (const exercise of allExercises(day)) {
-    const url = exerciseCardImage(exercise);
+    const url = exerciseCardImage(exercise, fresh);
     if (url) urls.push(url);
     if (urls.length >= max) break;
   }

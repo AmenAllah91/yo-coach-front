@@ -349,6 +349,11 @@ export const APP_ROUTE: Route[] = [
         children: [],
       },
       {
+        // Test 15 (2026-12-19): on the free plan with too many active clients, choose the ones kept.
+        path: 'subscription/keep-clients',
+        loadComponent: () => import('./components/free-plan-keep-clients/free-plan-keep-clients.component').then(m => m.FreePlanKeepClientsComponent),
+      },
+      {
         // SUB-22: payment screen. Since 2026-12-09 shown in Réglages › Abonnement (trial and billing e-mails link here).
         path: 'subscription/checkout',
         canActivate: [toSubscriptionPage],

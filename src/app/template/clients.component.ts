@@ -4,7 +4,7 @@ import { TeamSpaceService } from '../service/team-space.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { ClientService, Client, ClientListSort, ClientStatus, clientStatusErrorKey } from '../service/client.service';
+import { ClientService, Client, ClientStatus, clientStatusErrorKey } from '../service/client.service';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../config/auth.service';
 import { environment } from '../../environments/environment';
@@ -38,9 +38,6 @@ import {
   chunk,
   clientListQuery,
   hasTag,
-  needsWholeList,
-  pageSlice,
-  parseClientSort,
   sortClientList,
 } from './client-list-order';
 
@@ -50,6 +47,7 @@ interface StatusCountResponse {
   total: number;
 }
 
+import { CoachGuideService } from 'app/service/coach-guide.service';
 @Component({
   selector: 'app-clients',
   templateUrl: './clients.component.html',
@@ -71,16 +69,14 @@ interface StatusCountResponse {
 })
 export class ClientsComponent implements OnInit, OnDestroy {
   /**
-   * The page of clients shown. By name: searched, sorted and paged by the server (2026-11-23). By last activity or
-   * adherence, or with a label (2026-12-09): the whole list is read, then sorted, filtered and paged here.
+   * The clients shown. 2026-12-20: the whole list (searched by the server, filtered by label here), always by name,
+   * on one screen: no page, no « Trier par ».
    */
   clients: Client[] = [];
   searchTerm: string = '';
   statusFilter: ClientStatus | 'ALL' = 'ACTIVE';
-  /** Order of the server's pages (name A to Z). */
-  sortOrder: ClientListSort = 'name';
-  /** Order chosen above the list (?sort=activity|adherence; name by default). */
-  listSort: ClientSortKey = 'name';
+  /** Always by name (A to Z): « Trier par » was removed on 2026-12-20. */
+  private readonly listSort: ClientSortKey = 'name';
   /** Label chosen above the list (?tag=…); empty: all clients. */
   tagFilter = '';
   /** Labels the coach uses (choices of the label filter). */
@@ -89,9 +85,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
   watchOnly = false;
   /** Why each client is to watch; null: not read, or a server without the list (then the whole list, as before). */
   watchReasons: Map<string, WatchReason[]> | null = null;
-  /** The whole list sorted / filtered here; null: the server pages the list. */
+  /** The whole list sorted / filtered here; null: not read yet. */
   private wholeList: Client[] | null = null;
-  /** More clients than WHOLE_LIST_MAX: only the first ones (by name) were sorted. */
+  /** More clients than WHOLE_LIST_MAX: only the first ones (by name) are shown. */
   wholeListCut = false;
   readonly wholeListMax = WHOLE_LIST_MAX;
   /** Typing in the search box: one request 300 ms after the last key, back to the first page. */
@@ -124,12 +120,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
     total: 0,
   };
 
-  // Pagination
-  currentPage = 0;
-  pageSize = 10;
-  totalPages = 0;
-  totalElements = 0;
-
   firstName = '';
   lastName = '';
   email = '';
@@ -149,6 +139,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     private coachDashboard: CoachDashboardService,
     private route: ActivatedRoute,
     private clientNotes: ClientNotesService,
+    private coachGuide: CoachGuideService,
   ) {}
 
   /**
@@ -420,11 +411,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.searchSubscription = this.searchTyped
       .pipe(debounceTime(300), distinctUntilChanged())
       .subscribe(() => {
-        this.currentPage = 0;
         this.loadClients();
       });
-    // Order and label of the address (dashboard: « Clients à surveiller » → ?sort=activity).
-    this.listSort = parseClientSort(this.route.snapshot.queryParamMap.get('sort'));
+    // Label and « Clients à surveiller » of the address. 2026-12-20: no « Trier par » any more, always by name.
     this.tagFilter = (this.route.snapshot.queryParamMap.get('tag') || '').trim();
     this.watchOnly = parseWatch(this.route.snapshot.queryParamMap.get('watch'));
     this.loadClients();
@@ -435,23 +424,16 @@ export class ClientsComponent implements OnInit, OnDestroy {
     if (this.route.snapshot.queryParamMap.get('tab') !== 'requests') this.loadJoinRequests();
     this.route.queryParamMap.subscribe((params) => {
       if (params.get('tab') === 'requests') this.openRequests();
-      const sort = parseClientSort(params.get('sort'));
       const tag = (params.get('tag') || '').trim();
       const watch = parseWatch(params.get('watch'));
-      if (sort === this.listSort && tag === this.tagFilter && watch === this.watchOnly) return;
-      this.listSort = sort;
+      if (tag === this.tagFilter && watch === this.watchOnly) return;
       this.tagFilter = tag;
       this.watchOnly = watch;
-      this.currentPage = 0;
       this.loadClients();
     });
   }
 
-  /** « Trier par » and « Étiquette »: written in the address (kept on reload and on « Retour »), the list follows. */
-  onSortChange(value: string): void {
-    this.setListOrder(parseClientSort(value), this.tagFilter);
-  }
-
+  /** « Étiquette »: written in the address (kept on reload and on « Retour »), the list follows. */
   onTagChange(value: string): void {
     this.setListOrder(this.listSort, value || '');
   }
@@ -515,44 +497,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
       this.wholeList = null;
       if (!this.watchedTab()) this.watchReasons = null;
       this.wholeListCut = false;
-      if (needsWholeList(this.listSort, this.tagFilter) || this.watchedTab()) {
-        this.loadWholeList(coachId, statusParam, request);
-        return;
-      }
-
-      this.clientService
-        .getClientsByCoach(coachId, this.currentPage, this.pageSize, statusParam, true, this.searchTerm, this.sortOrder)
-        .subscribe({
-          next: (response) => {
-            if (request !== this.listRequest) return; // a newer search or page was asked meanwhile
-            const clientsData = response.content || response;
-            this.clients = clientsData.map((client: Client) => ({
-                ...client,
-                clientStatus: this.normalizeStatus(client.clientStatus),
-            }));
-
-              if (response.totalPages !== undefined) {
-                this.totalPages = response.totalPages;
-                this.totalElements = response.totalElements;
-                this.currentPage = response.number;
-              } else {
-                this.totalPages = 1;
-                this.totalElements = this.clients.length;
-                this.currentPage = 0;
-              }
-
-            this.enrichClientPhotos(this.clients);
-            this.loadClientStats(this.clients);
-            this.isLoading = false;
-          },
-          error: (error) => {
-            if (request !== this.listRequest) return;
-            console.error('Error loading clients:', error);
-            this.clients = [];
-            this.loadError = true;
-            this.isLoading = false;
-          },
-        });
+      // 2026-12-20: the whole list on one screen, by name (no pages: the coach sees every client at once).
+      this.loadWholeList(coachId, statusParam, request);
     } catch (error) {
       console.error('Error getting coach ID:', error);
       this.isLoading = false;
@@ -561,11 +507,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Last activity, adherence or a label: the server pages by name only, so the whole list (searched and of the tab
-   * shown) is read in pages of 200, filtered by label, its columns read by 100, then sorted and paged here.
+   * The whole list (searched and of the tab shown), read in pages of 200, filtered by label, sorted by name here.
    */
   private loadWholeList(coachId: string, status: ClientStatus | undefined, request: number): void {
-    const sort = this.listSort;
     const tag = this.tagFilter;
     const search = this.searchTerm;
     const pageOf = (page: number) =>
@@ -580,16 +524,14 @@ export class ClientsComponent implements OnInit, OnDestroy {
       .pipe(
         switchMap((read) => tags$.pipe(map(() => ({ ...read, clients: tag ? read.clients.filter((client) => hasTag(this.tagsOf(client), tag)) : read.clients })))),
         switchMap((read) => watch$.pipe(map((reasons) => ({ ...read, reasons, clients: reasons ? onlyWatched(read.clients, reasons) : read.clients })))),
-        switchMap((read) => (sort === 'name' ? of([] as DashboardClientStats[]) : this.statsFor(read.clients)).pipe(map((stats) => ({ ...read, stats })))),
       )
       .subscribe({
-        next: ({ clients, cut, stats, reasons }) => {
+        next: ({ clients, cut, reasons }) => {
           if (request !== this.listRequest) return; // a newer search, tab or order was asked meanwhile
           this.watchReasons = reasons;
-          this.addClientStats(stats);
-          this.wholeList = sortClientList(clients, sort, (id) => this.clientStats.get(id));
+          this.wholeList = sortClientList(clients, this.listSort, (id) => this.clientStats.get(id));
           this.wholeListCut = cut;
-          this.showWholeListPage();
+          this.showWholeList();
           this.isLoading = false;
         },
         error: (error) => {
@@ -639,23 +581,12 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.clientStats = next;
   }
 
-  /** The page asked for, out of the list sorted here (no new request). */
-  private showWholeListPage(): void {
-    const list = this.wholeList || [];
-    const slice = pageSlice(list, this.currentPage, this.pageSize);
-    this.clients = slice.items;
-    this.currentPage = slice.page;
-    this.totalPages = slice.totalPages;
-    this.totalElements = list.length;
+  /** The whole list read (no page): its columns (last activity, adherence) fill in by 100 after it. */
+  private showWholeList(): void {
+    this.clients = this.wholeList || [];
     this.enrichClientPhotos(this.clients);
-    // Label only (by name): the columns of the page shown.
-    this.loadClientStats(this.clients.filter((client) => !client.id || !this.clientStats.has(client.id)));
-  }
-
-  /** Another page: cut from the list sorted here, or asked to the server. */
-  private showPage(): void {
-    if (this.wholeList) this.showWholeListPage();
-    else this.loadClients();
+    const missing = this.clients.filter((client) => !!client.id && !this.clientStats.has(client.id));
+    if (missing.length) this.statsFor(missing).subscribe((stats) => this.addClientStats(stats));
   }
 
   getClientPhoto(client: Client): string {
@@ -711,7 +642,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.showInvited = false;
     this.showRequests = false;
     this.statusFilter = status;
-    this.currentPage = 0;
     this.openDropdownId = null;
     this.loadClients();
   }
@@ -720,35 +650,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.searchTerm = '';
     this.searchTyped.next('');
     this.statusFilter = 'ACTIVE';
-    this.currentPage = 0;
     this.loadClients();
-  }
-
-  previousPage() {
-    if (this.currentPage > 0) {
-      this.currentPage--;
-      this.showPage();
-    }
-  }
-
-  nextPage() {
-    if (this.currentPage < this.totalPages - 1) {
-      this.currentPage++;
-      this.showPage();
-    }
-  }
-
-  get pagesArray(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index);
-  }
-
-  goToPage(page: number) {
-    if (page < 0 || page >= this.totalPages || page === this.currentPage) {
-      return;
-    }
-
-    this.currentPage = page;
-    this.showPage();
   }
 
   openAddModal() {
@@ -818,9 +720,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** "Remove from my list" (2026-11-23): never offered for the example client. */
+  /** "Remove from my list" (2026-11-23); for the example client (2026-12-20), it is deleted with its sample data. */
   deleteClient(client: Client) {
-    if (client.demo) return;
     this.clientToDelete = client;
     this.showDeleteModal = true;
     this.openDropdownId = null;
@@ -834,10 +735,12 @@ export class ClientsComponent implements OnInit, OnDestroy {
     const client = this.clientToDelete;
     if (!client?.id || this.isRemoving) return;
     this.isRemoving = true;
-    this.clientService.deleteClient(client.id).subscribe({
+    const done: Observable<unknown> = client.demo ? this.coachGuide.start('SCRATCH') : this.clientService.deleteClient(client.id);
+    done.subscribe({
       next: () => {
         this.isRemoving = false;
-        this.toastService.success(this.translate.instant('CLIENT_REMOVED_TOAST', { name: displayName(client.firstName) }));
+        const toast = client.demo ? 'COACH_GUIDE.EXAMPLE_REMOVED_TOAST' : 'CLIENT_REMOVED_TOAST';
+        this.toastService.success(this.translate.instant(toast, { name: displayName(client.firstName) }));
         this.closeDeleteModal();
         this.loadClients();
       },
@@ -997,16 +900,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.lastName = '';
     this.email = '';
     this.gender = 'MALE';
-  }
-
-  /** Real columns of the list: one request for the page shown; a failure only leaves the columns empty. */
-  private loadClientStats(clients: Client[]): void {
-    const ids = clients.map((client) => client.id).filter((id): id is string => !!id);
-    if (!ids.length) return;
-    this.coachDashboard.getClientStats(ids).subscribe({
-      next: (stats) => this.addClientStats(stats),
-      error: () => undefined,
-    });
   }
 
   statsOf(client: Client): DashboardClientStats | undefined {

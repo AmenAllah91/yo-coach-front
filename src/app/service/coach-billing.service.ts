@@ -98,6 +98,15 @@ export class CoachBillingService {
     return this.http.get<SubscriptionPlanDto[]>(`${environment.baseApiUrl}/api/billing/plans`, { headers: this.quiet() });
   }
 
+  /**
+   * Test 15 (2026-12-19): « Continuer gratuitement ». Keeps these active clients (at most the limit of the free plan);
+   * the other active clients are archived, never erased.
+   */
+  keepClientsOnFreePlan(keepClientIds: string[]): Observable<{ archived: number; kept: number; maxClients: number }> {
+    return this.http.post<{ archived: number; kept: number; maxClients: number }>(
+      `${environment.baseApiUrl}/api/billing/free-plan/keep-clients`, { keepClientIds }, { headers: this.quiet() });
+  }
+
   /** SUB-45: what the first payment of a plan costs now, promo codes included. */
   getCheckoutQuote(planId: number): Observable<CheckoutQuote> {
     const params = new HttpParams().set('planId', planId);

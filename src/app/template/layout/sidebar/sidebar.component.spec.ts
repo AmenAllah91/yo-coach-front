@@ -71,25 +71,47 @@ describe('SidebarComponent empty « Business » (2026-12-15)', () => {
 describe('SidebarComponent "Refer a coach" card (2026-11-30)', () => {
   const shown = (ctx: Record<string, unknown> = {}): boolean =>
     Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'showReferralCard')!.get!.call(
-      { userRoleKey: 'COACH', isHidden: () => false, isLocked: () => false, ...ctx });
+      { userRoleKey: 'COACH', trialDaysLeft: null, isHidden: () => false, isLocked: () => false, ...ctx });
 
   it('is shown to the coach, hidden like the menu entry and when the plan locks the referral', () => {
     expect(shown()).toBeTrue();
     expect(shown({ userRoleKey: 'CLIENT' })).toBeFalse();
     expect(shown({ isHidden: () => true })).toBeFalse();  // program off in YoSales
     expect(shown({ isLocked: () => true })).toBeFalse();  // not in the plan
+    expect(shown({ trialDaysLeft: 5 })).toBeFalse();     // during the trial (2026-12-09)
   });
 });
 
-describe('SidebarComponent trial days (SUB-21)', () => {
-  const keyOf = (trialDaysLeft: number | null): string =>
-    Object.getOwnPropertyDescriptor(SidebarComponent.prototype, 'trialDaysLeftKey')!.get!.call({ trialDaysLeft });
+describe('SidebarComponent upgrade card (SUB-21, 2026-12-19)', () => {
+  type Usage = { count: number; max: number | null } | null;
+  const read = (name: string, trialDaysLeft: number | null, freePlanUsage: Usage = null): any =>
+    Object.getOwnPropertyDescriptor(SidebarComponent.prototype, name)!.get!.call({ trialDaysLeft, freePlanUsage });
 
   it('YoSales counts today: 1 is the last day, 0 the end of the trial', () => {
-    expect(keyOf(5)).toBe('TRIAL_DAYS_LEFT');
-    expect(keyOf(2)).toBe('TRIAL_DAYS_LEFT');
-    expect(keyOf(1)).toBe('TRIAL_LAST_DAY');
-    expect(keyOf(0)).toBe('COACH_TRIAL_ENDED');
+    expect(read('upgradeValueKey', 5)).toBe('SIDEBAR_TRIAL_DAYS_LEFT');
+    expect(read('upgradeValueKey', 2)).toBe('SIDEBAR_TRIAL_DAYS_LEFT');
+    expect(read('upgradeValueKey', 1)).toBe('SIDEBAR_TRIAL_LAST_DAY');
+    expect(read('upgradeValueKey', 0)).toBe('COACH_TRIAL_ENDED');
+    expect(read('upgradeLabelKey', 5)).toBe('FREE_TRIAL');
+  });
+
+  it('free plan: « 2 / 3 clients » and a bar; « Abonnement gratuit » alone without a limit', () => {
+    expect(read('upgradeLabelKey', null, { count: 2, max: 3 })).toBe('FREE_PLAN_LABEL');
+    expect(read('upgradeValueKey', null, { count: 2, max: 3 })).toBe('SIDEBAR_FREE_CLIENTS');
+    expect(read('upgradeMeter', null, { count: 2, max: 3 })).toBe(67);
+    expect(read('upgradeMeter', null, { count: 5, max: 3 })).toBe(100);
+    expect(read('upgradeValueKey', null, { count: 2, max: null })).toBeNull();
+    expect(read('upgradeMeter', null, { count: 2, max: null })).toBeNull();
+    expect(read('upgradeMeter', 12)).toBeNull(); // no bar during a trial
+  });
+
+  it('turns amber at 3 days of trial or less, or with every free client used', () => {
+    expect(read('upgradeUrgent', 12)).toBeFalse();
+    expect(read('upgradeUrgent', 3)).toBeTrue();
+    expect(read('upgradeUrgent', 0)).toBeTrue();
+    expect(read('upgradeUrgent', null, { count: 2, max: 3 })).toBeFalse();
+    expect(read('upgradeUrgent', null, { count: 3, max: 3 })).toBeTrue();
+    expect(read('upgradeUrgent', null, { count: 9, max: null })).toBeFalse();
   });
 });
 

@@ -37,7 +37,8 @@
         <header class="cs-nav">
           <div class="cs-container cs-nav__inner">
             <a class="cs-nav__brand" href="#" (click)="$event.preventDefault()">
-              <span class="cs-nav__mark" aria-hidden="true">{{ initials }}</span>
+              <img *ngIf="logoSrc" class="cs-nav__logo" [src]="logoSrc" alt="" (error)="logoFailed = true" />
+              <span *ngIf="!logoSrc" class="cs-nav__mark" aria-hidden="true">{{ initials }}</span>
               <span class="cs-nav__name"><bdi>{{ profile?.fullName || ('WB_YOUR_NAME' | translate) }}</bdi></span>
             </a>
             <nav class="cs-nav__links" *ngIf="socials.length">
@@ -102,14 +103,13 @@
                   <h2>{{ 'MY_APPROACH' | translate }}</h2>
                 </header>
                 <div class="cs-prose">
-                  <ng-container *ngIf="hasDescriptionBlocks; else bioOnly">
-                    <ng-container *ngFor="let block of descriptionBlocks; trackBy: trackByIndex">
-                      <h3 *ngIf="block.type === 'heading'">{{ block.content }}</h3>
-                      <p *ngIf="block.type === 'text'">{{ block.content }}</p>
-                      <img *ngIf="block.type === 'image'" [src]="block.content" alt="" class="cs-prose__image" />
-                    </ng-container>
+                  <!-- 2026-12-20: the bio is shown first, then the paragraphs (it used to be hidden as soon as a paragraph existed). -->
+                  <p class="cs-prose__bio" *ngIf="profile?.bio?.trim()">{{ profile.bio }}</p>
+                  <ng-container *ngFor="let block of descriptionBlocks; trackBy: trackByIndex">
+                    <h3 *ngIf="block.type === 'heading'">{{ block.content }}</h3>
+                    <p *ngIf="block.type === 'text'">{{ block.content }}</p>
+                    <img *ngIf="block.type === 'image'" [src]="block.content" alt="" class="cs-prose__image" />
                   </ng-container>
-                  <ng-template #bioOnly><p>{{ profile?.bio }}</p></ng-template>
                 </div>
               </div>
             </section>
@@ -131,14 +131,16 @@
                   <span class="cs-section__eyebrow">{{ 'SERVICES' | translate }}</span>
                   <h2>{{ 'HOW_I_SUPPORT_YOU' | translate }}</h2>
                 </header>
-                <div class="cs-grid cs-grid--services">
-                  <article class="cs-card cs-service" *ngFor="let service of services; trackBy: trackByIndex">
+                <div class="cs-grid cs-grid--services" [ngClass]="'cs-services--' + d.servicesStyle">
+                  <article class="cs-card cs-service" *ngFor="let service of services; let si = index; trackBy: trackByIndex"
+                           [class.is-featured]="d.servicesStyle === 'pricing' && si === featuredService">
                     <div class="cs-service__image" *ngIf="service.image" [style.backgroundImage]="cssImage(service.image)"></div>
                     <div class="cs-service__body">
+                      <span class="cs-price cs-price--top" *ngIf="service.price && d.servicesStyle === 'pricing'"><bdi>{{ service.price }}</bdi></span>
                       <h3>{{ service.title }}</h3>
                       <p *ngIf="service.description">{{ service.description }}</p>
                       <div class="cs-service__foot">
-                        <span class="cs-price" *ngIf="service.price"><bdi>{{ service.price }}</bdi></span>
+                        <span class="cs-price" *ngIf="service.price && d.servicesStyle !== 'pricing'"><bdi>{{ service.price }}</bdi></span>
                         <button *ngIf="cta?.enabled" type="button" class="cs-btn cs-btn--ghost cs-btn--small" (click)="scrollToContact()">{{ 'WB_SERVICE_CHOOSE' | translate }}</button>
                       </div>
                     </div>
@@ -190,15 +192,48 @@
                   <span class="cs-section__eyebrow">{{ 'TESTIMONIALS' | translate }}</span>
                   <h2>{{ 'WHAT_THEY_SAY' | translate }}</h2>
                 </header>
-                <div class="cs-grid cs-grid--testimonials">
-                  <article class="cs-card cs-testimonial" *ngFor="let testimonial of testimonials; trackBy: trackByIndex">
+                <!-- One big quote at a time (lot 2, 2026-12-20) -->
+                <div class="cs-quote" *ngIf="d.testimonialsStyle === 'quote'; else reviewList">
+                  <ng-container *ngIf="testimonials[quoteIndex] as testimonial">
                     <div class="cs-stars" aria-hidden="true"><span *ngFor="let star of getStars(testimonial.rating)">★</span></div>
-                    <p>“{{ testimonial.text }}”</p>
+                    <blockquote>“{{ testimonial.text }}”</blockquote>
                     <footer>
                       <span class="cs-testimonial__avatar" aria-hidden="true">{{ (testimonial.author || '?').charAt(0) | uppercase }}</span>
                       <span><strong>{{ testimonial.author }}</strong><small>{{ 'VERIFIED_CLIENT' | translate }}</small></span>
                     </footer>
-                  </article>
+                  </ng-container>
+                  <div class="cs-quote__nav" *ngIf="testimonials.length > 1">
+                    <button type="button" class="cs-quote__arrow" (click)="showQuote(-1)" [attr.aria-label]="'PREVIOUS' | translate">‹</button>
+                    <span class="cs-quote__dots" aria-hidden="true"><i *ngFor="let t of testimonials; let qi = index" [class.is-on]="qi === quoteIndex"></i></span>
+                    <button type="button" class="cs-quote__arrow" (click)="showQuote(1)" [attr.aria-label]="'NEXT' | translate">›</button>
+                  </div>
+                </div>
+                <ng-template #reviewList>
+                  <div class="cs-grid cs-grid--testimonials" [ngClass]="'cs-reviews--' + d.testimonialsStyle">
+                    <article class="cs-card cs-testimonial" *ngFor="let testimonial of testimonials; trackBy: trackByIndex">
+                      <div class="cs-stars" aria-hidden="true"><span *ngFor="let star of getStars(testimonial.rating)">★</span></div>
+                      <p>“{{ testimonial.text }}”</p>
+                      <footer>
+                        <span class="cs-testimonial__avatar" aria-hidden="true">{{ (testimonial.author || '?').charAt(0) | uppercase }}</span>
+                        <span><strong>{{ testimonial.author }}</strong><small>{{ 'VERIFIED_CLIENT' | translate }}</small></span>
+                      </footer>
+                    </article>
+                  </div>
+                </ng-template>
+              </div>
+            </section>
+
+            <section *ngSwitchCase="'faq'" class="cs-section" [class.cs-section--tint]="i % 2 === 1">
+              <div class="cs-container cs-container--narrow">
+                <header class="cs-section__head">
+                  <span class="cs-section__eyebrow">{{ 'WB_FAQ_EYEBROW' | translate }}</span>
+                  <h2>{{ 'WB_FAQ_TITLE' | translate }}</h2>
+                </header>
+                <div class="cs-faq">
+                  <details class="cs-faq__item" *ngFor="let item of filledFaq; let fi = index; trackBy: trackByIndex" [attr.open]="fi === 0 ? '' : null">
+                    <summary>{{ item.question }}</summary>
+                    <p>{{ item.answer }}</p>
+                  </details>
                 </div>
               </div>
             </section>

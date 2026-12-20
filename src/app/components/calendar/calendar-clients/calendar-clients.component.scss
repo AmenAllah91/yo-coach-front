@@ -1231,6 +1231,67 @@
   }
 }
 
+/* No client at all: a small centred card, not a big empty box. */
+.select-client-state--empty {
+  min-height: 0;
+  max-width: 520px;
+  margin: 40px auto 0;
+  padding: 40px 28px 32px;
+  gap: 12px;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px light-dark(rgba(15, 23, 42, 0.06), rgba(0, 0, 0, 0.35));
+
+  .select-client-state__title {
+    font-size: 22px;
+  }
+}
+
+.empty-calendar__icon {
+  width: 64px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: light-dark(#e6f4fa, #12313d);
+  color: light-dark(#0f6f93, #6abce3);
+}
+
+.empty-calendar__text {
+  margin: 0;
+  max-width: 400px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.empty-calendar__button {
+  margin-top: 10px;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 10px;
+  background: light-dark(#0f6f93, #2b8fb8);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+
+  &:focus-visible {
+    outline: 3px solid light-dark(rgba(15, 111, 147, 0.35), rgba(106, 188, 227, 0.45));
+    outline-offset: 2px;
+  }
+}
+
+.select-client-state--empty .select-client-state__link {
+  margin-top: 4px;
+  font-weight: 600;
+  color: light-dark(#64748b, #a5abb4);
+}
+
 .select-client-state__link {
   font-size: 14px;
   font-weight: 700;

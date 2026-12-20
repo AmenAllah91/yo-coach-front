@@ -21,7 +21,7 @@
     <section *ngIf="lastCreated as created" class="form-card created" role="status">
       <h2>{{ 'INVITE_CREATED' | translate: { name: created.name } }}</h2>
       <p class="code">{{ created.code }}</p>
-      <p class="hint">{{ created.planName }} · {{ period(created) }}</p>
+      <p class="hint">{{ created.planName }} · {{ period(created) }} <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
       <div class="copy-row">
         <input type="text" readonly [value]="link(created)" [attr.aria-label]="'INVITE_LINK' | translate">
         <button type="button" class="secondary-btn" (click)="copy(link(created))"><i-feather name="link"></i-feather>{{ 'INVITE_COPY_LINK' | translate }}</button>
@@ -70,6 +70,15 @@
         <span>{{ 'HEALTH_INTERNAL_NOTE' | translate }}</span>
         <textarea rows="2" maxlength="500" [(ngModel)]="form.note"></textarea>
       </label>
+      <label class="founding-choice">
+        <input type="checkbox" [(ngModel)]="form.foundingCoach">
+        <span><app-founding-badge [small]="true"></app-founding-badge> {{ 'INVITE_FOUNDING' | translate }}</span>
+      </label>
+      <label class="founding-choice">
+        <input type="checkbox" [(ngModel)]="form.testAccount">
+        <span><span class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span> {{ 'INVITE_TEST' | translate }}</span>
+      </label>
+      <p *ngIf="form.foundingCoach && !foundingOpen" class="notice warning">{{ 'INVITE_FOUNDING_STOPPED' | translate }} <a routerLink="/admin/features">{{ 'INVITE_SIGNUP_CHANGE' | translate }}</a></p>
       <small class="hint">{{ 'INVITE_FORM_HINT' | translate }}</small>
       <p *ngIf="formError" class="notice error" role="alert">{{ formError }}</p>
       <div class="form-actions">
@@ -97,13 +106,14 @@
           <tbody>
             <tr *ngIf="!items.length"><td colspan="5" class="empty">{{ 'INVITE_EMPTY' | translate }}</td></tr>
             <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
-              <td><strong>{{ i.name }}</strong><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
+              <td><strong>{{ i.name }}</strong><span *ngIf="i.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
               <td class="code-cell">{{ i.code }}</td>
               <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
               <td>
                 <span class="status" [attr.data-status]="i.status">{{ ('INVITE_STATUS_' + i.status) | translate }}</span>
                 <small *ngIf="i.status === 'USED'">{{ i.usedByLogin }} · {{ i.usedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
                 <small *ngIf="i.grantStatus === 'FAILED'" class="danger">{{ 'INVITE_GRANT_FAILED' | translate }}</small>
+                <small *ngIf="i.foundingCoach && i.foundingGiven === false" class="danger">{{ 'INVITE_FOUNDING_NOT_GIVEN' | translate }}</small>
               </td>
               <td class="row-actions">
                 <ng-container *ngIf="i.status === 'PENDING' || i.status === 'RESERVED'">

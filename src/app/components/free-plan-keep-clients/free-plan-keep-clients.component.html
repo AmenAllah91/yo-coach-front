@@ -1,0 +1,79 @@
+<div class="keep-clients">
+  <header class="heading">
+    <span class="bx-badge-icon heading__icon"><i-feather name="users"></i-feather></span>
+    <div>
+      <h1>{{ 'FREE_PLAN_KEEP_TITLE' | translate }}</h1>
+      <p *ngIf="overLimit && !loading && !loadError">{{ 'FREE_PLAN_KEEP_INTRO' | translate: { max: max, count: clients.length } }}</p>
+    </div>
+  </header>
+
+  <div *ngIf="loading" class="bx-card list-skeleton" role="status">
+    <span class="bx-sr">{{ 'LOADING' | translate }}</span>
+    <span *ngFor="let _ of [1, 2, 3, 4]" class="bx-skeleton"></span>
+  </div>
+
+  <div *ngIf="!loading && loadError" class="bx-card bx-empty" role="alert">
+    <span class="bx-badge-icon"><i-feather name="alert-circle"></i-feather></span>
+    <p>{{ 'FREE_PLAN_KEEP_LOAD_ERROR' | translate }}</p>
+    <button type="button" class="bx-btn bx-btn--sm" (click)="back()">{{ 'FREE_PLAN_KEEP_BACK' | translate }}</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !loadError">
+    <div *ngIf="!overLimit" class="bx-card bx-empty">
+      <span class="bx-badge-icon ok-icon"><i-feather name="check"></i-feather></span>
+      <p>{{ 'FREE_PLAN_KEEP_NOTHING_TO_DO' | translate }}</p>
+      <button type="button" class="bx-btn bx-btn--sm" (click)="back()">{{ 'FREE_PLAN_KEEP_BACK' | translate }}</button>
+    </div>
+
+    <ng-container *ngIf="overLimit">
+      <div class="bx-callout bx-callout--info notes">
+        <i-feather name="archive"></i-feather>
+        <div>
+          <p>{{ 'FREE_PLAN_KEEP_ARCHIVE_NOTE' | translate }}</p>
+          <!-- 2026-12-19: meanwhile, every client of the coach sees « Programme en pause ». -->
+          <p *ngIf="state?.clientProgramsPause" data-test="clients-paused">{{ 'FREE_PLAN_KEEP_CLIENTS_PAUSED' | translate }}</p>
+        </div>
+      </div>
+
+      <section class="bx-card">
+        <div class="counter-row">
+          <p class="counter" [class.full]="kept.size === max">
+            {{ 'FREE_PLAN_KEEP_COUNTER' | translate: { kept: kept.size, max: max } }}
+          </p>
+          <div class="bx-meter" [class.bx-meter--full]="false" aria-hidden="true">
+            <span [style.width.%]="max ? (kept.size / max) * 100 : 0"></span>
+          </div>
+        </div>
+
+        <ul class="client-list">
+          <li *ngFor="let client of clients">
+            <label class="client-row" [class.kept]="isKept(client)" [class.disabled]="!canTick(client)">
+              <input type="checkbox" [checked]="isKept(client)" [disabled]="!canTick(client)" (change)="toggle(client)" />
+              <span class="avatar" aria-hidden="true">{{ nameOf(client).charAt(0) }}</span>
+              <span class="client-text">
+                <span class="client-name">{{ nameOf(client) }}</span>
+                <span class="client-email" *ngIf="client.email">{{ client.email }}</span>
+              </span>
+              <span class="bx-pill" [class.bx-pill--ok]="isKept(client)" aria-hidden="true">
+                {{ (isKept(client) ? 'FREE_PLAN_KEPT' : 'FREE_PLAN_ARCHIVED') | translate }}
+              </span>
+            </label>
+          </li>
+        </ul>
+
+        <div class="bx-card__foot actions">
+          <button type="button" class="bx-btn" (click)="choosePlan()">
+            <i-feather name="arrow-up-circle"></i-feather>{{ 'FREE_PLAN_KEEP_OR_PLAN' | translate }}
+          </button>
+          <button type="button" class="bx-btn bx-btn--primary" [disabled]="saving" (click)="keep()">
+            <span *ngIf="saving" class="bx-spinner small"></span>
+            {{ (archivedCount > 0 ? 'FREE_PLAN_KEEP_CONFIRM' : 'FREE_PLAN_KEEP_CONFIRM_NONE') | translate: { kept: kept.size, archived: archivedCount } }}
+          </button>
+        </div>
+      </section>
+      <div *ngIf="saveError" class="bx-callout bx-callout--bad error" role="alert">
+        <i-feather name="alert-circle"></i-feather><p>{{ 'FREE_PLAN_KEEP_SAVE_ERROR' | translate }}</p>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>

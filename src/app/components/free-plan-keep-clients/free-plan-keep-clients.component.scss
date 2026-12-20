@@ -1,0 +1,50 @@
+// Free plan exceeded: choose the clients to keep (2026-12-19) — billing-ui look.
+@use '../../shared/billing/billing-ui' as *;
+
+:host { display: block; min-height: 100vh; background: $bx-canvas; }
+.keep-clients { width: 100%; max-width: 720px; box-sizing: border-box; margin: 0 auto; padding: 0 16px 40px; color: $bx-ink; }
+h1, p { margin: 0; }
+
+.heading { display: flex; align-items: flex-start; gap: 14px; padding: 24px 0 18px; }
+.heading h1 { margin-bottom: 6px; font-size: 24px; font-weight: 750; letter-spacing: -.02em; }
+.heading p { color: $bx-muted; font-size: 14px; line-height: 1.55; }
+.ok-icon { background: $bx-ok-bg !important; color: $bx-ok !important; border-color: $bx-ok-line !important; }
+
+.list-skeleton { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+.list-skeleton .bx-skeleton { height: 40px; border-radius: 10px; }
+
+.notes { margin-bottom: 14px; }
+.notes p + p { margin-top: 6px; }
+
+.counter-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid $bx-line-soft; }
+.counter { flex: none; font-size: 14px; font-weight: 650; color: $bx-ink-2; font-variant-numeric: tabular-nums; }
+.counter.full { color: $bx-ok; }
+.counter-row .bx-meter { flex: 1; }
+
+.client-list { display: flex; flex-direction: column; margin: 0; padding: 6px 0; list-style: none; }
+.client-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 20px; cursor: pointer;
+  transition: background-color .12s ease;
+  &:hover:not(.disabled) { background: $bx-subtle; }
+}
+.client-row.disabled { cursor: not-allowed; opacity: .55; }
+.client-row input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: $bx-brand-deep; cursor: inherit; }
+.avatar {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%;
+  background: $bx-brand-soft; color: $bx-brand-strong; font-size: 13.5px; font-weight: 700; text-transform: uppercase;
+}
+.client-row:not(.kept) .avatar { background: $bx-line-soft; color: $bx-muted; }
+.client-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.client-name { font-size: 14px; font-weight: 600; color: $bx-ink; }
+.client-email { overflow: hidden; color: $bx-muted; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.client-row .bx-pill { flex: none; }
+
+.actions { justify-content: flex-end; }
+.bx-spinner.small { width: 16px; height: 16px; border-width: 2px; border-color: rgba(255, 255, 255, .45); border-top-color: #fff; }
+.error { margin-top: 14px; }
+
+@media (max-width: 560px) {
+  .client-row { padding: 10px 14px; }
+  .client-row .bx-pill { display: none; }
+  .actions { flex-direction: column-reverse; align-items: stretch; }
+}

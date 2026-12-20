@@ -258,51 +258,149 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   background: $sidebar-bg;
 }
 
-.upgrade-cta {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+// Upgrade card (2026-12-19): the menu is always dark, so fixed colors (no light-dark()). The button keeps white text
+// on a deep blue (4.9:1); the old strip had black text on a light blue.
+$upgrade-blue: #1aa3dc;
+$upgrade-button: #0a78ab;
+$upgrade-amber: #fdb022;
+
+.upgrade-card {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 10px;
-  color: light-dark(#0f1115, #ebeef4);
+  padding: 12px;
+  color: $text-light;
   text-decoration: none;
-  background: $accent;
-  border-radius: 8px;
-  transition: filter $transition-speed ease;
+  background:
+    radial-gradient(130% 100% at 100% 0%, rgba($upgrade-blue, 0.2) 0%, rgba($upgrade-blue, 0) 62%),
+    $sidebar-bg-soft;
+  border: 1px solid rgba($upgrade-blue, 0.28);
+  border-radius: 12px;
+  transition: border-color $transition-speed ease, box-shadow $transition-speed ease;
 
   &:hover,
   &:focus-visible {
-    color: light-dark(#0f1115, #ebeef4);
-    filter: brightness(1.08);
+    color: $text-light;
+    border-color: rgba($upgrade-blue, 0.55);
+    box-shadow: 0 10px 26px -14px rgba($upgrade-blue, 0.7);
   }
 
-  .upgrade-icon {
-    width: 20px;
-    height: 20px;
+  &:focus-visible {
+    outline: 2px solid rgba($upgrade-blue, 0.7);
+    outline-offset: 2px;
   }
 
-  .upgrade-copy {
+  &__head {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: #fff;
+    background: linear-gradient(135deg, #2bb5ec 0%, $upgrade-button 100%);
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 14px -6px rgba($upgrade-blue, 0.8);
+
+    i-feather {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__copy {
     display: flex;
     flex-direction: column;
+    gap: 1px;
     min-width: 0;
-    line-height: 1.2;
+    line-height: 1.25;
 
-    strong,
-    small {
+    small,
+    strong {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    strong {
-      font-size: 0.85rem;
+    small {
+      color: $text-muted;
+      font-size: 0.72rem;
+      font-weight: 500;
     }
 
-    small {
-      font-size: 0.75rem;
-      opacity: 0.8;
+    strong {
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // Free plan: clients used out of the limit.
+  &__meter {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #44b4df, $upgrade-blue);
+      border-radius: inherit;
+      transition: width 0.4s ease;
+    }
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: $upgrade-button;
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.35);
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    i-feather {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      transform: scaleX(var(--yc-dir, 1));
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &:hover &__button i-feather,
+  &:focus-visible &__button i-feather {
+    transform: translateX(calc(3px * var(--yc-dir, 1))) scaleX(var(--yc-dir, 1));
+  }
+
+  // 3 days of trial or less, or every free client used: the figure and the bar in amber.
+  &.urgent {
+    .upgrade-card__copy strong {
+      color: $upgrade-amber;
+    }
+
+    .upgrade-card__meter > span {
+      background: $upgrade-amber;
     }
   }
 }
@@ -335,6 +433,8 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   }
 
   img { object-fit: cover; }
+
+  .account-avatar { position: relative; display: inline-flex; flex: none; }
 
   .account-avatar-fallback {
     display: inline-flex;
@@ -369,6 +469,18 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   }
 
   strong { color: #fff; font-size: 13px; font-weight: 600; }
+
+  /* 2026-12-18: « Founding Coach » in blue with its seal, in place of « Coach » (like Facebook's « Top fan »). */
+  small.account-founding {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #5aa2ff;
+    font-weight: 600;
+
+    svg { width: 13px; height: 13px; flex: none; }
+    span { overflow: hidden; text-overflow: ellipsis; }
+  }
   small { color: $text-muted; font-size: 11px; }
 }
 
@@ -613,7 +725,6 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     .submenu-arrow,
     .nav-group-title,
     .account-copy,
-    .upgrade-copy,
     .sidebar-coach__copy,
     .sidebar-coach__chat,
     .nav-lock,
@@ -641,10 +752,24 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
       }
     }
 
-    .upgrade-cta {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      padding-inline: 0;
+    // Rail: only the blue icon is left.
+    .upgrade-card {
+      align-items: center;
+      padding: 4px 0;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+
+      .upgrade-card__head {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+
+      .upgrade-card__copy,
+      .upgrade-card__meter,
+      .upgrade-card__button {
+        display: none;
+      }
     }
 
     // Rail: only the gift icon is left.

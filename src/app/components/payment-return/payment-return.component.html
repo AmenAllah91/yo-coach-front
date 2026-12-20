@@ -1,40 +1,56 @@
 <section class="payment-return" [ngSwitch]="phase" aria-live="polite">
   <div *ngSwitchCase="'checking'" class="card" role="status">
-    <span class="spinner"></span>
+    <span class="result-icon result-icon--info"><span class="bx-spinner"></span></span>
     <h1>{{ 'PAYMENT_CHECKING_TITLE' | translate }}</h1>
     <p>{{ 'PAYMENT_CHECKING_TEXT' | translate }}</p>
+    <div class="progress" aria-hidden="true"><span></span></div>
   </div>
 
   <div *ngSwitchCase="'paid'" class="card">
-    <i-feather name="check-circle" class="icon success"></i-feather>
+    <span class="result-icon result-icon--ok"><i-feather name="check"></i-feather></span>
     <h1>{{ 'PAYMENT_PAID_TITLE' | translate }}</h1>
     <p>{{ 'PAYMENT_PAID_TEXT' | translate }}</p>
-    <button type="button" class="btn-primary" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    <div class="actions">
+      <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    </div>
   </div>
 
   <div *ngSwitchCase="'failed'" class="card" role="alert">
-    <i-feather name="x-circle" class="icon failure"></i-feather>
+    <span class="result-icon result-icon--bad"><i-feather name="x"></i-feather></span>
     <h1>{{ 'PAYMENT_FAILED_TITLE' | translate }}</h1>
     <p>{{ 'PAYMENT_FAILED_TEXT' | translate }}</p>
-    <button type="button" class="btn-primary" (click)="retry()">{{ 'PAYMENT_TRY_AGAIN' | translate }}</button>
-    <button type="button" class="btn-link" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    <div class="actions">
+      <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="retry()">
+        <i-feather name="rotate-cw"></i-feather>{{ 'PAYMENT_TRY_AGAIN' | translate }}
+      </button>
+      <button type="button" class="bx-btn bx-btn--ghost bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    </div>
   </div>
 
   <div *ngSwitchCase="'notApplied'" class="card" role="alert">
-    <i-feather name="alert-circle" class="icon failure"></i-feather>
-    <h1>{{ 'PAYMENT_FAILED_TITLE' | translate }}</h1>
+    <span class="result-icon" [class.result-icon--bad]="notAppliedReason !== 'rejected'" [class.result-icon--warn]="notAppliedReason === 'rejected'">
+      <i-feather name="alert-circle"></i-feather>
+    </span>
+    <h1>{{ notAppliedTitleKey | translate }}</h1>
     <p *ngIf="notAppliedTextKey as textKey">{{ textKey | translate }}</p>
-    <button *ngIf="notAppliedReason === 'rejected'; else choosePlan" type="button" class="btn-primary" (click)="retry()">{{ 'PAYMENT_TRY_AGAIN' | translate }}</button>
-    <ng-template #choosePlan>
-      <button type="button" class="btn-primary" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
-    </ng-template>
-    <button type="button" class="btn-link" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    <div class="actions">
+      <!-- Received but not applied, invoice still open (its amount changed): what is due now is on the invoice. -->
+      <button *ngIf="notAppliedReason === 'rejected' && !invoiceClosed; else choosePlan" type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="retry()">{{ 'PAYMENT_SEE_INVOICE' | translate }}</button>
+      <ng-template #choosePlan>
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
+      </ng-template>
+      <button type="button" class="bx-btn bx-btn--ghost bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    </div>
   </div>
 
   <div *ngSwitchCase="'timeout'" class="card">
-    <i-feather name="clock" class="icon pending"></i-feather>
+    <span class="result-icon result-icon--warn"><i-feather name="clock"></i-feather></span>
     <h1>{{ 'PAYMENT_TIMEOUT_TITLE' | translate }}</h1>
     <p>{{ 'PAYMENT_TIMEOUT_TEXT' | translate }}</p>
-    <button type="button" class="btn-primary" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    <div class="actions">
+      <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+    </div>
   </div>
+
+  <p class="secure"><i-feather name="lock"></i-feather>{{ 'PAYMENT_RETURN_SECURE' | translate }}</p>
 </section>

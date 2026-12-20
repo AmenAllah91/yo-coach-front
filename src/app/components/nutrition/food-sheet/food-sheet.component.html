@@ -1,0 +1,62 @@
+<div class="fs-overlay" (click)="close()">
+  <section class="fs" role="dialog" aria-modal="true" aria-labelledby="fs-title" (click)="$event.stopPropagation()">
+    <header class="fs__head">
+      <span class="fs__avatar">
+        <img *ngIf="food.imageUrl && !imageFailed; else fsIcon" [src]="food.imageUrl" [alt]="food.name" (error)="imageFailed = true" />
+        <ng-template #fsIcon><i class="fas" [ngClass]="icon || 'fa-utensils'"></i></ng-template>
+      </span>
+      <div class="fs__title">
+        <h2 id="fs-title">{{ food.name }}</h2>
+        <p>
+          <span *ngIf="category">{{ ('FOOD_SHEET.CATEGORY.' + category) | translate }}</span>
+          <span class="fs__origin" [class.fs__origin--mine]="!isCatalog">
+            {{ (isCatalog ? 'FOOD_SHEET.ORIGIN_YOCOACH' : 'FOOD_SHEET.ORIGIN_MINE') | translate }}
+          </span>
+        </p>
+      </div>
+      <button type="button" class="fs__close" [attr.aria-label]="'CLOSE' | translate" (click)="close()">
+        <i-feather name="x"></i-feather>
+      </button>
+    </header>
+
+    <div class="fs__body">
+      <div class="fs__tags" *ngIf="allergens.length || dietTags.length">
+        <span class="fs-tag fs-tag--warn" *ngFor="let tag of allergens">
+          <i-feather name="alert-triangle"></i-feather>{{ ('FOOD_SHEET.TAG.' + tag) | translate }}
+        </span>
+        <span class="fs-tag" *ngFor="let tag of dietTags">{{ ('FOOD_SHEET.TAG.' + tag) | translate }}</span>
+      </div>
+
+      <div class="fs__servings" *ngIf="servings.length > 1" role="radiogroup" [attr.aria-label]="'FOOD_SHEET.SERVING' | translate">
+        <button type="button" *ngFor="let s of servings; let i = index" role="radio" [attr.aria-checked]="i === selected"
+                [class.active]="i === selected" (click)="pick(i)">
+          {{ amount(s.size) }} {{ s.unit | servingUnit }}
+        </button>
+      </div>
+      <p class="fs__per" *ngIf="servings.length <= 1">
+        {{ 'FOOD_SHEET.PER' | translate }} {{ amount(serving.size) }} {{ serving.unit | servingUnit }}
+      </p>
+
+      <div class="fs-main">
+        <p class="fs-main__kcal"><strong>{{ calories }}</strong><span>kcal</span></p>
+        <div class="fs-main__macros">
+          <div class="fs-tile" *ngFor="let m of macros" [ngClass]="'fs-tile--' + m.key">
+            <span class="fs-tile__name">{{ m.label | translate }}</span>
+            <strong class="fs-tile__g">{{ amount(m.grams) }} g</strong>
+          </div>
+        </div>
+      </div>
+
+      <p class="fs__source" *ngIf="fromUsda">{{ 'FOOD_SHEET.SOURCE_USDA' | translate }}</p>
+    </div>
+
+    <footer class="fs__foot" *ngIf="canManage">
+      <button type="button" class="fs-btn fs-btn--danger" (click)="remove.emit()">
+        <i-feather name="trash-2"></i-feather>{{ (isCatalog ? 'ARCHIVE' : 'DELETE') | translate }}
+      </button>
+      <button type="button" class="fs-btn fs-btn--primary" (click)="edit.emit()">
+        <i-feather name="edit-2"></i-feather>{{ 'EDIT' | translate }}
+      </button>
+    </footer>
+  </section>
+</div>

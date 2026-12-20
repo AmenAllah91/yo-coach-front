@@ -153,6 +153,9 @@ export interface CoachWebsitePayload {
     text: string;
   }>;
 
+  /** Lot 2 (2026-12-20): « Questions fréquentes ». */
+  faq: Array<{ question: string; answer: string }>;
+
   published: boolean;
 }
 /** IA-20: the coach's answers for the AI website (fixed codes, a few short texts, nothing personal). */
@@ -173,6 +176,25 @@ export interface WebsiteAiDraft {
   title: string; slogan: string; bio: string;
   services: { title: string; description: string; price: string }[];
   ctaLabel: string; descriptionBlocks: string[]; preset: string;
+}
+
+/**
+ * Website by ChatGPT / Claude (2026-12-20): the draft the coach's linked AI prepared. Nothing is online before the
+ * coach applies it in the builder and saves. slug: proposed address, only for a coach without a saved site.
+ */
+export interface WebsiteAssistantDraft extends WebsiteAiDraft {
+  /** Lot 2: the whole design chosen by the AI (on top of the preset). */
+  design?: Partial<WebsiteDesign> | null;
+  /** Lot 2: the AI's colors; null when the coach keeps theirs. */
+  colors?: CoachWebsitePayload['colors'] | null;
+  faq?: { question: string; answer: string }[] | null;
+  /** Assistant (2026-12-20): only what the coach gave. */
+  stats?: { value: string; label: string }[] | null;
+  socialLinks?: Partial<SocialLinks> | null;
+  videoUrl?: string | null;
+  language?: string | null;
+  slug?: string | null;
+  createdAt?: string | null;
 }
 
 @Injectable({
@@ -205,6 +227,16 @@ export class WebsiteService {
   /** IA-20: texts and design proposed by the AI (a draft: nothing is saved). Counted in the ai.website quota. */
   draftWithAi(answers: WebsiteAiDraftRequest): Observable<WebsiteAiDraft> {
     return this.http.post<WebsiteAiDraft>(`${this.resourceUrl}/me/ai-draft`, answers, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Website by ChatGPT / Claude: the waiting draft, or null. */
+  getAssistantDraft(): Observable<WebsiteAssistantDraft | null> {
+    return this.http.get<WebsiteAssistantDraft | null>(`${this.resourceUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Website by ChatGPT / Claude: the coach ignored the draft, or applied and saved it. */
+  deleteAssistantDraft(): Observable<void> {
+    return this.http.delete<void>(`${this.resourceUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   verifyCustomDomain(): Observable<CustomDomainCheck> {

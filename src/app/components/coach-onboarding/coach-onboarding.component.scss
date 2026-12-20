@@ -57,6 +57,11 @@ button { -webkit-appearance:none; appearance:none; }
 .section-heading h2 { font-size:19px; margin:0; }
 .field-control { width:100%; min-height:48px; margin:7px 0 3px; padding:11px 14px; border:1px solid #d0d8e2; border-radius:10px; background:#fff; color:#101828; outline:0; }
 :host-context([data-theme="dark"]) .field-control { border:1px solid #363d45; background:#1d2125; color:#e7ecf6; }
+.select-control { -webkit-appearance:none; appearance:none; display:block; height:48px; padding:0 42px 0 14px; line-height:46px; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; background-color:#fff; border-color:#d0d8e2; color:#101828; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237b8796' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 16px center; background-size:12px 8px; }
+:host-context([data-theme="dark"]) .select-control { background-color:#1d2125; border-color:#363d45; color:#e7ecf6; }
+:host-context([dir='rtl']) .select-control { padding:0 14px 0 42px; background-position:left 16px center; }
+.select-control:invalid, .select-control.ng-invalid { color:#667085; }
+:host-context([data-theme="dark"]) .select-control:invalid, :host-context([data-theme="dark"]) .select-control.ng-invalid { color:#a9adb6; }
 .field-control:focus { border-color:#20afe0; box-shadow:0 0 0 3px rgba(32,175,224,.12); }
 .nested,.nested-field { margin-top:12px; }
 .nested-field label,.location-grid label,form>label,.language-field label { display:block; font-size:14px; font-weight:600; margin-top:18px; }
