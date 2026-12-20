@@ -66,6 +66,17 @@ export function tooLightOn(color: string, background: string): boolean {
   return contrast(color, background) < 1.8;
 }
 
+/**
+ * Today's workout card in the clients' app: its text is the button text and its button the brand color (2026-12-20).
+ * Dark for most colors, lighter for a very dark brand (the button would vanish), light for a light brand (dark text).
+ * Same rule as BrandingPalette.activeBg of the API.
+ */
+export function workoutCardColor(brand: string): string {
+  if (contrast(brand, '#FFFFFF') < 3) return mix(brand, '#FFFFFF', 0.7);
+  if (contrast(brand, '#0F172A') < 2) return mix(brand, '#FFFFFF', 0.25);
+  return mix(brand, '#0F172A', 0.8);
+}
+
 /** The theme with every brand-led color worked out from `brand`; the other colors are kept. */
 export function withBrandColor(theme: AppThemeColors, brand: string): AppThemeColors {
   const primary = brand.toUpperCase();
@@ -75,7 +86,7 @@ export function withBrandColor(theme: AppThemeColors, brand: string): AppThemeCo
     buttonText: readableTextOn(primary),
     secondary: mix(primary, '#000000', 0.6),
     selectedTabBg: mix(primary, '#FFFFFF', 0.88),
-    activeBg: mix(primary, '#0F172A', 0.8),
+    activeBg: workoutCardColor(primary),
     headerStart: mix(primary, '#000000', 0.85),
     headerMid: mix(primary, '#000000', 0.78),
     headerEnd: mix(primary, '#000000', 0.7),

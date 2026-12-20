@@ -694,6 +694,15 @@
   line-height: 1.45;
 }
 
+.assistant-color__swatches {
+  flex: none;
+  display: inline-flex;
+
+  .assistant-color__swatch + .assistant-color__swatch {
+    margin-inline-start: -10px;
+  }
+}
+
 .assistant-color__swatch {
   flex: none;
   width: 36px;
