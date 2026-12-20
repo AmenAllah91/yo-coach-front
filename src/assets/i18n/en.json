@@ -5279,6 +5279,8 @@
     "PART_START": "2 · Start for real",
     "PART_START_ALONE": "Start for real",
     "OPTIONAL": "(optional)",
+    "WAITING_CLIENT": "Waiting for your client to join",
+    "INVITE_FIRST": "Invite a client first",
     "EXAMPLE_ACTIVE": "{{name}} is an example client: he does not count in your subscription and receives no message.",
     "REMOVE_EXAMPLE": "Remove the example client",
     "REMOVE_CONFIRM": "Remove {{name}} and all his example data? Your own data is not touched.",
@@ -5319,25 +5321,30 @@
         "HINT": "Add your photo: your clients will see it in their app.",
         "ACTION": "Complete"
       },
-      "BRANDING": {
-        "TITLE": "Set your logo and colors",
-        "HINT": "Your clients’ app takes your brand’s colors.",
-        "ACTION": "Customize"
+      "WORKOUT_PROGRAM": {
+        "TITLE": "Create your workout program",
+        "HINT": "It goes to your library, ready to assign.",
+        "ACTION": "Create"
       },
-      "WEBSITE": {
-        "TITLE": "Create your coach website",
-        "HINT": "A page to present yourself and receive client requests.",
-        "ACTION": "Create my site"
-      },
-      "PROGRAM": {
-        "TITLE": "Create your first program",
-        "HINT": "It goes to your library, ready to assign to your clients.",
+      "NUTRITION_PLAN": {
+        "TITLE": "Create your nutrition plan",
+        "HINT": "Meals, daily targets or a file: ready to assign.",
         "ACTION": "Create"
       },
       "INVITE": {
         "TITLE": "Invite your first real client",
         "HINT": "They get an email to create their account and join your space.",
         "ACTION": "Invite"
+      },
+      "ASSIGN": {
+        "TITLE": "Assign a program to your client",
+        "HINT": "Workout or nutrition: they find it right away in their app.",
+        "ACTION": "Assign"
+      },
+      "CHECKIN": {
+        "TITLE": "Send their first check-in",
+        "HINT": "Once or every week, to follow their progress.",
+        "ACTION": "Send"
       }
     }
   },

@@ -2,6 +2,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
@@ -58,6 +60,9 @@ describe('CoachDashboardComponent', () => {
     TestBed.configureTestingModule({
       imports: [CoachDashboardComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
+        // The Founding Coach badge (2026-12-18) reads the server: no request leaves the test.
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         { provide: CoachDashboardService, useValue: dashboard },
         {
@@ -65,6 +70,7 @@ describe('CoachDashboardComponent', () => {
           useValue: {
             loadConfig: () => of({}),
             getConfig: () => ({ quickActions: { assignAfterNutrition: true, assignAfterWorkout: true, assignAfterCheckIn: true } }),
+            getInactiveDays: () => 3,
           },
         },
         { provide: ChatUnreadService, useValue: { unreadCounts$: unreadCounts, synced$: synced, refresh: jasmine.createSpy('refresh') } },

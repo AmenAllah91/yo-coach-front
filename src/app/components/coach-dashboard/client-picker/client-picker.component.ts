@@ -69,6 +69,8 @@ const NEXT_STEPS: Record<PickerAction, string> = {
 export class ClientPickerComponent implements OnChanges {
   /** What follows the choice; null: closed. */
   @Input() action: PickerAction | null = null;
+  /** From the « Premiers pas » guide (2026-12-20): the example client is left out, only a real client ticks the step. */
+  @Input() realOnly = false;
   @Output() closed = new EventEmitter<void>();
 
   @ViewChild('search') private searchInput?: ElementRef<HTMLInputElement>;
@@ -120,6 +122,7 @@ export class ClientPickerComponent implements OnChanges {
     this.load = this.clientService
       .getActiveClientsForAssignment(coachId, true)
       .pipe(
+        map((clients) => (this.realOnly ? clients.filter((client) => !client.demo) : clients)),
         switchMap((clients) => {
           const parts = chunk(clients.map((client) => client.id), STATS_CHUNK);
           if (!parts.length) return of({ clients, stats: [] as DashboardClientStats[] });
