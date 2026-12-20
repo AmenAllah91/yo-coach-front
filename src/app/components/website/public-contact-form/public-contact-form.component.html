@@ -40,6 +40,17 @@
             <div id="emailHint" class="field-hint" *ngIf="!(touched.email && emailError)">{{ 'CONTACT_EMAIL_HINT' | translate }}</div>
           </div>
 
+          <div class="field" *ngIf="phoneShown" [class.has-error]="touched.phone && phoneError">
+            <label for="phone">{{ 'PHONE' | translate }}<span class="field-optional" *ngIf="!phoneRequired"> · {{ 'CONTACT_OPTIONAL' | translate }}</span></label>
+            <div class="input-wrap"><i-feather name="phone"></i-feather>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [maxlength]="limits.phone"
+                   [placeholder]="'CONTACT_PHONE_PLACEHOLDER' | translate"
+                   [(ngModel)]="lead.phone" (blur)="touched.phone = true"
+                   [attr.aria-required]="phoneRequired"
+                   [attr.aria-invalid]="touched.phone && !!phoneError" aria-describedby="phoneError" /></div>
+            <div id="phoneError" class="field-error" *ngIf="touched.phone && phoneError"><i-feather name="alert-circle"></i-feather>{{ phoneError | translate }}</div>
+          </div>
+
           <div class="field" [class.has-error]="touched.message && messageError">
             <label for="message">{{ 'MESSAGE' | translate }}</label>
             <div class="input-wrap input-wrap--area"><i-feather name="message-square"></i-feather>
