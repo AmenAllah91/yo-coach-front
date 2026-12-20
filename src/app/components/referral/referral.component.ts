@@ -38,6 +38,8 @@ export class ReferralComponent implements OnInit {
   dialog: Dialog = null;
   loading = true;
   loadError = false;
+  /** 2026-12-20: 404 = this account has no YoSales customer (no referral possible), not a failure to retry. */
+  notForAccount = false;
   state: ReferralState | null = null;
 
   // activation
@@ -117,6 +119,7 @@ export class ReferralComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.loadError = false;
+    this.notForAccount = false;
     this.referral.state().subscribe({
       next: (state) => {
         this.state = state;
@@ -133,9 +136,10 @@ export class ReferralComponent implements OnInit {
           }
         }
       },
-      error: () => {
+      error: (e) => {
         this.loading = false;
-        this.loadError = true;
+        this.notForAccount = e?.status === 404;
+        this.loadError = !this.notForAccount;
       },
     });
   }

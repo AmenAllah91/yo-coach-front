@@ -6090,6 +6090,7 @@
     "LOAD_ERROR": "La page n’a pas pu être chargée.",
     "RETRY": "Réessayer",
     "PROGRAM_UNAVAILABLE": "Le parrainage n’est pas disponible pour le moment.",
+    "NOT_FOR_ACCOUNT": "Le parrainage n’est pas disponible pour ce compte.",
     "HOW_TITLE": "Comment ça marche ?",
     "STEP1_TITLE": "Partagez votre lien",
     "STEP1_TEXT": "Envoyez votre lien ou votre code à un coach qui n’a pas encore de compte YoCoach.",
