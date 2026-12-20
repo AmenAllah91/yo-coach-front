@@ -54,10 +54,25 @@ export class SubscriptionNoticeComponent implements OnInit, OnDestroy {
           && (state?.freePlan || state?.status === 'TRIAL')) {
         this.view = { ...this.view, actionPath: CHECKOUT_PATH }; // the first paid plan is chosen on the payment screen
       }
+      if (state?.complimentary && this.view) {
+        this.view = SubscriptionNoticeComponent.invitedView(this.view, notice);
+      }
       if (notice.code === 'FEATURE_LOCKED') {
         this.states.refresh().subscribe(); // the padlocks follow the answer of the server
       }
     });
+  }
+
+  /**
+   * 2026-12-20: an invited coach sees no plan and no price. The limit and lock messages keep their title, say it is the
+   * invitation that sets them, and have only « Close » (never « choose a plan », never a price).
+   */
+  static invitedView(view: NoticeView, notice: Pick<SubscriptionNotice, 'code' | 'reason'>): NoticeView {
+    const plain = { ...view, actionKey: undefined, actionPath: undefined, actionQuery: undefined };
+    if (notice.code === 'FEATURE_LOCKED' && notice.reason === 'PAUSED') return plain;
+    if (notice.code === 'FEATURE_LOCKED') return { ...plain, textKey: 'NOTICE_FEATURE_INVITED_TEXT', textParams: undefined };
+    if (notice.code === 'SUBSCRIPTION_READ_ONLY' || notice.reason === 'READ_ONLY') return plain;
+    return { ...plain, textKey: 'NOTICE_LIMIT_INVITED_TEXT', textParams: undefined };
   }
 
   ngOnDestroy(): void {

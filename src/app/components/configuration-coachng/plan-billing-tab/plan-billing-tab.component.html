@@ -17,14 +17,14 @@
 
 <ng-container *ngIf="!loading && !loadError && state">
   <!-- Plan -->
-  <section class="bx-card plan" [class.plan--alert]="statusTone === 'bad'" [attr.aria-label]="'BILLING_YOUR_PLAN' | translate">
+  <section class="bx-card plan" [class.plan--alert]="statusTone === 'bad' && !isInvited" [attr.aria-label]="'BILLING_YOUR_PLAN' | translate">
     <div class="plan__top">
       <div class="plan__identity">
         <p class="bx-eyebrow">{{ 'BILLING_YOUR_PLAN' | translate }}</p>
         <div class="plan__name-row">
           <h3 class="plan__name">{{ isInvited ? ('SUB_STATUS_INVITED' | translate) : (state.planName || '—') }}</h3>
           <span *ngIf="!isInvited" class="bx-pill" [ngClass]="'bx-pill--' + statusTone">{{ statusLabelKey | translate }}</span>
-          <span *ngIf="isTrial && state.trialDaysLeft != null" class="bx-pill bx-pill--plain">{{ 'BILLING_TRIAL_DAYS_LEFT' | translate: { count: state.trialDaysLeft } }}</span>
+          <span *ngIf="isTrial && !isInvited && state.trialDaysLeft != null" class="bx-pill bx-pill--plain">{{ 'BILLING_TRIAL_DAYS_LEFT' | translate: { count: state.trialDaysLeft } }}</span>
         </div>
         <p *ngIf="priceLine as p" class="plan__price">
           <strong class="bx-num">{{ p.amount }}</strong><span>{{ p.cycleKey | translate }}</span>
@@ -73,11 +73,15 @@
       </div>
     </div>
 
-    <div *ngIf="isReadOnly || state.planArchived || guaranteedLine || pendingChange || (canChangePlan && state.suggestedDowngrade) || actionError || actionNotice" class="plan__notes">
+    <div *ngIf="isInvited" class="plan__notes">
+      <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ 'BILLING_INVITED_NOTE' | translate }}</p></div>
+    </div>
+
+    <div *ngIf="isReadOnly || (state.planArchived && !isInvited) || guaranteedLine || pendingChange || (canChangePlan && state.suggestedDowngrade) || actionError || actionNotice" class="plan__notes">
       <div *ngIf="isReadOnly" class="bx-callout bx-callout--bad"><i-feather name="lock"></i-feather><p>{{ 'NOTICE_READ_ONLY_TEXT' | translate }}</p></div>
       <div *ngIf="pendingChange as change" class="bx-callout bx-callout--info"><i-feather name="clock"></i-feather><p>{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: change }}</p></div>
       <div *ngIf="guaranteedLine as g" class="bx-callout bx-callout--ok"><i-feather name="shield"></i-feather><p>{{ g.key | translate: g.params }}</p></div>
-      <div *ngIf="state.planArchived" class="bx-callout"><i-feather name="archive"></i-feather><p>{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p></div>
+      <div *ngIf="state.planArchived && !isInvited" class="bx-callout"><i-feather name="archive"></i-feather><p>{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p></div>
       <div *ngIf="canChangePlan && state.suggestedDowngrade as d" class="bx-callout bx-callout--info">
         <i-feather name="trending-down"></i-feather>
         <p>{{ 'MY_SUB_SUGGESTED_DOWNGRADE' | translate: { plan: d.planName } }}
@@ -105,8 +109,8 @@
     <app-change-plan *ngIf="block === 'change'" [embedded]="true" [preselect]="preselectPlanId"></app-change-plan>
   </section>
 
-  <!-- AFF-28: referral credit -->
-  <app-referral-credit-card [state]="state"></app-referral-credit-card>
+  <!-- AFF-28: referral credit (none while invited: nothing to pay) -->
+  <app-referral-credit-card *ngIf="!isInvited" [state]="state"></app-referral-credit-card>
 
   <!-- SUB-62: card saved at Stripe -->
   <section *ngIf="paidByCard" class="bx-card">
@@ -158,8 +162,8 @@
     </div>
   </section>
 
-  <!-- Invoices -->
-  <section class="bx-card">
+  <!-- Invoices (none while invited, 2026-12-20) -->
+  <section *ngIf="!isInvited" class="bx-card">
     <header class="bx-card__head">
       <div>
         <h3 class="bx-card__title">{{ 'BILLING_HISTORY_TITLE' | translate }}</h3>

@@ -30,7 +30,8 @@
         {{ 'MY_SUB_CLIENTS' | translate: { count: state.activeClients ?? 0, max: state.maxActiveClients } }}
       </p>
       <p *ngIf="isReadOnly" class="read-only-note">{{ 'NOTICE_READ_ONLY_TEXT' | translate }}</p>
-      <p *ngIf="state.planArchived" class="muted archived-note">{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p>
+      <p *ngIf="isInvited" class="muted">{{ 'BILLING_INVITED_NOTE' | translate }}</p>
+      <p *ngIf="state.planArchived && !isInvited" class="muted archived-note">{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p>
       <p *ngIf="guaranteedLine as g" class="muted guaranteed-note">{{ g.key | translate: g.params }}</p>
       <p *ngIf="pendingChange as change" class="muted pending-change">{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: change }}</p>
       <p *ngIf="canChangePlan && state.suggestedDowngrade as d" class="muted">
@@ -50,7 +51,7 @@
     </div>
 
     <!-- AFF-28: referral credit -->
-    <app-referral-credit-card [state]="state"></app-referral-credit-card>
+    <app-referral-credit-card *ngIf="!isInvited" [state]="state"></app-referral-credit-card>
 
     <!-- SUB-62: card saved at Stripe -->
     <div *ngIf="paidByCard" class="card payment-method">
@@ -79,8 +80,8 @@
       </div>
     </div>
 
-    <!-- Invoices -->
-    <div class="card">
+    <!-- Invoices (none while invited, 2026-12-20) -->
+    <div *ngIf="!isInvited" class="card">
       <h2>{{ 'MY_SUB_INVOICES' | translate }}</h2>
       <p *ngIf="invoicesLoading" class="muted" role="status">{{ 'LOADING' | translate }}</p>
       <p *ngIf="!invoicesLoading && !invoices.length" class="muted">{{ 'MY_SUB_NO_INVOICE' | translate }}</p>

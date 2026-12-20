@@ -150,7 +150,8 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
   }
 
   private static accessViewOf(state: CoachSubscriptionState | null): BannerView | null {
-    if (!state) return null;
+    // 2026-12-20: invited coach: full access and nothing to pay, so no trial, plan or payment banner.
+    if (!state || state.complimentary) return null;
     // Payment incident (admin switch): paying is impossible for now, nobody is cut; no button to press.
     if (state.paymentIncident && state.status && (state.status !== 'ACTIVE' || state.openInvoiceId)) {
       return { tone: 'info', icon: 'info', textKey: 'BANNER_PAYMENT_INCIDENT' };

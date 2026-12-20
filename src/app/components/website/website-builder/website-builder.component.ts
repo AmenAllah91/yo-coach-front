@@ -136,7 +136,7 @@ export class WebsiteBuilderComponent implements OnInit {
     private userService: UsersService,
     private documentService: DocumentService,
     private coachSettingsService: CoachSettingsService,
-    private subscriptionState: CoachSubscriptionStateService,
+    protected subscriptionState: CoachSubscriptionStateService,
     private translate: TranslateService,
     private aiQuotas: AiQuotaService,
   ) {}
