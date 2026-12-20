@@ -184,6 +184,39 @@
 }
 
 /* The preview did not answer: said inside the phone, with a way to load it again. */
+.preview-loading {
+  position: absolute;
+  inset: 12px;
+  border-radius: 31px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: light-dark(#f4f6f9, #1d2125);
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    color: light-dark(#64748b, #bfc5ce);
+  }
+}
+
+.preview-loading__spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid light-dark(#dbe3ec, #3a4048);
+  border-top-color: #39aeef;
+  animation: preview-spin 0.8s linear infinite;
+}
+
+@keyframes preview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .preview-stalled {
   position: absolute;
   inset: 12px;
