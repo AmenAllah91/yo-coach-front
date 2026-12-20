@@ -153,7 +153,7 @@ label:not(.terms-row) { display: block; margin: 0 0 7px; font-size: 13.5px; font
   &--area > i-feather { top: 14px; transform: none; }
 }
 
-input[type='text'], input[type='email'], textarea {
+input[type='text'], input[type='email'], input[type='tel'], textarea {
   display: block;
   width: 100%;
   padding-block: 10px 10px; padding-inline: 40px 12px;
@@ -170,7 +170,7 @@ input[type='text'], input[type='email'], textarea {
   &:focus { border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .14); }
 }
 
-input[type='text'], input[type='email'] { height: 44px; }
+input[type='text'], input[type='email'], input[type='tel'] { height: 44px; }
 textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 
 .has-error input, .has-error textarea { border-color: #e06c7c; }
@@ -179,6 +179,7 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 .field-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 5px; }
 .field-hint { margin-top: 5px; color: $muted; font-size: 12.5px; line-height: 1.45; }
 .field-foot .field-hint { margin-top: 0; }
+.field-optional { color: $muted; font-weight: 500; }
 .field-count { flex: none; color: light-dark(#98a2b3, #8c919a); font-size: 12px; font-variant-numeric: tabular-nums; &.is-near { color: light-dark(#b45309, #f68f54); } }
 
 .field-error {
