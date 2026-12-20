@@ -158,6 +158,19 @@
             </div>
           </div>
 
+          <div class="look-item">
+            <span class="look-where look-where--fields" aria-hidden="true">
+              <i class="look-where__cover"></i><i class="look-where__avatar"></i><i class="look-where__title"></i><i class="look-where__field"></i><i class="look-where__field"></i>
+            </span>
+            <div class="look-item__body">
+              <span class="cf-label" id="contactPhoneLabel">{{ 'CONTACT_PHONE_SETTING_LABEL' | translate }}</span>
+              <p class="look-item__hint">{{ 'CONTACT_PHONE_SETTING_HINT' | translate }}</p>
+              <div class="lang-switch" role="group" aria-labelledby="contactPhoneLabel">
+                <button type="button" *ngFor="let m of phoneModes" [class.is-active]="phoneMode === m.value" [attr.aria-pressed]="phoneMode === m.value" [disabled]="saving" (click)="setPhoneMode(m.value)">{{ m.label | translate }}</button>
+              </div>
+            </div>
+          </div>
+
           <div class="cf-alert cf-alert--inline" *ngIf="error" role="alert"><i-feather name="alert-circle"></i-feather><span>{{ error }}</span></div>
 
           <!-- Always shown, so the coach knows changes need saving. -->
