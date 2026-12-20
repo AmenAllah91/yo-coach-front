@@ -7,7 +7,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, firstValueFrom, of, Subject, switchMap, tap } from 'rxjs';
 import { AdminCoach, AdminCoachesService, CoachFilters, CoachPage, CoachInvoice, CoachAccountAction, SubscriptionAdminEvent } from '../../../service/admin-coaches.service';
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -177,10 +177,25 @@ export class AdminCoachesComponent implements OnInit {
     const coach = this.coach;
     if (!coach || this.foundingBusy) return;
     const give = !coach.foundingCoach;
+    // The number he will get, shown before the admin confirms (2026-12-18). Without the answer: the old text.
+    let text = give ? 'FOUNDING_GIVE_TEXT' : 'FOUNDING_REMOVE_TEXT';
+    const params: Record<string, unknown> = { name: coach.name };
+    if (give) {
+      this.foundingBusy = true;
+      const preview = await firstValueFrom(this.service.foundingPreview(coach.id)).catch(() => null);
+      this.foundingBusy = false;
+      if (preview?.test) {
+        text = 'FOUNDING_GIVE_TEXT_TEST';
+      } else if (preview?.number) {
+        params['number'] = String(preview.number).padStart(3, '0');
+        params['moved'] = preview.movedBack;
+        text = preview.movedBack > 0 ? 'FOUNDING_GIVE_TEXT_NUMBER_MOVED' : 'FOUNDING_GIVE_TEXT_NUMBER';
+      }
+    }
     const ok = await this.confirm.ask({
       title: give ? 'FOUNDING_GIVE_TITLE' : 'FOUNDING_REMOVE_TITLE',
-      text: give ? 'FOUNDING_GIVE_TEXT' : 'FOUNDING_REMOVE_TEXT',
-      params: { name: coach.name },
+      text,
+      params,
       confirm: give ? 'FOUNDING_GIVE' : 'FOUNDING_REMOVE',
       icon: 'star',
       tone: give ? 'primary' : undefined,
