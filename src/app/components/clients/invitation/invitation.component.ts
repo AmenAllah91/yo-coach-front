@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { InvitationService } from "../../../service/invitation.service";
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from 'app/service/language.service';
 import { AuthService } from '@config/auth.service';
 import Swal from 'sweetalert2';
@@ -35,7 +35,19 @@ export class InvitationComponent implements OnInit {
   actionError = false;
   /** SUB-26/29: the coach has no free active-client slot; the invitation stays pending, the client is on the waiting list. */
   coachLimitReached = false;
-  /** Refusal with its own message: INVITATION_EXPIRED or INVITATION_EMAIL_MISMATCH. */
+  /**
+   * 2026-12-21: an invitation already accepted (opened again from the email, or accepted in the app): the client goes
+   * to their space instead of an « invalid link » page.
+   */
+  async openMySpace(): Promise<void> {
+    if (this.authService.isLoggedIn()) {
+      await this.router.navigate(['/']);
+      return;
+    }
+    await this.authService.login(new URL('/', window.location.origin).toString());
+  }
+
+  /** Refusal with its own message: INVITATION_EXPIRED, INVITATION_EMAIL_MISMATCH or INVITATION_NOT_FOR_COACH. */
   actionErrorKey = '';
 
   constructor(
@@ -44,7 +56,8 @@ export class InvitationComponent implements OnInit {
     private invitationService: InvitationService,
     private languageService: LanguageService,
     private authService: AuthService,
-    private coachingAccess: CoachingAccessService
+    private coachingAccess: CoachingAccessService,
+    private translate: TranslateService
   ) {
     this.languageService.setLanguage(this.languageService.getCurrentLanguage());
   }
@@ -103,8 +116,9 @@ export class InvitationComponent implements OnInit {
 
     const userId = await this.authService.getId();
     if (!userId) {
+      // Back to the invitation, accepted at once (2026-12-21: without « accept=1 » it had to be clicked again).
       const redirectUri = new URL(
-        clientInvitationPath(this.token),
+        `${clientInvitationPath(this.token)}?accept=1`,
         window.location.origin
       ).toString();
       await this.authService.login(redirectUri);
@@ -124,12 +138,12 @@ export class InvitationComponent implements OnInit {
           if (error.status === 409 && error.error?.code === 'COACH_CHANGE_CONFIRMATION_REQUIRED') {
             this.accepting = true;
             const result = await Swal.fire({
-              title: 'Change coach?',
-              text: 'Accepting this invitation will end your current active coaching relationship. Your current coach will be moved to Archived.',
+              title: this.translate.instant('INVITATION_CHANGE_COACH_TITLE'),
+              text: this.translate.instant('INVITATION_CHANGE_COACH_TEXT'),
               icon: 'warning',
               showCancelButton: true,
-              cancelButtonText: 'Cancel',
-              confirmButtonText: 'Change coach',
+              cancelButtonText: this.translate.instant('CANCEL'),
+              confirmButtonText: this.translate.instant('INVITATION_CHANGE_COACH_CONFIRM'),
               focusCancel: true,
             });
             this.accepting = false;
@@ -142,7 +156,7 @@ export class InvitationComponent implements OnInit {
             void this.router.navigate(['/join-pending'], { replaceUrl: true });
             return;
           }
-          if (['INVITATION_EXPIRED', 'INVITATION_EMAIL_MISMATCH'].includes(error.error?.code)) {
+          if (['INVITATION_EXPIRED', 'INVITATION_EMAIL_MISMATCH', 'INVITATION_NOT_FOR_COACH'].includes(error.error?.code)) {
             this.actionErrorKey = error.error.code;
           }
           this.actionError = true;
