@@ -1,3 +1,4 @@
+import { clientInvitationPath } from 'app/config/client-invitation-link';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -103,7 +104,7 @@ export class InvitationComponent implements OnInit {
     const userId = await this.authService.getId();
     if (!userId) {
       const redirectUri = new URL(
-        `/invitation/${encodeURIComponent(this.token)}`,
+        clientInvitationPath(this.token),
         window.location.origin
       ).toString();
       await this.authService.login(redirectUri);
