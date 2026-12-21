@@ -150,8 +150,16 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
 
   /** Buttons and links in the coach's color; a light color gets dark text on its buttons. */
   get accent(): string | null {
-    const color = this.form?.accentColor;
-    return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null;
+    const valid = (color?: string | null) => (color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null);
+    // The form's own color, else the coach's Branding color, else YoCoach's look.
+    return valid(this.form?.accentColor) ?? valid(this.form?.brandColor);
+  }
+
+  /** The Branding logo replaces the initials, unless it does not load. */
+  logoFailed = false;
+
+  get logo(): string | null {
+    return this.logoFailed ? null : this.form?.brandLogo || null;
   }
 
   get accentText(): string {

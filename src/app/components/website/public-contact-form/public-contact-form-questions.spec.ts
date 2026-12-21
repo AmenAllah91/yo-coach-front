@@ -135,4 +135,23 @@ describe('PublicContactFormComponent questions', () => {
     expect(fixture.componentInstance.accentText).toBe('#111827'); // dark text on a light color
     expect(main.style.colorScheme).toBe('dark');
   });
+
+  it('takes the Branding color and logo when the form has no color of its own', async () => {
+    const fixture = await create({ ...form, brandColor: '#E63946', brandLogo: 'https://files.test/logo.png' });
+    const main: HTMLElement = fixture.nativeElement.querySelector('main');
+    expect(main.style.getPropertyValue('--cf-accent')).toBe('#E63946');
+    const logo: HTMLImageElement = fixture.nativeElement.querySelector('.avatar img');
+    expect(logo.getAttribute('src')).toBe('https://files.test/logo.png');
+
+    // A logo that does not load gives the initials back.
+    logo.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.avatar img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.avatar').textContent.trim()).toBeTruthy();
+  });
+
+  it('a color chosen for the form wins over the Branding color', async () => {
+    const fixture = await create({ ...form, accentColor: '#16A34A', brandColor: '#E63946' });
+    expect(fixture.nativeElement.querySelector('main').style.getPropertyValue('--cf-accent')).toBe('#16A34A');
+  });
 });
