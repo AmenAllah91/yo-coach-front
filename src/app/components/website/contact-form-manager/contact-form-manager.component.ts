@@ -1,13 +1,22 @@
 import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import {
   CoachContactForm,
   CoachContactFormPayload,
+  CONTACT_QUESTION_TYPES,
+  ContactFormLayout,
   ContactFormService,
+  ContactFormTemplate,
+  ContactFormTemplates,
+  ContactFormTheme,
+  ContactQuestion,
+  ContactQuestionType,
+  hasChoices,
 } from 'app/service/contact-form.service';
 import { CoachWebsiteLeadSummary, WebsiteService } from 'app/service/website.service';
 import { DocumentService } from 'app/service/document.service';
@@ -18,6 +27,36 @@ import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from 
 export const CONTACT_MESSAGE_MAX = 500;
 
 export type PhoneMode = 'off' | 'optional' | 'required';
+
+export const CONTACT_INTRO_MAX = 300;
+export const MAX_QUESTIONS = 30;
+export const MAX_HIGHLIGHTS = 3;
+
+/** An icon for each kind of question, the same in the editor and in Contacts. */
+export const QUESTION_TYPE_ICONS: Record<ContactQuestionType, string> = {
+  SHORT_TEXT: 'type', LONG_TEXT: 'align-left', NUMBER: 'hash', SINGLE_CHOICE: 'disc',
+  MULTI_CHOICE: 'check-square', YES_NO: 'thumbs-up', SCALE: 'bar-chart-2',
+};
+
+/** The coach's color: a few ready ones, or any with the color picker. */
+export const ACCENT_SWATCHES = ['#18ABE9', '#2563EB', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#16A34A', '#111827'];
+
+function cloneQuestions(questions: ContactQuestion[] | undefined | null): ContactQuestion[] {
+  return (questions || []).map((question) => ({ ...question, help: question.help || '', options: [...(question.options || [])] }));
+}
+
+/** What is saved of a question: the same tidying as the server, to tell whether something changed. */
+function questionsKey(questions: ContactQuestion[]): string {
+  return JSON.stringify(questions.map((question) => [
+    question.id, question.type, question.label.trim(), (question.help || '').trim(),
+    hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
+    !!question.required, !!question.highlight, question.role || null,
+  ]));
+}
+
+function newQuestionId(): string {
+  return 'q' + Math.random().toString(36).slice(2, 12);
+}
 
 /**
  * The coach's contact form: its public link, its look and the leads it brought.
@@ -36,6 +75,42 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   readonly messageMax = CONTACT_MESSAGE_MAX;
   readonly pageLanguages = PAGE_LANGUAGES;
   readonly pageLanguageNames = PAGE_LANGUAGE_NAMES;
+  readonly introMax = CONTACT_INTRO_MAX;
+  readonly maxQuestions = MAX_QUESTIONS;
+  readonly maxHighlights = MAX_HIGHLIGHTS;
+  readonly questionTypes = CONTACT_QUESTION_TYPES;
+  readonly typeIcons = QUESTION_TYPE_ICONS;
+  readonly swatches = ACCENT_SWATCHES;
+  private readonly switches = inject(FeatureSwitchService);
+
+  /** The coach's Branding color: what « no color of its own » shows. */
+  get brandColor(): string | null {
+    const color = this.form?.brandColor;
+    return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null;
+  }
+
+  /** Dark text on a light Branding color. */
+  get brandText(): string {
+    const color = this.brandColor;
+    if (!color) return '#fff';
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#fff';
+  }
+
+  get brandingOn(): boolean {
+    return this.switches.isOn('feature.branding');
+  }
+  readonly hasChoices = hasChoices;
+  readonly layouts: { value: ContactFormLayout; label: string; hint: string; icon: string }[] = [
+    { value: 'ONE_PAGE', label: 'CF_LAYOUT_ONE_PAGE', hint: 'CF_LAYOUT_ONE_PAGE_HINT', icon: 'file-text' },
+    { value: 'STEPS', label: 'CF_LAYOUT_STEPS', hint: 'CF_LAYOUT_STEPS_HINT', icon: 'layers' },
+  ];
+  readonly themes: { value: ContactFormTheme; label: string }[] = [
+    { value: 'AUTO', label: 'CF_THEME_AUTO' },
+    { value: 'LIGHT', label: 'CF_THEME_LIGHT' },
+    { value: 'DARK', label: 'CF_THEME_DARK' },
+  ];
   readonly phoneModes: { value: PhoneMode; label: string }[] = [
     { value: 'off', label: 'CONTACT_PHONE_OFF' },
     { value: 'optional', label: 'CONTACT_PHONE_OPTIONAL' },
@@ -55,6 +130,20 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   publishing = false;
   previewOpen = false;
   previewDevice: 'desktop' | 'mobile' = 'desktop';
+
+  /** Ready-made forms and questions, in the form's language. */
+  templates: ContactFormTemplates | null = null;
+  private templatesLanguage = '';
+  /** The question open for editing (one at a time). */
+  editingId: string | null = null;
+  addMenuOpen = false;
+  /** A ready-made form waiting for « Replace my questions? ». */
+  pendingTemplate: ContactFormTemplate | null = null;
+  /** The last question removed, for « Undo ». */
+  removed: { question: ContactQuestion; index: number } | null = null;
+  /** A question just added, lit up for a moment. */
+  flashId: string | null = null;
+  private removedTimer?: ReturnType<typeof setTimeout>;
 
   private previewCache: { key: string; value: CoachContactForm } | null = null;
 
@@ -85,12 +174,14 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     const language = this.draftLanguage;
     const phoneShown = !!this.draft.phoneShown;
     const phoneRequired = phoneShown && !!this.draft.phoneRequired;
-    const key = `${this.form.coachName}\u0000${this.draft.coverImage || ''}\u0000${this.draft.message}\u0000${language}\u0000${phoneShown}\u0000${phoneRequired}`;
+    const look = {
+      coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired,
+      questions: this.draft.questions || [], layout: this.draft.layout || 'ONE_PAGE', intro: (this.draft.intro || '').trim(),
+      accentColor: this.draft.accentColor || null, theme: this.draft.theme || 'AUTO',
+    };
+    const key = this.form.coachName + JSON.stringify(look);
     if (!this.previewCache || this.previewCache.key !== key) {
-      this.previewCache = {
-        key,
-        value: { ...this.form, coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired },
-      };
+      this.previewCache = { key, value: { ...this.form, ...look, questions: cloneQuestions(look.questions) } };
     }
     return this.previewCache.value;
   }
@@ -108,10 +199,13 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.previewOpen) this.closePreview();
+    else if (this.addMenuOpen) this.addMenuOpen = false;
+    else if (this.pendingTemplate) this.pendingTemplate = null;
   }
 
   ngOnDestroy(): void {
     if (this.previewOpen) document.body.style.overflow = '';
+    clearTimeout(this.removedTimer);
   }
 
   get dirty(): boolean {
@@ -119,7 +213,12 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     return this.draft.message.trim() !== (this.form.message || '').trim()
       || (this.draft.coverImage || '') !== (this.form.coverImage || '')
       || this.draftLanguage !== pageLanguage(this.form.language)
-      || this.phoneMode !== this.savedPhoneMode;
+      || this.phoneMode !== this.savedPhoneMode
+      || questionsKey(this.draft.questions || []) !== questionsKey(this.form.questions || [])
+      || (this.draft.layout || 'ONE_PAGE') !== (this.form.layout || 'ONE_PAGE')
+      || (this.draft.intro || '').trim() !== (this.form.intro || '').trim()
+      || (this.draft.accentColor || '') !== (this.form.accentColor || '')
+      || (this.draft.theme || 'AUTO') !== (this.form.theme || 'AUTO');
   }
 
   /** One choice for the coach: the phone is not asked, optional or required. */
@@ -144,7 +243,9 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   setLanguage(language: PageLanguage): void {
-    if (!this.saving) this.draft.language = language;
+    if (this.saving) return;
+    this.draft.language = language;
+    this.loadTemplates();
   }
 
   get messageError(): string {
@@ -152,8 +253,215 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       ? this.translate.instant('CONTACT_MESSAGE_LENGTH_ERROR') : '';
   }
 
+  get introError(): string {
+    return (this.draft.intro || '').trim().length > this.introMax ? this.translate.instant('CF_INTRO_LENGTH_ERROR') : '';
+  }
+
+  get hasQuestionErrors(): boolean {
+    return (this.draft.questions || []).some((question) => !!this.questionError(question));
+  }
+
   get canSave(): boolean {
-    return this.dirty && !this.saving && !this.processingCover && !this.messageError;
+    return this.dirty && !this.saving && !this.processingCover && !this.messageError && !this.introError && !this.hasQuestionErrors;
+  }
+
+  // ----- Ready-made forms -----
+
+  loadTemplates(): void {
+    const language = this.draftLanguage;
+    if (this.templatesLanguage === language && this.templates) return;
+    this.templatesLanguage = language;
+    this.contactFormService.getTemplates(language).subscribe({
+      next: (templates) => { if (this.templatesLanguage === language) this.templates = templates; },
+      error: () => { if (this.templatesLanguage === language) this.templatesLanguage = ''; },
+    });
+  }
+
+  /** The ready-made form the draft is exactly (same questions in the same order, same layout), if any. */
+  get currentTemplateKey(): string | null {
+    const draftKey = questionsKey(this.draft.questions || []);
+    return this.templates?.templates.find((template) =>
+      questionsKey(template.questions) === draftKey && template.layout === (this.draft.layout || 'ONE_PAGE'))?.key ?? null;
+  }
+
+  pickTemplate(template: ContactFormTemplate): void {
+    if (this.saving || this.currentTemplateKey === template.key) return;
+    // Questions the coach wrote or changed are never replaced without asking.
+    const questions = this.draft.questions || [];
+    const onlyTheMessage = questions.length <= 1 && questions.every((question) => question.role === 'MESSAGE');
+    if (this.currentTemplateKey || onlyTheMessage) this.applyTemplate(template);
+    else this.pendingTemplate = template;
+  }
+
+  applyTemplate(template: ContactFormTemplate): void {
+    this.pendingTemplate = null;
+    this.draft.questions = cloneQuestions(template.questions);
+    this.draft.layout = template.layout;
+    this.draft.message = template.title;
+    this.draft.intro = template.intro || '';
+    // « Simple » does not take the phone away from a coach who asks it.
+    if (template.phoneMode !== 'off') this.setPhoneMode(template.phoneMode);
+    this.editingId = null;
+    this.addMenuOpen = false;
+  }
+
+  // ----- Questions -----
+
+  trackQuestion = (_: number, question: ContactQuestion) => question.id;
+  trackIndex = (index: number) => index;
+
+  questionError(question: ContactQuestion): string {
+    if (!question.label.trim()) return 'CF_Q_ERROR_LABEL';
+    if (hasChoices(question.type)) {
+      const choices = new Set(question.options.map((option) => option.trim()).filter(Boolean));
+      if (choices.size < 2) return 'CF_Q_ERROR_CHOICES';
+    }
+    return '';
+  }
+
+  get highlightCount(): number {
+    return (this.draft.questions || []).filter((question) => question.highlight).length;
+  }
+
+  /** Ready-made questions not yet in the form. */
+  get availableReadyQuestions(): ContactQuestion[] {
+    const questions = this.draft.questions || [];
+    return (this.templates?.readyQuestions || []).filter((ready) =>
+      !questions.some((question) => question.id === ready.id || question.label.trim() === ready.label));
+  }
+
+  get canAddQuestion(): boolean {
+    return (this.draft.questions || []).length < this.maxQuestions;
+  }
+
+  toggleEdit(question: ContactQuestion): void {
+    this.editingId = this.editingId === question.id ? null : question.id;
+    this.addMenuOpen = false;
+  }
+
+  toggleAddMenu(): void {
+    this.addMenuOpen = !this.addMenuOpen;
+    if (this.addMenuOpen) this.loadTemplates();
+  }
+
+  addReady(ready: ContactQuestion): void {
+    if (!this.canAddQuestion) return;
+    const question = cloneQuestions([ready])[0];
+    if ((this.draft.questions || []).some((item) => item.id === question.id)) question.id = newQuestionId();
+    // Never more than three on the contacts list.
+    if (question.highlight && this.highlightCount >= this.maxHighlights) question.highlight = false;
+    this.insertQuestion(question);
+    this.editingId = null;
+    this.flash(question.id);
+  }
+
+  addNew(type: ContactQuestionType): void {
+    if (!this.canAddQuestion) return;
+    const question: ContactQuestion = {
+      id: newQuestionId(), type, label: '', help: '', options: hasChoices(type) ? ['', ''] : [],
+      required: false, highlight: false, role: null,
+    };
+    this.insertQuestion(question);
+    this.editingId = question.id;
+    this.focusSoon(`#cf-q-label-${question.id}`);
+  }
+
+  /** A new question goes before the closing « Message », so the message stays last. */
+  private insertQuestion(question: ContactQuestion): void {
+    const questions = this.draft.questions || (this.draft.questions = []);
+    const last = questions[questions.length - 1];
+    if (last?.role === 'MESSAGE' && question.role !== 'MESSAGE') questions.splice(questions.length - 1, 0, question);
+    else questions.push(question);
+    this.addMenuOpen = false;
+  }
+
+  removeQuestion(question: ContactQuestion): void {
+    const questions = this.draft.questions || [];
+    const index = questions.indexOf(question);
+    if (index < 0) return;
+    questions.splice(index, 1);
+    if (this.editingId === question.id) this.editingId = null;
+    this.removed = { question, index };
+    clearTimeout(this.removedTimer);
+    this.removedTimer = setTimeout(() => (this.removed = null), 8000);
+  }
+
+  undoRemove(): void {
+    if (!this.removed) return;
+    const questions = this.draft.questions || (this.draft.questions = []);
+    questions.splice(Math.min(this.removed.index, questions.length), 0, this.removed.question);
+    this.flash(this.removed.question.id);
+    this.removed = null;
+  }
+
+  move(index: number, delta: number): void {
+    const questions = this.draft.questions || [];
+    const target = index + delta;
+    if (target < 0 || target >= questions.length) return;
+    [questions[index], questions[target]] = [questions[target], questions[index]];
+    this.flash(questions[target].id);
+  }
+
+  setType(question: ContactQuestion, type: ContactQuestionType): void {
+    question.type = type;
+    if (hasChoices(type)) {
+      while (question.options.length < 2) question.options.push('');
+    }
+    // Only a text can be the message.
+    if (type !== 'LONG_TEXT' && type !== 'SHORT_TEXT') question.role = null;
+  }
+
+  addOption(question: ContactQuestion): void {
+    question.options.push('');
+    this.focusSoon(`#cf-q-${question.id}-opt-${question.options.length - 1}`);
+  }
+
+  removeOption(question: ContactQuestion, index: number): void {
+    question.options.splice(index, 1);
+  }
+
+  /** Enter in a choice adds the next one, like a list. */
+  onOptionEnter(event: Event, question: ContactQuestion, index: number): void {
+    event.preventDefault();
+    if (index === question.options.length - 1) this.addOption(question);
+    else this.focusSoon(`#cf-q-${question.id}-opt-${index + 1}`);
+  }
+
+  toggleHighlight(question: ContactQuestion): void {
+    if (!question.highlight && this.highlightCount >= this.maxHighlights) return;
+    question.highlight = !question.highlight;
+  }
+
+  private flash(id: string): void {
+    this.flashId = id;
+    setTimeout(() => { if (this.flashId === id) this.flashId = null; }, 1400);
+  }
+
+  private focusSoon(selector: string): void {
+    setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 30);
+  }
+
+  // ----- Look -----
+
+  setLayout(layout: ContactFormLayout): void {
+    if (!this.saving) this.draft.layout = layout;
+  }
+
+  setTheme(theme: ContactFormTheme): void {
+    if (!this.saving) this.draft.theme = theme;
+  }
+
+  setAccent(color: string | null): void {
+    if (!this.saving) this.draft.accentColor = color ? color.toUpperCase() : '';
+  }
+
+  isSwatch(color: string): boolean {
+    return (this.draft.accentColor || '').toUpperCase() === color.toUpperCase();
+  }
+
+  get customAccent(): boolean {
+    const color = this.draft.accentColor || '';
+    return !!color && !this.swatches.some((swatch) => swatch.toUpperCase() === color.toUpperCase());
   }
 
   load(): void {
@@ -165,6 +473,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
         this.form = form;
         this.resetDraft();
         this.loading = false;
+        this.loadTemplates();
       },
       error: () => {
         this.error = this.translate.instant('LOAD_CONTACT_FORM_ERROR');
@@ -183,7 +492,16 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       published: this.form.published !== false,
       phoneShown: !!this.form.phoneShown,
       phoneRequired: !!this.form.phoneShown && !!this.form.phoneRequired,
+      questions: cloneQuestions(this.form.questions),
+      layout: this.form.layout || 'ONE_PAGE',
+      intro: this.form.intro || '',
+      accentColor: this.form.accentColor || '',
+      theme: this.form.theme || 'AUTO',
     };
+    this.editingId = null;
+    this.pendingTemplate = null;
+    this.removed = null;
+    if (this.templates && this.templatesLanguage !== this.draftLanguage) this.loadTemplates();
     this.uploadError = '';
     if (this.coverInput) this.coverInput.nativeElement.value = '';
   }
@@ -251,6 +569,14 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     this.contactFormService.saveMine({
       ...this.draft,
       message: this.draft.message.trim(),
+      intro: (this.draft.intro || '').trim(),
+      accentColor: this.draft.accentColor || '',
+      questions: (this.draft.questions || []).map((question) => ({
+        ...question,
+        label: question.label.trim(),
+        help: (question.help || '').trim() || null,
+        options: hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
+      })),
       published: this.form?.published !== false,
     }).subscribe({
       next: (saved) => {
@@ -311,6 +637,9 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   private emptyDraft(): CoachContactFormPayload {
-    return { slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false };
+    return {
+      slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false,
+      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'AUTO',
+    };
   }
 }

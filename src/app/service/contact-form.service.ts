@@ -4,6 +4,43 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import { PageLanguage } from 'app/components/website/models/page-language';
 
+/** Kinds of question the coach can ask (2026-12-21). */
+export type ContactQuestionType = 'SHORT_TEXT' | 'LONG_TEXT' | 'NUMBER' | 'SINGLE_CHOICE' | 'MULTI_CHOICE' | 'YES_NO' | 'SCALE';
+export const CONTACT_QUESTION_TYPES: ContactQuestionType[] = ['SHORT_TEXT', 'LONG_TEXT', 'NUMBER', 'SINGLE_CHOICE', 'MULTI_CHOICE', 'YES_NO', 'SCALE'];
+export type ContactFormLayout = 'ONE_PAGE' | 'STEPS';
+export type ContactFormTheme = 'AUTO' | 'LIGHT' | 'DARK';
+
+export interface ContactQuestion {
+  id: string;
+  type: ContactQuestionType;
+  label: string;
+  help?: string | null;
+  options: string[];
+  required: boolean;
+  /** Shown on the lead's line in Contacts (3 at most). */
+  highlight: boolean;
+  /** 'MESSAGE': the answer is also the lead's message. */
+  role?: string | null;
+}
+
+export interface ContactFormTemplate {
+  key: 'SIMPLE' | 'APPLICATION' | string;
+  layout: ContactFormLayout;
+  phoneMode: 'off' | 'optional' | 'required';
+  title: string;
+  intro: string;
+  questions: ContactQuestion[];
+}
+
+export interface ContactFormTemplates {
+  templates: ContactFormTemplate[];
+  readyQuestions: ContactQuestion[];
+}
+
+export function hasChoices(type: ContactQuestionType): boolean {
+  return type === 'SINGLE_CHOICE' || type === 'MULTI_CHOICE';
+}
+
 export interface CoachContactForm {
   id?: string;
   slug: string;
@@ -21,6 +58,17 @@ export interface CoachContactForm {
   phoneRequired?: boolean;
   /** Public form only: the Meta Pixel set in the coach's website builder. */
   metaPixelId?: string | null;
+  /** Questions after name, e-mail and phone; a form saved before has one required « Message ». */
+  questions?: ContactQuestion[];
+  layout?: ContactFormLayout;
+  intro?: string | null;
+  /** « #RRGGBB », or null for YoCoach's blue. */
+  accentColor?: string | null;
+  /** Main color of the coach's own Branding (null when none): used when the form has no color of its own. */
+  brandColor?: string | null;
+  /** Logo of the coach's own Branding, shown instead of the initials. */
+  brandLogo?: string | null;
+  theme?: ContactFormTheme;
 }
 
 export interface CoachContactFormPayload {
@@ -33,12 +81,26 @@ export interface CoachContactFormPayload {
   /** Absent: the saved choice is kept. */
   phoneShown?: boolean;
   phoneRequired?: boolean;
+  questions?: ContactQuestion[];
+  layout?: ContactFormLayout;
+  /** Blank removes it. */
+  intro?: string;
+  /** Blank goes back to YoCoach's blue. */
+  accentColor?: string;
+  theme?: ContactFormTheme;
+}
+
+export interface ContactLeadAnswerPayload {
+  questionId: string;
+  values: string[];
 }
 
 export interface ContactLeadPayload {
   fullName: string;
   email: string;
-  message: string;
+  /** Older forms only; now the « Message » question's answer. */
+  message?: string;
+  answers?: ContactLeadAnswerPayload[];
   /** Only when the form asks for it. */
   phone?: string;
   termsAccepted: boolean;
@@ -62,6 +124,14 @@ export class ContactFormService {
 
   saveMine(payload: CoachContactFormPayload): Observable<CoachContactForm> {
     return this.http.put<CoachContactForm>(`${this.baseUrl}/me`, payload);
+  }
+
+  /** Ready-made forms and questions, in the form's language. */
+  getTemplates(language: PageLanguage): Observable<ContactFormTemplates> {
+    return this.http.get<ContactFormTemplates>(`${this.baseUrl}/templates`, {
+      headers: { 'X-Skip-Loader': 'true' },
+      params: { language },
+    });
   }
 
   getPublic(slug: string): Observable<CoachContactForm> {
