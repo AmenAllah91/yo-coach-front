@@ -1,3 +1,4 @@
+import { clientInvitationPath } from 'app/config/client-invitation-link';
 import { CommonModule } from '@angular/common';
 import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
@@ -585,7 +586,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** Back to the invitation (accepted at once) or to the link (request sent at once). */
   private invitationReturnPath(): string {
     return this.invitationToken
-      ? `/invitation/${encodeURIComponent(this.invitationToken)}?accept=1`
+      ? `${clientInvitationPath(this.invitationToken)}?accept=1`
       : `/join/${encodeURIComponent(this.joinToken!)}?request=1`;
   }
 
