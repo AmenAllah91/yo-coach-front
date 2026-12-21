@@ -1,3 +1,4 @@
+import { CLIENT_INVITATION_PATH } from 'app/config/client-invitation-link';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { TeamApiService, TeamMember } from '../service/team-api.service';
 import { TeamSpaceService } from '../service/team-space.service';
@@ -240,7 +241,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
   invitationsLoading = false;
   busyInvitationId: string | null = null;
   copiedInvitationId: string | null = null;
-  private readonly inviteBaseUrl = environment.apiUrl + '/invitation/';
+  private readonly inviteBaseUrl = environment.apiUrl + CLIENT_INVITATION_PATH;
 
   /** Expired invitations stay out of the way: they are listed only under their own filter. */
   invitationFilter: 'PENDING' | 'EXPIRED' = 'PENDING';
