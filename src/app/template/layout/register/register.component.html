@@ -72,15 +72,6 @@
               {{ 'REGISTER_PLAN_INCLUDED' | translate }}
               <i class="bi bi-chevron-down su-plan__chevron" aria-hidden="true"></i>
             </summary>
-            <ul class="su-plan__features" *ngIf="featureLines.length">
-              <li *ngFor="let line of featureLines" [class.is-locked]="line.lockedInTrial">
-                <i class="bi" [class.bi-check2]="!line.lockedInTrial" [class.bi-lock]="line.lockedInTrial" aria-hidden="true"></i>
-                <div>
-                  {{ line.text }}
-                  <em *ngIf="line.lockedInTrial">({{ 'REGISTER_FEATURE_AFTER_TRIAL' | translate }})</em>
-                </div>
-              </li>
-            </ul>
             <!-- Plan features (2026-11-11): what the plan really gives (YoSales) -->
             <app-plan-feature-list [plan]="selectedPlan"></app-plan-feature-list>
           </details>

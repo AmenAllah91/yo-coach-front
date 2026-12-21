@@ -103,11 +103,17 @@
             <p class="plan-extra" *ngIf="plan.extraFee">{{ plan.extraFee }} {{ 'PLANS_PAGE_EXTRA_UNIT' | translate }}</p>
 
             <ul class="plan-features">
-              <li *ngFor="let feature of plan.features" [class.locked]="feature.locked">
-                <mat-icon aria-hidden="true">{{ feature.locked ? 'lock' : 'check' }}</mat-icon>
+              <li *ngFor="let feature of plan.features" [class.locked]="feature.state !== 'included'"
+                  [class.excluded]="feature.state === 'excluded'" [attr.data-feature]="feature.code">
+                <mat-icon aria-hidden="true">{{ feature.state === 'included' ? 'check' : feature.state === 'afterTrial' ? 'lock' : 'close' }}</mat-icon>
                 <span>
-                  {{ feature.text }}
-                  <span class="after-trial" *ngIf="feature.locked">({{ 'PLANS_PAGE_AFTER_TRIAL' | translate }})</span>
+                  <span class="feature-name">{{
+                    feature.amount != null ? ('PLAN_FEATURE_PER_MONTH' | translate: { name: feature.name, count: feature.amount })
+                    : feature.unlimited ? ('PLAN_FEATURE_UNLIMITED' | translate: { name: feature.name })
+                    : feature.name
+                  }}</span>
+                  <span class="after-trial" *ngIf="feature.state === 'afterTrial'"> ({{ 'PLANS_PAGE_AFTER_TRIAL' | translate }})</span>
+                  <span class="sr-only" *ngIf="feature.state === 'excluded'"> ({{ 'PLAN_FEATURE_NOT_INCLUDED' | translate }})</span>
                 </span>
               </li>
             </ul>
