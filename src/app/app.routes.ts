@@ -30,6 +30,11 @@ export const APP_ROUTE: Route[] = [
     loadComponent: () => import('./components/clients/invitation/invitation.component').then((m) => m.InvitationComponent),
   },
   {
+    // The same invitation, at an address the Android app does not open (2026-12-21, see client-invitation-link.ts).
+    path: 'accept-invitation/:token',
+    loadComponent: () => import('./components/clients/invitation/invitation.component').then((m) => m.InvitationComponent),
+  },
+  {
     // The coach's sign-up link (no email): the client asks to join, the coach accepts or declines.
     path: 'join/:token',
     loadComponent: () => import('./components/clients/join/join.component').then((m) => m.JoinComponent),

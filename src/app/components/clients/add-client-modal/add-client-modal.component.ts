@@ -1,3 +1,4 @@
+import { CLIENT_INVITATION_PATH } from 'app/config/client-invitation-link';
 import {Component, Input, Output, EventEmitter, OnChanges, inject} from '@angular/core';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../../service/coach-subscription-state.service';
 import { CHANGE_PLAN_PATH } from '../../change-plan/change-plan.path';
@@ -58,7 +59,7 @@ export class AddClientModalComponent implements OnChanges {
   serverErrorKey = '';
 
   private readonly emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  private readonly inviteBaseUrl = environment.apiUrl + '/invitation/';
+  private readonly inviteBaseUrl = environment.apiUrl + CLIENT_INVITATION_PATH;
 
   constructor(
     private invitationService: InvitationService,
