@@ -40,6 +40,7 @@ const REGISTER_ERROR_KEYS: Record<string, string> = {
   INVITATION_CANCELLED: 'INVITE_CODE_CANCELLED',
   // A client invited by email signs up with the invited address (2026-12-21).
   INVITATION_EMAIL_MISMATCH: 'REGISTER_INVITATION_EMAIL_MISMATCH',
+  USERNAME_INVALID: 'REGISTER_USERNAME_INVALID',
 };
 
 /** The invitation code as stored (YO-XXXX-XXXX), from what was typed; null when it cannot be one (as CE). */
@@ -145,7 +146,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.translate.use(this.languageService.getCurrentLanguage());
     this.signupForm = this.fb.group({
-      username: ['', [this.trimmedRequired, this.trimmedLength(3, 50)]],
+      // 2026-12-21: what Keycloak accepts (letters, digits, . _ - @, no space), checked before the email code is sent.
+      username: ['', [this.trimmedRequired, this.trimmedLength(3, 50), Validators.pattern(/^\s*[\p{L}\p{N}._@-]+\s*$/u)]],
       firstName: ['', [this.trimmedRequired, this.trimmedMaxLength(100)]],
       lastName: ['', [this.trimmedRequired, this.trimmedMaxLength(100)]],
       email: ['', [this.trimmedRequired, this.trimmedMaxLength(254), Validators.email]],
@@ -627,6 +629,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
     if (control?.hasError('email')) {
       return this.translate.instant('INVALID_EMAIL_FORMAT');
+    }
+    if (controlName === 'username' && control?.hasError('pattern')) {
+      return this.translate.instant('REGISTER_USERNAME_INVALID');
     }
     if (control?.hasError('serverConflict')) {
       return controlName === 'username'
