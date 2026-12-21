@@ -20,6 +20,8 @@ export interface EmailCodeRequest {
   /** Checked with the address before the code is sent (username already taken). */
   login?: string;
   lang: string;
+  /** A client invited by email: the server checks the address is the invited one (2026-12-21). */
+  invitationToken?: string;
 }
 
 @Injectable({
