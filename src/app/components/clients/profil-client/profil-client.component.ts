@@ -25,6 +25,7 @@ import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
 import { FormsApiService, Form } from '../../forms/services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
+import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -917,6 +918,10 @@ export class ProfilClientComponent {
   private linkedCheckin: FormAssignment | null = null;
   /** The client's answers to the signup form, the last item of the list. */
   signupAnswers: SignupAnswers | null = null;
+  /** The application this client sent through the coach's contact form before becoming a client (2026-12-21). */
+  applicationAnswers: SignupAnswers | null = null;
+  private applicationEmail = '';
+  private readonly websiteService = inject(WebsiteService);
 
   preselectFormId: string | null = null;
   loadingScheduled = false;
@@ -1371,6 +1376,8 @@ export class ProfilClientComponent {
     this.assignedMissed = [];
     this.plannedItems = [];
     this.signupAnswers = null;
+    this.applicationAnswers = null;
+    this.applicationEmail = '';
     this.checkinFilter = 'all';
     this.reviewedShown = 10;
     this.selectedCheckinKey = null;
@@ -1444,6 +1451,7 @@ export class ProfilClientComponent {
   private applyClient(res: Client, id: string): void {
     const avatarUrl = this.client && String(this.client.id) === String(id) ? this.client.avatarUrl : undefined;
     this.client = avatarUrl && !res.avatarUrl ? { ...res, avatarUrl } : res;
+    this.loadApplication(res.email);
     this.enrichProfilePhoto(id);
     this.clientHeaderLoaded = true;
     this.finishProfileLoading();
@@ -1835,7 +1843,7 @@ export class ProfilClientComponent {
   }
 
   get hasAnyCheckin(): boolean {
-    return !!(this.allSubmissions.length || this.assignedAssignments.length || this.signupAnswers);
+    return !!(this.allSubmissions.length || this.assignedAssignments.length || this.signupAnswers || this.applicationAnswers);
   }
 
   setCheckinFilter(filter: 'to_review' | 'late'): void {
@@ -1847,7 +1855,7 @@ export class ProfilClientComponent {
   /** The chosen check-in (any list, or the one a link opened). */
   get selectedCheckin(): FormAssignment | null {
     const key = this.selectedCheckinKey;
-    if (!key || key === 'signup') return null;
+    if (!key || key === 'signup' || key === 'application') return null;
     return this.allSubmissions.find(a => a.id === key)
       ?? this.assignedAssignments.find(a => a.id === key)
       ?? (this.linkedCheckin?.id === key ? this.linkedCheckin : null);
@@ -1855,6 +1863,10 @@ export class ProfilClientComponent {
 
   get signupSelected(): boolean {
     return this.selectedCheckinKey === 'signup' && !!this.signupAnswers;
+  }
+
+  get applicationSelected(): boolean {
+    return this.selectedCheckinKey === 'application' && !!this.applicationAnswers;
   }
 
   /** Where a check-in stands: late, waiting, missed, to review, reviewed. */
@@ -1903,11 +1915,11 @@ export class ProfilClientComponent {
   /** Once the lists are read: the first to review, else the newest received, else the first waiting, else the signup. */
   private chooseDefaultCheckin(): void {
     if (!this.submissionsLoaded || !this.assignedLoaded) return;
-    if (this.selectedCheckinKey && (this.selectedCheckin || this.signupSelected)) return;
+    if (this.selectedCheckinKey && (this.selectedCheckin || this.signupSelected || this.applicationSelected)) return;
     const first = this.allSubmissions.find(a => a.status !== 'REVIEWED')
       ?? this.allSubmissions[0]
       ?? this.assignedLate[0] ?? this.assignedDue[0] ?? this.assignedMissed[0];
-    this.selectedCheckinKey = first ? first.id : this.signupAnswers ? 'signup' : null;
+    this.selectedCheckinKey = first ? first.id : this.signupAnswers ? 'signup' : this.applicationAnswers ? 'application' : null;
   }
 
   /** Reviewed (or its comment saved) on the right: the list follows, then the next one when asked. */
@@ -1979,6 +1991,42 @@ export class ProfilClientComponent {
   /** The schedule window's question preview: one star per point. */
   getStarsArray(max: number = 5): number[] {
     return Array.from({ length: max }, (_, i) => i + 1);
+  }
+
+  /**
+   * The application the client sent through the contact form, found by their e-mail (a coach's team member is
+   * refused: nothing is shown). Shown like the signup answers.
+   */
+  private loadApplication(email?: string | null): void {
+    const clientEmail = (email || '').trim().toLowerCase();
+    if (!clientEmail || clientEmail === this.applicationEmail) return;
+    this.applicationEmail = clientEmail;
+    const clientId = this.clientId;
+    this.websiteService.getApplicationByEmail(clientEmail).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (lead) => {
+        if (clientId !== this.clientId) return;
+        this.applicationAnswers = this.toSignupAnswers(lead);
+        this.chooseDefaultCheckin();
+      },
+      error: () => undefined,
+    });
+  }
+
+  private toSignupAnswers(lead: CoachWebsiteLead | null): SignupAnswers | null {
+    const answers = lead?.answers ?? [];
+    if (!answers.length) return null;
+    return {
+      formTitle: this.translate.instant('PROFILE_CHECKINS.APPLICATION_FORM'),
+      submittedAt: lead!.createdAt,
+      rows: answers.map((answer) => ({
+        label: answer.label,
+        type: answer.type === 'YES_NO' ? 'YES_NO' : answer.type === 'SCALE' ? 'STAR_RATING' : 'TEXT',
+        value: answer.type === 'YES_NO' || answer.type === 'SCALE' ? null : answer.values.join(', '),
+        rating: answer.type === 'SCALE' ? Number(answer.values[0]) : null,
+        maxStars: answer.type === 'SCALE' ? 10 : null,
+        yes: answer.type === 'YES_NO' ? answer.values[0] === 'YES' : null,
+      })),
+    } as SignupAnswers;
   }
 
   /** The signup answers (filled at onboarding), the last item of the list. */

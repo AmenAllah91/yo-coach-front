@@ -1,4 +1,6 @@
-<main class="public-page" [class.public-page--preview]="preview" [attr.dir]="direction" [attr.lang]="language">
+<main class="public-page" [class.public-page--preview]="preview" [attr.dir]="direction" [attr.lang]="language"
+      [style.color-scheme]="colorScheme" [class.has-accent]="!!accent"
+      [style.--cf-accent]="accent" [style.--cf-accent-text]="accentText || null">
   <div class="state-message" *ngIf="loading"><span class="spinner"></span></div>
 
   <section class="state-card" *ngIf="!loading && !form">
@@ -7,93 +9,218 @@
     <p>{{ 'CONTACT_FORM_NOT_AVAILABLE_HINT' | translate }}</p>
   </section>
 
+  <!-- One question at a time / everything on one page: the same questions, the same answers. -->
+  <ng-template #questionField let-question>
+    <div class="field" [class.has-error]="shownError(question)" [attr.data-question]="question.id">
+      <label class="question-label" [attr.for]="'q-' + question.id" [attr.id]="'ql-' + question.id">
+        <span dir="auto">{{ labelOf(question) || ('CF_UNTITLED_QUESTION' | translate) }}</span>
+        <span class="field-optional" *ngIf="!question.required"> · {{ 'CONTACT_OPTIONAL' | translate }}</span>
+      </label>
+      <p class="question-help" *ngIf="question.help" dir="auto">{{ question.help }}</p>
+
+      <ng-container [ngSwitch]="question.type">
+        <div class="input-wrap" *ngSwitchCase="'SHORT_TEXT'">
+          <input [id]="'q-' + question.id" type="text" [maxlength]="limits.shortText" dir="auto"
+                 [ngModel]="text(question)" (ngModelChange)="setText(question, $event)"
+                 (blur)="touchedQuestions.add(question.id)" (keydown.enter)="onEnter($event)"
+                 [attr.aria-invalid]="!!shownError(question)" />
+        </div>
+
+        <div class="input-wrap" *ngSwitchCase="'NUMBER'">
+          <input [id]="'q-' + question.id" type="text" inputmode="decimal" maxlength="20" dir="ltr" class="input--number"
+                 [ngModel]="text(question)" (ngModelChange)="setText(question, $event)"
+                 (blur)="touchedQuestions.add(question.id)" (keydown.enter)="onEnter($event)"
+                 [attr.aria-invalid]="!!shownError(question)" />
+        </div>
+
+        <ng-container *ngSwitchCase="'LONG_TEXT'">
+          <div class="input-wrap input-wrap--area" [class.input-wrap--plain]="question.role !== 'MESSAGE'">
+            <i-feather name="message-square" *ngIf="question.role === 'MESSAGE'"></i-feather>
+            <textarea [id]="'q-' + question.id" rows="4" [maxlength]="limits.message" dir="auto"
+                      [placeholder]="question.role === 'MESSAGE' ? ('CONTACT_MESSAGE_PLACEHOLDER' | translate) : ''"
+                      [ngModel]="text(question)" (ngModelChange)="setText(question, $event)"
+                      (blur)="touchedQuestions.add(question.id)"
+                      [attr.aria-invalid]="!!shownError(question)"></textarea>
+          </div>
+          <div class="field-foot" *ngIf="question.role === 'MESSAGE'">
+            <span class="field-count" [class.is-near]="text(question).length > limits.message * 0.9">{{ text(question).length }}/{{ limits.message }}</span>
+          </div>
+        </ng-container>
+
+        <div class="choices" *ngSwitchCase="'SINGLE_CHOICE'" role="radiogroup" [attr.aria-labelledby]="'ql-' + question.id">
+          <button type="button" class="choice" role="radio" *ngFor="let option of question.options; let i = index"
+                  [class.is-chosen]="isChosen(question, option)" [attr.aria-checked]="isChosen(question, option)"
+                  (click)="choose(question, option)">
+            <span class="choice__mark choice__mark--round"></span><span dir="auto">{{ option || ('CF_EMPTY_CHOICE' | translate:{ n: i + 1 }) }}</span>
+          </button>
+        </div>
+
+        <div class="choices" *ngSwitchCase="'MULTI_CHOICE'" role="group" [attr.aria-labelledby]="'ql-' + question.id">
+          <p class="question-help">{{ 'CF_SEVERAL_ANSWERS' | translate }}</p>
+          <button type="button" class="choice" role="checkbox" *ngFor="let option of question.options; let i = index"
+                  [class.is-chosen]="isChosen(question, option)" [attr.aria-checked]="isChosen(question, option)"
+                  (click)="choose(question, option)">
+            <span class="choice__mark"><i-feather name="check"></i-feather></span><span dir="auto">{{ option || ('CF_EMPTY_CHOICE' | translate:{ n: i + 1 }) }}</span>
+          </button>
+        </div>
+
+        <div class="yes-no" *ngSwitchCase="'YES_NO'" role="radiogroup" [attr.aria-labelledby]="'ql-' + question.id">
+          <button type="button" class="choice" role="radio" [class.is-chosen]="isChosen(question, 'YES')" [attr.aria-checked]="isChosen(question, 'YES')" (click)="choose(question, 'YES')">
+            <i-feather name="thumbs-up"></i-feather>{{ 'YES' | translate }}
+          </button>
+          <button type="button" class="choice" role="radio" [class.is-chosen]="isChosen(question, 'NO')" [attr.aria-checked]="isChosen(question, 'NO')" (click)="choose(question, 'NO')">
+            <i-feather name="thumbs-down"></i-feather>{{ 'NO' | translate }}
+          </button>
+        </div>
+
+        <div class="scale" *ngSwitchCase="'SCALE'">
+          <div class="scale__marks" role="radiogroup" [attr.aria-labelledby]="'ql-' + question.id" dir="ltr">
+            <button type="button" role="radio" *ngFor="let mark of marks" [class.is-chosen]="isChosen(question, '' + mark)"
+                    [attr.aria-checked]="isChosen(question, '' + mark)" (click)="choose(question, '' + mark)">{{ mark }}</button>
+          </div>
+          <div class="scale__ends"><span>{{ 'CF_SCALE_LOW' | translate }}</span><span>{{ 'CF_SCALE_HIGH' | translate }}</span></div>
+        </div>
+      </ng-container>
+
+      <div class="field-error" *ngIf="shownError(question)" role="alert"><i-feather name="alert-circle"></i-feather>{{ shownError(question) | translate }}</div>
+    </div>
+  </ng-template>
+
+  <ng-template #contactFields>
+    <div class="field" [class.has-error]="touched.fullName && fullNameError">
+      <label for="fullName">{{ 'FULL_NAME' | translate }}</label>
+      <div class="input-wrap"><i-feather name="user"></i-feather>
+      <input id="fullName" name="fullName" type="text" autocomplete="name" [maxlength]="limits.fullName"
+             [placeholder]="'CONTACT_NAME_PLACEHOLDER' | translate"
+             [(ngModel)]="lead.fullName" (blur)="touched.fullName = true" (keydown.enter)="onEnter($event)"
+             [attr.aria-invalid]="touched.fullName && !!fullNameError" aria-describedby="fullNameError" /></div>
+      <div id="fullNameError" class="field-error" *ngIf="touched.fullName && fullNameError"><i-feather name="alert-circle"></i-feather>{{ fullNameError | translate }}</div>
+    </div>
+
+    <div class="field" [class.has-error]="touched.email && emailError">
+      <label for="email">{{ 'EMAIL' | translate }}</label>
+      <div class="input-wrap"><i-feather name="mail"></i-feather>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" [maxlength]="limits.email"
+             [placeholder]="'CONTACT_EMAIL_PLACEHOLDER' | translate"
+             [(ngModel)]="lead.email" (blur)="touched.email = true" (keydown.enter)="onEnter($event)"
+             [attr.aria-invalid]="touched.email && !!emailError" aria-describedby="emailError emailHint" /></div>
+      <div id="emailError" class="field-error" *ngIf="touched.email && emailError"><i-feather name="alert-circle"></i-feather>{{ emailError | translate }}</div>
+      <div id="emailHint" class="field-hint" *ngIf="!(touched.email && emailError)">{{ 'CONTACT_EMAIL_HINT' | translate }}</div>
+    </div>
+
+    <div class="field" *ngIf="phoneShown" [class.has-error]="touched.phone && phoneError">
+      <label for="phone">{{ 'PHONE' | translate }}<span class="field-optional" *ngIf="!phoneRequired"> · {{ 'CONTACT_OPTIONAL' | translate }}</span></label>
+      <div class="input-wrap"><i-feather name="phone"></i-feather>
+      <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [maxlength]="limits.phone"
+             [placeholder]="'CONTACT_PHONE_PLACEHOLDER' | translate"
+             [(ngModel)]="lead.phone" (blur)="touched.phone = true" (keydown.enter)="onEnter($event)"
+             [attr.aria-required]="phoneRequired"
+             [attr.aria-invalid]="touched.phone && !!phoneError" aria-describedby="phoneError" /></div>
+      <div id="phoneError" class="field-error" *ngIf="touched.phone && phoneError"><i-feather name="alert-circle"></i-feather>{{ phoneError | translate }}</div>
+    </div>
+
+    <!-- Honeypot: intentionally invisible to humans, available to naive bots/autofill. -->
+    <div class="contact-honeypot" aria-hidden="true">
+      <label for="website">Website</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" [(ngModel)]="lead.website" />
+    </div>
+  </ng-template>
+
+  <ng-template #sendBlock>
+    <label class="terms-row" [class.has-error]="touched.terms && termsError">
+      <input name="terms" type="checkbox" [(ngModel)]="lead.termsAccepted" (change)="touched.terms = true" />
+      <span>{{ 'ACCEPT_TERMS_PREFIX' | translate }} <a [attr.href]="'/terms?lang=' + language" target="_blank" rel="noopener noreferrer">{{ 'TERMS_OF_USE' | translate }}</a>.</span>
+    </label>
+    <div class="field-error field-error--terms" *ngIf="touched.terms && termsError"><i-feather name="alert-circle"></i-feather>{{ termsError | translate }}</div>
+
+    <div class="form-error" *ngIf="error" role="alert"><i-feather name="alert-circle"></i-feather>{{ error | translate }}</div>
+
+    <button type="submit" class="submit" [disabled]="submitting">
+      <span class="spinner spinner--light" *ngIf="submitting"></span>
+      <i-feather name="send" *ngIf="!submitting"></i-feather>
+      {{ (submitting ? 'SENDING' : 'SEND') | translate }}
+    </button>
+  </ng-template>
+
   <ng-container *ngIf="form && !loading">
-    <!-- Cover on top, avatar over it, then the message and the form: the original layout. -->
-    <section class="contact-card" [attr.inert]="preview ? '' : null">
-      <div class="cover" [class.cover--photo]="!!form.coverImage" [style.backgroundImage]="coverStyle"></div>
-      <div class="avatar" aria-hidden="true">{{ coachInitials }}</div>
+    <section class="contact-card" [class.contact-card--steps]="steps" [attr.inert]="preview && !interactive ? '' : null">
+      <!-- Cover and avatar on the welcome page (one question at a time) or on top of the form (one page). -->
+      <ng-container *ngIf="!steps || step === 0 || submitted">
+        <div class="cover" [class.cover--photo]="!!form.coverImage" [style.backgroundImage]="coverStyle"></div>
+        <div class="avatar" [class.avatar--logo]="!!logo" aria-hidden="true">
+          <img *ngIf="logo; else initialsTpl" [src]="logo" alt="" (error)="logoFailed = true" />
+          <ng-template #initialsTpl>{{ coachInitials }}</ng-template>
+        </div>
+      </ng-container>
 
       <div class="card-body">
-        <h1 *ngIf="form.message" dir="auto">{{ form.message }}</h1>
-        <h1 *ngIf="!form.message">{{ 'CONTACT_DEFAULT_MESSAGE' | translate }}</h1>
-        <div class="coach-name"><bdi>{{ form.coachName }}</bdi></div>
+        <ng-container *ngIf="!submitted">
+          <!-- Everything on one page. -->
+          <ng-container *ngIf="!steps">
+            <h1 *ngIf="form.message" dir="auto">{{ form.message }}</h1>
+            <h1 *ngIf="!form.message">{{ 'CONTACT_DEFAULT_MESSAGE' | translate }}</h1>
+            <p class="intro" *ngIf="form.intro" dir="auto">{{ form.intro }}</p>
+            <div class="coach-name"><bdi>{{ form.coachName }}</bdi></div>
 
-        <form *ngIf="!submitted" (ngSubmit)="submit()" novalidate>
-          <div class="field" [class.has-error]="touched.fullName && fullNameError">
-            <label for="fullName">{{ 'FULL_NAME' | translate }}</label>
-            <div class="input-wrap"><i-feather name="user"></i-feather>
-            <input id="fullName" name="fullName" type="text" autocomplete="name" [maxlength]="limits.fullName"
-                   [placeholder]="'CONTACT_NAME_PLACEHOLDER' | translate"
-                   [(ngModel)]="lead.fullName" (blur)="touched.fullName = true"
-                   [attr.aria-invalid]="touched.fullName && !!fullNameError" aria-describedby="fullNameError" /></div>
-            <div id="fullNameError" class="field-error" *ngIf="touched.fullName && fullNameError"><i-feather name="alert-circle"></i-feather>{{ fullNameError | translate }}</div>
+            <form (ngSubmit)="submit()" novalidate>
+              <ng-container *ngTemplateOutlet="contactFields"></ng-container>
+              <ng-container *ngFor="let question of questions; trackBy: trackQuestion">
+                <ng-container *ngTemplateOutlet="questionField; context: { $implicit: question }"></ng-container>
+              </ng-container>
+              <ng-container *ngTemplateOutlet="sendBlock"></ng-container>
+              <ul class="trust">
+                <li><i-feather name="clock"></i-feather>{{ 'CONTACT_TRUST_REPLY' | translate }}</li>
+                <li><i-feather name="lock"></i-feather>{{ 'CONTACT_TRUST_PRIVATE' | translate }}</li>
+              </ul>
+            </form>
+          </ng-container>
+
+          <!-- One question at a time: welcome page. -->
+          <div class="welcome" *ngIf="steps && step === 0">
+            <h1 *ngIf="form.message" dir="auto">{{ form.message }}</h1>
+            <h1 *ngIf="!form.message">{{ 'CONTACT_DEFAULT_MESSAGE' | translate }}</h1>
+            <p class="intro" *ngIf="form.intro" dir="auto">{{ form.intro }}</p>
+            <div class="coach-name"><bdi>{{ form.coachName }}</bdi></div>
+            <button type="button" class="submit submit--start" (click)="start()">
+              {{ 'CF_START' | translate }}<i-feather name="arrow-right" class="flip-rtl"></i-feather>
+            </button>
+            <p class="welcome__meta"><i-feather name="clock"></i-feather>{{ 'CF_MINUTES' | translate:{ count: questions.length + 1, minutes: minutes } }}</p>
           </div>
 
-          <div class="field" [class.has-error]="touched.email && emailError">
-            <label for="email">{{ 'EMAIL' | translate }}</label>
-            <div class="input-wrap"><i-feather name="mail"></i-feather>
-            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" [maxlength]="limits.email"
-                   [placeholder]="'CONTACT_EMAIL_PLACEHOLDER' | translate"
-                   [(ngModel)]="lead.email" (blur)="touched.email = true"
-                   [attr.aria-invalid]="touched.email && !!emailError" aria-describedby="emailError emailHint" /></div>
-            <div id="emailError" class="field-error" *ngIf="touched.email && emailError"><i-feather name="alert-circle"></i-feather>{{ emailError | translate }}</div>
-            <div id="emailHint" class="field-hint" *ngIf="!(touched.email && emailError)">{{ 'CONTACT_EMAIL_HINT' | translate }}</div>
-          </div>
-
-          <div class="field" *ngIf="phoneShown" [class.has-error]="touched.phone && phoneError">
-            <label for="phone">{{ 'PHONE' | translate }}<span class="field-optional" *ngIf="!phoneRequired"> · {{ 'CONTACT_OPTIONAL' | translate }}</span></label>
-            <div class="input-wrap"><i-feather name="phone"></i-feather>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" [maxlength]="limits.phone"
-                   [placeholder]="'CONTACT_PHONE_PLACEHOLDER' | translate"
-                   [(ngModel)]="lead.phone" (blur)="touched.phone = true"
-                   [attr.aria-required]="phoneRequired"
-                   [attr.aria-invalid]="touched.phone && !!phoneError" aria-describedby="phoneError" /></div>
-            <div id="phoneError" class="field-error" *ngIf="touched.phone && phoneError"><i-feather name="alert-circle"></i-feather>{{ phoneError | translate }}</div>
-          </div>
-
-          <div class="field" [class.has-error]="touched.message && messageError">
-            <label for="message">{{ 'MESSAGE' | translate }}</label>
-            <div class="input-wrap input-wrap--area"><i-feather name="message-square"></i-feather>
-            <textarea id="message" name="message" rows="4" [maxlength]="limits.message"
-                      [placeholder]="'CONTACT_MESSAGE_PLACEHOLDER' | translate"
-                      [(ngModel)]="lead.message" (blur)="touched.message = true"
-                      [attr.aria-invalid]="touched.message && !!messageError" aria-describedby="messageError"></textarea></div>
-            <div class="field-foot">
-              <div id="messageError" class="field-error" *ngIf="touched.message && messageError"><i-feather name="alert-circle"></i-feather>{{ messageError | translate }}</div>
-              <div class="field-hint" *ngIf="!(touched.message && messageError)">{{ 'CONTACT_MESSAGE_HINT_PUBLIC' | translate }}</div>
-              <span class="field-count" [class.is-near]="lead.message.length > limits.message * 0.9">{{ lead.message.length }}/{{ limits.message }}</span>
+          <!-- One question at a time: one screen per step. -->
+          <form class="cf-step" *ngIf="steps && step > 0" (ngSubmit)="submit()" novalidate>
+            <div class="progress" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100">
+              <span class="progress__bar" [style.width.%]="progress"></span>
             </div>
-          </div>
+            <div class="step-count">{{ 'CF_STEP_OF' | translate:{ step: step, total: stepCount } }}</div>
 
-          <!-- Honeypot: intentionally invisible to humans, available to naive bots/autofill. -->
-          <div class="contact-honeypot" aria-hidden="true">
-            <label for="website">Website</label>
-            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" [(ngModel)]="lead.website" />
-          </div>
+            <ng-container *ngIf="step === 1">
+              <h2 class="step-title">{{ 'CF_ABOUT_YOU' | translate }}</h2>
+              <ng-container *ngTemplateOutlet="contactFields"></ng-container>
+            </ng-container>
+            <ng-container *ngIf="stepQuestion as question">
+              <ng-container *ngTemplateOutlet="questionField; context: { $implicit: question }"></ng-container>
+            </ng-container>
 
-          <label class="terms-row" [class.has-error]="touched.terms && termsError">
-            <input name="terms" type="checkbox" [(ngModel)]="lead.termsAccepted" (change)="touched.terms = true" />
-            <span>{{ 'ACCEPT_TERMS_PREFIX' | translate }} <a [attr.href]="'/terms?lang=' + language" target="_blank" rel="noopener noreferrer">{{ 'TERMS_OF_USE' | translate }}</a>.</span>
-          </label>
-          <div class="field-error field-error--terms" *ngIf="touched.terms && termsError"><i-feather name="alert-circle"></i-feather>{{ termsError | translate }}</div>
+            <ng-container *ngIf="isLastStep">
+              <ng-container *ngTemplateOutlet="sendBlock"></ng-container>
+            </ng-container>
 
-          <div class="form-error" *ngIf="error" role="alert"><i-feather name="alert-circle"></i-feather>{{ error | translate }}</div>
-
-          <button type="submit" class="submit" [disabled]="submitting">
-            <span class="spinner spinner--light" *ngIf="submitting"></span>
-            <i-feather name="send" *ngIf="!submitting"></i-feather>
-            {{ (submitting ? 'SENDING' : 'SEND') | translate }}
-          </button>
-          <ul class="trust">
-            <li><i-feather name="clock"></i-feather>{{ 'CONTACT_TRUST_REPLY' | translate }}</li>
-            <li><i-feather name="lock"></i-feather>{{ 'CONTACT_TRUST_PRIVATE' | translate }}</li>
-          </ul>
-        </form>
+            <div class="step-nav">
+              <button type="button" class="step-back" (click)="back()"><i-feather name="arrow-left" class="flip-rtl"></i-feather>{{ 'PREVIOUS' | translate }}</button>
+              <button *ngIf="!isLastStep" type="button" class="submit submit--next" (click)="next()">{{ 'NEXT' | translate }}<i-feather name="arrow-right" class="flip-rtl"></i-feather></button>
+            </div>
+          </form>
+        </ng-container>
 
         <div class="confirmation" *ngIf="submitted" role="status">
           <div class="check-circle"><i-feather name="check"></i-feather></div>
           <h2>{{ 'CONTACT_SENT_TITLE' | translate }}</h2>
           <p>{{ 'CONTACT_SENT_TEXT' | translate:{ coach: form.coachName } }}</p>
+          <ng-container *ngIf="preview">
+            <p class="preview-note">{{ 'CF_PREVIEW_NOTHING_SENT' | translate }}</p>
+            <button type="button" class="step-back" (click)="restartPreview()"><i-feather name="rotate-ccw"></i-feather>{{ 'CF_PREVIEW_RESTART' | translate }}</button>
+          </ng-container>
         </div>
       </div>
     </section>
