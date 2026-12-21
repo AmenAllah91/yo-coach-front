@@ -19,6 +19,18 @@ export interface CoachWebsiteLead {
   status?: LeadStatus;
   sourceTheme?: string;
   createdAt: string;
+  /** Answers to the contact form's questions, in order (2026-12-21). */
+  answers?: LeadAnswer[] | null;
+}
+
+/** A visitor's answer to one question, as the question was when they answered. */
+export interface LeadAnswer {
+  questionId: string;
+  label: string;
+  type: string;
+  /** YES / NO for yes-no, "0"–"10" for a mark, several for several choices. */
+  values: string[];
+  highlight: boolean;
 }
 
 export type LeadStatus = 'NEW' | 'INVITED' | 'DECLINED';
@@ -252,6 +264,14 @@ export class WebsiteService {
     return this.http.get<PageResponse<CoachWebsiteLead>>(`${this.leadsUrl}/me`, {
       params,
       headers: { 'X-Skip-Loader': 'true' }, // the leads page shows its own loading state
+    });
+  }
+
+  /** The application a client sent before becoming one (by e-mail); null when none. */
+  getApplicationByEmail(email: string): Observable<CoachWebsiteLead | null> {
+    return this.http.get<CoachWebsiteLead | null>(`${this.leadsUrl}/me/application`, {
+      headers: { 'X-Skip-Loader': 'true' },
+      params: { email },
     });
   }
 

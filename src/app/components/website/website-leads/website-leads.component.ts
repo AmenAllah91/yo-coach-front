@@ -9,6 +9,7 @@ import { InvitationService } from 'app/service/invitation.service';
 import {
   CoachWebsiteLead,
   CoachWebsiteLeadSummary,
+  LeadAnswer,
   LeadSource,
   LeadStatus,
   PageResponse,
@@ -17,6 +18,7 @@ import {
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { formatLeadAnswer } from '../models/lead-answers';
 
 type StatusFilter = LeadStatus | '';
 type SourceFilter = LeadSource | '';
@@ -64,6 +66,8 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   expandedIds = new Set<string>();
   highlightedLeadId: string | null = null;
   showInviteModal = false;
+  /** The lead whose application (all answers) is open on the side. */
+  openedLead: CoachWebsiteLead | null = null;
 
   constructor(
     private websiteService: WebsiteService,
@@ -91,6 +95,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     clearTimeout(this.messageTimer);
+    if (this.openedLead) document.body.style.overflow = '';
   }
 
   goBack(): void { window.history.back(); }
@@ -121,8 +126,11 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
           this.totalPages = res.totalPages;
           this.page = res.number;
           this.loading = false;
-          if (this.highlightedLeadId && this.leads.some((lead) => lead.id === this.highlightedLeadId)) {
+          const highlighted = this.leads.find((lead) => lead.id === this.highlightedLeadId);
+          if (this.highlightedLeadId && highlighted) {
             this.expandedIds.add(this.highlightedLeadId);
+            // From the e-mail « See the contact »: an application opens at once.
+            if (highlighted.answers?.length && !this.openedLead) this.openApplication(highlighted);
             setTimeout(() => document.getElementById(`lead-${this.highlightedLeadId}`)
               ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
           }
@@ -176,11 +184,32 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeMenuOnEscape(): void {
     this.openMenuId = null;
+    if (this.openedLead) this.closeApplication();
   }
 
   toggleMenu(id: string, event: Event): void {
     event.stopPropagation();
     this.openMenuId = this.openMenuId === id ? null : id;
+  }
+
+  /** Answers the coach chose to see on the line (3 at most). */
+  highlights(lead: CoachWebsiteLead): LeadAnswer[] {
+    return (lead.answers || []).filter((answer) => answer.highlight).slice(0, 3);
+  }
+
+  answerText(answer: LeadAnswer): string {
+    return formatLeadAnswer(answer, this.translate);
+  }
+
+  openApplication(lead: CoachWebsiteLead): void {
+    this.openedLead = lead;
+    this.openMenuId = null;
+    document.body.style.overflow = 'hidden';
+  }
+
+  closeApplication(): void {
+    this.openedLead = null;
+    document.body.style.overflow = '';
   }
 
   toggleMessage(id: string): void {
@@ -353,6 +382,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
   private replaceLead(updated: CoachWebsiteLead): void {
     const previous = this.leads.find((lead) => lead.id === updated.id);
     this.leads = this.leads.map((lead) => lead.id === updated.id ? updated : lead);
+    if (this.openedLead?.id === updated.id) this.openedLead = updated;
     if (previous && this.summary && previous.status !== updated.status) {
       const key = (status?: LeadStatus) => status === 'INVITED' ? 'invited' : status === 'DECLINED' ? 'declined' : 'newCount';
       this.summary = {

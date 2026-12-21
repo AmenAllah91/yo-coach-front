@@ -34,7 +34,7 @@ describe('PublicContactFormComponent phone', () => {
   function fill(component: PublicContactFormComponent) {
     component.lead.fullName = 'Jane Doe';
     component.lead.email = 'jane@example.com';
-    component.lead.message = 'Bonjour';
+    component.answers['message'] = 'Bonjour';
     component.lead.termsAccepted = true;
   }
 

@@ -64,7 +64,174 @@
           </div>
         </section>
 
-        <!-- 2. Optional look: a few settings, each with a small sketch showing where it lands on the page. -->
+        <!-- 2. What the form asks: a ready-made form, then the coach's questions. -->
+        <section class="cf-card">
+          <div class="cf-card__title cf-card__title--stack">
+            <h2>{{ 'CF_QUESTIONS_TITLE' | translate }}</h2>
+            <p class="cf-card__hint">{{ 'CF_QUESTIONS_HINT' | translate }}</p>
+          </div>
+
+          <span class="cf-label">{{ 'CF_START_FROM' | translate }}</span>
+          <div class="tiles">
+            <button type="button" class="tile" *ngFor="let template of templates?.templates"
+                    [class.is-active]="currentTemplateKey === template.key" [attr.aria-pressed]="currentTemplateKey === template.key"
+                    [disabled]="saving" (click)="pickTemplate(template)">
+              <span class="tile__icon"><i-feather [name]="template.key === 'APPLICATION' ? 'clipboard' : 'mail'"></i-feather></span>
+              <span class="tile__text">
+                <strong>{{ ('CF_TEMPLATE_' + template.key) | translate }}</strong>
+                <small>{{ ('CF_TEMPLATE_' + template.key + '_HINT') | translate }}</small>
+              </span>
+              <i-feather class="tile__check" name="check-circle" *ngIf="currentTemplateKey === template.key"></i-feather>
+            </button>
+            <div class="tile tile--skeleton" *ngIf="!templates"></div>
+            <div class="tile tile--skeleton" *ngIf="!templates"></div>
+          </div>
+          <p class="cf-note" *ngIf="templates && !currentTemplateKey"><i-feather name="edit-3"></i-feather>{{ 'CF_CUSTOMIZED' | translate }}</p>
+
+          <div class="cf-confirm" *ngIf="pendingTemplate" role="alertdialog" aria-live="polite">
+            <i-feather name="alert-triangle"></i-feather>
+            <span>{{ 'CF_REPLACE_CONFIRM' | translate:{ name: (('CF_TEMPLATE_' + pendingTemplate.key) | translate) } }}</span>
+            <div class="cf-confirm__actions">
+              <button type="button" class="cf-button cf-button--small" (click)="pendingTemplate = null">{{ 'CANCEL' | translate }}</button>
+              <button type="button" class="cf-button cf-button--small cf-button--primary" (click)="applyTemplate(pendingTemplate)">{{ 'CF_REPLACE' | translate }}</button>
+            </div>
+          </div>
+
+          <span class="cf-label cf-label--spaced">{{ 'CF_LAYOUT_LABEL' | translate }}</span>
+          <div class="tiles">
+            <button type="button" class="tile tile--small" *ngFor="let layout of layouts"
+                    [class.is-active]="(draft.layout || 'ONE_PAGE') === layout.value" [attr.aria-pressed]="(draft.layout || 'ONE_PAGE') === layout.value"
+                    [disabled]="saving" (click)="setLayout(layout.value)">
+              <span class="tile__icon"><i-feather [name]="layout.icon"></i-feather></span>
+              <span class="tile__text"><strong>{{ layout.label | translate }}</strong><small>{{ layout.hint | translate }}</small></span>
+            </button>
+          </div>
+
+          <span class="cf-label cf-label--spaced">{{ 'CF_ASKED_LABEL' | translate }}</span>
+          <ol class="q-list">
+            <!-- Always asked: name and e-mail. -->
+            <li class="q-row q-row--fixed">
+              <span class="q-row__icon"><i-feather name="user"></i-feather></span>
+              <span class="q-row__text"><strong>{{ 'FULL_NAME' | translate }} · {{ 'EMAIL' | translate }}</strong><small>{{ 'CF_ALWAYS_ASKED' | translate }}</small></span>
+              <i-feather class="q-row__lock" name="lock"></i-feather>
+            </li>
+            <li class="q-row q-row--fixed">
+              <span class="q-row__icon"><i-feather name="phone"></i-feather></span>
+              <span class="q-row__text"><strong>{{ 'PHONE' | translate }}</strong></span>
+              <div class="lang-switch lang-switch--small" role="group" [attr.aria-label]="'CONTACT_PHONE_SETTING_LABEL' | translate">
+                <button type="button" *ngFor="let m of phoneModes" [class.is-active]="phoneMode === m.value" [attr.aria-pressed]="phoneMode === m.value" [disabled]="saving" (click)="setPhoneMode(m.value)">{{ m.label | translate }}</button>
+              </div>
+            </li>
+
+            <li class="q-row" *ngFor="let question of draft.questions; let i = index; let first = first; let last = last; trackBy: trackQuestion"
+                [class.is-open]="editingId === question.id" [class.has-error]="questionError(question) && editingId !== question.id"
+                [class.is-flash]="flashId === question.id">
+              <div class="q-row__head">
+                <span class="q-row__num">{{ i + 1 }}</span>
+                <button type="button" class="q-row__main" (click)="toggleEdit(question)" [attr.aria-expanded]="editingId === question.id">
+                  <span class="q-row__icon"><i-feather [name]="typeIcons[question.type]"></i-feather></span>
+                  <span class="q-row__text">
+                    <strong [class.is-empty]="!question.label.trim()">{{ question.label.trim() || ('CF_NEW_QUESTION' | translate) }}</strong>
+                    <small>
+                      {{ ('CF_TYPE_' + question.type) | translate }}
+                      <ng-container *ngIf="question.required"> · {{ 'CF_REQUIRED' | translate }}</ng-container>
+                      <ng-container *ngIf="hasChoices(question.type) && question.options.length"> · {{ 'CF_N_CHOICES' | translate:{ n: question.options.length } }}</ng-container>
+                    </small>
+                  </span>
+                  <span class="q-chip" *ngIf="question.highlight" [title]="'CF_HIGHLIGHT_HINT' | translate"><i-feather name="star"></i-feather>{{ 'CF_IN_LIST' | translate }}</span>
+                  <span class="q-chip q-chip--error" *ngIf="questionError(question) && editingId !== question.id"><i-feather name="alert-circle"></i-feather>{{ 'CF_TO_COMPLETE' | translate }}</span>
+                </button>
+                <div class="q-row__tools">
+                  <button type="button" class="icon-btn" [disabled]="first || saving" (click)="move(i, -1)" [attr.aria-label]="'CF_MOVE_UP' | translate" [title]="'CF_MOVE_UP' | translate"><i-feather name="arrow-up"></i-feather></button>
+                  <button type="button" class="icon-btn" [disabled]="last || saving" (click)="move(i, 1)" [attr.aria-label]="'CF_MOVE_DOWN' | translate" [title]="'CF_MOVE_DOWN' | translate"><i-feather name="arrow-down"></i-feather></button>
+                  <button type="button" class="icon-btn icon-btn--danger" [disabled]="saving" (click)="removeQuestion(question)" [attr.aria-label]="'DELETE' | translate" [title]="'DELETE' | translate"><i-feather name="trash-2"></i-feather></button>
+                </div>
+              </div>
+
+              <!-- Editing one question. -->
+              <div class="q-edit" *ngIf="editingId === question.id">
+                <label class="cf-label" [for]="'cf-q-label-' + question.id">{{ 'CF_QUESTION_TEXT' | translate }}</label>
+                <input class="cf-input" [id]="'cf-q-label-' + question.id" type="text" maxlength="200" dir="auto"
+                       [(ngModel)]="question.label" [placeholder]="'CF_QUESTION_PLACEHOLDER' | translate" [disabled]="saving" />
+                <div class="field-error" *ngIf="!question.label.trim()">{{ 'CF_Q_ERROR_LABEL' | translate }}</div>
+
+                <span class="cf-label cf-label--spaced">{{ 'CF_ANSWER_TYPE' | translate }}</span>
+                <div class="type-grid" role="radiogroup">
+                  <button type="button" role="radio" *ngFor="let type of questionTypes" class="type-pill"
+                          [class.is-active]="question.type === type" [attr.aria-checked]="question.type === type"
+                          [disabled]="saving" (click)="setType(question, type)">
+                    <i-feather [name]="typeIcons[type]"></i-feather>{{ ('CF_TYPE_' + type) | translate }}
+                  </button>
+                </div>
+
+                <ng-container *ngIf="hasChoices(question.type)">
+                  <span class="cf-label cf-label--spaced">{{ 'CF_CHOICES' | translate }}</span>
+                  <p class="look-item__hint">{{ 'CF_CHOICES_HINT' | translate }}</p>
+                  <div class="opt-row" *ngFor="let option of question.options; let o = index; trackBy: trackIndex">
+                    <span class="opt-row__mark" [class.opt-row__mark--round]="question.type === 'SINGLE_CHOICE'"></span>
+                    <input class="cf-input" [id]="'cf-q-' + question.id + '-opt-' + o" type="text" maxlength="120" dir="auto"
+                           [(ngModel)]="question.options[o]" [placeholder]="'CF_CHOICE_N' | translate:{ n: o + 1 }"
+                           (keydown.enter)="onOptionEnter($event, question, o)" [disabled]="saving" />
+                    <button type="button" class="icon-btn" [disabled]="saving || question.options.length <= 2" (click)="removeOption(question, o)" [attr.aria-label]="'DELETE' | translate"><i-feather name="x"></i-feather></button>
+                  </div>
+                  <button type="button" class="cf-button cf-button--small cf-button--ghost" [disabled]="saving || question.options.length >= 20" (click)="addOption(question)"><i-feather name="plus"></i-feather>{{ 'CF_ADD_CHOICE' | translate }}</button>
+                  <div class="field-error" *ngIf="questionError(question) === 'CF_Q_ERROR_CHOICES'">{{ 'CF_Q_ERROR_CHOICES' | translate }}</div>
+                </ng-container>
+
+                <label class="cf-label cf-label--spaced" [for]="'cf-q-help-' + question.id">{{ 'CF_HELP_LABEL' | translate }} <span class="cf-optional">· {{ 'OPTIONAL' | translate }}</span></label>
+                <input class="cf-input" [id]="'cf-q-help-' + question.id" type="text" maxlength="300" dir="auto"
+                       [(ngModel)]="question.help" [placeholder]="'CF_HELP_PLACEHOLDER' | translate" [disabled]="saving" />
+
+                <div class="q-switches">
+                  <label class="q-switch">
+                    <input type="checkbox" [(ngModel)]="question.required" [disabled]="saving" />
+                    <span><strong>{{ 'CF_REQUIRED' | translate }}</strong><small>{{ 'CF_REQUIRED_HINT' | translate }}</small></span>
+                  </label>
+                  <label class="q-switch" [class.is-disabled]="!question.highlight && highlightCount >= maxHighlights">
+                    <input type="checkbox" [checked]="question.highlight" (change)="toggleHighlight(question)"
+                           [disabled]="saving || (!question.highlight && highlightCount >= maxHighlights)" />
+                    <span><strong>{{ 'CF_SHOW_IN_LIST' | translate }}</strong>
+                      <small>{{ (!question.highlight && highlightCount >= maxHighlights ? 'CF_SHOW_IN_LIST_FULL' : 'CF_SHOW_IN_LIST_HINT') | translate }}</small></span>
+                  </label>
+                </div>
+
+                <div class="q-edit__foot">
+                  <button type="button" class="cf-button cf-button--small" (click)="editingId = null"><i-feather name="check"></i-feather>{{ 'CF_DONE' | translate }}</button>
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="cf-undo" *ngIf="removed" role="status">
+            <span>{{ 'CF_QUESTION_REMOVED' | translate }}</span>
+            <button type="button" class="text-link" (click)="undoRemove()">{{ 'CF_UNDO' | translate }}</button>
+          </div>
+
+          <!-- Add a question: a ready one, or a new one of any kind. -->
+          <div class="add-wrap">
+            <button type="button" class="cf-button add-button" [disabled]="saving || !canAddQuestion" (click)="toggleAddMenu()" [attr.aria-expanded]="addMenuOpen">
+              <i-feather name="plus"></i-feather>{{ 'CF_ADD_QUESTION' | translate }}
+            </button>
+            <span class="cf-note" *ngIf="!canAddQuestion">{{ 'CF_MAX_QUESTIONS' | translate:{ n: maxQuestions } }}</span>
+
+            <div class="add-menu" *ngIf="addMenuOpen">
+              <div class="add-menu__col" *ngIf="availableReadyQuestions.length">
+                <span class="add-menu__title">{{ 'CF_READY_QUESTIONS' | translate }}</span>
+                <button type="button" class="add-menu__item" *ngFor="let ready of availableReadyQuestions" (click)="addReady(ready)">
+                  <i-feather [name]="typeIcons[ready.type]"></i-feather><span dir="auto">{{ ready.label }}</span>
+                </button>
+              </div>
+              <div class="add-menu__col">
+                <span class="add-menu__title">{{ 'CF_NEW_QUESTION_OF_TYPE' | translate }}</span>
+                <button type="button" class="add-menu__item" *ngFor="let type of questionTypes" (click)="addNew(type)">
+                  <i-feather [name]="typeIcons[type]"></i-feather><span>{{ ('CF_TYPE_' + type) | translate }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Optional look: a few settings, each with a small sketch showing where it lands on the page. -->
         <section class="cf-card">
           <div class="cf-card__title">
             <h2>{{ 'CONTACT_LOOK_TITLE' | translate }}</h2>
@@ -114,6 +281,9 @@
                 <span class="field-count" [class.is-limit]="draft.message.length >= messageMax">{{ draft.message.length }}/{{ messageMax }}</span>
               </div>
               <div class="field-error" *ngIf="messageError">{{ messageError }}</div>
+              <label class="cf-label cf-label--spaced" for="contactIntro">{{ 'CF_INTRO_LABEL' | translate }} <span class="cf-optional">· {{ 'OPTIONAL' | translate }}</span></label>
+              <input id="contactIntro" class="cf-input" type="text" [maxlength]="introMax" [(ngModel)]="draft.intro" [disabled]="saving" [placeholder]="'CF_INTRO_PLACEHOLDER' | translate" />
+              <div class="field-error" *ngIf="introError">{{ introError }}</div>
             </div>
           </div>
 
@@ -134,29 +304,46 @@
               <i class="look-where__cover"></i><i class="look-where__avatar"></i><i class="look-where__title"></i><i class="look-where__field"></i><i class="look-where__field"></i>
             </span>
             <div class="look-item__body">
-              <span class="cf-label" id="contactPhoneLabel">{{ 'CONTACT_PHONE_SETTING_LABEL' | translate }}</span>
-              <div class="lang-switch" role="group" aria-labelledby="contactPhoneLabel">
-                <button type="button" *ngFor="let m of phoneModes" [class.is-active]="phoneMode === m.value" [attr.aria-pressed]="phoneMode === m.value" [disabled]="saving" (click)="setPhoneMode(m.value)">{{ m.label | translate }}</button>
+              <span class="cf-label" id="contactColorLabel">{{ 'CF_COLOR_LABEL' | translate }}</span>
+              <div class="swatches" role="group" aria-labelledby="contactColorLabel">
+                <button type="button" class="swatch swatch--default" [class.is-active]="!draft.accentColor" [attr.aria-pressed]="!draft.accentColor"
+                        [disabled]="saving" (click)="setAccent(null)" [title]="'CF_COLOR_DEFAULT' | translate">
+                  <span>{{ 'CF_COLOR_DEFAULT' | translate }}</span>
+                </button>
+                <button type="button" class="swatch" *ngFor="let color of swatches" [style.background]="color"
+                        [class.is-active]="isSwatch(color)" [attr.aria-pressed]="isSwatch(color)" [attr.aria-label]="color"
+                        [disabled]="saving" (click)="setAccent(color)"><i-feather name="check" *ngIf="isSwatch(color)"></i-feather></button>
+                <label class="swatch swatch--custom" [class.is-active]="customAccent" [title]="'CF_COLOR_OTHER' | translate"
+                       [style.background]="customAccent ? draft.accentColor : null">
+                  <i-feather [name]="customAccent ? 'check' : 'droplet'"></i-feather>
+                  <input type="color" [value]="draft.accentColor || '#18ABE9'" [disabled]="saving" (input)="setAccent($any($event.target).value)" [attr.aria-label]="'CF_COLOR_OTHER' | translate" />
+                </label>
+              </div>
+
+              <span class="cf-label cf-label--spaced" id="contactThemeLabel">{{ 'CF_THEME_LABEL' | translate }}</span>
+              <div class="lang-switch" role="group" aria-labelledby="contactThemeLabel">
+                <button type="button" *ngFor="let t of themes" [class.is-active]="(draft.theme || 'AUTO') === t.value" [attr.aria-pressed]="(draft.theme || 'AUTO') === t.value" [disabled]="saving" (click)="setTheme(t.value)">{{ t.label | translate }}</button>
               </div>
             </div>
           </div>
-
-          <div class="cf-alert cf-alert--inline" *ngIf="error" role="alert"><i-feather name="alert-circle"></i-feather><span>{{ error }}</span></div>
-
-          <!-- Always shown, so the coach knows changes need saving. -->
-          <footer class="cf-savebar">
-            <span class="cf-savebar__status">
-              <ng-container *ngIf="dirty"><span class="dot"></span>{{ 'UNSAVED_CHANGES' | translate }}</ng-container>
-              <ng-container *ngIf="!dirty && saved"><i-feather name="check-circle"></i-feather>{{ 'CHANGES_SAVED' | translate }}</ng-container>
-            </span>
-            <div class="cf-savebar__actions">
-              <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="resetDraft()">{{ 'CANCEL' | translate }}</button>
-              <button class="cf-button cf-button--primary" type="button" (click)="save()" [disabled]="!canSave">
-                {{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}
-              </button>
-            </div>
-          </footer>
         </section>
+
+        <div class="cf-alert cf-alert--inline" *ngIf="error" role="alert"><i-feather name="alert-circle"></i-feather><span>{{ error }}</span></div>
+
+        <!-- Always shown, stuck to the bottom: the coach knows changes need saving. -->
+        <footer class="cf-savebar">
+          <span class="cf-savebar__status">
+            <ng-container *ngIf="dirty && hasQuestionErrors"><i-feather name="alert-circle" class="is-error"></i-feather>{{ 'CF_FIX_QUESTIONS' | translate }}</ng-container>
+            <ng-container *ngIf="dirty && !hasQuestionErrors"><span class="dot"></span>{{ 'UNSAVED_CHANGES' | translate }}</ng-container>
+            <ng-container *ngIf="!dirty && saved"><i-feather name="check-circle"></i-feather>{{ 'CHANGES_SAVED' | translate }}</ng-container>
+          </span>
+          <div class="cf-savebar__actions">
+            <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="resetDraft()">{{ 'CANCEL' | translate }}</button>
+            <button class="cf-button cf-button--primary" type="button" (click)="save()" [disabled]="!canSave">
+              {{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}
+            </button>
+          </div>
+        </footer>
       </div>
 
       <!-- The real public page, rendered with the draft. -->
@@ -168,8 +355,9 @@
           </button>
         </div>
         <div class="cf-preview__frame">
-          <app-public-contact-form class="is-preview" [preview]="true" [previewForm]="previewForm"></app-public-contact-form>
+          <app-public-contact-form class="is-preview" [preview]="true" [previewForm]="previewForm" [focusQuestionId]="editingId"></app-public-contact-form>
         </div>
+        <p class="cf-preview__hint" *ngIf="draft.layout === 'STEPS'"><i-feather name="mouse-pointer"></i-feather>{{ 'CF_PREVIEW_TRY' | translate }}</p>
       </aside>
     </div>
   </ng-container>
@@ -190,7 +378,7 @@
     </div>
     <div class="cf-overlay__body">
       <div class="cf-overlay__frame" [class.cf-overlay__frame--mobile]="previewDevice === 'mobile'">
-        <app-public-contact-form class="is-preview" [preview]="true" [previewForm]="previewForm"></app-public-contact-form>
+        <app-public-contact-form class="is-preview" [preview]="true" [interactive]="true" [previewForm]="previewForm"></app-public-contact-form>
       </div>
     </div>
   </div>
