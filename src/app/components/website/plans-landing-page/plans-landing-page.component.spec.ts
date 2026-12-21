@@ -160,6 +160,28 @@ describe('PlansLandingPageComponent', () => {
     expect(links).toEqual(['/register?planId=4', '/register?planId=5', '/register?planId=6']);
   });
 
+  it('lists the features of the catalog (Plan features), not the old free texts (2026-12-21)', async () => {
+    onboardingService.getPlans.and.returnValue(of([plan({
+      features: [{ textFr: 'Ancienne phrase' }],
+      featureValues: [
+        { code: 'feature.ai_connect', kind: 'QUANTITY', labelFr: 'ChatGPT / Claude', paid: 300, trial: 300 },
+        { code: 'feature.website', kind: 'ON_OFF', labelFr: 'Site', paid: null, trial: 0 },
+        { code: 'feature.branding', kind: 'ON_OFF', labelFr: 'Branding', paid: 0, trial: 0 },
+        { code: 'feature.hidden', kind: 'ON_OFF', labelFr: 'Cachée', paid: null, shownToBuyers: false }
+      ]
+    })]));
+    const page = await create();
+    const items = Array.from(page.querySelectorAll<HTMLElement>('.plan-features li'));
+
+    expect(page.textContent).not.toContain('Ancienne phrase');
+    expect(items.map((li) => li.dataset['feature'])).toEqual(['feature.ai_connect', 'feature.website', 'feature.branding']);
+    expect(items[0].textContent).toContain('PLAN_FEATURE_PER_MONTH');
+    expect(items[0].classList).not.toContain('locked');
+    expect(items[1].textContent).toContain('PLANS_PAGE_AFTER_TRIAL');
+    expect(items[1].classList).toContain('locked');
+    expect(items[2].classList).toContain('excluded');
+  });
+
   it('marks yearly as coming soon when no plan is yearly', async () => {
     const page = await create();
     const [monthly, yearly] = Array.from(page.querySelectorAll<HTMLButtonElement>('.pill'));
