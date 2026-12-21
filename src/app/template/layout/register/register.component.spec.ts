@@ -595,4 +595,20 @@ describe('RegisterComponent', () => {
       expect(onboardingService.checkReferralCode).not.toHaveBeenCalled();
     });
   });
+
+  it('a username with a space is refused before the email code is sent (2026-12-21)', () => {
+    const c = create({ invitationToken: 'tok' });
+    c.signupForm.patchValue({
+      username: 'Julie Martin', firstName: 'Julie', lastName: 'Martin', email: 'julie@example.com',
+      password: 'a-long-password-1', confirmPassword: 'a-long-password-1'
+    });
+    c.onSubmit();
+    expect(registerService.sendEmailCode).not.toHaveBeenCalled();
+    expect(c.getFieldError('username')).toBe('REGISTER_USERNAME_INVALID');
+
+    c.signupForm.patchValue({ username: 'julie.martin' });
+    expect(c.signupForm.get('username')!.valid).toBeTrue();
+    c.signupForm.patchValue({ username: 'جميلة_1' });
+    expect(c.signupForm.get('username')!.valid).withContext('letters of any language').toBeTrue();
+  });
 });
