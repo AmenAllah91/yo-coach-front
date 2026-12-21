@@ -95,12 +95,23 @@
           <span *ngIf="!lead.email && !lead.phone" class="contact-missing">{{ 'LEAD_NO_CONTACT' | translate }}</span>
         </div>
 
+        <!-- The answers the coach chose to see here, then the whole application. -->
+        <div class="lead-answers" *ngIf="highlights(lead).length">
+          <span class="answer-chip" *ngFor="let answer of highlights(lead)" [title]="answer.label">
+            <small dir="auto">{{ answer.label }}</small><strong dir="auto">{{ answerText(answer) }}</strong>
+          </span>
+        </div>
+
         <div class="lead-message" *ngIf="lead.message">
           <p [class.is-clamped]="isLongMessage(lead) && !expandedIds.has(lead.id)">{{ lead.message }}</p>
           <button *ngIf="isLongMessage(lead)" type="button" class="text-button" (click)="toggleMessage(lead.id)">
             {{ (expandedIds.has(lead.id) ? 'SHOW_LESS' : 'SHOW_MORE') | translate }}
           </button>
         </div>
+
+        <button *ngIf="lead.answers?.length" type="button" class="application-link" (click)="openApplication(lead)">
+          <i-feather name="clipboard"></i-feather>{{ 'LEAD_SEE_APPLICATION' | translate:{ n: lead.answers!.length } }}<i-feather name="chevron-right" class="flip-rtl"></i-feather>
+        </button>
       </div>
 
       <div class="lead-actions">
@@ -173,6 +184,44 @@
     </button>
   </nav>
 </section>
+
+<!-- All the answers of one lead, on the side. -->
+<div class="app-drawer" *ngIf="openedLead as lead" role="dialog" aria-modal="true" [attr.aria-label]="'LEAD_APPLICATION' | translate">
+  <div class="app-drawer__backdrop" (click)="closeApplication()"></div>
+  <aside class="app-drawer__panel">
+    <header class="app-drawer__head">
+      <div class="lead-avatar lead-avatar--{{ statusOf(lead) | lowercase }}" aria-hidden="true">{{ initials(lead) }}</div>
+      <div class="app-drawer__who">
+        <h2>{{ getLeadFullName(lead) }}</h2>
+        <time [attr.datetime]="lead.createdAt">{{ formatDate(lead.createdAt) }}</time>
+      </div>
+      <button type="button" class="icon-action" (click)="closeApplication()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+    </header>
+
+    <div class="app-drawer__contacts">
+      <a *ngIf="lead.email" class="contact-link" [href]="mailUrl(lead)"><i-feather name="mail"></i-feather><span>{{ lead.email }}</span></a>
+      <a *ngIf="lead.phone" class="contact-link" [href]="telUrl(lead.phone)"><i-feather name="phone"></i-feather><span>{{ lead.phone }}</span></a>
+      <a *ngIf="whatsappUrl(lead.phone) as whatsapp" class="contact-link" [href]="whatsapp" target="_blank" rel="noopener noreferrer"><i-feather name="message-circle"></i-feather><span>{{ 'WHATSAPP' | translate }}</span></a>
+    </div>
+
+    <h3 class="app-drawer__title">{{ 'LEAD_APPLICATION' | translate }}</h3>
+    <dl class="answers">
+      <div class="answer" *ngFor="let answer of lead.answers">
+        <dt dir="auto">{{ answer.label }}</dt>
+        <dd dir="auto">{{ answerText(answer) }}</dd>
+      </div>
+    </dl>
+
+    <footer class="app-drawer__foot">
+      <button *ngIf="statusOf(lead) !== 'INVITED'" class="leads-button leads-button--primary" type="button"
+              [disabled]="!lead.email || !!processingLeadId" (click)="invite(lead)">
+        <i-feather [name]="processingLeadId === lead.id ? 'loader' : 'send'" [class.spin]="processingLeadId === lead.id"></i-feather>
+        {{ (processingLeadId === lead.id ? 'SENDING' : 'LEAD_INVITE_AS_CLIENT') | translate }}
+      </button>
+      <span *ngIf="statusOf(lead) === 'INVITED'" class="invited-note"><i-feather name="check"></i-feather>{{ 'INVITATION_SENT' | translate }}</span>
+    </footer>
+  </aside>
+</div>
 
 <app-add-client-modal
   *ngIf="showInviteModal"

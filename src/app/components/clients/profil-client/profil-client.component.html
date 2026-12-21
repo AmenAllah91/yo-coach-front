@@ -811,6 +811,19 @@
                 <div class="ck-item__sub"><span class="ck-item__when">{{ signupAnswers.formTitle || ('SIGNUP_ANSWERS.FORM' | translate) }}</span></div>
               </div>
             </div>
+
+            <!-- The application sent through the contact form, before becoming a client. -->
+            <div class="ck-items ck-items--signup" *ngIf="applicationAnswers && checkinFilter === 'all'">
+              <div class="ck-item ck-item--signup" role="button" tabindex="0"
+                   [class.is-selected]="selectedCheckinKey === 'application'"
+                   (click)="selectCheckin('application')" (keydown.enter)="selectCheckin('application')">
+                <div class="ck-item__main">
+                  <span class="ck-item__title">{{ 'PROFILE_CHECKINS.APPLICATION_ITEM' | translate }}</span>
+                  <span class="ck-item__date">{{ applicationAnswers.submittedAt ? shortDay(applicationAnswers.submittedAt) : '' }}</span>
+                </div>
+                <div class="ck-item__sub"><span class="ck-item__when">{{ 'PROFILE_CHECKINS.APPLICATION_FORM' | translate }}</span></div>
+              </div>
+            </div>
           </aside>
 
           <!-- The chosen check-in, read in place -->
@@ -897,13 +910,23 @@
             </ng-container>
 
             <ng-template #otherPane>
-              <ng-container *ngIf="signupSelected; else nothingChosen">
+              <ng-container *ngIf="signupSelected || applicationSelected; else nothingChosen">
+              <ng-container *ngIf="signupSelected">
                 <header class="ck-pane__head">
                   <div class="ck-pane__titles">
                     <h3 class="ck-pane__title">{{ 'PROFILE_CHECKINS.SIGNUP_ITEM' | translate }}</h3>
                   </div>
                 </header>
                 <app-signup-answers [clientId]="clientId" [preloaded]="signupAnswers" [embedded]="true"></app-signup-answers>
+              </ng-container>
+              <ng-container *ngIf="applicationSelected">
+                <header class="ck-pane__head">
+                  <div class="ck-pane__titles">
+                    <h3 class="ck-pane__title">{{ 'PROFILE_CHECKINS.APPLICATION_ITEM' | translate }}</h3>
+                  </div>
+                </header>
+                <app-signup-answers [clientId]="clientId" [preloaded]="applicationAnswers" [embedded]="true"></app-signup-answers>
+              </ng-container>
               </ng-container>
               <ng-template #nothingChosen>
                 <p class="ck-pane__empty">{{ 'PROFILE_CHECKINS.CHOOSE_ONE' | translate }}</p>
