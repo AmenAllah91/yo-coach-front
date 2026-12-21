@@ -5,6 +5,7 @@ import {
   EventEmitter,
   OnChanges,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,13 +13,27 @@ import { FeatherModule } from 'angular-feather';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import {
+  NUTRITION_CHOICE_ICONS,
+  NUTRITION_CHOICE_TEXTS,
+  NUTRITION_CHOICE_TITLES,
+  NutritionPlanChoice,
+  NutritionStartChoice,
+  nutritionChoices,
+  onlyChoice,
+} from './plan-type-choices';
 
-export type NutritionPlanChoice = 'full' | 'macro-total' | 'macro-each';
+export type { NutritionPlanChoice } from './plan-type-choices';
+
+import { NutritionAiDialogComponent } from '../nutrition-ai-dialog/nutrition-ai-dialog.component';
+import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
+import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 
 @Component({
   selector: 'app-choose-plan-type-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  imports: [IfFeatureOnDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, NutritionAiDialogComponent, AiQuotaComponent],
   templateUrl: './choose-plan-type-modal.component.html',
   styleUrls: ['./choose-plan-type-modal.component.scss'],
 })
@@ -34,9 +49,21 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
   @Input() presetEndDate = '';
   @Input() skipDurationStep = false;
   @Input() selectOnly = false;
+  /** Admin on the « Modèles YoCoach » tab: the new plan is a YoCoach template (the editor ticks it). */
+  @Input() asTemplate = false;
+  /**
+   * The page can import a PDF / Excel: « Importer un fichier » is the 4th card (2026-12-09, when files are on in
+   * Settings). Chosen, {@link importFile} is emitted and the page opens its own import window (it hides this one).
+   */
+  @Input() fileOption = false;
 
   @Output() onClose = new EventEmitter<void>();
   @Output() planTypeSelected = new EventEmitter<NutritionPlanChoice>();
+  @Output() importFile = new EventEmitter<void>();
+
+  readonly choiceTitles = NUTRITION_CHOICE_TITLES;
+  readonly choiceTexts = NUTRITION_CHOICE_TEXTS;
+  readonly choiceIcons = NUTRITION_CHOICE_ICONS;
 
   showDurationModal = false;
   nutritionDurationWeeks = 4;
@@ -54,6 +81,8 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
     if (changes['isVisible']?.currentValue === true) {
       this.showDurationModal = false;
       this.nutritionProgramName = this.presetProgramName || '';
+      // Settings › Preferences › « Durée d'un nouveau programme » (2026-12-09), unless the caller gives one.
+      this.nutritionDurationWeeks = this.coachSettingsService.getProgramWeeks();
       this.nutritionDurationWeeks = this.normalizedPresetDurationWeeks;
       this.selectedPlanType = null;
 
@@ -105,12 +134,73 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
     return this.canCreateFullMealPlan || this.canCreateAnyMacroPlan;
   }
 
+  /** The cards of the first step, the types switched off in Settings left out. */
+  get choices(): NutritionStartChoice[] {
+    const config = this.coachSettingsService.getConfig();
+    return nutritionChoices(
+      {
+        fullMealPlan: this.canCreateFullMealPlan,
+        macroPlanDaily: this.canCreateMacroDailyPlan,
+        macroPlanMeal: this.canCreateMacroEachMealPlan,
+        nutritionFileEnabled: config.nutrition?.nutritionFileEnabled,
+      },
+      this.fileOption && !this.asTemplate,
+    );
+  }
+
+  choose(choice: NutritionStartChoice): void {
+    if (choice === 'file') {
+      this.showDurationModal = false;
+      this.selectedPlanType = null;
+      this.importFile.emit();
+      return;
+    }
+    this.selectPlanType(choice);
+  }
+
   get shouldShowMainModal(): boolean {
-    return this.isVisible && !this.showDurationModal;
+    return this.isVisible && !this.showDurationModal && !this.aiOpen;
   }
 
   get shouldShowDurationModal(): boolean {
-    return this.isVisible && this.showDurationModal && !!this.selectedPlanType;
+    return this.isVisible && this.showDurationModal && !!this.selectedPlanType && !this.aiOpen;
+  }
+
+  /** IA-43: the AI meal plan, from the details of a full meal plan (same duration, same client and dates). */
+  @ViewChild(NutritionAiDialogComponent) nutritionAi?: NutritionAiDialogComponent;
+  aiOpen = false;
+  private aiDone = false;
+
+  get aiLanguage(): 'fr' | 'en' | 'ar' {
+    const lang = (this.translate.currentLang || 'fr').slice(0, 2);
+    return lang === 'en' || lang === 'ar' ? lang : 'fr';
+  }
+
+  openNutritionAi(): void {
+    this.aiOpen = true;
+    this.aiDone = false;
+    this.nutritionAi?.open({ weeks: this.normalizedDurationWeeks, clientId: this.isAssign ? this.idClient : null });
+  }
+
+  /** The editor opens with the draft (nothing saved until the coach saves it). */
+  openNutritionAiDraft(draft: NutritionAiDraft): void {
+    this.aiDone = true;
+    const queryParams: any = {
+      type: 'each',
+      assignAfterCreate: this.assignAfterCreate,
+      durationWeeks: draft.plan.durationWeeks || this.normalizedDurationWeeks,
+    };
+    this.addPresetSchedule(queryParams);
+    if (this.returnUrl) queryParams.returnUrl = this.returnUrl;
+    const route = this.isAssign ? [`/clients/create-full-plan/${this.idClient}`] : ['/nutrition/create-full-plan'];
+    this.aiOpen = false;
+    this.closeModal();
+    void this.router.navigate(route, { queryParams, state: { aiDraft: draft } });
+  }
+
+  onNutritionAiClosed(): void {
+    if (this.aiDone) return;
+    this.aiOpen = false; // back to the details window
   }
 
   closeModal(): void {
@@ -198,18 +288,12 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
     this.router.navigate(['/nutrition/create-full-plan'], { queryParams });
   }
 
+  /** A single card left (the others switched off in Settings): it is taken at once. */
   private applyAutoSelectionRules(): void {
     if (!this.isVisible) return;
 
-    const enabledChoices: NutritionPlanChoice[] = [];
-
-    if (this.canCreateFullMealPlan) enabledChoices.push('full');
-    if (this.canCreateMacroDailyPlan) enabledChoices.push('macro-total');
-    if (this.canCreateMacroEachMealPlan) enabledChoices.push('macro-each');
-
-    if (enabledChoices.length === 1) {
-      this.selectPlanType(enabledChoices[0]);
-    }
+    const single = onlyChoice(this.choices);
+    if (single) this.choose(single);
   }
 
   private navigateToMacroDaily(): void {
@@ -286,6 +370,10 @@ export class ChoosePlanTypeModalComponent implements OnChanges {
   }
 
   private addPresetSchedule(queryParams: any): void {
+    if (this.asTemplate && !this.isAssign) {
+      queryParams.template = '1';
+    }
+
     if (this.presetStartDate) {
       queryParams.startDate = this.presetStartDate;
     }

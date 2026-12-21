@@ -1,78 +1,122 @@
-<div class="np-root">
-  <!-- Standard application page header — intentionally identical to Workout. -->
-  <input type="checkbox" id="np-mobile-nutrition-weeks" class="np-mobile-structure-toggle" aria-hidden="true" />
-  <div class="np-pagehead">
-    <button type="button" class="np-back app-page-back" aria-label="Back" (click)="goBack()">
+<div class="np-root np-layout" [class.settings-collapsed]="!draft.settingsVisible" [class.mobile-structure-open]="mobileStructureOpen" [class.is-client]="clientMode.active" [class.is-readonly]="draft.readOnly" [class.is-calendar]="cal.viewMode === 'calendar'" [class.is-cal-editing]="cal.editing" [class.pc-embedded]="cal.embedded">
+  <!-- Same toolbar as the workout builder: back, title, structure (phones), save. -->
+  <header class="np-toolbar">
+    <button type="button" class="np-toolbar__back app-page-back" [attr.aria-label]="'BACK' | translate" (click)="goBack()">
       <svg viewBox="0 0 24 24" class="np-ico" aria-hidden="true">
-        <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </button>
-    <div class="np-pagehead__copy">
-      <h1 class="np-h5">Create Nutrition Plan</h1>
-      <p class="np-pagehead__meta">{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</p>
+    <div class="np-toolbar__title">
+      <!-- À qui est ce plan (2026-12-09) : « Nutrition de Julie » pour sa copie, « Bibliothèque » pour le modèle. -->
+      <h1 *ngIf="clientMode.clientName && !draft.readOnly; else plainTitle">{{ 'CLIENT_NUTRITION_TITLE' | translate: { name: clientMode.clientName } }}</h1>
+      <ng-template #plainTitle><h1>{{ (draft.readOnly ? 'ASSIGN_FLOW.READONLY_TITLE_NUTRITION' : draft.hasPlan ? 'EDIT_NUTRITION_PLAN' : 'CREATE_NUTRITION_PLAN') | translate }}</h1></ng-template>
+      <p class="np-toolbar__meta">
+        <span class="np-toolbar__name np-toolbar__where" *ngIf="!clientMode.active">{{ 'EDITOR_LIBRARY_TAG' | translate }}</span>
+        <span class="np-toolbar__name" *ngIf="planName?.trim()">{{ planName }}</span>
+        <span class="np-toolbar__name" *ngIf="clientMode.clientName && draft.readOnly">{{ clientMode.clientName }}</span>
+        <span *ngIf="clientMode.active; else libraryCount">{{ programSchedule.formatDate(clientMode.startDate) }} – {{ programSchedule.formatDate(clientMode.endDate) }}</span>
+        <ng-template #libraryCount><span>{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</span></ng-template>
+      </p>
     </div>
-    <label for="np-mobile-nutrition-weeks" class="np-mobile-weeks-btn" role="button" tabindex="0">
+    <!-- Programme déjà créé : ses informations (nom, description, durée, dates) se modifient ici, plus dans une carte. -->
+    <app-view-switch [mode]="cal.viewMode" (modeChange)="cal.setViewMode($event)"></app-view-switch>
+    <button type="button" class="np-toolbar__edit" *ngIf="draft.hasPlan && !draft.readOnly" (click)="openPlanEdit()"
+            [title]="'PLAN_EDIT_HINT' | translate" [attr.aria-label]="'PLAN_EDIT_BUTTON' | translate">
+      <i-feather name="edit-2" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'PLAN_EDIT_BUTTON' | translate }}</span>
+    </button>
+    <!-- « Adapter les calories » : un seul facteur pour tous les jours modifiables, rien n'est enregistré tout seul. -->
+    <button type="button" class="np-toolbar__edit" *ngIf="!draft.readOnly" (click)="scaleOpen = true"
+            [title]="'NUTRITION_SCALE.HINT' | translate" [attr.aria-label]="'NUTRITION_SCALE.BUTTON' | translate">
+      <i-feather name="sliders" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'NUTRITION_SCALE.BUTTON' | translate }}</span>
+    </button>
+    <!-- « Assigner » sans repasser par la liste (2026-12-09) ; d'abord enregistrer, sinon le client recevrait l'ancienne version. -->
+    <button type="button" class="np-toolbar__edit" *ngIf="draft.canAssign(clientMode.active, cal.embedded)" [disabled]="cal.unsaved || draft.saving"
+            (click)="draft.openAssign()" [title]="(cal.unsaved ? 'EDITOR_ASSIGN_SAVE_FIRST' : 'EDITOR_ASSIGN_HINT') | translate" [attr.aria-label]="'EDITOR_ASSIGN_HINT' | translate">
+      <i-feather name="users" class="np-ico"></i-feather>
+      <span class="np-toolbar__editlabel">{{ 'EDITOR_ASSIGN_BUTTON' | translate }}</span>
+    </button>
+    <button type="button" class="np-toolbar__weeks" (click)="mobileStructureOpen = !mobileStructureOpen" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>
-      <span>Weeks</span>
-    </label>
-  </div>
+      <span>{{ 'PROGRAM_STRUCTURE' | translate }}</span>
+    </button>
+    <div class="np-toolbar__save" *ngIf="!draft.readOnly">
+      <span class="np-toolbar__status" [class.is-error]="!draft.saving && draft.error" [class.is-unsaved]="!draft.saving && !draft.error && cal.unsaved" [class.has-saved]="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt" [attr.title]="draft.error || null" role="status" aria-live="polite">
+        <ng-container *ngIf="draft.saving">{{ 'SAVING' | translate }}</ng-container>
+        <ng-container *ngIf="!draft.saving && draft.error">{{ draft.error }}</ng-container>
+        <!-- Un changement pas encore enregistré : on le dit tant que le coach n'a pas cliqué sur Enregistrer. -->
+        <ng-container *ngIf="!draft.saving && !draft.error && cal.unsaved"><span class="np-unsaved-dot" aria-hidden="true"></span><span class="np-unsaved-long">{{ 'UNSAVED_CHANGES' | translate }}</span><span class="np-unsaved-short">{{ 'NUTRITION_CALENDAR.NOT_SAVED' | translate }}</span></ng-container>
+        <ng-container *ngIf="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt"><svg class="np-toolbar__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="np-toolbar__savedlabel">{{ 'WORKOUT_SAVED' | translate }}</span> {{ draft.savedAt | date:'HH:mm' }}</ng-container>
+      </span>
+      <button type="button" class="np-toolbar__savebtn" [class.has-changes]="cal.unsaved && !draft.saving" [class.is-busy]="draft.saving" [attr.aria-busy]="draft.saving" (click)="draft.saveDraft(days, savePlanFn)" [disabled]="draft.saving" [attr.aria-label]="'SAVE' | translate">
+        <span class="np-toolbar__spinner" *ngIf="draft.saving" aria-hidden="true"></span>
+        <svg *ngIf="!draft.saving" viewBox="0 0 24 24" class="np-ico" aria-hidden="true">
+          <path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="np-toolbar__savelabel">{{ (draft.saving ? 'SAVING' : 'SAVE') | translate }}</span>
+        <span class="np-toolbar__savelabel np-toolbar__savelabel--short">{{ draft.saving ? '…' : ('SAVE' | translate) }}</span>
+      </button>
+    </div>
+  </header>
   <div class="np-shell">
-    <aside class="np-aside">
-      <div class="np-aside__head">
-        <h2 class="np-h6">{{ 'PROGRAM_STRUCTURE' | translate }}</h2>
-        <p class="np-aside__sub">{{ 'WEEKS_DAYS_COUNT' | translate:{ weeks: nutritionWeeks.length, days: days.length } }}</p>
-        <button type="button" class="np-link" (click)="draft.toggleAllWeeks(nutritionWeeks.length)">
-          <i-feather [name]="draft.allWeeksExpanded(nutritionWeeks.length) ? 'minimize-2' : 'maximize-2'" class="np-ico"></i-feather>
-          {{ (draft.allWeeksExpanded(nutritionWeeks.length) ? 'COLLAPSE_ALL' : 'EXPAND_ALL') | translate }}
-        </button>
-      </div>
-      <div class="np-aside__body" cdkDropList [cdkDropListData]="days" (cdkDropListDropped)="onDropDay($event)">
-        <div class="np-week-card" *ngFor="let week of nutritionWeeks">
-          <button type="button" class="np-week-card__head" (click)="draft.toggleWeek(week.weekNumber)" [attr.aria-expanded]="!draft.collapsedWeeks.has(week.weekNumber)">
-            <div class="np-week-card__head-top">
-              <i-feather [name]="draft.collapsedWeeks.has(week.weekNumber) ? 'chevron-right' : 'chevron-down'" class="np-week-card__chevron"></i-feather>
-              <strong>{{ 'WEEK_NUMBER' | translate:{ number: week.weekNumber } }}</strong>
-              <span class="np-week-card__status" [class.is-published]="draft.isPublished(week.weekNumber)">{{ (draft.isPublished(week.weekNumber) ? 'WORKOUT_PUBLISHED' : 'WORKOUT_DRAFT') | translate }}</span>
-              <span class="np-week-card__range" *ngIf="draft.weekDates(days, week.weekNumber)">{{ draft.weekDates(days, week.weekNumber) }}</span>
-              <span class="np-week-card__count">{{ draft.readyCount(days, week.weekNumber) }}/7 {{ 'WORKOUT_READY' | translate | lowercase }}</span>
-            </div>
-          </button>
-          <ng-container *ngIf="!draft.collapsedWeeks.has(week.weekNumber)">
-            <ng-container *ngFor="let item of week.days">
-              <div class="np-dayrow" cdkDrag [class.is-active]="selectedDay?.id === item.day.id">
-                <button type="button" class="np-day" [class.is-active]="selectedDay?.id === item.day.id" (click)="selectDay(item.day)">
-                  <span class="np-day-state" [class.ready]="draft.dayState(item.day) === 'READY'" [class.rest]="draft.dayState(item.day) === 'CHEAT'"><i-feather [name]="draft.dayState(item.day) === 'READY' ? 'check-circle' : draft.dayState(item.day) === 'CHEAT' ? 'moon' : 'circle'"></i-feather></span>
-                  <span class="np-day__topline">
-                    <span class="np-day__title">{{ 'DAY_NUMBER' | translate:{ number: item.index % 7 + 1 } }}</span>
-                    <span class="np-day__dateLine">{{ draft.dayDate(item.day) }}</span>
-                  </span>
-                  <small class="np-day__meta">
-                    {{ (draft.dayState(item.day) === 'READY' ? 'WORKOUT_READY' : draft.dayState(item.day) === 'CHEAT' ? 'CHEAT_MEAL' : 'WORKOUT_EMPTY') | translate }}
-                  </small>
-                </button>
-              </div>
-            </ng-container>
-          </ng-container>
-        </div>
-        <button class="np-btn np-btn--dash np-btn--ghost np-btn--full" (click)="addDay()">
-          <i-feather name="plus" class="np-ico"></i-feather>
-          {{ 'ADD_DAY' | translate }}
-        </button>
-        <div class="np-stack">
-          <button class="np-rowbtn" (click)="duplicateSelectedDay()">
-            <span>{{ 'DUPLICATE_DAY' | translate }}</span>
-            <i-feather name="copy" class="np-ico"></i-feather>
-          </button>
-        </div>
-      </div>
-    </aside>
+    <app-program-structure-rail
+      [weeks]="railWeeks"
+      [days]="days"
+      [activeDay]="selectedDay"
+      restLabel="NUTRITION_FREE_DAY"
+      [allExpanded]="draft.allWeeksExpanded(nutritionWeeks.length)"
+      [readOnly]="draft.readOnly"
+      [canAddWeek]="!(cal.weekCount >= cal.maxWeeks && !(days.length % 7))"
+      [canCopyDay]="copy.canCopyDay"
+      [addWeekLabel]="'NUTRITION_CALENDAR.ADD_WEEK' | translate"
+      [canDeleteWeek]="true"
+      [deleteWeekLabel]="'NUTRITION_CALENDAR.DELETE_WEEK' | translate"
+      (daySelect)="selectDay($event)"
+      (weekToggle)="draft.toggleWeek($event.key)"
+      (toggleAll)="draft.toggleAllWeeks(nutritionWeeks.length)"
+      (weekDuplicate)="duplicateWeek($event.week, $event.event)"
+      (dayDrop)="onDropDay($event)"
+      (addWeek)="cal.addWeek()"
+      (weekDelete)="cal.deleteWeek($event)"
+      (copyDay)="copy.openDay()"
+      (closePanel)="mobileStructureOpen = false"
+    ></app-program-structure-rail>
+    <button type="button" class="np-mobile-structure-backdrop" *ngIf="mobileStructureOpen" (click)="mobileStructureOpen = false" [attr.aria-label]="'CLOSE_WEEKS' | translate"></button>
 
 <main class="np-main">
-      <section class="np-card np-card--settings">
+      <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
+      <app-nutrition-copies *ngIf="!clientMode.active && draft.currentPlanId" [planId]="draft.currentPlanId" editorPath="clients/create-full-plan"></app-nutrition-copies>
+      <!-- A finished or stopped client plan (A9): read-only, « Dupliquer » to reuse it. -->
+      <!-- IA-43 / IA-53: a meal plan proposed by the AI, not saved yet, and the cases that need care. -->
+      <div class="np-ai" *ngIf="(aiDraftShown && hasUnsavedChanges()) || aiWarnings.length" role="status">
+        <p *ngIf="aiDraftShown && hasUnsavedChanges()"><span aria-hidden="true">✨</span> {{ 'AI_NUTRITION_APPLIED' | translate }}</p>
+        <p *ngIf="aiWarnings.length" class="np-ai__warn">
+          <span aria-hidden="true">⚠</span> {{ 'AI_WORKOUT_HEALTH' | translate }}
+          <ng-container *ngFor="let w of aiWarnings"> · {{ ('AI_WORKOUT_WARNING_' + w) | translate }}</ng-container>
+        </p>
+      </div>
+      <app-locked-program-banner *ngIf="draft.readOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
+      <!-- A longer client plan that reaches the next one (P9): banner now, « Décaler » / « Retirer » at the save. -->
+      <app-program-overflow
+        *ngIf="clientMode.active && !draft.readOnly && draft.currentPlanId"
+        kind="NUTRITION"
+        [planId]="draft.currentPlanId"
+        [clientId]="clientMode.clientId"
+        [programName]="planName"
+        [startDate]="clientMode.startDate"
+        [dayCount]="days.length"
+        [savedEnd]="draft.savedEnd"
+        (chosen)="onOverflowChosen($event)"
+      ></app-program-overflow>
+      <section class="np-card np-card--settings" *ngIf="!draft.hasPlan" [attr.inert]="draft.readOnly ? '' : null">
         <div class="np-settings-kicker">
           <span class="np-settings-kicker__dot"></span>
-          <span>{{ 'GLOBAL_PLAN_SETTINGS' | translate }}</span>
-        <button type="button" class="np-link" (click)="draft.settingsVisible = !draft.settingsVisible">{{ draft.settingsVisible ? 'Hide' : 'Show' }} Global Plan Settings</button></div>
+          <span>{{ 'GLOBAL_PLAN_SETTINGS' | translate }}</span><span class="np-settings-summary" *ngIf="!draft.settingsVisible">{{ planName }} · {{ nutritionWeeks.length }} {{ 'WEEKS' | translate }}<ng-container *ngIf="clientMode.active"> · {{ programSchedule.formatDate(clientMode.startDate) }} – {{ programSchedule.formatDate(clientMode.endDate) }}</ng-container></span>
+          <button type="button" class="np-link np-settings-toggle" (click)="draft.settingsVisible = !draft.settingsVisible">
+            {{ (draft.settingsVisible ? 'WORKOUT_HIDE' : 'WORKOUT_SHOW') | translate }}
+            <i-feather [name]="draft.settingsVisible ? 'chevron-up' : 'chevron-down'" class="np-ico"></i-feather>
+          </button></div>
 <ng-container *ngIf="draft.settingsVisible">
 
         <div class="np-global-fields"><div class="np-field">
@@ -92,7 +136,26 @@
               {{ 'WEEK_DAY_OPTION' | translate:{weeks: option, days: option * 7} }}
             </option>
           </select>
+          <p class="np-help np-weeks-issue" *ngIf="draft.weeksIssue(days) as weeksIssue" role="alert">{{ weeksIssue }}</p>
         </div></div>
+
+        <!-- Dates of a client plan: where the client is, the days they see, « Modifier les dates » right here. -->
+        <app-client-program-dates
+          *ngIf="clientMode.active"
+          kind="NUTRITION"
+          [planId]="draft.currentPlanId"
+          [planName]="planName"
+          [clientId]="clientMode.clientId"
+          [clientName]="clientMode.clientName"
+          [startDate]="clientMode.startDate"
+          [endDate]="clientMode.endDate"
+          [dayCount]="days.length"
+          [visibleDays]="draft.visibleDaysCount(days)"
+          [started]="clientMode.started(days)"
+          [readOnly]="draft.readOnly"
+          [stoppedAt]="draft.stoppedAt"
+          (moved)="clientMode.moved($event.start, days, draft)"
+        ></app-client-program-dates>
 
         <ng-container
           *ngIf="!showPlanDescription && !planDescription; else planDescBlock"
@@ -128,7 +191,9 @@
 
 
 
-        <div class="np-field np-template-visibility" *ngIf="canCreateTemplate">
+        
+
+        <div class="np-field np-template-visibility" *ngIf="canCreateTemplate && !clientMode.active">
           <label class="np-checkline">
             <input
               type="checkbox"
@@ -149,20 +214,51 @@
         </ng-container>
       </section>
 
-      <app-workout-week-panel [compact]="true" *ngIf="selectedDay" [week]="draft.selectedWeek(days, selectedDay)" [ready]="draft.readyCount(days, draft.selectedWeek(days, selectedDay))" [published]="draft.isPublished(draft.selectedWeek(days, selectedDay))" [range]="draft.weekDates(days, draft.selectedWeek(days, selectedDay))" [saving]="draft.saving" [savedAt]="draft.savedAt" [error]="draft.error" (save)="savePlan()" (publish)="savePlan(draft.selectedWeek(days, selectedDay))"></app-workout-week-panel>
 
-      <section class="np-card np-card--day">
-        <div class="np-week-actions" *ngIf="selectedDay">
-          <strong>Week {{ draft.selectedWeek(days, selectedDay) }} · {{ draft.isPublished(draft.selectedWeek(days, selectedDay)) ? 'Published' : 'Draft' }} · {{ draft.readyCount(days, draft.selectedWeek(days, selectedDay)) }}/7 days ready</strong>
-          <div class="np-week-actions__buttons">
-            <button type="button" class="np-btn" [disabled]="draft.saving" (click)="savePlan()">{{ draft.saving ? 'Saving…' : 'Save draft' }}</button>
-            <button type="button" class="np-btn np-btn--primary" [disabled]="draft.saving || draft.readyCount(days, draft.selectedWeek(days, selectedDay)) !== 7 || draft.isPublished(draft.selectedWeek(days, selectedDay))" (click)="savePlan(draft.selectedWeek(days, selectedDay))">Publish week {{ draft.selectedWeek(days, selectedDay) }}</button>
-            <small *ngIf="draft.savedAt" role="status">Saved {{ draft.savedAt | date:'HH:mm' }}</small>
-          </div>
-          <p>Draft weeks are hidden from clients. Publish a completed week when it is ready.</p>
+      <!-- Mode Calendrier (shared/program-calendar) : une ligne par semaine ; un clic ouvre la fenêtre du jour. -->
+      <app-program-calendar
+        *ngIf="cal.viewMode === 'calendar' && !cal.embedded"
+        class="np-card pc-card"
+        kind="NUTRITION"
+        [legend]="clientMode.active"
+        [weeks]="cal.weeks"
+        [columns]="cal.columns"
+        [todayColumn]="cal.todayColumn"
+        [readOnly]="draft.readOnly"
+        [detailed]="cal.detailed"
+        [selected]="selectedDay"
+        [highlight]="cal.win.opened"
+        [weekCount]="cal.weekCount"
+        [maxWeeks]="cal.maxWeeks"
+        [canCopy]="!copy.readOnly"
+        [canClear]="!draft.readOnly"
+        (openDay)="cal.win.openDay($event)"
+        (swap)="cal.onSwap($event)"
+        (addWeek)="cal.addWeek()"
+        (deleteWeek)="cal.deleteWeek($event)"
+        (duplicateWeek)="cal.onDuplicateWeek($event)"
+        (repeatWeek)="cal.onDuplicateWeek($event, true)"
+        (dayAction)="cal.onDayAction($event)"
+        (detailedChange)="cal.setDetailed($event)"
+      ></app-program-calendar>
 
-          <p class="np-danger" *ngIf="draft.error" role="alert">{{ draft.error }}</p>
-        </div>
+      <button type="button" class="pc-backdrop" *ngIf="cal.editing || cal.embedded" tabindex="-1" [attr.aria-label]="'CLOSE' | translate"
+              (click)="cal.win.open ? cal.win.requestClose() : cal.closeEmbedded()"></button>
+      <!-- Ouvert par-dessus la fiche du client : la fenêtre du jour seule ; pendant la lecture du programme, son cadre. -->
+      <div class="pc-embed-loading" *ngIf="cal.embedded && !cal.win.open" role="status" aria-live="polite">
+        <ng-container *ngIf="!false; else embedError">
+          <span class="pc-embed-loading__spin" aria-hidden="true"></span>
+          <span>{{ 'NUTRITION_CALENDAR.OPENING_DAY' | translate }}</span>
+        </ng-container>
+        <ng-template #embedError>
+          <span>{{ 'NUTRITION_CALENDAR.DAY_OPEN_FAILED' | translate }}</span>
+          <button type="button" class="pc-embed-loading__close" (click)="cal.closeEmbedded()">{{ 'CLOSE' | translate }}</button>
+        </ng-template>
+      </div>
+
+      <section class="np-card np-card--day" [attr.inert]="draft.readOnly ? '' : null" [class.np-card--readonly]="draft.readOnly"
+               [attr.role]="cal.editing ? 'dialog' : null" [attr.aria-modal]="cal.editing ? 'true' : null" [attr.aria-label]="cal.editing ? cal.win.title : null">
+        <app-day-window-head *ngIf="cal.editing" [win]="cal.win"></app-day-window-head>
         <div class="np-mobile-days">
           <ng-container *ngFor="let d of days; trackBy: trackByDay; let i = index">
             <button
@@ -179,14 +275,57 @@
 
 
         <div class="builder-rail">
-        <div class="np-dayhead">
-          <div class="np-dayhead__title">
-            <h3 class="np-h6">{{ getSelectedDayLabel() }}</h3>
-            <button class="np-mini" (click)="toggleDayDescription()">
+        <app-copied-day-banner [copy]="copy"></app-copied-day-banner>
+        <div class="np-dayhead wk-day-editor__head">
+          <div class="wk-day-editor__identity">
+            <div class="wk-day-editor__titleline">
+              <h3 class="wk-day-editor__title">{{ getSelectedDayLabel() }}</h3>
+              <span class="wk-day-editor__date" *ngIf="clientMode.active && selectedDay?.date">{{ draft.dayDate(selectedDay!) }}</span>
+              <ng-container *ngIf="selectedDay && draft.dayRailState(days, selectedDay) as state">
+                <!-- « À corriger » : un clic va à la première case à corriger (nutrition-fixes.ts). -->
+                <button
+                  *ngIf="state === 'INVALID' && !draft.readOnly; else dayStatusText"
+                  type="button"
+                  class="wk-day-editor__status is-warning wk-day-editor__status--fix"
+                  [title]="fixesTitle()"
+                  (click)="goToFix()"
+                >
+                  <i-feather name="alert-circle" class="wk-day-editor__statusico" aria-hidden="true"></i-feather>
+                  {{ 'PROGRAM_DAY_TO_FIX' | translate }}<ng-container *ngIf="dayFixes().length > 1"> · {{ dayFixes().length }}</ng-container>
+                </button>
+                <ng-template #dayStatusText>
+                  <span
+                    class="wk-day-editor__status"
+                    [class.is-ready]="state === 'FILLED'"
+                    [class.is-rest]="state === 'REST'"
+                    [class.is-warning]="state === 'INVALID' || state === 'GAP'"
+                  >
+                    {{ (state === 'REST' ? 'NUTRITION_FREE_DAY' : state === 'FILLED' ? 'PROGRAM_DAY_FILLED' : state === 'INVALID' ? 'PROGRAM_DAY_TO_FIX' : state === 'GAP' ? 'PROGRAM_DAY_GAP' : 'PROGRAM_DAY_EMPTY') | translate }}
+                  </span>
+                </ng-template>
+              </ng-container>
+              <button class="np-mini" (click)="toggleDayDescription()">
               <i-feather name="edit-2" class="np-ico"></i-feather>
             </button>
+            </div>
+            <small class="wk-day-editor__week" *ngIf="selectedDay">{{ 'WEEK_NUMBER' | translate:{ number: draft.selectedWeek(days, selectedDay) } }}</small>
           </div>
-          <button
+          <div class="wk-day-editor__actions" *ngIf="!draft.readOnly">
+            <!-- « Copier ce jour »: onto other days of this program, or kept for another one (copy-days-modal). -->
+            <button
+              type="button"
+              *ngIf="!copy.readOnly"
+              class="wk-restmark wk-copymark"
+              style="margin-inline-end: 10px"
+              [style.opacity]="copy.canCopyDay ? null : 0.5"
+              [disabled]="!copy.canCopyDay"
+              [title]="(copy.canCopyDay ? 'COPY_DAYS.BUTTON_COPY_DAY_HINT' : 'COPY_DAYS.BUTTON_COPY_DAY_EMPTY') | translate"
+              (click)="copy.openDay()"
+            >
+              <i-feather name="copy" class="wk-restmark__icon"></i-feather>
+              {{ 'COPY_DAYS.BUTTON_COPY_DAY' | translate }}
+            </button>
+            <button
             type="button"
             class="wk-restmark"
             [class.is-active]="selectedDay?.cheatMeal"
@@ -196,6 +335,21 @@
             <i-feather name="flag" class="wk-restmark__icon"></i-feather>
             {{ (selectedDay?.cheatMeal ? 'CHEAT_MEAL' : 'SET_AS_CHEAT_MEAL') | translate }}
           </button>
+          <!-- « Vider le jour » : tout le contenu du jour part, le jour reste à sa place (un jour n'est jamais retiré). -->
+          <button
+            type="button"
+            *ngIf="!selectedDay?.cheatMeal"
+            class="wk-restmark wk-clearmark"
+            style="margin-inline-start: 10px"
+            [style.opacity]="canClearDay ? null : 0.5"
+            [disabled]="!canClearDay"
+            [title]="'NUTRITION_DAY_CLEAR_HINT' | translate"
+            (click)="clearDay()"
+          >
+            <i-feather name="x-circle" class="wk-restmark__icon"></i-feather>
+            {{ 'NUTRITION_DAY_MENU_CLEAR' | translate }}
+          </button>
+          </div>
         </div>
 
         <ng-container *ngIf="selectedDay">
@@ -237,7 +391,11 @@
           <div *ngIf="selectedDay.cheatMeal" class="wk-restbox">
             <div class="wk-restbox__icon"><i-feather name="coffee"></i-feather></div>
             <h3 class="wk-restbox__title">{{ 'CHEAT_MEAL' | translate }}</h3>
-            <p class="wk-restbox__text">{{ 'CHEAT_MEAL_DESCRIPTION' | translate }}</p>
+            <p class="wk-restbox__text">{{ 'NUTRITION_FREE_DAY_TEXT' | translate }}</p>
+            <!-- Le jour libre redevient un jour avec des repas d'un clic (avant : seulement le bouton du haut). -->
+            <button type="button" class="np-rest-turn" *ngIf="!draft.readOnly" (click)="toggleCheatMeal()">
+              <i-feather name="coffee" class="np-rest-turn__ico"></i-feather>{{ 'NUTRITION_CALENDAR.PUT_MEALS_BACK' | translate }}
+            </button>
             <button type="button" class="np-link wk-restbox__notes" (click)="toggleDayDescription()">
               <i-feather name="plus" class="np-ico"></i-feather>
               {{ 'ADD_NOTES' | translate }}
@@ -252,36 +410,10 @@
               </span>
             </div>
 
-            <div class="np-day-total__grid">
-              <div class="np-day-total__item">
-                <div class="np-day-total__value">
-                  {{ selectedDay.dayTargets?.calories || 0 }}
-                </div>
-                <div class="np-day-total__label">{{ 'CALORIES' | translate }}</div>
-                <div class="np-day-total__unit">kcal</div>
-              </div>
-
-              <div class="np-day-total__item">
-                <div class="np-day-total__value">
-                  {{ selectedDay.dayTargets?.proteinG || 0 }}<span class="np-inline-unit">g</span>
-                </div>
-                <div class="np-day-total__label">{{ 'PROTEIN' | translate }}</div>
-              </div>
-
-              <div class="np-day-total__item">
-                <div class="np-day-total__value">
-                  {{ selectedDay.dayTargets?.carbsG || 0 }}<span class="np-inline-unit">g</span>
-                </div>
-                <div class="np-day-total__label">{{ 'CARBS' | translate }}</div>
-              </div>
-
-              <div class="np-day-total__item">
-                <div class="np-day-total__value">
-                  {{ selectedDay.dayTargets?.fatG || 0 }}<span class="np-inline-unit">g</span>
-                </div>
-                <div class="np-day-total__label">{{ 'FAT' | translate }}</div>
-              </div>
-            </div>
+            <!-- Donut like MyFitnessPal: calories in the middle, each macro's share around it. -->
+            <app-macro-chart class="np-day-total__chart"
+                             [calories]="selectedDay.dayTargets?.calories" [protein]="selectedDay.dayTargets?.proteinG"
+                             [carbs]="selectedDay.dayTargets?.carbsG" [fat]="selectedDay.dayTargets?.fatG"></app-macro-chart>
           </div>
 
           <div class="np-sep"></div>
@@ -295,16 +427,28 @@
             cdkDropList
             [cdkDropListData]="selectedDay.meals"
             (cdkDropListDropped)="onDropMeal($event)"
+            (keydown.enter)="onFieldEnter($event, 1)"
+            (keydown.shift.enter)="onFieldEnter($event, -1)"
           >
           <article
             class="np-meal"
             cdkDrag
             *ngFor="let meal of selectedDay.meals; trackBy: trackByMeal; let mealIndex = index"
+            [attr.data-fix]="'m' + mealIndex"
           >
             <header class="np-meal__head">
+              <button
+                  type="button"
+                  class="np-meal__drag"
+                  cdkDragHandle
+                  [title]="'MOVE_MEAL' | translate"
+                  [attr.aria-label]="'MOVE_MEAL' | translate"
+                >
+                  <i-feather name="menu" class="np-ico"></i-feather>
+                </button>
               <div class="np-meal__left">
                 <div class="np-meal-title-row">
-                  <h4 class="np-h6 np-brand">{{ displayMealName(meal, mealIndex) }}</h4><small>{{ draft.mealStatus(meal) }}</small>
+                  <h4 class="np-h6 np-brand">{{ displayMealName(meal, mealIndex) }}</h4><small class="np-meal-status" [class.is-hidden]="draft.mealHidden(meal)" [class.is-warning]="draft.mealToFix(meal)">{{ draft.mealStatus(meal) }}</small><small class="np-meal-options-count" *ngIf="mealOptionCount(meal) > 1">{{ 'MEAL_OPTIONS.COUNT' | translate:{ count: mealOptionCount(meal) } }}</small>
                   <button
                     class="np-mini"
                     type="button"
@@ -315,18 +459,20 @@
                   </button>
                 </div>
 
-                <label class="np-meal-time">
-                  <span><i-feather name="clock"></i-feather> {{ 'MEAL_TIME' | translate }}</span>
-                  <input type="time" [(ngModel)]="meal.mealTime" />
-                </label>
+                <p class="np-meal-option-choice" *ngIf="meal.plannedOptionId">
+                  {{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: (meal.optionName || ('MEAL_OPTIONS.ANY' | translate)), planned: (meal.plannedOptionName || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 })) } }}
+                </p>
+                <app-meal-time-field [(value)]="meal.mealTime"></app-meal-time-field>
               </div>
 
               <div class="np-meal__right">
+                <app-macro-chart class="np-meal-chart" [compact]="true" [calories]="getMealCalories(meal)"
+                                 [protein]="getMealProtein(meal)" [carbs]="getMealCarbs(meal)" [fat]="getMealFat(meal)"></app-macro-chart>
                 <div class="np-badges">
                   <div class="np-badge">
                     <div class="np-badge__label">{{ 'CALORIES' | translate }}</div>
                     <div class="np-badge__val">
-                      {{ getMealCalories(meal) }} Kcal
+                      {{ 'CLIENT_PROGRAMS.KCAL' | translate: { count: getMealCalories(meal) } }}
                     </div>
                   </div>
 
@@ -368,120 +514,85 @@
                       <i-feather name="copy" class="np-ico"></i-feather>
                       {{ 'DUPLICATE_MEAL' | translate }}
                     </button>
+                    <button class="np-dropdown__item" *ngIf="mealCopy.canCopy(meal)" (click)="mealCopy.open(meal); activeMealMenuId=null">
+                      <i-feather name="calendar" class="np-ico"></i-feather>
+                      {{ 'COPY_MEAL_TO_DAYS' | translate }}
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  class="np-meal__drag"
-                  cdkDragHandle
-                  [title]="'MOVE_MEAL' | translate"
-                  [attr.aria-label]="'MOVE_MEAL' | translate"
-                >
-                  <i-feather name="menu" class="np-ico"></i-feather>
-                </button>
               </div>
             </header>
 
             <div class="np-meal__body">
-              <section class="np-recipe-overview" *ngIf="isRecipeMeal(meal) && meal.foods?.length">
-                <div class="np-recipe-overview__top">
-                  <span class="np-recipe-chip">{{ 'MEAL_RECIPE' | translate }}</span>
-                  <button type="button" class="np-recipe-change" (click)="openTemplateModal(meal)">
+              <section class="np-recipe-card" *ngIf="isRecipeMeal(meal)">
+                <div class="np-recipe-card__media" [class.has-image]="meal.coverImage">
+                  <img *ngIf="meal.coverImage" [src]="meal.coverImage" [alt]="meal.name" />
+                  <img *ngIf="!meal.coverImage" src="assets/images/meal-placeholder.svg" alt="" />
+                </div>
+
+                <div class="np-recipe-card__copy">
+                  <div class="np-recipe-card__tags">
+                    <span class="np-recipe-chip"><i-feather name="book-open"></i-feather>{{ 'MEAL_RECIPE' | translate }}</span>
+                    <span class="np-recipe-meta" *ngIf="meal.totalTimeMinutes > 0"><i-feather name="clock"></i-feather>{{ meal.totalTimeMinutes }} min</span>
+                    <span class="np-recipe-meta"><i-feather name="list"></i-feather>{{ meal.foods?.length || 0 }} {{ 'INGREDIENTS' | translate | lowercase }}</span>
+                  </div>
+                  <h5>{{ meal.name }}</h5>
+                  <p *ngIf="recipeDescription(meal)">{{ recipeDescription(meal) }}</p>
+                  <div class="np-recipe-macros" [attr.aria-label]="'PER_SERVING' | translate">
+                    <span class="np-recipe-macros__kcal"><b>{{ perServing(getMealCalories(meal), meal) }}</b> kcal</span>
+                    <span><i>{{ 'PROTEIN_ABBR' | translate }}</i><b>{{ perServing(getMealProtein(meal), meal, 1) }}</b> g</span>
+                    <span><i>{{ 'CARBS_ABBR' | translate }}</i><b>{{ perServing(getMealCarbs(meal), meal, 1) }}</b> g</span>
+                    <span><i>{{ 'FAT_ABBR' | translate }}</i><b>{{ perServing(getMealFat(meal), meal, 1) }}</b> g</span>
+                    <small>/ {{ 'PER_SERVING' | translate }}</small>
+                  </div>
+                </div>
+
+                <div class="np-recipe-card__servings">
+                  <span class="np-recipe-card__label">{{ 'SERVINGS' | translate }}</span>
+                  <div class="np-recipe-stepper">
+                    <button type="button" [disabled]="(meal.servings || 1) <= 1" (click)="changeRecipeServings(meal, -0.5)" [attr.aria-label]="'DECREASE_SERVINGS' | translate">
+                      <i-feather name="minus"></i-feather>
+                    </button>
+                    <strong>{{ meal.servings || 1 }}</strong>
+                    <button type="button" (click)="changeRecipeServings(meal, 0.5)" [attr.aria-label]="'INCREASE_SERVINGS' | translate">
+                      <i-feather name="plus"></i-feather>
+                    </button>
+                  </div>
+                  <span class="np-recipe-card__total">{{ getMealCalories(meal) }} kcal {{ 'IN_TOTAL' | translate }}</span>
+                  <small>{{ 'RECIPE_SERVINGS_HINT' | translate }}</small>
+                </div>
+
+                <div class="np-recipe-card__actions">
+                  <button type="button" class="np-recipe-link" (click)="toggleRecipeDetails(meal)">
+                    <i-feather [name]="recipeDetailsVisible(meal) ? 'chevron-up' : 'chevron-down'"></i-feather>
+                    {{ (recipeDetailsVisible(meal) ? 'HIDE_RECIPE_DETAILS' : 'VIEW_FULL_RECIPE_DETAILS') | translate }}
+                  </button>
+                  <button type="button" class="np-recipe-link" (click)="openTemplateModal(meal)">
                     <i-feather name="repeat"></i-feather>
                     {{ 'CHOOSE_ANOTHER_MEAL_TEMPLATE' | translate }}
                   </button>
                 </div>
-
-                <div class="np-recipe-overview__content">
-                  <div class="np-recipe-image" [class.has-image]="meal.coverImage">
-                    <img *ngIf="meal.coverImage" [src]="meal.coverImage" [alt]="meal.name" />
-                    <i-feather *ngIf="!meal.coverImage" name="image"></i-feather>
-                  </div>
-                  <div class="np-recipe-copy">
-                    <h5>{{ meal.name }}</h5>
-                    <p>{{ recipeDescription(meal) }}</p>
-                    <div class="np-recipe-stats">
-                      <div><span>{{ 'SERVINGS' | translate }}</span><strong>{{ meal.servings || 1 }}</strong></div>
-                      <div><span>{{ 'TOTAL_TIME' | translate }}</span><strong>{{ meal.totalTimeMinutes || 0 }} min</strong></div>
-                      <div><span>{{ 'TOTAL_CALORIES' | translate }}</span><strong>{{ getMealCalories(meal) }} Kcal</strong></div>
-                      <div><span>{{ 'PROTEIN' | translate }}</span><strong>{{ getMealProtein(meal) }} g</strong></div>
-                      <div><span>{{ 'CARBS' | translate }}</span><strong>{{ getMealCarbs(meal) }} g</strong></div>
-                      <div><span>{{ 'FAT' | translate }}</span><strong>{{ getMealFat(meal) }} g</strong></div>
-                    </div>
-                  </div>
-                </div>
-
-                <button type="button" class="np-recipe-toggle" (click)="toggleRecipeDetails(meal)">
-                  <i-feather name="eye"></i-feather>
-                  {{ (recipeDetailsVisible(meal) ? 'HIDE_RECIPE_DETAILS' : 'VIEW_FULL_RECIPE_DETAILS') | translate }}
-                </button>
               </section>
 
               <div class="np-ingredients-title" *ngIf="meal.foods?.length">
                 {{ (isRecipeMeal(meal) ? 'INGREDIENTS' : 'FOODS') | translate }}
+                <small class="np-ingredients-lock" *ngIf="isRecipeMeal(meal)"><i-feather name="lock"></i-feather>{{ 'RECIPE_INGREDIENTS_LOCKED' | translate }}</small>
               </div>
 
-              <table class="np-table" *ngIf="meal.foods?.length">
-                <thead>
-                <tr>
-                  <th>{{ 'FOOD' | translate }}</th>
-                  <th>{{ 'QUANTITY' | translate }}</th>
-                  <th>{{ 'PROTEIN' | translate }}</th>
-                  <th>{{ 'CARBS' | translate }}</th>
-                  <th>{{ 'FAT' | translate }}</th>
-                  <th>{{ 'CALORIES' | translate }}</th>
-                  <th></th>
-                </tr>
-                </thead>
+              <!-- Options de repas: the meal's own foods are « Option 1 » once it has other options. -->
+              <div class="np-option-head" *ngIf="hasOptions(meal)">
+                <span class="np-option-head__label">{{ 'MEAL_OPTIONS.OPTION' | translate:{ number: 1 } }}</span>
+                <input class="np-option-head__name" type="text" maxlength="100"
+                       [(ngModel)]="meal.optionName" [placeholder]="'MEAL_OPTIONS.NAME_PLACEHOLDER' | translate"
+                       [attr.aria-label]="'MEAL_OPTIONS.NAME_LABEL' | translate:{ number: 1 }" />
+                <span class="np-option-head__macros">
+                  <b>{{ getMealCalories(meal) }}</b> kcal · {{ 'PROTEIN_ABBR' | translate }} {{ getMealProtein(meal) }} g · {{ 'CARBS_ABBR' | translate }} {{ getMealCarbs(meal) }} g · {{ 'FAT_ABBR' | translate }} {{ getMealFat(meal) }} g
+                </span>
+              </div>
 
-                <tbody>
-                <tr *ngFor="let food of meal.foods">
-                  <td data-label="Ingredient">
-                    <div class="np-food-cell">
-                      <span class="np-food-cell__image">
-                        <img *ngIf="foodImage(food); else foodImageFallback" [src]="foodImage(food)" [alt]="food.name" />
-                        <ng-template #foodImageFallback><i-feather name="image"></i-feather></ng-template>
-                      </span>
-                      <span>{{ food.name }}</span>
-                    </div>
-                  </td>
-
-                  <td data-label="Quantity">
-                    <span class="np-num">{{ food.quantity }}</span>
-                    <span class="np-unit">{{ food.unit }}</span>
-                  </td>
-
-                  <td data-label="Protein">
-                    <span class="np-num">{{ getFoodProtein(food) }}</span>
-                    <span class="np-unit">g</span>
-                  </td>
-
-                  <td data-label="Carbs">
-                    <span class="np-num">{{ getFoodCarbs(food) }}</span>
-                    <span class="np-unit">g</span>
-                  </td>
-
-                  <td data-label="Fat">
-                    <span class="np-num">{{ getFoodFat(food) }}</span>
-                    <span class="np-unit">g</span>
-                  </td>
-
-                  <td data-label="Calories">
-                    <span class="np-num">{{ getFoodCalories(food) }}</span>
-                    <span class="np-unit">Kcal</span>
-                  </td>
-
-                  <td class="np-actions" data-label="Actions">
-                    <button
-                      class="np-iconbtn"
-                      (click)="removeFood(food, meal)"
-                    >
-                      <i-feather name="trash-2" class="np-ico"></i-feather>
-                    </button>
-                  </td>
-                </tr>
-                </tbody>
-              </table>
+              <ng-container *ngIf="meal.foods?.length">
+                <ng-container *ngTemplateOutlet="foodLines; context: { $implicit: meal, fixPrefix: 'm' + mealIndex }"></ng-container>
+              </ng-container>
 
               <div class="np-emptystate" *ngIf="!meal.foods?.length">
                 <div class="np-emptystate__title">{{ 'MEAL_LOOKING_EMPTY' | translate }}</div>
@@ -490,7 +601,7 @@
                 </div>
               </div>
 
-              <div class="np-center">
+              <div class="np-center" *ngIf="!isRecipeMeal(meal)">
                 <button
                   class="np-btn np-btn--brandsoft"
                   (click)="openFoodModal(meal)"
@@ -508,6 +619,49 @@
                 </button>
               </div>
 
+              <!-- Options de repas (2026-12-13): the other versions of the meal, each with its own foods and totals. -->
+              <section class="np-option" *ngFor="let option of meal.options || []; let optionIndex = index">
+                <div class="np-option-head">
+                  <span class="np-option-head__label">{{ 'MEAL_OPTIONS.OPTION' | translate:{ number: optionIndex + 2 } }}</span>
+                  <input class="np-option-head__name" type="text" maxlength="100"
+                         [(ngModel)]="option.name" [placeholder]="'MEAL_OPTIONS.NAME_PLACEHOLDER' | translate"
+                         [attr.aria-label]="'MEAL_OPTIONS.NAME_LABEL' | translate:{ number: optionIndex + 2 }" />
+                  <span class="np-option-head__macros">
+                    <b>{{ getMealCalories($any(option)) }}</b> kcal · {{ 'PROTEIN_ABBR' | translate }} {{ getMealProtein($any(option)) }} g · {{ 'CARBS_ABBR' | translate }} {{ getMealCarbs($any(option)) }} g · {{ 'FAT_ABBR' | translate }} {{ getMealFat($any(option)) }} g
+                  </span>
+                  <span class="np-option-head__actions" *ngIf="!draft.readOnly">
+                    <button type="button" class="np-option-head__first" *ngIf="option.foods?.length" (click)="makeFirstOption(meal, option)">
+                      {{ 'MEAL_OPTIONS.MAKE_FIRST' | translate }}
+                    </button>
+                    <button type="button" class="np-option-head__remove" (click)="removeOption(meal, option)"
+                            [title]="'MEAL_OPTIONS.REMOVE' | translate"
+                            [attr.aria-label]="('MEAL_OPTIONS.REMOVE' | translate) + ' · ' + optionLabel(meal, option)">
+                      <i-feather name="trash-2"></i-feather>
+                    </button>
+                  </span>
+                </div>
+
+                <ng-container *ngIf="option.foods?.length; else emptyOption">
+                  <ng-container *ngTemplateOutlet="foodLines; context: { $implicit: option, fixPrefix: 'm' + mealIndex + '-o' + optionIndex }"></ng-container>
+                </ng-container>
+                <ng-template #emptyOption><p class="np-option__empty">{{ 'MEAL_OPTIONS.EMPTY' | translate }}</p></ng-template>
+
+                <div class="np-center" *ngIf="!draft.readOnly">
+                  <button class="np-btn np-btn--brandsoft" type="button" (click)="openFoodModal($any(option))">
+                    <i-feather name="plus" class="np-ico"></i-feather>
+                    {{ 'ADD_FOOD' | translate }}
+                  </button>
+                </div>
+              </section>
+
+              <div class="np-option-add" *ngIf="canAddOption(meal)">
+                <button type="button" class="np-btn np-btn--ghost" (click)="addOption(meal)">
+                  <i-feather name="plus" class="np-ico"></i-feather>
+                  {{ 'MEAL_OPTIONS.ADD' | translate }}
+                </button>
+                <small *ngIf="hasOptions(meal)">{{ 'MEAL_OPTIONS.HINT' | translate }}</small>
+              </div>
+
               <section class="np-recipe-directions" *ngIf="isRecipeMeal(meal) && recipeDetailsVisible(meal)">
                 <div>
                   <h6>{{ 'DIRECTIONS_SUMMARY' | translate }}</h6>
@@ -516,7 +670,7 @@
                   </ol>
                   <ng-template #noDirections><p>{{ 'NO_DIRECTIONS_ADDED' | translate }}</p></ng-template>
                 </div>
-                <div class="np-recipe-prep-time">
+                <div class="np-recipe-prep-time" *ngIf="meal.totalTimeMinutes > 0">
                   <i-feather name="clock"></i-feather>
                   <span>{{ 'TOTAL_PREPARATION_TIME' | translate }}</span>
                   <strong>{{ meal.totalTimeMinutes || 0 }} min</strong>
@@ -574,6 +728,8 @@
           </button>
         </div>
         </div>
+        <app-day-window-foot *ngIf="cal.editing" [win]="cal.win" [saving]="draft.saving" [error]="draft.error"
+                             [unsaved]="cal.unsaved" [savedAt]="draft.savedAt"></app-day-window-foot>
       </section>
 
       <app-meal-template-picker
@@ -587,10 +743,89 @@
   </div>
 </div>
 
+<div class="pe-dialog" *ngIf="planEditOpen" role="dialog" aria-modal="true" aria-labelledby="pePlanTitle" (keydown.escape)="closePlanEdit()">
+  <div class="pe-dialog__backdrop" (click)="closePlanEdit()"></div>
+  <form class="pe-dialog__panel" (ngSubmit)="savePlanEdit()" novalidate>
+    <div class="pe-dialog__head">
+      <div>
+        <h3 id="pePlanTitle" class="pe-dialog__title">{{ 'PLAN_EDIT_TITLE' | translate }}</h3>
+        <p class="pe-dialog__sub">{{ 'PLAN_EDIT_SUBTITLE' | translate }}</p>
+      </div>
+      <button type="button" class="pe-dialog__close" (click)="closePlanEdit()" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x" class="np-ico"></i-feather>
+      </button>
+    </div>
+
+    <div class="pe-dialog__body">
+      <div class="np-field">
+        <label class="np-label" for="pePlanName">{{ 'PLAN_TITLE' | translate }} <span class="np-danger">*</span></label>
+        <input id="pePlanName" class="np-input" [class.is-invalid]="planEditError" type="text" name="pePlanName" autocomplete="off"
+               [(ngModel)]="planEdit.name" (ngModelChange)="planEditError = ''" />
+        <p class="pe-dialog__error" *ngIf="planEditError" role="alert">{{ planEditError | translate }}</p>
+      </div>
+
+      <div class="np-field">
+        <label class="np-label" for="pePlanDetails">{{ 'PLAN_EDIT_DESCRIPTION' | translate }}</label>
+        <textarea id="pePlanDetails" class="np-input np-textarea" rows="4" name="pePlanDetails" [(ngModel)]="planEdit.details"
+                  [placeholder]="'ENTER_PLAN_DESCRIPTION' | translate"></textarea>
+      </div>
+
+      <div class="np-field">
+        <label class="np-label" for="pePlanWeeks">{{ 'DURATION_WEEKS' | translate }} <span class="np-danger">*</span></label>
+        <select id="pePlanWeeks" class="np-input" name="pePlanWeeks" [(ngModel)]="planEdit.weeks" [class.is-invalid]="planEdit.weeks < minimumWeeks">
+          <option *ngFor="let option of durationOptions" [ngValue]="option">
+            {{ 'WEEK_DAY_OPTION' | translate:{weeks: option, days: option * 7} }}
+          </option>
+        </select>
+        <!-- Une semaine déjà commencée ne se supprime pas : dit dès le choix, « Enregistrer » ne ferme pas. -->
+        <p class="pe-dialog__error" *ngIf="planEdit.weeks < minimumWeeks; else shorterHelp" role="alert">
+          {{ 'PLAN_EDIT_WEEK_STARTED' | translate:{ week: minimumWeeks } }}
+        </p>
+        <ng-template #shorterHelp>
+          <p class="np-help" *ngIf="planEdit.weeks < durationWeeks">
+            {{ 'PLAN_EDIT_SHORTER' | translate:{ days: (durationWeeks - planEdit.weeks) * 7 } }}
+          </p>
+        </ng-template>
+        <p class="np-help np-weeks-issue" *ngIf="draft.weeksIssue(days) as weeksIssue" role="alert">{{ weeksIssue }}</p>
+      </div>
+
+          <app-client-program-dates
+            *ngIf="clientMode.active"
+            kind="NUTRITION"
+            [planId]="draft.currentPlanId"
+            [planName]="planName"
+            [clientId]="clientMode.clientId"
+            [clientName]="clientMode.clientName"
+            [startDate]="clientMode.startDate"
+            [endDate]="clientMode.endDate"
+            [dayCount]="days.length"
+            [visibleDays]="draft.visibleDaysCount(days)"
+            [started]="clientMode.started(days)"
+            [readOnly]="draft.readOnly"
+            [stoppedAt]="draft.stoppedAt"
+            (moved)="clientMode.moved($event.start, days, draft)"
+          ></app-client-program-dates>
+
+      <div class="np-field" *ngIf="canCreateTemplate && !clientMode.active">
+        <label class="np-checkline">
+          <input type="checkbox" name="pePlanVisible" [(ngModel)]="planEdit.visible" />
+          <span>{{ 'VISIBLE_TO_OTHER_COACHES' | translate }}</span>
+        </label>
+        <p class="np-help">{{ 'NUTRITION_TEMPLATE_VISIBILITY_HELP' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="pe-dialog__foot">
+      <button type="button" class="pe-dialog__btn" (click)="closePlanEdit()">{{ 'CANCEL' | translate }}</button>
+      <button type="submit" class="pe-dialog__btn pe-dialog__btn--primary" [disabled]="draft.saving">{{ 'PLAN_EDIT_SAVE' | translate }}</button>
+    </div>
+  </form>
+</div>
+
 <div class="duration-confirm" *ngIf="pendingDurationWeeks" role="dialog" aria-modal="true">
-  <div class="duration-confirm__backdrop" (click)="cancelDurationReduction()"></div>
+  <div class="duration-confirm__backdrop" (click)="cancelDurationReduction(); afterDurationChoice()"></div>
   <section class="duration-confirm__card">
-    <button type="button" class="duration-confirm__close" [attr.aria-label]="'CLOSE' | translate" (click)="cancelDurationReduction()">
+    <button type="button" class="duration-confirm__close" [attr.aria-label]="'CLOSE' | translate" (click)="cancelDurationReduction(); afterDurationChoice()">
       <i-feather name="x" class="duration-confirm__closeIcon"></i-feather>
     </button>
     <div class="duration-confirm__icon">
@@ -604,185 +839,174 @@
       <p class="duration-confirm__hint">{{ 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' | translate }}</p>
     </div>
     <div class="duration-confirm__actions">
-      <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction()">
+      <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction(); afterDurationChoice()">
         {{ 'CANCEL' | translate }}
       </button>
-      <button type="button" class="duration-confirm__btn duration-confirm__btn--danger" (click)="confirmDurationReduction()">
+      <button type="button" class="duration-confirm__btn duration-confirm__btn--danger" (click)="confirmDurationReduction(); afterDurationChoice()">
         {{ 'DELETE_DAYS' | translate }}
       </button>
     </div>
   </section>
 </div>
 
-<div
-  class="np-modal"
+<app-add-food-modal
   *ngIf="isFoodModalOpen"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="npFoodTitle"
->
-  <div class="np-modal__backdrop" (click)="closeFoodModal()"></div>
+  [canEditCatalog]="canCreateTemplate"
+  [keepOpen]="!replacingFood"
+  [replacing]="replacingFood"
+  [targetName]="mealForModalName"
+  (added)="onFoodAdded($event)"
+  (closed)="closeFoodModal()"
+></app-add-food-modal>
 
-  <div class="np-modal__panel np-modal--food" tabindex="-1">
-    <div class="np-modal__head">
-      <h3 id="npFoodTitle" class="np-modal__title">{{ 'ADD_FOOD' | translate }}</h3>
+<!-- Copies between days: « Copier vers… », « Dupliquer la semaine », « Coller sur… ». -->
+<app-copy-days-modal
+  *ngIf="copy.modal as copyModal"
+  [mode]="copyModal.mode"
+  [dayCount]="copyModal.dayCount"
+  [sourceIndex]="copyModal.sourceIndex"
+  [sourceWeek]="copyModal.sourceWeek"
+  [filled]="copyModal.filled"
+  [sourceLabel]="copyModal.sourceLabel"
+  [locked]="copyModal.locked"
+  [preselect]="copyModal.preselect"
+  (keep)="copy.keepForAnotherProgram()"
+  (close)="copy.close()"
+  (confirm)="copy.confirm($event)"
+></app-copy-days-modal>
+<app-empty-days-modal
+  *ngIf="draft.emptyDaysPrompt"
+  [days]="draft.emptyDaysPrompt"
+  kind="nutrition"
+  [saving]="draft.saving"
+  (markRest)="draft.markEmptyDaysFree()"
+  (fill)="selectDay(draft.emptyDayToFill($event) || selectedDay!)"
+  (close)="draft.closeEmptyDays()"
+></app-empty-days-modal>
+<app-scale-calories-dialog
+  *ngIf="scaleOpen"
+  [days]="days"
+  mode="FOODS"
+  [clientPlan]="clientMode.active"
+  (closed)="scaleOpen = false"
+  (scaled)="afterScale($event)"
+></app-scale-calories-dialog>
 
-      <button class="np-modal__close" (click)="closeFoodModal()">
-        <svg viewBox="0 0 24 24" class="np-ico">
-          <path
-            d="M6 6l12 12M18 6L6 18"
-            stroke="currentColor"
-            stroke-width="2"
-            fill="none"
-            stroke-linecap="round"
+<app-modal-assign-toclient
+  *ngIf="draft.assignPlan as plan"
+  [programName]="plan.name || ''"
+  [program]="plan"
+  [assignmentType]="'nutrition'"
+  [showEndDate]="false"
+  [durationDays]="days.length || 1"
+  (closeModal)="draft.assignPlan = null"
+  (cancel)="draft.assignPlan = null"
+  (assigned)="draft.onAssigned()"
+></app-modal-assign-toclient>
+
+<!-- « Copier ce repas vers d'autres jours » (2026-12-09) -->
+<app-copy-days-modal
+  *ngIf="mealCopy.meal as meal"
+  mode="meal"
+  [mealName]="meal.name"
+  [dayCount]="days.length"
+  [sourceIndex]="mealCopy.sourceIndex"
+  [filled]="mealCopy.filled"
+  [locked]="mealCopy.locked"
+  (close)="mealCopy.close()"
+  (confirm)="mealCopy.confirm($event)"
+></app-copy-days-modal>
+
+<!-- The food lines of a meal, or of one of its options (« Options de repas »: edited the same way). -->
+<ng-template #foodLines let-meal let-fixPrefix="fixPrefix">
+  <div class="np-foods np-foods--swap">
+    <div class="np-foods__head" aria-hidden="true">
+      <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
+      <span>{{ 'FOOD_PORTIONS' | translate }}</span>
+      <span>{{ 'PROTEIN' | translate }}</span>
+      <span>{{ 'CARBS' | translate }}</span>
+      <span>{{ 'FAT' | translate }}</span>
+      <span class="np-foods__head-kcal">{{ 'CALORIES' | translate }}</span>
+      <span></span>
+    </div>
+
+    <div class="np-foods__row" *ngFor="let food of meal.foods; let foodIndex = index">
+      <span class="np-foods__thumb" aria-hidden="true">
+        {{ (food.name || '?').charAt(0).toUpperCase() }}
+        <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
+      </span>
+
+      <span class="np-foods__name" [title]="food.name"><i class="np-foods__swappable" *ngIf="clientCanSwap(food)" role="img" [attr.aria-label]="'CLIENT_CAN_SWAP_FOOD' | translate" [title]="'CLIENT_CAN_SWAP_FOOD' | translate">⇄</i>{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
+
+      <div class="np-foods__meta">
+        <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">
+          <input
+            type="number"
+            min="0"
+            step="0.25"
+            inputmode="decimal"
+            [ngModel]="foodPortions(food)"
+            (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
+            [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
+            [attr.data-fix]="fixPrefix + '-f' + foodIndex"
+            [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
+            [title]="'FOOD_PORTIONS' | translate"
           />
-        </svg>
-      </button>
-    </div>
-
-    <div class="np-modal__body">
-      <ng-container *ngIf="foodStep === 'list'">
-        <div class="np-field np-modal__search">
-          <div class="np-searchwrap">
-            <svg viewBox="0 0 24 24" class="np-ico np-searchwrap__ico">
-              <circle
-                cx="11"
-                cy="11"
-                r="7"
-                stroke="currentColor"
-                stroke-width="2"
-                fill="none"
-              />
-              <path
-                d="M20 20l-3.5-3.5"
-                stroke="currentColor"
-                stroke-width="2"
-                fill="none"
-                stroke-linecap="round"
-              />
-            </svg>
-
-            <input
-              class="np-input np-searchwrap__input"
-              type="text"
-              [placeholder]="'SEARCH_FOODS' | translate"
-              [(ngModel)]="foodSearch"
-              (input)="filterFoods()"
-            />
-          </div>
-        </div>
-
-        <div class="np-modal__sectionTitle">{{ 'RESULTS' | translate }}</div>
-
-        <ul class="np-foodlist">
-          <li
-            *ngFor="let f of pagedModalFoods"
-            class="np-foodlist__item"
-            (click)="showFoodDetail(f)"
+          <span class="np-foods__times" aria-hidden="true">×</span>
+          <select
+            (change)="onFoodServingChange(food, meal, $any($event.target).value)"
+            [attr.aria-label]="('UNIT' | translate) + ' · ' + food.name"
+            [title]="'UNIT' | translate"
           >
-            <span class="np-foodlist__thumb"><img *ngIf="foodImage(f)" [src]="foodImage(f)" [alt]="f.name" /><span *ngIf="!foodImage(f)">{{ f.name.charAt(0).toUpperCase() }}</span></span>
-            <div class="np-foodlist__copy"><div class="np-foodlist__name">{{ f.name }} <span class="np-foodlist__custom" *ngIf="!f.general">{{ 'CUSTOM' | translate }}</span></div>
-            <div class="np-foodlist__meta">
-              {{ f.protein ?? 0 }}g {{ 'PROTEIN' | translate }} | {{ f.carbohydrates ?? 0 }}g {{ 'CARBS' | translate }} |
-              {{ f.fat ?? 0 }}g {{ 'FAT' | translate }}
-            </div></div>
-          </li>
-        </ul>
-        <nav class="np-foodpager" *ngIf="foodTotalPages > 1" aria-label="Food results pages">
-          <button type="button" aria-label="Previous page" [disabled]="foodPage === 0" (click)="changeFoodPage(foodPage - 1)">‹</button>
-          <ng-container *ngFor="let page of visibleFoodPages">
-            <span class="np-foodpager__gap" *ngIf="page === null" aria-hidden="true">…</span>
-            <button type="button" *ngIf="page !== null" [class.active]="page === foodPage" [attr.aria-current]="page === foodPage ? 'page' : null" [attr.aria-label]="'Page ' + (page + 1)" (click)="changeFoodPage(page)">{{ page + 1 }}</button>
-          </ng-container>
-          <button type="button" aria-label="Next page" [disabled]="foodPage >= foodTotalPages - 1" (click)="changeFoodPage(foodPage + 1)">›</button>
-        </nav>
-      </ng-container>
-
-      <ng-container *ngIf="foodStep === 'detail' && selectedFood">
-        <div class="np-field" style="margin-bottom: 16px">
-          <label class="np-label">{{ selectedFood.name }}</label>
-
-          <div class="np-grid-2">
-            <div>
-              <label class="np-label">{{ 'FOOD_PORTIONS' | translate }}</label>
-              <input
-                class="np-input"
-                type="number"
-                min="0"
-                step="any"
-                [(ngModel)]="foodServing.portions"
-                (input)="recomputeAdjusted()"
-              />
-            </div>
-
-            <div>
-              <label class="np-label">{{ 'UNIT' | translate }}</label>
-              <select class="np-input" (change)="foodServing.choose($any($event.target))">
-                <option *ngFor="let serving of foodServing.options" [value]="serving.id" [selected]="serving.id === foodServing.servingId">{{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}</option>
-                <option *ngIf="foodServing.canAdd" [value]="newServingOption">{{ 'MEAL_NEW_SERVING' | translate }}</option>
-              </select>
-            </div>
-          </div>
-          <p class="np-serving-amount" *ngIf="foodServing.serving as serving">= {{ foodServing.quantity | number:'1.0-2' }} {{ serving.unit | servingUnit }}</p>
-          <p class="np-danger np-food-validation" *ngIf="foodValidationMessage" role="alert">{{ foodValidationMessage }}</p>
-          <div class="np-serving-form" *ngIf="foodServing.formOpen">
-            <p class="np-serving-form__title">{{ 'MEAL_NEW_SERVING_FOR' | translate:{ name: selectedFood.name } }}</p>
-            <app-food-serving-form [others]="foodServing.options" [unitSuggestions]="unitSuggestions" [saving]="foodServing.saving"
-              (saved)="createServing($event)" (cancelled)="foodServing.formOpen = false"></app-food-serving-form>
-            <p class="np-danger" *ngIf="foodServing.error" role="alert">{{ foodServing.error | translate }}</p>
-          </div>
+            <option *ngFor="let serving of servingOptions(food); let s = index" [value]="s" [selected]="s === servingIndex(food)">
+              {{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}
+            </option>
+          </select>
         </div>
+        <ng-template #staticFoodQuantity>
+          <span class="np-foods__qty"><b>{{ food.quantity }}</b> {{ food.unit | servingUnit }}</span>
+        </ng-template>
 
-        <div class="np-modal__sectionTitle">{{ 'NUTRITION_VALUES' | translate }}</div>
-
-        <div class="np-badges" style="margin-top: 8px">
-          <div class="np-badge">
-            <div class="np-badge__label">{{ 'CALORIES' | translate }}</div>
-            <div class="np-badge__val">
-              {{ adj.calories | number : "1.0-0" }} Kcal
-            </div>
-          </div>
-
-          <div class="np-badge">
-            <div class="np-badge__label">{{ 'PROTEIN' | translate }}</div>
-            <div class="np-badge__val">
-              {{ adj.protein | number : "1.0-1" }} g
-            </div>
-          </div>
-
-          <div class="np-badge">
-            <div class="np-badge__label">{{ 'CARBS' | translate }}</div>
-            <div class="np-badge__val">
-              {{ adj.carbohydrates | number : "1.0-1" }} g
-            </div>
-          </div>
-
-          <div class="np-badge">
-            <div class="np-badge__label">{{ 'FAT' | translate }}</div>
-            <div class="np-badge__val">{{ adj.fat | number : "1.0-1" }} g</div>
-          </div>
-        </div>
-      </ng-container>
-    </div>
-
-    <div class="np-modal__foot" *ngIf="foodStep === 'list'">
-      <button
-        class="np-btn np-btn--ghost np-btn--full"
-        (click)="closeFoodModal()"
-      >
-        {{ 'CANCEL' | translate }}
-      </button>
-    </div>
-
-    <div class="np-modal__foot" *ngIf="foodStep === 'detail' && !foodServing.formOpen">
-      <div class="np-grid-2">
-        <button class="np-btn np-btn--ghost" (click)="backToList()">
-          {{ 'BACK' | translate }}
-        </button>
-        <button class="np-btn np-btn--brandsoft" (click)="addFoodToMeal()">
-          {{ 'ADD_FOOD' | translate }}
-        </button>
+        <span class="np-foods__macro" [title]="'PROTEIN' | translate">
+          <i class="np-foods__word">{{ 'PROTEIN' | translate }}</i><i class="np-foods__abbr">{{ 'PROTEIN_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodProtein(food) }}</b>g</bdi>
+        </span>
+        <span class="np-foods__macro" [title]="'CARBS' | translate">
+          <i class="np-foods__word">{{ 'CARBS' | translate }}</i><i class="np-foods__abbr">{{ 'CARBS_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodCarbs(food) }}</b>g</bdi>
+        </span>
+        <span class="np-foods__macro" [title]="'FAT' | translate">
+          <i class="np-foods__word">{{ 'FAT' | translate }}</i><i class="np-foods__abbr">{{ 'FAT_ABBR' | translate }}</i>
+          <bdi><b>{{ getFoodFat(food) }}</b>g</bdi>
+        </span>
       </div>
+
+      <span class="np-foods__kcal"><b>{{ getFoodCalories(food) }}</b>kcal</span>
+
+      <span class="np-foods__actions" *ngIf="!isRecipeMeal(meal); else lockedLine">
+        <button
+          type="button"
+          class="np-foods__swap"
+          (click)="startFoodReplace(food, meal)"
+          [title]="'SWAP_FOOD.BUTTON' | translate"
+          [attr.aria-label]="'SWAP_FOOD.BUTTON_NAMED' | translate:{ name: food.name }"
+        >
+          <i-feather name="refresh-cw"></i-feather>
+        </button>
+        <button
+          type="button"
+          class="np-foods__remove"
+          (click)="removeFood(food, meal)"
+          [title]="'REMOVE_FOOD' | translate"
+          [attr.aria-label]="('REMOVE_FOOD' | translate) + ' · ' + food.name"
+        >
+          <i-feather name="trash-2"></i-feather>
+        </button>
+      </span>
+      <ng-template #lockedLine>
+        <span class="np-foods__lock" [title]="'RECIPE_INGREDIENTS_LOCKED' | translate"><i-feather name="lock"></i-feather></span>
+      </ng-template>
+      <small class="np-fix" *ngIf="!draft.readOnly && foodFixKey(food) as fixKey">{{ fixKey | translate }}</small>
     </div>
   </div>
-</div>
+</ng-template>

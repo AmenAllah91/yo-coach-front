@@ -13,15 +13,21 @@ import { TranslateModule } from '@ngx-translate/core';
 export class DeleteClientModalComponent {
   @Input() isVisible = false;
   @Input() clientName = '';
+  /** The removal is being saved: buttons disabled, a second click does nothing. */
+  @Input() busy = false;
+  /** The example client (2026-12-20): it and its sample data are deleted, so the window says so. */
+  @Input() example = false;
 
   @Output() onClose = new EventEmitter<void>();
   @Output() onConfirm = new EventEmitter<void>();
 
   closeModal() {
+    if (this.busy) return;
     this.onClose.emit();
   }
 
   confirmDelete() {
+    if (this.busy) return;
     this.onConfirm.emit();
   }
 }

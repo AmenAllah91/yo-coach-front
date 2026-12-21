@@ -1,11 +1,11 @@
 .modal-overlay {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
+  z-index: 2000; // above the app sidebar (1040) and header (1100)
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s ease;
@@ -20,11 +20,11 @@
   &.delete {
     position: absolute;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     width: 400px;
     height: 100vh;
-    background: white;
-    transform: translateX(100%);
+    background: light-dark(white, #1d2125);
+    transform: translateX(calc(100% * var(--yc-dir, 1)));
     transition: transform 0.3s ease;
     display: flex;
     flex-direction: column;
@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
   flex-shrink: 0;
 
   h2 {
@@ -62,7 +62,7 @@
     border-radius: 6px;
 
     &:hover {
-      background-color: #f3f4f6;
+      background-color: light-dark(#f3f4f6, #15181c);
     }
   }
 }
@@ -75,34 +75,47 @@
   .delete-icon {
     width: 48px;
     height: 48px;
-    background: #fee2e2;
+    background: light-dark(#fee2e2, #4c2426);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 0 auto 1rem;
-    color: #dc2626;
+    color: light-dark(#dc2626, #ff8275);
   }
 
   h3 {
     margin: 0 0 0.5rem 0;
     font-size: 1.125rem;
     font-weight: 600;
-    color: #111827;
+    color: light-dark(#111827, #e8ecf6);
     text-align: center;
   }
 
   p {
     margin: 0;
-    color: #6b7280;
+    color: light-dark(#6b7280, #a7abb4);
     font-size: 0.875rem;
     text-align: center;
+  }
+
+  // « Vos clients gardent leur copie » : said calmly, under the warning.
+  p.keep-copy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 0.75rem;
+    color: light-dark(#087f5b, #64c59d);
+    font-weight: 600;
+
+    i-feather { width: 16px; height: 16px; }
   }
 }
 
 .modal-footer {
   padding: 1.5rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid light-dark(#e5e7eb, #34393f);
   display: flex;
   gap: 1rem;
   flex-shrink: 0;
@@ -110,15 +123,15 @@
   .cancel-btn {
     flex: 1;
     padding: 0.75rem 1.5rem;
-    border: 1px solid #d1d5db;
-    background: white;
-    color: #374151;
+    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    background: light-dark(white, #1d2125);
+    color: light-dark(#374151, #d1d6df);
     border-radius: 6px;
     cursor: pointer;
     font-weight: 500;
 
     &:hover {
-      background: #f9fafb;
+      background: light-dark(#f9fafb, #171b1f);
     }
   }
 

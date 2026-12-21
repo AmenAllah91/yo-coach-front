@@ -1,31 +1,45 @@
 import {
   Component, OnInit, AfterViewChecked,
-  ViewChild, ElementRef, HostListener, OnDestroy, Input, OnChanges, SimpleChanges, forwardRef
+  ViewChild, ElementRef, HostListener, OnDestroy, Input, OnChanges, SimpleChanges, forwardRef, NgZone,
+  Output, EventEmitter, HostBinding
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatService } from '../../../service/chat.service';
+import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatBroadcastResult, ChatService } from '../../../service/chat.service';
 import { ChatWebsocketService } from '../../../service/chat-websocket.service';
 import { UsersService } from '../../../service/users.service';
 import { ClientService } from '../../../service/client.service';
 import { Conversation } from '../models/conversation';
 import { ChatMessage } from '../models/chat-message';
 import { ProfilClientComponent } from '../../clients/profil-client/profil-client.component';
-import { Subject, Observable, take, takeUntil, forkJoin, of } from 'rxjs';
-import { switchMap, catchError, debounceTime, map, tap } from 'rxjs/operators';
+import { Subject, Observable, take, takeUntil, forkJoin, merge, of } from 'rxjs';
+import { switchMap, catchError, debounceTime, finalize, map, tap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { ChatUnreadService } from '../../../service/chat-unread.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { CoachSettingsService } from '../../../service/coach-settings.service';
+import { CoachSettingsService, WORKING_DAY_KEYS, formatWorkingHours } from '../../../service/coach-settings.service';
 import { DocumentService } from '../../../service/document.service';
+import { VideoCallService } from '../../../service/video-call.service';
+import { CallKind, CallManagerService } from '../../../service/call-manager.service';
+import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
-export interface Client { id: string; name: string; avatar: string; }
+import { displayFullName } from '@shared/models/display-name';
+/** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
+export interface Client { id: string; name: string; avatar: string; active?: boolean; }
 export interface Member { id: string; name: string; avatar: string; }
 type AutoMessageSequence = AutoMessageSequenceDto;
-type ChatUiMessageType = 'TEXT' | 'VOICE' | 'DOCUMENT';
+type ChatUiMessageType = 'TEXT' | 'VOICE' | 'DOCUMENT' | 'CALL';
 
+/** A "call started" message offers "join the call" for this long (a call rarely lasts longer). */
+const CALL_JOINABLE_MS = 2 * 60 * 60 * 1000;
+
+
+/** Last page of messages of each conversation (this session): reopening a conversation shows it at once. */
+const MESSAGES_SNAPSHOT = new Map<string, ChatMessage[]>();
+/** Last conversation list of the connected user (names and avatars included), this session. */
+const CHAT_LIST_SNAPSHOT = new Map<string, { conversations: Conversation[]; contacts: Client[] }>();
 
 @Component({
   selector: 'app-chat',
@@ -39,17 +53,64 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     conversation.avatar = '';
   }
 
+  /** A client photo that does not load shows the same round placeholder as a client without one. */
+  onClientAvatarError(client: Client): void {
+    client.avatar = '';
+  }
+
 
   @ViewChild('messagesContainer') private msgContainer!: ElementRef<HTMLElement>;
 
   @Input() embeddedMode = false;
   @Input() embeddedClientId = '';
   @Input() embeddedCoachId = '';
+  /** Coach "client view" preview: the conversation as the client sees it, read only, without the coach tools. */
+  @Input() clientPreview = false;
+  /**
+   * Header chat panel: the same chat in a narrow floating card, one column at a time (list, then conversation),
+   * with its own bar (open the full page, close).
+   */
+  @HostBinding('class.chat-host--panel')
+  @Input() panelMode = false;
+  /** Panel opened on a conversation (a message notification): opened once the list is loaded. */
+  @Input() panelConversationId: string | null = null;
+  /** Panel opened on a client (« Send message » of the profile): their private conversation, started if needed. */
+  @Input() panelClientId: string | null = null;
+  @Output() panelClosed = new EventEmitter<void>();
+  @Output() panelExpanded = new EventEmitter<Conversation | null>();
+
+  /** Message written by the person whose view is shown (the client in the preview). */
+  isOwnMessage(message: { senderId?: string; senderRole?: string | null } | null | undefined): boolean {
+    const viewer = this.clientPreview ? this.embeddedClientId : this.currentUserId;
+    if (!message) return false;
+    // Team of coaches (TEAM-10): a message of an assistant is on the coach side, for the head coach and his team.
+    if (!this.clientPreview && message.senderRole === 'ASSISTANT' && !this.isClientViewer()) return true;
+    return message.senderId === viewer;
+  }
+
+  /** The account looking is a client (its own chat), not a coach or an assistant of the team. */
+  private isClientViewer(): boolean {
+    try {
+      const roles: string[] = JSON.parse(sessionStorage.getItem('roles') || '[]');
+      return roles.includes('ROLE_CLIENT') && !roles.includes('ROLE_COACH');
+    } catch {
+      return false;
+    }
+  }
 
 
   // ── Responsive ────────────────────────────────────────────────────────────
   isMobile = false;
   showList = true;
+
+  /** Width of the chat card from which the conversation (phone width) and the client profile fit side by side. */
+  private static readonly PROFILE_SIDE_BY_SIDE_MIN_WIDTH = 880;
+
+  /** Whether "Show client" is offered: the chat card is wide enough for the conversation and the profile. */
+  profileFits = false;
+
+  @ViewChild('chatRoot', { static: true }) private chatRootRef?: ElementRef<HTMLElement>;
+  private chatRootObserver?: ResizeObserver;
 
   // ── Sidebar search ────────────────────────────────────────────────────────
   searchTerm = '';
@@ -63,6 +124,16 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   messageError = '';
   private scrollPending = false;
   displayMessages: any[] = [];
+
+  /** Messages are read newest first: page 0 is the end of the conversation, the next pages are older. */
+  private static readonly MESSAGES_PAGE_SIZE = 50;
+  private messagesPage = 0;
+  private messagesHasMore = true;
+  loadingOlderMessages = false;
+  /** The reader is at (or near) the bottom: new messages and late images keep the view there. */
+  private stickToBottom = true;
+  /** Scroll height before older messages were prepended: the view is put back on the same message once rendered. */
+  private restoreScrollFromHeight: number | null = null;
   private optimisticMessageSeq = 0;
   private composerDispatchLocked = false;
   private readonly voicePlaybackRequests = new Set<string>();
@@ -91,6 +162,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   // ── Client Profile ─────────────────────────────────────────────────────────
   showClientProfile = false;
+  /**
+   * Client whose profile panel was opened once: the panel (eight requests) is built only then, not each time a
+   * conversation opens with the panel closed; it stays built afterwards so closing / reopening reloads nothing.
+   */
+  profileBuiltFor: string | null = null;
 
   get selectedClientId(): string {
     if (!this.selectedConv || this.selectedConv.isGroup) return '';
@@ -103,11 +179,38 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   toggleClientProfile(): void {
+    if (!this.showClientProfile && !this.profileFits) return;
     this.showClientProfile = !this.showClientProfile;
+    if (this.showClientProfile) this.profileBuiltFor = this.selectedClientId || null;
 
     if (this.showClientProfile && !this.isMobile) {
       this.showList = false;
     }
+  }
+
+  /** « ⋮ » of a conversation in the list (2026-12-09): the conversation whose menu is open. */
+  menuConversationId: string | null = null;
+
+  /** The client whose file the « ⋮ » opens: one-to-one conversations with a client only (none for a group). */
+  clientFileIdOf(conv: Conversation): string {
+    if (!conv || conv.isGroup || this.embeddedMode) return '';
+    const clientId = conv.clientId || '';
+    return clientId && clientId !== this.currentUserId ? clientId : '';
+  }
+
+  toggleConversationMenu(conv: Conversation): void {
+    this.menuConversationId = this.menuConversationId === conv.id ? null : conv.id;
+  }
+
+  openClientFile(clientId: string): void {
+    this.menuConversationId = null;
+    if (clientId) void this.router.navigate(['/clients/profil-client', clientId]);
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeConversationMenu(): void {
+    this.menuConversationId = null;
   }
 
   openClientProfilePage(): void {
@@ -158,6 +261,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   groupSelectAll   = false;
   allClients: Client[] = [];
 
+  // ── Message to all clients state ──────────────────────────────────────────
+  showBroadcast = false;
+  broadcastText = '';
+  /** false: every active client; true: only the clients ticked below. */
+  broadcastPickClients = false;
+  broadcastSearchTerm = '';
+  broadcastSelectedIds: string[] = [];
+  isSendingBroadcast = false;
+  broadcastResult: ChatBroadcastResult | null = null;
+  broadcastError = '';
+
   // ── Real data ─────────────────────────────────────────────────────────────
   conversations: Conversation[] = [];
   currentUserId = sessionStorage.getItem('userId') || '';
@@ -170,6 +284,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   get canCreateChats(): boolean {
+    if (this.clientPreview) return false;
     const roles = this.getCurrentRoles();
     return roles.includes('ROLE_COACH') || roles.includes('ROLE_ADMIN');
   }
@@ -213,9 +328,35 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     private chatUnreadService: ChatUnreadService,
     private coachSettingsService: CoachSettingsService,
     private documentService: DocumentService,
+    private videoCallService: VideoCallService,
+    private calls: CallManagerService,
     private router: Router,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private zone: NgZone
   ) {}
+
+  // ── Calls (voice and video) ───────────────────────────────────────────────
+  /** Whether the call buttons are shown (calls turned on server-side). */
+  videoCallEnabled = false;
+
+  /** Header buttons: the backend joins the call in progress, or starts a new one (invite, ringing, push). */
+  startCall(kind: CallKind): void {
+    if (!this.selectedConv?.id) return;
+    this.calls.start(this.selectedConv.id, kind, this.selectedConv.name || '');
+  }
+
+  /** "Join the call" on a call message: a token only, nothing posted (no new invite, no ringing). */
+  joinCall(message: { callKind?: CallKind } | null | undefined): void {
+    if (!this.selectedConv?.id) return;
+    this.calls.join(this.selectedConv.id, message?.callKind === 'audio' ? 'audio' : 'video', this.selectedConv.name || '');
+  }
+
+  /** A recent "call started" message, while calls are available. */
+  canJoinCall(message: { type?: string; createdAtRaw?: string } | null | undefined): boolean {
+    if (!this.videoCallEnabled || !message || message.type !== 'CALL') return false;
+    const sentAt = Date.parse(message.createdAtRaw || '');
+    return Number.isNaN(sentAt) || Date.now() - sentAt < CALL_JOINABLE_MS;
+  }
 
   goBack(): void {
     window.history.back();
@@ -230,12 +371,44 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit(): void {
     this.checkMobile();
+    this.watchChatWidth();
+    this.videoCallService.isEnabled().pipe(takeUntil(this.destroy$)).subscribe((enabled) => this.videoCallEnabled = enabled);
+    if (this.clientLayout) {
+      const tree = this.router.parseUrl(this.router.url);
+      this.clientWantsCoach = !!tree.queryParams['coach'];
+      this.pendingDraft = String(tree.queryParams['draft'] || '').slice(0, this.maxMessageLength) || null;
+      if (this.clientWantsCoach || this.pendingDraft) {
+        delete tree.queryParams['coach'];
+        delete tree.queryParams['draft'];
+        void this.router.navigateByUrl(tree, { replaceUrl: true });
+      }
+    }
+    // The list shows as soon as the conversations and the contacts are here (names and avatars from the contacts);
+    // only the missing people and the coaches' public photos are completed afterwards, in the background.
+    // Back on the chat in this session: the last list is shown and the conversation opened at once, then refreshed.
+    const known = this.embeddedMode ? undefined : CHAT_LIST_SNAPSHOT.get(this.currentUserId);
+    if (known) {
+      this.conversations = known.conversations;
+      this.conversationsLoaded = true;
+      this.filteredConversationsCache = known.conversations;
+      this.allClients = known.contacts;
+      this.subscribeToAllConversations(known.conversations);
+      if (!this.openPanelConversation() && !this.openRequestedConversation()) {
+        this.openExpandedConversation();
+        this.openDefaultClientConversation();
+      }
+    }
     forkJoin({
       convs: this.loadConversations(),
-      users: this.loadUserSuggestions()
+      // The contacts serve the coach (new chat, names); a client only talks with their coach.
+      users: this.canCreateChats ? this.loadUserSuggestions() : of(null)
     }).pipe(takeUntil(this.destroy$)).subscribe(() => {
-      this.addMissingConvClients();
+      this.enrichConversationsInBackground(); // also adds the people missing from the contacts
       this.tryOpenEmbeddedConversation();
+      if (known && !this.panelConversationId && !this.panelClientId) return; // already opened from the last list
+      if (this.openPanelConversation()) return;
+      if (known) return;
+      if (this.openRequestedConversation()) return;
       this.openExpandedConversation();
       this.openDefaultClientConversation();
     });
@@ -268,8 +441,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         if (!msg || !this.selectedConv || msg.conversationId !== this.selectedConv.id) return;
         this.upsertDisplayMessage(msg);
         this.updateConversationPreview(msg);
-        this.loadAutoMessageSequences(this.selectedConv.id);
-        this.scrollPending = true;
+        // A message of a scheduled sequence may just have been sent: refreshed once for a burst of messages.
+        this.scheduleAutoMessagesRefresh(this.selectedConv.id);
+        // A reader who scrolled up to older messages is not pulled down by someone else's message.
+        this.scrollPending = this.stickToBottom || msg.senderId === this.currentUserId;
+      });
+
+    // Messages sent while the connection was down: the latest page is read again (the subscription alone misses them).
+    this.wsService.reconnected$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (this.selectedConv?.id) this.loadMessages(this.selectedConv.id, false);
       });
 
     // Keep conversation previews in sync when another component updates the active
@@ -316,16 +498,44 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   ngAfterViewChecked(): void {
+    if (this.restoreScrollFromHeight !== null) {
+      const el = this.msgContainer?.nativeElement;
+      const previousHeight = this.restoreScrollFromHeight;
+      this.restoreScrollFromHeight = null;
+      if (el) el.scrollTop += el.scrollHeight - previousHeight;
+    }
     if (this.scrollPending) {
       this.scrollPending = false;
       requestAnimationFrame(() => {
         this.scrollToBottom();
-        setTimeout(() => this.scrollToBottom(), 0);
+        setTimeout(() => {
+          this.scrollToBottom();
+          // Nothing to scroll (short conversation): the older page is fetched without waiting for a scroll.
+          const el = this.msgContainer?.nativeElement;
+          if (el && el.scrollHeight <= el.clientHeight) this.loadOlderMessages();
+        }, 0);
       });
     }
   }
 
+  /** The conversation scroll: remembers whether the reader is at the bottom; near the top, the older page is loaded. */
+  onMessagesScroll(): void {
+    const el = this.msgContainer?.nativeElement;
+    if (!el) return;
+    this.stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (el.scrollTop < 80) this.loadOlderMessages();
+  }
+
+  /** An image bubble just got its picture: the view stays at the bottom if the reader was there. */
+  onMessageImageLoaded(): void {
+    if (this.stickToBottom) this.scrollPending = true;
+  }
+
   ngOnDestroy(): void {
+    if (!this.embeddedMode && this.conversations.length) {
+      CHAT_LIST_SNAPSHOT.set(this.currentUserId, { conversations: this.conversations, contacts: this.allClients });
+    }
+    clearTimeout(this.autoMessagesRefreshTimer);
     this.stopAutoSequenceValidationClock();
     this.chatService.notifyConversationOpened(null);
     this.cancelVoiceRecording();
@@ -336,12 +546,32 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.voiceObjectUrls.clear();
     this.imageObjectUrls.forEach(url => URL.revokeObjectURL(url));
     this.imageObjectUrls.clear();
+    this.chatRootObserver?.disconnect();
+  }
+
+  /** The chat card's width (window, app menu opened or closed): "Show client" only when the profile fits beside. */
+  private watchChatWidth(): void {
+    const root = this.chatRootRef?.nativeElement;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    this.chatRootObserver = new ResizeObserver((entries) => {
+      const width = entries[entries.length - 1]?.contentRect.width ?? 0;
+      // 0: the page is hidden, nothing to change.
+      if (!width) return;
+      const fits = width >= ChatComponent.PROFILE_SIDE_BY_SIDE_MIN_WIDTH;
+      if (fits === this.profileFits) return;
+      this.zone.run(() => {
+        this.profileFits = fits;
+        // Too narrow now: the profile closes, the conversation takes the whole card again.
+        if (!fits) this.showClientProfile = false;
+      });
+    });
+    this.chatRootObserver.observe(root);
   }
 
   @HostListener('window:resize')
   onResize(): void { this.checkMobile(); }
 
-  private checkMobile(): void { this.isMobile = window.innerWidth < 768; }
+  private checkMobile(): void { this.isMobile = this.panelMode || window.innerWidth < 768; }
 
   private scrollToBottom(): void {
     try {
@@ -351,34 +581,71 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   // ── Load Conversations ────────────────────────────────────────────────────
+  /** Conversations as stored: shown at once, named from the contacts list (see enrichConversationsInBackground). */
   private loadConversations(): Observable<any> {
     return this.chatService.getConversations(0, 100).pipe(
       takeUntil(this.destroy$),
-      switchMap((pageDto) => {
-        console.log('🔵 [loadConversations] RAW from backend:', JSON.parse(JSON.stringify(pageDto.content)));
-        const observables = (pageDto.content || []).map(conv =>
-          this.enrichConversation(conv)
-        );
-        if (!observables.length) {
-          this.conversations = [];
-          this.filteredConversationsCache = [];
-          return of([]);
-        }
-        return forkJoin(observables).pipe(tap(finalConvs => {
-          console.log('🔵 [loadConversations] AFTER enrich:', JSON.parse(JSON.stringify(finalConvs)));
-          const uniqueConvs = this.dedupeConversations(finalConvs);
-          this.conversations = uniqueConvs;
-          this.filteredConversationsCache = uniqueConvs;
-          this.subscribeToAllConversations(uniqueConvs);
-        }));
+      tap((pageDto) => {
+        // Names and avatars already known (last list) are kept until the background enrichment refreshes them.
+        const previous = new Map(this.conversations.map((conv) => [conv.id, conv]));
+        const uniqueConvs = this.dedupeConversations(pageDto.content || []).map((conv) => {
+          const before: any = previous.get(conv.id);
+          return before ? ({ ...conv, name: conv.name || before.name, avatar: (conv as any).avatar || before.avatar } as Conversation) : conv;
+        });
+        this.conversations = uniqueConvs;
+        this.filteredConversationsCache = uniqueConvs;
+        this.conversationsLoaded = true;
+        this.subscribeToAllConversations(uniqueConvs);
       }),
       catchError((err) => {
         console.error('Error loading conversations:', err);
         this.conversations = [];
         this.filteredConversationsCache = [];
+        this.conversationsLoaded = true;
         return of(null);
       })
     );
+  }
+
+  /**
+   * Names and avatars: from the contacts already loaded when possible (no request per conversation); the other people,
+   * and a coach's public photo (seen by a client), are fetched in the background and patched in as they arrive.
+   */
+  private enrichConversationsInBackground(): void {
+    const contacts = new Map(this.allClients.map((client) => [client.id, client]));
+    const toFetch: Conversation[] = [];
+    const named = this.conversations.map((conv) => {
+      if (conv.isGroup) return conv;
+      const otherId = this.currentUserId === conv.clientId ? conv.coachId : conv.clientId;
+      const contact = otherId ? contacts.get(otherId) : undefined;
+      if (contact && otherId !== conv.coachId) return { ...conv, name: contact.name, avatar: contact.avatar || '' } as Conversation;
+      if (otherId) toFetch.push(conv);
+      return contact ? { ...conv, name: contact.name } as Conversation : conv;
+    });
+    this.conversations = named;
+    this.filteredConversationsCache = named;
+
+    merge(...toFetch.map((conv) => this.enrichConversation({ ...conv })))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((enriched) => {
+        this.patchConversation(enriched);
+        // The person was not in the contacts: added now (no second request for them).
+        const otherId = this.currentUserId === enriched.clientId ? enriched.coachId : enriched.clientId;
+        if (otherId && otherId !== this.currentUserId && enriched.name && !this.allClients.some((client) => client.id === otherId)) {
+          this.allClients = [...this.allClients, { id: otherId, name: enriched.name, avatar: enriched.avatar || '' } as Client];
+        }
+      });
+  }
+
+  private patchConversation(enriched: Conversation): void {
+    const patch = (list: Conversation[]) => list.map((conv) => conv.id === enriched.id
+      ? { ...conv, name: enriched.name || conv.name, avatar: enriched.avatar ?? conv.avatar } as Conversation
+      : conv);
+    this.conversations = patch(this.conversations);
+    this.filteredConversationsCache = patch(this.filteredConversationsCache);
+    if (this.selectedConv?.id === enriched.id) {
+      this.selectedConv = { ...this.selectedConv, name: enriched.name || this.selectedConv.name, avatar: enriched.avatar ?? this.selectedConv.avatar } as Conversation;
+    }
   }
 
   private enrichConversation(conv: Conversation): Observable<Conversation> {
@@ -405,11 +672,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       : of(null);
 
     return forkJoin({
-      user: this.userService.getUserById(otherUserId),
+      user: this.userService.getUserById(otherUserId, true, true), // background: no full-screen loader nor error toast
       coachPhoto: coachPhoto$,
     }).pipe(
       map(({ user, coachPhoto }) => {
-        conv.name = user.firstName + " " + user.lastName;
+        conv.name = displayFullName(user.firstName, user.lastName);
         if (otherUserId === conv.coachId) {
           // Never fall back to a folder/user avatar for a coach: it may point
           // to a different object. Use the exact configured public photo only.
@@ -469,40 +736,18 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     return this.userService.getUsersSuggestions(0, 100).pipe(
       takeUntil(this.destroy$),
       tap((res) => {
-        console.log('🟢 [loadUserSuggestions] RAW from backend:', JSON.parse(JSON.stringify(res.content)));
         this.allClients = (res.content || []).map((user: any) => ({
           id: user.id,
-          name: user.firstName + " " + user.lastName,
-          avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : ''
+          name: displayFullName(user.firstName, user.lastName),
+          avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : '',
+          active: !user.clientStatus || String(user.clientStatus).toUpperCase() === 'ACTIVE'
         }));
-        console.log('🟢 [loadUserSuggestions] MAPPED allClients:', JSON.parse(JSON.stringify(this.allClients)));
       }),
       catchError((err) => {
         console.error('Error loading user suggestions:', err);
         return of(null);
       })
     );
-  }
-
-  private addMissingConvClients(): void {
-    const existingIds = new Set(this.allClients.map(c => c.id));
-    const toFetch: string[] = [];
-    for (const conv of this.conversations) {
-      if (conv.isGroup) continue;
-      const otherId = this.currentUserId === conv.clientId ? conv.coachId : conv.clientId;
-      if (otherId && !existingIds.has(otherId) && otherId !== this.currentUserId) {
-        toFetch.push(otherId);
-        existingIds.add(otherId);
-      }
-    }
-    if (!toFetch.length) return;
-    forkJoin(toFetch.map(id => this.userService.getUserById(id).pipe(
-      map(u => ({ id, name: u.firstName + ' ' + u.lastName, avatar: u.avatarUrl === 'not found' ? '' : u.avatarUrl })),
-      catchError(() => of(null))
-    ))).subscribe(users => {
-      const valid = users.filter((u): u is Client => u !== null);
-      if (valid.length) this.allClients = [...this.allClients, ...valid];
-    });
   }
 
 
@@ -556,8 +801,66 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       });
   }
 
+  /**
+   * Links of the coach dashboard: ?conversationId= opens that conversation, ?clientId= the existing private
+   * conversation with that client (or starts it). The parameters are then removed from the address.
+   */
+  /** The conversation the header panel was opened on, once it is in the list (then forgotten). */
+  private openPanelConversation(): boolean {
+    if (this.panelMode && this.panelClientId) return this.openPanelClient();
+    if (!this.panelMode || !this.panelConversationId) return false;
+    const target = this.conversations.find((conv) => conv.id === this.panelConversationId);
+    if (!target) return false;
+    this.panelConversationId = null;
+    this.selectConversation(target);
+    return true;
+  }
+
+  /** Before the full list is loaded, only an existing conversation is opened; it is started afterwards. */
+  private openPanelClient(): boolean {
+    const clientId = this.panelClientId!;
+    // « Répondre » on a client's note (calendar): the quote waits in the field of the conversation opened.
+    const draft = this.chatService.takePanelDraft();
+    if (draft) this.pendingDraft = draft.slice(0, this.maxMessageLength);
+    const existing = this.findExistingPrivateConversation(clientId);
+    if (existing) {
+      this.panelClientId = null;
+      this.selectConversation(existing);
+      return true;
+    }
+    if (!this.conversationsLoaded) return false;
+    this.panelClientId = null;
+    const client = this.allClients.find((item) => String(item.id) === String(clientId));
+    this.startPrivateChat(client ?? ({ id: clientId } as Client));
+    return true;
+  }
+
+  private openRequestedConversation(): boolean {
+    if (this.embeddedMode || this.panelMode) return false;
+    const tree = this.router.parseUrl(this.router.url);
+    const conversationId = tree.queryParams['conversationId'];
+    const clientId = tree.queryParams['clientId'];
+    if (!conversationId && !clientId) return false;
+    if (this.isClientUser) this.clientOpenedDirectly = true;
+
+    const target = conversationId
+      ? this.conversations.find((conv) => conv.id === conversationId)
+      : this.findExistingPrivateConversation(clientId);
+    if (target) {
+      this.selectConversation(target);
+    } else if (clientId) {
+      const client = this.allClients.find((item) => String(item.id) === String(clientId));
+      if (client) this.startPrivateChat(client);
+    }
+
+    delete tree.queryParams['conversationId'];
+    delete tree.queryParams['clientId'];
+    void this.router.navigateByUrl(tree, { replaceUrl: true });
+    return true;
+  }
+
   private openExpandedConversation(): void {
-    if (this.embeddedMode) return;
+    if (this.embeddedMode || this.panelMode) return;
 
     this.chatService.selectedConversation$
       .pipe(take(1), takeUntil(this.destroy$))
@@ -574,6 +877,10 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   // ── Conversations ─────────────────────────────────────────────────────────
   private openDefaultClientConversation(): void {
     if (this.embeddedMode || !this.isClientUser || this.selectedConv) return;
+    // Like the mobile app: Messages shows the list; only Home's "Message" (?coach=1) opens the coach conversation.
+    if (!this.clientWantsCoach) return;
+    this.clientWantsCoach = false;
+    this.clientOpenedDirectly = true;
 
     const coachConversation = this.conversations.find((conv) =>
       !conv.isGroup &&
@@ -645,7 +952,6 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
    selectConversation(conv: Conversation): void {
-     console.log('🟣 [selectConversation] conv:', JSON.parse(JSON.stringify(conv)));
      this.selectedConv = conv;
      this.chatService.notifyConversationOpened(conv.id);
      conv.unreadCount = 0;
@@ -654,25 +960,53 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      if (idx !== -1) this.conversations = [...this.conversations];
      this.selectedConvMembers = [];
      this.showAllMembers = false;
-     this.displayMessages = [];
+     // Last messages seen in this conversation: shown at once, the fresh page replaces them.
+     const knownMessages = MESSAGES_SNAPSHOT.get(conv.id) || [];
+     this.displayMessages = [...knownMessages].reverse().map((msg: ChatMessage) => this.mapMessageToUi(msg));
+     if (knownMessages.length) this.scrollPending = true;
+     this.messagesPage = 0;
+     this.messagesHasMore = true;
+     this.loadingOlderMessages = false;
+     this.stickToBottom = true;
      this.wsService.subscribeToConversation(conv.id);
      this.loadMessages(conv.id);
-     this.loadAutoMessageSequences(conv.id);
+     this.loadCoachWorkingHours(conv);
+     // Scheduled messages are a coach tool: a client never sees them.
+     if (this.canCreateChats) this.loadAutoMessageSequences(conv.id);
      if (conv.isGroup && conv.memberIds?.length) {
        this.resolveGroupMembers(conv.memberIds);
      }
      if (this.isMobile || this.embeddedMode) this.showList = false;
+     if (this.pendingDraft && !this.messageText.trim()) this.messageText = this.pendingDraft;
+     this.pendingDraft = null;
+   }
+
+   // ── "Mes horaires" of the coach: a calm notice for the client outside them (information only, nothing is blocked) ──
+   /** Usual hours of the coach ("Lun – Ven : 09:00 – 18:00, Sam : 09:00 – 12:00"), set only while the coach is away. */
+   coachAwayHours: string | null = null;
+
+   private loadCoachWorkingHours(conv: Conversation): void {
+     this.coachAwayHours = null;
+     if (!conv || conv.isGroup || !conv.coachId || !conv.clientId || this.currentUserId !== conv.clientId) return;
+     const convId = conv.id;
+     this.coachSettingsService.getWorkingHoursForCoach(conv.coachId).pipe(takeUntil(this.destroy$)).subscribe({
+       next: (hours) => {
+         if (this.selectedConv?.id !== convId || !hours?.enabled || hours.availableNow !== false) return;
+         const lines = formatWorkingHours(hours, day => this.translate.instant(WORKING_DAY_KEYS[day - 1]));
+         this.coachAwayHours = lines.join(', ');
+       },
+       error: () => undefined, // no notice
+     });
    }
 
    private resolveGroupMembers(memberIds: string[]): void {
      const requests = memberIds.map(id =>
-       this.userService.getUserById(id).pipe(
-         map(user => ({ id, name: user.firstName + ' ' + user.lastName, avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
+       this.userService.getUserById(id, true, true).pipe(
+         map(user => ({ id, name: displayFullName(user.firstName, user.lastName), avatar: user.avatarUrl === 'not found' ? '' : user.avatarUrl })),
          catchError(() => of({ id, name: 'Unknown', avatar: '' }))
        )
      );
      forkJoin(requests).pipe(takeUntil(this.destroy$)).subscribe(members => {
-       console.log('🟠 [resolveGroupMembers] resolved:', JSON.parse(JSON.stringify(members)));
        this.selectedConvMembers = members;
        this.displayMessages = this.displayMessages.map((m: any) => ({
          ...m,
@@ -685,33 +1019,69 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      });
    }
 
-   private loadMessages(conversationId: string): void {
-     console.log('Loading messages for conversation:', conversationId);
+   /**
+    * The latest page of the conversation. `opening` (the conversation was just selected): the view goes to the bottom
+    * and the older pages start again. Otherwise (reconnection) the messages already shown and the reader's place stay.
+    */
+   private loadMessages(conversationId: string, opening = true): void {
      // The page-level loader already covered the conversation list. Messages
      // refresh inside the selected conversation without blocking the whole UI.
-     this.chatService.getMessages(conversationId, 0, 50, true)
+     this.chatService.getMessages(conversationId, 0, ChatComponent.MESSAGES_PAGE_SIZE, true)
        .pipe(takeUntil(this.destroy$))
        .subscribe({
           next: (pageDto) => {
             if (this.selectedConv?.id !== conversationId) return;
-            console.log('Messages loaded:', pageDto);
-            if (!pageDto.content || pageDto.content.length === 0) {
+            const content = pageDto.content || [];
+            if (opening) this.messagesHasMore = content.length >= ChatComponent.MESSAGES_PAGE_SIZE;
+            if (content.length === 0) {
               console.log('No stored messages received');
               return;
             }
-            const loadedMessages = pageDto.content
+            MESSAGES_SNAPSHOT.set(conversationId, [...content]);
+            const loadedMessages = [...content]
              .reverse()
              .map((msg: ChatMessage) => this.mapMessageToUi(msg));
             const loadedIds = new Set(loadedMessages.map((message: any) => message.id));
             const liveMessages = this.displayMessages.filter((message: any) => !loadedIds.has(message.id));
             this.displayMessages = [...loadedMessages, ...liveMessages]
               .sort((a: any, b: any) => this.getTimelineTime(a.createdAtRaw) - this.getTimelineTime(b.createdAtRaw));
-           console.log('🟣 [loadMessages] displayMessages:', this.displayMessages.map((m: any) => ({ id: m.id, senderId: m.senderId, text: m.text })));
-           this.scrollPending = true;
+           if (opening || this.stickToBottom) this.scrollPending = true;
          },
          error: (err) => {
            console.error('Error loading messages:', err);
-           this.displayMessages = [];
+           if (!MESSAGES_SNAPSHOT.has(conversationId)) this.displayMessages = [];
+         }
+       });
+   }
+
+   /** Scrolled to the top: the previous page is prepended and the view stays on the message that was first. */
+   loadOlderMessages(): void {
+     const conversationId = this.selectedConv?.id;
+     if (!conversationId || !this.messagesHasMore || this.loadingOlderMessages) return;
+     const nextPage = this.messagesPage + 1;
+     this.loadingOlderMessages = true;
+     this.chatService.getMessages(conversationId, nextPage, ChatComponent.MESSAGES_PAGE_SIZE, true)
+       .pipe(takeUntil(this.destroy$))
+       .subscribe({
+         next: (pageDto) => {
+           this.loadingOlderMessages = false;
+           if (this.selectedConv?.id !== conversationId) return;
+           const content = pageDto.content || [];
+           this.messagesPage = nextPage;
+           this.messagesHasMore = content.length >= ChatComponent.MESSAGES_PAGE_SIZE;
+           // Messages received since the opening shift the pages: the ones already shown are skipped.
+           const shown = new Set(this.displayMessages.map((message: any) => message.id));
+           const older = content
+             .filter((msg: ChatMessage) => !shown.has(msg.id))
+             .reverse()
+             .map((msg: ChatMessage) => this.mapMessageToUi(msg));
+           if (!older.length) return;
+           this.restoreScrollFromHeight = this.msgContainer?.nativeElement?.scrollHeight ?? null;
+           this.displayMessages = [...older, ...this.displayMessages];
+         },
+         error: (err) => {
+           this.loadingOlderMessages = false;
+           console.error('Error loading older messages:', err);
          }
        });
    }
@@ -726,8 +1096,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
        deliveryStatus: msg.deliveryStatus || (optimistic ? 'sending' : 'sent'),
        retry: msg.retry,
         senderId: msg.senderId,
+        senderRole: msg.senderRole || null,
+        senderName: msg.senderName || null,
         text: msg.content || '',
         type,
+        callKind: (msg.type || '').toUpperCase() === 'AUDIO_CALL' ? 'audio' : 'video',
         attachmentUrl,
         playbackUrl: msg.playbackUrl || (type === 'VOICE' && attachmentUrl.startsWith('blob:') ? attachmentUrl : ''),
         imageUrl: type === 'DOCUMENT' && this.isImageAttachment(msg) && attachmentUrl.startsWith('blob:') ? attachmentUrl : '',
@@ -929,6 +1302,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      const value = (type || 'TEXT').toUpperCase();
      if (value === 'VOICE' || value === 'AUDIO') return 'VOICE';
      if (value === 'DOCUMENT' || value === 'DOC' || value === 'FILE') return 'DOCUMENT';
+     if (value === 'VIDEO_CALL' || value === 'AUDIO_CALL') return 'CALL';
      return 'TEXT';
    }
 
@@ -963,7 +1337,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      const value = new Date(date);
      if (Number.isNaN(value.getTime())) return '';
 
-     const locale = this.translate.currentLang || navigator.language;
+     const locale = this.translate.currentLang ? intlLocale(this.translate.currentLang, 'en', 'fr') : navigator.language;
      const time = value.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
      const now = new Date();
      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1167,20 +1541,145 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }
   }
 
+  // ── Client layout: same as the mobile ConversationListScreen / ConversationMessagesScreen ──────────────
+  clientFilter: 'ALL' | 'UNREAD' | 'GROUPS' = 'ALL';
+  /** False until the first list answer: the client list shows a spinner instead of "No conversations". */
+  conversationsLoaded = false;
+  /** Opened on a conversation (Home "Message", a notification link): going back leaves the page. */
+  private clientOpenedDirectly = false;
+  clientWantsCoach = false;
+  /** Text prepared by the link that opened the chat (a check-in's "Reply"): put in the field of the first conversation opened. */
+  private pendingDraft: string | null = null;
+
+  get clientLayout(): boolean { return this.isClientUser && !this.embeddedMode && !this.panelMode; }
+  private get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
+  ct(en: string, fr: string): string { return this.fr ? fr : enOrAr(en); }
+
+  clientUnreadCount(conv: Conversation): number {
+    return Math.max(this.unreadCounts.get(conv.id) || 0, conv.unreadCount || 0);
+  }
+
+  get clientUnreadConversations(): number {
+    return this.conversations.filter(conv => this.clientUnreadCount(conv) > 0).length;
+  }
+
+  get clientSubtitle(): string {
+    const n = this.clientUnreadConversations;
+    if (n > 0) return this.fr ? `${n} conversation${n === 1 ? '' : 's'} non lue${n === 1 ? '' : 's'}` : enOrAr(`${n} unread conversation${n === 1 ? '' : 's'}`);
+    return this.ct('Your coach and your groups', 'Votre coach et vos groupes');
+  }
+
+  get clientConversations(): Conversation[] {
+    return this.filteredConversations().filter(conv =>
+      this.clientFilter === 'UNREAD' ? this.clientUnreadCount(conv) > 0 : this.clientFilter === 'GROUPS' ? conv.isGroup : true);
+  }
+
+  clientName(conv: Conversation | null): string {
+    const name = (conv?.name || '').trim();
+    if (!name) return this.ct('Unknown', 'Inconnu');
+    return name.split(' ').map(word => word.split('-').map(part => part ? part[0].toUpperCase() + part.slice(1) : part).join('-')).join(' ');
+  }
+
+  clientInitials(name: string | undefined | null): string {
+    const words = (name || '').trim().split(/\s+/).filter(Boolean);
+    return words.length ? words.slice(0, 2).map(word => word[0].toUpperCase()).join('') : '?';
+  }
+
+  /** "14:05", "Yesterday", "Oct 3" or "Oct 3 2025" (mobile _buildMetaLine). */
+  clientTimeLabel(conv: Conversation): string {
+    const msgs = conv.messages || [];
+    const raw = msgs.length ? msgs[msgs.length - 1].createdAt : conv.lastMessageAt;
+    const date = raw ? new Date(raw) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    const days = this.daysAgo(date);
+    if (days === 0) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    if (days === 1) return this.ct('Yesterday', 'Hier');
+    const label = `${new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), { month: 'short' }).format(date).replace('.', '')} ${date.getDate()}`;
+    return date.getFullYear() === new Date().getFullYear() ? label : `${label} ${date.getFullYear()}`;
+  }
+
+  clientMembersLabel(conv: Conversation): string {
+    const n = conv.memberIds?.length || 0;
+    return n > 0 ? `${n} ${this.ct(n === 1 ? 'member' : 'members', n === 1 ? 'membre' : 'membres')}` : '';
+  }
+
+  private daysAgo(date: Date): number {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    return Math.round((today - day) / 86_400_000);
+  }
+
+  clientOpen(conv: Conversation): void {
+    conv.unreadCount = 0;
+    this.clientOpenedDirectly = false;
+    this.selectConversation(conv);
+  }
+
+  clientBack(): void {
+    if (this.clientOpenedDirectly) { window.history.back(); return; }
+    this.selectedConv = null;
+    this.displayMessages = [];
+    this.chatService.notifyConversationOpened(null);
+  }
+
+  /** Date label shown above the first message of each day (mobile _buildDateSeparator). */
+  clientDaySeparator(index: number): string {
+    const entries = this.conversationTimeline;
+    const current = entries[index];
+    if (!current || current.kind !== 'message') return '';
+    const at = new Date(current.at || current.message.createdAtRaw);
+    if (Number.isNaN(at.getTime())) return '';
+    const previous = index > 0 ? entries[index - 1] : null;
+    if (previous) {
+      const before = new Date(previous.at);
+      if (before.getFullYear() === at.getFullYear() && before.getMonth() === at.getMonth() && before.getDate() === at.getDate()) return '';
+    }
+    const days = this.daysAgo(at);
+    if (days === 0) return this.ct('Today', "Aujourd'hui");
+    if (days === 1) return this.ct('Yesterday', 'Hier');
+    return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), at.getFullYear() === new Date().getFullYear()
+      ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }).format(at);
+  }
+
+  /** Enter sends, Shift+Enter adds a line. */
+  clientEnter(event: KeyboardEvent): void {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    this.sendMessage();
+  }
+
+  clientMessageTime(message: any): string {
+    const date = message?.createdAtRaw ? new Date(message.createdAtRaw) : null;
+    return date && !Number.isNaN(date.getTime()) ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}` : '';
+  }
+
+  clientDelivery(message: any): string {
+    return message?.deliveryStatus === 'sending' ? this.ct('Sending', 'Envoi…')
+      : message?.deliveryStatus === 'failed' ? this.ct('Failed', 'Échec') : this.ct('Sent', 'Envoyé');
+  }
+
   // --- Helpers for conversation preview / unread state used by sidebar template ---
   getLastMessageText(conv: Conversation): string {
     try {
       const msgs = conv.messages || [];
       if (msgs.length > 0) {
         msgs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        return msgs[msgs.length - 1].content || '';
+        return this.localizedPreview(msgs[msgs.length - 1].content || '');
       }
       // fallback to server-provided lastMessage string
-      return conv.lastMessage || '';
+      return this.localizedPreview(conv.lastMessage || '');
     } catch (e) {
       console.error('getLastMessageText error', e);
       return conv.lastMessage || '';
     }
+  }
+
+  /** The server writes the preview of a voice message in English (« 🎤 Voice message »): shown in the page's language. */
+  private localizedPreview(text: string): string {
+    if (text === '🎤 Voice message') return `🎤 ${this.ct('Voice message', 'Message vocal')}`;
+    if (text === '📎 Document') return `📎 ${this.ct('Document', 'Document')}`;
+    return text;
   }
 
   isConversationUnread(conv: Conversation): boolean {
@@ -1349,10 +1848,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   closeModals(): void {
+    if (this.isSendingBroadcast) return;
     this.showNewChat = false;
     this.showSelectClient = false;
     this.showCreateGroup = false;
+    this.showBroadcast = false;
     this._resetGroupForm();
+    this._resetBroadcastForm();
     this.selectClientSearchTerm = '';
   }
 
@@ -1369,10 +1871,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   backToNewChat(): void {
+    if (this.isSendingBroadcast) return;
     this.showCreateGroup = false;
     this.showSelectClient = false;
+    this.showBroadcast = false;
     this.showNewChat = true;
     this._resetGroupForm();
+    this._resetBroadcastForm();
+  }
+
+  goToBroadcast(): void {
+    this.showNewChat = false;
+    this.showBroadcast = true;
+    this._resetBroadcastForm();
   }
 
   startPrivateChat(client: Client): void {
@@ -1478,10 +1989,95 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.groupSelectAll  = false;
   }
 
+  // ── Message to all clients ────────────────────────────────────────────────
+  /** The coach's active clients (archived, paused and not-yet-joined ones never receive it). */
+  get broadcastClients(): Client[] {
+    return this.allClients.filter(c => c.active === true);
+  }
+
+  /** The contacts list is read 100 at a time: beyond that, "all" still reaches everyone but the count is unknown. */
+  get broadcastAllCountKnown(): boolean {
+    return this.allClients.filter(c => c.active !== undefined).length < 100;
+  }
+
+  filteredBroadcastClients(): Client[] {
+    const t = this.broadcastSearchTerm.trim().toLowerCase();
+    return t ? this.broadcastClients.filter(c => c.name.toLowerCase().includes(t)) : this.broadcastClients;
+  }
+
+  get broadcastRecipientCount(): number {
+    return this.broadcastPickClients ? this.broadcastSelectedIds.length : this.broadcastClients.length;
+  }
+
+  isBroadcastSelected(id: string): boolean {
+    return this.broadcastSelectedIds.includes(id);
+  }
+
+  toggleBroadcastClient(id: string): void {
+    this.broadcastSelectedIds = this.isBroadcastSelected(id)
+      ? this.broadcastSelectedIds.filter(x => x !== id)
+      : [...this.broadcastSelectedIds, id];
+  }
+
+  setBroadcastPickClients(pick: boolean): void {
+    this.broadcastPickClients = pick;
+    this.broadcastSearchTerm = '';
+  }
+
+  canSendBroadcast(): boolean {
+    const text = this.broadcastText.trim();
+    return !this.isSendingBroadcast
+      && text.length > 0
+      && this.broadcastText.length <= this.maxMessageLength
+      && (this.broadcastPickClients ? this.broadcastSelectedIds.length > 0 : this.broadcastClients.length > 0);
+  }
+
+  sendBroadcast(): void {
+    if (!this.canSendBroadcast()) return;
+    this.isSendingBroadcast = true;
+    this.broadcastError = '';
+    this.chatService.broadcastToClients({
+      content: this.broadcastText.trim(),
+      clientIds: this.broadcastPickClients ? [...this.broadcastSelectedIds] : null
+    }).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.isSendingBroadcast = false; })
+    ).subscribe({
+      next: (result) => {
+        this.broadcastResult = result;
+        // The new private conversations (and the last message of the others) appear in the list.
+        this.loadConversations().pipe(takeUntil(this.destroy$)).subscribe(() => this.enrichConversationsInBackground());
+      },
+      error: () => {
+        this.broadcastError = this.translate.instant('BROADCAST_ERROR');
+      }
+    });
+  }
+
+  private _resetBroadcastForm(): void {
+    this.broadcastText = '';
+    this.broadcastPickClients = false;
+    this.broadcastSearchTerm = '';
+    this.broadcastSelectedIds = [];
+    this.broadcastResult = null;
+    this.broadcastError = '';
+  }
+
+  private readonly autoMessagesLoading = new Set<string>();
+  private autoMessagesRefreshTimer?: ReturnType<typeof setTimeout>;
+
+  private scheduleAutoMessagesRefresh(conversationId: string): void {
+    clearTimeout(this.autoMessagesRefreshTimer);
+    this.autoMessagesRefreshTimer = setTimeout(() => this.loadAutoMessageSequences(conversationId), 1500);
+  }
+
+  /** One read at a time per conversation (opening a conversation could ask the same list twice). */
   private loadAutoMessageSequences(conversationId: string): void {
+    if (this.autoMessagesLoading.has(conversationId)) return;
+    this.autoMessagesLoading.add(conversationId);
     this.chatService
       .getAutoMessageSequences(conversationId, true)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(this.destroy$), finalize(() => this.autoMessagesLoading.delete(conversationId)))
       .subscribe({
         next: (sequences) => {
           this.autoMessagesByConversation = {
@@ -1506,14 +2102,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.showManageAutoMessages = false;
     this.showAutoMessageModal = true;
     this.editingAutoMessage = sequence || null;
-    this.resolveAutoSequenceClientTimeZone();
+    this.resolveAutoSequenceClientTimeZone(sequence);
     this.startAutoSequenceValidationClock();
 
     if (sequence) {
       this.autoSequenceName = sequence.name;
       this.autoSequenceDate = sequence.date;
       this.autoSequenceTime = sequence.time;
-      if (sequence.timeZone) this.autoSequenceTimeZone = sequence.timeZone;
       this.autoSequenceItems = this.getAutoSequenceItems(sequence).map((item) => ({ ...item }));
       this.autoSequenceItemTouched = this.autoSequenceItems.map(() => false);
       this.autoSequenceMessages = this.autoSequenceItems.map(item => item.content).filter(Boolean);
@@ -1573,19 +2168,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     if (!this.selectedConv) return;
 
     const conversationId = this.selectedConv.id;
+    // Removed at once; put back if the server refuses.
+    const before = this.autoMessagesByConversation[conversationId] || [];
+    this.autoMessagesByConversation = {
+      ...this.autoMessagesByConversation,
+      [conversationId]: before.filter(item => item.id !== sequence.id),
+    };
     this.chatService
       .deleteAutoMessageSequence(sequence.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
-          this.autoMessagesByConversation = {
-            ...this.autoMessagesByConversation,
-            [conversationId]: (this.autoMessagesByConversation[conversationId] || [])
-              .filter(item => item.id !== sequence.id),
-          };
-        },
         error: (err) => {
           console.error('Error deleting auto message sequence:', err);
+          this.autoMessagesByConversation = { ...this.autoMessagesByConversation, [conversationId]: before };
         }
       });
   }
@@ -1659,10 +2254,20 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     save$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (saved) => {
           this.isSavingAutoSequence = false;
           this.closeAutoMessageModal();
-          this.loadAutoMessageSequences(conversationId);
+          // The saved sequence comes back from the server: shown at once, no second request.
+          if (saved?.id) {
+            const current = this.autoMessagesByConversation[conversationId] || [];
+            const exists = current.some(item => item.id === saved.id);
+            this.autoMessagesByConversation = {
+              ...this.autoMessagesByConversation,
+              [conversationId]: exists ? current.map(item => (item.id === saved.id ? saved : item)) : [...current, saved],
+            };
+          } else {
+            this.loadAutoMessageSequences(conversationId);
+          }
         },
         error: (err) => {
           this.isSavingAutoSequence = false;
@@ -1782,26 +2387,39 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     };
   }
 
-  private resolveAutoSequenceClientTimeZone(): void {
-    const clientId = this.selectedConv?.clientId;
-    if (!clientId) {
-      this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
+  /**
+   * Time zone of the date and time typed for a scheduled message (audit 2026-11-30).
+   * A message being edited keeps the zone it was saved with: the browser's zone used to replace it, so a message made
+   * on the phone (Tunis) for 09:00 and saved unchanged from a computer set to Paris in summer went out at 08:00.
+   * A new one uses the client's zone when known, else Tunis (as the phone app and the server), never the browser's.
+   */
+  private resolveAutoSequenceClientTimeZone(sequence?: AutoMessageSequence): void {
+    if (sequence?.timeZone && this.isValidTimeZone(sequence.timeZone)) {
+      this.autoSequenceTimeZone = sequence.timeZone;
       return;
     }
-    this.userService.getUserById(clientId, true).pipe(take(1)).subscribe({
+    this.autoSequenceTimeZone = 'Africa/Tunis';
+    const clientId = this.selectedConv?.clientId;
+    const conversationId = this.selectedConv?.id;
+    if (!clientId) return;
+    this.userService.getUserById(clientId, true, true).pipe(take(1)).subscribe({
       next: (user: any) => {
         const candidate = user?.timeZone || user?.timezone || user?.zoneId || user?.zone;
-        try {
-          if (candidate) new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format(new Date());
-          this.autoSequenceTimeZone = candidate || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-        } catch {
-          this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-        }
+        // Only for the form still open on the same conversation (the answer may come after it was closed).
+        if (!this.showAutoMessageModal || this.selectedConv?.id !== conversationId) return;
+        if (candidate && this.isValidTimeZone(candidate)) this.autoSequenceTimeZone = candidate;
       },
-      error: () => {
-        this.autoSequenceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-      }
+      error: () => { /* Tunis stays */ }
     });
+  }
+
+  private isValidTimeZone(zone: string): boolean {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(new Date());
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   getAutoSequenceItems(sequence: AutoMessageSequence): AutoMessageItemDto[] {

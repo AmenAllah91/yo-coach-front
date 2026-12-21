@@ -21,6 +21,11 @@ export const sidebarIcons = {
     '<path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path>' +
     '<path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path>' +
     '<path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path>'),
+  // Program alerts further than 7 days (client « Programmes » tab, 2026-11-26): a date to plan for, not a warning.
+  CalendarClock: icon('calendar-clock',
+    '<path d="M16 14v2.2l1.6 1"></path><path d="M16 2v4"></path>' +
+    '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path>' +
+    '<path d="M3 10h5"></path><path d="M8 2v4"></path><circle cx="16" cy="16" r="6"></circle>'),
   ClipboardList: icon('clipboard-list',
     '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>' +
     '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>' +
@@ -40,4 +45,10 @@ export const sidebarIcons = {
     '<path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>'),
   ArrowLeftRight: icon('arrow-left-right',
     '<path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path>'),
+  // « Foods » entry (2026-11-23): a carrot reads as "food" at a glance; the old plus-circle read as "add".
+  Carrot: icon('carrot',
+    '<path d="M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7z"></path>' +
+    '<path d="M8.64 14l-2.05-2.04"></path><path d="M15.34 15l-2.46-2.46"></path>' +
+    '<path d="M22 9s-1.33-2-3.5-2C16.86 7 15 9 15 9s1.33 2 3.5 2S22 9 22 9z"></path>' +
+    '<path d="M15 2s-2 1.33-2 3.5S15 9 15 9s2-1.84 2-3.5C17 3.33 15 2 15 2z"></path>'),
 };

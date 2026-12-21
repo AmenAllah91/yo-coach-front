@@ -10,16 +10,17 @@
       </div>
     </div>
 
+    <!-- « Créer un exercice » : une action, plus « Exercice personnalisé » (2026-12-09). -->
     <button class="primary-btn" appWriteAction (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
-      {{ 'CUSTOM_EXERCISE' | translate }}
+      {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
   </div>
 
   <div class="mobile-library-actions">
     <button class="mobile-custom-btn" type="button" appWriteAction (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
-      {{ 'CUSTOM_EXERCISE' | translate }}
+      {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
     <button class="mobile-select-btn" type="button" (click)="openExerciseSelectModal()">
       {{ 'SELECT_EXERCISE' | translate }}
@@ -28,41 +29,6 @@
 
   <div class="content">
     <div class="left-panel" [class.mobile-hidden]="selectedExercise">
-      <div class="filters">
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedEquipment"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_EQUIPMENT' | translate }}</option>
-          <option *ngFor="let eq of enums?.equipment" [value]="eq">
-            {{ getEquipmentTranslationKey(eq) | translate }}
-          </option>
-        </select>
-
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedMuscle"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_MUSCLES' | translate }}</option>
-          <option *ngFor="let muscle of enums?.muscleGroup" [value]="muscle">
-            {{ getMuscleTranslationKey(muscle) | translate }}
-          </option>
-        </select>
-
-        <select
-          class="filter-select"
-          [(ngModel)]="selectedType"
-          (change)="onFilterChange()"
-        >
-          <option value="">{{ 'ALL_TYPES' | translate }}</option>
-          <option *ngFor="let type of enums?.typeExercise" [value]="type">
-            {{ getTypeTranslationKey(type) | translate }}
-          </option>
-        </select>
-      </div>
-
       <div class="search-box">
         <i-feather name="search" class="search-icon"></i-feather>
         <input
@@ -73,28 +39,32 @@
         />
       </div>
 
+      <!-- Rangée de filtres (2026-12-19) : Corps, Muscles, Matériel, Mes exercices, comme dans l'éditeur et l'app. -->
+      <app-exercise-filter-bar class="library-filters" [exercises]="filterBase" [filter]="bodyFilter"
+                               [mine]="ownerFilter === 'MINE'" [mineCount]="myExercisesForTemplateFilter.length"
+                               (filterChange)="setBodyFilter($event)" (mineChange)="setOwnerFilter($event ? 'MINE' : 'ALL')"></app-exercise-filter-bar>
+
       <div class="exercises-section" *ngIf="filteredExercises.length > 0">
         <h3>{{ 'EXERCISES' | translate }} ({{ filteredExercises.length }})</h3>
 
         <div class="exercise-list">
           <div
             class="exercise-item"
-            *ngFor="let exercise of filteredExercises"
+            *ngFor="let exercise of filteredExercises; trackBy: trackExercise"
             [class.selected]="selectedExercise === exercise.id"
             (click)="selectExercise(exercise.id!)"
           >
             <div class="exercise-thumb">
               <img
                 *ngIf="getExerciseThumbnail(exercise); else exerciseIcon"
+                appYoFallback
                 [src]="getExerciseThumbnail(exercise)"
                 [alt]="exercise.name"
                 loading="lazy"
               />
 
               <ng-template #exerciseIcon>
-                <div class="exercise-thumb-fallback">
-                  <i-feather name="activity"></i-feather>
-                </div>
+                <div class="exercise-thumb-fallback yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
               </ng-template>
 
               <div class="thumb-play" *ngIf="getExerciseVideoLink(exercise)">
@@ -105,7 +75,7 @@
             <div class="exercise-info">
               <h4>{{ exercise.name }}</h4>
               <div class="exercise-meta">
-                <span>{{ getMuscleTranslationKey(exercise.muscle) | translate }} &bull; {{ getEquipmentTranslationKey(exercise.equipment) | translate }}</span>
+                <span>{{ getMuscleTranslationKey(exercise.muscle) | translate }} &bull; {{ equipmentLabel(exercise) }}</span>
                 <span class="custom-badge" *ngIf="isCustomExercise(exercise)">
                   {{ 'CUSTOM' | translate }}
                 </span>
@@ -138,7 +108,14 @@
       </div>
 
       <div class="no-exercises" *ngIf="filteredExercises.length === 0 && !isLoading">
-        <p>{{ 'NO_EXERCISES_MATCHING_FILTERS' | translate }}</p>
+        <ng-container *ngIf="ownerFilter === 'MINE' && !myExercisesForTemplateFilter.length; else noMatch">
+          <p>{{ 'EXERCISE_MINE_EMPTY' | translate }}</p>
+          <button type="button" class="no-exercises__create" appWriteAction (click)="openCreateModal()">
+            <i-feather name="plus"></i-feather>
+            {{ 'EXERCISE_CREATE_BUTTON' | translate }}
+          </button>
+        </ng-container>
+        <ng-template #noMatch><p>{{ 'NO_EXERCISES_MATCHING_FILTERS' | translate }}</p></ng-template>
       </div>
     </div>
 
@@ -165,7 +142,7 @@
                 {{ getTypeTranslationKey(getSelectedExercise()?.type) | translate }}
               </span>
               <span class="meta-tag" *ngIf="getSelectedExercise()?.equipment">
-                {{ getEquipmentTranslationKey(getSelectedExercise()?.equipment) | translate }}
+                {{ equipmentLabel(getSelectedExercise()) }}
               </span>
               <span class="meta-tag" *ngIf="getSelectedExercise()?.muscle">
                 {{ getMuscleTranslationKey(getSelectedExercise()?.muscle) | translate }}
@@ -190,17 +167,27 @@
             </youtube-player>
 
             <ng-template #videoPreview>
+              <video
+                *ngIf="getUploadedVideoUrl(getSelectedExercise()) as uploadedVideo; else imagePreview"
+                class="video-player uploaded-video"
+                [src]="uploadedVideo"
+                [poster]="getExerciseImageUrl(getSelectedExercise()) ? getExerciseThumbnail(getSelectedExercise()!) : ''"
+                controls
+                playsinline
+                preload="metadata"
+              ></video>
+            </ng-template>
+            <ng-template #imagePreview>
               <div class="video-preview">
                 <img
                   *ngIf="getSelectedExercise() && getExerciseThumbnail(getSelectedExercise()!); else placeholder"
+                  appYoFallback
                   [src]="getExerciseThumbnail(getSelectedExercise()!)"
                   [alt]="getExerciseName()"
                 />
 
                 <ng-template #placeholder>
-                  <div class="video-placeholder">
-                    <i-feather name="play-circle" size="64"></i-feather>
-                  </div>
+                  <div class="video-placeholder yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
                 </ng-template>
 
                 <div class="preview-play" *ngIf="getExerciseVideoLink(getSelectedExercise())">
@@ -246,26 +233,19 @@
         <h2>{{ 'SELECT_EXERCISE' | translate }}</h2>
         <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeExerciseSelectModal()"><i-feather name="x"></i-feather></button>
       </div>
-      <div class="mobile-exercise-picker__filters">
-        <select [(ngModel)]="selectedEquipment" (change)="onFilterChange()">
-          <option value="">{{ 'EQUIPMENT' | translate }}</option>
-          <option *ngFor="let eq of enums?.equipment" [value]="eq">{{ getEquipmentTranslationKey(eq) | translate }}</option>
-        </select>
-        <select [(ngModel)]="selectedMuscle" (change)="onFilterChange()">
-          <option value="">{{ 'MUSCLES' | translate }}</option>
-          <option *ngFor="let muscle of enums?.muscleGroup" [value]="muscle">{{ getMuscleTranslationKey(muscle) | translate }}</option>
-        </select>
-      </div>
       <div class="mobile-exercise-picker__search">
         <i-feather name="search"></i-feather>
         <input type="text" [placeholder]="'SEARCH_EXERCISES' | translate" [(ngModel)]="searchTerm" (input)="onSearch()" />
       </div>
+      <app-exercise-filter-bar class="library-filters library-filters--picker" [exercises]="filterBase" [filter]="bodyFilter"
+                               [mine]="ownerFilter === 'MINE'" [mineCount]="myExercisesForTemplateFilter.length"
+                               (filterChange)="setBodyFilter($event)" (mineChange)="setOwnerFilter($event ? 'MINE' : 'ALL')"></app-exercise-filter-bar>
       <div class="mobile-exercise-picker__label">{{ 'ALL_EXERCISES' | translate }}</div>
       <div class="mobile-exercise-picker__list">
         <button
           class="mobile-exercise-option"
           type="button"
-          *ngFor="let exercise of filteredExercises"
+          *ngFor="let exercise of filteredExercises; trackBy: trackExercise"
           [class.selected]="selectedExercise === exercise.id"
           (click)="selectExercise(exercise.id!); closeExerciseSelectModal()"
         >
@@ -278,7 +258,7 @@
             <small>{{ exercise.muscle ? (getMuscleTranslationKey(exercise.muscle) | translate) : (getTypeTranslationKey(exercise.type) | translate) }}</small>
           </span>
         </button>
-        <p class="mobile-exercise-picker__empty" *ngIf="!isLoading && filteredExercises.length === 0">{{ 'NO_EXERCISES_FOUND' | translate }}</p>
+        <p class="mobile-exercise-picker__empty" *ngIf="!isLoading && filteredExercises.length === 0">{{ (ownerFilter === 'MINE' && !myExercisesForTemplateFilter.length ? 'EXERCISE_MINE_EMPTY' : 'NO_EXERCISES_FOUND') | translate }}</p>
       </div>
     </div>
   </div>
@@ -286,13 +266,13 @@
   <div
     class="modal-overlay"
     [class.show]="showCreateModal"
-    (click)="closeCreateModal()"
+    (click)="requestCloseCreateModal()"
   >
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2>{{ (editingExercise ? 'EDIT_CUSTOM_EXERCISE' : 'CREATE_CUSTOM_EXERCISE') | translate }}</h2>
 
-        <button class="close-btn" (click)="closeCreateModal()">
+        <button class="close-btn" (click)="requestCloseCreateModal()">
           <i-feather name="x"></i-feather>
         </button>
       </div>
@@ -316,6 +296,7 @@
               <span>{{ 'ADD_IMAGE' | translate }}</span>
             </ng-template>
           </div>
+          <p class="image-from-video" *ngIf="imageFromVideo">{{ 'EX_IMAGE_FROM_VIDEO' | translate }}</p>
         </div>
 
         <small>JPG / PNG / WEBP · 10 MB max</small>
@@ -339,6 +320,8 @@
               {{ getTypeTranslationKey(type) | translate }}
             </option>
           </select>
+          <!-- « Musculation » ou « Force » : une ligne dit à quoi sert le type choisi (2026-12-09). -->
+          <p class="field-hint">{{ typeHintKey | translate }}</p>
           <p class="field-error" *ngIf="fieldError('type')" role="alert">{{ fieldError('type') | translate }}</p>
         </div>
 
@@ -350,18 +333,22 @@
           </label>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>{{ 'EQUIPMENT' | translate }}</label>
-            <select [(ngModel)]="equipment" (ngModelChange)="touch('equipment')" (blur)="touched.add('equipment')" [attr.aria-invalid]="!!fieldError('equipment')">
-              <option value="">{{ 'EX_VALID_SELECT' | translate }}</option>
-              <option *ngFor="let eq of enums?.equipment" [value]="eq">
-                {{ getEquipmentTranslationKey(eq) | translate }}
-              </option>
-            </select>
-          <p class="field-error" *ngIf="fieldError('equipment')" role="alert">{{ fieldError('equipment') | translate }}</p>
+        <!-- 2026-12-17: several pieces of equipment, the first one chosen is the main one. -->
+        <div class="form-group">
+          <label>{{ 'EQUIPMENT' | translate }}</label>
+          <p class="field-hint">{{ 'EQUIPMENT_SEVERAL_HINT' | translate }}</p>
+          <div class="secondary-muscles" role="group" [attr.aria-label]="'EQUIPMENT' | translate" [attr.aria-invalid]="!!fieldError('equipment')">
+            <button *ngFor="let eq of enums?.equipment" type="button" class="muscle-chip"
+                    [class.selected]="equipmentChoice.includes(eq)"
+                    [attr.aria-pressed]="equipmentChoice.includes(eq)"
+                    (click)="toggleEquipment(eq)">
+              {{ getEquipmentTranslationKey(eq) | translate }}
+            </button>
           </div>
+          <p class="field-error" *ngIf="fieldError('equipment')" role="alert">{{ fieldError('equipment') | translate }}</p>
+        </div>
 
+        <div class="form-row">
           <div class="form-group">
             <label>{{ 'PRIMARY_MUSCLE_GROUP' | translate }}</label>
             <select [(ngModel)]="muscle" (ngModelChange)="touch('muscle')" (blur)="touched.add('muscle')" [attr.aria-invalid]="!!fieldError('muscle')">
@@ -371,6 +358,21 @@
               </option>
             </select>
           <p class="field-error" *ngIf="fieldError('muscle')" role="alert">{{ fieldError('muscle') | translate }}</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>{{ 'SECONDARY_MUSCLES' | translate }}</label>
+          <p class="field-hint">{{ 'SECONDARY_MUSCLES_HINT' | translate }}</p>
+          <div class="secondary-muscles" role="group" [attr.aria-label]="'SECONDARY_MUSCLES' | translate">
+            <ng-container *ngFor="let mg of enums?.muscleGroup">
+              <button *ngIf="mg !== muscle" type="button" class="muscle-chip"
+                      [class.selected]="secondaryMuscles.includes(mg)"
+                      [attr.aria-pressed]="secondaryMuscles.includes(mg)"
+                      (click)="toggleSecondaryMuscle(mg)">
+                {{ getMuscleTranslationKey(mg) | translate }}
+              </button>
+            </ng-container>
           </div>
         </div>
 
@@ -413,10 +415,12 @@
         </div>
         </fieldset>
         <p class="field-error" *ngIf="saveError" role="alert">{{ saveError | translate }}</p>
+        <!-- The programs already made hold a copy of this exercise: it does not change there. -->
+        <p class="exercise-copies-note" *ngIf="editingExercise" role="note">{{ 'LIBRARY_COPIES_EXERCISE' | translate }}</p>
       </div>
 
       <div class="modal-footer">
-        <button class="cancel-btn" (click)="closeCreateModal()">{{ 'CANCEL' | translate }}</button>
+        <button class="cancel-btn" (click)="requestCloseCreateModal()">{{ 'CANCEL' | translate }}</button>
 
         <button class="create-btn primary" [disabled]="!canSave" (click)="createExercise()" [attr.aria-busy]="isSaving">
           {{ (editingExercise ? 'UPDATE_EXERCISE' : 'CREATE_EXERCISE') | translate }}
@@ -449,12 +453,15 @@
         <p>
           {{ 'DELETE_EXERCISE_CONFIRMATION' | translate:{ name: exerciseToDelete?.name } }}
         </p>
+        <!-- A refused delete is said here (2026-12-09): before, the window closed and nothing changed. -->
+        <p class="field-error delete-error" *ngIf="deleteError" role="alert">{{ deleteError | translate }}</p>
       </div>
 
       <div class="modal-footer">
         <button class="cancel-btn" (click)="closeDeleteModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="confirm-btn danger" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
+        <button class="confirm-btn danger" [disabled]="deleting" [attr.aria-busy]="deleting" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
       </div>
     </div>
   </div>
 </div>
+

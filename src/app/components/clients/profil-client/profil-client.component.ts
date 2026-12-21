@@ -2,41 +2,87 @@ import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { DEFAULT_PROGRAM_WEEKS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { Component, HostListener, Input, ViewChild, forwardRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Client, ClientService } from 'app/service/client.service';
 import { UsersService } from 'app/service/users.service';
 
 import { ChoosePlanTypeModalComponent, NutritionPlanChoice } from 'app/components/nutrition/choose-plan-type-modal/choose-plan-type-modal.component';
+import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { WorkoutsClientTabComponent } from './workouts-client-tab/workouts-client-tab.component';
 import { NutritionClientTabComponent } from './nutrition-client-tab/nutrition-client-tab.component';
 import { NutritionSelectionModalComponent } from './nutrition-selection-modal/nutrition-selection-modal.component';
 import { WorkoutProgramSelectionModalComponent } from './workout-program-selection-modal/workout-program-selection-modal.component';
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
+import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
 import { AssignmentsApiService, FormAssignment } from '../../forms/services/assignments-api.service';
 import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
-import { FormDetails, FormsApiService, Form } from '../../forms/services/forms-api.service';
-import { Answer, QuestionType } from '../../../models/forms.model';
-import { SubmissionsApiService } from '../../forms/services/submissions-api.service';
-import { switchMap, finalize, map, catchError, startWith } from 'rxjs/operators';
+import { FormsApiService, Form } from '../../forms/services/forms-api.service';
+import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
+import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
+import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
 import { ProgressPicturesComponent } from 'app/components/progress-pictures-module/progress-pictures/progress-pictures.component';
 import { BodyMeasurementsComponent } from 'app/components/body-measurements/body-measurements.component';
 import { BodyMeasurement, BodyMeasurementsService } from 'app/service/body-measurements.service';
+import { FeatherModule } from 'angular-feather';
+import { MyTasksComponent } from '../my-tasks/my-tasks.component';
+import { MyAssignmentsComponent } from '../../forms/my-assignments-component/my-assignments.component';
+import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
+import { ChatService } from 'app/service/chat.service';
 import { ChatComponent } from '../../chat/chat/chat.component';
 import { ClientWorkoutsComponent } from '../client-workouts/client-workouts.component';
 import { ClientNavPanelComponent } from '../client-nav-panel/client-nav-panel.component';
 import { ClientTasksTabComponent } from './client-tasks-tab/client-tasks-tab.component';
+import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 
 const CLIENT_NAV_OPEN_KEY = 'clientNavPanelOpen';
 import { ClientNutritionComponent } from '../client-nutrition/client-nutrition.component';
-import { MealplanDayService } from 'app/service/mealplan-day.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { totalMacros } from '@shared/models/nutrition-math';
+import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
+import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, todayIso } from '@shared/models/program-schedule';
+import { PROGRAM_FILE_ACCEPT, programFileProblem, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { ClientHeaderStatus, ClientProfilePanelComponent } from '../shared/client-profile-panel.component';
+import { ClientActivityDetailComponent } from './client-activity/client-activity-detail.component';
+import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activities/recent-activities.component';
+import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
+import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
+import { ClientNotesComponent } from './overview/client-notes.component';
+import { TeamSpaceService } from '../../../service/team-space.service';
+import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
+import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
+import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
+import { isWarmupSetType } from '@shared/models/exercise-groups';
+import { isRepeatingSend, scheduleRhythm, sendDate } from '../../forms/schedule-rhythm';
+import { displayFullName } from '@shared/models/display-name';
+import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
+import { plannedMeals } from '@shared/models/calendar-day';
+import {
+  NutritionActivity,
+  NutritionActivityStatus,
+  WorkoutActivity,
+  buildNutritionActivities,
+  buildWorkoutActivities,
+  nutritionDayStatusLabel,
+  workoutActivityDuration,
+  workoutActivityMode,
+  workoutActivityStatusLabel,
+} from './client-activity/client-activity';
+import { clientObjectiveLabel } from '../../../models/client-objective';
+import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
+import { WorkoutAiDialogComponent, workoutPrefillFromClient } from '../../program-library/workout-ai-dialog/workout-ai-dialog.component';
+import { WorkoutAiDraft, workoutDraftWeeks } from '../../../service/workout-ai.service';
+import { SignupAnswersComponent } from './signup-answers/signup-answers.component';
+import { ClientPaymentsTabComponent } from './client-payments-tab/client-payments-tab.component';
+import { ExerciseProgressComponent } from '@shared/components/exercise-progress/exercise-progress.component';
 
 type TabId =
   | 'dashboard'
@@ -46,64 +92,22 @@ type TabId =
   | 'chat'
   | 'measurements'
   | 'pictures'
+  | 'progress'
   | 'tasks'
+  | 'payments'
   | 'calendar';
 
-type WorkoutConflictResolution = 'START_AFTER' | 'REPLACE';
-
-interface ClientWorkoutConflict {
-  program: any;
-  resolution?: WorkoutConflictResolution;
-}
+/** Sections grouped under the "Progress" main tab (sub-tabs). */
+const PROGRESS_TABS: readonly TabId[] = ['measurements', 'pictures', 'progress'];
 
 
 
-interface Exercise {
-  name: string;
-  sets: string;
-  rest: string;
-}
 
-interface TodaysWorkout {
-  programName: string;
-  currentWeek: number;
-  totalWeeks: number;
-  name: string;
-  exercises: Exercise[];
-}
+type TodaysWorkout = TodayWorkoutView;
 
-type WorkoutActivityStatus =
-  | 'COMPLETED'
-  | 'COMPLETED_AFTER_WORKOUT'
-  | 'IN_PROGRESS'
-  | 'OVERDUE'
-  | 'MISSED'
-  | 'NOT_STARTED'
-  | 'UPCOMING';
-
-interface WorkoutActivity {
-  id: string;
-  planId: string;
-  programName: string;
-  programDescription: string;
-  week: number;
-  dayInWeek: number;
-  workoutName: string;
-  scheduledDate: Date;
-  status: WorkoutActivityStatus;
-  durationSeconds: number | null;
-  completedCount: number;
-  skippedCount: number;
-  totalExercises: number;
-  partialCount: number;
-  completedSets: number;
-  missedSets: number;
-  pendingSets: number;
-  totalSets: number;
-  overallNote: string;
-  missedReason: string;
-  exercises: any[];
-  exerciseLogs: any[];
+interface NutritionMacroShares {
+  items: { label: string; grams: number; color: string; percent: number }[];
+  gradient: string;
 }
 
 interface ActiveNutritionPlan {
@@ -115,32 +119,9 @@ interface ActiveNutritionPlan {
   mealCount?: number;
 }
 
-type NutritionActivityStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_LOGGED' | 'OFF_PLAN';
+/** The « Toute l'activité » filters: OVERDUE is a past workout the client did not log (« Non renseignée »). */
+type WorkoutActivityFilter = 'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'OVERDUE' | 'MISSED' | 'UPCOMING';
 
-interface NutritionActivity {
-  id: string;
-  planId: string;
-  programName: string;
-  week: number;
-  dayInWeek: number;
-  dayName: string;
-  scheduledDate: Date;
-  status: NutritionActivityStatus;
-  meals: any[];
-  mealLogs: any[];
-  plannedMeals: number;
-  loggedMeals: number;
-  asPlannedMeals: number;
-  modifiedMeals: number;
-  skippedMeals: number;
-  hunger: string;
-  energy: string;
-  digestion: string;
-  overallNote: string;
-  loggedAt: any;
-  totals: { calories: number; protein: number; carbs: number; fat: number };
-  photos: Array<{ url: string; label: string; time: string; mealId?: string }>;
-}
 export interface ScheduledCheckIn {
   id: string;
   formName: string;
@@ -154,12 +135,22 @@ export interface ScheduledCheckIn {
   description?: string;
   questions?: Array<{ id: string; label: string; type: string; required: boolean }>;
 }
+/** Where a check-in of the « Check-ins » list stands (2026-12-03). */
+type CheckinListKind = 'late' | 'due' | 'missed' | 'to_review' | 'reviewed';
+interface CheckinListItem { key: string; kind: CheckinListKind; assignment: FormAssignment; }
+
+type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
+
+import { isFilePlan } from '@shared/models/program-file-check';
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [
+  imports: [IfFeatureOnDirective, 
     CommonModule,
     FormsModule,
+    ClientPaymentsTabComponent,
+    SectionLoaderComponent,
     ChoosePlanTypeModalComponent,
     WorkoutsClientTabComponent,
     NutritionClientTabComponent,
@@ -167,20 +158,42 @@ export interface ScheduledCheckIn {
     WorkoutProgramSelectionModalComponent,
     AssignSelectModalComponent,
     FormSelectionModalComponent,
+    ClientFileActionsComponent,
     CalendarClientsComponent,
     ProgressPicturesComponent,
+    ExerciseProgressComponent,
+    ClientTodayComponent,
+    ClientProgressGlanceComponent,
+    ClientNotesComponent,
+    ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,
-    ChatComponent,
+    DisplayNamePipe,
+    forwardRef(() => ChatComponent), // ChatComponent also imports this component: lazy reference breaks the cycle
     ClientWorkoutsComponent,
     ClientNutritionComponent,
     ClientNavPanelComponent,
     ClientTasksTabComponent,
-    TranslateModule
+    MyTasksComponent,
+    WorkoutAiDialogComponent,
+    AiQuotaComponent,
+    MyAssignmentsComponent,
+    FeatherModule,
+    TranslateModule,
+    AssignScheduleComponent,
+    AssignConfirmComponent,
+    ClientProfilePanelComponent,
+    ClientActivityDetailComponent,
+    SignupAnswersComponent,
+    CheckinDetailComponent,
+    RecentActivitiesComponent,
   ],
   templateUrl: './profil-client.component.html',
-  styleUrl: './profil-client.component.scss',
+  styleUrls: ['./profil-client.component.scss', './client-activity/client-activity.scss'],
 })
 export class ProfilClientComponent {
+  /** Template access (Arabic of the English branch). */
+  protected readonly enOrAr = enOrAr;
+  protected readonly arLocaleOr = arLocaleOr;
   profileLoading = true;
   private seededClientId: string | null = null;
   private clientHeaderLoaded = false;
@@ -215,52 +228,195 @@ export class ProfilClientComponent {
   }
 
   @ViewChild(WorkoutsClientTabComponent) workoutsTab: WorkoutsClientTabComponent;
-  @ViewChild('profileTabs') profileTabsRef?: ElementRef<HTMLElement>;
   @ViewChild(NutritionClientTabComponent) nutritionTab: NutritionClientTabComponent;
+  /** IA-33: AI program for this client (questions prefilled from the profile). */
+  @ViewChild(WorkoutAiDialogComponent) workoutAi?: WorkoutAiDialogComponent;
+  /** « ⋮ » of the header: archive, reactivate, remove (2026-12-09), also asked by the archived notice. */
+  @ViewChild(ClientFileActionsComponent) fileActions?: ClientFileActionsComponent;
 
   activeTab: TabId = 'dashboard';
-  showClientStats = false;
+  /** Team of coaches (TEAM-10): in a head coach's space, the tabs of the modules opened to the assistant only. */
+  readonly teamSpace = inject(TeamSpaceService);
+  /**
+   * Tabs opened for the current client. A tab is created on its first visit, then kept (hidden) while the coach
+   * stays on this client: coming back to it is instant, without loading again. `clientKey` changes with the client,
+   * which creates the opened tabs again for the new one (the chat included: it marks the conversation as read).
+   */
+  private openedTabs = new Set<TabId>(['dashboard']);
+  clientKey: string[] = [];
+  /** First page of each check-ins list received for this client (the section loader shows before). */
+  submissionsLoaded = false;
+  assignedLoaded = false;
+  /** Form names do not change while on the profile: each form is asked once. */
+  private formNames = new Map<string, string>();
   clientPreviewOpen = false;
-  clientPreviewDevice: 'desktop' | 'mobile' = 'desktop';
-  clientPreviewSection: 'workouts' | 'nutrition' | 'chat' | 'measurements' | 'pictures' = 'workouts';
+  clientPreviewFiles = false;
+  clientPreviewDevice: 'desktop' | 'mobile' = 'mobile';
+  clientPreviewSection: ClientPreviewSection = 'workouts';
+  /** Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). */
+  readonly clientPreviewMenu: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
+    { key: 'workouts', title: 'WORKOUTS', icon: 'dumbbell' },
+    { key: 'nutrition', title: 'NUTRITION', icon: 'apple' },
+    { key: 'tasks', title: 'TASKS', icon: 'check-square' },
+    { key: 'chat', title: 'CHAT', icon: 'message-square' },
+    { key: 'checkins', title: 'MY_CHECK_INS', icon: 'message-square' },
+    { key: 'settings', title: 'SETTINGS', icon: 'settings' },
+    { key: 'measurements', title: 'BODY_MEASUREMENTS', icon: 'activity' },
+    { key: 'pictures', title: 'SIDEBAR_PROGRESS', icon: 'camera' },
+  ];
   clientPreviewSidebarOpen = false;
   private checkinsLoaded = false;
+
+  /** « Voir le suivi » of a tab: the calendar opens on that tab's calendar (workout or nutrition) and day. */
+  calendarFocus: { type: 'workout' | 'nutrition'; date: string | null } | null = null;
+
+  openCalendarAt(type: 'workout' | 'nutrition', date?: string | null): void {
+    this.calendarFocus = { type, date: date || null };
+    this.setTab('calendar');
+  }
+
+  /**
+   * A PDF / Excel program clicked in the calendar: the same preview as « Ouvrir » in its tab (no copy of it), opened
+   * in the click itself with the plan the calendar has (the file is read by the program's id), so the browser does
+   * not block the window.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  openCalendarFile(file: { type: 'workout' | 'nutrition'; programId: string; plan?: any }): void {
+    const tab = file.type === 'workout' ? this.workoutsTab : this.nutritionTab;
+    if (tab && file.plan?.id) {
+      tab.previewFile(file.plan);
+      return;
+    }
+    if (tab) {
+      tab.onProgramAction({ type: 'open', programId: file.programId });
+      return;
+    }
+    // The tab is not created yet (a few hundred ms after the profile opens): the coach opens it from there.
+    this.setTab(file.type === 'workout' ? 'workouts' : 'nutrition');
+  }
+
+  /** From the calendar's day panel (lot C): « Envoyer un message » opens the Discussion tab, a check-in its answers. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onCalendarAction(action: { type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }): void {
+    if (action.type === 'chat') {
+      this.openChatPanel();
+      return;
+    }
+    // A check-in not sent yet (2026-12-09): the Check-ins tab, where its line says when it leaves.
+    if (action.type === 'checkins') {
+      this.setTab('checkins');
+      return;
+    }
+    this.showCheckin(action.assignment as FormAssignment);
+  }
+
+  /**
+   * « Send message »: the header chat panel opens on this client's conversation, the page stays. {@code draft}: a text
+   * ready in the message field (a missed workout), the coach changes it or sends it.
+   */
+  openChatPanel(draft?: string | null): void {
+    if (this.clientId) this.chatService.openPanelWithClient(this.clientId, draft || undefined);
+  }
 
   setTab(tab: TabId) {
     this.activeTab = tab;
     this.loadTabData(tab);
+    this.syncTabInUrl(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     this.scrollActiveTabIntoView();
   }
 
-  // On narrow screens the tab strip scrolls horizontally: keep the active tab visible.
-  private scrollActiveTabIntoView(): void {
-    setTimeout(() => {
-      const strip = this.profileTabsRef?.nativeElement;
-      const tab = strip?.querySelector<HTMLElement>('.tab-link.active');
-      if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
-
-      const edge = 16;
-      const stripBox = strip.getBoundingClientRect();
-      const tabBox = tab.getBoundingClientRect();
-      if (tabBox.left < stripBox.left + edge) {
-        strip.scrollBy({ left: tabBox.left - stripBox.left - edge, behavior: 'smooth' });
-      } else if (tabBox.right > stripBox.right - edge) {
-        strip.scrollBy({ left: tabBox.right - stripBox.right + edge, behavior: 'smooth' });
-      }
+  /**
+   * The address follows the open tab (?tab=pictures, nothing for the overview). Before, it kept the tab the profile
+   * was opened with: a reload, or any later change of the address, brought back that old tab (e.g. Nutrition).
+   */
+  private syncTabInUrl(tab: TabId): void {
+    const wanted = tab === 'dashboard' ? null : tab;
+    if ((this.route.snapshot.queryParamMap.get('tab') || null) === wanted) return;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: wanted },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
+  /** Phones: the tab strip slides sideways; the active tab is centred in it so it is never cut off. */
+  private scrollActiveTabIntoView(): void {
+    setTimeout(() => {
+      const strip = document.querySelector<HTMLElement>('.profile-tabs-bar .profile-tabs');
+      const active = strip?.querySelector<HTMLElement>('.tab-link.active');
+      if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return;
+      strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
+    });
+  }
+
+  /** "Progress" is a main tab grouping these sections, shown as sub-tabs on a second row. */
+  get isProgressTab(): boolean {
+    return PROGRESS_TABS.includes(this.activeTab);
+  }
+
+  /** "Progress" opens on the measurements; clicking it again keeps the current sub-tab. */
+  openProgress(): void {
+    if (!this.isProgressTab) this.setTab('measurements');
+  }
+
+  /** « Show progress summary »: weight + objective above the tabs (web only, the button is hidden on mobile). */
+  showClientStats = false;
+
   toggleClientStats(): void {
     this.showClientStats = !this.showClientStats;
+    if (this.activeTab === 'chat') this.fitChatPane();
   }
+
+  /** Height of the profile chat: it fills the window below the tabs, the message bar is visible without scrolling. */
+  chatPaneHeight: number | null = null;
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (this.activeTab === 'chat') this.fitChatPane(false);
+  }
+
+  /**
+   * Below the tabs when there is room (computer); on a short screen (phone, tall profile header) the chat takes the
+   * screen under the app bar and the page scrolls to it. scroll=false on resize (a phone keyboard resizes the window).
+   */
+  private fitChatPane(scroll = true): void {
+    const measure = (withScroll: boolean) => {
+      // The chat box itself (it has a top margin inside the chat component).
+      const chat = document.querySelector<HTMLElement>('app-profil-client .chat-profile-pane.active .chat-root')
+        || document.querySelector<HTMLElement>('app-profil-client .chat-profile-pane.active app-chat');
+      if (!chat) return;
+      const top = chat.getBoundingClientRect().top + window.scrollY;
+      const pane = chat.closest<HTMLElement>('.chat-profile-pane');
+      // The pane top does not move while the chat loads; the chat box sits a fixed offset below it.
+      const paneTop = pane ? pane.getBoundingClientRect().top + window.scrollY : top;
+      const offset = Math.max(0, top - paneTop);
+      const appBar = document.querySelector<HTMLElement>('app-header .navbar')?.getBoundingClientRect().height || 0;
+      const roomBelow = Math.round(window.innerHeight - top - 12);
+      if (roomBelow >= 420) {
+        this.chatPaneHeight = roomBelow;
+        return;
+      }
+      this.chatPaneHeight = Math.max(320, Math.round(window.innerHeight - appBar - offset - 12));
+      if (withScroll) setTimeout(() => window.scrollTo({ top: Math.max(0, paneTop - appBar), behavior: 'smooth' }), 50);
+    };
+    // Once the tab is shown, and again when the page has settled (chat toolbar, smooth scroll back to the top).
+    setTimeout(() => measure(false));
+    setTimeout(() => measure(scroll), 450);
+  }
+
 
   userid = sessionStorage.getItem('userId');
   clientId: string = '';
+  /** « Suivi du programme »: the table shown (planned against done). */
+  trackingTab: 'workouts' | 'nutrition' = 'workouts';
   client!: Client;
+  private chatService = inject(ChatService);
 
+  /** The name as shown (« khalil arfaoui » → « Khalil Arfaoui »): display only, the client's data stays as typed. */
   get fullName(): string {
-    return `${this.client?.firstName} ${this.client?.lastName}`;
+    return displayFullName(this.client?.firstName, this.client?.lastName);
   }
 
   get filteredCoachClients(): Client[] {
@@ -285,6 +441,125 @@ export class ProfilClientComponent {
 
   get profilePhotoUrl(): string {
     return this.getClientPickerPhoto(this.client);
+  }
+
+  /** Shown when the client has no photo (or the link of their photo does not answer). */
+  readonly defaultAvatarUrl = 'assets/avatar.png';
+
+  /** Age from the birth date, null when unknown. */
+  get clientAge(): number | null {
+    const birth = this.safeDate((this.client as any)?.birthDate);
+    if (!birth) return null;
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age--;
+    return age > 0 && age < 120 ? age : null;
+  }
+
+  get clientGenderKey(): string {
+    const gender = String((this.client as any)?.gender || '').toUpperCase();
+    if (gender.startsWith('M') || gender === 'HOMME') return 'GENDER_MALE';
+    if (gender.startsWith('F')) return 'GENDER_FEMALE';
+    return '';
+  }
+
+
+  /** Weight shown in the header: last measurement, else the weight given at onboarding. */
+  get headerCurrentWeight(): number | null {
+    if (this.currentWeight !== null) return this.currentWeight;
+    const value = Number((this.client as any)?.currentWeight);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  /** Last day with a workout up to today (client workout dates). */
+  get lastWorkoutDate(): Date | null {
+    const today = this.startOfDay(new Date()).getTime();
+    const past = (this.client?.workoutDates || [])
+      .map((value) => this.safeDate(value))
+      .filter((date): date is Date => !!date && this.startOfDay(date).getTime() <= today)
+      .sort((a, b) => b.getTime() - a.getTime());
+    return past[0] || null;
+  }
+
+  /** Full text of the header info line (shown on hover when the line is cut). */
+  get headerFactsTitle(): string {
+    const parts: string[] = [];
+    if (this.clientAge !== null) parts.push(this.translate.instant('PROFILE_AGE_YEARS', { age: this.clientAge }));
+    if (this.clientGenderKey) parts.push(this.translate.instant(this.clientGenderKey));
+    if (this.headerCurrentWeight !== null) parts.push(this.formatWeight(this.headerCurrentWeight));
+    if (this.clientTargetWeight !== null) parts.push(`${this.translate.instant('GOAL_WEIGHT')} ${this.formatWeight(this.clientTargetWeight)}`);
+    return parts.join(' · ');
+  }
+
+  get dateLocale(): string {
+    return intlLocale(this.translate.currentLang, 'en-US');
+  }
+
+  /* ---------- Header: status, current program, this week; the « Profil du client » panel ---------- */
+
+  profilePanelOpen = false;
+  heroPhotoFailed = false;
+  headerWorkout: ProgramOverview | null = null;
+  headerNutrition: ProgramOverview | null = null;
+
+  get heroFr(): boolean {
+    return normalizeLang(this.translate.currentLang) === 'fr';
+  }
+
+  /**
+   * Same as the client list: Active or Archived. « Invited » is only a pending invitation, which has no profile yet:
+   * `activated` is the account's block flag, not an invitation state.
+   */
+  get headerStatus(): ClientHeaderStatus {
+    return this.clientArchived ? 'ARCHIVED' : 'ACTIVE';
+  }
+
+  get headerStatusLabel(): string {
+    const fr = this.heroFr;
+    switch (this.headerStatus) {
+      case 'ARCHIVED': return fr ? 'Archivé' : enOrAr('Archived');
+      default: return fr ? 'Actif' : enOrAr('Active');
+    }
+  }
+
+  /** The training program going on (else the nutrition one) and its week. */
+  get heroProgram(): { name: string; week: number; weeks: number } | null {
+    const current = this.headerWorkout?.current || this.headerNutrition?.current;
+    if (!current) return null;
+    return { name: current.program.name, week: current.week, weeks: current.weeks };
+  }
+
+  /** The first weigh-in, else the weight given at onboarding. */
+  get panelStartWeight(): string {
+    const onboarding = Number((this.client as any)?.currentWeight);
+    const start = this.startWeight ?? (Number.isFinite(onboarding) && onboarding > 0 ? onboarding : null);
+    return start !== null ? this.formatWeight(start) : '--';
+  }
+
+  openProfilePanel(): void {
+    this.profilePanelOpen = true;
+  }
+
+  /** Both « Programmes » tabs (shared with the prefetch): what the header and the profile panel show. */
+  private loadHeaderOverviews(): void {
+    const clientId = this.clientId;
+    if (!clientId) return;
+    this.headerWorkout = this.programSchedule.overviewSnapshot('WORKOUT', clientId);
+    this.headerNutrition = this.programSchedule.overviewSnapshot('NUTRITION', clientId);
+    this.programSchedule.overview('WORKOUT', clientId).subscribe({
+      next: overview => { if (this.clientId === clientId) this.headerWorkout = overview; },
+      error: () => {},
+    });
+    this.programSchedule.overview('NUTRITION', clientId).subscribe({
+      next: overview => { if (this.clientId === clientId) this.headerNutrition = overview; },
+      error: () => {},
+    });
+  }
+
+  onHeaderPhotoError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (!image.src.endsWith(this.defaultAvatarUrl)) image.src = this.defaultAvatarUrl;
+    this.onProfilePhotoError();
   }
 
   getClientInitials(client: Client): string {
@@ -342,45 +617,47 @@ export class ProfilClientComponent {
 
   private loadCoachClients(): void {
     if (this.coachClientsLoaded || this.loadingCoachClients || !this.userid) return;
+    // A list kept from a previous profile shows at once (even a few minutes old); a stale one is refreshed behind it.
+    const known = this.profileCache.coachClientsSnapshot(this.userid);
+    if (known) {
+      this.coachClients = known.clients;
+      this.coachClientsLoaded = true;
+      if (known.fresh) return;
+    }
 
-    this.loadingCoachClients = true;
-    this.clientService.getListClientsByCoachWithoutPagination(this.userid).subscribe({
+    this.loadingCoachClients = !known;
+    // The client panel fills in behind the profile: it never shows the page loader.
+    this.clientService.getListClientsByCoachWithoutPagination(this.userid, true).subscribe({
       next: (response) => {
         const clients = Array.isArray(response) ? response : response?.content || [];
-        const validClients = clients.filter((client: Client) => !!client.id);
+        const previous = new Map<string, Client>((known?.clients || []).map((c: Client) => [String(c.id), c]));
+        // Keep the photos already fetched so the rows do not flash back to initials.
+        const validClients: Client[] = clients
+          .filter((client: Client) => !!client.id)
+          .map((client: Client) => ({ ...client, avatarUrl: client.avatarUrl || previous.get(String(client.id))?.avatarUrl || '' }));
 
-        if (!validClients.length) {
-          this.coachClients = [];
-          this.coachClientsLoaded = true;
-          this.loadingCoachClients = false;
-          return;
-        }
-
-        // Show the list immediately (client panel); avatars arrive with the enrichment.
         this.coachClients = validClients;
+        this.coachClientsLoaded = true;
+        this.loadingCoachClients = false;
+        this.profileCache.rememberCoachClients(this.userid!, validClients);
 
-        // The clients endpoint does not include the account avatar. Enrich each
-        // row from the user profile, which is also the source used by Discussion.
-        const clientProfiles$: Observable<Client>[] = validClients.map((client: Client) =>
-          this.usersService.getUserById(client.id!, true).pipe(
-            map((user: any) => ({
-              ...client,
-              avatarUrl: user?.avatarUrl && user.avatarUrl !== 'not found'
-                ? user.avatarUrl
-                : '',
-            })),
-            catchError(() => of(client)),
+        // The clients endpoint does not include the account avatar. Fetch the missing ones a few at a time and
+        // fill each row as its photo arrives (photos shared with the client list page): the list never waits for them.
+        const missing = validClients.filter((client) => !client.avatarUrl && !client.image);
+        from(missing)
+          .pipe(
+            mergeMap(
+              (client) => this.usersService.getAvatarUrl(client.id!).pipe(map((avatarUrl) => ({ client, avatarUrl }))),
+              4,
+            ),
+            takeUntil(this.destroy$),
           )
-        );
-
-        forkJoin(clientProfiles$).subscribe((enrichedClients) => {
-          this.coachClients = enrichedClients;
-          this.coachClientsLoaded = true;
-          this.loadingCoachClients = false;
-        });
+          .subscribe(({ client, avatarUrl }) => {
+            client.avatarUrl = avatarUrl;
+          });
       },
       error: () => {
-        this.coachClients = [];
+        if (!known) this.coachClients = [];
         this.loadingCoachClients = false;
       },
     });
@@ -415,46 +692,28 @@ export class ProfilClientComponent {
     return items.length ? items[items.length - 1].value : null;
   }
 
-  get weightLost(): number | null {
-    if (this.startWeight === null || this.currentWeight === null) {
-      return null;
-    }
+  /** The way to the goal weight, for a loss as well as a gain (weight-goal.ts). */
+  get weightGoal(): WeightGoalProgress {
+    return weightGoalProgress(this.startWeight, this.currentWeight, this.clientTargetWeight);
+  }
 
-    return Math.max(0, this.startWeight - this.currentWeight);
+  /** Change since the first weigh-in (below 0: lost). */
+  get weightChange(): number | null {
+    return this.weightGoal.change;
   }
 
   get weightToGoal(): number | null {
-    if (this.currentWeight === null || this.clientTargetWeight === null) {
-      return null;
-    }
-
-    return Math.max(0, this.currentWeight - this.clientTargetWeight);
+    return this.weightGoal.remaining;
   }
 
   get weightProgress(): number {
-    if (
-      this.startWeight === null ||
-      this.currentWeight === null ||
-      this.clientTargetWeight === null
-    ) {
-      return 0;
-    }
-
-    const total = this.startWeight - this.clientTargetWeight;
-    if (total <= 0) {
-      return 0;
-    }
-
-    const completed = this.startWeight - this.currentWeight;
-    return Math.min(100, Math.max(0, Math.round((completed / total) * 100)));
+    return this.weightGoal.percent;
   }
 
   get clientObjective(): string {
     return (
-      (this.client as any)?.idealShapeDescription ||
-      (this.client as any)?.objective ||
-      (this.client as any)?.goal ||
-      (this.clientTargetWeight ? `Goal weight ${this.formatWeight(this.clientTargetWeight)}` : '')
+      clientObjectiveLabel((this.client as any)?.mainObjective, this.heroFr) ||
+      (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
     );
   }
 
@@ -472,13 +731,26 @@ export class ProfilClientComponent {
     return this.coachSettingsService.formatWeight(valueKg);
   }
 
-  loadBodyMeasurements(): void {
+  loadBodyMeasurements(force = true): void {
     if (!this.clientId) {
       return;
     }
+    const clientId = this.clientId;
+    if (force) {
+      this.profileCache.forget('measurements', clientId);
+    } else {
+      const known = this.profileCache.snapshot<BodyMeasurement[]>('measurements', clientId);
+      if (known) {
+        this.bodyMeasurements = known;
+        this.measurementsLoaded = true;
+        this.finishProfileLoading();
+        if (this.profileCache.isFresh('measurements', clientId)) return;
+      }
+    }
 
-    this.bodyMeasurementsService.getByClient(this.clientId, true).subscribe({
+    this.profileCache.load<BodyMeasurement[]>('measurements', this.userid || '', clientId).subscribe({
       next: (items) => {
+        if (clientId !== this.clientId) return;
         this.bodyMeasurements = items || [];
         this.measurementsLoaded = true;
         this.finishProfileLoading();
@@ -506,16 +778,76 @@ export class ProfilClientComponent {
   showFileWorkoutImportModal = false;
   showClientWorkoutCreateModal = false;
   clientWorkoutProgramName = '';
-  clientWorkoutDurationWeeks = 4;
-  clientWorkoutStartDate = new Date().toISOString().slice(0, 10);
-  clientWorkoutConflict: ClientWorkoutConflict | null = null;
-  readonly workoutDurationOptions = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+  clientWorkoutDurationWeeks = DEFAULT_PROGRAM_WEEKS;
+  clientWorkoutStartDate = '';
+  /** A start proposed by the « Programmes » tab (the first day of a gap); none: today or the continuity. */
+  assignPresetStart: string | null = null;
+  /** The same choices as Réglages › « Durée d'un nouveau programme », so the coach's length is always one of them. */
+  readonly workoutDurationOptions = PROGRAM_WEEK_CHOICES;
   showClientNutritionCreateModal = false;
   clientNutritionProgramName = '';
-  clientNutritionDurationWeeks = 4;
-  clientNutritionStartDate = new Date().toISOString().slice(0, 10);
-  clientNutritionConflict: ClientWorkoutConflict | null = null;
+  clientNutritionDurationWeeks = DEFAULT_PROGRAM_WEEKS;
+  clientNutritionStartDate = '';
   selectedClientNutritionPlanType: NutritionPlanChoice | null = null;
+
+  /* Affectation (backlog-programmes.md A5/A6): what changes on the client's calendar before a creation or an import. */
+  schedulePreviews: Record<string, ClientSchedulePreview> = {};
+  scheduleChecking = false;
+  scheduleConfirm: 'WORKOUT_CREATE' | 'NUTRITION_CREATE' | 'WORKOUT_FILE' | 'NUTRITION_FILE' | null = null;
+  scheduleConfirmRows: AssignConfirmRow[] = [];
+  scheduleConfirmName = '';
+  scheduleConfirmStart = '';
+  private scheduleConfirmed = false;
+  private cachedClientIds: string[] = [];
+
+  /** This client, as a stable list for the schedule (a new array at each check would ask the server again). */
+  get profileClientIds(): string[] {
+    const id = this.clientId ? String(this.clientId) : '';
+    if ((this.cachedClientIds[0] || '') !== id) this.cachedClientIds = id ? [id] : [];
+    return this.cachedClientIds;
+  }
+
+  /**
+   * Before a creation or an import that changes the client's calendar: shows the confirmation and returns true (the
+   * caller stops); once confirmed, the caller runs again and goes on.
+   */
+  private askScheduleConfirm(kind: 'WORKOUT_CREATE' | 'NUTRITION_CREATE' | 'WORKOUT_FILE' | 'NUTRITION_FILE',
+                             programName: string, startDate: string): boolean {
+    if (this.scheduleConfirmed) {
+      this.scheduleConfirmed = false;
+      this.scheduleConfirm = null;
+      return false;
+    }
+    const lines = (this.schedulePreviews[String(this.clientId)]?.changes || [])
+      .map(change => this.programSchedule.text(changeSentence(change, this.programSchedule.formatDate)));
+    if (!lines.length) return false;
+    this.scheduleConfirmRows = [{ id: String(this.clientId), name: this.fullName, lines }];
+    this.scheduleConfirmName = programName;
+    this.scheduleConfirmStart = startDate;
+    this.scheduleConfirm = kind;
+    return true;
+  }
+
+  onScheduleConfirmed(): void {
+    const kind = this.scheduleConfirm;
+    this.scheduleConfirmed = true;
+    if (kind === 'WORKOUT_CREATE') this.createClientWorkoutProgram();
+    else if (kind === 'NUTRITION_CREATE') this.createClientNutritionProgram();
+    else if (kind === 'WORKOUT_FILE') this.saveAndAssignProfileFileWorkout();
+    else if (kind === 'NUTRITION_FILE') this.saveAndAssignProfileFileNutrition();
+  }
+
+  onScheduleBack(): void {
+    this.scheduleConfirm = null;
+    this.scheduleConfirmed = false;
+  }
+
+  private resetScheduleState(): void {
+    this.schedulePreviews = {};
+    this.scheduleChecking = false;
+    this.scheduleConfirm = null;
+    this.scheduleConfirmed = false;
+  }
 
   profileImportWorkoutFile: File | null = null;
   profileImportWorkoutName = '';
@@ -524,6 +856,9 @@ export class ProfilClientComponent {
   profileImportEndDate = '';
   profileImportSaving = false;
   profileImportError = '';
+  readonly programFileAccept = PROGRAM_FILE_ACCEPT;
+  /** Upload progress of the file being sent (0-100, audit PDF/Excel 2026-11-23, lot 3). */
+  uploadPercent = 0;
 
   showNutritionFileImportModal = false;
   profileImportNutritionFile: File | null = null;
@@ -539,43 +874,51 @@ export class ProfilClientComponent {
   nutritionSelectionTotalPages = 0;
   nutritionSelectionLoading = false;
   nutritionSelectionSearch = '';
-  assignments: FormAssignment[] = [];
-  submissionAssignments: FormAssignment[] = [];
   assignedAssignments: FormAssignment[] = [];
   loadingAssignments = false;
   assignmentsError: string | null = null;
-  private readonly PAGE_SIZE = 5;
 
-  submissionsPage = 0;
-  submissionsTotalPages = 0;
-  submissionsPagesArray: number[] = [];
+  /** Every received check-in of the client (answered), newest first. */
+  allSubmissions: FormAssignment[] = [];
+  /** Form id, empty = every form. */
+  submissionFormFilter = '';
+  submissionForms: { id: string; name: string }[] = [];
+  private readonly SUBMISSIONS_FETCH_SIZE = 200;
+  private readonly SUBMISSIONS_MAX_EXTRA_PAGES = 4;
 
-  assignedPage = 0;
-  assignedTotalPages = 0;
-  assignedPagesArray: Array<number | 'ellipsis'> = [];
-
-  scheduledPage = 0;
-  scheduledPageSize = 5;
-  scheduledTotalPages = 0;
-  scheduledPagesArray: number[] = [];
-  selectedAssignment: FormAssignment | null = null;
+  /** « En attente » in three groups (see loadAssignedPage). */
+  assignedLate: FormAssignment[] = [];
+  assignedDue: FormAssignment[] = [];
+  assignedMissed: FormAssignment[] = [];
+  /** The missed group is folded until the coach opens it. */
+  showMissed = false;
+  /** Same limit as the coach's check-in inbox (CheckinInboxService.MISSED_AFTER_DAYS in CE). */
+  private readonly MISSED_AFTER_DAYS = 7;
+  nudgingId: string | null = null;
+  /** Check-in to withdraw, or 'missed' for every missed one; asks first. */
+  withdrawTarget: FormAssignment | 'missed' | null = null;
+  withdrawing = false;
+  /** Automatic sends not done yet (one line each above the list); already sent check-ins are in the list. */
+  plannedItems: ClientScheduleItemDto[] = [];
   private readonly destroy$ = new Subject<void>();
 
-  isModalOpen = false;
-  isViewMode = false;
-  modalMode: 'preview' | 'view' = 'preview';
-  reviewLoading = false;
-  reviewError: string | null = null;
+  /**
+   * « Check-ins » (2026-12-03): one list on the left (late, waiting, to review, reviewed, then the signup answers), the
+   * chosen one read on the right with the same detail as the check-in inbox.
+   */
+  checkinFilter: 'all' | 'to_review' | 'late' = 'all';
+  /** Reviewed check-ins shown before « Voir plus ». */
+  reviewedShown = 10;
+  /** Assignment id, 'signup', or null (nothing chosen yet). */
+  selectedCheckinKey: string | null = null;
+  /** Narrow screens: the chosen check-in over the list, « ← Retour » goes back. */
+  checkinDetailOpen = false;
+  /** A check-in from a link (notification, calendar) that is in none of the loaded lists. */
+  private linkedCheckin: FormAssignment | null = null;
+  /** The client's answers to the signup form, the last item of the list. */
+  signupAnswers: SignupAnswers | null = null;
 
-  modalLoading = false;
-  modalError: string | null = null;
-
-  currentForm: FormDetails | null = null;
-  submittedAnswers: Answer[] = [];
-
-  QuestionType = QuestionType;
   preselectFormId: string | null = null;
-  scheduledItems: ClientScheduleItemDto[] = [];
   loadingScheduled = false;
   scheduledError: string | null = null;
   selectedSchedule: ClientScheduleItemDto | null = null;
@@ -587,13 +930,18 @@ export class ProfilClientComponent {
   activeNutritionPlan: ActiveNutritionPlan | null = null;
   assignedWorkoutPrograms: any[] = [];
   workoutActivities: WorkoutActivity[] = [];
-  workoutActivityFilter: 'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'MISSED' | 'UPCOMING' = 'ALL';
+  workoutActivityFilter: WorkoutActivityFilter = 'ALL';
+  readonly workoutActivityFilters: WorkoutActivityFilter[] = ['ALL', 'COMPLETED', 'IN_PROGRESS', 'OVERDUE', 'MISSED', 'UPCOMING'];
+  readonly nutritionActivityFilters: ('ALL' | NutritionActivityStatus)[] = ['ALL', 'COMPLETED', 'IN_PROGRESS', 'NOT_LOGGED', 'OFF_PLAN'];
   workoutActivityVisibleCount = 10;
   showAllWorkoutActivity = false;
   selectedWorkoutActivity: WorkoutActivity | null = null;
   nutritionActivities: NutritionActivity[] = [];
   selectedNutritionActivity: NutritionActivity | null = null;
   showAllNutritionActivity = false;
+  /** Day opened from a coach dashboard activity (?workoutDayId / ?nutritionDayId), once its plans are loaded. */
+  private linkedWorkoutDayId: string | null = null;
+  private linkedNutritionDayId: string | null = null;
   nutritionActivityFilter: 'ALL' | NutritionActivityStatus = 'ALL';
   nutritionActivityVisibleCount = 10;
   assignedNutritionPrograms: any[] = [];
@@ -610,6 +958,108 @@ export class ProfilClientComponent {
     return !!this.activeNutritionPlan;
   }
 
+  /** « Compare » on the overview: the comparison window opens right there, the coach stays on the overview. */
+  showPicturesComparison = false;
+
+  openPicturesComparison(): void {
+    this.showPicturesComparison = true;
+  }
+
+  /** « See all pictures » in that window: the Pictures tab. */
+  openAllPictures(): void {
+    this.showPicturesComparison = false;
+    this.setTab('pictures');
+  }
+
+  private isToday(date: Date | null | undefined): boolean {
+    return !!date && this.isSameDate(date, this.startOfDay(new Date()));
+  }
+
+  get todayWorkoutActivity(): WorkoutActivity | null {
+    return this.workoutActivities.find((activity) => this.isToday(activity.scheduledDate)) || null;
+  }
+
+  get todayNutritionActivity(): NutritionActivity | null {
+    return this.nutritionActivities.find((activity) => this.isToday(activity.scheduledDate)) || null;
+  }
+
+  /** Chip of today's workout: only once the client did something (done, ongoing, missed). */
+  get todayWorkoutStatus(): TodayStatus | null {
+    const activity = this.todayWorkoutActivity;
+    if (!activity) return null;
+    const tone = activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT' ? 'done'
+      : activity.status === 'IN_PROGRESS' ? 'progress'
+      : activity.status === 'MISSED' ? 'bad'
+      : null;
+    return tone ? { label: this.workoutActivityStatusLabel(activity), tone } : null;
+  }
+
+  /** Chip of today's nutrition: meals logged so far, or done / off plan. */
+  get todayNutritionStatus(): TodayStatus | null {
+    const activity = this.todayNutritionActivity;
+    if (!activity) return null;
+    if (activity.status === 'COMPLETED') return { label: this.nutritionDayStatusLabel(activity), tone: 'done' };
+    if (activity.status === 'OFF_PLAN') return { label: this.nutritionDayStatusLabel(activity), tone: 'warn' };
+    if (!activity.loggedMeals || !activity.plannedMeals) return null;
+    const meals = this.heroFr ? 'repas' : activity.plannedMeals > 1 ? 'meals' : 'meal';
+    return { label: `${activity.loggedMeals}/${activity.plannedMeals} ${meals}`, tone: 'progress' };
+  }
+
+  /** « Voir » on today's workout: the day's report when the client logged it, else the Workouts tab. */
+  openTodayWorkout(): void {
+    const activity = this.todayWorkoutActivity;
+    if (activity && this.todayWorkoutStatus) this.openWorkoutActivity(activity);
+    else this.setTab('workouts');
+  }
+
+  openTodayNutrition(): void {
+    const activity = this.todayNutritionActivity;
+    if (activity && this.todayNutritionStatus) this.openNutritionActivity(activity);
+    else this.setTab('nutrition');
+  }
+
+  private macroSharesCache: { key: string; value: NutritionMacroShares } | null = null;
+
+  /** Calorie share of each macro (protein/carbs 4 kcal/g, fat 9 kcal/g) for the dashboard donut; colors match the nutrition builder. */
+  get nutritionMacroShares(): NutritionMacroShares | null {
+    const plan = this.activeNutritionPlan;
+    if (!plan) return null;
+    const protein = Number(plan.protein) || 0;
+    const carbs = Number(plan.carbs) || 0;
+    const fat = Number(plan.fat) || 0;
+    const key = `${protein}|${carbs}|${fat}`;
+    if (this.macroSharesCache?.key === key) return this.macroSharesCache.value;
+
+    const kcal = [protein * 4, carbs * 4, fat * 9];
+    const total = kcal[0] + kcal[1] + kcal[2];
+    const raw = total ? kcal.map((value) => (value / total) * 100) : [0, 0, 0];
+    const percents = raw.map((value) => Math.round(value));
+    if (total) {
+      // Rounded shares must add up to 100: the rounding gap goes to the largest macro.
+      const gap = 100 - percents.reduce((sum, value) => sum + value, 0);
+      percents[percents.indexOf(Math.max(...percents))] += gap;
+    }
+
+    const defs = [
+      { label: 'PROTEIN', grams: protein, color: '#44b4df' },
+      { label: 'CARBS', grams: carbs, color: '#f59e0b' },
+      { label: 'FAT', grams: fat, color: '#8b5cf6' },
+    ];
+    let start = 0;
+    const stops = defs.map((def, index) => {
+      const end = start + raw[index];
+      const stop = `${def.color} ${start}% ${end}%`;
+      start = end;
+      return stop;
+    });
+    const value: NutritionMacroShares = {
+      items: defs.map((def, index) => ({ ...def, percent: percents[index] })),
+      gradient: total ? `conic-gradient(${stops.join(', ')})` : 'light-dark(#e5e7eb, #33393d)',
+    };
+    this.macroSharesCache = { key, value };
+    return value;
+  }
+
   get latestWorkoutActivities(): WorkoutActivity[] {
     const today = this.startOfDay(new Date()).getTime();
     return this.workoutActivities
@@ -622,18 +1072,67 @@ export class ProfilClientComponent {
   }
 
   get filteredWorkoutActivities(): WorkoutActivity[] {
-    return this.workoutActivities.filter(activity => {
-      if (this.workoutActivityFilter === 'ALL') {
-        return activity.status !== 'UPCOMING' && activity.status !== 'NOT_STARTED';
-      }
-      if (this.workoutActivityFilter === 'COMPLETED') {
-        return activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT';
-      }
-      if (this.workoutActivityFilter === 'UPCOMING') {
-        return activity.status === 'UPCOMING' || activity.status === 'NOT_STARTED';
-      }
-      return activity.status === this.workoutActivityFilter;
+    const filtered = this.workoutActivities.filter(activity => this.matchesWorkoutFilter(activity, this.workoutActivityFilter));
+    // Upcoming: the next workout first (the others: the latest first).
+    return this.workoutActivityFilter === 'UPCOMING' ? [...filtered].reverse() : filtered;
+  }
+
+  private matchesWorkoutFilter(activity: WorkoutActivity, filter: WorkoutActivityFilter): boolean {
+    if (filter === 'ALL') return activity.status !== 'UPCOMING' && activity.status !== 'NOT_STARTED';
+    if (filter === 'COMPLETED') return activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT';
+    if (filter === 'UPCOMING') return activity.status === 'UPCOMING' || activity.status === 'NOT_STARTED';
+    return activity.status === filter;
+  }
+
+  /** The count shown on each filter of « Toute l'activité ». */
+  workoutFilterCount(filter: WorkoutActivityFilter): number {
+    return this.workoutActivities.filter(activity => this.matchesWorkoutFilter(activity, filter)).length;
+  }
+
+  nutritionFilterCount(filter: 'ALL' | NutritionActivityStatus): number {
+    return filter === 'ALL'
+      ? this.nutritionActivities.length
+      : this.nutritionActivities.filter(activity => activity.status === filter).length;
+  }
+
+  workoutFilterLabel(filter: WorkoutActivityFilter): string {
+    return this.translate.instant(`WORKOUT_ACTIVITY_STATUS_${filter === 'OVERDUE' ? 'NOT_LOGGED' : filter}`);
+  }
+
+  private lastSevenDays<T extends { scheduledDate: Date }>(items: T[]): T[] {
+    const today = this.startOfDay(new Date()).getTime();
+    // By the calendar, not 6 × 24 h: a day can last 23 or 25 hours when the clocks change.
+    const fromDate = this.startOfDay(new Date());
+    fromDate.setDate(fromDate.getDate() - 6);
+    const from = fromDate.getTime();
+    return items.filter(item => {
+      const time = this.startOfDay(item.scheduledDate).getTime();
+      return time >= from && time <= today;
     });
+  }
+
+  /** The last 7 days at a glance: workouts due (today's only once started), done, missed, not logged. */
+  get workoutWeekSummary(): { done: number; total: number; missed: number; notLogged: number } {
+    const due = this.lastSevenDays(this.workoutActivities)
+      .filter(activity => activity.status !== 'UPCOMING' && activity.status !== 'NOT_STARTED');
+    return {
+      done: due.filter(activity => activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT').length,
+      total: due.length,
+      missed: due.filter(activity => activity.status === 'MISSED').length,
+      notLogged: due.filter(activity => activity.status === 'OVERDUE').length,
+    };
+  }
+
+  /**
+   * Nutrition days of the last 7 days: reported (at least one meal, or the whole day) out of those due. Today counts
+   * only once something is reported (it is not over); « notLogged » is the days the « Non renseigné » filter shows.
+   */
+  get nutritionWeekSummary(): { logged: number; total: number; notLogged: number } {
+    const today = this.startOfDay(new Date()).getTime();
+    const days = this.lastSevenDays(this.nutritionActivities)
+      .filter(activity => activity.scheduledDate.getTime() < today || activity.loggedMeals > 0 || activity.status !== 'IN_PROGRESS');
+    const notLogged = days.filter(activity => activity.status === 'NOT_LOGGED').length;
+    return { logged: days.length - notLogged, total: days.length, notLogged };
   }
 
   get visibleWorkoutActivities(): WorkoutActivity[] {
@@ -648,7 +1147,7 @@ export class ProfilClientComponent {
     const today = this.startOfDay(new Date()).getTime();
     return this.nutritionActivities
       .filter(activity => activity.scheduledDate.getTime() <= today)
-      .slice(0, 6);
+      .slice(0, 5);
   }
 
   get filteredNutritionActivities(): NutritionActivity[] {
@@ -665,15 +1164,11 @@ export class ProfilClientComponent {
     return this.nutritionActivityVisibleCount < this.filteredNutritionActivities.length;
   }
 
-  activeSubTab: 'submissions' | 'assigned' | 'scheduled' = 'submissions';
-  submissionSearch = '';
   private notificationAssignmentId: string | null = null;
-  assignedSearch = '';
 
   showCheckinModal = false;
   showFormSelectionModal = false;
 
-  scheduledCheckIns: ScheduledCheckIn[] = [];
   bodyMeasurements: BodyMeasurement[] = [];
 
   @Input() set clientIdInput(id: string) {
@@ -685,20 +1180,30 @@ export class ProfilClientComponent {
 
   get clientArchived(): boolean { return !!this.client?.clientStatus && this.client.clientStatus !== 'ACTIVE'; }
 
+  /** 2026-11-23: no longer coached by this coach (left, or joined another coach): no « Reactivate ». */
+  get clientFormer(): boolean { return !!this.client?.formerClient; }
+
   private canCoach(): boolean {
     if (!this.clientArchived) return true;
-    this.toastService.error('This client is archived. Reactivate the client to continue coaching.');
+    this.toastService.error(this.translate.instant(this.clientFormer ? 'CLIENT_LEFT_COACH_ERROR' : 'ARCHIVED_CLIENT_NOTICE'));
     return false;
   }
 
-  reactivateClient(): void {
-    this.clientService.updateClientStatus(this.clientId, 'ACTIVE').subscribe(client => {
-      this.client = client;
-      this.loadClientData();
-    });
+  /** Archived or reactivated from « ⋮ » or the notice (same confirmation as the list): the file is read again. */
+  onClientStatusChanged(client: Client): void {
+    if (client) this.client = client;
+    this.profileCache.forget('client', this.clientId);
+    this.loadClientData();
+  }
+
+  /** Removed from the coach's list (nothing is erased): back to the client list. */
+  onClientRemoved(): void {
+    this.profileCache.forget('client', this.clientId);
+    void this.router.navigate(['/clients']);
   }
 
   constructor(
+    public programSchedule: ProgramScheduleService,
     private toastService: ToastService,
     private route: ActivatedRoute,
     private clientService: ClientService,
@@ -710,10 +1215,17 @@ export class ProfilClientComponent {
     private formsApi: FormsApiService,
     private submissionsApi: SubmissionsApiService,
     private bodyMeasurementsService: BodyMeasurementsService,
-    private mealplanDayService: MealplanDayService,
     public coachSettingsService: CoachSettingsService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private profileCache: ClientProfileCacheService,
   ) {
+    // After an assignment or an « Annuler » (backlog-programmes.md A7): the programs shown are read again.
+    this.programSchedule.changed$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.loadDashboardPrograms();
+      this.loadHeaderOverviews();
+      this.workoutsTab?.getWorkOutPlanByCoachAndClient(this.userid, this.clientId);
+      this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
+    });
     const seededClient = history.state?.profileClient as Client | undefined;
     if (seededClient?.id) {
       this.client = seededClient;
@@ -729,13 +1241,25 @@ export class ProfilClientComponent {
     });
 
     this.route.queryParams.subscribe(params => {
-      const tab = params['tab'] as TabId | undefined;
+      let tab = params['tab'] as TabId | undefined;
+      // The profile has no Chat tab any more: an old ?tab=chat link opens the chat panel on the overview.
+      if (tab === 'chat') {
+        tab = 'dashboard';
+        setTimeout(() => this.openChatPanel());
+      }
       if (tab) {
         this.activeTab = tab;
         this.loadTabData(tab);
-        this.scrollActiveTabIntoView();
+      }
+      // « Voir comme mon client » from the list of clients: opened once, then taken out of the address.
+      if (params['apercu'] === '1') {
+        Promise.resolve().then(() => this.openClientPreview());
+        this.router.navigate([], { relativeTo: this.route, queryParams: { apercu: null }, queryParamsHandling: 'merge', replaceUrl: true });
       }
       this.notificationAssignmentId = params['assignmentId'] || null;
+      if (params['workoutDayId']) this.linkedWorkoutDayId = params['workoutDayId'];
+      if (params['nutritionDayId']) this.linkedNutritionDayId = params['nutritionDayId'];
+      this.openLinkedActivity();
 
       const openAssign = params['openAssign'] === '1';
       const preselectFormId = params['preselectFormId'];
@@ -748,11 +1272,27 @@ export class ProfilClientComponent {
         });
       }
 
+      // Coach dashboard "Assign": the profile's own assignment flow, this client already selected.
+      const openProgramAssign = params['openAssign'] === 'workout' ? 'WORKOUT'
+        : params['openAssign'] === 'nutrition' ? 'NUTRITION' : null;
+      if (openProgramAssign) {
+        Promise.resolve().then(() => this.openAssignProgramModal(openProgramAssign));
+      }
+
       if (typeof preselectFormId === 'string' && preselectFormId.trim() !== '') {
         this.preselectFormId = preselectFormId;
       }
 
-      if (openAssign || preselectFormId) {
+      // IA-51: "First steps" guide: create the example client's program with the AI (free once).
+      const openAi = params['openAssign'] === 'ai' || params['openAssign'] === 'ai-example';
+      if (openAi) {
+        Promise.resolve().then(() => {
+          this.openClientWorkoutCreateModal();
+          this.aiForExample = params['openAssign'] === 'ai-example';
+        });
+      }
+
+      if (openAssign || openProgramAssign || openAi || preselectFormId) {
         this.router.navigate([], {
           relativeTo: this.route,
           queryParams: { openAssign: null },
@@ -803,6 +1343,16 @@ export class ProfilClientComponent {
 
   private loadClientData(): void {
     if (!this.clientId) return;
+    // The « Entraînement » and « Nutrition » tabs: read now, shown at once when the coach opens them.
+    this.programSchedule.prefetchOverviews(this.clientId);
+    this.heroPhotoFailed = false;
+    this.profilePanelOpen = false;
+    this.loadHeaderOverviews();
+    const cachedClient = this.profileCache.snapshot<Client>('client', this.clientId);
+    if (cachedClient && this.seededClientId !== String(this.clientId)) {
+      this.client = cachedClient;
+      this.seededClientId = String(this.clientId);
+    }
     const hasSeededClient = this.seededClientId === String(this.clientId);
     this.profileLoading = !hasSeededClient;
     this.clientHeaderLoaded = hasSeededClient;
@@ -810,13 +1360,60 @@ export class ProfilClientComponent {
     this.workoutDashboardLoaded = false;
     this.nutritionDashboardLoaded = false;
     this.checkinsLoaded = false;
-    this.getClientById(this.clientId, hasSeededClient);
-    this.loadBodyMeasurements();
-    this.loadDashboardPrograms();
+    this.submissionsLoaded = false;
+    this.allSubmissions = [];
+    this.submissionForms = [];
+    this.submissionFormFilter = '';
+    this.assignedLoaded = false;
+    this.assignedAssignments = [];
+    this.assignedLate = [];
+    this.assignedDue = [];
+    this.assignedMissed = [];
+    this.plannedItems = [];
+    this.signupAnswers = null;
+    this.checkinFilter = 'all';
+    this.reviewedShown = 10;
+    this.selectedCheckinKey = null;
+    this.checkinDetailOpen = false;
+    this.linkedCheckin = null;
+    this.openedTabs = new Set<TabId>([this.activeTab]);
+    this.clientKey = [this.clientId];
+    if (!(hasSeededClient && this.profileCache.isFresh('client', this.clientId))) {
+      this.getClientById(this.clientId, hasSeededClient);
+    } else {
+      this.applyClient(this.profileCache.snapshot<Client>('client', this.clientId)!, this.clientId);
+    }
+    this.loadBodyMeasurements(false);
+    this.loadDashboardPrograms(false);
     this.loadTabData(this.activeTab);
+    this.prefetchCheckins();
+  }
+
+  private checkinsPrefetch?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Check-ins read in the background (2026-12-08): it was the slowest tab, read only on its first click, then its
+   * list and the chosen check-in one after the other. Now the tab is drawn hidden shortly after the profile opens, so
+   * the list and the chosen check-in are ready when the coach opens it; coming back to it reads nothing again.
+   */
+  private prefetchCheckins(): void {
+    clearTimeout(this.checkinsPrefetch);
+    const clientId = this.clientId;
+    if (!clientId || this.checkinsLoaded || !this.teamSpace.canRead('TRACKING')) return;
+    this.checkinsPrefetch = setTimeout(() => {
+      if (clientId !== this.clientId || this.checkinsLoaded) return;
+      this.openedTabs.add('checkins');
+      this.loadTabData('checkins');
+    }, 400);
+  }
+
+  isTabOpened(tab: TabId): boolean {
+    return this.openedTabs.has(tab);
   }
 
   private loadTabData(tab: TabId): void {
+    this.openedTabs.add(tab);
+    if (tab === 'chat') this.fitChatPane();
     if (tab === 'checkins' && !this.checkinsLoaded) {
       this.checkinsLoaded = true;
       this.loadClientAssignments();
@@ -828,31 +1425,36 @@ export class ProfilClientComponent {
   }
 
   getClientById(id: string, silent = false) {
-    this.clientService.getClientById(id, silent).subscribe({
+    // Silent (identity already shown): shared with a prefetch from the list and kept for the next opening.
+    // Kept for the next opening and shared with the tabs (measurements units) and a prefetch from the list.
+    this.profileCache.load<Client>('client', this.userid || '', id).subscribe({
       next: (res) => {
-        this.client = res;
-        this.enrichProfilePhoto(id);
-        this.clientHeaderLoaded = true;
-        this.finishProfileLoading();
-        this.assignPendingCreatedWorkoutIfNeeded();
-        this.assignPendingCreatedNutritionIfNeeded();
+        if (String(id) !== String(this.clientId)) return;
+        this.applyClient(res, id);
       },
       error: (err) => {
         console.error('Failed to load client profile:', err);
+        if (!silent) this.toastService.error(this.translate.instant('FAILED_TO_LOAD_CLIENT'));
         this.clientHeaderLoaded = true;
         this.finishProfileLoading();
       },
     });
   }
 
+  private applyClient(res: Client, id: string): void {
+    const avatarUrl = this.client && String(this.client.id) === String(id) ? this.client.avatarUrl : undefined;
+    this.client = avatarUrl && !res.avatarUrl ? { ...res, avatarUrl } : res;
+    this.enrichProfilePhoto(id);
+    this.clientHeaderLoaded = true;
+    this.finishProfileLoading();
+    this.assignPendingCreatedWorkoutIfNeeded();
+    this.assignPendingCreatedNutritionIfNeeded();
+  }
+
   private enrichProfilePhoto(id: string): void {
-    this.usersService.getUserById(id, true).subscribe({
-      next: (user: any) => {
-        const avatarUrl = String(user?.avatarUrl || '').trim();
-        if (!this.client || !avatarUrl || avatarUrl.toLowerCase() === 'not found') return;
-        this.client = { ...this.client, avatarUrl };
-      },
-      error: () => {},
+    this.usersService.getAvatarUrl(id).subscribe((avatarUrl) => {
+      if (!this.client || !avatarUrl || String(this.client.id) !== String(id)) return;
+      this.client = { ...this.client, avatarUrl };
     });
   }
 
@@ -860,41 +1462,71 @@ export class ProfilClientComponent {
     // Only the identity request blocks opening the profile. Measurements and
     // program details enrich the already visible dashboard in the background.
     this.profileLoading = !this.clientHeaderLoaded;
+    this.warmUpMainTabs();
+  }
+
+  /** Workouts and nutrition tabs prepared once per client, after the dashboard. */
+  private tabsWarmedFor = '';
+
+  /**
+   * The two most used tabs are created (hidden) once the dashboard is loaded: their lists load in the background
+   * and the first click on them is instant. The tabs stay as they are when the coach already opened them.
+   */
+  private warmUpMainTabs(): void {
+    const clientId = this.clientId;
+    if (!clientId || this.tabsWarmedFor === clientId || !this.workoutDashboardLoaded || !this.nutritionDashboardLoaded) return;
+    this.tabsWarmedFor = clientId;
+    setTimeout(() => {
+      if (this.clientId !== clientId) return;
+      this.openedTabs.add('workouts');
+      this.openedTabs.add('nutrition');
+      this.openedTabs.add('tasks');
+    }, 400);
   }
 
 
-  private loadDashboardPrograms(): void {
+  private loadDashboardPrograms(force = true): void {
     if (!this.clientId || !this.userid) {
       this.workoutDashboardLoaded = true;
       this.nutritionDashboardLoaded = true;
       this.finishProfileLoading();
       return;
     }
+    const clientId = this.clientId;
 
-    this.loadingDashboardPrograms = true;
+    // Plans changed (or another client): the calendar tab shows them, it is created again on its next visit.
+    if (this.activeTab !== 'calendar') this.openedTabs.delete('calendar');
+
     this.dashboardProgramsError = null;
-    this.todaysWorkout = null;
-    this.activeNutritionPlan = null;
-    this.workoutActivities = [];
-    this.nutritionActivities = [];
+    if (force) {
+      this.profileCache.forget('workouts', clientId);
+      this.profileCache.forget('nutrition', clientId);
+    }
+    const knownWorkouts = force ? null : this.profileCache.snapshot<any[]>('workouts', clientId);
+    const knownNutrition = force ? null : this.profileCache.snapshot<any[]>('nutrition', clientId);
+    if (knownWorkouts) this.applyWorkoutPlans(knownWorkouts);
+    else {
+      this.todaysWorkout = null;
+      this.workoutActivities = [];
+    }
+    if (knownNutrition) this.applyNutritionPlans(knownNutrition);
+    else {
+      this.activeNutritionPlan = null;
+      this.nutritionActivities = [];
+    }
+    const workoutsFresh = !!knownWorkouts && this.profileCache.isFresh('workouts', clientId);
+    const nutritionFresh = !!knownNutrition && this.profileCache.isFresh('nutrition', clientId);
+    this.loadingDashboardPrograms = !nutritionFresh;
 
-    this.workoutService
-      .getWorkoutByCoachIdAndClient(this.userid, this.clientId, 0, 100, 'ALL', 'ALL', 'ALL', 'RECOMMENDED', true)
-      .pipe(
-        switchMap((res: any) => {
-          const summaries = res?.content || [];
-          return this.hydrateWorkoutDashboardPlans(summaries);
-        })
-      )
-      .subscribe({
-        next: (plans: any[]) => {
-          this.assignedWorkoutPrograms = this.sortPlansByStartDate(plans);
-          this.todaysWorkout = this.extractTodaysWorkout(plans);
-          this.workoutActivities = this.buildWorkoutActivities(plans);
-          this.workoutDashboardLoaded = true;
-          this.finishProfileLoading();
+    // The assigned-plan lists already hold the full plans (days, sessions, meals and the client logs), with
+    // the assignment dates computed by the server: the dashboard is built from them in one request each.
+    if (!workoutsFresh) {
+      this.profileCache.load<any[]>('workouts', this.userid, clientId).subscribe({
+        next: (plans) => {
+          if (clientId === this.clientId) this.applyWorkoutPlans(plans);
         },
         error: (err) => {
+          if (clientId !== this.clientId) return;
           console.error('Failed to load today workout:', err);
           this.assignedWorkoutPrograms = [];
           this.todaysWorkout = null;
@@ -904,27 +1536,17 @@ export class ProfilClientComponent {
           this.finishProfileLoading();
         },
       });
+    }
 
-    this.nutritionService
-      .getNutritionPlanByCoachIdAndClient(this.userid, this.clientId, 0, 100, 'ALL', 'ALL', 'ALL', 'RECOMMENDED', true)
-      .pipe(
-        switchMap((res: any) => {
-          const summaries = res?.content || [];
-          return this.hydrateNutritionDashboardPlans(summaries).pipe(
-            map((plans) => ({ res, plans }))
-          );
-        })
-      )
-      .subscribe({
-        next: ({ plans }) => {
-          this.assignedNutritionPrograms = this.sortPlansByStartDate(plans);
-          this.activeNutritionPlan = this.extractTodaysNutrition(plans);
-          this.nutritionActivities = this.buildNutritionActivities(plans);
-          this.nutritionDashboardLoaded = true;
-          this.finishProfileLoading();
+    if (!nutritionFresh) {
+      this.profileCache.load<any[]>('nutrition', this.userid, clientId).subscribe({
+        next: (plans) => {
+          if (clientId !== this.clientId) return;
+          this.applyNutritionPlans(plans);
           this.loadingDashboardPrograms = false;
         },
         error: (err) => {
+          if (clientId !== this.clientId) return;
           console.error('Failed to load active nutrition plan:', err);
           this.assignedNutritionPrograms = [];
           this.activeNutritionPlan = null;
@@ -935,117 +1557,50 @@ export class ProfilClientComponent {
           this.finishProfileLoading();
         },
       });
+    }
   }
 
-  private hydrateWorkoutDashboardPlans(summaries: any[]): Observable<any[]> {
-    if (!summaries.length) return of([]);
-
-    const plansToHydrate = this.sortPlansByStartDate(summaries).slice(0, 12);
-
-    return forkJoin(plansToHydrate.map((summary: any) => {
-      if (!summary?.id || this.isFileWorkoutPlan(summary)) return of(summary);
-
-      return this.workoutService.getWorkoutById(summary.id, true).pipe(
-        map((detail: any) => ({
-          ...summary,
-          ...detail,
-          workoutDays: this.mergeWorkoutDashboardDays(
-            summary?.workoutDays || [],
-            detail?.workoutDays || []
-          ),
-        })),
-        catchError(() => of(summary))
-      );
-    })).pipe(
-      map((hydratedPlans) => this.mergeHydratedPlans(summaries, hydratedPlans)),
-      // List responses are sufficient to paint the profile immediately. Full
-      // details arrive afterwards without keeping the page visually blocked.
-      startWith(summaries)
-    );
+  private applyWorkoutPlans(plans: any[]): void {
+    this.assignedWorkoutPrograms = this.sortPlansByStartDate(plans);
+    this.todaysWorkout = this.extractTodaysWorkout(plans);
+    this.workoutActivities = buildWorkoutActivities(plans);
+    this.workoutDashboardLoaded = true;
+    this.finishProfileLoading();
+    this.openLinkedActivity();
   }
 
-  private mergeWorkoutDashboardDays(summaryDays: any[], detailDays: any[]): any[] {
-    if (!detailDays.length) return summaryDays;
-
-    return detailDays.map((detailDay: any, index: number) => {
-      const summaryDay = summaryDays.find((candidate: any) =>
-        (detailDay?.id && candidate?.id === detailDay.id) ||
-        (detailDay?.dayNumber && candidate?.dayNumber === detailDay.dayNumber)
-      ) || summaryDays[index] || {};
-
-      return {
-        ...detailDay,
-        ...summaryDay,
-        workoutSessions: detailDay?.workoutSessions?.length
-          ? detailDay.workoutSessions
-          : (summaryDay?.workoutSessions || []),
-        clientExerciseLogs: summaryDay?.clientExerciseLogs
-          ?? detailDay?.clientExerciseLogs
-          ?? [],
-      };
-    });
+  private applyNutritionPlans(plans: any[]): void {
+    this.assignedNutritionPrograms = this.sortPlansByStartDate(plans);
+    this.activeNutritionPlan = this.extractTodaysNutrition(plans);
+    this.nutritionActivities = buildNutritionActivities(plans);
+    this.nutritionDashboardLoaded = true;
+    this.finishProfileLoading();
+    this.openLinkedActivity();
   }
 
-  /**
-   * Assignment list responses can contain only a summary of each meal day.
-   * Daily client feedback and meal reports live on the full assigned plan, so
-   * use that as the source for the activity table while preserving assignment
-   * metadata returned by the list endpoint.
-   */
-  private hydrateNutritionDashboardPlans(summaries: any[]): Observable<any[]> {
-    if (!summaries.length) return of([]);
-
-    const plansToHydrate = this.sortPlansByStartDate(summaries).slice(0, 12);
-
-    return forkJoin(plansToHydrate.map((summary: any) => {
-      if (!summary?.id || this.isFileNutritionPlan(summary)) return of(summary);
-
-      return this.nutritionService.getNutritionPlanById(summary.id, true).pipe(
-        map((detail: any) => ({
-          ...summary,
-          ...detail,
-          mealDays: this.mergeNutritionDashboardDays(
-            summary?.mealDays || [],
-            detail?.mealDays || []
-          ),
-        })),
-        catchError(() => of(summary))
-      );
-    })).pipe(
-      map((hydratedPlans) => this.mergeHydratedPlans(summaries, hydratedPlans)),
-      startWith(summaries)
-    );
-  }
-
-  private mergeHydratedPlans(summaries: any[], hydratedPlans: any[]): any[] {
-    const hydratedById = new Map(
-      hydratedPlans
-        .filter((plan) => plan?.id)
-        .map((plan) => [plan.id, plan])
-    );
-
-    return summaries.map((summary) => hydratedById.get(summary?.id) || summary);
-  }
-
-  private mergeNutritionDashboardDays(summaryDays: any[], detailDays: any[]): any[] {
-    if (!detailDays.length) return summaryDays;
-
-    return detailDays.map((detailDay: any, index: number) => {
-      const summaryDay = summaryDays.find((candidate: any) =>
-        (detailDay?.id && candidate?.id === detailDay.id) ||
-        (detailDay?.dayNumber && candidate?.dayNumber === detailDay.dayNumber)
-      ) || summaryDays[index] || {};
-
-      return {
-        ...summaryDay,
-        ...detailDay,
-        meals: detailDay?.meals?.length ? detailDay.meals : (summaryDay?.meals || []),
-        clientMealLogs: detailDay?.clientMealLogs ?? summaryDay?.clientMealLogs ?? [],
-        dayTargets: Object.keys(detailDay?.dayTargets || {}).length
-          ? detailDay.dayTargets
-          : (summaryDay?.dayTargets || {}),
-      };
-    });
+  /** Opens the day a coach dashboard link points to; a day no longer in the plans leaves the dashboard as is. */
+  private openLinkedActivity(): void {
+    let handled = false;
+    if (this.linkedWorkoutDayId && this.workoutDashboardLoaded) {
+      const activity = this.workoutActivities.find(item => item.id === this.linkedWorkoutDayId);
+      this.linkedWorkoutDayId = null;
+      handled = true;
+      if (activity) this.openWorkoutActivity(activity);
+    }
+    if (this.linkedNutritionDayId && this.nutritionDashboardLoaded) {
+      const activity = this.nutritionActivities.find(item => item.id === this.linkedNutritionDayId);
+      this.linkedNutritionDayId = null;
+      handled = true;
+      if (activity) this.openNutritionActivity(activity);
+    }
+    if (handled) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { workoutDayId: null, nutritionDayId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   private extractTodaysWorkout(plans: any[]): TodaysWorkout | null {
@@ -1072,8 +1627,11 @@ export class ProfilClientComponent {
           programName: plan?.name || 'Workout program',
           currentWeek: Math.max(1, Math.ceil(currentDay / 7)),
           totalWeeks: Math.max(1, Math.ceil(totalDays / 7)),
-          name: day?.title || day?.name || day?.dayOfWeek || `Day ${currentDay}`,
+          name: capitalizeFirst(day?.title || day?.name || day?.dayOfWeek) || `${this.heroFr ? 'Jour' : enOrAr('Day')} ${currentDay}`,
           exercises,
+          totalSets: allExercises(day).reduce((sum: number, exercise: any) =>
+            sum + (exercise?.sets || []).filter((set: any) => !isWarmupSetType(set?.type)).length, 0),
+          minutes: estimatedWorkoutMinutes(day),
         };
       }
     }
@@ -1081,50 +1639,37 @@ export class ProfilClientComponent {
     return null;
   }
 
-  private extractWorkoutExercises(day: any): Exercise[] {
-    const sessions = day?.workoutSessions || [];
-    const exercises = sessions.flatMap((session: any) => session?.exercises || []);
-
-    return exercises.map((exercise: any) => ({
-      name: exercise?.name || exercise?.exerciseRef?.name || 'Exercise',
-      sets: this.formatExerciseSets(exercise),
-      rest: this.formatExerciseRest(exercise),
+  private extractWorkoutExercises(day: any): TodayExercise[] {
+    return allExercises(day).map((exercise: any) => ({
+      name: capitalizeFirst(exercise?.name || exercise?.exerciseRef?.name) || (this.heroFr ? 'Exercice' : enOrAr('Exercise')),
+      volume: this.exerciseVolume(exercise),
+      image: exerciseCardImage(exercise),
     }));
   }
 
-  private formatExerciseSets(exercise: any): string {
-    const sets = exercise?.sets || [];
-    if (!sets.length) {
-      return exercise?.duration ? `${exercise.duration} min` : 'No sets';
+  /** « 3 × 12 », « 3 × 8–12 », « 3 × 30 s » or « 20 min »: what the client has to do, warm-up sets left out. */
+  private exerciseVolume(exercise: any): string {
+    const sets: any[] = (exercise?.sets || []).filter((set: any) => !isWarmupSetType(set?.type));
+    if (!sets.length) return exercise?.duration ? `${exercise.duration} min` : '';
+    const range = (values: any[]): string | null => {
+      const known = values.map((value) => Number(value)).filter((value) => Number.isFinite(value) && value > 0);
+      if (!known.length) return null;
+      const min = Math.min(...known);
+      const max = Math.max(...known);
+      return min === max ? `${min}` : `${min}–${max}`;
+    };
+    const timed = String(exercise?.measure || '').toUpperCase() === 'TIME';
+    if (timed) {
+      const seconds = range(sets.map((set) => set?.durationSec));
+      if (seconds) return `${sets.length} × ${seconds} s`;
+    } else if (exercise?.type === 'CARDIO') {
+      const minutes = range(sets.map((set) => set?.duration));
+      if (minutes) return sets.length > 1 ? `${sets.length} × ${minutes} min` : `${minutes} min`;
+    } else {
+      const reps = range(sets.map((set) => parseInt(String(set?.reps ?? ''), 10)));
+      if (reps) return `${sets.length} × ${reps}`;
     }
-
-    const reps = sets
-      .map((set: any) => set?.reps)
-      .filter((value: any) => value !== null && value !== undefined && value !== '');
-
-    if (!reps.length) return `${sets.length} sets`;
-
-    const uniqueReps = Array.from(new Set(reps.map((value: any) => String(value))));
-    const repsLabel = uniqueReps.length === 1 ? uniqueReps[0] : `${uniqueReps[0]}–${uniqueReps[uniqueReps.length - 1]}`;
-
-    return `${sets.length} sets × ${repsLabel} reps`;
-  }
-
-  private formatExerciseRest(exercise: any): string {
-    const firstSet = (exercise?.sets || []).find((set: any) =>
-      set?.restMin !== null || set?.restSec !== null || set?.rest !== null
-    );
-
-    if (!firstSet) return '--';
-
-    const min = Number(firstSet.restMin || 0);
-    const sec = Number(firstSet.restSec || 0);
-
-    if (min > 0 && sec > 0) return `${min}m ${sec}s`;
-    if (min > 0) return `${min}m`;
-    if (sec > 0) return `${sec}s`;
-
-    return firstSet.rest ? String(firstSet.rest) : '--';
+    return `${sets.length} ${this.heroFr ? (sets.length > 1 ? 'séries' : 'série') : (sets.length > 1 ? 'sets' : 'set')}`;
   }
 
   private extractTodaysNutrition(plans: any[]): ActiveNutritionPlan | null {
@@ -1141,7 +1686,7 @@ export class ProfilClientComponent {
         if (!dayDate || !this.isSameDate(dayDate, today)) continue;
 
         const targets = day?.dayTargets || {};
-        const meals = day?.meals || [];
+        const meals = plannedMeals(day);
 
         return {
           name: plan?.name || 'Nutrition plan',
@@ -1192,7 +1737,7 @@ export class ProfilClientComponent {
     const date = this.safeDate(value);
     if (!date) return '';
 
-    return date.toLocaleDateString('fr-FR', {
+    return date.toLocaleDateString(arLocaleOr('fr-FR'), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -1229,396 +1774,339 @@ export class ProfilClientComponent {
       && a.getDate() === b.getDate();
   }
 
-  get assignedList(): FormAssignment[] {
-    return this.assignedAssignments;
+  // ───────────── Check-ins: one list, the chosen one read beside it ─────────────
+
+  private ofForm(a: FormAssignment): boolean {
+    return !this.submissionFormFilter || a.formId === this.submissionFormFilter;
   }
 
-  get submissionsList(): FormAssignment[] {
-    return this.submissionAssignments;
+  /** Every check-in to review (the « À vérifier » chip), whatever the form filter. */
+  get pendingSubmissionsCount(): number {
+    return this.allSubmissions.filter(a => a.status !== 'REVIEWED').length;
+  }
+
+  /** Late check-ins (the « En retard » chip). */
+  get lateCount(): number {
+    return this.assignedLate.length;
+  }
+
+  /**
+   * Forms of the client's check-ins (received and waiting), for the filter shown with two forms or more. Kept in a
+   * field: a new array on every check would rebuild the options.
+   */
+  private refreshSubmissionForms(): void {
+    const names = new Map<string, string>();
+    [...this.allSubmissions, ...this.assignedAssignments].forEach(a => {
+      if (a.formId && !names.has(a.formId)) names.set(a.formId, a.formName || '');
+    });
+    this.submissionForms = Array.from(names, ([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (this.submissionFormFilter && !names.has(this.submissionFormFilter)) this.submissionFormFilter = '';
+  }
+
+  /** The list, in reading order: late, waiting, to review, reviewed (the oldest behind « Voir plus »). */
+  get checkinItems(): CheckinListItem[] {
+    const toReview = this.allSubmissions.filter(a => a.status !== 'REVIEWED' && this.ofForm(a));
+    const item = (kind: CheckinListKind) => (a: FormAssignment): CheckinListItem => ({ key: a.id, kind, assignment: a });
+    if (this.checkinFilter === 'to_review') return toReview.map(item('to_review'));
+    const late = this.assignedLate.filter(a => this.ofForm(a)).map(item('late'));
+    if (this.checkinFilter === 'late') return late;
+    const reviewed = this.reviewedItems.slice(0, this.reviewedShown).map(item('reviewed'));
+    return [...late, ...this.assignedDue.filter(a => this.ofForm(a)).map(item('due')), ...toReview.map(item('to_review')), ...reviewed];
+  }
+
+  private get reviewedItems(): FormAssignment[] {
+    return this.allSubmissions.filter(a => a.status === 'REVIEWED' && this.ofForm(a));
+  }
+
+  /** Reviewed check-ins behind « Voir plus ». */
+  get hiddenReviewedCount(): number {
+    return this.checkinFilter === 'all' ? Math.max(0, this.reviewedItems.length - this.reviewedShown) : 0;
+  }
+
+  showMoreReviewed(): void {
+    this.reviewedShown += 20;
+  }
+
+  /** Missed check-ins (late by more than a week): folded at the end of the list. */
+  get missedItems(): CheckinListItem[] {
+    if (this.checkinFilter !== 'all') return [];
+    return this.assignedMissed.filter(a => this.ofForm(a)).map(a => ({ key: a.id, kind: 'missed' as const, assignment: a }));
+  }
+
+  get hasAnyCheckin(): boolean {
+    return !!(this.allSubmissions.length || this.assignedAssignments.length || this.signupAnswers);
+  }
+
+  setCheckinFilter(filter: 'to_review' | 'late'): void {
+    this.checkinFilter = this.checkinFilter === filter ? 'all' : filter;
+  }
+
+  trackCheckin = (_: number, item: CheckinListItem) => item.key;
+
+  /** The chosen check-in (any list, or the one a link opened). */
+  get selectedCheckin(): FormAssignment | null {
+    const key = this.selectedCheckinKey;
+    if (!key || key === 'signup') return null;
+    return this.allSubmissions.find(a => a.id === key)
+      ?? this.assignedAssignments.find(a => a.id === key)
+      ?? (this.linkedCheckin?.id === key ? this.linkedCheckin : null);
+  }
+
+  get signupSelected(): boolean {
+    return this.selectedCheckinKey === 'signup' && !!this.signupAnswers;
+  }
+
+  /** Where a check-in stands: late, waiting, missed, to review, reviewed. */
+  checkinKindOf(a: FormAssignment): CheckinListKind {
+    if (a.status === 'REVIEWED') return 'reviewed';
+    if (a.status === 'SUBMITTED') return 'to_review';
+    return this.assignedGroupOf(a);
+  }
+
+  /** The next check-in to review after the chosen one (list order), for « Traité, suivant ». */
+  get nextToReview(): FormAssignment | null {
+    const toReview = this.allSubmissions.filter(a => a.status !== 'REVIEWED' && this.ofForm(a));
+    const at = toReview.findIndex(a => a.id === this.selectedCheckinKey);
+    const rest = at >= 0 ? [...toReview.slice(at + 1), ...toReview.slice(0, at)] : toReview;
+    return rest.find(a => a.id !== this.selectedCheckinKey) ?? null;
+  }
+
+  selectCheckin(key: string): void {
+    if (key !== this.selectedCheckinKey) this.closeCheckinEdit();
+    this.selectedCheckinKey = key;
+    this.checkinDetailOpen = true;
+    // Narrow screens: the check-in replaces the list, read from its top.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 900px)').matches) {
+      setTimeout(() => document.querySelector('.ck-pane')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
+  }
+
+  closeCheckinDetail(): void {
+    this.checkinDetailOpen = false;
+  }
+
+  selectNextToReview(): void {
+    const next = this.nextToReview;
+    if (next) this.selectCheckin(next.id);
+  }
+
+  /** A check-in from a link or the calendar: the Check-ins tab opens on it. */
+  showCheckin(a: FormAssignment): void {
+    if (!a?.id || (a.assigneeId && a.assigneeId !== this.clientId)) return;
+    const known = this.allSubmissions.some(x => x.id === a.id) || this.assignedAssignments.some(x => x.id === a.id);
+    if (!known) this.linkedCheckin = a;
+    if (this.activeTab !== 'checkins') this.setTab('checkins');
+    this.selectCheckin(a.id);
+  }
+
+  /** Once the lists are read: the first to review, else the newest received, else the first waiting, else the signup. */
+  private chooseDefaultCheckin(): void {
+    if (!this.submissionsLoaded || !this.assignedLoaded) return;
+    if (this.selectedCheckinKey && (this.selectedCheckin || this.signupSelected)) return;
+    const first = this.allSubmissions.find(a => a.status !== 'REVIEWED')
+      ?? this.allSubmissions[0]
+      ?? this.assignedLate[0] ?? this.assignedDue[0] ?? this.assignedMissed[0];
+    this.selectedCheckinKey = first ? first.id : this.signupAnswers ? 'signup' : null;
+  }
+
+  /** Reviewed (or its comment saved) on the right: the list follows, then the next one when asked. */
+  onCheckinReviewed({ updated, goNext }: CheckinReviewed): void {
+    const next = goNext ? this.nextToReview : null;
+    this.allSubmissions = this.allSubmissions.map(a => a.id === updated.id ? { ...a, ...updated } : a);
+    if (this.linkedCheckin?.id === updated.id) this.linkedCheckin = { ...this.linkedCheckin, ...updated };
+    if (next && next.id !== updated.id) this.selectCheckin(next.id);
+  }
+
+  /** « 1 déc. »: the day a row is about (sent, or due for a waiting one). */
+  checkinItemDate(item: CheckinListItem): string {
+    const a = item.assignment;
+    const received = item.kind === 'to_review' || item.kind === 'reviewed';
+    return this.shortDate(received ? (a.submittedAt || a.assignedAt) : (a.dueAt || a.assignedAt));
+  }
+
+  checkinItemStatus(item: CheckinListItem): string {
+    return this.statusKey(item.kind, item.assignment);
+  }
+
+  checkinKindStatus(a: FormAssignment): string {
+    return this.statusKey(this.checkinKindOf(a), a);
+  }
+
+  private statusKey(kind: CheckinListKind, a: FormAssignment): string {
+    switch (kind) {
+      case 'late': return 'PROFILE_CHECKINS.CHIP_LATE';
+      case 'missed': return 'PROFILE_CHECKINS.CHIP_MISSED';
+      case 'to_review': return 'PROFILE_CHECKINS.CHIP_TO_REVIEW';
+      case 'reviewed': return 'PROFILE_CHECKINS.CHIP_REVIEWED';
+      default:
+        if (a.correctionRequestedAt) return 'PROFILE_CHECKINS.CHIP_TO_FIX';
+        return a.status === 'OPENED' ? 'PROFILE_CHECKINS.CHIP_OPENED' : 'PROFILE_CHECKINS.CHIP_SENT';
+    }
+  }
+
+  /** The line under a row: the time and on time / late for an answered one, when it is due for a waiting one. */
+  checkinItemWhen(item: CheckinListItem): string {
+    const received = item.kind === 'to_review' || item.kind === 'reviewed';
+    return received ? this.submissionTiming(item.assignment) : this.assignedSubtitle(item.assignment);
+  }
+
+  /** Above the chosen check-in: « 1 déc. · 18:40 · à l'heure », or « À rendre le 8 déc. · 2 jours de retard ». */
+  checkinPaneWhen(a: FormAssignment): string {
+    if (a.status === 'SUBMITTED' || a.status === 'REVIEWED') {
+      return [this.shortDate(a.submittedAt || a.assignedAt), this.submissionTiming(a)].filter(Boolean).join(' · ');
+    }
+    const due = this.shortDate(a.dueAt);
+    return [due ? this.translate.instant('PROFILE_CHECKINS.DUE_ON', { date: due }) : '', this.assignedSubtitle(a)]
+      .filter(Boolean).join(' · ');
+  }
+
+  /** A send that repeats (FORM_SCHEDULE with a rhythm); else it leaves once, on its date (2026-12-09). */
+  isRepeating(item: ClientScheduleItemDto | null | undefined): boolean {
+    return isRepeatingSend(item);
+  }
+
+  /** The next automatic send of a plan: « mar. 9 déc., 08:00 » (the year when it is not this one). */
+  plannedSendDate(item: ClientScheduleItemDto | null | undefined): string {
+    return sendDate(item?.dueAt, this.currentLang);
+  }
+
+
+  shortDay(value?: string | null): string {
+    return this.shortDate(value);
+  }
+
+  /** The schedule window's question preview: one star per point. */
+  getStarsArray(max: number = 5): number[] {
+    return Array.from({ length: max }, (_, i) => i + 1);
+  }
+
+  /** The signup answers (filled at onboarding), the last item of the list. */
+  private loadSignupAnswers(): void {
+    const clientId = this.clientId;
+    if (!clientId) return;
+    this.submissionsApi.getSignupAnswers(clientId, true).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (answers) => {
+        if (clientId !== this.clientId) return;
+        // Photos are not asked at signup: a photo question of the form is left out.
+        const rows = (answers?.rows ?? []).filter(row => row.type !== 'PHOTO');
+        this.signupAnswers = answers && rows.length ? { ...answers, rows } : null;
+        this.chooseDefaultCheckin();
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** « Envoyé à 18:40 · à l'heure » / « 2 jours de retard » under a received check-in. */
+  submissionTiming(a: FormAssignment): string {
+    const sentRaw = a.submittedAt || a.assignedAt;
+    const sent = sentRaw ? new Date(sentRaw) : null;
+    if (!sent || Number.isNaN(sent.getTime())) return '';
+    const time = `${String(sent.getHours()).padStart(2, '0')}:${String(sent.getMinutes()).padStart(2, '0')}`;
+    const due = a.dueAt ? new Date(a.dueAt) : null;
+    if (!a.submittedAt || !due || Number.isNaN(due.getTime())) {
+      return this.translate.instant('PROFILE_CHECKINS.SENT_AT', { time });
+    }
+    // Whole days only: the due day counts until its end (older check-ins have a due time at midnight or at the send
+    // time, so a check-in sent later that same day is on time).
+    const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((dayStart(sent) - dayStart(due)) / 86_400_000);
+    if (days <= 0) {
+      return `${time} · ${this.translate.instant('PROFILE_CHECKINS.ON_TIME')}`;
+    }
+    const late = days === 1
+      ? this.translate.instant('PROFILE_CHECKINS.LATE_ONE')
+      : this.translate.instant('PROFILE_CHECKINS.LATE_MANY', { count: days });
+    return `${time} · ${late}`;
+  }
+
+  onSubmissionFormFilterChange(): void {
+    // The list reads the filter; the chosen check-in stays.
   }
 
   async loadClientAssignments(): Promise<void> {
     if (!this.clientId) return;
 
-    this.loadSubmissionsPage(0);
-    this.loadAssignedPage(0);
+    // At once: one list for received and waiting check-ins, the automatic sends above it, the signup answers last.
+    this.loadSubmissionsPage();
+    this.loadAssignedPage();
+    this.loadScheduledItems();
+    this.loadSignupAnswers();
   }
 
-  loadSubmissionsPage(page: number = this.submissionsPage): void {
+  /**
+   * Every received check-in of the client, in one go (rows only, no questions): the "To review" ones go on top
+   * and the filters count without asking the server again. A client rarely has more than a few dozen.
+   */
+  loadSubmissionsPage(): void {
     if (!this.clientId) return;
 
     this.loadingAssignments = true;
     this.assignmentsError = null;
-    this.submissionsPage = Math.max(page, 0);
+    const clientId = this.clientId;
+    const fetchPage = (index: number) => this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(
+      index,
+      this.SUBMISSIONS_FETCH_SIZE,
+      'submittedAt',
+      'DESC',
+      clientId,
+      ['SUBMITTED', 'REVIEWED'],
+      undefined,
+      true, // shown in place by the section loader
+      true // rows only: no questions, form name included
+    );
 
-    this.assignmentsApi
-      .pageOwnerAssignmentsByAssigneeIdStatuses(
-        this.submissionsPage,
-        this.PAGE_SIZE,
-        'submittedAt',
-        'DESC',
-        this.clientId,
-        ['SUBMITTED', 'REVIEWED'],
-        this.submissionSearch
+    fetchPage(0)
+      .pipe(
+        switchMap(first => {
+          const extraPages = Math.min((first.totalPages || 1) - 1, this.SUBMISSIONS_MAX_EXTRA_PAGES);
+          if (extraPages <= 0) return of([first]);
+          return forkJoin([of(first), ...Array.from({ length: extraPages }, (_, i) => fetchPage(i + 1))]);
+        }),
+        takeUntil(this.destroy$)
       )
       .subscribe({
-        next: async (res) => {
-          this.submissionAssignments = res.content || [];
-          await this.attachFormNames(this.submissionAssignments);
-          this.submissionsTotalPages = res.totalPages || 0;
-          this.submissionsPage = res.number ?? this.submissionsPage;
-          this.submissionsPagesArray = Array.from({ length: this.submissionsTotalPages }, (_, i) => i);
-          this.syncAssignmentsCache();
+        next: (pages) => {
+          if (clientId !== this.clientId) return;
+          this.allSubmissions = pages.flatMap(res => res.content || []);
+          this.refreshSubmissionForms();
+          // An older server sends no names: they fill in afterwards.
+          void this.attachFormNames(this.allSubmissions).then(() => this.refreshSubmissionForms());
           this.loadingAssignments = false;
-          if (this.notificationAssignmentId) {
-            const assignment = this.submissionAssignments.find(item => item.id === this.notificationAssignmentId);
-            if (assignment) {
-              this.activeSubTab = 'submissions';
-              this.openAssignmentModal(assignment);
-              this.notificationAssignmentId = null;
-              this.router.navigate([], { relativeTo: this.route, queryParams: { assignmentId: null }, queryParamsHandling: 'merge', replaceUrl: true });
-            } else {
-              this.openNotificationAssignmentById(this.notificationAssignmentId);
-            }
-          }
+          this.submissionsLoaded = true;
+          this.openLinkedCheckin();
+          this.chooseDefaultCheckin();
         },
         error: () => {
           this.assignmentsError = 'Failed to load submissions';
           this.loadingAssignments = false;
+          this.submissionsLoaded = true;
+          this.openLinkedCheckin();
+          this.chooseDefaultCheckin();
         },
       });
   }
 
-  private buildWorkoutActivities(plans: any[]): WorkoutActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
-    const activities: WorkoutActivity[] = [];
-
-    for (const plan of plans || []) {
-      const days = plan?.workoutDays || [];
-      const planStart = this.safeDate(plan?.startDate);
-      days.forEach((day: any, index: number) => {
-        if (day?.restDay === true) return;
-        const scheduledDate = this.resolveProgramDayDate(day, planStart, index);
-        if (!scheduledDate) return;
-        const sessions = day?.workoutSessions || [];
-        const exercises = sessions.flatMap((session: any) => session?.exercises || []);
-        if (!exercises.length) return;
-
-        const logs = day?.clientExerciseLogs || [];
-        let completedCount = logs.filter(
-          (log: any) => log?.completed === true && log?.skipped !== true
-        ).length;
-        const skippedCount = logs.filter((log: any) => log?.skipped === true).length;
-        let partialCount = 0;
-        let completedSets = 0;
-        let missedSets = 0;
-        let pendingSets = 0;
-        let totalSets = 0;
-        exercises.forEach((exercise: any, exerciseIndex: number) => {
-          const log = logs.find((item: any) =>
-            (!!exercise?.id && item?.exerciseId === exercise.id) ||
-            String(item?.displayNumber || '') === String(exerciseIndex + 1)
-          ) || logs[exerciseIndex];
-          const plannedSets = exercise?.sets || [];
-          totalSets += plannedSets.length;
-          let exerciseDone = 0;
-          let exerciseMissed = 0;
-          plannedSets.forEach((set: any, setIndex: number) => {
-            const actual = (log?.sets || []).find((item: any) =>
-              Number(item?.setNumber) === Number(set?.setNumber || setIndex + 1)
-            );
-            const setStatus = String(actual?.status || '').toUpperCase();
-            if (setStatus === 'MISSED' || actual?.missed === true) {
-              missedSets++;
-              exerciseMissed++;
-            } else if (setStatus === 'COMPLETED' || setStatus === 'DONE' || actual?.completed === true || (actual && setStatus !== 'PENDING')) {
-              completedSets++;
-              exerciseDone++;
-            } else {
-              pendingSets++;
-            }
-          });
-          if (!log?.skipped && exerciseDone > 0 && exerciseMissed > 0) partialCount++;
-        });
-        const rawStatus = String(day?.status || '').toUpperCase();
-        const completionMode = String(day?.clientCompletionMode || '').toUpperCase();
-        let status: WorkoutActivityStatus;
-
-        if (rawStatus === 'COMPLETED' && completionMode === 'ALREADY_COMPLETED') {
-          status = 'COMPLETED_AFTER_WORKOUT';
-        } else if (rawStatus === 'COMPLETED') {
-          status = 'COMPLETED';
-        } else if (rawStatus === 'MISSED') {
-          status = 'MISSED';
-        } else if (scheduledDate.getTime() < today) {
-          // A workout cannot remain active once its scheduled day has passed.
-          // This also turns old pending workouts into items that need resolution.
-          status = 'OVERDUE';
-        } else if (rawStatus === 'IN_PROGRESS' || rawStatus === 'PAUSED') {
-          status = 'IN_PROGRESS';
-        } else if (scheduledDate.getTime() > today) {
-          status = 'UPCOMING';
-        } else {
-          status = 'NOT_STARTED';
-        }
-        if (status === 'COMPLETED_AFTER_WORKOUT') {
-          completedCount = Math.max(0, exercises.length - skippedCount);
-          completedSets = Math.max(0, totalSets - missedSets);
-          pendingSets = 0;
-        } else if (status === 'COMPLETED' && !logs.length) {
-          completedCount = exercises.length;
-          completedSets = totalSets;
-          pendingSets = 0;
-        } else if (status === 'MISSED') {
-          missedSets = totalSets;
-          completedSets = 0;
-          pendingSets = 0;
-        }
-
-        const dayNumber = Number(day?.dayNumber || index + 1);
-        activities.push({
-          id: day?.id || `${plan?.id || 'plan'}-${dayNumber}`,
-          planId: plan?.id || '',
-          programName: plan?.name || 'Workout program',
-          programDescription: plan?.details || plan?.description || '',
-          week: Math.max(1, Math.ceil(dayNumber / 7)),
-          dayInWeek: ((dayNumber - 1) % 7) + 1,
-          workoutName:
-            sessions.find((session: any) => String(session?.name || '').trim())?.name ||
-            day?.name ||
-            day?.title ||
-            day?.dayOfWeek ||
-            `Day ${dayNumber}`,
-          scheduledDate,
-          status,
-          durationSeconds: status === 'COMPLETED_AFTER_WORKOUT'
-            ? null
-            : Number(day?.workoutElapsedSeconds || 0) || null,
-          completedCount: Math.min(exercises.length, completedCount + partialCount),
-          skippedCount,
-          totalExercises: exercises.length,
-          partialCount,
-          completedSets,
-          missedSets,
-          pendingSets,
-          totalSets,
-          overallNote: day?.overallWorkoutNote || '',
-          missedReason: day?.missedReason || day?.statusReason || day?.overallWorkoutNote || '',
-          exercises,
-          exerciseLogs: logs,
-        });
-      });
-    }
-
-    return activities.sort(
-      (a, b) => b.scheduledDate.getTime() - a.scheduledDate.getTime()
-    );
-  }
-
-  private buildNutritionActivities(plans: any[]): NutritionActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
-    const activities: NutritionActivity[] = [];
-
-    for (const plan of plans || []) {
-      const planStart = this.safeDate(plan?.startDate);
-      (plan?.mealDays || []).forEach((day: any, index: number) => {
-        const scheduledDate = this.resolveProgramDayDate(day, planStart, index);
-        if (!scheduledDate || scheduledDate.getTime() > today) return;
-
-        const meals = (day?.meals || []).map((meal: any) => {
-          const macros = this.resolveNutritionMealMacros(meal);
-          return { ...meal, ...macros };
-        });
-        const rawMealLogs = day?.clientMealLogs || day?.mealLogs || day?.loggedMeals || [];
-        const mealLogs = rawMealLogs.map((log: any, logIndex: number) => {
-          const mealId = log?.mealId || meals[logIndex]?.id;
-          const photoUrl = log?.photoUrl || log?.imageUrl || '';
-
-          return {
-            ...log,
-            mealId,
-            photoUrl,
-          };
-        });
-        const rawStatus = String(
-          day?.nutritionStatus || day?.clientStatus || day?.status || ''
-        ).toUpperCase().replace('-', '_');
-        const offPlan = rawStatus === 'OFF_PLAN' || rawStatus === 'OFFPLAN' ||
-          day?.offPlan === true || day?.followedPlan === false;
-        const loggedMeals = mealLogs.filter((log: any) => {
-          const logStatus = String(log?.status || log?.completionMode || '').toUpperCase();
-          return log?.logged === true ||
-            ['AS_PLANNED', 'COMPLETED', 'MODIFIED', 'SKIPPED'].includes(logStatus);
-        }).length;
-        let status: NutritionActivityStatus;
-
-        if (offPlan) status = 'OFF_PLAN';
-        else if (rawStatus === 'COMPLETED') status = 'COMPLETED';
-        else if (rawStatus === 'IN_PROGRESS' || loggedMeals > 0) status = 'IN_PROGRESS';
-        else status = 'NOT_LOGGED';
-
-        const asPlannedMeals = mealLogs.filter((log: any) => {
-          const value = String(log?.status || log?.completionMode || '').toUpperCase();
-          return value === 'AS_PLANNED' || value === 'COMPLETED' || log?.asPlanned === true;
-        }).length;
-        const modifiedMeals = mealLogs.filter((log: any) => {
-          const value = String(log?.status || log?.completionMode || '').toUpperCase();
-          return value === 'MODIFIED' || log?.modified === true;
-        }).length;
-        const skippedMeals = mealLogs.filter((log: any) => {
-          const value = String(log?.status || log?.completionMode || '').toUpperCase();
-          return value === 'SKIPPED' || log?.skipped === true;
-        }).length;
-        const mealTotals = meals.reduce((sum: any, meal: any) => ({
-          calories: sum.calories + meal.calories,
-          protein: sum.protein + meal.protein,
-          carbs: sum.carbs + meal.carbs,
-          fat: sum.fat + meal.fat,
-        }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
-        const dayTargets = day?.dayTargets || {};
-        const totals = {
-          calories: this.firstNutritionNumber(
-            dayTargets?.calories,
-            day?.totalCalories,
-            mealTotals.calories
-          ),
-          protein: this.firstNutritionNumber(
-            dayTargets?.proteinG,
-            day?.totalProtein,
-            mealTotals.protein
-          ),
-          carbs: this.firstNutritionNumber(
-            dayTargets?.carbsG,
-            day?.totalCarbs,
-            mealTotals.carbs
-          ),
-          fat: this.firstNutritionNumber(
-            dayTargets?.fatG,
-            day?.totalFat,
-            mealTotals.fat
-          ),
-        };
-        const photos = mealLogs.flatMap((log: any, logIndex: number) => {
-          const urls = [log?.photoUrl, log?.imageUrl, ...(log?.photos || [])]
-            .map((photo: any) => typeof photo === 'string' ? photo : photo?.url)
-            .filter(Boolean);
-          const mealIndex = meals.findIndex((meal: any) => meal?.id === log?.mealId);
-          return urls.map((url: string) => ({
-            url,
-            label: log?.mealName || meals[mealIndex >= 0 ? mealIndex : logIndex]?.name || `Meal ${logIndex + 1}`,
-            time: log?.loggedAt || log?.createdAt || '',
-            mealId: log?.mealId,
-          }));
-        });
-        const dayNumber = Number(day?.dayNumber || index + 1);
-
-        activities.push({
-          id: day?.id || `${plan?.id || 'nutrition'}-${dayNumber}`,
-          planId: plan?.id || '',
-          programName: plan?.name || 'Nutrition plan',
-          week: Math.max(1, Math.ceil(dayNumber / 7)),
-          dayInWeek: ((dayNumber - 1) % 7) + 1,
-          dayName: day?.name || `Day ${dayNumber}`,
-          scheduledDate,
-          status,
-          meals,
-          mealLogs,
-          plannedMeals: meals.length,
-          loggedMeals,
-          asPlannedMeals,
-          modifiedMeals,
-          skippedMeals,
-          hunger: day?.hunger ?? day?.dailyFeedback?.hunger ?? '',
-          energy: day?.energy ?? day?.dailyFeedback?.energy ?? '',
-          digestion: day?.digestion ?? day?.dailyFeedback?.digestion ?? '',
-          overallNote: day?.overallNote ?? day?.clientNote ?? day?.dailyFeedback?.note ?? '',
-          loggedAt: day?.loggedAt || day?.updatedAt || '',
-          totals,
-          photos,
-        });
-      });
-    }
-
-    return activities.sort((a, b) => b.scheduledDate.getTime() - a.scheduledDate.getTime());
-  }
-
-  private resolveNutritionMealMacros(meal: any): {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-  } {
-    const targets = meal?.mealTargets || {};
-    const foodTotals = totalMacros(meal?.foods);
-
-    return {
-      calories: this.firstNutritionNumber(meal?.calories, targets?.calories, foodTotals.calories),
-      protein: this.firstNutritionNumber(meal?.protein, targets?.proteinG, foodTotals.protein),
-      carbs: this.firstNutritionNumber(meal?.carbs, targets?.carbsG, foodTotals.carbs),
-      fat: this.firstNutritionNumber(meal?.fat, targets?.fatG, foodTotals.fat),
-    };
-  }
-
-  private firstNutritionNumber(...values: any[]): number {
-    for (const value of values) {
-      if (value === null || value === undefined || value === '') continue;
-      const parsed = Number(value);
-      if (Number.isFinite(parsed)) return parsed;
-    }
-    return 0;
-  }
-
   openNutritionActivity(activity: NutritionActivity): void {
     this.selectedNutritionActivity = activity;
-    this.loadNutritionActivityPhotoUrls(activity);
-  }
-
-  private loadNutritionActivityPhotoUrls(activity: NutritionActivity): void {
-    activity.mealLogs.forEach((log: any, logIndex: number) => {
-      const hasStoredPhoto = log?.photoPath && String(log.photoPath) !== 'null';
-      const mealIndex = activity.meals.findIndex((meal: any) => meal?.id === log?.mealId);
-      const resolvedMealIndex = mealIndex >= 0 ? mealIndex : logIndex;
-      const meal = activity.meals[resolvedMealIndex];
-      const mealId = log?.mealId || meal?.id;
-
-      if (!hasStoredPhoto || !activity.planId || !activity.id || !mealId) return;
-
-      this.mealplanDayService
-        .getMealPhotoUrl(activity.planId, activity.id, mealId)
-        .pipe(catchError(() => of(null)))
-        .subscribe((result) => {
-          if (!result?.photoUrl) return;
-
-          log.photoUrl = result.photoUrl;
-          const existingPhoto = activity.photos.find((photo) =>
-            photo.mealId === mealId
-          );
-          if (existingPhoto) {
-            existingPhoto.url = result.photoUrl;
-          } else {
-            activity.photos.push({
-              url: result.photoUrl,
-              label: log?.mealName || meal?.name || `Meal ${resolvedMealIndex + 1}`,
-              time: log?.loggedAt || log?.createdAt || '',
-              mealId,
-            });
-          }
-        });
-    });
+    this.syncActivityScrollLock();
   }
 
   closeNutritionActivity(): void {
     this.selectedNutritionActivity = null;
+    this.syncActivityScrollLock();
   }
 
-  openAllNutritionActivity(): void {
-    this.nutritionActivityFilter = 'ALL';
+  openAllNutritionActivity(filter: 'ALL' | NutritionActivityStatus = 'ALL'): void {
+    this.nutritionActivityFilter = filter;
     this.nutritionActivityVisibleCount = 10;
     this.showAllNutritionActivity = true;
+    this.syncActivityScrollLock();
   }
 
   closeAllNutritionActivity(): void {
     this.showAllNutritionActivity = false;
+    this.syncActivityScrollLock();
   }
 
   setNutritionActivityFilter(filter: 'ALL' | NutritionActivityStatus): void {
@@ -1630,20 +2118,18 @@ export class ProfilClientComponent {
     this.nutritionActivityVisibleCount += 10;
   }
 
-  nutritionActivityStatusLabel(status: NutritionActivityStatus): string {
-    return this.translate.instant(`NUTRITION_ACTIVITY_STATUS_${status}`);
+  nutritionDayStatusLabel(activity: NutritionActivity): string {
+    return nutritionDayStatusLabel(this.translate, activity);
+  }
+
+  nutritionFilterLabel(filter: 'ALL' | NutritionActivityStatus): string {
+    return this.translate.instant(filter === 'IN_PROGRESS' ? 'NUTRITION_FILTER_IN_PROGRESS' : `NUTRITION_ACTIVITY_STATUS_${filter}`);
   }
 
   nutritionActivityAction(status: NutritionActivityStatus): string {
     if (status === 'COMPLETED') return this.translate.instant('VIEW_REPORT');
     if (status === 'NOT_LOGGED') return this.translate.instant('VIEW_NUTRITION_DAY');
     return this.translate.instant('REVIEW_LOG');
-  }
-
-  nutritionReportTitle(activity: NutritionActivity): string {
-    return activity.status === 'IN_PROGRESS' || activity.status === 'OFF_PLAN'
-      ? this.translate.instant('REVIEW_LOG_FOR_DAY', { day: activity.dayName })
-      : this.translate.instant('NUTRITION_REPORT_FOR_DAY', { day: activity.dayName });
   }
 
   nutritionActivityDescription(activity: NutritionActivity): string {
@@ -1653,45 +2139,20 @@ export class ProfilClientComponent {
     return this.translate.instant('NO_MEALS_REPORTED');
   }
 
-  nutritionMealLog(activity: NutritionActivity, index: number): any {
-    const meal = activity.meals[index];
-    return activity.mealLogs.find((log: any) =>
-      meal?.id && log?.mealId === meal.id
-    ) || activity.mealLogs[index] || null;
-  }
-
-  nutritionMealState(log: any): string {
-    if (!log) return 'Not logged';
-    const value = String(log?.status || log?.completionMode || '').toUpperCase();
-    if (value === 'SKIPPED' || log?.skipped) return 'Skipped';
-    if (value === 'MODIFIED' || log?.modified) return 'Modified';
-    if (value === 'OFF_PLAN' || log?.offPlan) return 'Off-plan';
-    return 'As planned';
-  }
-
-  nutritionMealStateLabel(log: any): string {
-    if (!log) return this.translate.instant('NUTRITION_MEAL_NOT_LOGGED');
-    const value = String(log?.status || log?.completionMode || '').toUpperCase();
-    if (value === 'SKIPPED' || log?.skipped) return this.translate.instant('NUTRITION_MEAL_SKIPPED');
-    if (value === 'MODIFIED' || log?.modified) return this.translate.instant('MODIFIED');
-    if (value === 'OFF_PLAN' || log?.offPlan) return this.translate.instant('NUTRITION_ACTIVITY_STATUS_OFF_PLAN');
-    return this.translate.instant('AS_PLANNED');
-  }
-
-  openAllWorkoutActivity(): void {
-    this.workoutActivityFilter = 'ALL';
+  openAllWorkoutActivity(filter: WorkoutActivityFilter = 'ALL'): void {
+    this.workoutActivityFilter = filter;
     this.workoutActivityVisibleCount = 10;
     this.showAllWorkoutActivity = true;
+    this.syncActivityScrollLock();
   }
 
   closeAllWorkoutActivity(): void {
     this.showAllWorkoutActivity = false;
     this.selectedWorkoutActivity = null;
+    this.syncActivityScrollLock();
   }
 
-  setWorkoutActivityFilter(
-    filter: 'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'MISSED' | 'UPCOMING'
-  ): void {
+  setWorkoutActivityFilter(filter: WorkoutActivityFilter): void {
     this.workoutActivityFilter = filter;
     this.workoutActivityVisibleCount = 10;
   }
@@ -1702,10 +2163,33 @@ export class ProfilClientComponent {
 
   openWorkoutActivity(activity: WorkoutActivity): void {
     this.selectedWorkoutActivity = activity;
+    this.syncActivityScrollLock();
   }
 
   closeWorkoutActivity(): void {
     this.selectedWorkoutActivity = null;
+    this.syncActivityScrollLock();
+  }
+
+  /** Escape closes the activity window on top (detail, then report, then the lists). */
+  @HostListener('document:keydown.escape')
+  onActivityEscape(): void {
+    if (this.selectedWorkoutActivity) this.closeWorkoutActivity();
+    else if (this.selectedNutritionActivity) this.closeNutritionActivity();
+    else if (this.showAllWorkoutActivity) this.closeAllWorkoutActivity();
+    else if (this.showAllNutritionActivity) this.closeAllNutritionActivity();
+  }
+
+  /** While an activity window is open, the profile behind does not scroll (wheel or finger on the backdrop). */
+  private syncActivityScrollLock(): void {
+    const open = !!(this.selectedWorkoutActivity || this.selectedNutritionActivity
+      || this.showAllWorkoutActivity || this.showAllNutritionActivity);
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  ngOnDestroy(): void {
+    document.body.style.overflow = '';
+    clearTimeout(this.checkinsPrefetch);
   }
 
   workoutActivityAction(activity: WorkoutActivity): string {
@@ -1713,195 +2197,389 @@ export class ProfilClientComponent {
       return this.translate.instant('VIEW_RESULTS');
     }
     if (activity.status === 'IN_PROGRESS') return this.translate.instant('VIEW_PROGRESS');
-    if (activity.status === 'OVERDUE') return this.translate.instant('RESOLVE_WORKOUT');
     if (activity.status === 'MISSED') return this.translate.instant('VIEW_DETAILS');
+    // OVERDUE: the client did not log it; the coach cannot « resolve » it, only look and write to them.
     return this.translate.instant('VIEW_WORKOUT');
   }
 
-  workoutActivityDetailTitle(activity: WorkoutActivity): string {
-    const dayLabel = `Day ${activity.dayInWeek}`;
-    return activity.workoutName.trim().toLowerCase() === dayLabel.toLowerCase()
-      ? dayLabel
-      : `${dayLabel} – ${activity.workoutName}`;
-  }
-
-  workoutActivityStatusLabel(activity: WorkoutActivity): string {
-    const status = activity.status === 'COMPLETED_AFTER_WORKOUT' ? 'COMPLETED' : activity.status === 'NOT_STARTED' ? 'UPCOMING' : activity.status;
-    return this.translate.instant(`WORKOUT_ACTIVITY_STATUS_${status}`);
+  workoutActivityStatusLabel(activity: Pick<WorkoutActivity, 'status'>): string {
+    return workoutActivityStatusLabel(this.translate, activity);
   }
 
   workoutActivityMode(activity: WorkoutActivity): string {
-    if (activity.status === 'COMPLETED_AFTER_WORKOUT') return this.translate.instant('AFTER_WORKOUT');
-    if (activity.status === 'COMPLETED') return this.translate.instant('LIVE_WORKOUT');
-    if (activity.status === 'IN_PROGRESS') return this.translate.instant('ONGOING');
-    if (activity.status === 'OVERDUE') return this.translate.instant('NEEDS_RESOLUTION');
-    if (activity.status === 'MISSED') return this.translate.instant('WORKOUT_MISSED');
-    return this.translate.instant('NOT_STARTED_LABEL');
+    return workoutActivityMode(this.translate, activity);
   }
 
   workoutActivityDuration(activity: WorkoutActivity): string {
-    if (activity.status === 'COMPLETED_AFTER_WORKOUT' || activity.status === 'MISSED') return this.translate.instant('NOT_RECORDED');
-    if (activity.durationSeconds === null) return '—';
-    const minutes = Math.floor(activity.durationSeconds / 60);
-    const seconds = activity.durationSeconds % 60;
-    return minutes ? `${minutes} min${seconds ? ` ${seconds}s` : ''}` : `${seconds}s`;
+    return workoutActivityDuration(this.translate, activity);
   }
 
-  workoutActivityLog(activity: WorkoutActivity, exercise: any, index: number): any {
-    return activity.exerciseLogs.find((log: any) =>
-      (!!exercise?.id && log?.exerciseId === exercise.id) ||
-      log?.displayNumber === this.getLetter(index) ||
-      String(log?.displayNumber || '') === String(index + 1)
-    ) || activity.exerciseLogs[index] || null;
-  }
-
-  performedSet(log: any, plannedSet: any, index: number): any {
-    return (log?.sets || []).find(
-      (set: any) => Number(set?.setNumber) === Number(plannedSet?.setNumber || index + 1)
-    ) || null;
-  }
-
-  exerciseActivityState(activity: WorkoutActivity, exercise: any, index: number): string {
-    const log = this.workoutActivityLog(activity, exercise, index);
-    if (log?.skipped) return 'Skipped';
-    const statuses = (exercise?.sets || []).map((set: any, setIndex: number) =>
-      this.workoutSetStatus(activity, exercise, index, set, setIndex)
-    );
-    if (statuses.includes('Done') && statuses.includes('Missed')) return 'Partially completed';
-    if (log?.completed) return 'Completed';
-    if (activity.status === 'COMPLETED_AFTER_WORKOUT') return 'Completed';
-    if (activity.status === 'COMPLETED' && !activity.exerciseLogs.length) return 'Completed';
-    if (activity.status === 'IN_PROGRESS' && log) return 'In progress';
-    return 'Pending';
-  }
-
-  exerciseActivityStateLabel(activity: WorkoutActivity, exercise: any, index: number): string {
-    const state = this.exerciseActivityState(activity, exercise, index);
-    const key = `EXERCISE_ACTIVITY_${state.toUpperCase().replace(/ /g, '_')}`;
-    return this.translate.instant(key);
-  }
-
-  workoutSetStatus(activity: WorkoutActivity, exercise: any, exerciseIndex: number, set: any, setIndex: number): string {
-    const log = this.workoutActivityLog(activity, exercise, exerciseIndex);
-    const actual = this.performedSet(log, set, setIndex);
-    const status = String(actual?.status || '').toUpperCase();
-    if (status === 'MISSED' || actual?.missed === true) return 'Missed';
-    if (status === 'COMPLETED' || status === 'DONE' || actual?.completed === true || (actual && status !== 'PENDING')) return 'Done';
-    if (activity.status === 'COMPLETED_AFTER_WORKOUT' || (activity.status === 'COMPLETED' && !activity.exerciseLogs.length)) return 'Done';
-    if (activity.status === 'MISSED' || log?.skipped) return 'Missed';
-    return 'Pending';
-  }
-
-  workoutSetStatusLabel(activity: WorkoutActivity, exercise: any, exerciseIndex: number, set: any, setIndex: number): string {
-    return this.translate.instant(`WORKOUT_SET_STATUS_${this.workoutSetStatus(activity, exercise, exerciseIndex, set, setIndex).toUpperCase()}`);
-  }
-
-  exerciseSetSummary(activity: WorkoutActivity, exercise: any, index: number): string {
-    const sets = exercise?.sets || [];
-    const done = sets.filter((set: any, setIndex: number) => this.workoutSetStatus(activity, exercise, index, set, setIndex) === 'Done').length;
-    const missed = sets.filter((set: any, setIndex: number) => this.workoutSetStatus(activity, exercise, index, set, setIndex) === 'Missed').length;
-    return this.translate.instant('EXERCISE_SET_SUMMARY', { sets: sets.length, done, missed });
-  }
-
-  formatActivityDate(date: Date): string {
-    return date.toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
+  /**
+   * A notification link (?assignmentId=): the list opens on that check-in once both lists are read; one that is in
+   * neither (canceled, another page) is read alone.
+   */
+  private openLinkedCheckin(): void {
+    const id = this.notificationAssignmentId;
+    if (!id || !this.submissionsLoaded || !this.assignedLoaded) return;
+    this.notificationAssignmentId = null;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { assignmentId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    const known = this.allSubmissions.find(a => a.id === id) ?? this.assignedAssignments.find(a => a.id === id);
+    if (known) {
+      this.showCheckin(known);
+      return;
+    }
+    this.assignmentsApi.getById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: assignment => {
+        if (assignment.assigneeId !== this.clientId || assignment.status === 'CANCELED') return;
+        this.showCheckin(assignment);
+      },
+      error: err => console.error('Failed to open notification check-in:', err),
     });
   }
 
-  formatActivityRest(set: any): string {
-    const min = Number(set?.restMin || 0);
-    const sec = Number(set?.restSec || 0);
-    return `${min}:${String(sec).padStart(2, '0')}`;
-  }
-
-  formatActivityWeight(value: any): string {
-    const converted = this.coachSettingsService.convertWeightFromKg(value);
-    return converted === null ? '—' : this.coachSettingsService.formatNumber(converted);
-  }
-
-  workoutSetTypeLabel(type: any): string {
-    const value = String(type || 'REGULAR').toUpperCase();
-    if (value === 'WARM_UP') return this.translate.instant('SET_TYPE_WARM_UP');
-    if (value === 'DROP_SET') return this.translate.instant('SET_TYPE_DROP_SET');
-    if (value === 'FAILURE') return this.translate.instant('SET_TYPE_FAILURE');
-    return '—';
-  }
-
-  private openNotificationAssignmentById(assignmentId: string): void {
-    this.assignmentsApi.getById(assignmentId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: assignment => {
-          if (assignment.assigneeId !== this.clientId) return;
-          this.activeTab = 'checkins';
-          this.activeSubTab = 'submissions';
-          this.openAssignmentModal(assignment);
-          this.notificationAssignmentId = null;
-          this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { assignmentId: null },
-            queryParamsHandling: 'merge',
-            replaceUrl: true
-          });
-        },
-        error: err => console.error('Failed to open notification check-in:', err)
-      });
-  }
-
-  loadAssignedPage(page: number = this.assignedPage): void {
+  /**
+   * « En attente » (2026-11-23): every check-in sent and not answered yet, in one go (a client has a few), sorted in
+   * three groups: late (1 to 7 days), due (today or later, or no date) and missed (late by more than 7 days, the same
+   * limit as the coach's check-in inbox), the missed ones folded. The page argument is kept for the old callers.
+   */
+  loadAssignedPage(_page?: number): void {
     if (!this.clientId) return;
 
     this.loadingAssignments = true;
     this.assignmentsError = null;
-    this.assignedPage = Math.max(page, 0);
+    const clientId = this.clientId;
+    const fetchPage = (index: number) => this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(
+      index,
+      this.SUBMISSIONS_FETCH_SIZE,
+      'dueAt',
+      'ASC',
+      clientId,
+      ['ASSIGNED', 'OPENED'],
+      undefined,
+      true, // shown in place by the section loader
+      true // rows only: no questions, form name included
+    );
 
-    this.assignmentsApi
-      .pageOwnerAssignmentsByAssigneeIdStatuses(
-        this.assignedPage,
-        this.PAGE_SIZE,
-        'assignedAt',
-        'DESC',
-        this.clientId,
-        ['ASSIGNED', 'OPENED'],
-        this.assignedSearch
-      )
+    fetchPage(0).pipe(
+      switchMap(first => {
+        const extraPages = Math.min((first.totalPages || 1) - 1, this.SUBMISSIONS_MAX_EXTRA_PAGES);
+        if (extraPages <= 0) return of([first]);
+        return forkJoin([of(first), ...Array.from({ length: extraPages }, (_, i) => fetchPage(i + 1))]);
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (pages) => {
+        if (clientId !== this.clientId) return;
+        const rows = pages.flatMap(res => res.content || []);
+        this.assignedAssignments = rows;
+        this.refreshSubmissionForms();
+        void this.attachFormNames(rows).then(() => this.refreshSubmissionForms());
+        this.groupAssigned();
+        this.loadingAssignments = false;
+        this.assignedLoaded = true;
+        this.openLinkedCheckin();
+        this.chooseDefaultCheckin();
+      },
+      error: () => {
+        this.assignmentsError = 'Failed to load assigned check-ins';
+        this.loadingAssignments = false;
+        this.assignedLoaded = true;
+        this.openLinkedCheckin();
+        this.chooseDefaultCheckin();
+      },
+    });
+  }
+
+  /** Days between the due day and today (local days): 1 = due yesterday, 0 = due today, −1 = due tomorrow. */
+  private daysPastDue(a: FormAssignment, now = new Date()): number | null {
+    const due = a.dueAt ? new Date(a.dueAt) : null;
+    if (!due || Number.isNaN(due.getTime())) return null;
+    const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return Math.round((dayStart(now) - dayStart(due)) / 86_400_000);
+  }
+
+  /** Late (1 to 7 days), due (today or later, or no date) or missed (more than 7 days late). */
+  assignedGroupOf(a: FormAssignment): 'late' | 'due' | 'missed' {
+    const days = this.daysPastDue(a);
+    if (days === null || days <= 0) return 'due';
+    return days > this.MISSED_AFTER_DAYS ? 'missed' : 'late';
+  }
+
+  private groupAssigned(): void {
+    const time = (a: FormAssignment) => (a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER);
+    const rows = this.assignedAssignments;
+    // Most late first; soonest first; the most recent missed first.
+    this.assignedLate = rows.filter(a => this.assignedGroupOf(a) === 'late').sort((a, b) => time(a) - time(b));
+    this.assignedDue = rows.filter(a => this.assignedGroupOf(a) === 'due').sort((a, b) => time(a) - time(b));
+    this.assignedMissed = rows.filter(a => this.assignedGroupOf(a) === 'missed').sort((a, b) => time(b) - time(a));
+  }
+
+  private shortDate(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(intlLocale(this.currentLang, 'en-GB'), { day: 'numeric', month: 'short' });
+  }
+
+  /** True when the coach already pressed « Relancer » today (one reminder a day). */
+  nudgedToday(a: FormAssignment): boolean {
+    if (!a.nudgedAt) return false;
+    const nudged = new Date(a.nudgedAt);
+    const now = new Date();
+    return nudged.getFullYear() === now.getFullYear() && nudged.getMonth() === now.getMonth()
+      && nudged.getDate() === now.getDate();
+  }
+
+  /** « Envoyé le 25 nov. · 3 jours de retard »: the due date is in the tile, never written twice. */
+  assignedSubtitle(a: FormAssignment): string {
+    const t = (key: string, params?: object) => this.translate.instant('PROFILE_CHECKINS.' + key, params);
+    const parts: string[] = [];
+    // The tile shows the due date (or the send date when there is none): the send date only when it is another day.
+    const sent = this.shortDate(a.assignedAt);
+    if (sent && a.dueAt && sent !== this.shortDate(a.dueAt)) parts.push(t('SENT_ON', { date: sent }));
+    const days = this.daysPastDue(a);
+    const group = this.assignedGroupOf(a);
+    if (group === 'missed') parts.push(t('MISSED'));
+    else if (group === 'late') parts.push(days === 1 ? t('LATE_ONE') : t('LATE_MANY', { count: days }));
+    else if (days === null) parts.push(t('NO_DUE'));
+    else if (days === 0) parts.push(t('DUE_TODAY'));
+    else if (days === -1) parts.push(t('DUE_TOMORROW'));
+    else parts.push(t('DUE_IN', { count: -days }));
+    if (this.nudgedToday(a)) parts.push(t('NUDGED_TODAY'));
+    return parts.join(' · ');
+  }
+
+  assignedStatus(a: FormAssignment): string {
+    const group = this.assignedGroupOf(a);
+    const key = group === 'late' ? 'PROFILE_CHECKINS.CHIP_LATE'
+      : group === 'missed' ? 'PROFILE_CHECKINS.CHIP_MISSED'
+      : a.status === 'OPENED' ? 'PROFILE_CHECKINS.CHIP_OPENED' : 'PROFILE_CHECKINS.CHIP_SENT';
+    return this.translate.instant(key);
+  }
+
+  /** « Relancer »: one notification to the client about this check-in (the server allows one a day). */
+  nudgeAssignment(a: FormAssignment, event: Event): void {
+    event.stopPropagation();
+    if (this.nudgingId || this.nudgedToday(a)) return;
+    this.nudgingId = a.id;
+    this.assignmentsApi.nudge(a.id)
+      .pipe(finalize(() => (this.nudgingId = null)), takeUntil(this.destroy$))
       .subscribe({
-        next: async (res) => {
-          this.assignedAssignments = res.content || [];
-          await this.attachFormNames(this.assignedAssignments);
-          this.assignedTotalPages = res.totalPages || 0;
-          this.assignedPage = res.number ?? this.assignedPage;
-          this.assignedPagesArray = this.buildCompactPages(this.assignedPage, this.assignedTotalPages);
-          this.syncAssignmentsCache();
-          this.loadingAssignments = false;
+        next: (updated) => {
+          a.nudgedAt = updated?.nudgedAt ?? new Date().toISOString();
+          this.showCheckinNotice('PROFILE_CHECKINS.NUDGE_SENT');
         },
-        error: () => {
-          this.assignmentsError = 'Failed to load assigned check-ins';
-          this.loadingAssignments = false;
+        error: (err) => {
+          if (err?.status === 409) {
+            a.nudgedAt = new Date().toISOString();
+            this.showCheckinNotice('PROFILE_CHECKINS.NUDGE_ALREADY', true);
+          } else {
+            this.showCheckinNotice(err?.status === 503 ? 'PROFILE_CHECKINS.NUDGE_UNAVAILABLE' : 'PROFILE_CHECKINS.ACTION_FAILED', true);
+          }
         },
       });
   }
 
-  onSubmissionSearchChange(): void {
-    this.loadSubmissionsPage(0);
+  // ── On the chosen check-in (2026-12-08): change its date, ask for a correction, put it back to review ──
+
+  /** The small form open under the chosen check-in's title. */
+  checkinEdit: 'date' | 'correction' | null = null;
+  checkinEditDate = '';
+  checkinEditNote = '';
+  checkinEditBusy = false;
+
+  /** Today as the date field reads it (« 2026-12-08 », local day): the earliest new date. */
+  get todayInput(): string {
+    return this.dateInput(new Date());
   }
 
-  onAssignedSearchChange(): void {
-    this.loadAssignedPage(0);
+  private dateInput(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  changeSubmissionsPage(page: number): void {
-    if (page < 0 || page >= this.submissionsTotalPages || page === this.submissionsPage) return;
-    this.loadSubmissionsPage(page);
+  /** « Changer la date »: opens on its current day, or in two days for one late or without date. */
+  openDateEdit(a: FormAssignment): void {
+    const due = a.dueAt ? new Date(a.dueAt) : null;
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 2);
+    const start = due && !Number.isNaN(due.getTime()) && this.dateInput(due) >= this.todayInput ? due : soon;
+    this.checkinEditDate = this.dateInput(start);
+    this.checkinEdit = 'date';
   }
 
-  changeAssignedPage(page: number): void {
-    if (page < 0 || page >= this.assignedTotalPages || page === this.assignedPage) return;
-    this.loadAssignedPage(page);
+  openCorrectionEdit(): void {
+    this.checkinEditNote = '';
+    this.checkinEdit = 'correction';
+  }
+
+  closeCheckinEdit(): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEdit = null;
+  }
+
+  saveDueDate(a: FormAssignment): void {
+    const day = this.checkinEditDate;
+    if (this.checkinEditBusy || !day || day < this.todayInput) return;
+    this.checkinEditBusy = true;
+    this.assignmentsApi.changeDueDate(a.id, day)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          this.assignedAssignments = this.assignedAssignments.map(x => x.id === a.id
+            ? { ...x, dueAt: updated?.dueAt ?? x.dueAt }
+            : x);
+          this.groupAssigned();
+          this.checkinEdit = null;
+          this.showCheckinNotice('PROFILE_CHECKINS.DATE_SAVED');
+        },
+        error: (err) => this.showCheckinNotice(err?.status === 409 ? 'PROFILE_CHECKINS.DATE_REFUSED' : 'PROFILE_CHECKINS.ACTION_FAILED', true),
+      });
+  }
+
+  /** The answered check-in goes back to the client: it leaves « received » for « waiting », still chosen. */
+  sendCorrectionRequest(a: FormAssignment): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEditBusy = true;
+    const note = this.checkinEditNote.trim() || null;
+    this.assignmentsApi.requestCorrection(a.id, note)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: (updated) => {
+          const back: FormAssignment = { ...a, ...updated, formName: updated?.formName || a.formName };
+          this.allSubmissions = this.allSubmissions.filter(x => x.id !== a.id);
+          this.assignedAssignments = [...this.assignedAssignments.filter(x => x.id !== a.id), back];
+          this.groupAssigned();
+          this.refreshSubmissionForms();
+          if (this.linkedCheckin?.id === a.id) this.linkedCheckin = back;
+          this.checkinEdit = null;
+          this.showCheckinNotice('PROFILE_CHECKINS.CORRECTION_SENT');
+        },
+        error: (err) => {
+          this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true);
+          if (err?.status === 409) this.loadClientAssignments();
+        },
+      });
+  }
+
+  /** « Remettre à relire »: one click, as easily undone (« Marquer comme traité »). */
+  unreviewCheckin(a: FormAssignment): void {
+    if (this.checkinEditBusy) return;
+    this.checkinEditBusy = true;
+    this.assignmentsApi.unreview(a.id)
+      .pipe(finalize(() => (this.checkinEditBusy = false)), takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          const back = (x: FormAssignment): FormAssignment => ({ ...x, status: 'SUBMITTED', reviewedAt: null });
+          this.allSubmissions = this.allSubmissions.map(x => x.id === a.id ? back(x) : x);
+          if (this.linkedCheckin?.id === a.id) this.linkedCheckin = back(this.linkedCheckin);
+          this.showCheckinNotice('PROFILE_CHECKINS.UNREVIEWED');
+        },
+        error: () => this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true),
+      });
+  }
+
+  /** Above a check-in sent back to correct, or corrected: « Correction demandée le 8 déc. ». */
+  correctionLine(a: FormAssignment): string {
+    const waiting = a.status === 'ASSIGNED' || a.status === 'OPENED';
+    if (waiting && a.correctionRequestedAt) {
+      return this.translate.instant('PROFILE_CHECKINS.CORRECTION_ASKED', { date: this.shortDate(a.correctionRequestedAt) });
+    }
+    if (!waiting && a.correctedAt) {
+      return this.translate.instant('PROFILE_CHECKINS.CORRECTED_ON', { date: this.shortDate(a.correctedAt) });
+    }
+    return '';
+  }
+
+  /** Asks before withdrawing one check-in (« Retirer ») or every missed one (« Tout retirer »). */
+  askWithdraw(target: FormAssignment | 'missed', event: Event): void {
+    event.stopPropagation();
+    this.withdrawTarget = target;
+  }
+
+  closeWithdraw(): void {
+    if (this.withdrawing) return;
+    this.withdrawTarget = null;
+  }
+
+  /** In the withdraw window: which check-in goes, « « Bilan hebdo », envoyé le 8 déc. » (withdrawn from its row). */
+  get withdrawLine(): string {
+    const target = this.withdrawTarget;
+    if (!target || target === 'missed') return '';
+    const title = target.formName || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
+    const sent = this.shortDate(target.assignedAt);
+    return sent ? this.translate.instant('PROFILE_CHECKINS.WITHDRAW_WHAT', { title, date: sent }) : title;
+  }
+
+  confirmWithdraw(): void {
+    const target = this.withdrawTarget;
+    if (!target || this.withdrawing) return;
+    this.withdrawing = true;
+    const req$: Observable<unknown> = target === 'missed'
+      ? this.assignmentsApi.bulkCancel(this.assignedMissed.map(a => a.id))
+      : this.assignmentsApi.cancel(target.id);
+    req$.pipe(finalize(() => (this.withdrawing = false)), takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.withdrawTarget = null;
+        this.showCheckinNotice('PROFILE_CHECKINS.WITHDRAWN');
+        const gone = target === 'missed' ? this.assignedMissed.map(a => a.id) : [target.id];
+        if (this.selectedCheckinKey && gone.includes(this.selectedCheckinKey)) {
+          this.selectedCheckinKey = null;
+          this.checkinDetailOpen = false;
+        }
+        this.loadAssignedPage();
+      },
+      error: () => {
+        this.withdrawTarget = null;
+        this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true);
+        this.loadAssignedPage();
+      },
+    });
+  }
+
+  private showCheckinNotice(key: string, error = false): void {
+    const text = this.translate.instant(key);
+    if (error) this.toastService.error(text);
+    else this.toastService.success(text);
+  }
+
+  /**
+   * Sent by mistake (2026-12-08): right after a check-in goes out now, « Annuler l'envoi » withdraws it in one click.
+   * The client already got the notification, but the check-in leaves their app. A send planned for later has nothing
+   * to withdraw yet: it is removed from its line above the list (« Voir »).
+   */
+  private offerUndoSend(created: FormAssignment[] | null | undefined, formTitle: string): void {
+    const ids = (created ?? []).map(a => a?.id).filter((id): id is string => !!id);
+    if (!ids.length) return;
+    const clientId = this.clientId;
+    this.toastService.show({
+      type: 'success',
+      title: this.translate.instant('PROFILE_CHECKINS.SENT_NOW', { title: formTitle }),
+      hint: this.translate.instant('PROFILE_CHECKINS.UNDO_SEND_HINT'),
+      actions: [{
+        label: this.translate.instant('PROFILE_CHECKINS.UNDO_SEND'),
+        icon: 'fa-undo',
+        run: () => this.undoSend(ids, clientId),
+      }],
+      duration: 15000,
+    });
+  }
+
+  /** Withdraws the check-ins just sent; works even after leaving the profile (a single request). */
+  private undoSend(ids: string[], clientId: string): void {
+    const req$: Observable<unknown> = ids.length === 1
+      ? this.assignmentsApi.cancel(ids[0])
+      : this.assignmentsApi.bulkCancel(ids);
+    req$.subscribe({
+      next: () => {
+        this.showCheckinNotice('PROFILE_CHECKINS.SEND_UNDONE');
+        if (clientId !== this.clientId) return;
+        if (this.selectedCheckinKey && ids.includes(this.selectedCheckinKey)) {
+          this.selectedCheckinKey = null;
+          this.checkinDetailOpen = false;
+        }
+        this.loadAssignedPage();
+      },
+      error: () => this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true),
+    });
   }
 
   private buildCompactPages(current: number, total: number): Array<number | 'ellipsis'> {
@@ -1921,127 +2599,57 @@ export class ProfilClientComponent {
     return result;
   }
 
-  private syncAssignmentsCache(): void {
-    this.assignments = [...this.submissionAssignments, ...this.assignedAssignments];
-  }
-
+  /**
+   * Form names of the rows. The server sends them with the list (one query); the list shows at once. Only a server
+   * not updated yet sends none: then the missing forms are asked in the background and the names fill in.
+   */
   private async attachFormNames(assignments: FormAssignment[]): Promise<void> {
-    const uniqueFormIds = Array.from(new Set(assignments.map(a => a.formId)));
-    const map = new Map<string, string>();
+    assignments.forEach(a => {
+      if (a.formName) this.formNames.set(a.formId, a.formName);
+    });
+    const missingFormIds = Array.from(new Set(assignments.map(a => a.formId)))
+      .filter(formId => !this.formNames.has(formId));
 
-    await Promise.all(
-      uniqueFormIds.map(formId =>
-        this.formsApi.getFormById(formId).toPromise().then((f: any) => {
-          map.set(formId, f?.name ?? f?.title ?? formId);
-        }).catch(() => {
-          map.set(formId, formId);
-        })
-      )
-    );
+    if (missingFormIds.length) {
+      await Promise.all(
+        missingFormIds.map(formId =>
+          this.formsApi.getFormById(formId, true).toPromise().then((f: any) => {
+            this.formNames.set(formId, f?.name ?? f?.title ?? formId);
+          }).catch(() => {
+            // Not remembered: the next list asks for this form again.
+          })
+        )
+      );
+    }
 
     assignments.forEach(a => {
-      a.formName = map.get(a.formId) ?? a.formId;
+      a.formName = this.formNames.get(a.formId) ?? a.formName ?? '';
     });
   }
 
-  markAsReviewed(): void {
-    if (!this.selectedAssignment) return;
-
-    this.reviewLoading = true;
-    this.reviewError = null;
-
-    this.assignmentsApi.reviewAssignment(this.selectedAssignment.id, null)
-      .pipe(finalize(() => (this.reviewLoading = false)))
-      .subscribe({
-        next: (updated) => {
-          const idx = this.assignments.findIndex(a => a.id === updated.id);
-          if (idx >= 0) this.assignments[idx] = { ...this.assignments[idx], ...updated };
-
-          this.selectedAssignment = { ...this.selectedAssignment, ...updated };
-
-          this.closeModal();
-          this.loadSubmissionsPage(this.submissionsPage);
-          this.loadAssignedPage(this.assignedPage);
-        },
-        error: (err) => {
-          console.error(err);
-          this.reviewError = err?.error?.message ?? 'Failed to mark as reviewed.';
-        }
-      });
+  /** Language of the check-in date tiles. */
+  get currentLang(): string {
+    return this.translate.currentLang;
   }
 
-  openAssignmentModal(a: FormAssignment): void {
-    this.closeAllOverlays();
-    this.selectedAssignment = a;
-    this.isModalOpen = true;
-
-    const isSubmitted = a.status === 'SUBMITTED' || a.status === 'REVIEWED';
-    this.modalMode = isSubmitted ? 'view' : 'preview';
-
-    this.currentForm = null;
-    this.submittedAnswers = [];
-    this.modalError = null;
-    this.modalLoading = true;
-
-    this.formsApi.getFormById(a.formId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (form) => {
-          this.currentForm = {
-            ...form,
-            questions: form.questions.slice().sort((x, y) => (x.order ?? 0) - (y.order ?? 0)),
-          };
-
-          if (this.modalMode === 'view') {
-            this.submissionsApi.getByAssignmentId(a.id)
-              .pipe(takeUntil(this.destroy$))
-              .subscribe({
-                next: (submission) => {
-                  this.submittedAnswers = submission.answers ?? [];
-                  this.modalLoading = false;
-                },
-                error: () => {
-                  this.modalLoading = false;
-                  this.modalError = 'Impossible de charger les réponses.';
-                }
-              });
-          } else {
-            this.modalLoading = false;
-          }
-        },
-        error: () => {
-          this.modalLoading = false;
-          this.modalError = 'Impossible de charger le formulaire.';
-        }
-      });
+  /** "Every week · Mon, Wed at 09:00", "Every month · day 15", "One time"… */
+  /** A label put inside a sentence: « Bilan hebdo, chaque lundi à 08:00 » (« every Monday » in English). */
+  midSentence(label: string): string {
+    if (!label) return label;
+    return (this.currentLang || '').startsWith('fr') ? label.toLocaleLowerCase('fr') : label[0].toLocaleLowerCase() + label.slice(1);
   }
 
-  openAssignedAssignment(a: FormAssignment, event?: MouseEvent) {
-    if (event) event.stopPropagation();
-    if (this.isAnyOverlayOpen) return;
-    this.openAssignmentModal(a);
+  scheduleFrequencyLabel(item: ClientScheduleItemDto): string {
+    return scheduleRhythm(this.translate, item);
   }
 
-  openSubmissionAssignment(a: FormAssignment) {
-    if (this.isAnyOverlayOpen) return;
-    this.openAssignmentModal(a);
+  /** "09:00:00" → "09:00". */
+  shortTime(value?: string | null): string {
+    return value ? String(value).slice(0, 5) : '';
   }
-
 
   isFileNutritionPlan(plan: any): boolean {
-    const mode = String(plan?.nutritionPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-
-    return (
-      mode === 'FILE' ||
-      type === 'PDF' ||
-      type === 'EXCEL' ||
-      type === 'XLS' ||
-      type === 'XLSX' ||
-      !!plan?.fileName ||
-      !!plan?.originalFileName ||
-      !!plan?.fileUrl
-    );
+    return isFilePlan(plan);
   }
 
   get nutritionSelectionPrograms(): any[] {
@@ -2100,10 +2708,13 @@ export class ProfilClientComponent {
     this.showProgramSelectionModal = true;
   }
 
-  openClientPreview(): void {
-    this.clientPreviewDevice = window.innerWidth <= 768 ? 'mobile' : 'desktop';
-    this.clientPreviewSection = 'workouts';
-    this.clientPreviewSidebarOpen = this.clientPreviewDevice === 'desktop';
+  /** {@code files}: « Voir comme mon client » on a file (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab. */
+  openClientPreview(section: 'workouts' | 'nutrition' = 'workouts', files = false): void {
+    this.clientPreviewFiles = files;
+    // The phone first: most clients use the app (2026-12-20); « Ordinateur » stays one click away.
+    this.clientPreviewDevice = 'mobile';
+    this.clientPreviewSection = section;
+    this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
     document.body.classList.add('client-preview-open');
   }
@@ -2119,15 +2730,27 @@ export class ProfilClientComponent {
     this.clientPreviewSidebarOpen = device === 'desktop';
   }
 
-  setClientPreviewSection(section: 'workouts' | 'nutrition' | 'chat' | 'measurements' | 'pictures'): void {
+  setClientPreviewSection(section: ClientPreviewSection): void {
     this.clientPreviewSection = section;
-    this.clientPreviewSidebarOpen = false;
+    // As in the client app: the menu stays on a computer, the drawer closes on a phone.
+    if (this.clientPreviewDevice === 'mobile') this.clientPreviewSidebarOpen = false;
   }
 
-  openAssignProgramModal(type: 'WORKOUT' | 'NUTRITION'): void {
+  /** {@code start}: a start to propose (the first day of a gap, from the « Programmes » tab). */
+  openAssignProgramModal(type: 'WORKOUT' | 'NUTRITION', start?: string | null): void {
     if (!this.canCoach()) return;
+    this.assignPresetStart = start || null;
     this.assignType = type;
-    this.showAssignSelectModal = true;
+    // The list opens directly, « + Créer un nouveau programme » on top (2026-12-09): no « existing or new » step.
+    this.onExistingFromAssignModal();
+  }
+
+  /** « + Créer un nouveau … » on top of a list: the list closes, the creation of the same kind opens. */
+  createFromAssignList(): void {
+    this.showProgramSelectionModal = false;
+    this.showNutritionSelectionModal = false;
+    this.showFormSelectionModal = false;
+    this.onCreateFromAssignModal();
   }
 
   onExistingFromAssignModal() {
@@ -2168,6 +2791,8 @@ export class ProfilClientComponent {
       return;
     }
 
+    this.showChooseModal = false;
+
     this.showNutritionExistingTypeModal = false;
     this.openImportNutritionFileFromProfile();
   }
@@ -2178,8 +2803,9 @@ export class ProfilClientComponent {
     this.profileImportNutritionFile = null;
     this.profileImportNutritionName = '';
     this.profileImportNutritionDetails = '';
-    this.profileImportNutritionStartDate = '';
-    this.profileImportNutritionEndDate = '';
+    // 4 weeks from today by default (audit PDF/Excel 2026-11-23, lot 3): the coach changes them if needed.
+    this.profileImportNutritionStartDate = todayIso();
+    this.profileImportNutritionEndDate = addDaysIso(this.profileImportNutritionStartDate, 27);
     this.profileImportNutritionError = '';
     this.profileImportNutritionSaving = false;
   }
@@ -2225,11 +2851,8 @@ export class ProfilClientComponent {
     }
 
     if (this.assignType === 'NUTRITION') {
-      if (this.nutritionFileEnabled === false) {
-        this.createNormalNutritionFromProfile();
-        return;
-      }
-      this.showNutritionExistingTypeModal = true;
+      // One window of 4 cards (2026-12-09): the 3 kinds of plan, or « Importer un fichier » when files are on.
+      this.createNormalNutritionFromProfile();
       return;
     }
   }
@@ -2247,11 +2870,11 @@ export class ProfilClientComponent {
   openClientNutritionCreateModal(): void {
     if (!this.canCoach()) return;
     this.clientNutritionProgramName = '';
-    this.clientNutritionDurationWeeks = 4;
-    this.clientNutritionStartDate = new Date().toISOString().slice(0, 10);
-    this.clientNutritionConflict = null;
+    // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), as in the library.
+    this.clientNutritionDurationWeeks = this.coachSettingsService.getProgramWeeks();
+    this.clientNutritionStartDate = this.assignPresetStart || ''; // else the schedule picks today or the continuity (A2)
+    this.resetScheduleState();
     this.showClientNutritionCreateModal = true;
-    this.refreshClientNutritionConflict();
   }
 
   onClientNutritionPlanTypeSelected(type: NutritionPlanChoice): void {
@@ -2262,7 +2885,7 @@ export class ProfilClientComponent {
 
   closeClientNutritionCreateModal(): void {
     this.showClientNutritionCreateModal = false;
-    this.clientNutritionConflict = null;
+    this.resetScheduleState();
     this.selectedClientNutritionPlanType = null;
   }
 
@@ -2277,61 +2900,23 @@ export class ProfilClientComponent {
   get canCreateClientNutritionProgram(): boolean {
     return !!this.clientNutritionProgramName.trim()
       && !!this.clientNutritionStartDate
-      && (!this.clientNutritionConflict || !!this.clientNutritionConflict.resolution);
+      && !this.scheduleChecking;
   }
 
   get profileNutritionReturnUrl(): string {
     return `${this.router.url.split('?')[0]}?tab=nutrition`;
   }
 
-  onClientNutritionScheduleChange(): void {
-    this.refreshClientNutritionConflict();
-  }
-
-  setClientNutritionConflictResolution(resolution: WorkoutConflictResolution): void {
-    if (this.clientNutritionConflict) {
-      this.clientNutritionConflict.resolution = resolution;
-    }
-  }
-
-  private refreshClientNutritionConflict(): void {
-    if (!this.clientNutritionStartDate || !this.clientNutritionEndDate) {
-      this.clientNutritionConflict = null;
-      return;
-    }
-
-    const previous = this.clientNutritionConflict;
-    const conflictProgram = (this.assignedNutritionPrograms || []).find((program: any) => {
-      if (this.nutritionFileEnabled === false && this.isFileNutritionPlan(program)) {
-        return false;
-      }
-
-      return this.programOverlapsRange(program, this.clientNutritionStartDate, this.clientNutritionEndDate);
-    });
-
-    if (!conflictProgram) {
-      this.clientNutritionConflict = null;
-      return;
-    }
-
-    this.clientNutritionConflict = {
-      program: conflictProgram,
-      resolution: previous?.program?.id === conflictProgram.id ? previous.resolution : undefined,
-    };
-  }
-
   createClientNutritionProgram(): void {
     const name = this.clientNutritionProgramName.trim();
     if (!name || !this.canCreateClientNutritionProgram || !this.selectedClientNutritionPlanType) return;
 
-    const conflict = this.clientNutritionConflict;
-    const resolution = conflict?.resolution;
-    const resolvedStartDate = resolution === 'START_AFTER' && conflict?.program?.endDate
-      ? this.addDays(conflict.program.endDate, 1)
-      : this.clientNutritionStartDate;
+    // The server applies the rule when the program is saved (backlog-programmes.md A8); the coach sees it first.
+    if (this.askScheduleConfirm('NUTRITION_CREATE', name, this.clientNutritionStartDate)) return;
+    const resolvedStartDate = this.clientNutritionStartDate;
 
     this.showClientNutritionCreateModal = false;
-    this.clientNutritionStartDate = resolvedStartDate;
+    this.resetScheduleState();
 
     const queryParams = {
       name,
@@ -2378,16 +2963,42 @@ export class ProfilClientComponent {
   openClientWorkoutCreateModal(): void {
     if (!this.canCoach()) return;
     this.clientWorkoutProgramName = '';
-    this.clientWorkoutDurationWeeks = 4;
-    this.clientWorkoutStartDate = new Date().toISOString().slice(0, 10);
-    this.clientWorkoutConflict = null;
+    // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), as in the library.
+    this.clientWorkoutDurationWeeks = this.coachSettingsService.getProgramWeeks();
+    this.clientWorkoutStartDate = this.assignPresetStart || ''; // else the schedule picks today or the continuity (A2)
+    this.aiForExample = false;
+    this.resetScheduleState();
     this.showClientWorkoutCreateModal = true;
-    this.refreshClientWorkoutConflict();
+  }
+
+  get aiLanguage(): 'fr' | 'en' | 'ar' {
+    const lang = (this.translate.currentLang || 'fr').slice(0, 2);
+    return lang === 'en' || lang === 'ar' ? lang : 'fr';
+  }
+
+  /** IA-33: from the creation window: same start date, questions prefilled from the client's profile. */
+  openClientWorkoutAi(): void {
+    this.aiWorkoutStartDate = this.clientWorkoutStartDate;
+    const exampleClient = this.aiForExample;
+    this.closeClientWorkoutCreateModal();
+    this.workoutAi?.open({ ...workoutPrefillFromClient(this.client), exampleClient });
+  }
+  private aiWorkoutStartDate = '';
+  /** IA-51: opened from the "First steps" guide for the example client (its first AI program is free). */
+  aiForExample = false;
+
+  /** The editor opens with the draft for this client (nothing saved until the coach saves it). */
+  openClientWorkoutAiDraft(draft: WorkoutAiDraft): void {
+    void this.router.navigate(['/clients/create-workout', this.clientId], {
+      queryParams: { startDate: this.aiWorkoutStartDate || this.clientWorkoutStartDate, durationWeeks: workoutDraftWeeks(draft),
+        returnUrl: this.router.url.split('?')[0] + '?tab=workouts' },
+      state: { aiDraft: draft },
+    });
   }
 
   closeClientWorkoutCreateModal(): void {
     this.showClientWorkoutCreateModal = false;
-    this.clientWorkoutConflict = null;
+    this.resetScheduleState();
   }
 
   get clientWorkoutDurationDays(): number {
@@ -2400,63 +3011,14 @@ export class ProfilClientComponent {
 
   get canCreateClientWorkoutProgram(): boolean {
     return !!this.clientWorkoutProgramName.trim()
-      && !!this.clientWorkoutStartDate && !this.clientWorkoutSaving;
-  }
-
-  onClientWorkoutScheduleChange(): void {
-    this.refreshClientWorkoutConflict();
-  }
-
-  setClientWorkoutConflictResolution(resolution: WorkoutConflictResolution): void {
-    if (this.clientWorkoutConflict) {
-      this.clientWorkoutConflict.resolution = resolution;
-    }
-  }
-
-  private refreshClientWorkoutConflict(): void {
-    // Authoring a draft must never replace an existing client prescription.
-    this.clientWorkoutConflict = null;
-    return;
-    if (!this.clientWorkoutStartDate || !this.clientWorkoutEndDate) {
-      this.clientWorkoutConflict = null;
-      return;
-    }
-
-    const previous = this.clientWorkoutConflict;
-    const conflictProgram = (this.assignedWorkoutPrograms || []).find((program: any) => {
-      if (!this.workoutFileEnabled && this.isFileWorkoutPlan(program)) {
-        return false;
-      }
-
-      return this.programOverlapsRange(program, this.clientWorkoutStartDate, this.clientWorkoutEndDate);
-    });
-
-    if (!conflictProgram) {
-      this.clientWorkoutConflict = null;
-      return;
-    }
-
-    this.clientWorkoutConflict = {
-      program: conflictProgram,
-      resolution: previous?.program?.id === conflictProgram.id ? previous.resolution : undefined,
-    };
-  }
-
-  private programOverlapsRange(program: any, startDate: string, endDate: string): boolean {
-    if (!program?.startDate || !program?.endDate) return false;
-
-    const existingStart = new Date(`${program.startDate}T00:00:00`).getTime();
-    const existingEnd = new Date(`${program.endDate}T00:00:00`).getTime();
-    const nextStart = new Date(`${startDate}T00:00:00`).getTime();
-    const nextEnd = new Date(`${endDate}T00:00:00`).getTime();
-
-    return existingStart <= nextEnd && nextStart <= existingEnd;
+      && !!this.clientWorkoutStartDate && !this.clientWorkoutSaving && !this.scheduleChecking;
   }
 
   clientWorkoutSaving = false;
   createClientWorkoutProgram(): void {
     const name = this.clientWorkoutProgramName.trim();
     if (!name || !this.canCreateClientWorkoutProgram || this.clientWorkoutSaving) return;
+    if (this.askScheduleConfirm('WORKOUT_CREATE', name, this.clientWorkoutStartDate)) return;
     this.clientWorkoutSaving = true;
     const startDate = this.clientWorkoutStartDate;
     const workoutDays = Array.from({length: this.clientWorkoutDurationDays}, (_, index) => ({
@@ -2465,15 +3027,18 @@ export class ProfilClientComponent {
     }));
     this.workoutService.createWorkout({name, details: '', startDate,
       endDate: this.addDays(startDate, this.clientWorkoutDurationDays - 1),
-      client: {id: this.clientId}, workoutDays, publishedWeeks: []}).subscribe({
+      client: {id: this.clientId}, workoutDays}).subscribe({
       next: created => {
         this.clientWorkoutSaving = false;
+        // The server stopped or removed what was on those dates (backlog-programmes.md A8): say so.
+        this.programSchedule.announceChanges((created as any)?.scheduleChanges, this.fullName);
         this.closeClientWorkoutCreateModal();
         void this.router.navigate(['/clients/create-workout', this.clientId, 'edit', created.id], {
           queryParams: {returnUrl: this.router.url.split('?')[0] + '?tab=workouts'}
         });
       },
-      error: () => { this.clientWorkoutSaving = false; window.alert(this.translate.instant('WORKOUT_SAVE_ERROR')); }
+      // A message at the bottom (2026-12-09), not the browser's grey window: the form stays open, filled in.
+      error: () => { this.clientWorkoutSaving = false; this.toastService.error(this.translate.instant('WORKOUT_SAVE_ERROR')); }
     });
   }
 
@@ -2490,8 +3055,9 @@ export class ProfilClientComponent {
     this.profileImportWorkoutFile = null;
     this.profileImportWorkoutName = '';
     this.profileImportWorkoutDetails = '';
-    this.profileImportStartDate = '';
-    this.profileImportEndDate = '';
+    // 4 weeks from today by default (audit PDF/Excel 2026-11-23, lot 3): the coach changes them if needed.
+    this.profileImportStartDate = todayIso();
+    this.profileImportEndDate = addDaysIso(this.profileImportStartDate, 27);
     this.profileImportError = '';
     this.profileImportSaving = false;
   }
@@ -2514,19 +3080,9 @@ export class ProfilClientComponent {
 
     if (!file) return;
 
-    const fileName = file.name.toLowerCase();
-    const valid = fileName.endsWith('.pdf') || fileName.endsWith('.xls') || fileName.endsWith('.xlsx');
-
-    if (!valid) {
-      this.profileImportError = 'Only PDF, XLS, or XLSX files are accepted.';
-      input.value = '';
-      return;
-    }
-
-    const maxSize = 25 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-      this.profileImportError = 'File size must be less than 25 MB.';
+    const problem = programFileProblem(file);
+    if (problem) {
+      this.profileImportError = this.translate.instant(problem);
       input.value = '';
       return;
     }
@@ -2551,15 +3107,19 @@ export class ProfilClientComponent {
       && !!this.profileImportWorkoutName?.trim()
       && !!this.profileImportStartDate
       && !!this.profileImportEndDate
+      && this.profileImportEndDate >= this.profileImportStartDate
+      && !this.scheduleChecking
       && !this.profileImportSaving;
   }
 
   saveAndAssignProfileFileWorkout(): void {
     if (!this.canCoach()) return;
     if (!this.canSaveProfileFileWorkout() || !this.profileImportWorkoutFile || !this.clientId) return;
+    if (this.askScheduleConfirm('WORKOUT_FILE', this.profileImportWorkoutName.trim(), this.profileImportStartDate)) return;
 
     this.profileImportSaving = true;
     this.profileImportError = '';
+    this.uploadPercent = 0;
 
     this.workoutService.createAndAssignFileWorkoutOnly(
       this.profileImportWorkoutFile,
@@ -2567,10 +3127,13 @@ export class ProfilClientComponent {
       this.profileImportWorkoutDetails?.trim() || undefined,
       this.clientId,
       this.profileImportStartDate,
-      this.profileImportEndDate
+      this.profileImportEndDate,
+      percent => (this.uploadPercent = percent)
     ).subscribe({
-      next: () => {
+      next: (created: any) => {
         this.profileImportSaving = false;
+        this.programSchedule.announceChanges(created?.scheduleChanges, this.fullName);
+        this.resetScheduleState();
         this.showFileWorkoutImportModal = false;
     this.showNutritionFileImportModal = false;
         this.closeAssignFlow();
@@ -2578,9 +3141,8 @@ export class ProfilClientComponent {
         this.workoutsTab?.getWorkOutPlanByCoachAndClient(this.userid, this.clientId);
       },
       error: (err) => {
-        console.error('Failed to import and assign file workout:', err);
         this.profileImportSaving = false;
-        this.profileImportError = 'Impossible d’importer et assigner ce programme. Vérifiez le fichier et les dates.';
+        this.profileImportError = this.translate.instant(programFileUploadErrorKey(err));
       },
     });
   }
@@ -2604,19 +3166,9 @@ export class ProfilClientComponent {
 
     if (!file) return;
 
-    const fileName = file.name.toLowerCase();
-    const valid = fileName.endsWith('.pdf') || fileName.endsWith('.xls') || fileName.endsWith('.xlsx');
-
-    if (!valid) {
-      this.profileImportNutritionError = 'Only PDF, XLS, or XLSX files are accepted.';
-      input.value = '';
-      return;
-    }
-
-    const maxSize = 25 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-      this.profileImportNutritionError = 'File is too large. Maximum size is 25 MB.';
+    const problem = programFileProblem(file);
+    if (problem) {
+      this.profileImportNutritionError = this.translate.instant(problem);
       input.value = '';
       return;
     }
@@ -2641,54 +3193,43 @@ export class ProfilClientComponent {
       && !!this.profileImportNutritionName?.trim()
       && !!this.profileImportNutritionStartDate
       && !!this.profileImportNutritionEndDate
+      && this.profileImportNutritionEndDate >= this.profileImportNutritionStartDate
+      && !this.scheduleChecking
       && !this.profileImportNutritionSaving;
   }
 
   saveAndAssignProfileFileNutrition(): void {
     if (!this.canCoach()) return;
     if (!this.canSaveProfileFileNutrition() || !this.profileImportNutritionFile || !this.client) return;
+    if (this.askScheduleConfirm('NUTRITION_FILE', this.profileImportNutritionName.trim(), this.profileImportNutritionStartDate)) return;
 
     this.profileImportNutritionSaving = true;
     this.profileImportNutritionError = '';
+    this.uploadPercent = 0;
 
-    this.nutritionService.createNutritionFilePlan(
+    // One request, like the workout file (audit PDF/Excel 2026-11-23): before, the file was saved to the library then
+    // assigned, and a refused assignment left « imported, but not assigned ».
+    this.nutritionService.createAndAssignFileNutritionPlanOnly(
       this.profileImportNutritionFile,
       this.profileImportNutritionName.trim(),
       this.profileImportNutritionDetails?.trim() || undefined,
-      undefined,
-      undefined
+      this.clientId,
+      this.profileImportNutritionStartDate,
+      this.profileImportNutritionEndDate,
+      percent => (this.uploadPercent = percent)
     ).subscribe({
-      next: (createdPlan: any) => {
-        const item = {
-          ...createdPlan,
-          client: this.client,
-          startDate: this.profileImportNutritionStartDate,
-          endDate: this.profileImportNutritionEndDate,
-          mealDays: [],
-          isMealPlanTemplate: false,
-        };
-
-        this.nutritionService.assignNutritionPlan(item).subscribe({
-          next: () => {
-            this.profileImportNutritionSaving = false;
-            this.showNutritionFileImportModal = false;
-            this.closeAssignFlow();
-            this.getAllNutrition();
-            this.loadDashboardPrograms();
-            this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
-          },
-          error: (err) => {
-            console.error('Failed to assign imported nutrition file:', err);
-            this.profileImportNutritionSaving = false;
-            this.profileImportNutritionError = 'File imported, but assignment failed. Please try assigning it from Existing Nutrition Programs.';
-            this.getAllNutrition();
-          },
-        });
+      next: (assigned: any) => {
+        this.profileImportNutritionSaving = false;
+        this.programSchedule.announceChanges(assigned?.scheduleChanges, this.fullName);
+        this.resetScheduleState();
+        this.showNutritionFileImportModal = false;
+        this.closeAssignFlow();
+        this.loadDashboardPrograms();
+        this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
       },
       error: (err) => {
-        console.error('Failed to import nutrition file:', err);
         this.profileImportNutritionSaving = false;
-        this.profileImportNutritionError = 'Impossible d’importer et assigner ce programme nutrition. Vérifiez le fichier et les dates.';
+        this.profileImportNutritionError = this.translate.instant(programFileUploadErrorKey(err));
       },
     });
   }
@@ -2708,101 +3249,11 @@ export class ProfilClientComponent {
     this.showChooseModal = false;
   }
 
-  onAssignNutritionFromModal(payload: {
-    program: any;
-    startDate: string;
-    endDate: string | null;
-    conflictResolutions?: Record<string, { resolution: 'START_AFTER' | 'REPLACE'; conflict: any }>;
-  }) {
-    const { program, startDate: requestedStartDate, endDate } = payload;
-    const resolution = this.getProfileConflictResolution(payload);
-    const startDate = this.getResolvedStartDate(requestedStartDate, resolution);
-    const item = { ...program };
-
-    item.startDate = startDate;
-    const replace$ = resolution?.resolution === 'REPLACE'
-      ? this.stopExistingNutritionBefore(resolution.conflict, startDate)
-      : of(null);
-
-    if (this.isFileNutritionPlan(program)) {
-      if (!endDate) {
-        return;
-      }
-
-      const durationDays = this.daysBetweenInclusive(requestedStartDate, endDate);
-      item.endDate = this.addDays(startDate, durationDays - 1);
-      item.mealDays = [];
-      item.client = this.client;
-      item.isMealPlanTemplate = false;
-
-      replace$.pipe(
-        switchMap(() => this.nutritionService.assignNutritionPlan(item))
-      ).subscribe(() => {
-        this.showNutritionSelectionModal = false;
-        this.loadDashboardPrograms();
-        this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
-      });
-
-      return;
-    }
-
-    const mealDays = (program.mealDays || []).map((day: any, index: number) => {
-      const current = new Date(startDate);
-      current.setDate(current.getDate() + index);
-
-      return {
-        ...day,
-        date: current.toISOString().split('T')[0],
-        dayOfWeek: current.toLocaleDateString('en-US', { weekday: 'long' }),
-      };
-    });
-
-    item.mealDays = mealDays;
-
-    const totalDays = mealDays.length || 0;
-    if (totalDays > 0) {
-      const end = new Date(startDate);
-      end.setDate(end.getDate() + totalDays - 1);
-      item.endDate = end.toISOString().split('T')[0];
-    } else {
-      item.endDate = startDate;
-    }
-
-    item.client = this.client;
-
-    replace$.pipe(
-      switchMap(() => this.nutritionService.assignNutritionPlan(item))
-    ).subscribe(() => {
-      this.showNutritionSelectionModal = false;
-      this.loadDashboardPrograms();
-      this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
-    });
-  }
-
-  private getProfileConflictResolution(payload: {
-    conflictResolutions?: Record<string, { resolution: 'START_AFTER' | 'REPLACE'; conflict: any }>;
-  }): { resolution: 'START_AFTER' | 'REPLACE'; conflict: any } | null {
-    if (!this.client?.id) return null;
-    return payload.conflictResolutions?.[this.client.id] || null;
-  }
-
-  private getResolvedStartDate(defaultStartDate: string, resolution: { resolution: string; conflict: any } | null): string {
-    if (resolution?.resolution === 'START_AFTER' && resolution.conflict?.endDate) {
-      return this.addDays(resolution.conflict.endDate, 1);
-    }
-
-    return defaultStartDate;
-  }
-
-  private stopExistingNutritionBefore(conflict: any, nextStartDate: string): Observable<unknown> {
-    if (!conflict?.id || !conflict.startDate) return of(null);
-
-    const replacementEndDate = this.addDays(nextStartDate, -1);
-    if (new Date(`${replacementEndDate}T00:00:00`).getTime() < new Date(`${conflict.startDate}T00:00:00`).getTime()) {
-      return this.nutritionService.deleteNutritionPlan(conflict.id);
-    }
-
-    return this.nutritionService.updateNutritionPlanDates(conflict.id, conflict.startDate, replacementEndDate);
+  /** The selection window assigned the program itself (backlog-programmes.md A7): close and read the lists again. */
+  onAssignNutritionFromModal(_payload: { program: any; startDate: string; result: any }) {
+    this.showNutritionSelectionModal = false;
+    this.loadDashboardPrograms();
+    this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
   }
 
   private daysBetweenInclusive(startDate: string, endDate: string): number {
@@ -2823,41 +3274,6 @@ export class ProfilClientComponent {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
-
-  setSubTab(tab: 'submissions' | 'assigned' | 'scheduled') {
-    this.activeSubTab = tab;
-
-    if (tab === 'submissions') this.loadSubmissionsPage(0);
-    if (tab === 'assigned') this.loadAssignedPage(0);
-    if (tab === 'scheduled') this.loadScheduledItems(0);
-
-    this.closeModal();
-    this.closeScheduleDetail();
-    this.showAssignSelectModal = false;
-    this.showFormSelectionModal = false;
-  }
-
-  getSubmittedAnswer(questionId: string): Answer | undefined {
-    return this.submittedAnswers.find(a => a.questionId === questionId);
-  }
-
-  getOptionLabel(question: any, optionId: string): string {
-    return question.options?.find((o: any) => o.id === optionId)?.label ?? optionId;
-  }
-
-  getStarsArray(max: number = 5): number[] {
-    return Array.from({ length: max }, (_, i) => i + 1);
-  }
-
-  closeModal(): void {
-    this.isModalOpen = false;
-    this.isViewMode = false;
-    this.selectedAssignment = null;
-    this.currentForm = null;
-    this.submittedAnswers = [];
-    this.modalLoading = false;
-    this.modalError = null;
   }
 
   getStars(max: number | undefined): number[] {
@@ -2934,11 +3350,6 @@ export class ProfilClientComponent {
       endDate = this.addDays(startDate, mealDays.length - 1);
     }
 
-    const resolution = this.clientNutritionConflict?.resolution;
-    const replace$ = resolution === 'REPLACE'
-      ? this.stopExistingNutritionBefore(this.clientNutritionConflict?.program, startDate)
-      : of(null);
-
     const item = {
       ...program,
       startDate,
@@ -2948,18 +3359,15 @@ export class ProfilClientComponent {
       isMealPlanTemplate: false,
     };
 
-    replace$.pipe(
-      switchMap(() => this.nutritionService.assignNutritionPlan(item))
-    ).subscribe({
-      next: () => {
+    this.nutritionService.assignNutritionPlan(item).subscribe({
+      next: (assigned: any) => {
+        this.programSchedule.announceChanges(assigned?.scheduleChanges, this.fullName);
         this.nutritionService.deleteNutritionPlan(program.id).subscribe({
           next: () => {
-            this.clientNutritionConflict = null;
             this.loadDashboardPrograms();
             this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
           },
           error: () => {
-            this.clientNutritionConflict = null;
             this.loadDashboardPrograms();
             this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
           },
@@ -3008,26 +3416,25 @@ export class ProfilClientComponent {
       this.showNutritionSelectionModal ||
       this.showChooseModal ||
       this.showClientNutritionCreateModal ||
-      this.isModalOpen ||
       !!this.selectedSchedule
     );
   }
 
   private closeAllOverlays(): void {
-    this.closeModal();
     this.closeScheduleDetail();
     this.showAssignSelectModal = false;
     this.showFormSelectionModal = false;
   }
 
   closeAssignFlow(): void {
+    this.assignPresetStart = null;
     this.showAssignSelectModal = false;
     this.showFormSelectionModal = false;
     this.showProgramSelectionModal = false;
     this.showNutritionSelectionModal = false;
     this.showChooseModal = false;
     this.showClientNutritionCreateModal = false;
-    this.clientNutritionConflict = null;
+    this.resetScheduleState();
     this.selectedClientNutritionPlanType = null;
     this.showWorkoutTypeModal = false;
     this.showFileWorkoutImportModal = false;
@@ -3039,11 +3446,12 @@ export class ProfilClientComponent {
     if (!this.canCoach()) return;
     this.closeAllOverlays();
     this.assignType = 'CHECKIN';
-    this.showAssignSelectModal = true;
+    // The list of check-ins opens directly, « + Créer un nouveau check-in » on top (2026-12-09).
+    this.onExistingFromAssignModal();
   }
 
-  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null }) {
-    const { form, dueDate, endDate } = payload;
+  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; noEndDate?: boolean; sendTime?: string | null }) {
+    const { form, dueDate, endDate, noEndDate, sendTime } = payload;
     const hasSchedule = !!form.schedule;
 
     this.showFormSelectionModal = false;
@@ -3055,45 +3463,27 @@ export class ProfilClientComponent {
           assigneeIds: [this.clientId],
           dueDate: hasSchedule ? null : (dueDate || null),
           endDate: hasSchedule ? (endDate || null) : null,
+          // « Sans fin » (2026-12-09): no end date, said in so many words.
+          ...(hasSchedule && noEndDate && !endDate ? { noEndDate: true } : {}),
+          ...(sendTime && !hasSchedule ? { sendTime } : {}),
         })
       ),
-      switchMap(() =>
-        this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(
-          0,
-          this.PAGE_SIZE,
-          'assignedAt',
-          'DESC',
-          this.clientId,
-          ['ASSIGNED', 'OPENED'],
-          this.assignedSearch
-        )
-      ),
-      switchMap((res: any) =>
-        from((async () => {
-          const items: FormAssignment[] = res.content ?? [];
-          await this.attachFormNames(items);
-          this.assignedTotalPages = res.totalPages || 0;
-          this.assignedPage = res.number ?? 0;
-          this.assignedPagesArray = this.buildCompactPages(this.assignedPage, this.assignedTotalPages);
-          return items;
-        })())
-      ),
-      map((items: FormAssignment[]) => [...items]),
       finalize(() => {
         this.loadingAssignments = false;
       })
     ).subscribe({
-      next: (items) => {
-        this.assignedAssignments = items;
-        this.syncAssignmentsCache();
+      next: (res) => {
         this.preselectFormId = null;
-        this.activeTab = 'checkins';
-        this.activeSubTab = 'assigned';
+        if (this.activeTab !== 'checkins') this.setTab('checkins');
+        // A scheduled form may send its first one later: it then shows in the automatic sends above the list.
+        this.loadAssignedPage();
+        this.loadScheduledItems();
+        this.offerUndoSend(res?.created, form.title || form.name || '');
       },
       error: (err) => {
         console.error(err);
         this.loadingAssignments = false;
-        alert(this.translate.instant('ASSIGN_FAILED'));
+        this.toastService.error(this.translate.instant('ASSIGN_FAILED'));
       }
     });
   }
@@ -3104,7 +3494,7 @@ export class ProfilClientComponent {
   }
 
   get activeSchedulesCount(): number {
-    return this.scheduledCheckIns.length;
+    return this.plannedItems.length;
   }
 
   openScheduleDetail(item: ClientScheduleItemDto): void {
@@ -3170,50 +3560,27 @@ export class ProfilClientComponent {
       });
   }
 
-  deleteSchedule(schedule: ScheduledCheckIn): void {
-    this.scheduledCheckIns = this.scheduledCheckIns.filter(s => s.id !== schedule.id);
-    if (this.selectedSchedule?.id === schedule.id) {
-      this.selectedSchedule = null;
-    }
-  }
-
-  loadScheduledItems(page: number = this.scheduledPage): void {
+  /**
+   * The automatic sends not done yet (kind PLANNED), one line each above the list. The server list also holds check-ins
+   * already sent with a later due date (kind ASSIGNED, any status): they are in the list.
+   */
+  loadScheduledItems(): void {
     if (!this.clientId) return;
 
     this.loadingScheduled = true;
     this.scheduledError = null;
-    this.scheduledPage = Math.max(page, 0);
+    const clientId = this.clientId;
 
-    this.formsApi.getClientScheduleItemsPage(this.clientId, this.scheduledPage, this.scheduledPageSize)
-      .pipe(finalize(() => (this.loadingScheduled = false)))
+    this.formsApi.getClientScheduleItems(clientId, true)
+      .pipe(finalize(() => (this.loadingScheduled = false)), takeUntil(this.destroy$))
       .subscribe({
-        next: (res) => {
-          this.scheduledItems = res.content ?? [];
-          this.scheduledTotalPages = res.totalPages || 0;
-          this.scheduledPage = res.number ?? this.scheduledPage;
-          this.scheduledPagesArray = Array.from({ length: this.scheduledTotalPages }, (_, i) => i);
+        next: (items) => {
+          if (clientId !== this.clientId) return;
+          this.plannedItems = (items ?? [])
+            .filter(item => item.kind === 'PLANNED')
+            .sort((a, b) => new Date(a.dueAt ?? 0).getTime() - new Date(b.dueAt ?? 0).getTime());
         },
-        error: () => {
-          // Fallback if backend page endpoint is not available yet.
-          this.formsApi.getClientScheduleItems(this.clientId).subscribe({
-            next: (items) => {
-              const all = items ?? [];
-              this.scheduledTotalPages = Math.ceil(all.length / this.scheduledPageSize);
-              this.scheduledPagesArray = Array.from({ length: this.scheduledTotalPages }, (_, i) => i);
-              const start = this.scheduledPage * this.scheduledPageSize;
-              this.scheduledItems = all.slice(start, start + this.scheduledPageSize);
-            },
-            error: () => (this.scheduledError = 'Failed to load scheduled items'),
-          });
-        },
+        error: () => (this.scheduledError = 'Failed to load scheduled items'),
       });
   }
-
-  changeScheduledPage(page: number): void {
-    if (page < 0 || page >= this.scheduledTotalPages || page === this.scheduledPage) return;
-    this.loadScheduledItems(page);
-  }
-
-
-
 }

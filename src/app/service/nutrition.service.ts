@@ -1,13 +1,18 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, catchError, concat, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { withUploadProgress } from '@shared/models/program-file-check';
 import { environment } from '../../environments/environment';
 import { FoodServing, MealPlan } from '@shared/models/MealPlan';
 import { Page } from 'app/models/Page.model';
+import { localizeFood, toServerLanguage } from '@shared/models/food-language';
 
 export interface Food {
   id?: string;
   name: string;
+  /** 2026-11-13: English name of a base catalog food; nameFr = the French one while the app is in English. */
+  nameEn?: string | null;
+  nameFr?: string;
   calories: number;
   protein: number;
   carbs: number;
@@ -25,6 +30,9 @@ export interface Food {
   defaultServingId?: string | null;
   coachId?: string;
   isGeneral?: boolean;
+  /** 2026-12-18: family and allergens of a base catalog food (food sheet). */
+  category?: string | null;
+  tags?: string[] | null;
   createdDate?: string;
   lastModifiedDate?: string;
   imageUrl?: string;
@@ -142,14 +150,15 @@ export class NutritionService {
 
   constructor(private http: HttpClient) {}
 
-  private fromFoodApi(food: any): Food {
+  private fromFoodApi(raw: any): Food {
+    const food: any = localizeFood(raw); // 2026-11-13: English names of the base catalog when the app is in English
     return { ...food, calories: food.energy ?? food.calories ?? null,
       carbs: food.carbohydrates ?? food.carbs ?? null,
       servingUnit: food.servingDescription ?? food.servingUnit ?? '',
       isGeneral: food.general ?? food.isGeneral };
   }
   private toFoodApi(food: Food) {
-    const { calories, carbs, servingUnit, ...fields } = food;
+    const { calories, carbs, servingUnit, ...fields } = toServerLanguage(food);
     return { ...fields, energy: calories, carbohydrates: carbs, servingDescription: servingUnit };
   }
 
@@ -174,27 +183,106 @@ export class NutritionService {
     ).pipe(map(response => ({ ...response, content: (response.content || []).map(food => this.fromFoodApi(food)) })));
   }
 
-  duplicate(id: string): Observable<any> {
-    return this.http.post<any>(`${this.mealPlanUrl}${id}/duplicate`, {});
+  duplicate(id: string, skipLoader = false): Observable<any> {
+    return this.http.post<any>(`${this.mealPlanUrl}${id}/duplicate`, {}, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
-  filteredFoods(
-    page: number = 0,
-    size: number = 20,
-    search?: string
-  ): Observable<any> {
-    let params = `page=${page}&size=${size}`;
-    if (search) {
-      params += `&search=${search}`;
-    }
+  /** Foods of the Add Food modal (first 100, custom foods first), by search: kept 2 min, the modal opens at once. */
+  private readonly pickerFoods = new Map<string, { at: number; foods: any[]; truncated: boolean }>();
 
-    return this.http.get<any>(
-      `${environment.baseApiUrl}/api/food-ref/filtered?${params}`
+  pickerFoodsSnapshot(search: string, maxAgeMs = 120_000): any[] | null {
+    return this.pickerFoodsResult(search, maxAgeMs)?.foods ?? null;
+  }
+
+  /** The cached list of a search, and whether the server had more foods than the 100 sent. */
+  pickerFoodsResult(search: string, maxAgeMs = 120_000): { foods: any[]; truncated: boolean } | null {
+    const known = this.pickerFoods.get(search.trim().toLowerCase());
+    return known && Date.now() - known.at < maxAgeMs ? { foods: known.foods, truncated: known.truncated } : null;
+  }
+
+  private readonly pickerRequests = new Map<string, Observable<any[]>>();
+
+  loadPickerFoods(search: string): Observable<any[]> {
+    const key = search.trim().toLowerCase();
+    const running = this.pickerRequests.get(key);
+    if (running) return running; // the prefetch and the modal share one request
+    // The coach's own foods first (catalog: false/absent sorts before true), then by name: the 100 sent are not random.
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', PICKER_PAGE_SIZE)
+      .set('search', search.trim())
+      .append('sort', 'catalog,asc')
+      .append('sort', 'name,asc');
+    const request = this.http
+      .get<any>(`${environment.baseApiUrl}/api/food-ref/filtered`, { params, headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(
+        map((response) => {
+          const foods = sortPickerFoods((response?.content || []).map((f: any) => localizeFood(f)), search);
+          const total = Number(response?.totalElements ?? foods.length);
+          return { foods, truncated: total > foods.length };
+        }),
+        tap(({ foods, truncated }) => {
+          if (this.pickerFoods.size > 50) this.pickerFoods.clear();
+          this.pickerFoods.set(key, { at: Date.now(), foods, truncated });
+        }),
+        map(({ foods }) => foods),
+        finalize(() => this.pickerRequests.delete(key)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.pickerRequests.set(key, request);
+    return request;
+  }
+
+  /** Loads the first list in the background (editor opened): the Add Food modal then opens at once. */
+  prefetchPickerFoods(): void {
+    if (!this.pickerFoodsSnapshot('')) this.loadPickerFoods('').subscribe({ error: () => {} });
+  }
+
+  /** A serving was added to a food: the cached lists show it too. */
+  rememberPickerFood(food: any): void {
+    this.pickerFoods.forEach((entry) => {
+      entry.foods = entry.foods.map((item) => (item.id === food?.id ? { ...item, ...food } : item));
+    });
+    if (this.frequentFoods) this.frequentFoods = this.frequentFoods.map((item) => (item.id === food?.id ? { ...item, ...food } : item));
+  }
+
+  /** « Fréquents » of the Add Food modal: the coach's most used foods, kept for the session (cleared by a new food). */
+  private frequentFoods: any[] | null = null;
+  private frequentRequest: Observable<any[]> | null = null;
+
+  /** Same shape as the picker results (localizeFood); an error or an unknown route gives an empty list, quietly. */
+  loadFrequentFoods(limit = FREQUENT_FOODS_LIMIT): Observable<any[]> {
+    if (this.frequentFoods) return of(this.frequentFoods);
+    if (this.frequentRequest) return this.frequentRequest;
+    const params = new HttpParams().set('limit', limit);
+    const request = this.http
+      .get<any[]>(`${this.foodRefUrl}/frequent`, { params, headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } })
+      .pipe(
+        map((response) => (Array.isArray(response) ? response : []).filter(Boolean).map((food: any) => localizeFood(food)).slice(0, limit)),
+        tap((foods) => (this.frequentFoods = foods)),
+        catchError(() => of([] as any[])),
+        finalize(() => {
+          if (this.frequentRequest === request) this.frequentRequest = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.frequentRequest = request;
+    return request;
+  }
+
+  /** quiet: the caller shows its own error (Add Food modal), no loader nor toast from the interceptor. */
+  createFood(food: Food, quiet = false): Observable<Food> {
+    const options = quiet ? { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } } : {};
+    return this.http.post<Food>(`${environment.baseApiUrl}/api/food-ref`, this.toFoodApi(food), options).pipe(
+      map(result => this.fromFoodApi(result)),
+      // A new food: the « Fréquents » and the searches are read again (it must show up in the picker).
+      tap(() => {
+        this.frequentFoods = null;
+        this.pickerFoods.clear();
+      }),
     );
-  }
-
-  createFood(food: Food): Observable<Food> {
-    return this.http.post<Food>(`${environment.baseApiUrl}/api/food-ref`, this.toFoodApi(food)).pipe(map(result => this.fromFoodApi(result)));
   }
 
   updateFood(id: string, food: Food): Observable<Food> {
@@ -224,11 +312,13 @@ export class NutritionService {
     return this.http.get<Food>(`${environment.baseApiUrl}/api/food-ref/${id}`).pipe(map(result => this.fromFoodApi(result)));
   }
 
-  getFoodForClient(id: string): Observable<Food> {
-    return this.http.get<Food>(`${environment.baseApiUrl}/api/food-ref/client-view/${id}`).pipe(map(result => this.fromFoodApi(result)));
+  /** quiet: background lookup (a food's picture): no loader, no error toast (a removed food answers 404). */
+  getFoodForClient(id: string, quiet = false): Observable<Food> {
+    const headers = quiet ? { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } : {};
+    return this.http.get<Food>(`${environment.baseApiUrl}/api/food-ref/client-view/${id}`, { headers }).pipe(map(result => this.fromFoodApi(result)));
   }
 
-  importFoods(foods: { name: string; servings: FoodServing[] }[]): Observable<any> {
+  importFoods(foods: { name: string; servings: FoodServing[]; nameEn?: string; category?: string; tags?: string[] }[]): Observable<any> {
     return this.http.post(`${environment.baseApiUrl}/api/food-ref/import`, foods);
   }
 
@@ -244,7 +334,8 @@ export class NutritionService {
     search: string = '',
     skipLoader = false
   ): Observable<Page<NutritionPlan>> {
-    const params: any = { page, size, planType };
+    // light: no meal photos nor full food references (audit 2026-11-23, M4); the editors read a plan by its id.
+    const params: any = { page, size, planType, light: true };
 
     if (search?.trim()) {
       params.search = search.trim();
@@ -258,15 +349,19 @@ export class NutritionService {
   getNutritionPlansTemplates(
     page: number = 0,
     size: number = 10,
-    search: string = ''
+    search: string = '',
+    skipLoader = false
   ): Observable<Page<NutritionPlan>> {
-    const params: any = { page, size };
+    const params: any = { page, size, light: true };
 
     if (search?.trim()) {
       params.search = search.trim();
     }
 
-    return this.http.get<Page<NutritionPlan>>(`${this.mealPlanUrl}templates`, { params });
+    return this.http.get<Page<NutritionPlan>>(`${this.mealPlanUrl}templates`, {
+      params,
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
   getNutritionPlanById(id: string, skipLoader = false): Observable<any> {
     return this.http.get<any>(`${this.mealPlanUrl}${id}`, {
@@ -274,15 +369,37 @@ export class NutritionService {
     });
   }
 
-  createNutritionPlan(plan: MealPlan): Observable<MealPlan> {
-    return this.http.post<MealPlan>(`${this.mealPlanUrl}`, plan);
+  /** quiet: the editor shows its own "Saving…" state (same as the workout builder), no full-screen loader. */
+  createNutritionPlan(plan: MealPlan, quiet = false): Observable<MealPlan> {
+    return this.http.post<MealPlan>(`${this.mealPlanUrl}`, plan, quiet ? { headers: { 'X-Skip-Loader': 'true' } } : {});
   }
 
-  updateNutritionPlan(plan: MealPlan): Observable<MealPlan> {
-    return this.http.put<MealPlan>(`${this.mealPlanUrl}`, plan);
+  /** {@code overlap}: the coach's choice when the plan grew over the next one (backlog-programmes.md P9). */
+  updateNutritionPlan(plan: MealPlan, quiet = false, overlap?: 'SHIFT' | 'REMOVE' | null): Observable<MealPlan> {
+    return this.http.put<MealPlan>(`${this.mealPlanUrl}`, plan, {
+      ...(quiet ? { headers: { 'X-Skip-Loader': 'true' } } : {}),
+      ...(overlap ? { params: { overlap } } : {}),
+    });
   }
   assignNutritionPlan(plan: any): Observable<NutritionPlan> {
     return this.http.put<NutritionPlan>(`${this.mealPlanUrl}assign`, plan);
+  }
+
+  /** « J'ai suivi mon plan » on a file plan, by its client (audit PDF/Excel 2026-11-23, lot 3). */
+  markNutritionFileDay(id: string, date: string, done: boolean): Observable<NutritionPlan> {
+    return this.http.put<NutritionPlan>(`${this.mealPlanUrl}${id}/file/done`, { date, done }, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Renames a file plan (coach). */
+  updateNutritionFileDetails(id: string, name: string, details?: string): Observable<NutritionPlan> {
+    return this.http.patch<NutritionPlan>(`${this.mealPlanUrl}${id}/file/details`, { name, details: details ?? '' });
+  }
+
+  /** Replaces the PDF / Excel of a file plan (coach only): the client sees the new file. */
+  replaceNutritionFile(id: string, file: File, onProgress?: (percent: number) => void): Observable<NutritionPlan> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.put<NutritionPlan>(`${this.mealPlanUrl}${id}/file/replace`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
   createAndAssignFileNutritionPlanOnly(
@@ -291,7 +408,8 @@ export class NutritionService {
     details: string | undefined,
     clientId: string,
     startDate: string,
-    endDate: string
+    endDate: string,
+    onProgress?: (percent: number) => void,
   ): Observable<NutritionPlan> {
     const formData = new FormData();
     formData.append('file', file);
@@ -301,7 +419,7 @@ export class NutritionService {
     formData.append('startDate', startDate);
     formData.append('endDate', endDate);
 
-    return this.http.post<NutritionPlan>(`${this.mealPlanUrl}file/assign-only`, formData);
+    return this.http.post<NutritionPlan>(`${this.mealPlanUrl}file/assign-only`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
   createNutritionFilePlan(
@@ -309,7 +427,8 @@ export class NutritionService {
     name: string,
     details?: string,
     startDate?: string,
-    endDate?: string
+    endDate?: string,
+    onProgress?: (percent: number) => void
   ): Observable<NutritionPlan> {
     const formData = new FormData();
     formData.append('file', file);
@@ -327,7 +446,7 @@ export class NutritionService {
       formData.append('endDate', endDate);
     }
 
-    return this.http.post<NutritionPlan>(`${this.mealPlanUrl}file`, formData);
+    return this.http.post<NutritionPlan>(`${this.mealPlanUrl}file`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
   getNutritionFileUrl(plan: NutritionPlan | MealPlan | any): string {
@@ -363,15 +482,18 @@ export class NutritionService {
   }
 
 
-  deleteNutritionPlan(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.mealPlanUrl}${id}`);
+  deleteNutritionPlan(id: string, skipLoader = false): Observable<void> {
+    return this.http.delete<void>(`${this.mealPlanUrl}${id}`, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
-  updateNutritionPlanDates(id: string, startDate: string, endDate: string): Observable<NutritionPlan> {
+  /** « Modifier les dates » (backlog-programmes.md CD-01): the next plans are shifted unless `overlap` is REMOVE. */
+  updateNutritionPlanDates(id: string, startDate: string, endDate: string, overlap: 'SHIFT' | 'REMOVE' = 'SHIFT'): Observable<NutritionPlan> {
     return this.http.patch<NutritionPlan>(`${this.mealPlanUrl}${id}/dates`, {
       startDate,
       endDate,
-    });
+    }, { params: { overlap } });
   }
 
   getNutritionPlanByCoachIdAndClient(
@@ -401,8 +523,15 @@ export class NutritionService {
     );
   }
 
-  getNutritionPlanByClientId(clientId: string): Observable<any> {
-    return this.http.get<any>(`${this.mealPlanUrl}client/${clientId}`);
+  /** Last plans of each client (client app): a revisit shows them at once, the fresh answer follows. */
+  private readonly clientPlans = new Map<string, any>();
+
+  getNutritionPlanByClientId(clientId: string, skipLoader = false): Observable<any> {
+    const known = this.clientPlans.get(clientId);
+    const request$ = this.http
+      .get<any>(`${this.mealPlanUrl}client/${clientId}`, known || skipLoader ? { headers: { 'X-Skip-Loader': 'true' } } : {})
+      .pipe(tap((response) => this.clientPlans.set(clientId, response)));
+    return known ? concat(of(known), request$) : request$;
   }
 
   replaceAssignedMealFood(
@@ -415,6 +544,8 @@ export class NutritionService {
       quantity: number;
       unit: string;
       servingId?: string | null;
+      /** 2026-11-23: the group the client picked from; CE computes the quantity itself. */
+      groupId?: string | null;
     }
   ): Observable<any> {
     return this.http.patch<any>(
@@ -422,4 +553,34 @@ export class NutritionService {
       payload
     );
   }
+
+  /**
+   * « Options de repas » (2026-12-13): the client eats another version of the meal, for this day only. Returns the
+   * whole plan (client view); 403 when the day can no longer be changed, 404 for an unknown option. Choosing the
+   * coach's planned version again clears plannedOptionId.
+   */
+  chooseAssignedMealOption(mealPlanId: string, mealDayId: string, mealId: string, optionId: string): Observable<any> {
+    return this.http.patch<any>(`${this.mealPlanUrl}${mealPlanId}/days/${mealDayId}/meals/${mealId}/option`, { optionId });
+  }
+}
+
+const PICKER_PAGE_SIZE = 100;
+const FREQUENT_FOODS_LIMIT = 12;
+
+/** Lower case, no accents, « œ » = « oe »: « pates » matches « Pâtes », « oeuf » matches « Œuf ». */
+export function foldFoodText(text: unknown): string {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+}
+
+/** The coach's own foods first, then the names starting with the search (« Riz blanc » before « Farine de riz »),
+ *  then alphabetical order, accents ignored. */
+export function sortPickerFoods(foods: any[], search: string): any[] {
+  const wanted = foldFoodText(search.trim());
+  const rank = (food: any) => (food?.general ? 2 : 0) + (wanted && !foldFoodText(food?.name).startsWith(wanted) ? 1 : 0);
+  return [...foods].sort((a, b) => rank(a) - rank(b) || foldFoodText(a?.name).localeCompare(foldFoodText(b?.name)));
 }

@@ -1,694 +1,657 @@
-<!-- ===================== LIST VIEW ===================== -->
-<div class="client-page" *ngIf="!selectedDay">
-  <div class="client-page-inner">
-    <div class="cw-root">
-      <header class="client-header">
-        <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
-        <div class="client-header-copy">
-          <h1 class="client-header-title">{{ 'NUTRITION' | translate }}</h1>
-          <p class="client-header-subtitle">{{ 'CLIENT_NUTRITION_PAGE_SUBTITLE' | translate }}</p>
+<div class="yc-page cn">
+  <div class="yc-container">
+
+    <!-- ===================== LIST (mobile NutritionScreen) ===================== -->
+    <ng-container *ngIf="view === 'list'">
+      <header class="yc-root-header">
+        <div class="yc-root-header__copy">
+          <h1 class="yc-display">Nutrition</h1>
+          <p class="yc-root-subtitle">{{ t('Your nutrition plan, day by day', 'Votre plan nutrition, jour après jour') }}</p>
+        </div>
+        <button type="button" class="yc-icon-btn" [attr.aria-label]="t('History', 'Historique')" [title]="t('History', 'Historique')" (click)="openHistory()">
+          <i-feather name="clock"></i-feather>
+        </button>
+      </header>
+
+      <ng-container *ngTemplateOutlet="planTabs"></ng-container>
+
+      <app-week-strip *ngIf="loading || error || plans.length" [weekStart]="weekStart" [selected]="selectedDate" [marks]="weekMarks" [fr]="fr"
+                      (shift)="shiftWeek($event)" (pick)="selectDate($event)" (today)="goToday()"></app-week-strip>
+
+      <div *ngIf="loading" class="yc-loading"><span class="yc-spinner"></span></div>
+      <p *ngIf="!loading && error" class="yc-subtitle center-text">{{ error }}</p>
+
+      <ng-container *ngIf="!loading && !error">
+        <!-- 2026-12-19: the coach is blocked: the plan is paused (the server only sent the days before the pause). -->
+        <div *ngIf="programsPaused" class="yc-card preparing-next program-paused" role="status" data-test="program-paused">
+          <span class="yc-icon-tile" style="--tile-size: 44px"><i-feather name="pause"></i-feather></span>
+          <div>
+            <strong>{{ t('Program paused', 'Programme en pause') }}</strong>
+            <p class="yc-subtitle">{{ t('Your program is paused for now. Your coach has been told.', 'Votre programme est en pause pour le moment. Votre coach a été prévenu.') }}</p>
+          </div>
+        </div>
+        <ng-container *ngIf="weekRows as rows">
+          <div *ngIf="weekIsEmpty(rows) && !preparingNextWeek && !programsPaused" class="list-empty">
+            <span class="yc-icon-tile" style="--tile-color: #1E9E63; --tile-size: 64px"><i-feather name="utensils"></i-feather></span>
+            <ng-container *ngIf="plans.length; else nothingShared">
+              <h3>{{ t('Nothing planned this week', 'Rien de prévu cette semaine') }}</h3>
+              <p class="yc-subtitle">{{ t('No nutrition day this week', 'Aucun jour nutrition cette semaine') }}</p>
+              <ng-container *ngIf="filePrograms.length">
+                <p class="yc-subtitle">{{ filesSentLine }}</p>
+                <button type="button" class="yc-btn yc-btn--brand list-empty__files" (click)="openFiles()">
+                  <i-feather name="file-text"></i-feather>{{ t('See the files', 'Voir les fichiers') }}
+                </button>
+              </ng-container>
+            </ng-container>
+            <ng-template #nothingShared>
+              <h3>{{ t('Your coach has not shared anything yet', 'Votre coach n’a encore rien partagé') }}</h3>
+              <p class="yc-subtitle">{{ t('Your nutrition plan will show here once your coach has prepared it.', 'Votre plan nutrition apparaîtra ici dès que votre coach l’aura préparé.') }}</p>
+            </ng-template>
+          </div>
+
+          <ng-container *ngIf="!weekIsEmpty(rows)">
+            <!-- The day picked in the strip (today at first): shown in full, with its meals. -->
+            <ng-container *ngIf="focusRow(rows) as focus">
+              <p class="wk-label" [attr.data-day]="focus.key">{{ focusLabel(focus) }}</p>
+              <p *ngIf="!focus.items.length" class="yc-card wk-none">{{ t('Nothing planned this day', 'Rien de prévu ce jour-là') }}</p>
+
+              <article *ngFor="let item of focus.items; trackBy: trackByDay" class="yc-card wk-focus" [class.wk-focus--today]="focus.today"
+                       (click)="openDay(item)">
+                <div class="wk-focus__head">
+                  <div class="wk-focus__titles">
+                    <h3>{{ listTitle(item) }}</h3>
+                    <p>{{ planLine(item) }}</p>
+                  </div>
+                  <span *ngIf="showsFocusChip(item)" class="yc-chip" [style.--chip-color]="listStatus(item).color">
+                    <i-feather *ngIf="listStatus(item).icon" [name]="listStatus(item).icon!"></i-feather>{{ listStatus(item).label }}
+                  </span>
+                  <i-feather class="chevron" name="chevron-right"></i-feather>
+                </div>
+
+                <p class="wk-focus__meta">
+                  <span><i-feather name="utensils"></i-feather>{{ mealsCount(meals(item).length) }}</span>
+                  <span><strong>{{ formatNumber(target(item).calories) }} kcal</strong></span>
+                  <span>P {{ target(item).protein }} · C {{ target(item).carbs }} · F {{ target(item).fat }}</span>
+                </p>
+
+                <ng-container *ngIf="previewMeals(item).length">
+                  <div class="wk-focus__list">
+                    <div *ngFor="let meal of previewMeals(item); let i = index" class="wk-ex">
+                      <span *ngIf="mealLead(item.day, meal) as lead; else mealNumber" class="meal-row__lead" [class.filled]="lead.filled" [style.--lead-color]="lead.color">
+                        <i-feather [name]="lead.icon"></i-feather>
+                      </span>
+                      <ng-template #mealNumber><span class="meal-row__number">{{ i + 1 }}</span></ng-template>
+                      <span class="wk-ex__name">{{ capitalize(meal.name) }}</span>
+                      <span *ngIf="mealTimeLabel(meal) as time" class="meal-time"><i-feather name="clock"></i-feather>{{ time }}</span>
+                      <span class="wk-ex__volume">{{ mealCalories(meal) }} kcal</span>
+                    </div>
+                  </div>
+                  <button *ngIf="meals(item).length > 4" type="button" class="wk-more" (click)="$event.stopPropagation(); openDay(item)">
+                    {{ t('+' + (meals(item).length - 4) + ' more meals', '+' + (meals(item).length - 4) + ' autres repas') }}
+                  </button>
+                </ng-container>
+
+                <button *ngIf="highlighted(item)" type="button" class="yc-btn yc-btn--brand wk-start" (click)="$event.stopPropagation(); openDay(item)">
+                  {{ t("Open today's plan", 'Ouvrir le plan du jour') }}<i-feather name="chevron-right"></i-feather>
+                </button>
+              </article>
+            </ng-container>
+
+            <!-- The other days of the week: one short line each, no meals. -->
+            <ng-container *ngIf="otherRows(rows) as others">
+              <ng-container *ngIf="others.length">
+                <p class="wk-label">{{ t('This week', 'Cette semaine') }}</p>
+                <div class="wk-list">
+                  <ng-container *ngFor="let row of others; trackBy: trackByRow">
+                    <button *ngFor="let item of row.items; trackBy: trackByDay" type="button" class="yc-card wk-row" (click)="openDay(item)">
+                      <span class="wk-row__date" [class.is-today]="row.today">
+                        <small>{{ weekdayLabel(row.date) }}</small>
+                        <strong>{{ row.date.getDate() }}</strong>
+                      </span>
+                      <span class="wk-row__copy">
+                        <strong>{{ listTitle(item) }}</strong>
+                        <span>{{ shortMeta(item) }}</span>
+                      </span>
+                      <span *ngIf="listStatus(item) as chip" class="yc-chip" [style.--chip-color]="chip.color">
+                        <i-feather *ngIf="chip.icon" [name]="chip.icon!"></i-feather>{{ chip.label }}
+                      </span>
+                    </button>
+                  </ng-container>
+                </div>
+              </ng-container>
+            </ng-container>
+          </ng-container>
+
+          <!-- The next days are not filled yet (backlog-programmes.md R6) -->
+          <div *ngIf="preparingNextWeek && !programsPaused" class="yc-card preparing-next" role="status">
+            <span class="yc-icon-tile" style="--tile-size: 44px"><i-feather name="edit-3"></i-feather></span>
+            <div>
+              <strong>{{ t('Your coach is preparing what comes next', 'Votre coach prépare la suite') }}</strong>
+              <p class="yc-subtitle">{{ t('The next days will appear here as soon as they are ready.', 'Les prochains jours apparaîtront ici dès qu’ils seront prêts.') }}</p>
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+
+    <!-- ===================== HISTORY (mobile HistoryTimeline) ===================== -->
+    <ng-container *ngIf="view === 'history'">
+      <header class="yc-page-header">
+        <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="view = 'list'"><i-feather name="arrow-left"></i-feather></button>
+        <div class="yc-page-header__copy">
+          <h1 class="yc-page-header__title">{{ t('History', 'Historique') }}</h1>
+          <p class="yc-page-header__subtitle">{{ t('Your meals, day by day', 'Vos repas, jour par jour') }}</p>
         </div>
       </header>
 
-      <div class="file-toggle-wrap" *ngIf="showNutritionFiles">
-        <div class="file-mode-switch">
-          <button class="file-mode-btn" [class.file-mode-btn--active]="clientViewMode === 'calendar'" (click)="setClientViewMode('calendar')">
-            <span>{{ 'CALENDAR' | translate }}</span>
-            <small>{{ calendarCountLabel }}</small>
-          </button>
-          <button class="file-mode-btn" [class.file-mode-btn--active]="clientViewMode === 'file'" (click)="setClientViewMode('file')">
-            <span>{{ 'FILE' | translate }}</span>
-            <small *ngIf="selectedFileProgram">{{ selectedFileProgram.resourceType }}<span *ngIf="selectedFileProgram.fileSizeBytes"> · {{ formatFileSize(selectedFileProgram.fileSizeBytes) }}</span></small>
-          </button>
-        </div>
-        <p class="file-mode-hint">{{ 'NUTRITION_FORMAT_VIEW_HINT' | translate }}</p>
-      </div>
+      <ng-container *ngIf="historyByDay as byDay">
+        <app-history-timeline [firstDay]="historyFirstDay(byDay)" [startDay]="historyDay" [marks]="historyMarks(byDay)" [fr]="fr" [dayTemplate]="historyDayTpl"></app-history-timeline>
 
-      <ng-container *ngIf="showNutritionFiles && clientViewMode === 'file'; else calendarArea">
-        <div class="file-client-layout">
-          <aside class="file-sidebar">
-            <div class="file-search-box">
-              <input type="text" [placeholder]="'SEARCH_NUTRITION_PLAN' | translate" [(ngModel)]="searchProgram" (ngModelChange)="applyFileSearch()" />
-            </div>
-
-            <div class="sidebar-section">
-              <div class="sidebar-heading">{{ 'CURRENT_PROGRAM' | translate }} <span>{{ currentPrograms.length }}</span></div>
-              <button class="sidebar-program" *ngFor="let program of currentPrograms" [class.sidebar-program--active]="selectedFileProgram?.id === program.id" (click)="selectFileProgram(program)">
-                <div class="sidebar-icon">📄</div>
-                <div class="sidebar-copy">
-                  <div class="sidebar-title">{{ program.name }}</div>
-                  <div class="sidebar-meta">{{ program.resourceType }} · {{ program.addedLabel }}</div>
-                </div>
-                <div class="sidebar-check" *ngIf="selectedFileProgram?.id === program.id">✓</div>
-              </button>
-            </div>
-
-            <div class="sidebar-section">
-              <div class="sidebar-heading">{{ 'HISTORY' | translate }} <span>{{ historyPrograms.length }}</span></div>
-              <button class="sidebar-program sidebar-program--history" *ngFor="let program of historyPrograms" [class.sidebar-program--active]="selectedFileProgram?.id === program.id" (click)="selectFileProgram(program)">
-                <div class="sidebar-icon">📄</div>
-                <div class="sidebar-copy">
-                  <div class="sidebar-title">{{ program.name }}</div>
-                  <div class="sidebar-meta">{{ program.resourceType }} · {{ program.addedLabel }}</div>
-                </div>
-              </button>
-            </div>
-          </aside>
-
-          <section class="file-main file-main--empty" *ngIf="!selectedFileProgram">
-            <div class="file-empty-state">
-              <div class="file-empty-icon">📄</div>
-              <h2>{{ 'NO_FILE_SELECTED' | translate }}</h2>
-              <p>{{ 'NUTRITION_FILE_EMPTY_HINT' | translate }}</p>
-            </div>
-          </section>
-
-          <section class="file-main" *ngIf="selectedFileProgram as currentFile">
-            <div class="file-card-header">
-              <div class="file-card-title-wrap">
-                <div class="file-card-icon">📄</div>
-                <div>
-                  <div class="file-card-title-row">
-                    <h2>{{ currentFile.name }}</h2>
-                    <span class="active-pill" *ngIf="currentFile.isCurrent">{{ 'ACTIVE' | translate }}</span>
-                  </div>
-                  <div class="file-card-meta-row">
-                    <span>{{ 'ADDED_ON' | translate }} {{ currentFile.addedLabel }}</span>
-                    <span>{{ currentFile.coachName }}</span>
-                    <span *ngIf="currentFile.fileSizeBytes">{{ formatFileSize(currentFile.fileSizeBytes) }}</span>
-                    <span>{{ currentFile.pageCountLabel }}</span>
-                  </div>
-                </div>
+        <ng-template #historyDayTpl let-key="key">
+          <article *ngFor="let item of byDay[key] || []; trackBy: trackByDay" class="yc-card day-card day-card--flat" (click)="openDayFromHistory(item)">
+            <div class="day-card__copy">
+              <div class="day-card__title-row">
+                <h3>{{ listTitle(item) }}</h3>
+                <span class="yc-chip" [style.--chip-color]="listStatus(item).color">
+                  <i-feather *ngIf="listStatus(item).icon" [name]="listStatus(item).icon!"></i-feather>{{ listStatus(item).label }}
+                </span>
               </div>
-              <div class="date-range-chip" *ngIf="currentFile.startDate || currentFile.endDate">
-                {{ currentFile.startDate ? formatFrenchDate(currentFile.startDate) : '' }} <span *ngIf="currentFile.endDate">→ {{ formatFrenchDate(currentFile.endDate) }}</span>
-              </div>
-            </div>
-
-            <div class="file-preview-panel">
-              <div class="file-preview-title">{{ 'DOCUMENT_PREVIEW' | translate }} {{ currentFile.resourceType }}</div>
-
-              <div class="file-preview-loading" *ngIf="selectedFileLoading">{{ 'LOADING_PREVIEW' | translate }}</div>
-              <div class="file-preview-error" *ngIf="selectedFileError">{{ selectedFileError }}</div>
-
-              <div class="file-preview-content" *ngIf="!selectedFileLoading && !selectedFileError">
-                <div class="pdf-preview-shell" *ngIf="currentFile.resourceType === 'PDF'">
-                  <iframe class="pdf-iframe" *ngIf="pdfSafeUrl" [src]="pdfSafeUrl"></iframe>
-                </div>
-
-                <div class="excel-preview-shell" *ngIf="currentFile.resourceType !== 'PDF'">
-                  <div class="excel-toolbar">
-                    <div>
-                      <strong>{{ currentFile.originalFileName || currentFile.fileName }}</strong>
-                      <span>{{ excelRows.length }} lignes affichées</span>
-                    </div>
-                    <select *ngIf="excelSheets.length > 1" [ngModel]="selectedExcelSheetName" (ngModelChange)="selectExcelSheet($event)">
-                      <option *ngFor="let sheet of excelSheets" [ngValue]="sheet">{{ sheet }}</option>
-                    </select>
-                  </div>
-                  <div class="excel-table-wrap">
-                    <table class="excel-table" *ngIf="excelRows.length > 0">
-                      <tbody>
-                        <tr *ngFor="let row of excelRows; let rowIndex = index">
-                          <th class="row-index">{{ rowIndex + 1 }}</th>
-                          <td *ngFor="let cell of row">{{ cell }}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <div class="file-preview-empty" *ngIf="excelRows.length === 0 && !excelLoading">{{ 'NO_EXCEL_DATA' | translate }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="file-actions-row">
-              <button class="file-download-btn" (click)="downloadFile(currentFile)">{{ 'DOWNLOAD' | translate }}</button>
-            </div>
-          </section>
-        </div>
-      </ng-container>
-
-      <ng-template #calendarArea>
-        <nav class="client-tabs">
-          <button class="client-tab" [class.client-tab--active]="activeTab === 'upcoming'" (click)="setActiveTab('upcoming')">{{ 'UPCOMING' | translate }}</button>
-          <button class="client-tab" [class.client-tab--active]="activeTab === 'past'" (click)="setActiveTab('past')">{{ 'PAST' | translate }}</button>
-        </nav>
-
-        <div class="client-month-nav">
-          <button class="month-nav-btn" [disabled]="!canGoPrevMonth" (click)="handlePrevMonth()"><i class="chevron chevron-left"></i><span>{{ 'PREVIOUS' | translate }}</span></button>
-          <div class="month-title">{{ formatMonthYear(currentDate) }}</div>
-          <button class="month-nav-btn" [disabled]="!canGoNextMonth" (click)="handleNextMonth()"><span>{{ 'NEXT' | translate }}</span><i class="chevron chevron-right"></i></button>
-        </div>
-
-        <div class="client-list">
-          <article class="cn-day-card client-schedule-card" *ngFor="let day of filteredDays" (click)="selectDay(day)">
-            <time class="client-date-tile" [attr.datetime]="day.date">
-              <span class="client-date-tile__weekday">{{ day.date | date:'EEE' }}</span>
-              <strong class="client-date-tile__day">{{ day.date | date:'dd' }}</strong>
-              <span class="client-date-tile__month">{{ day.date | date:'MMM' }}</span>
-            </time>
-
-            <div class="client-schedule-card__content">
-              <div class="client-schedule-card__top">
-                <div class="client-schedule-card__title-block">
-                  <h3 class="cn-day-title">{{ day.programName }}</h3>
-                  <p class="cn-day-subtitle">{{ day.programType }}</p>
-                  <div class="client-schedule-card__meta">
-                    <span aria-hidden="true">🍽️</span>
-                    <span>{{ day.mealCount }} meals</span>
-                  </div>
-                </div>
-
-                <div class="client-schedule-card__state">
-                  <span class="client-day-status" [attr.data-status]="day.status">
-                    <span class="client-day-status__icon">{{ listStatusIcon(day.status) }}</span>
-                    {{ listStatusLabel(day.status) }}
-                  </span>
-                  <span class="client-card-chevron" aria-hidden="true">›</span>
-                </div>
-              </div>
-
-              <div class="nutrition-meals-list">
-                <div class="nutrition-meal-line" *ngFor="let meal of day.meals; let mealIndex = index">
-                  <span class="nutrition-meal-badge">{{ mealIndex + 1 }}</span>
-                  <div class="nutrition-meal-copy">
-                    <div class="nutrition-meal-name">{{ meal.name }}</div>
-                    <div class="nutrition-foods-list" *ngIf="meal.foods.length > 0">
-                      <span class="nutrition-food-item" *ngFor="let food of meal.foods">
-                        {{ food.name }} <span class="nutrition-food-qty">{{ food.quantity }}</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <p class="day-card__plan">{{ planLine(item) }}</p>
+              <p class="day-card__meta">
+                <span><i-feather name="utensils"></i-feather>{{ mealsCount(meals(item).length) }}</span>
+                <strong>{{ formatNumber(target(item).calories) }} kcal</strong>
+                <span>P {{ target(item).protein }} · C {{ target(item).carbs }} · F {{ target(item).fat }}</span>
+              </p>
             </div>
           </article>
+        </ng-template>
+      </ng-container>
+    </ng-container>
 
-          <div class="cn-empty" *ngIf="filteredDays.length === 0">
-            <div class="cn-empty-illustration cn-empty-illustration--nutrition" aria-hidden="true">
-              <img src="assets/empty_states/nutrition_ticket_screen.png" alt="" />
-            </div>
-            <h3 class="cn-empty-title">{{ 'NO_NUTRITION_SCHEDULED' | translate }}</h3>
-            <p class="cn-empty-text">{{ (activeTab === 'upcoming' ? 'NO_UPCOMING_NUTRITION' : 'NO_PAST_NUTRITION') | translate }}</p>
-            <p class="cn-empty-text">{{ 'COACH_WILL_ADD_NUTRITION' | translate }}</p>
-          </div>
-        </div>
-      </ng-template>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== DETAIL VIEW ===================== -->
-<div class="client-page" *ngIf="false">
-  <div class="client-page-inner">
-    <div class="cn-detail-root cn-detail-container">
-      <!-- HEADER -->
-      <header class="cn-detail-header">
-        <button class="cn-back-btn app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="backToList()"><span aria-hidden="true">‹</span></button>
-
-        <div class="cn-detail-header-main">
-          <h1 class="cn-detail-title">{{ selectedDay.programName }}</h1>
-          <p class="cn-detail-program-line">
-            <span class="cn-calendar-icon">📅</span>
-            {{ selectedDay.displayDate }}
-          </p>
-        </div>
-
-        <!-- Petits boutons statut en haut à droite -->
-        <div class="cn-detail-status-actions">
-          <button
-            class="cn-detail-status-btn"
-            [class.cn-detail-status-btn--completed]="
-              selectedDay.status === 'COMPLETED'
-            "
-            (click)="updatePlanStatus(selectedDay, 'COMPLETED')"
-          >
-            ✓
-          </button>
-          <button
-            class="cn-detail-status-btn"
-            [class.cn-detail-status-btn--missed]="
-              selectedDay.status === 'MISSED'
-            "
-            (click)="updatePlanStatus(selectedDay, 'MISSED')"
-          >
-            ✕
-          </button>
+    <!-- ===================== FILES ===================== -->
+    <ng-container *ngIf="view === 'files'">
+      <header class="yc-root-header">
+        <div class="yc-root-header__copy">
+          <h1 class="yc-display">Nutrition</h1>
+          <p class="yc-root-subtitle">{{ t('PDF and Excel shared by your coach', 'PDF et Excel partagés par votre coach') }}</p>
         </div>
       </header>
+      <ng-container *ngTemplateOutlet="planTabs"></ng-container>
 
-      <!-- MAIN CONTENT -->
-      <main class="cn-detail-main">
-        <!-- Carte des totaux journaliers -->
-        <div class="cn-totals-card">
-          <div class="cn-totals-card-header">{{ 'DAILY_TOTALS' | translate }}</div>
-          <div class="cn-totals-card-body">
-            <div class="cn-totals-grid">
-              <div class="cn-total-box cn-total-box--orange">
-                <div class="cn-total-value">
-                  {{ selectedDay.totalCalories }}
+      <ng-container *ngFor="let section of [{ title: t('Current Program', 'Programme actuel'), files: currentFiles }, { title: t('Upcoming', 'À venir'), files: upcomingFiles }, { title: t('History', 'Historique'), files: historyFiles }]">
+        <ng-container *ngIf="section.files.length">
+          <div class="yc-section-label yc-overline files-section">{{ section.title }} <b>{{ section.files.length }}</b></div>
+          <article *ngFor="let file of section.files" class="yc-card file-card" (click)="openFile(file)">
+            <div class="file-card__head">
+              <span class="yc-icon-tile" [style.--tile-color]="file.type === 'EXCEL' ? '#16A34A' : '#EF4444'" style="--tile-size: 44px">
+                <i-feather [name]="file.type === 'EXCEL' ? 'grid' : 'file-text'"></i-feather>
+              </span>
+              <div class="file-card__copy">
+                <strong>{{ file.plan.name ? capitalize(file.plan.name) : t('Nutrition file', 'Fichier nutrition') }}</strong>
+                <div class="file-card__chips">
+                  <span class="yc-chip" [style.--chip-color]="file.type === 'EXCEL' ? '#16A34A' : '#EF4444'">{{ file.type === 'EXCEL' ? 'Excel' : 'PDF' }}</span>
+                  <span class="yc-chip" [style.--chip-color]="file.isCurrent ? 'var(--yc-primary)' : 'var(--yc-text-hint)'">{{ file.isCurrent ? t('Active', 'Actif') : file.upcoming ? t('Upcoming', 'À venir') : t('History', 'Historique') }}</span>
                 </div>
-                <div class="cn-total-label">{{ 'CALORIES' | translate }}</div>
               </div>
-              <div class="cn-total-box cn-total-box--green">
-                <div class="cn-total-value">
-                  {{ selectedDay.totalProtein }}g
-                </div>
-                <div class="cn-total-label">{{ 'PROTEIN' | translate }}</div>
-              </div>
-              <div class="cn-total-box cn-total-box--yellow">
-                <div class="cn-total-value">{{ selectedDay.totalCarbs }}g</div>
-                <div class="cn-total-label">{{ 'CARBS' | translate }}</div>
-              </div>
-              <div class="cn-total-box cn-total-box--red">
-                <div class="cn-total-value">{{ selectedDay.totalFat }}g</div>
-                <div class="cn-total-label">{{ 'FAT' | translate }}</div>
-              </div>
+            </div>
+            <p *ngIf="file.plan.originalFileName || file.plan.fileName" class="file-meta"><i-feather name="file-text"></i-feather>{{ file.plan.originalFileName || file.plan.fileName }}</p>
+            <p class="file-meta file-meta--row">
+              <span><i-feather name="calendar"></i-feather>{{ fileDateRange(file) }}</span>
+              <span><i-feather name="file"></i-feather>{{ fileSize(file) }}</span>
+            </p>
+            <div *ngIf="file.isCurrent && fileWeek(file) as week" class="file-card__progress" (click)="$event.stopPropagation()">
+              <span class="file-card__week">{{ t('Week', 'Semaine') }} {{ week.week }} {{ t('of', 'sur') }} {{ week.weeks }}</span>
+              <span class="file-card__count">{{ fileDoneCount(file) }} {{ fileDoneCount(file) > 1 ? t('days done', 'jours faits') : t('day done', 'jour fait') }}</span>
+              <button *ngIf="!isFileDoneToday(file)" type="button" class="yc-btn yc-btn--brand file-card__done" [disabled]="fileDoneBusy === file.plan.id"
+                      (click)="toggleFileDone(file)"><i-feather name="check"></i-feather>{{ t('I followed my plan today', 'J’ai suivi mon plan aujourd’hui') }}</button>
+              <span *ngIf="isFileDoneToday(file)" class="file-card__done-ok">
+                <i-feather name="check-circle"></i-feather>{{ t('Done today', 'Fait aujourd’hui') }}
+                <button type="button" class="file-card__undo" [disabled]="fileDoneBusy === file.plan.id" (click)="toggleFileDone(file)">{{ t('Undo', 'Annuler') }}</button>
+              </span>
+            </div>
+            <div class="file-card__actions">
+              <button type="button" class="yc-btn yc-btn--secondary" (click)="$event.stopPropagation(); openFile(file)"><i-feather name="eye"></i-feather>{{ t('Open', 'Ouvrir') }}</button>
+              <button type="button" class="yc-btn yc-btn--brand" (click)="$event.stopPropagation(); downloadFile(file)"><i-feather name="download"></i-feather>{{ t('Download', 'Télécharger') }}</button>
+            </div>
+          </article>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+
+    <!-- ===================== ONE FILE ===================== -->
+    <ng-container *ngIf="view === 'file' && openedFile as file">
+      <header class="yc-page-header">
+        <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="closeFile()"><i-feather name="arrow-left"></i-feather></button>
+        <div class="yc-page-header__copy">
+          <h1 class="yc-page-header__title">{{ capitalize(file.plan.name) || t('Nutrition file', 'Fichier nutrition') }}</h1>
+          <p class="yc-page-header__subtitle">{{ file.plan.originalFileName || file.plan.fileName || file.type }}</p>
+        </div>
+        <button type="button" class="yc-icon-btn" [attr.aria-label]="t('Download', 'Télécharger')" (click)="downloadFile(file)"><i-feather name="download"></i-feather></button>
+      </header>
+      <app-program-file-viewer mode="embedded" [plan]="file.plan" kind="nutrition" [client]="true"></app-program-file-viewer>
+    </ng-container>
+
+    <!-- ===================== DAY (mobile NutritionDetailScreen) ===================== -->
+    <ng-container *ngIf="view === 'day' && item">
+      <header class="day-header">
+        <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="backToList()"><i-feather name="arrow-left"></i-feather></button>
+        <div class="day-header__copy">
+          <div class="day-header__title-row">
+            <h1>{{ headerTitle }}</h1>
+            <span class="yc-chip" [style.--chip-color]="statusBadge.color">{{ statusBadge.label }}</span>
+          </div>
+          <p>{{ headerSubtitle }}</p>
+        </div>
+        <button type="button" class="pdf-btn" (click)="showPdfPreview = true"><i-feather name="file-text"></i-feather>PDF</button>
+      </header>
+
+      <div *ngIf="status === 'COMPLETED'" class="banner" style="--banner-color: light-dark(#1E8E4E, #5fc582); --banner-tint: #E9F6EE">
+        <i-feather name="check-circle"></i-feather>
+        <ng-container *ngIf="!isMacroTotalDay; else totalDayDone">{{ t('Day completed. ' + reported + ' of ' + visibleMeals.length + ' meals reported.', 'Journée terminée. ' + reported + ' repas sur ' + visibleMeals.length + ' rapportés.') }}</ng-container>
+        <ng-template #totalDayDone>{{ t('Day completed', 'Journée terminée') }}</ng-template>
+      </div>
+      <div *ngIf="status === 'OFF_PLAN'" class="banner" style="--banner-color: light-dark(#7455D9, #ac9eff); --banner-tint: #EFEBFB">
+        <i-feather name="slash"></i-feather>{{ t('Day marked as off-plan.', 'Journée marquée hors plan.') }}
+      </div>
+
+      <!-- A day with only macros: nothing is counted, only its target is shown (as a donut). -->
+      <section *ngIf="!isMacroTotalDay" class="yc-card summary">
+        <!-- Eaten against the goal, like MyFitnessPal: big calories ring + one ring per macro. -->
+        <app-macro-chart class="summary__chart" mode="progress"
+                         [calories]="consumed.calories" [protein]="consumed.protein" [carbs]="consumed.carbs" [fat]="consumed.fat"
+                         [goalCalories]="dayTarget.calories" [goalProtein]="dayTarget.protein"
+                         [goalCarbs]="dayTarget.carbs" [goalFat]="dayTarget.fat"></app-macro-chart>
+      </section>
+
+      <section *ngIf="isMacroTotalDay" class="yc-card total-day">
+        <span class="yc-overline">{{ t('DAILY TARGET', 'OBJECTIF DU JOUR') }}</span>
+        <strong class="yc-display">{{ t('Target', 'Objectif') }} : {{ formatNumber(dayTarget.calories) }} kcal</strong>
+        <app-macro-chart class="total-day__chart" [calories]="dayTarget.calories" [protein]="dayTarget.protein"
+                         [carbs]="dayTarget.carbs" [fat]="dayTarget.fat"></app-macro-chart>
+        <!-- One free photo of the day (no meal to attach it to): the coach sees it in his activity feed. -->
+        <div *ngIf="hasPhoto(dayPhoto)" class="meal-photo">
+          <button type="button" class="meal-photo__thumb" [disabled]="!mealPhotoUrls.get(dayPhoto.id)" (click)="viewedPhoto = mealPhotoUrls.get(dayPhoto.id) || null">
+            <img *ngIf="mealPhotoUrls.get(dayPhoto.id) as url; else dayPhotoPlaceholder" [src]="url" alt="" />
+            <ng-template #dayPhotoPlaceholder><i-feather name="image"></i-feather></ng-template>
+          </button>
+          <div>
+            <span class="yc-label">{{ t('Photo of the day', 'Photo du jour') }}</span>
+            <div class="meal-photo__actions">
+              <button type="button" [disabled]="!mealPhotoUrls.get(dayPhoto.id)" (click)="viewedPhoto = mealPhotoUrls.get(dayPhoto.id) || null"><i-feather name="eye"></i-feather>{{ t('View', 'Voir') }}</button>
+              <label *ngIf="canReport" [class.disabled]="uploadingMealId === dayPhoto.id">
+                <i-feather name="image"></i-feather>{{ uploadingMealId === dayPhoto.id ? t('Saving…', 'Enregistrement…') : t('Replace photo', 'Remplacer la photo') }}
+                <input type="file" accept="image/*" hidden [disabled]="uploadingMealId === dayPhoto.id" (change)="uploadMealPhoto($event, dayPhoto)" />
+              </label>
             </div>
           </div>
         </div>
+        <label *ngIf="canReport && !hasPhoto(dayPhoto)" class="yc-btn yc-btn--secondary" [class.disabled]="uploadingMealId === dayPhoto.id">
+          <span *ngIf="uploadingMealId === dayPhoto.id" class="yc-spinner"></span>
+          <i-feather *ngIf="uploadingMealId !== dayPhoto.id" name="camera"></i-feather>{{ t('Add a photo', 'Ajouter une photo') }}
+          <input type="file" accept="image/*" hidden [disabled]="uploadingMealId === dayPhoto.id" (change)="uploadMealPhoto($event, dayPhoto)" />
+        </label>
+      </section>
 
-        <!-- Liste des repas -->
-        <div
-          class="cn-meals-section"
-          *ngIf="selectedDay.meals.length > 0; else noMeals"
-        >
-          <ng-container *ngFor="let meal of selectedDay.meals; let i = index">
-            <div class="cn-meal-card">
-              <!-- Header du repas -->
-              <div class="cn-meal-header">
-                <div class="cn-meal-header-left">
-                  <div class="cn-meal-index">{{ i + 1 }}</div>
-                  <h3 class="cn-meal-name">{{ meal.name }}</h3>
-                </div>
+      <ng-container *ngIf="isMacroEachMeal || isFullMealPlan">
+        <div class="meals-head">
+          <h2>{{ t('Meals', 'Repas') }}</h2>
+          <span class="yc-caption">{{ t(reported + ' of ' + visibleMeals.length + ' reported', reported + ' sur ' + visibleMeals.length + ' rapportés') }}</span>
+        </div>
 
-                <!-- Macros du repas -->
-                <!-- Macros du repas (objectifs) -->
-                <div class="cn-meal-macros-grid">
-                  <div class="cn-meal-macro-card">
-                    <div class="cn-meal-macro-value">
-                      {{ meal.mealTargets?.calories }}
-                    </div>
-                    <div class="cn-meal-macro-label">kcal</div>
-                  </div>
-                  <div class="cn-meal-macro-card">
-                    <div class="cn-meal-macro-value">
-                      {{ meal.mealTargets?.proteinG }}g
-                    </div>
-                    <div class="cn-meal-macro-label">{{ 'PROTEIN_LOWER' | translate }}</div>
-                  </div>
-                  <div class="cn-meal-macro-card">
-                    <div class="cn-meal-macro-value">
-                      {{ meal.mealTargets?.carbsG }}g
-                    </div>
-                    <div class="cn-meal-macro-label">{{ 'CARBS_LOWER' | translate }}</div>
-                  </div>
-                  <div class="cn-meal-macro-card">
-                    <div class="cn-meal-macro-value">
-                      {{ meal.mealTargets?.fatG }}g
-                    </div>
-                    <div class="cn-meal-macro-label">{{ 'FAT_LOWER' | translate }}</div>
-                  </div>
+        <section *ngFor="let meal of visibleMeals; let i = index; trackBy: trackByMeal" class="meal-card" [class.open]="expandedMeal === i">
+          <button type="button" class="meal-card__head" (click)="toggleMeal(i)">
+            <span *ngIf="mealLead(day, meal) as lead; else bigNumber" class="meal-lead" [class.filled]="lead.filled" [style.--lead-color]="lead.color"><i-feather [name]="lead.icon"></i-feather></span>
+            <ng-template #bigNumber><span class="meal-number">{{ i + 1 }}</span></ng-template>
+            <span class="meal-card__copy">
+              <span class="meal-card__title-row">
+                <strong>{{ capitalize(meal.name) }}</strong>
+                <span *ngIf="mealStatus(meal); else recipeChip" class="yc-chip" [style.--chip-color]="mealChip(meal).color">{{ mealChip(meal).label }}</span>
+                <ng-template #recipeChip><span *ngIf="isRecipe(meal)" class="yc-chip yc-chip--purple"><i-feather name="book-open"></i-feather>{{ t('Recipe', 'Recette') }}</span></ng-template>
+              </span>
+              <span class="meal-card__meta">
+                <span *ngIf="mealTimeLabel(meal) as time" class="meal-time"><i-feather name="clock"></i-feather>{{ time }}</span>
+                <span *ngIf="expandedMeal !== i && hasMealOptions(meal)" class="meal-option-chip">
+                  <i-feather name="repeat"></i-feather><span>{{ currentOptionLabel(meal) }} · {{ 'MEAL_OPTIONS.COUNT' | translate:{ count: mealOptionTotal(meal) } }}</span>
+                </span>
+                <span class="yc-caption">{{ macros(meal).calories }} kcal{{ foodsLabel(meal) }}</span>
+              </span>
+            </span>
+            <i-feather class="chevron" [name]="expandedMeal === i ? 'chevron-up' : 'chevron-down'"></i-feather>
+          </button>
+
+          <ng-container *ngIf="expandedMeal === i">
+            <div class="meal-macros">
+              <app-macro-chart [calories]="macros(meal).calories" [protein]="macros(meal).protein"
+                               [carbs]="macros(meal).carbs" [fat]="macros(meal).fat"></app-macro-chart>
+            </div>
+
+            <div *ngIf="isRecipe(meal) || coverUrl(meal)" class="recipe-head">
+              <img *ngIf="coverUrl(meal)" [src]="coverUrl(meal)" alt="" class="recipe-cover" />
+              <div *ngIf="isRecipe(meal) && recipeChips(meal).length" class="recipe-chips">
+                <span *ngFor="let chip of recipeChips(meal)"><i-feather [name]="chip.icon"></i-feather>{{ chip.text }}</span>
+              </div>
+            </div>
+
+            <p *ngIf="macrosOnly(meal)" class="macros-only-note"><i-feather name="info"></i-feather>{{ t('Values set by your coach for this meal.', 'Valeurs fixées par votre coach pour ce repas.') }}</p>
+
+            <!-- Options de repas (2026-12-13): the version eaten today, « Changer de repas », the coach's planned one. -->
+            <div *ngIf="hasMealOptions(meal)" class="meal-option">
+              <span class="meal-option__label"><i-feather name="layers"></i-feather>{{ currentOptionLabel(meal) }}</span>
+              <button *ngIf="canChangeMealOption" type="button" class="swap-btn" [disabled]="choosingOptionMealId === meal.id" (click)="openMealOptions(meal)">
+                <span *ngIf="choosingOptionMealId === meal.id" class="yc-spinner"></span>
+                <ng-container *ngIf="choosingOptionMealId !== meal.id"><i-feather name="repeat"></i-feather>{{ 'MEAL_OPTIONS.CHANGE_MEAL' | translate }}</ng-container>
+              </button>
+            </div>
+            <p *ngIf="meal.plannedOptionId" class="meal-option__planned">
+              <span>{{ 'MEAL_OPTIONS.PLANNED_BY_COACH' | translate:{ name: plannedOptionLabel(meal) } }}</span>
+              <button *ngIf="canChangeMealOption" type="button" [disabled]="choosingOptionMealId === meal.id"
+                      (click)="chooseMealOption(meal, meal.plannedOptionId, plannedOptionLabel(meal))">{{ 'MEAL_OPTIONS.BACK_TO_PLANNED' | translate }}</button>
+            </p>
+
+            <ng-container *ngIf="isFullMealPlan && meal.foods?.length && !macrosOnly(meal)">
+              <p *ngIf="isRecipe(meal)" class="yc-overline recipe-label">{{ t('Ingredients', 'Ingrédients') }}</p>
+              <div *ngFor="let food of meal.foods; let f = index" class="food-row">
+                <span class="food-row__image">
+                  <img *ngIf="foodImage(food) as image; else foodFallback" [src]="image" alt="" loading="lazy" />
+                  <ng-template #foodFallback><span class="food-row__fallback" [style.--tint]="foodTint(f)"><i-feather name="utensils"></i-feather></span></ng-template>
+                </span>
+                <span class="food-row__copy">
+                  <span class="food-row__name"><strong>{{ capitalize(food.name || food.foodRef?.name) }}</strong>  ·  {{ quantity(food.quantity) }} {{ foodUnit(food) }}</span>
+                  <span class="food-row__macros"><strong>{{ number(foodMacros(food).calories) }} kcal</strong>   P {{ number(foodMacros(food).protein) }}g · C {{ number(foodMacros(food).carbs) }}g · F {{ number(foodMacros(food).fat) }}g</span>
+                </span>
+                <button *ngIf="canSwap(food)" type="button" class="swap-btn" [disabled]="loadingSwapFoodId === food.id || replacingFoodId === food.id" (click)="openSwap(meal, food)">
+                  <span *ngIf="loadingSwapFoodId === food.id || replacingFoodId === food.id" class="yc-spinner"></span>
+                  <ng-container *ngIf="loadingSwapFoodId !== food.id && replacingFoodId !== food.id"><i-feather name="repeat"></i-feather>{{ t('Swap', 'Changer') }}</ng-container>
+                </button>
+              </div>
+            </ng-container>
+
+            <div *ngIf="directions(meal).length" class="directions">
+              <p class="yc-overline">{{ t('Directions', 'Préparation') }}</p>
+              <ol><li *ngFor="let step of directions(meal); let s = index"><span>{{ s + 1 }}</span>{{ step }}</li></ol>
+            </div>
+
+            <div *ngIf="hasPhoto(meal)" class="meal-photo">
+              <button type="button" class="meal-photo__thumb" [disabled]="!mealPhotoUrls.get(meal.id)" (click)="viewedPhoto = mealPhotoUrls.get(meal.id) || null">
+                <img *ngIf="mealPhotoUrls.get(meal.id) as url; else photoPlaceholder" [src]="url" alt="" />
+                <ng-template #photoPlaceholder><i-feather name="image"></i-feather></ng-template>
+              </button>
+              <div>
+                <span class="yc-label">{{ t('Meal photo', 'Photo du repas') }}</span>
+                <div class="meal-photo__actions">
+                  <button type="button" [disabled]="!mealPhotoUrls.get(meal.id)" (click)="viewedPhoto = mealPhotoUrls.get(meal.id) || null"><i-feather name="eye"></i-feather>{{ t('View', 'Voir') }}</button>
+                  <label *ngIf="canReport" [class.disabled]="uploadingMealId === meal.id">
+                    <i-feather name="image"></i-feather>{{ uploadingMealId === meal.id ? t('Saving…', 'Enregistrement…') : t('Replace photo', 'Remplacer la photo') }}
+                    <input type="file" accept="image/*" hidden [disabled]="uploadingMealId === meal.id" (change)="uploadMealPhoto($event, meal)" />
+                  </label>
                 </div>
               </div>
+            </div>
 
-              <!-- Liste des aliments -->
-              <div class="cn-meal-foods">
-                <div
-                  class="cn-food-row cn-food-row--bordered"
-                  *ngFor="let food of meal.foods; let last = last"
-                  [class.cn-food-row--bordered]="!last"
-                >
-                  <div class="cn-food-main">
-                    <div class="cn-food-name-row">
-                      <div class="cn-food-name">{{ food.name }}</div>
-                      <button
-                        *ngIf="hasReplacementGroup(food)"
-                        class="cn-food-replace-btn"
-                        (click)="openReplaceModal(food, meal)"
-                      >
-                        Replace
-                      </button>
-                    </div>
-                    <div class="cn-food-qty">{{ food.quantity }}</div>
-                  </div>
-                  <div class="cn-food-macros">
-                    <div class="cn-food-macro">
-                      <div class="cn-food-macro-value">{{ food.calories }}</div>
-                      <div class="cn-food-macro-label">kcal</div>
-                    </div>
-                    <div class="cn-food-macro">
-                      <div class="cn-food-macro-value">{{ food.protein }}g</div>
-                      <div class="cn-food-macro-label">{{ 'PROTEIN_SHORT' | translate }}</div>
-                    </div>
-                    <div class="cn-food-macro">
-                      <div class="cn-food-macro-value">{{ food.carbs }}g</div>
-                      <div class="cn-food-macro-label">{{ 'CARBS_SHORT' | translate }}</div>
-                    </div>
-                    <div class="cn-food-macro">
-                      <div class="cn-food-macro-value">{{ food.fat }}g</div>
-                      <div class="cn-food-macro-label">{{ 'FAT_SHORT' | translate }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <button *ngIf="mealNote(meal)" type="button" class="meal-note" (click)="openReport(meal)">
+              <i-feather name="file-text"></i-feather><span>{{ mealNote(meal) }}</span>
+            </button>
+
+            <div *ngIf="canReport" class="meal-actions">
+              <label *ngIf="!hasPhoto(meal)" class="yc-btn yc-btn--secondary" [class.disabled]="uploadingMealId === meal.id">
+                <span *ngIf="uploadingMealId === meal.id" class="yc-spinner"></span>
+                <i-feather *ngIf="uploadingMealId !== meal.id" name="camera"></i-feather>{{ t('Add photo', 'Ajouter une photo') }}
+                <input type="file" accept="image/*" hidden [disabled]="uploadingMealId === meal.id" (change)="uploadMealPhoto($event, meal)" />
+              </label>
+              <button type="button" class="yc-btn yc-btn--brand" (click)="openReport(meal)"><i-feather name="edit-3"></i-feather>{{ t('Report meal', 'Signaler le repas') }}</button>
             </div>
           </ng-container>
-        </div>
+        </section>
+      </ng-container>
 
-        <!-- Pas de repas -->
-        <ng-template #noMeals>
-          <div class="cn-empty" style="margin-top: 32px">
-            <div class="cn-empty-icon">🍽️</div>
-            <h3 class="cn-empty-title">{{ 'NO_MEALS_PLANNED' | translate }}</h3>
-            <p class="cn-empty-text">{{ 'NO_MEALS_SCHEDULED_DAY' | translate }}</p>
+      <section *ngIf="!finished || editing" class="yc-card feedback">
+        <h3 class="yc-card-title">{{ t('How did today feel?', "Comment s'est passée la journée ?") }}</h3>
+        <p class="yc-subtitle">{{ t('Your coach uses this to fine-tune your plan.', "Votre coach s'en sert pour affiner votre plan.") }}</p>
+        <ng-container *ngFor="let row of feedbackRows; let last = last">
+          <div class="feedback-row">
+            <span class="yc-label">{{ row.title }}</span>
+            <div class="feedback-row__options">
+              <button *ngFor="let option of row.options" type="button" [class.active]="isFeedback(row.key, option[0])" [disabled]="previewMode || isFutureDay"
+                      (click)="setFeedback(row.key, option[0])">{{ option[1] }}</button>
+            </div>
           </div>
-        </ng-template>
-      </main>
+          <hr *ngIf="!last" class="yc-divider feedback__divider" />
+        </ng-container>
+        <label class="yc-label feedback__note-label" for="nutrition-note">{{ t('Note for your coach', 'Note pour votre coach') }} <small>({{ t('optional', 'facultatif') }})</small></label>
+        <textarea id="nutrition-note" class="yc-input feedback__note" rows="3" [readonly]="previewMode || isFutureDay" [(ngModel)]="overallNote" (ngModelChange)="scheduleFeedbackSave()"
+                  [placeholder]="t('Cravings, social events, anything useful...', 'Envies, événements sociaux, tout ce qui peut être utile...')"></textarea>
+      </section>
 
-      <!-- FOOTER – Boutons Mark as Completed / Missed -->
-      <footer class="cn-detail-footer">
-        <button
-          class="cn-footer-btn cn-footer-btn--green"
-          [class.cn-footer-btn--active]="selectedDay.status === 'COMPLETED'"
-          (click)="openConfirmModal('COMPLETED')"
-        >
-          ✓ Mark as Completed
-        </button>
-        <button
-          class="cn-footer-btn cn-footer-btn--red"
-          [class.cn-footer-btn--active]="selectedDay.status === 'MISSED'"
-          (click)="openConfirmModal('MISSED')"
-        >
-          ✕ Mark as Missed
+      <p *ngIf="isFutureDay && !previewMode" class="yc-subtitle center-text">
+        {{ t('This day has not started yet: you can report meals and complete it on the day itself.', 'Cette journée n’a pas encore commencé : vous pourrez signaler les repas et la terminer le jour même.') }}
+      </p>
+      <footer *ngIf="!finished && !previewMode && !isFutureDay" class="day-bar">
+        <button type="button" class="yc-btn yc-btn--secondary" [disabled]="savingDay" (click)="showOffPlanSheet = true"><i-feather name="slash"></i-feather>{{ t('Off-plan', 'Hors plan') }}</button>
+        <button type="button" class="yc-btn yc-btn--brand grow-2" [disabled]="savingDay" (click)="askCompleteDay()">
+          <span *ngIf="savingDay" class="yc-spinner"></span><i-feather *ngIf="!savingDay" name="check"></i-feather>{{ t('Complete day', 'Terminer la journée') }}
         </button>
       </footer>
-    </div>
+      <p *ngIf="editing" class="yc-subtitle center-text">
+        {{ t('Correct your meal reports and your feedback: each change is saved at once and the day keeps its status. Corrections are possible until ' + editDeadlineLabel + '.', 'Corrigez vos rapports de repas et votre ressenti : chaque modification est enregistrée aussitôt et la journée garde son statut. Corrections possibles jusqu’au ' + editDeadlineLabel + '.') }}
+      </p>
+      <footer *ngIf="canModify" class="day-bar">
+        <button *ngIf="!editing" type="button" class="yc-btn yc-btn--secondary grow-2" (click)="editing = true">
+          <i-feather name="edit-2"></i-feather>{{ t('Edit day', 'Modifier la journée') }}
+        </button>
+        <button *ngIf="editing" type="button" class="yc-btn yc-btn--brand grow-2" (click)="finishEditing()">
+          <i-feather name="check"></i-feather>{{ t('Done', 'Terminé') }}
+        </button>
+      </footer>
+    </ng-container>
   </div>
-</div>
 
-<!-- Client meal-plan dashboard -->
-<div class="meal-day-page" *ngIf="selectedDay as day">
-  <header class="meal-day-header">
-    <button class="meal-day-back app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="backToList()"><span aria-hidden="true">←</span></button>
-    <div class="meal-day-heading">
-      <div><h1>{{ day.programName }}</h1><span [attr.data-status]="day.status">{{ nutritionDayStatusLabel(day) }}</span></div>
-      <p>▣ &nbsp;{{ day.displayDate }} &nbsp;•&nbsp; Nutrition day</p>
-    </div>
-    <button class="extract-nutrition-pdf" type="button" (click)="extractNutritionPdf()">▧&nbsp; {{ 'EXTRACT_PDF' | translate }}</button>
-  </header>
-
-  <main class="meal-day-content">
-    <section class="meal-day-totals">
-      <h2>{{ 'DAILY_TOTALS' | translate }}</h2>
-      <div>
-        <article><strong>{{ day.totalCalories }}</strong><small>{{ 'CALORIES' | translate }}</small></article>
-        <article><strong>{{ day.totalProtein }}g</strong><small>{{ 'PROTEIN' | translate }}</small></article>
-        <article><strong>{{ day.totalCarbs }}g</strong><small>{{ 'CARBS' | translate }}</small></article>
-        <article><strong>{{ day.totalFat }}g</strong><small>{{ 'FAT' | translate }}</small></article>
+  <!-- ===================== SHEETS ===================== -->
+  <div *ngIf="showOffPlanSheet" class="yc-sheet-backdrop" (click)="showOffPlanSheet = false">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ t('Mark the day off-plan?', 'Marquer la journée hors plan ?') }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ t('Every meal will be saved as skipped, including the ones already reported. You will not be able to change this day afterwards.', 'Tous les repas seront enregistrés comme sautés, y compris ceux déjà signalés. Vous ne pourrez plus modifier cette journée ensuite.') }}</p>
+        </div>
+        <button type="button" class="yc-sheet-header__close" (click)="showOffPlanSheet = false"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body">
+        <div class="sheet-actions">
+          <button type="button" class="yc-btn yc-btn--secondary" (click)="showOffPlanSheet = false">{{ t('Back', 'Retour') }}</button>
+          <button type="button" class="yc-btn yc-btn--brand" (click)="showOffPlanSheet = false; saveDayStatus('OFF_PLAN')"><i-feather name="slash"></i-feather>{{ t('Off-plan', 'Hors plan') }}</button>
+        </div>
       </div>
     </section>
+  </div>
 
-    <article class="meal-plan-card" *ngFor="let meal of day.meals; let mealIndex = index">
-      <header class="meal-plan-card__header">
-        <div class="meal-plan-card__header-main">
-          <div class="meal-plan-name">
-            <b>{{ mealIndex + 1 }}</b>
-            <div class="meal-plan-title-wrap">
-              <div class="meal-plan-title-line">
-                <h2>{{ mealHeaderTitle(meal, mealIndex) }}</h2>
-                <em [attr.data-status]="meal.reportStatus || 'AS_PLANNED'">{{ mealStatusLabel(meal.reportStatus || 'AS_PLANNED') }}</em>
-              </div>
-              <div class="meal-plan-submeta">
-                <span class="meal-plan-kind">◌ {{ mealVariantLabel(meal) }}</span>
-                <span class="meal-plan-meta" *ngIf="mealMetaLine(meal)">◷ {{ mealMetaLine(meal) }}</span>
-              </div>
-            </div>
-          </div>
-          <button
-            class="meal-plan-toggle"
-            type="button"
-            (click)="toggleMealCard(meal)"
-            [attr.aria-expanded]="meal.expanded !== false"
-            [attr.aria-label]="(meal.expanded !== false ? 'COLLAPSE_MEAL' : 'EXPAND_MEAL') | translate"
-          >
-            {{ meal.expanded !== false ? '⌃' : '›' }}
-          </button>
+  <div *ngIf="showCompleteSheet" class="yc-sheet-backdrop" (click)="showCompleteSheet = false">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ t('Complete the day?', 'Terminer la journée ?') }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ unreportedText }}</p>
         </div>
-      </header>
-
-      <div class="meal-plan-card__body" *ngIf="meal.expanded !== false">
-        <div class="meal-plan-macros">
-          <div><strong>{{ meal.mealTargets?.calories || 0 }}</strong><small>Kcal</small></div>
-          <div><strong>{{ meal.mealTargets?.proteinG || 0 }}g</strong><small>{{ 'PROTEIN' | translate }}</small></div>
-          <div><strong>{{ meal.mealTargets?.carbsG || 0 }}g</strong><small>{{ 'CARBS' | translate }}</small></div>
-          <div><strong>{{ meal.mealTargets?.fatG || 0 }}g</strong><small>{{ 'FAT' | translate }}</small></div>
-        </div>
-
-        <section class="meal-recipe-preview" *ngIf="isRecipeMeal(meal)">
-          <div class="meal-recipe-preview__image">
-            <img *ngIf="meal.coverImage; else noMealPreviewImage" [src]="meal.coverImage" [alt]="meal.name">
-            <ng-template #noMealPreviewImage><span>▧</span></ng-template>
-          </div>
-          <div class="meal-recipe-preview__copy">
-            <h3>{{ meal.name }}</h3>
-            <div class="meal-recipe-preview__facts">
-              <span>◔ {{ meal.servings || 1 }} {{ ((meal.servings || 1) > 1 ? 'SERVINGS_LOWERCASE' : 'SERVING_LOWERCASE') | translate }}</span>
-              <span *ngIf="meal.totalTimeMinutes">◷ {{ meal.totalTimeMinutes }} min prep</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="meal-foods-panel" *ngIf="!isRecipeMeal(meal)">
-          <div class="meal-foods-head">
-            <span>{{ 'FOOD' | translate }}</span>
-            <span>Kcal</span>
-            <span>{{ 'PROTEIN' | translate }}</span>
-            <span>{{ 'CARBS' | translate }}</span>
-            <span>{{ 'FAT' | translate }}</span>
-            <span></span>
-          </div>
-          <div class="meal-food-row" *ngFor="let food of meal.foods">
-            <div class="meal-food-image"><img *ngIf="food.imageUrl; else noFoodImage" [src]="food.imageUrl" [alt]="food.name"><ng-template #noFoodImage><span>▧</span></ng-template></div>
-            <div class="meal-food-name"><div><strong>{{ food.name }}</strong><em>{{ food.category }}</em></div><small>{{ food.quantity }}</small></div>
-            <div class="meal-food-macros">
-              <div class="food-calories"><strong>{{ food.calories }}</strong><small>Kcal</small></div>
-              <div><strong>{{ food.protein }}g</strong><small>{{ 'PROTEIN_SHORT' | translate }}</small></div>
-              <div><strong>{{ food.carbs }}g</strong><small>{{ 'CARBS_SHORT' | translate }}</small></div>
-              <div><strong>{{ food.fat }}g</strong><small>{{ 'FAT_SHORT' | translate }}</small></div>
-            </div>
-            <button class="meal-food-replace" type="button" *ngIf="hasReplacementGroup(food)" (click)="openReplaceModal(food, meal)" [attr.aria-label]="('REPLACE' | translate) + ' ' + food.name"><span aria-hidden="true">⇄</span><span class="meal-food-replace-label">&nbsp; {{ 'REPLACE' | translate }}</span></button>
-          </div>
-        </section>
-
-        <div class="meal-photo-preview" *ngIf="meal.photoUrl">
-          <strong><i class="far fa-image"></i> {{ 'CLIENT_MEAL_PHOTO' | translate }}</strong>
-          <div class="meal-photo-preview__content">
-            <img [src]="meal.photoUrl" alt="Client meal photo">
-            <span><b>{{ 'UPLOADED_BY_CLIENT' | translate }}</b><small>{{ 'MEAL_PHOTO' | translate }}</small><a [href]="meal.photoUrl" target="_blank" rel="noopener"><i class="far fa-eye"></i> {{ 'VIEW' | translate }}</a></span>
-            <label class="replace-meal-photo"><input type="file" accept="image/*" (change)="uploadMealPhoto($event, meal)"><i class="far fa-image"></i> {{ (uploadingMealId === meal.id ? 'UPLOADING' : 'REPLACE_PHOTO') | translate }}</label>
-          </div>
-        </div>
-
-        <label class="meal-note">
-          <span>▱ &nbsp;{{ (meal.note ? 'NOTE_FOR_MEAL_NUMBER' : 'ADD_NOTE') | translate:{ number: mealIndex + 1 } }}</span>
-          <textarea *ngIf="meal.note" [(ngModel)]="meal.note" (blur)="saveMealNote(meal)" rows="2" [placeholder]="'MEAL_NOTE_PLACEHOLDER' | translate"></textarea>
-          <button *ngIf="!meal.note" type="button" (click)="meal.note = ' '">{{ 'ADD_NOTE' | translate }}</button>
-        </label>
-
-        <div class="meal-card-actions meal-card-actions--footer">
-          <button type="button" class="meal-card-actions__ghost" (click)="openMealView(meal, mealIndex)">
-            {{ isRecipeMeal(meal) ? '▦ ' : '☰ ' }}{{ (isRecipeMeal(meal) ? 'VIEW_RECIPE' : 'VIEW_FOODS') | translate }}
-          </button>
-          <label class="upload-meal-photo"><input type="file" accept="image/*" (change)="uploadMealPhoto($event, meal)">▧ {{ (uploadingMealId === meal.id ? 'UPLOADING' : (meal.photoUrl ? 'REPLACE_PHOTO' : 'UPLOAD_PHOTO')) | translate }}</label>
-          <button type="button" (click)="openMealReport(meal, mealIndex)">▣&nbsp; {{ 'REPORT_MEAL' | translate }}</button>
+        <button type="button" class="yc-sheet-header__close" (click)="showCompleteSheet = false"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body">
+        <p class="yc-subtitle">{{ t('If you did not follow the plan, report those meals first or mark the day off-plan.', 'Si vous n’avez pas suivi le plan, signalez d’abord ces repas ou marquez la journée hors plan.') }}</p>
+        <div class="sheet-actions">
+          <button type="button" class="yc-btn yc-btn--secondary" (click)="showCompleteSheet = false">{{ t('Back', 'Retour') }}</button>
+          <button type="button" class="yc-btn yc-btn--brand" (click)="showCompleteSheet = false; saveDayStatus('COMPLETED')"><i-feather name="check"></i-feather>{{ t('Complete day', 'Terminer la journée') }}</button>
         </div>
       </div>
-    </article>
-
-    <section class="meal-day-empty" *ngIf="!day.meals.length"><span>🍽</span><h2>{{ 'NO_MEALS_PLANNED' | translate }}</h2><p>{{ 'NO_MEALS_SCHEDULED_DAY' | translate }}</p></section>
-
-    <section class="daily-feedback-card">
-      <header><h2>▱ &nbsp;{{ 'DAILY_FEEDBACK' | translate }}</h2><p>{{ 'DAILY_FEEDBACK_HINT' | translate }}</p></header>
-      <div class="feedback-grid">
-        <div class="feedback-group"><h3>🍴 <span>{{ 'HUNGER' | translate }}<small>{{ 'HUNGER_QUESTION' | translate }}</small></span></h3><div>
-          <button [class.selected]="day.hunger === 'Low'" (click)="day.hunger = 'Low'"><strong>{{ 'LOW' | translate }}</strong><small>{{ 'RARELY_HUNGRY' | translate }}</small></button>
-          <button [class.selected]="day.hunger === 'Good'" (click)="day.hunger = 'Good'"><strong>{{ 'GOOD' | translate }}</strong><small>{{ 'WELL_BALANCED' | translate }}</small></button>
-          <button [class.selected]="day.hunger === 'High'" (click)="day.hunger = 'High'"><strong>{{ 'HIGH' | translate }}</strong><small>{{ 'OFTEN_HUNGRY' | translate }}</small></button>
-        </div></div>
-        <div class="feedback-group"><h3>⚡ <span>{{ 'ENERGY' | translate }}<small>{{ 'ENERGY_QUESTION' | translate }}</small></span></h3><div>
-          <button [class.selected]="day.energy === 'Low'" (click)="day.energy = 'Low'"><strong>{{ 'LOW' | translate }}</strong><small>{{ 'SLUGGISH' | translate }}</small></button>
-          <button [class.selected]="day.energy === 'Good'" (click)="day.energy = 'Good'"><strong>{{ 'GOOD' | translate }}</strong><small>{{ 'STEADY' | translate }}</small></button>
-          <button [class.selected]="day.energy === 'High'" (click)="day.energy = 'High'"><strong>{{ 'HIGH' | translate }}</strong><small>{{ 'ENERGIZED' | translate }}</small></button>
-        </div></div>
-        <div class="feedback-group"><h3>〰 <span>{{ 'DIGESTION' | translate }}<small>{{ 'DIGESTION_QUESTION' | translate }}</small></span></h3><div>
-          <button [class.selected]="day.digestion === 'Poor'" (click)="day.digestion = 'Poor'"><strong>{{ 'POOR' | translate }}</strong><small>{{ 'UNCOMFORTABLE' | translate }}</small></button>
-          <button [class.selected]="day.digestion === 'Good'" (click)="day.digestion = 'Good'"><strong>{{ 'GOOD' | translate }}</strong><small>{{ 'FINE' | translate }}</small></button>
-          <button [class.selected]="day.digestion === 'Great'" (click)="day.digestion = 'Great'"><strong>{{ 'GREAT' | translate }}</strong><small>{{ 'NO_ISSUES' | translate }}</small></button>
-        </div></div>
-      </div>
-      <label class="overall-note"><strong>{{ 'OVERALL_NOTE' | translate }}</strong><textarea [(ngModel)]="day.overallNote" rows="3" [placeholder]="'OVERALL_DAY_NOTE_PLACEHOLDER' | translate"></textarea></label>
     </section>
-  </main>
-  <footer class="meal-day-footer">
-    <button class="off-plan-action" type="button" (click)="markDayOffPlan()">⊗&nbsp; {{ 'OFF_PLAN' | translate }}</button>
-    <span *ngIf="dailySaveMessage">{{ dailySaveMessage }}</span>
-    <button class="complete-day-action" type="button" (click)="completeNutritionDay()">✓&nbsp; {{ 'COMPLETE_NUTRITION_DAY' | translate }}</button>
-  </footer>
-</div>
+  </div>
 
-<div class="meal-view-backdrop" *ngIf="showMealViewModal && viewedMeal" (click)="closeMealView()">
-  <section class="meal-view-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <button class="meal-view-close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeMealView()">×</button>
-    <div class="meal-view-cover" *ngIf="viewedMeal.coverImage">
-      <img [src]="viewedMeal.coverImage" [alt]="viewedMeal.name">
-    </div>
-    <div class="meal-view-body">
-      <div class="meal-view-head">
-        <div>
-          <h2>{{ viewedMeal.name }}</h2>
-          <p>{{ mealVariantLabel(viewedMeal) }}</p>
+  <div *ngIf="reportMeal" class="yc-sheet-backdrop" (click)="reportMeal = null">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ reportTitle }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ t('Tell your coach how this meal went.', "Dites à votre coach comment ce repas s'est passé.") }}</p>
         </div>
-        <div class="meal-view-timebox">
-          <small *ngIf="viewedMeal.mealTime">{{ 'COACH_PLANNED' | translate }} {{ formatMealTime(viewedMeal.mealTime) }}</small>
-          <label>
-            <span>{{ 'EATEN_AT' | translate }}</span>
-            <input
-              type="time"
-              [ngModel]="viewedMeal.actualMealTime || viewedMeal.mealTime"
-              (ngModelChange)="updateActualMealTime(viewedMeal, $event)"
-              (change)="saveMealTiming(viewedMeal)"
-            >
-          </label>
+        <button type="button" class="yc-sheet-header__close" (click)="reportMeal = null"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body report">
+        <button *ngFor="let option of [
+            { value: 'AS_PLANNED', icon: 'check', color: '#1E8E4E', title: t('As planned', 'Comme prévu'), subtitle: t('I ate this meal exactly as prescribed.', 'J’ai mangé ce repas exactement comme prévu.') },
+            { value: 'MODIFIED', icon: 'edit-2', color: '#D97706', title: t('Modified', 'Modifié'), subtitle: t('I swapped or adjusted something.', 'J’ai remplacé ou ajusté un élément.') },
+            { value: 'SKIPPED', icon: 'minus', color: 'var(--yc-text-secondary)', title: t('Skipped', 'Sauté'), subtitle: t('I did not eat this meal.', 'Je n’ai pas mangé ce repas.') }]"
+                type="button" class="report-option" [class.selected]="reportStatus === option.value" (click)="reportStatus = $any(option.value)">
+          <span class="report-option__icon" [style.background]="reportStatus === option.value ? option.color : null"><i-feather [name]="option.icon"></i-feather></span>
+          <span><strong>{{ option.title }}</strong><small>{{ option.subtitle }}</small></span>
+        </button>
+        <ng-container *ngIf="reportStatus === 'MODIFIED'">
+          <label class="yc-label report__label">{{ t('You ate about…', 'Vous en avez mangé environ…') }}</label>
+          <div class="report-portions">
+            <button *ngFor="let part of portionOptions" type="button" class="report-portion" [class.selected]="reportPortion === part.value"
+                    (click)="reportPortion = part.value">{{ part.label || t('All', 'Tout') }}</button>
+          </div>
+        </ng-container>
+        <label class="yc-label report__label">{{ t('Note', 'Note') }} <small>({{ t('optional', 'facultatif') }})</small></label>
+        <textarea class="yc-input report__note" rows="3" [(ngModel)]="reportNote"
+                  [placeholder]="t('Anything your coach should know about this meal...', 'Ce que votre coach devrait savoir sur ce repas...')"></textarea>
+        <div class="sheet-actions">
+          <button type="button" class="yc-btn yc-btn--secondary" (click)="reportMeal = null">{{ t('Cancel', 'Annuler') }}</button>
+          <button type="button" class="yc-btn yc-btn--brand" (click)="saveReport()">{{ t('Save report', 'Enregistrer le rapport') }}</button>
         </div>
       </div>
+    </section>
+  </div>
 
-      <div class="meal-view-stats">
-        <article *ngIf="viewedMeal.totalTimeMinutes"><small>{{ 'TOTAL_PREP_TIME' | translate }}</small><strong>{{ viewedMeal.totalTimeMinutes }} {{ 'MINUTES_LABEL' | translate }}</strong></article>
-        <article><small>{{ 'CALORIES' | translate }}</small><strong>{{ viewedMeal.mealTargets?.calories || 0 }}</strong></article>
-        <article><small>{{ 'PROTEIN' | translate }}</small><strong>{{ viewedMeal.mealTargets?.proteinG || 0 }}g</strong></article>
-        <article><small>{{ 'CARBS' | translate }}</small><strong>{{ viewedMeal.mealTargets?.carbsG || 0 }}g</strong></article>
-        <article><small>{{ 'FAT' | translate }}</small><strong>{{ viewedMeal.mealTargets?.fatG || 0 }}g</strong></article>
-      </div>
-
-      <section class="meal-view-section">
-        <h3>{{ 'SERVING_SIZE' | translate }}</h3>
-        <div class="meal-view-servings">{{ viewedMeal.servings || 1 }} {{ ((viewedMeal.servings || 1) > 1 ? 'SERVINGS_LOWERCASE' : 'SERVING_LOWERCASE') | translate }}</div>
-      </section>
-
-      <section class="meal-view-section" *ngIf="viewedMeal.foods?.length">
-        <h3>{{ 'INGREDIENTS_FOR' | translate }} {{ viewedMeal.servings || 1 }} {{ 'SERVINGS' | translate }}</h3>
-        <div class="meal-view-ingredients">
-          <div class="meal-view-ingredient" *ngFor="let food of viewedMeal.foods">
-            <div>
-              <span>{{ food.quantity }}</span>
-              <strong>{{ food.name }}</strong>
-            </div>
-            <button class="meal-view-replace" type="button" *ngIf="hasReplacementGroup(food)" (click)="openReplaceModal(food, viewedMeal)">{{ 'REPLACE' | translate }}</button>
-          </div>
+  <!-- « Changer de repas »: every version of the meal, the client picks one for this day. -->
+  <div *ngIf="optionsMeal as meal" class="yc-sheet-backdrop" (click)="closeMealOptions()">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ 'MEAL_OPTIONS.CHANGE_MEAL' | translate }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ 'MEAL_OPTIONS.CHANGE_HINT' | translate }}</p>
         </div>
-      </section>
-
-      <section class="meal-view-section" *ngIf="viewedMeal.directions?.length">
-        <h3>{{ 'DIRECTIONS' | translate }}</h3>
-        <ol class="meal-view-directions">
-          <li *ngFor="let direction of viewedMeal.directions">{{ direction }}</li>
-        </ol>
-      </section>
-
-      <label class="meal-view-note">
-        <strong>{{ 'NOTE_FOR_MEAL' | translate }}</strong>
-        <textarea [(ngModel)]="viewedMeal.note" (blur)="saveMealNote(viewedMeal)" rows="3" [placeholder]="'MEAL_NOTE_EXAMPLE' | translate"></textarea>
-      </label>
-    </div>
-  </section>
-</div>
-
-<div class="nutrition-pdf-backdrop" *ngIf="showNutritionPdfPreview" (click)="closeNutritionPdfPreview()">
-  <section class="nutrition-pdf-modal" role="dialog" aria-modal="true" aria-labelledby="nutrition-pdf-title" (click)="$event.stopPropagation()">
-    <header class="nutrition-pdf-modal__header">
-      <div><h2 id="nutrition-pdf-title">{{ 'NUTRITION_PDF_PREVIEW' | translate }}</h2><p>{{ 'REVIEW_NUTRITION_BEFORE_DOWNLOAD' | translate }}</p></div>
-      <div class="nutrition-pdf-modal__actions">
-        <button type="button" class="nutrition-pdf-download" (click)="downloadNutritionPdf()">↓&nbsp; {{ 'DOWNLOAD_PDF' | translate }}</button>
-        <button type="button" class="nutrition-pdf-close" [attr.aria-label]="'CLOSE_PREVIEW' | translate" (click)="closeNutritionPdfPreview()">×</button>
+        <button type="button" class="yc-sheet-header__close" (click)="closeMealOptions()"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body swap-list">
+        <button *ngFor="let version of mealVersions(meal)" type="button" class="swap-option" [class.selected]="version.current"
+                [disabled]="version.current || !version.id" (click)="chooseMealOption(meal, version.id, version.name)">
+          <span class="swap-option__icon"><i-feather name="utensils"></i-feather></span>
+          <span class="swap-option__copy">
+            <span class="meal-version__title">
+              <strong>{{ version.name }}</strong>
+              <em *ngIf="version.current" class="meal-version__tag">{{ 'MEAL_OPTIONS.CURRENT' | translate }}</em>
+              <em *ngIf="version.planned" class="meal-version__tag meal-version__tag--planned">{{ 'MEAL_OPTIONS.PLANNED_TAG' | translate }}</em>
+            </span>
+            <small>{{ versionFoods(version.foods) }}</small>
+            <span class="macro-pills">
+              <em style="--pill: var(--yc-text-secondary)">{{ formatNumber(version.macros.calories) }} kcal</em>
+              <em style="--pill: var(--yc-primary)">P {{ formatNumber(version.macros.protein) }}g</em>
+            </span>
+          </span>
+          <span class="radio" [class.on]="version.current"></span>
+        </button>
       </div>
-    </header>
-    <div class="nutrition-pdf-scroll">
-      <article class="nutrition-pdf-document">
-        <section class="nutrition-pdf-cover">
-          <div class="nutrition-pdf-brand"><span class="nutrition-pdf-brand-mark">♡</span><span><strong>{{ 'NUTRITION_PROGRAM' | translate }}</strong><small>{{ 'POWERED_BY_YO_COACH' | translate }}</small></span></div>
-          <h1>{{ selectedDay?.programName }}</h1>
-          <p class="nutrition-pdf-description">{{ selectedNutritionPlan?.description || selectedNutritionPlan?.details || 'Your complete nutrition program. Follow the planned meals and daily nutritional targets.' }}</p>
-          <div class="nutrition-pdf-meta">
-            <div><small>{{ 'CLIENT' | translate }}</small><strong>{{ pdfNutritionClientName }}</strong></div>
-            <div><small>{{ 'COACH' | translate }}</small><strong>{{ pdfNutritionCoachName }}</strong></div>
-            <div><small>{{ 'START_DATE' | translate }}</small><strong>{{ selectedNutritionPlan?.startDate | date:'EEEE, MMM d, y' }}</strong></div>
-            <div><small>{{ 'END_DATE' | translate }}</small><strong>{{ selectedNutritionPlan?.endDate | date:'EEEE, MMM d, y' }}</strong></div>
-          </div>
-          <div class="nutrition-pdf-stats">
-            <div><strong>{{ pdfNutritionWeeks.length }}</strong><small>{{ 'WEEKS' | translate }}</small></div>
-            <div><strong>{{ pdfNutritionDays.length }}</strong><small>{{ 'TOTAL_DAYS' | translate }}</small></div>
-            <div><strong>{{ pdfNutritionMealCount }}</strong><small>{{ 'MEALS' | translate }}</small></div>
-          </div>
-        </section>
+    </section>
+  </div>
 
-        <section class="nutrition-pdf-week" *ngFor="let week of pdfNutritionWeeks">
-          <header class="nutrition-pdf-week-header">
-            <div><small>{{ selectedDay?.programName }}</small><h2>{{ 'WEEK' | translate }} {{ week.number }}</h2></div>
-            <div><small>{{ 'SCHEDULE' | translate }}</small><strong>{{ week.days[0]?.date | date:'MMM d' }} - {{ week.days[week.days.length - 1]?.date | date:'MMM d' }}</strong></div>
-          </header>
-          <article class="nutrition-pdf-day" *ngFor="let nutritionDay of week.days; let dayIndex = index">
-            <div class="nutrition-pdf-day-head"><span>{{ 'DAY' | translate }} {{ ((week.number - 1) * 7) + dayIndex + 1 }} &nbsp;•&nbsp; {{ nutritionDay.date | date:'EEEE, MMM d, y' }}</span><em>{{ nutritionDay.meals.length }} {{ 'MEALS_LOWER' | translate }}</em></div>
-            <div class="nutrition-pdf-totals">
-              <span><strong>{{ nutritionDay.totalCalories }}</strong><small>{{ 'CALORIES' | translate }}</small></span>
-              <span><strong>{{ nutritionDay.totalProtein }}g</strong><small>{{ 'PROTEIN' | translate }}</small></span>
-              <span><strong>{{ nutritionDay.totalCarbs }}g</strong><small>{{ 'CARBS' | translate }}</small></span>
-              <span><strong>{{ nutritionDay.totalFat }}g</strong><small>{{ 'FAT' | translate }}</small></span>
-            </div>
-            <p class="nutrition-pdf-empty" *ngIf="!nutritionDay.meals.length">{{ 'NO_MEALS_PLANNED_FOR_DAY' | translate }}</p>
-            <section class="nutrition-pdf-meal" *ngFor="let meal of nutritionDay.meals; let mealIndex = index">
-              <div class="nutrition-pdf-meal-head"><strong>{{ 'MEAL' | translate }} {{ mealIndex + 1 }} · {{ meal.name }}</strong><em>{{ meal.mealTargets?.calories || 0 }} kcal</em></div>
-              <table>
-                <thead><tr><th>{{ 'FOOD' | translate }}</th><th>{{ 'QUANTITY' | translate }}</th><th>Kcal</th><th>{{ 'PROTEIN' | translate }}</th><th>{{ 'CARBS' | translate }}</th><th>{{ 'FAT' | translate }}</th></tr></thead>
-                <tbody><tr *ngFor="let food of meal.foods"><td>{{ food.name }}</td><td>{{ food.quantity }}</td><td>{{ food.calories }}</td><td>{{ food.protein }}g</td><td>{{ food.carbs }}g</td><td>{{ food.fat }}g</td></tr></tbody>
+  <div *ngIf="swapFood" class="yc-sheet-backdrop" (click)="closeSwap()">
+    <section class="yc-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy">
+          <h2 class="yc-sheet-header__title">{{ t('Replace food', "Remplacer l'aliment") }}</h2>
+          <p class="yc-sheet-header__subtitle">
+            {{ t('Approved alternatives to ' + (swapFood.name || '').toLowerCase() + ' from your coach', 'Alternatives approuvées pour ' + (swapFood.name || '').toLowerCase() + ' par votre coach') }}
+          </p>
+        </div>
+        <button type="button" class="yc-sheet-header__close" (click)="closeSwap()"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body swap-list">
+        <div class="swap-option original">
+          <span class="swap-option__icon"><i-feather name="utensils"></i-feather></span>
+          <span class="swap-option__copy">
+            <span><strong>{{ capitalize(swapFood.name || swapFood.foodRef?.name) }}</strong><small>  ·  Original</small></span>
+            <small>{{ quantity(swapFood.quantity) }} {{ foodUnit(swapFood) }} · {{ formatNumber(foodMacros(swapFood).calories) }} kcal</small>
+            <span class="macro-pills">
+              <em style="--pill: var(--yc-primary)">P {{ formatNumber(foodMacros(swapFood).protein) }}g</em>
+              <em style="--pill: #D97706">C {{ formatNumber(foodMacros(swapFood).carbs) }}g</em>
+              <em style="--pill: #7455D9">F {{ formatNumber(foodMacros(swapFood).fat) }}g</em>
+            </span>
+          </span>
+          <span class="radio"></span>
+        </div>
+        <button *ngFor="let option of swapOptions" type="button" class="swap-option" [class.selected]="swapSelected === option" (click)="swapSelected = option">
+          <span class="swap-option__icon"><i-feather name="utensils"></i-feather></span>
+          <span class="swap-option__copy">
+            <strong>{{ option.name }}</strong>
+            <small>{{ quantity(option.quantity) }} {{ option.item.unit }} · {{ option.calories }} kcal
+              <b *ngIf="swapDelta(option) !== 0" [class.down]="swapDelta(option) < 0">({{ swapDelta(option) > 0 ? '+' : '' }}{{ swapDelta(option) }})</b>
+            </small>
+            <span class="macro-pills">
+              <em style="--pill: var(--yc-primary)">P {{ option.protein }}g</em>
+              <em style="--pill: #D97706">C {{ option.carbs }}g</em>
+              <em style="--pill: #7455D9">F {{ option.fat }}g</em>
+            </span>
+          </span>
+          <span class="radio" [class.on]="swapSelected === option"></span>
+        </button>
+      </div>
+      <div class="yc-sheet__footer sheet-actions">
+        <button type="button" class="yc-btn yc-btn--secondary" (click)="closeSwap()">{{ t('Cancel', 'Annuler') }}</button>
+        <button type="button" class="yc-btn yc-btn--brand" [disabled]="!swapSelected" (click)="confirmSwap()">{{ t('Replace', 'Remplacer') }}</button>
+      </div>
+    </section>
+  </div>
+
+  <div *ngIf="viewedPhoto" class="yc-sheet-backdrop photo-viewer" (click)="viewedPhoto = null">
+    <img [src]="viewedPhoto" alt="" (click)="$event.stopPropagation()" />
+    <button type="button" class="photo-viewer__close" [attr.aria-label]="t('Close', 'Fermer')" (click)="viewedPhoto = null"><i-feather name="x"></i-feather></button>
+  </div>
+
+  <div *ngIf="showPdfPreview && item" class="yc-sheet-backdrop" (click)="showPdfPreview = false">
+    <section class="yc-sheet pdf-sheet" (click)="$event.stopPropagation()">
+      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
+        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Export PDF', 'Exporter en PDF') }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ capitalize(item.plan?.name) }}</p></div>
+        <button type="button" class="yc-sheet-header__close" (click)="showPdfPreview = false"><i-feather name="x"></i-feather></button>
+      </div></header>
+      <div class="yc-sheet__body">
+        <article class="cn-pdf-document">
+          <div class="cn-pdf-brand">{{ t('Nutrition plan', 'Plan nutrition') }}</div>
+          <h1>{{ capitalize(item.plan?.name) }}</h1>
+          <p *ngIf="item.plan?.details || item.plan?.description" class="cn-pdf-intro">{{ item.plan.details || item.plan.description }}</p>
+          <section *ngFor="let entry of pdfDays" class="cn-pdf-day">
+            <h2>{{ formatLongDate(entry.date) }}{{ entry.day?.name ? ' · ' + capitalize(entry.day.name) : '' }}</h2>
+            <!-- Proteins, carbs, fats: « P · G · L » in French, « P · C · F » in English (audit PDF/Excel 2026-11-23, lot 4). -->
+            <div class="cn-pdf-totals">{{ formatNumber(pdfTarget(entry.day).calories) }} kcal · {{ t('P', 'P') }} {{ pdfTarget(entry.day).protein }} g · {{ t('C', 'G') }} {{ pdfTarget(entry.day).carbs }} g · {{ t('F', 'L') }} {{ pdfTarget(entry.day).fat }} g</div>
+            <p *ngIf="!pdfMeals(entry.day).length" class="cn-pdf-empty">{{ t('No meal planned this day', 'Aucun repas prévu ce jour-là') }}</p>
+            <ng-container *ngFor="let meal of pdfMeals(entry.day)">
+              <div class="cn-pdf-meal">{{ capitalize(meal.name) }}{{ mealTimeLabel(meal) ? ' · ' + mealTimeLabel(meal) : '' }} — {{ macros(meal).calories }} kcal</div>
+              <table *ngIf="meal.foods?.length">
+                <thead><tr><th>{{ t('Food', 'Aliment') }}</th><th>{{ t('Quantity', 'Quantité') }}</th><th>kcal</th><th>{{ t('P', 'P') }}</th><th>{{ t('C', 'G') }}</th><th>{{ t('F', 'L') }}</th></tr></thead>
+                <tbody><tr *ngFor="let food of meal.foods">
+                  <td>{{ capitalize(food.name || food.foodRef?.name) }}</td><td>{{ quantity(food.quantity) }} {{ foodUnit(food) }}</td>
+                  <td>{{ number(foodMacros(food).calories) }}</td><td>{{ number(foodMacros(food).protein) }}</td><td>{{ number(foodMacros(food).carbs) }}</td><td>{{ number(foodMacros(food).fat) }}</td>
+                </tr></tbody>
               </table>
-            </section>
-          </article>
-        </section>
-      </article>
-    </div>
-  </section>
+            </ng-container>
+          </section>
+        </article>
+      </div>
+      <div class="yc-sheet__footer"><button type="button" class="yc-btn yc-btn--brand" (click)="downloadPdf()"><i-feather name="download"></i-feather>{{ t('Download PDF', 'Télécharger le PDF') }}</button></div>
+    </section>
+  </div>
+
+  <div *ngIf="toast" class="plan-toast" [class.success]="toast.tone === 'success'" [class.error]="toast.tone === 'error'" role="status">{{ toast.message }}</div>
+
+  <app-completion-celebration *ngIf="celebration" [view]="celebration" (done)="closeCelebration()"></app-completion-celebration>
 </div>
 
-<div class="meal-report-backdrop" *ngIf="showMealReportModal && reportMeal" (click)="closeMealReport()">
-  <section class="meal-report-modal" (click)="$event.stopPropagation()">
-    <button class="meal-report-close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeMealReport()">×</button>
-    <header><h2>{{ 'REPORT_MEAL' | translate }} {{ reportMealIndex + 1 }}</h2><p>{{ 'REPORT_MEAL_HINT' | translate }}</p></header>
-    <div class="meal-report-options">
-      <button [class.selected]="reportStatus === 'AS_PLANNED'" (click)="reportStatus = 'AS_PLANNED'"><span>✓</span><strong>{{ 'AS_PLANNED' | translate }}<small>{{ 'ATE_AS_PRESCRIBED' | translate }}</small></strong></button>
-      <button [class.selected]="reportStatus === 'MODIFIED'" (click)="reportStatus = 'MODIFIED'"><span>✎</span><strong>{{ 'MODIFIED' | translate }}<small>{{ 'SWAPPED_OR_ADJUSTED' | translate }}</small></strong></button>
-      <button [class.selected]="reportStatus === 'SKIPPED'" (click)="reportStatus = 'SKIPPED'"><span>−</span><strong>{{ 'SKIPPED' | translate }}<small>{{ 'DID_NOT_EAT_MEAL' | translate }}</small></strong></button>
-    </div>
-    <label class="meal-report-note"><strong>{{ 'NOTE' | translate }} <em>({{ 'OPTIONAL' | translate }})</em></strong><textarea [(ngModel)]="reportNote" rows="4" [placeholder]="'MEAL_NOTE_PLACEHOLDER' | translate"></textarea></label>
-    <footer><button class="report-cancel" type="button" (click)="closeMealReport()">{{ 'CANCEL' | translate }}</button><button class="report-save" type="button" [disabled]="savingMealReport" (click)="saveMealReport()">{{ (savingMealReport ? 'SAVING' : 'SAVE_REPORT') | translate }}</button></footer>
-  </section>
-</div>
-
-<!-- Modal de confirmation -->
-<app-modal-confirm
-  [show]="showConfirmModal"
-  [programToConfrim]="pendingStatus || ''"
-  (close)="closeConfirmModal()"
-  (confirm)="confirmStatusUpdate()"
-></app-modal-confirm>
-
-<!-- Food Replacement Modal -->
-<app-modal-replace-food
-  [show]="showReplaceModal"
-  [originalFood]="foodToReplace"
-  [mealPlanId]="selectedDay?.planId || null"
-  [mealDayId]="selectedDay?.id || null"
-  [mealId]="mealToUpdate?.id || null"
-  (close)="closeReplaceModal()"
-  (replace)="replaceFood($event)"
-></app-modal-replace-food>
+<!-- « Programme » | « Fichiers » (audit PDF/Excel 2026-11-23, lot 3): the coach's PDF / Excel never sit among the days
+     built in the app. -->
+<ng-template #planTabs>
+  <div *ngIf="showPlanTabs" class="plan-tabs" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="view === 'list'" [class.active]="view === 'list'" (click)="view = 'list'">
+      {{ t('Program', 'Programme') }}
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="view === 'files'" [class.active]="view === 'files'" (click)="openFiles()">
+      {{ t('Files', 'Fichiers') }}<span *ngIf="currentFiles.length" class="plan-tabs__count">{{ currentFiles.length }}</span>
+    </button>
+  </div>
+</ng-template>

@@ -5,30 +5,9 @@ import { Observable } from 'rxjs';
 import { LoaderService } from "./service/loader.service";
 import { ToastService } from "./service/toast.service";
 import { Router } from "@angular/router";
+import { isPublicCoachHostname } from './config/public-coach-host';
+import { LanguageService } from './service/language.service';
 
-function isPublicCoachHostname(host: string): boolean {
-  if (!host) return false;
-
-  const normalized = host.toLowerCase();
-
-  if (normalized === 'localhost' || normalized.startsWith('localhost:')) {
-    return false;
-  }
-
-  if (normalized === 'integration.yo-coach.app' || normalized === 'www.integration.yo-coach.app') {
-    return false;
-  }
-
-  if (normalized === 'app.yo-coach.app' || normalized === 'www.app.yo-coach.app') {
-    return false;
-  }
-
-  if (normalized === 'yo-coach.app' || normalized === 'www.yo-coach.app') {
-    return false;
-  }
-
-  return normalized.endsWith('.yo-coach.app');
-}
 
 @Component({
   selector: 'app-root',
@@ -39,7 +18,14 @@ export class AppComponent implements OnInit {
   isLoading: Observable<boolean>;
 
   get isInvitationRoute(): boolean {
-    return this.router.url.split('?')[0].startsWith('/invitation/');
+    // The sign-up link and the waiting page too: an archived client may ask another coach to join.
+    const path = this.router.url.split('?')[0];
+    return path.startsWith('/invitation/') || path.startsWith('/accept-invitation/') || path.startsWith('/join/') || path === '/join-pending';
+  }
+
+  /** Calls (ringing on every page, call window) only for a signed-in user: nothing on the public pages. */
+  get signedIn(): boolean {
+    return !!sessionStorage.getItem('userId');
   }
 
   constructor(
@@ -47,13 +33,17 @@ export class AppComponent implements OnInit {
     public toastService: ToastService,
     public coachingAccess: CoachingAccessService,
     public accountAccess: AccountAccessService,
-    private router: Router
+    private router: Router,
+    // Created on every page (public ones too): keeps dir/lang of <html> in step with the language (RTL in Arabic).
+    private readonly languageService: LanguageService,
   ) {
     this.isLoading = this.loaderService.loading$;
   }
 
   ngOnInit(): void {
-    const refresh=()=>{void this.accountAccess.refresh();void this.coachingAccess.refresh();};
+    // An answer under 20 s old is reused: the window focus (every click back into the page), the 30 s check and the
+    // route guards no longer each call the server; nothing is asked while the tab is hidden.
+    const refresh=()=>{ if (document.hidden) return; void this.accountAccess.allowed(20000); void this.coachingAccess.allowed(20000); };
     window.setInterval(refresh, 30000);
     window.addEventListener('focus', refresh);
     const host = window.location.hostname;

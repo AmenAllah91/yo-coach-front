@@ -1,9 +1,9 @@
-$border: #dce5ef;
-$text: #07152f;
-$muted: #6b7f99;
+$border: light-dark(#dce5ef, #333a42);
+$text: light-dark(#07152f, #e8edf7);
+$muted: light-dark(#6b7f99, #9da3ab);
 $accent: #00a8e8;
-$active-bg: #eaf6fd;
-$hover-bg: #f5f9fc;
+$active-bg: light-dark(#eaf6fd, #1e323c);
+$hover-bg: light-dark(#f5f9fc, #171a1e);
 $speed: 0.24s;
 
 // Sticky column right under the app bar; it scrolls independently of the profile.
@@ -23,14 +23,14 @@ $speed: 0.24s;
   position: relative;
   width: 0;
   height: 100%;
-  background: #ffffff;
+  background: light-dark(#ffffff, #1d2125);
   overflow: hidden;
-  border-right: 1px solid transparent;
+  border-inline-end: 1px solid transparent;
   transition: width $speed ease, border-color $speed ease;
 
   &.open {
     width: var(--client-nav-width);
-    border-right-color: $border;
+    border-inline-end-color: $border;
   }
 }
 
@@ -59,7 +59,8 @@ $speed: 0.24s;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 10px 8px 8px 12px;
+  // Same top as the profile's first card (main content padding: 18px): the title lines up with it.
+  padding-block: 18px 10px; padding-inline: 12px 8px;
 }
 
 .client-nav__title {
@@ -85,7 +86,7 @@ $speed: 0.24s;
   place-items: center;
   padding: 0;
   color: $muted;
-  background: #ffffff;
+  background: light-dark(#ffffff, #1d2125);
   border: 1px solid $border;
   cursor: pointer;
   transition: color $speed ease, background $speed ease, border-color $speed ease;
@@ -116,7 +117,7 @@ $speed: 0.24s;
   margin: 0 8px 8px;
   padding: 0 8px;
   color: $muted;
-  background: #ffffff;
+  background: light-dark(#ffffff, #1d2125);
   border: 1px solid $border;
   border-radius: 8px;
   transition: border-color $speed ease, box-shadow $speed ease;
@@ -143,7 +144,7 @@ $speed: 0.24s;
     outline: none;
 
     &::placeholder {
-      color: #9aa9bb;
+      color: light-dark(#9aa9bb, #898f97);
     }
   }
 }
@@ -168,11 +169,11 @@ $speed: 0.24s;
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  padding: 6px 10px 6px 11px;
-  text-align: left;
+  padding-block: 6px 6px; padding-inline: 11px 10px;
+  text-align: start;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid light-dark(#edf2f7, #33363a);
   box-shadow: inset 3px 0 0 transparent;
   cursor: pointer;
   transition: background $speed ease, box-shadow $speed ease;
@@ -187,7 +188,7 @@ $speed: 0.24s;
     cursor: default;
 
     strong {
-      color: #007cc7;
+      color: light-dark(#007cc7, #59b4ff);
     }
   }
 }
@@ -243,12 +244,12 @@ $speed: 0.24s;
 .client-nav__reopen {
   position: absolute;
   top: 12px;
-  left: 0;
+  inset-inline-start: 0;
   gap: 2px;
   width: 20px;
   height: 48px;
-  border-left: 0;
-  border-radius: 0 9px 9px 0;
+  border-inline-start: 0;
+  border-start-start-radius: 0; border-start-end-radius: 9px; border-end-end-radius: 9px; border-end-start-radius: 0;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 
   i-feather {

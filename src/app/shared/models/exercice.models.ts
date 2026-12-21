@@ -4,6 +4,8 @@ export interface ExerciseSet {
   reps?: string;
   weight?: number | null;
   duration?: number;
+  /** Secondes, quand l'exercice est mesuré au temps (measure = 'TIME'). */
+  durationSec?: number | null;
   restMin?: number;
   restSec?: number;
   setNumber?: number;
@@ -22,7 +24,11 @@ export interface ExerciseRef {
   description?: string;
   type?: string;
   muscle?: string;
+  /** Other muscles the exercise also works (never the main one). */
+  secondaryMuscles?: string[];
   equipment?: string;
+  /** Other equipment the exercise also needs (never the main one). */
+  secondaryEquipment?: string[];
   createdBy?: string;
   isTemplate?: boolean;
 }
@@ -37,6 +43,12 @@ export interface Exercise {
   duration?: number;
 
   supersetGroupId?: string | null;
+  /** 'SUPERSET' | 'CIRCUIT' quand supersetGroupId est rempli (null = superset). Voir exercise-groups.ts. */
+  groupType?: string | null;
+  /** Repos du groupe en secondes : après le superset, ou entre les tours du circuit. */
+  groupRestSec?: number | null;
+  /** 'REPS' (défaut) ou 'TIME' : la valeur des séries est alors durationSec. */
+  measure?: string | null;
   sets?: ExerciseSet[];
 
   image?: string;
@@ -50,7 +62,11 @@ export interface Exercise {
   notes?: string;
 
   equipment?: string;
+  /** Other equipment the exercise also needs (never the main one). */
+  secondaryEquipment?: string[];
   muscle?: string;
+  /** Other muscles the exercise also works (never the main one). */
+  secondaryMuscles?: string[];
   isTemplate?: boolean;
   createdBy?: string;
 }

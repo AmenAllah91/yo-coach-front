@@ -6,9 +6,16 @@ import { InConfiguration } from '../../../core';
 import { NgClass } from '@angular/common';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { LanguageService } from 'app/service/language.service';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { SubscriptionNoticeComponent } from 'app/components/subscription-notice/subscription-notice.component';
 import { SubscriptionBannerComponent } from 'app/components/subscription-banner/subscription-banner.component';
+import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
+import { SupportDialogComponent } from '@shared/components/support-dialog/support-dialog.component';
+import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feedback-dialog.component';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/founding-welcome.component';
+import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 
 @Component({
   selector: 'app-main-layout',
@@ -23,6 +30,12 @@ import { SubscriptionBannerComponent } from 'app/components/subscription-banner/
     TranslateModule,
     SubscriptionNoticeComponent,
     SubscriptionBannerComponent,
+    AnnouncementBannerComponent,
+    ConfirmDialogComponent,
+    SupportDialogComponent,
+    FeedbackDialogComponent,
+    PostCreateAssignComponent,
+    FoundingWelcomeComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit {
@@ -33,9 +46,12 @@ export class MainLayoutComponent implements OnInit {
   constructor(
     private coachSettingsService: CoachSettingsService,
     private languageService: LanguageService,
+    private featureSwitches: FeatureSwitchService,
   ) {}
 
   ngOnInit(): void {
+    // Feature switches (2026-12-11): what the admin turned off for every coach is hidden on every page.
+    this.featureSwitches.start();
     const storedLanguage = localStorage.getItem('lang');
     if (storedLanguage && this.languageService.languages.includes(storedLanguage)) {
       return;

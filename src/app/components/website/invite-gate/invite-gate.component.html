@@ -1,0 +1,155 @@
+<!-- The closed door (2026-12-13): same look as the plans and sign-up pages, which send here while YoCoach is on invitation. -->
+<main class="ig-page" id="yc-gate">
+  <header class="yc-header">
+    <div class="yc-container yc-header-row">
+      <a class="yc-brand" [href]="siteUrl" [attr.aria-label]="'PLANS_PAGE_HOME_ARIA' | translate">
+        <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" />
+      </a>
+
+      <div class="yc-header-actions">
+        <div class="yc-lang" role="group" [attr.aria-label]="'PLANS_PAGE_LANGUAGE_ARIA' | translate">
+          <button
+            *ngFor="let l of languages"
+            type="button"
+            [class.active]="l === lang"
+            [attr.aria-pressed]="l === lang"
+            (click)="setLanguage(l)"
+          >{{ l | uppercase }}</button>
+        </div>
+        <button type="button" class="yc-login" (click)="signIn()">{{ 'PLANS_PAGE_LOGIN' | translate }}</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="ig-stage" aria-labelledby="ig-title">
+    <div class="ig-seam" aria-hidden="true"></div>
+    <div class="ig-orb" aria-hidden="true"></div>
+    <div class="ig-grid" aria-hidden="true"></div>
+    <div class="ig-beam" aria-hidden="true"></div>
+
+    <div class="ig-wrap">
+      <!-- The vault: a dial that turns slowly around the lock; it opens once the code is valid. -->
+      <div #seal class="ig-seal" [class.is-open]="status === 'valid'" [class.is-busy]="status === 'checking'" aria-hidden="true">
+        <!-- One circle goes out on every tick of the hand (tick() in the component). -->
+        <span class="ig-ring"></span>
+        <span class="ig-ring"></span>
+        <span class="ig-ring"></span>
+        <span class="ig-dial"></span>
+        <span class="ig-dial ig-dial--inner"></span>
+        <span class="ig-hand"></span>
+        <span class="ig-seal__core">
+          <i class="bi" [ngClass]="status === 'valid' ? 'bi-unlock-fill' : 'bi-lock-fill'"></i>
+        </span>
+      </div>
+
+      <header class="ig-head">
+        <p class="ig-eyebrow">{{ 'INVITE_GATE_EYEBROW' | translate }}</p>
+        <h1 id="ig-title" class="ig-heading">
+          <span class="ig-heading__line">{{ 'INVITE_GATE_TITLE' | translate }}</span>
+          <span class="ig-heading__line ig-heading__accent">{{ 'INVITE_GATE_TITLE_ACCENT' | translate }}</span>
+        </h1>
+        <p class="ig-lead">{{ 'INVITE_GATE_LEAD' | translate }}</p>
+      </header>
+
+      <!-- The pass: a private invitation ticket. -->
+      <div class="ig-card" [class.is-valid]="status === 'valid'" (pointermove)="spotlight($event)">
+        <div class="ig-pass">
+          <div class="ig-pass__id">
+            <p class="ig-pass__label"><i class="bi bi-gem" aria-hidden="true"></i>{{ 'INVITE_GATE_PASS' | translate }}</p>
+            <p class="ig-pass__note">{{ 'INVITE_GATE_PASS_NOTE' | translate }}</p>
+          </div>
+          <p class="ig-pass__code" dir="ltr" aria-hidden="true">{{ status === 'valid' ? (invite?.code ?? code) : passCode }}</p>
+        </div>
+        <div class="ig-perforation" aria-hidden="true"></div>
+
+        <!-- The code -->
+        <form *ngIf="status !== 'valid'" class="ig-form" (submit)="$event.preventDefault(); submit()" novalidate>
+          <label for="ig-code" class="ig-label">{{ 'INVITE_GATE_LABEL' | translate }}</label>
+
+          <div class="ig-code" [class.is-error]="isError" [class.is-shaking]="shake" [class.is-complete]="complete" dir="ltr">
+            <span class="ig-code__prefix" aria-hidden="true">YO</span>
+            <span class="ig-code__dash" aria-hidden="true"></span>
+            <input
+              #codeInput
+              id="ig-code"
+              name="code"
+              type="text"
+              inputmode="text"
+              autocomplete="one-time-code"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="14"
+              placeholder="XXXX-XXXX"
+              [value]="display"
+              (input)="onInput(codeInput)"
+              (animationend)="shake = false"
+              [attr.aria-invalid]="isError && status !== 'error'"
+              aria-describedby="ig-status"
+            />
+            <span class="ig-code__count" aria-hidden="true">{{ body.length }}/8</span>
+          </div>
+
+          <div id="ig-status" class="ig-status" aria-live="polite">
+            <p *ngIf="status === 'idle'" class="ig-hint">{{ 'INVITE_GATE_HINT' | translate }}</p>
+            <p *ngIf="status === 'checking'" class="ig-hint">{{ 'INVITE_GATE_CHECKING' | translate }}</p>
+            <p *ngIf="status === 'incomplete'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_GATE_INCOMPLETE' | translate }}
+            </p>
+            <p *ngIf="status === 'unknown'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_UNKNOWN' | translate }}
+            </p>
+            <p *ngIf="status === 'used'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_USED' | translate }}
+            </p>
+            <p *ngIf="status === 'cancelled'" class="ig-error">
+              <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'INVITE_CODE_CANCELLED' | translate }}
+            </p>
+            <p *ngIf="status === 'error'" class="ig-error">
+              <i class="bi bi-wifi-off" aria-hidden="true"></i>{{ 'INVITE_CODE_CHECK_ERROR' | translate }}
+            </p>
+          </div>
+
+          <button type="submit" class="ig-submit" [disabled]="status === 'checking'" [attr.aria-busy]="status === 'checking'">
+            <span *ngIf="status === 'checking'" class="ig-spinner" aria-hidden="true"></span>
+            <i *ngIf="status !== 'checking'" class="bi bi-key-fill" aria-hidden="true"></i>
+            <span>{{ (status === 'checking' ? 'INVITE_GATE_CHECKING_BUTTON' : 'INVITE_GATE_ENTER') | translate }}</span>
+          </button>
+        </form>
+
+        <!-- Valid: access granted, the sign-up opens by itself. -->
+        <div *ngIf="status === 'valid'" class="ig-welcome" role="status">
+          <span class="ig-welcome__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+          <p class="ig-welcome__title">{{ 'INVITE_GATE_WELCOME' | translate }}</p>
+          <p class="ig-welcome__sub">{{ 'INVITE_GATE_WELCOME_SUB' | translate }}</p>
+          <p class="ig-welcome__gift" *ngIf="invite?.planName">
+            <i class="bi bi-gift" aria-hidden="true"></i>
+            <span>{{ 'INVITE_GATE_GIFT' | translate:{ plan: invite?.planName, period: period } }}</span>
+          </p>
+          <button type="button" class="ig-submit" (click)="open()">
+            <span>{{ 'INVITE_GATE_CONTINUE' | translate }}</span>
+            <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
+          </button>
+          <span class="ig-welcome__bar" aria-hidden="true" [style.animation-duration.ms]="welcomeDelayMs"></span>
+        </div>
+      </div>
+
+      <!-- No code: apply on Instagram (follow, then « WAVE » in a direct message). -->
+      <div class="ig-apply" *ngIf="instagramAccount">
+        <span class="ig-apply__icon" aria-hidden="true"><i class="bi bi-instagram"></i></span>
+        <div class="ig-apply__text">
+          <p class="ig-apply__title">{{ 'INVITE_GATE_NO_CODE' | translate }}</p>
+          <p class="ig-apply__how" [innerHTML]="'INVITE_GATE_APPLY_HOW' | translate:{ handle: '<strong dir=&quot;ltr&quot;>' + instagramHandle + '</strong>' }"></p>
+        </div>
+        <a class="ig-apply__link" [href]="instagramDmUrl" target="_blank" rel="noopener">
+          <span>{{ 'INVITE_GATE_REQUEST' | translate }}</span>
+          <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
+        </a>
+      </div>
+
+      <p class="ig-member">
+        {{ 'INVITE_GATE_MEMBER' | translate }}
+        <a href="" (click)="$event.preventDefault(); signIn()">{{ 'INVITE_GATE_MEMBER_LINK' | translate }}</a>
+      </p>
+    </div>
+  </section>
+</main>

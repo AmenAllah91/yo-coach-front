@@ -17,11 +17,11 @@
       <div class="summary-top">
         <div>
           <span class="label">{{ 'MY_SUB_PLAN' | translate }}</span>
-          <strong class="plan-name">{{ state.planName || '—' }}</strong>
-          <small *ngIf="state.billingCycle">{{ (state.billingCycle === 'YEARLY' ? 'CHECKOUT_YEARLY' : 'CHECKOUT_MONTHLY') | translate }}</small>
+          <strong class="plan-name">{{ isInvited ? ('SUB_STATUS_INVITED' | translate) : (state.planName || '—') }}</strong>
+          <small *ngIf="state.billingCycle && !isFreePlan && !isInvited">{{ (state.billingCycle === 'YEARLY' ? 'CHECKOUT_YEARLY' : 'CHECKOUT_MONTHLY') | translate }}</small>
         </div>
-        <span class="status-badge" [ngClass]="'status-' + status.toLowerCase()">
-          {{ ('SUB_STATUS_' + status) | translate }}
+        <span *ngIf="!isInvited" class="status-badge" [ngClass]="'status-' + status.toLowerCase()">
+          {{ statusLabelKey | translate }}
         </span>
       </div>
 
@@ -30,21 +30,28 @@
         {{ 'MY_SUB_CLIENTS' | translate: { count: state.activeClients ?? 0, max: state.maxActiveClients } }}
       </p>
       <p *ngIf="isReadOnly" class="read-only-note">{{ 'NOTICE_READ_ONLY_TEXT' | translate }}</p>
-      <p *ngIf="state.planArchived" class="muted archived-note">{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p>
+      <p *ngIf="isInvited" class="muted">{{ 'BILLING_INVITED_NOTE' | translate }}</p>
+      <p *ngIf="state.planArchived && !isInvited" class="muted archived-note">{{ 'MY_SUB_PLAN_ARCHIVED' | translate: { plan: state.planName } }}</p>
+      <p *ngIf="guaranteedLine as g" class="muted guaranteed-note">{{ g.key | translate: g.params }}</p>
+      <p *ngIf="pendingChange as change" class="muted pending-change">{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: change }}</p>
       <p *ngIf="canChangePlan && state.suggestedDowngrade as d" class="muted">
         {{ 'MY_SUB_SUGGESTED_DOWNGRADE' | translate: { plan: d.planName } }}
         <button type="button" class="link" (click)="changePlan(d.planId)">{{ 'MY_SUB_SEE_PLAN' | translate }}</button>
       </p>
 
       <div class="actions">
-        <button *ngIf="isTrial" type="button" class="btn-primary" (click)="reactivate()">{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</button>
+        <button *ngIf="canUpgradeToPaid" type="button" class="btn-primary" (click)="reactivate()">{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</button>
         <button *ngIf="isReadOnly" type="button" class="btn-primary" (click)="reactivate()">{{ 'BANNER_REACTIVATE' | translate }}</button>
         <button *ngIf="canChangePlan" type="button" class="btn-primary" [disabled]="busy" (click)="changePlan()">{{ 'MY_SUB_CHANGE_PLAN' | translate }}</button>
         <button *ngIf="canResume" type="button" class="btn-primary" [disabled]="busy" (click)="resume()">{{ 'MY_SUB_RESUME' | translate }}</button>
         <button *ngIf="canCancel" type="button" class="btn-danger-link" [disabled]="busy" (click)="cancel()">{{ 'MY_SUB_CANCEL' | translate }}</button>
       </div>
       <p *ngIf="actionError" class="action-error" role="alert">{{ actionError | translate }}</p>
+      <p *ngIf="actionNotice" class="action-notice" role="status">{{ actionNotice | translate }}</p>
     </div>
+
+    <!-- AFF-28: referral credit -->
+    <app-referral-credit-card *ngIf="!isInvited" [state]="state"></app-referral-credit-card>
 
     <!-- SUB-62: card saved at Stripe -->
     <div *ngIf="paidByCard" class="card payment-method">
@@ -73,12 +80,13 @@
       </div>
     </div>
 
-    <!-- Invoices -->
-    <div class="card">
+    <!-- Invoices (none while invited, 2026-12-20) -->
+    <div *ngIf="!isInvited" class="card">
       <h2>{{ 'MY_SUB_INVOICES' | translate }}</h2>
-      <p *ngIf="!invoices.length" class="muted">{{ 'MY_SUB_NO_INVOICE' | translate }}</p>
+      <p *ngIf="invoicesLoading" class="muted" role="status">{{ 'LOADING' | translate }}</p>
+      <p *ngIf="!invoicesLoading && !invoices.length" class="muted">{{ 'MY_SUB_NO_INVOICE' | translate }}</p>
       <ul *ngIf="invoices.length" class="invoice-list">
-        <li *ngFor="let invoice of invoices" class="invoice-row">
+        <li *ngFor="let invoice of pagedInvoices" class="invoice-row">
           <div class="invoice-main">
             <strong>{{ invoice.planName || ('MY_SUB_INVOICE' | translate) }}</strong>
             <small>
@@ -87,15 +95,23 @@
             </small>
           </div>
           <div class="invoice-side">
+            <small *ngIf="creditLine(invoice) as c" class="credit-line">{{ 'MY_SUB_INVOICE_WITH_CREDIT' | translate: c }}</small>
             <strong class="amount">{{ money(invoice.amount, invoice.currency) }}</strong>
             <small *ngIf="usd(invoice.amount, invoice.currency) as d" class="usd-approx" [title]="'USD_CHARGED_IN_TND' | translate">{{ 'USD_APPROX' | translate: { amount: d } }}</small>
-            <span class="invoice-status" [ngClass]="'invoice-' + (invoice.status || '').toLowerCase()">{{ statusKey(invoice.status) | translate }}</span>
+            <span class="invoice-status" [ngClass]="'invoice-' + (invoice.status || '').toLowerCase()">{{ invoiceStatusKey(invoice) | translate }}</span>
             <button *ngIf="isPayable(invoice)" type="button" class="btn-pay" [disabled]="payingInvoiceId != null" (click)="pay(invoice)">
               {{ (payingInvoiceId === invoice.id ? 'CHECKOUT_REDIRECTING' : state.autoCharge && state.card ? 'MY_SUB_PAY_WITH_CARD' : 'BANNER_PAY') | translate: { card: cardLabel } }}
             </button>
           </div>
         </li>
       </ul>
+      <div class="app-pagination" *ngIf="invoicePageCount > 1">
+        <button type="button" class="page-btn" [disabled]="invoicePage === 0" [attr.aria-label]="'PREVIOUS_PAGE' | translate" (click)="goToInvoicePage(invoicePage - 1)">&lt;</button>
+        <button type="button" class="page-btn" *ngFor="let page of invoicePages" [class.active]="page === invoicePage" [attr.aria-current]="page === invoicePage ? 'page' : null" (click)="goToInvoicePage(page)">{{ page + 1 }}</button>
+        <button type="button" class="page-btn" [disabled]="invoicePage === invoicePageCount - 1" [attr.aria-label]="'NEXT_PAGE' | translate" (click)="goToInvoicePage(invoicePage + 1)">&gt;</button>
+      </div>
     </div>
   </ng-container>
 </section>
+
+<app-cancel-subscription-dialog *ngIf="cancelDialog as dialog" [until]="dialog.until" (answer)="closeCancelDialog($event)"></app-cancel-subscription-dialog>

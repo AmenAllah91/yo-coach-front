@@ -13,6 +13,10 @@
       </div>
       <h3>{{ 'ARE_YOU_SURE' | translate }}</h3>
       <p>{{ 'DELETE_PROGRAM_CONFIRMATION' | translate:{name: programToDelete?.name} }}</p>
+      <p class="keep-copy" *ngIf="clientsKeepCopy">
+        <i-feather name="users"></i-feather>
+        {{ 'DELETE_PROGRAM_CLIENTS_KEEP_COPY' | translate }}
+      </p>
     </div>
 
     <div class="modal-footer">

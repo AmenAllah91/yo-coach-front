@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostBinding, Input, OnDestroy, OnInit } from '@angular/core';
+import { PlanFeatureListComponent } from 'app/components/plan-feature-list/plan-feature-list.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
@@ -10,7 +11,7 @@ import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachSubscriptionState, indicativeUsd, cardLabel } from 'app/models/coach-subscription-state.model';
-import { CheckoutQuote, SalesBillingCycle, SubscriptionPlanDto, priceInCurrency, formatAmount } from 'app/models/subscription-onboarding.model';
+import { CheckoutQuote, SalesBillingCycle, SubscriptionPlanDto, priceInCurrency, formatAmount, isUnlimitedUnits } from 'app/models/subscription-onboarding.model';
 
 /** Promo code refusals that have their own message (SUB-45); anything else gets the generic one. */
 const PROMO_ERRORS = ['COUPON_NOT_FOUND', 'COUPON_EXPIRED', 'COUPON_NOT_FOR_PLAN', 'COUPON_EXHAUSTED',
@@ -27,18 +28,25 @@ const PAYABLE_STATUSES = ['TRIAL', 'EXPIRED', 'CANCELLED', 'PENDING'];
  * the active clients are greyed, and "Pay with Flouci" creates the invoice (checkout) then opens the Flouci page.
  * SUB-45: the amount shown is the one YoSales will bill (promo codes included), and the coach can enter a promo code.
  */
+import { PaymentIncidentNoticeComponent, incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
+
 @Component({
   selector: 'app-subscription-checkout',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, FeatherModule],
+  imports: [CommonModule, RouterModule, TranslateModule, FeatherModule, PaymentIncidentNoticeComponent, PlanFeatureListComponent],
   templateUrl: './subscription-checkout.component.html',
   styleUrl: './subscription-checkout.component.scss',
 })
 export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
+  /** Shown inside Réglages › Abonnement (2026-12-09, the one subscription page): no title, no « already active » box. */
+  @HostBinding('class.embedded') @Input() embedded = false;
+
   loading = true;
   loadError = false;
   paying = false;
   payError = '';
+  /** Audit 2026-11-27: payment down (payment incident): the coach was let in without paying. */
+  payNotice = '';
   state: CoachSubscriptionState | null = null;
   plans: SubscriptionPlanDto[] = [];
   cycle: SalesBillingCycle = 'MONTHLY';
@@ -81,7 +89,12 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
           return;
         }
         this.state = state;
-        this.plans = [...plans].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+        // Free plan (2026-11-10): offered to any account not already on it. Test 15 (2026-12-19): an account that
+        // already paid may choose it too (an end without payment moves there anyway).
+        const freeOffered = !state.freePlan;
+        this.plans = plans
+          .filter((p) => !this.isFree(p) || freeOffered)
+          .sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
         const current = this.plans.find((p) => p.id === state.planId);
         this.cycle = current?.billingCycle ?? (this.hasCycle('MONTHLY') ? 'MONTHLY' : 'YEARLY');
         this.selectedPlanId = current && !this.isTooSmall(current) ? current.id : null;
@@ -91,14 +104,21 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
   }
 
   /** The quote of the selected plan, when it is the one shown (it can arrive after a plan change). */
-  /** SUB-61: currency of the payment (from the quote of YoSales: USD by Stripe abroad, TND by Flouci). */
+  /** SUB-61: currency of the payment (from the quote of YoSales: USD by Stripe abroad, TND by Flouci or ClicToPay). */
   get currency(): string {
-    return (this.selectedQuote?.currency ?? this.state?.currency ?? 'TND').toUpperCase();
+    // Payment audit D11: before any quote, the currency of the next payment (not the one stored at the trial).
+    return (this.selectedQuote?.currency ?? this.state?.checkoutCurrency ?? this.state?.currency ?? 'TND').toUpperCase();
+  }
+
+  /** The method of the next payment, decided by YoSales (Flouci, ClicToPay, Stripe...). */
+  get paymentMethod(): string {
+    // The method of the selected plan first (review 2026-10-26: a plan without dollar price is paid by Flouci in TND).
+    return (this.selectedQuote?.gateway ?? this.state?.checkoutPaymentGateway ?? this.state?.paymentGateway ?? 'FLOUCI').toUpperCase();
   }
 
   /** SUB-62: "Visa •••• 4242" when the payment is charged on the saved card (reactivation), empty otherwise. */
   get savedCard(): string {
-    return this.currency === 'USD' && this.state?.autoCharge && this.state?.card ? cardLabel(this.state.card) : '';
+    return this.paymentMethod === 'STRIPE' && this.state?.autoCharge && this.state?.card ? cardLabel(this.state.card) : '';
   }
 
   /** SUB-61: "50 TND" or "15 $". */
@@ -174,7 +194,17 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
   }
 
   get canPay(): boolean {
-    return !!this.state?.status && PAYABLE_STATUSES.includes(this.state.status);
+    // Free plan (2026-11-10): ACTIVE on the free plan chooses its first paid plan here too.
+    return !!this.state?.freePlan || (!!this.state?.status && PAYABLE_STATUSES.includes(this.state.status));
+  }
+
+  get isFreePlan(): boolean {
+    return !!this.state?.freePlan;
+  }
+
+  /** Free plan (2026-11-10): a plan priced 0 (flag of YoSales, else its price). */
+  isFree(plan: SubscriptionPlanDto): boolean {
+    return plan.free ?? plan.price === 0;
   }
 
   get isTrial(): boolean {
@@ -223,22 +253,43 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
     return active != null && plan.toUnits != null && active > plan.toUnits;
   }
 
+  /** No client limit (YoSales stores it as the largest whole number). */
+  unlimited(plan: SubscriptionPlanDto): boolean {
+    return isUnlimitedUnits(plan.toUnits);
+  }
+
+  /**
+   * 2026-12-19: the plan marked « Recommandé »: the smallest paid plan that holds the coach's active clients (only when
+   * there is a choice between several paid plans).
+   */
+  get recommendedPlanId(): number | null {
+    const paid = this.visiblePlans.filter((p) => !this.isFree(p) && !this.isTooSmall(p));
+    if (paid.length < 2 || this.visiblePlans.filter((p) => !this.isFree(p)).length < 2) return null;
+    return paid.reduce((best, p) => ((p.toUnits ?? Infinity) < (best.toUnits ?? Infinity) ? p : best)).id;
+  }
+
   isCurrent(plan: SubscriptionPlanDto): boolean {
     return plan.id === this.state?.planId;
   }
 
+  get paymentsPaused(): boolean {
+    return this.stateService.paymentsPaused;
+  }
+
   pay(): void {
     const plan = this.selectedPlan;
+    // Audit 2026-11-27: allowed during a payment incident too: the coach goes through without paying until it works again.
     if (!plan || this.paying || !this.canPay) return;
     this.paying = true;
     this.payError = '';
+    this.payNotice = '';
     this.billingService
       .checkout(plan.id)
       .pipe(
         // SUB-49: an invoice already paid by a 100% promo code never goes to Flouci.
         switchMap((invoice) => invoice?.status === 'PAID'
           ? of({ invoiceId: invoice.id, status: 'PAID', redirectUrl: null as string | null })
-          : this.billingService.initiateInvoicePayment(invoice.id, 'FLOUCI').pipe(map((r) => ({ ...r, invoiceId: invoice.id })))),
+          : this.billingService.initiateInvoicePayment(invoice.id).pipe(map((r) => ({ ...r, invoiceId: invoice.id })))),
         takeUntil(this.destroy$),
       )
       .subscribe({
@@ -253,6 +304,12 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
             return;
           }
           this.paying = false;
+          const incident = incidentAccessMessage(response?.status);
+          if (incident) {
+            this.payNotice = incident;
+            this.stateService.refresh().subscribe(); // the access is back: banner, read-only mode, limits
+            return;
+          }
           this.payError = 'CHECKOUT_PAYMENT_PAGE_ERROR';
         },
         error: (error: HttpErrorResponse) => {
@@ -272,7 +329,7 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/coach-dashboard']);
   }
 
-  /** Leaves the app for the Flouci payment page. */
+  /** Leaves the app for the payment page (Flouci, ClicToPay, Stripe). */
   protected redirectTo(url: string): void {
     window.location.assign(url);
   }
@@ -292,6 +349,8 @@ export class SubscriptionCheckoutComponent implements OnInit, OnDestroy {
 
   private selectDefaultIfNeeded(): void {
     if (this.selectedPlanId != null) return;
-    this.selectedPlanId = this.visiblePlans.find((p) => !this.isTooSmall(p))?.id ?? null;
+    // A paid plan first: the free plan is never the default choice of the payment screen.
+    const fitting = this.visiblePlans.filter((p) => !this.isTooSmall(p));
+    this.selectedPlanId = (fitting.find((p) => !this.isFree(p)) ?? fitting[0])?.id ?? null;
   }
 }

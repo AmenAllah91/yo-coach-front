@@ -1,0 +1,43 @@
+<section class="mp">
+  <header class="page-header">
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'PAY_MY_PAYMENTS' | translate }}</h1>
+      <p>{{ 'PAY_MY_SUBTITLE' | translate }}</p>
+    </div>
+  </header>
+
+  <p class="mp-muted" *ngIf="loading">{{ 'LOADING' | translate }}</p>
+  <div class="pay-feedback pay-feedback--error" *ngIf="error" role="alert">{{ error }}</div>
+
+  <ng-container *ngIf="!loading && data">
+    <div class="mp-summary">
+      <span class="pay-status pay-status--{{ data.state | lowercase }}">{{ stateLabel }}</span>
+    </div>
+
+    <div class="mp-pending" *ngIf="data.pending as p">
+      <div>
+        <strong>{{ p.offerName }}</strong>
+        <span class="mp-muted">{{ format.money(p.amount, p.currency) }} · {{ format.duration(p.durationDays) }}</span>
+      </div>
+      <a *ngIf="p.payUrl" class="pay-button pay-button--primary" [href]="p.payUrl">{{ 'PAY_PAY_NOW' | translate }}</a>
+    </div>
+
+    <h2 class="mp-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h2>
+    <p class="mp-muted" *ngIf="data.history.length === 0">{{ 'PAY_HISTORY_EMPTY' | translate }}</p>
+    <ul class="mp-history" *ngIf="data.history.length > 0">
+      <li *ngFor="let p of data.history">
+        <div class="mp-history__main">
+          <strong>{{ p.offerName }}</strong>
+          <span *ngIf="p.status === 'PAID' && p.coveredFrom">{{ 'PAY_PERIOD' | translate: { from: format.date(p.coveredFrom), until: format.date(p.coveredUntil) } }}</span>
+          <span *ngIf="p.status === 'PENDING'">{{ 'PAY_ASKED_ON' | translate: { date: format.date(p.createdAt) } }}</span>
+        </div>
+        <div class="mp-history__side">
+          <span class="mp-amount">{{ format.money(p.amount, p.currency) }}</span>
+          <span class="pay-status pay-status--{{ p.status | lowercase }}">{{ (p.status === 'PAID' ? 'PAY_STATUS_PAID' : 'PAY_STATUS_PENDING') | translate }}</span>
+        </div>
+      </li>
+    </ul>
+    <p class="mp-muted mp-note">{{ 'PAY_MY_REFUND_NOTE' | translate }}</p>
+  </ng-container>
+</section>

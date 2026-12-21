@@ -4,16 +4,19 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
-import { Subject, forkJoin, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachInvoice } from 'app/models/coach-invoice.model';
-import { CoachSubscriptionState, cardExpiry, cardLabel, indicativeUsd } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
+import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
+import { ReferralCreditCardComponent } from 'app/components/referral/referral-credit-card/referral-credit-card.component';
+import { incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
 
 /** Invoices the coach can still pay. */
 const PAYABLE = ['UNPAID', 'OVERDUE', 'PENDING'];
@@ -21,6 +24,8 @@ const PAYABLE = ['UNPAID', 'OVERDUE', 'PENDING'];
 const CANCELLABLE = ['ACTIVE', 'TRIAL', 'PAST_DUE'];
 /** Read-only statuses: the coach reactivates through the payment screen (SUB-18). */
 const READ_ONLY = ['EXPIRED', 'CANCELLED', 'PENDING'];
+/** Invoices per page of the invoice list. */
+export const INVOICES_PER_PAGE = 5;
 
 /**
  * SUB-37: "My subscription": plan, status, next payment date, invoices (pay an open one), cancel / take the
@@ -29,7 +34,7 @@ const READ_ONLY = ['EXPIRED', 'CANCELLED', 'PENDING'];
 @Component({
   selector: 'app-my-subscription',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule],
+  imports: [CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent],
   templateUrl: './my-subscription.component.html',
   styleUrl: './my-subscription.component.scss',
 })
@@ -48,15 +53,24 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     return (currency ?? 'TND').toUpperCase() === 'TND' ? indicativeUsd(amountTnd, this.state) : null;
   }
   invoices: CoachInvoice[] = [];
+  /** The invoices come from YoSales, slower than the plan: they load in their own block. */
+  invoicesLoading = false;
+  /** Page of the invoice list, from 0. */
+  invoicePage = 0;
   busy = false;
+  /** SUB-35: cancellation dialog shown, with the last day of access. */
+  cancelDialog: { until: string } | null = null;
+  private resolveCancelDialog?: (confirmed: boolean) => void;
   payingInvoiceId: number | null = null;
   actionError = '';
-  private destroy$ = new Subject<void>();
+  /** Audit 2026-11-27: payment down (payment incident): the coach was let in without paying. */
+  actionNotice = '';
+  protected destroy$ = new Subject<void>();
 
   constructor(
-    private stateService: CoachSubscriptionStateService,
+    protected stateService: CoachSubscriptionStateService,
     private billing: CoachBillingService,
-    private translate: TranslateService,
+    protected translate: TranslateService,
     private router: Router,
   ) {}
 
@@ -71,7 +85,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
 
   /** SUB-62: the subscription is paid by card (Stripe): card, automatic renewal, change of card. */
   get paidByCard(): boolean {
-    return (this.state?.paymentGateway ?? '').toUpperCase() === 'STRIPE';
+    return !this.isInvited && (this.state?.paymentGateway ?? '').toUpperCase() === 'STRIPE';
   }
 
   get cardLabel(): string {
@@ -130,24 +144,60 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.closeCancelDialog(false);
     this.destroy$.next();
     this.destroy$.complete();
   }
 
+  /**
+   * The plan shows at once with the state already read in this session, then refreshes; the invoices (slower,
+   * from YoSales) arrive in their own block instead of holding the whole page.
+   */
   load(): void {
-    this.loading = true;
+    const known = this.stateService.snapshot;
+    this.loading = !known;
     this.loadError = false;
-    forkJoin({
-      state: this.stateService.refresh(),
-      invoices: this.billing.getInvoices().pipe(catchError(() => of(null))),
-    })
+    if (known) this.state = known;
+    this.stateService.refresh()
       .pipe(takeUntil(this.destroy$))
-      .subscribe(({ state, invoices }) => {
+      .subscribe((state) => {
         this.loading = false;
-        this.state = state;
-        this.invoices = invoices ?? [];
-        this.loadError = !state;
+        this.state = state ?? (known || null);
+        this.loadError = !this.state;
       });
+
+    // The invoices already read in this session (or prefetched by the settings page) show at once, then refresh.
+    const knownInvoices = this.billing.invoicesSnapshot;
+    if (knownInvoices) this.invoices = knownInvoices;
+    this.invoicesLoading = !knownInvoices;
+    this.billing.getInvoices()
+      .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
+      .subscribe((invoices) => {
+        this.invoicesLoading = false;
+        this.invoices = invoices ?? [];
+        // After a reload (payment, cancellation) the coach stays on the same page when it still exists.
+        this.invoicePage = Math.min(this.invoicePage, Math.max(0, this.invoicePageCount - 1));
+      });
+  }
+
+  get invoicePageCount(): number {
+    return Math.ceil(this.invoices.length / INVOICES_PER_PAGE);
+  }
+
+  /** Page numbers of the invoice list, from 0. */
+  get invoicePages(): number[] {
+    return Array.from({ length: this.invoicePageCount }, (_, page) => page);
+  }
+
+  /** The invoices of the current page. */
+  get pagedInvoices(): CoachInvoice[] {
+    const start = this.invoicePage * INVOICES_PER_PAGE;
+    return this.invoices.slice(start, start + INVOICES_PER_PAGE);
+  }
+
+  goToInvoicePage(page: number): void {
+    if (page < 0 || page >= this.invoicePageCount || page === this.invoicePage) return;
+    this.invoicePage = page;
   }
 
   get status(): string {
@@ -155,14 +205,16 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
   }
 
   get canCancel(): boolean {
-    return CANCELLABLE.includes(this.status) && !this.state?.cancelAtPeriodEnd;
+    return !this.isInvited && CANCELLABLE.includes(this.status) && !this.state?.cancelAtPeriodEnd && !this.isFreePlan;
   }
 
   get canResume(): boolean {
-    return CANCELLABLE.includes(this.status) && !!this.state?.cancelAtPeriodEnd;
+    return !this.isInvited && CANCELLABLE.includes(this.status) && !!this.state?.cancelAtPeriodEnd;
   }
 
   get isReadOnly(): boolean {
+    // An invited coach has full access whatever the status of the plan under the invitation (a trial over...).
+    if (this.isInvited) return false;
     return READ_ONLY.includes(this.status) || (!!this.state?.readOnly && !this.state?.status);
   }
 
@@ -170,13 +222,44 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     return this.status === 'TRIAL';
   }
 
+  /** Free plan (2026-11-10): active on a plan priced 0: no date, nothing to cancel; the paid plan is chosen at the checkout. */
+  get isFreePlan(): boolean {
+    return !!this.state?.freePlan;
+  }
+
+  /**
+   * "Upgrade to a paid plan": during the trial and on the free plan (both lead to the payment screen). Never for an
+   * invited coach (2026-12-20): no plan, no price while the invitation runs.
+   */
+  get canUpgradeToPaid(): boolean {
+    return !this.isInvited && (this.isTrial || this.isFreePlan);
+  }
+
+  /**
+   * 2026-12-18: the coach came with a personal invitation. The page only says « Invité »: what comes after is not
+   * decided, so no plan name, no date, never « unlimited forever ». 2026-12-20: no price either: no plans, no buttons to
+   * pay or change, no card, no invoices, no referral credit. Everything comes back by itself once the invitation ends.
+   */
+  get isInvited(): boolean {
+    return !!this.state?.complimentary;
+  }
+
+  /** The badge says "Free" on the free plan, the status otherwise. */
+  get statusLabelKey(): string {
+    if (this.isInvited) return 'SUB_STATUS_INVITED';
+    return this.isFreePlan ? 'SUB_STATUS_FREE' : 'SUB_STATUS_' + this.status;
+  }
+
   /** The main date line of the summary, already translated with its date. */
   get dateLine(): { key: string; date: string } | null {
     const s = this.state;
-    if (!s) return null;
+    if (!s || this.isInvited) return null;
     const zone = s.timeZone || undefined;
     if (s.cancelAtPeriodEnd && s.accessUntil) {
       return { key: 'MY_SUB_ACCESS_UNTIL', date: MySubscriptionComponent.lastDay(s.accessUntil, zone) };
+    }
+    if (s.freePlan) {
+      return { key: 'MY_SUB_FREE_NO_END', date: '' };
     }
     switch (s.status) {
       case 'TRIAL':
@@ -192,6 +275,23 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Plan change scheduled by YoSales (downgrade, yearly -> monthly, renewal paid ahead): target plan and day. */
+  get pendingChange(): { plan: string; date: string } | null {
+    const change = this.state?.pendingPlanChange;
+    if (this.isInvited || !change?.planName || !change.effectiveAt) return null;
+    return { plan: change.planName, date: MySubscriptionComponent.day(change.effectiveAt, this.state?.timeZone || undefined) };
+  }
+
+  /** PRIX-07: "former price kept" after a price increase, with the day the current price applies when it ends. */
+  get guaranteedLine(): { key: string; params: Record<string, string> } | null {
+    const g = this.isInvited ? null : guaranteedPriceOf(this.state);
+    if (!g) return null;
+    return {
+      key: g.until ? 'MY_SUB_PRICE_GUARANTEED_UNTIL' : 'MY_SUB_PRICE_GUARANTEED',
+      params: { price: this.money(g.price), planPrice: this.money(g.planPrice), date: g.until ? MySubscriptionComponent.day(g.until, GUARANTEE_ZONE) : '' },
+    };
+  }
+
   /** For the template: yyyy-MM-dd as dd/MM/yyyy. */
   formatDay(day: string | null | undefined): string {
     return MySubscriptionComponent.formatDay(day);
@@ -205,12 +305,26 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     return 'INVOICE_STATUS_' + (invoiceStatus || 'UNKNOWN').toUpperCase();
   }
 
+  /** AFF-28: an invoice entirely paid by the referral credit says so. */
+  invoiceStatusKey(invoice: CoachInvoice): string {
+    const paidByCredit = (invoice.status || '').toUpperCase() === 'PAID' && (invoice.referralCreditAmount ?? 0) > 0 && (invoice.amount ?? 0) <= 0;
+    return paidByCredit ? 'INVOICE_STATUS_PAID_BY_CREDIT' : this.statusKey(invoice.status);
+  }
+
+  /** AFF-28: "Total 89,000 DT · referral credit −26,700 DT" for an invoice reduced by the credit (null otherwise). */
+  creditLine(invoice: CoachInvoice): { total: string; credit: string } | null {
+    const credit = invoice.referralCreditAmount ?? 0;
+    if (credit <= 0) return null;
+    return { total: this.money((invoice.amount ?? 0) + credit, invoice.currency), credit: this.money(credit, invoice.currency) };
+  }
+
   pay(invoice: CoachInvoice): void {
     if (this.payingInvoiceId != null || !this.isPayable(invoice)) return;
     this.payingInvoiceId = invoice.id;
     this.actionError = '';
-    // The system chooses Flouci (SUB-20).
-    this.billing.initiateInvoicePayment(invoice.id, 'FLOUCI').subscribe({
+    this.actionNotice = '';
+    // The system chooses the method (Flouci, ClicToPay, Stripe; SUB-20).
+    this.billing.initiateInvoicePayment(invoice.id).subscribe({
       next: (response) => {
         const url = response?.redirectUrl?.trim();
         if (url) {
@@ -223,6 +337,12 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
           return;
         }
         this.payingInvoiceId = null;
+        const incident = incidentAccessMessage(response?.status);
+        if (incident) {
+          this.actionNotice = incident;
+          this.load(); // the access is back: state, banner, invoices
+          return;
+        }
         this.actionError = 'CHECKOUT_PAYMENT_PAGE_ERROR';
       },
       error: () => {
@@ -236,13 +356,23 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
     if (!this.canCancel || this.busy) return;
     const until = this.state?.accessUntil
       ? MySubscriptionComponent.lastDay(this.state.accessUntil, this.state.timeZone || undefined) : '';
-    const confirmed = await this.confirm(
-      this.translate.instant('MY_SUB_CANCEL_CONFIRM_TITLE'),
-      this.translate.instant('MY_SUB_CANCEL_CONFIRM_TEXT', { date: until }),
-      this.translate.instant('MY_SUB_CANCEL'),
-    );
+    const confirmed = await this.confirmCancellation(until);
     if (!confirmed) return;
     this.run(this.billing.cancelSubscription());
+  }
+
+  /** Opens the cancellation dialog; the coach's answer settles the returned promise. */
+  protected confirmCancellation(until: string): Promise<boolean> {
+    this.resolveCancelDialog?.(false);
+    this.cancelDialog = { until };
+    return new Promise((resolve) => (this.resolveCancelDialog = resolve));
+  }
+
+  closeCancelDialog(confirmed: boolean): void {
+    const resolve = this.resolveCancelDialog;
+    this.cancelDialog = null;
+    this.resolveCancelDialog = undefined;
+    resolve?.(confirmed);
   }
 
   resume(): void {
@@ -256,7 +386,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
 
   /** SUB-46: a paying coach changes plan (upgrade, downgrade, monthly / yearly). */
   get canChangePlan(): boolean {
-    return this.status === 'ACTIVE';
+    return !this.isInvited && this.status === 'ACTIVE' && !this.isFreePlan;
   }
 
   changePlan(planId?: number): void {

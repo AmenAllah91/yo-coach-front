@@ -21,7 +21,8 @@ export interface ProgressPicture {
 export interface SaveProgressPictureRequest {
   imageUrl: string;
   groupId?: string;
-  weight: number;
+  /** None for a picture taken in a check-in (the check-in has its own weight question). */
+  weight: number | null;
   pose?: string;
   note?: string;
   date: string;
@@ -36,19 +37,21 @@ export class ProgressPicturesService {
 
   constructor(private http: HttpClient) {}
 
-  createProgressPicture(body: SaveProgressPictureRequest): Observable<ProgressPicture> {
-    return this.http.post<ProgressPicture>(this.apiUrl, body);
+  createProgressPicture(body: SaveProgressPictureRequest, skipLoader = false): Observable<ProgressPicture> {
+    return this.http.post<ProgressPicture>(this.apiUrl, body, { headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
 
   updateProgressPicture(id: string, body: SaveProgressPictureRequest): Observable<ProgressPicture> {
     return this.http.put<ProgressPicture>(`${this.apiUrl}${id}`, body);
   }
 
-  getProgressPicturesByClient(clientId: string): Observable<ProgressPicture[]> {
-    return this.http.get<ProgressPicture[]>(`${this.apiUrl}client/${clientId}`);
+  getProgressPicturesByClient(clientId: string, skipLoader = false): Observable<ProgressPicture[]> {
+    return this.http.get<ProgressPicture[]>(`${this.apiUrl}client/${clientId}`, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
-  deleteProgressPicture(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}${id}`);
+  deleteProgressPicture(id: string, skipLoader = false): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}${id}`, { headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
 }

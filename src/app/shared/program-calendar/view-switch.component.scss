@@ -1,0 +1,13 @@
+/* « Liste | Calendrier » : deux boutons dans un cadre gris, celui qui est choisi en blanc. */
+:host { display: inline-flex; flex: 0 0 auto; }
+.vs { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 10px;
+  background: light-dark(#f1f5f9, #171a1e); }
+.vs__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+  color: light-dark(#475569, #bfc5ce); font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background-color .15s, color .15s, box-shadow .15s; }
+.vs__ico { display: inline-flex; flex: 0 0 auto; width: 16px; height: 16px; }
+.vs__btn:hover:not(.is-on) { color: #44b4df; }
+.vs__btn.is-on { background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); box-shadow: 0 1px 3px rgba(15, 23, 42, .14); }
+.vs__btn.is-on .vs__ico { color: #44b4df; }
+.vs__btn:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
+@media (max-width: 900px) { .vs__label { display: none; } .vs__btn { padding: 0 9px; } }

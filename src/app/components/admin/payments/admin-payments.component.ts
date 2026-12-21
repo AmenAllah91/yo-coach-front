@@ -8,10 +8,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Subject, debounceTime, distinctUntilChanged, switchMap, tap, catchError, of } from 'rxjs';
 import { AdminPaymentsService, PaymentPage, PaymentFilters } from '../../../service/admin-payments.service';
 
+import { PaymentIncidentCardComponent } from '../payment-incident/payment-incident-card.component';
 @Component({selector:'app-admin-payments',standalone:true,
-  imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule],
+  imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule,PaymentIncidentCardComponent],
   templateUrl:'./admin-payments.component.html',styleUrl:'./admin-payments.component.scss'})
 export class AdminPaymentsComponent implements OnInit {
+  /** 2026-12-14: Finance reads this page too; the payment incident (start / end) stays with administrators. */
+  readonly isAdmin = (() => { try { return JSON.parse(sessionStorage.getItem('roles') || '[]').some((r: string) => ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r)); } catch { return false; } })();
   filters:PaymentFilters=this.emptyFilters();
   result:PaymentPage|null=null;loading=true;error=false;
   methods:string[]=[];currencies:string[]=[];

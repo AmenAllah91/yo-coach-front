@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener, inject } from '@angular/core';
+import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -7,20 +8,56 @@ import { NgScrollbar } from 'ngx-scrollbar';
 import { AuthService } from '@config/auth.service';
 import { RouteInfo } from './sidebar.metadata';
 import { ROUTES } from './sidebar-items';
+import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
+import { teamPageOpen } from '@config/guard/team-space.guard';
 import { filter } from 'rxjs/operators';
 import { Subject, takeUntil } from 'rxjs';
 import { UsersService } from 'app/service/users.service';
+import { ChatService } from 'app/service/chat.service';
 import { DocumentService } from 'app/service/document.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
-import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { CoachSubscriptionStateService, FEATURE, featureLocked } from 'app/service/coach-subscription-state.service';
+import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
+import { CheckinInboxService } from 'app/service/checkin-inbox.service';
+import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
+import { SupportService } from 'app/service/support.service';
+import { AppFeedbackService } from 'app/service/app-feedback.service';
+import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
 const HOVER_OPEN_DELAY_MS = 80;
 /** Payment screen (SUB-22). */
 export const CHECKOUT_PATH = '/subscription/checkout';
+/** Screen showing one invoice and its amount, paid after a confirmation (SUB-36): /billing/pay?invoiceId=... */
+export const PAY_INVOICE_PATH = '/billing/pay';
 /** Paid branding pages (SUB-27): a lock is shown on them during the trial (decision SUB-03). */
-const BRANDING_PATHS = ['/theme', '/websites/create'];
+const WEBSITE_PATH = '/websites/create';
+/** The coach's check-in templates (menu « Check-ins › Templates »). */
+const CHECKINS_PATH = '/forms';
+/** The coach's check-in answers (menu « Check-ins › Client answers »): its badge counts the answers to read. */
+const CHECKIN_ANSWERS_PATH = '/forms/manage-checkins';
+const BRANDING_PATHS = ['/theme', WEBSITE_PATH];
+/** Referral page, opened by the card above the account (2026-11-30: no longer in the Business menu). */
+const REFERRAL_PATH = '/referral';
+/** Plan features (2026-11-11): the menu entries a plan can lock, and their code. */
+const PATH_FEATURES: Record<string, string> = {
+  [WEBSITE_PATH]: FEATURE.WEBSITE,
+  '/theme': FEATURE.BRANDING,
+  [CHECKINS_PATH]: FEATURE.CHECKINS,
+  [CHECKIN_ANSWERS_PATH]: FEATURE.CHECKINS,
+  '/tasks': FEATURE.TASKS,
+  '/grow/contact-form': FEATURE.CONTACT_FORM,
+  [REFERRAL_PATH]: FEATURE.REFERRAL,
+};
+/** The leads of the website and of the contact form. */
+const LEADS_PATH = '/websites/leads';
+/** Feature switches (2026-12-15): the menu entries hidden while the admin turned their feature off. */
+const SWITCHED_PATHS: Record<string, FeatureSwitchCode> = {
+  [WEBSITE_PATH]: 'feature.website',
+  '/theme': 'feature.branding',
+  '/grow/contact-form': 'feature.contact_form',
+};
 
 @Component({
   selector: 'app-sidebar',
@@ -50,13 +87,23 @@ export class SidebarComponent implements OnInit, OnDestroy {
   accountMenuOpen = false;
   userPhotoUrl = '';
   userFullName = sessionStorage.getItem('username') || '';
+  /** Founding Coach badge under the name (2026-12-18). */
+  foundingCoach = false;
+
   userRoleKey = 'CLIENT';
   /** Days of free trial left, null when the coach is not in a trial (button hidden). */
   trialDaysLeft: number | null = null;
+  /** Free plan (2026-11-10): "2/3 clients" under the upgrade button; null when the coach is not on the free plan. */
+  freePlanUsage: { count: number; max: number | null } | null = null;
   readonly checkoutPath = CHECKOUT_PATH;
+  /** Client menu: the coach, shown at the bottom (a click opens the chat). Null until known / for the other roles. */
+  coach: { name: string; avatar: string } | null = null;
   brandingLocked = false;
+  websiteLocked = false;
   private destroy$ = new Subject<void>();
   @Output() sidebarToggle = new EventEmitter<boolean>();
+
+  private foundingWelcome = inject(FoundingWelcomeService);
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -66,12 +113,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private documentService: DocumentService,
     private coachSettingsService: CoachSettingsService,
     private subscriptionStateService: CoachSubscriptionStateService,
+    private chatService: ChatService,
+    private checkinInbox: CheckinInboxService,
+    private teamSpace: TeamSpaceService,
   ) {}
 
   async ngOnInit() {
     this.setExpanded(this.isDesktop && this.readPinnedPreference());
     this.roles = await this.authService.extractRoles();
-    this.userRoleKey = this.roles.includes('ROLE_COACH')
+    // Team of coaches (TEAM-10): in a head coach's space the account works as his assistant.
+    this.userRoleKey = this.teamSpace.isTeamSpace()
+      ? 'COACH_TEAM_ROLE_ASSISTANT'
+      : this.roles.includes('ROLE_COACH')
       ? 'COACH'
       : this.roles.includes('ROLE_ADMIN')
         ? 'ADMIN'
@@ -79,8 +132,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.initializeSidebar();
     if (this.roles.includes('ROLE_COACH')) {
-      this.loadSubscriptionState();
       this.coachSettingsService.configChanges$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe((config) => (this.nutritionSettings = config?.nutrition ?? null));
+      this.loadSubscriptionState();
+      if (!this.inTeamSpace || this.teamSpace.canRead('TRACKING')) this.followCheckinBadge();
+      if (!this.inTeamSpace) this.coachSettingsService.configChanges$
         .pipe(takeUntil(this.destroy$))
         .subscribe((config) => {
           if (config.publicProfile?.photoUrl) {
@@ -88,6 +145,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           }
         });
     }
+    if (this.userRoleKey === 'CLIENT') this.loadCoach();
     await this.loadAccountSummary();
 
     this.router.events
@@ -97,7 +155,53 @@ export class SidebarComponent implements OnInit, OnDestroy {
       )
       .subscribe(() => {
         this.syncActiveState();
+        if (this.roles.includes('ROLE_COACH')) this.checkinInbox.refresh();
       });
+  }
+
+  /**
+   * « Client answers 4 »: the answers waiting for the coach, kept in step with the check-ins page. The « Check-ins »
+   * group shows the same number while it is closed.
+   */
+  private followCheckinBadge(): void {
+    this.checkinInbox.counts$.pipe(takeUntil(this.destroy$)).subscribe((counts) => {
+      const group = this.sidebarItems.find((item) => item.submenu?.some((s) => s.path === CHECKIN_ANSWERS_PATH));
+      const entry = group?.submenu.find((s) => s.path === CHECKIN_ANSWERS_PATH);
+      if (!group || !entry) return;
+      const n = counts?.toReview ?? 0;
+      entry.badge = n > 0 ? (n > 99 ? '99+' : String(n)) : '';
+      group.badge = entry.badge;
+    });
+    this.checkinInbox.refresh(true);
+  }
+
+  /** The client's coach: the one-to-one conversation of the chat (a client has a single coach). */
+  private loadCoach(): void {
+    this.chatService.getConversations(0, 10)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (page) => {
+          const conversation = (page?.content || []).find((conv) => !conv.isGroup);
+          const name = conversation?.name?.trim();
+          const avatar = String(conversation?.avatar || '').trim();
+          this.coach = name ? { name, avatar: /^https?:\/\//.test(avatar) ? avatar : '' } : null;
+        },
+        error: () => (this.coach = null),
+      });
+  }
+
+  get coachInitials(): string {
+    const parts = (this.coach?.name || '').split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'C';
+  }
+
+  onCoachPhotoError(): void {
+    if (this.coach) this.coach = { ...this.coach, avatar: '' };
+  }
+
+  openCoachChat(): void {
+    void this.router.navigate(['/chat']);
+    if (window.innerWidth < DESKTOP_BREAKPOINT) this.closeSidebar();
   }
 
   private loadSubscriptionState(): void {
@@ -107,19 +211,122 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .states$
       .pipe(takeUntil(this.destroy$))
       .subscribe((state) => {
+        // 2026-12-20: an invited coach never sees the upgrade card (no plan, no price while the invitation runs).
+        const invited = !!state?.complimentary;
         this.trialDaysLeft =
-          state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
-        this.brandingLocked = !!state && !state.brandingAllowed;
+          !invited && state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
+        this.freePlanUsage = !invited && state?.freePlan
+          ? { count: state.activeClients ?? 0, max: state.maxActiveClients ?? null }
+          : null;
+        this.brandingLocked = featureLocked(state, 'theme');
+        this.websiteLocked = featureLocked(state, 'website');
+        this.subscriptionState = state;
+        this.subscriptionStateLoaded = true;
       });
   }
 
+  /** IA-23: the site and the app colors are locked separately (yes / no of the plan). */
   isBrandingLocked(item: RouteInfo): boolean {
-    return this.brandingLocked && BRANDING_PATHS.includes(item.path);
+    if (!BRANDING_PATHS.includes(item.path)) return false;
+    return item.path === WEBSITE_PATH ? this.websiteLocked : this.brandingLocked;
   }
 
-  get trialDaysLeftKey(): string {
-    if (this.trialDaysLeft === 0) return 'TRIAL_LAST_DAY';
-    return this.trialDaysLeft === 1 ? 'TRIAL_ONE_DAY_LEFT' : 'TRIAL_DAYS_LEFT';
+  /**
+   * Pro preview (2026-12-20): the website and the branding say the plan that puts them online (« Pro ») instead of a
+   * padlock; the coach opens them, builds and sees the result.
+   */
+  isProBadge(item: RouteInfo): boolean {
+    return this.isBrandingLocked(item);
+  }
+
+  /** Last subscription state read (plan features of the menu). */
+  private subscriptionState: CoachSubscriptionState | null = null;
+  /** 2026-12-20: the referral card waits for the first answer (it showed 1–2 s, then left during a trial). */
+  private subscriptionStateLoaded = false;
+
+  /** Plan features (2026-11-11): padlock on a menu entry whose feature the plan does not include. */
+  isLocked(item: RouteInfo): boolean {
+    if (BRANDING_PATHS.includes(item.path)) return this.isBrandingLocked(item);
+    const code = PATH_FEATURES[item.path];
+    return !!code && featureLocked(this.subscriptionState, code);
+  }
+
+  /**
+   * 2026-11-11: the "Referral" entry is hidden while the referral program is off in YoSales (false). Unknown (no state,
+   * older server) = shown; the referral page then says when the program is unavailable.
+   */
+  isHidden(item: RouteInfo): boolean {
+    // 2026-12-15: a group whose entries are all hidden goes too (« Business » once the site, the branding and the
+    // contact form are turned off).
+    if (!item.path && item.submenu?.length) return item.submenu.every((sub) => this.isHidden(sub));
+    // The leads come from the website and the contact form: hidden once both are turned off.
+    if (item.path === LEADS_PATH) {
+      return this.featureSwitches?.isOff('feature.website') === true
+        && this.featureSwitches?.isOff('feature.contact_form') === true;
+    }
+    if (pageHiddenBySettings(item.path, this.nutritionSettings)) return true;
+    // Feature switches (2026-12-15): the website, the branding and the contact form the admin turned off.
+    const switchCode = item.path ? SWITCHED_PATHS[item.path] : undefined;
+    if (switchCode && this.featureSwitches?.isOff(switchCode) === true) return true;
+    // Feature switches (2026-12-11): also hidden while the admin turned the referral off for every coach.
+    // 2026-12-20: also hidden for an account without YoSales customer (404): its referral page cannot load.
+    return item.path === REFERRAL_PATH
+      && (this.subscriptionState?.referralProgramAvailable === false || this.featureSwitches?.isOff('feature.referral') === true
+        || this.subscriptionStateService?.noSubscription === true);
+  }
+
+  private readonly featureSwitches = inject(FeatureSwitchService);
+
+  /** The coach's nutrition settings: « Repas » and « Remplacements » leave the menu when « Plan complet » is off. */
+  private nutritionSettings: NutritionChoiceSettings | null = null;
+
+  readonly referralPath = REFERRAL_PATH;
+
+  /**
+   * 2026-11-30: "Refer a coach" card above the account, for the coach only. Hidden like the menu entry (program off)
+   * and when the plan does not include the referral. Trial prompts (2026-12-09): hidden during the free trial, where
+   * the « Passer à un abonnement payant » card is enough.
+   */
+  get showReferralCard(): boolean {
+    const item = { path: REFERRAL_PATH } as RouteInfo;
+    return this.userRoleKey === 'COACH' && this.subscriptionStateLoaded && this.featureSwitches.loaded()
+      && this.trialDaysLeft === null && !this.isHidden(item) && !this.isLocked(item);
+  }
+
+  /** Tooltip of the padlock: "paid feature" for the branding, "not in your plan" for the others. */
+  lockLabel(item: RouteInfo): string {
+    return BRANDING_PATHS.includes(item.path) ? 'BRANDING_PAID_FEATURE' : 'PLAN_FEATURE_LOCKED';
+  }
+
+  /** Upgrade card (2026-12-19): the small line, « Essai gratuit » or « Abonnement gratuit ». */
+  get upgradeLabelKey(): string {
+    return this.trialDaysLeft !== null ? 'FREE_TRIAL' : 'FREE_PLAN_LABEL';
+  }
+
+  /**
+   * Upgrade card: the big line. YoSales counts today: 1 = today is the last day, 0 = the trial is over. Free plan:
+   * « 2 / 3 clients »; null without a limit (the card then shows « Abonnement gratuit » alone).
+   */
+  get upgradeValueKey(): string | null {
+    if (this.trialDaysLeft !== null) {
+      if (this.trialDaysLeft === 0) return 'COACH_TRIAL_ENDED';
+      return this.trialDaysLeft === 1 ? 'SIDEBAR_TRIAL_LAST_DAY' : 'SIDEBAR_TRIAL_DAYS_LEFT';
+    }
+    return this.freePlanUsage?.max != null ? 'SIDEBAR_FREE_CLIENTS' : null;
+  }
+
+  /** Upgrade card: share of the free plan's clients used (0–100), null during a trial or without a limit. */
+  get upgradeMeter(): number | null {
+    const usage = this.trialDaysLeft === null ? this.freePlanUsage : null;
+    if (!usage || usage.max == null || usage.max <= 0) return null;
+    return Math.min(100, Math.round((usage.count / usage.max) * 100));
+  }
+
+  /** Upgrade card in amber: 3 days of trial or less, or every client of the free plan used. */
+  get upgradeUrgent(): boolean {
+    if (this.trialDaysLeft !== null) return this.trialDaysLeft <= 3;
+    const usage = this.freePlanUsage;
+    return !!usage && usage.max != null && usage.count >= usage.max;
   }
 
   onUpgradeClick(): void {
@@ -144,11 +351,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     for (const item of this.sidebarItems) {
       if (item.submenu?.length) {
-        const sub = item.submenu.find((s) => {
-          if (!s.path) return false;
-          const normalized = normalizePath(s.path);
-          return currentUrl === normalized || currentUrl.startsWith(normalized + '/');
-        });
+        // The most precise link wins: /forms/manage-checkins is not the /forms templates page.
+        const sub = item.submenu
+          .filter((s) => {
+            if (!s.path) return false;
+            return [s.path, ...(s.activeOn || [])]
+              .map(normalizePath)
+              .some((normalized) => currentUrl === normalized || currentUrl.startsWith(normalized + '/'));
+          })
+          .sort((a, b) => normalizePath(b.path).length - normalizePath(a.path).length)[0];
         if (sub) {
           matchedItem = item;
           matchedSub = sub;
@@ -156,8 +367,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         }
       } else {
         if (!item.path) continue;
-        const normalized = normalizePath(item.path);
-        if (currentUrl === normalized || currentUrl.startsWith(normalized + '/')) {
+        const paths = [item.path, ...(item.activeOn || [])].map(normalizePath);
+        if (paths.some((normalized) => currentUrl === normalized || currentUrl.startsWith(normalized + '/'))) {
           matchedItem = item;
           break;
         }
@@ -193,9 +404,27 @@ export class SidebarComponent implements OnInit, OnDestroy {
       submenu: item.submenu?.map((subItem) => ({ ...subItem })) || [],
     }));
 
+    // Team of coaches (TEAM-10): in a head coach's space, his own pages and the closed modules are not offered.
+    const teamSpace = this.teamSpace.isTeamSpace();
     this.sidebarItems = this.filterSidebarItemsByRoles(routes, effectiveRoles)
-      .filter((item) => item.path !== '/configuration');
+      .filter((item) => item.path !== '/configuration')
+      .filter((item) => !teamSpace || this.openInTeam(item));
     this.syncActiveState();
+  }
+
+  /** Team space: the page opens (same rules as the page guard); a group keeps its open pages, or goes. */
+  private openInTeam(item: RouteInfo): boolean {
+    const canRead = (module: TeamModule) => this.teamSpace.canRead(module);
+    if (item.ownerOnly || (item.module && !canRead(item.module))) return false;
+    if (item.submenu?.length) {
+      item.submenu = item.submenu.filter((sub) => !sub.path || teamPageOpen(sub.path, canRead));
+      return item.submenu.length > 0;
+    }
+    return !item.path || teamPageOpen(item.path, canRead);
+  }
+
+  get inTeamSpace(): boolean {
+    return this.teamSpace.isTeamSpace();
   }
 
   filterSidebarItemsByRoles(
@@ -302,12 +531,54 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   trackByItem(index: number, item: RouteInfo) {
-    return item.path;
+    // Group titles and parent menus have no path: their title keeps them apart.
+    return item.path || item.title;
   }
 
   toggleAccountMenu(event: Event): void {
     event.stopPropagation();
     this.accountMenuOpen = !this.accountMenuOpen;
+  }
+
+  /** « Contacter le support » (2026-12-09): the same e-mail as the phone app's settings. Coaches only. */
+  private readonly support = inject(SupportService);
+
+  private readonly appFeedback = inject(AppFeedbackService);
+
+  openFeedback(): void {
+    this.accountMenuOpen = false;
+    this.appFeedback.open();
+  }
+
+  openSupport(): void {
+    this.accountMenuOpen = false;
+    this.support.open();
+  }
+
+  get showSupport(): boolean {
+    return this.roles.includes('ROLE_COACH');
+  }
+
+  /** « Team » (2026-12-11, moved from the side menu): any coach account, never in a head coach's space. */
+  get showTeam(): boolean {
+    return this.roles.includes('ROLE_COACH') && !this.inTeamSpace;
+  }
+
+  /** « Payments » (2026-12-15, moved from « Business »): the coach's own payment accounts, never in a team space. */
+  get showPayments(): boolean {
+    return this.showTeam;
+  }
+
+  openPayments(): void {
+    this.accountMenuOpen = false;
+    void this.router.navigate(['/payments']);
+    if (window.innerWidth < 1024) this.closeSidebar();
+  }
+
+  openTeam(): void {
+    this.accountMenuOpen = false;
+    void this.router.navigate(['/team']);
+    if (window.innerWidth < 1024) this.closeSidebar();
   }
 
   openSettings(): void {
@@ -338,6 +609,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .filter(Boolean)
       .join(' ') || details?.username || this.userFullName || 'User';
 
+    // Team of coaches (TEAM-10): the names come from the account's token; the profile and photo read here would be
+    // the head coach's (his settings) or refused (the account is not one of his clients).
+    if (this.inTeamSpace) return;
+
     if (!userId) return;
 
     this.usersService.getUserById(userId, true)
@@ -347,6 +622,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
           this.userFullName = [user.firstName, user.lastName]
             .filter(Boolean)
             .join(' ') || user.login || this.userFullName;
+          this.foundingCoach = !!user.foundingCoach && this.roles.includes('ROLE_COACH');
+          this.foundingWelcome.isFoundingCoach.set(this.foundingCoach);
+          // 2026-12-18: « Welcome, Founding Coach », once (after the sign-up, or when an admin gave the badge).
+          if (this.foundingCoach) this.foundingWelcome.showIfPending(user);
 
           this.loadCorrectProfilePhoto(userId);
         },

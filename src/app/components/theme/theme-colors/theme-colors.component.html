@@ -1,200 +1,206 @@
-<div class="theme-builder-page">
-  <div *ngIf="error" class="alert error">{{ error }}</div>
-  <div *ngIf="success" class="alert success">{{ success }}</div>
+<div class="brand-page">
+  <div *ngIf="error" class="alert error" role="alert">{{ error }}</div>
   <app-branding-lock-banner *ngIf="brandingLocked"></app-branding-lock-banner>
 
-  <div class="builder-layout">
-    <aside class="left-panel">
-      <div class="panel-heading">
-        <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
+  <header class="brand-header">
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
+    <div>
+      <h1>{{ 'BRAND_PAGE_TITLE' | translate }}</h1>
+      <p>{{ 'BRAND_PAGE_SUBTITLE' | translate }}</p>
+    </div>
+  </header>
 
-        <div class="panel-heading__copy">
-          <h3>{{ 'THEME_SETTINGS' | translate }}</h3>
-          <p>{{ 'CUSTOMIZE_MOBILE_COLORS' | translate }}</p>
-        </div>
+  <div class="assistant-color" *ngIf="previewDraftLoaded && !brandingLocked" role="status">
+    <span class="assistant-color__text">{{ 'PRO_PREVIEW_READY_TO_PUBLISH_BRAND' | translate }}</span>
+  </div>
 
-        <button type="button" class="close-btn" [attr.aria-label]="'CLOSE' | translate">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
+  <div class="assistant-color" *ngIf="assistantColor" role="status">
+    <span class="assistant-color__swatches" aria-hidden="true">
+      <span class="assistant-color__swatch" *ngFor="let color of assistantPreview" [style.background]="color"></span>
+    </span>
+    <span class="assistant-color__text">
+      <ng-container *ngIf="!assistantHasMore">
+        <strong>{{ 'BRAND_ASSISTANT_DRAFT' | translate }}</strong>
+        {{ 'BRAND_ASSISTANT_DRAFT_HINT' | translate: { color: assistantColor } }}
+      </ng-container>
+      <ng-container *ngIf="assistantHasMore">
+        <strong>{{ 'BRAND_ASSISTANT_DRAFT_ALL' | translate }}</strong>
+        {{ 'BRAND_ASSISTANT_DRAFT_ALL_HINT' | translate }}
+      </ng-container>
+    </span>
+    <button type="button" class="assistant-color__apply" (click)="applyAssistantColor()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
+    <button type="button" class="assistant-color__ignore" (click)="ignoreAssistantColor()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
+  </div>
 
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'branding'"
-        (click)="activeColorSection = 'branding'"
-      >
-        <span class="item-icon"><i class="far fa-image"></i></span>
-        <span>{{ 'LOGO' | translate }}</span>
-      </button>
+  <div class="brand-layout">
+    <fieldset class="brand-steps">
+      <!-- 1. Logo -->
+      <section class="brand-card">
+        <h2><span class="brand-step">1</span>{{ 'BRAND_STEP_LOGO' | translate }}</h2>
+        <p class="brand-card__hint">{{ 'BRAND_STEP_LOGO_HINT' | translate }}</p>
 
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'templates'"
-        (click)="activeColorSection = 'templates'"
-      >
-        <span class="item-icon"><i class="fas fa-border-all"></i></span>
-        <span>{{ 'THEME_TEMPLATES' | translate }}</span>
-      </button>
+        <label
+          class="logo-drop"
+          [class.is-dragging]="draggingLogo"
+          [class.has-logo]="hasLogo"
+          [class.is-busy]="uploadingLogo"
+          (dragenter)="onLogoDragEnter($event)"
+          (dragover)="onLogoDragOver($event)"
+          (dragleave)="onLogoDragLeave()"
+          (drop)="onLogoDrop($event)"
+        >
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            (change)="onLogoInput($event)"
+            [disabled]="uploadingLogo"
+            hidden
+          />
 
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'brand'"
-        (click)="activeColorSection = 'brand'"
-      >
-        <span class="item-icon"><i class="fas fa-palette"></i></span>
-        <span>{{ 'BRAND_COLORS' | translate }}</span>
-      </button>
+          <ng-container *ngIf="uploadingLogo">
+            <span class="logo-drop__spinner" aria-hidden="true"></span>
+            <span class="logo-drop__text">{{ 'UPLOADING' | translate }}</span>
+          </ng-container>
 
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'background'"
-        (click)="activeColorSection = 'background'"
-      >
-        <span class="item-icon"><i class="far fa-credit-card"></i></span>
-        <span>{{ 'BACKGROUND_AND_CARDS' | translate }}</span>
-      </button>
+          <ng-container *ngIf="!uploadingLogo && hasLogo">
+            <img [src]="getLogoPreviewUrl(selectedTheme.mobileLogoUrl)" [alt]="'MOBILE_LOGO_PREVIEW' | translate" />
+            <span class="logo-drop__change">{{ 'BRAND_LOGO_CHANGE' | translate }}</span>
+          </ng-container>
 
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'text'"
-        (click)="activeColorSection = 'text'"
-      >
-        <span class="item-icon text-icon">T</span>
-        <span>{{ 'TEXT_COLORS' | translate }}</span>
-      </button>
-
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'status'"
-        (click)="activeColorSection = 'status'"
-      >
-        <span class="item-icon"><i class="far fa-check-circle"></i></span>
-        <span>{{ 'STATUS_COLORS' | translate }}</span>
-      </button>
-
-      <button
-        type="button"
-        class="config-item"
-        [class.active]="activeColorSection === 'navigation'"
-        (click)="activeColorSection = 'navigation'"
-      >
-        <span class="item-icon"><i class="far fa-paper-plane"></i></span>
-        <span>{{ 'NAVIGATION_AND_HEADER' | translate }}</span>
-      </button>
-    </aside>
-
-    <main class="preview-area">
-      <h1>{{ 'CUSTOMIZE_YOUR_APP' | translate }}</h1>
-
-      <div class="preview-phone-slot">
-        <div class="flutter-preview-wrapper">
-          <iframe
-            #flutterPreview
-            class="flutter-preview-frame"
-            [src]="flutterPreviewUrl"
-            (load)="onFlutterIframeLoaded()"
-          ></iframe>
-        </div>
-      </div>
-
-      <p class="preview-label">{{ 'LIVE_MOBILE_PREVIEW' | translate }}</p>
-    </main>
-
-    <aside class="right-panel">
-      <fieldset class="branding-lock-fieldset" [disabled]="brandingLocked">
-      <div class="right-panel-scroll">
-        <div class="settings-header">
-          <h3>{{ 'BASIC_SETTINGS' | translate }}</h3>
-          <p>{{ 'THEME_SETTINGS_HINT' | translate }}</p>
-        </div>
-
-        <label class="theme-name-field">
-          <span>{{ 'THEME_NAME' | translate }}</span>
-          <input type="text" [(ngModel)]="selectedTheme.name" />
+          <ng-container *ngIf="!uploadingLogo && !hasLogo">
+            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+            <span class="logo-drop__text">{{ 'BRAND_LOGO_DROP' | translate }}</span>
+            <span class="logo-drop__small">{{ 'LOGO_RECOMMENDATION' | translate }}</span>
+          </ng-container>
         </label>
 
-        <div class="branding-section" *ngIf="activeColorSection === 'branding'">
-          <h4>{{ 'MOBILE_LOGO' | translate }}</h4>
-          <p>{{ 'MOBILE_LOGO_HINT' | translate }}</p>
+        <button type="button" class="link-btn" *ngIf="hasLogo && !uploadingLogo" (click)="removeMobileLogo()">
+          {{ 'BRAND_LOGO_REMOVE' | translate }}
+        </button>
+      </section>
 
-          <div class="logo-upload-card">
-            <div class="logo-preview-box">
-              <img
-                *ngIf="selectedTheme.mobileLogoUrl"
-                [src]="getLogoPreviewUrl(selectedTheme.mobileLogoUrl)"
-                [alt]="'MOBILE_LOGO_PREVIEW' | translate"
-              />
+      <!-- 2. Color -->
+      <section class="brand-card">
+        <h2><span class="brand-step">2</span>{{ 'BRAND_STEP_COLOR' | translate }}</h2>
+        <p class="brand-card__hint">{{ 'BRAND_STEP_COLOR_HINT' | translate }}</p>
 
-              <div *ngIf="!selectedTheme.mobileLogoUrl" class="logo-empty-state">
-                {{ 'NO_LOGO_UPLOADED' | translate }}
-              </div>
-            </div>
-
-            <label class="upload-logo-btn">
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                (change)="onMobileLogoSelected($event)"
-                hidden
-              />
-
-              {{ (uploadingLogo ? 'UPLOADING' : 'UPLOAD_LOGO') | translate }}
-            </label>
-
-            <button
-              type="button"
-              class="remove-logo-btn"
-              *ngIf="selectedTheme.mobileLogoUrl"
-              (click)="removeMobileLogo()"
-              [disabled]="uploadingLogo"
-            >
-              {{ 'REMOVE_LOGO' | translate }}
-            </button>
-
-            <small>{{ 'LOGO_RECOMMENDATION' | translate }}</small>
-          </div>
-        </div>
-
-        <div class="template-section" *ngIf="activeColorSection === 'templates'">
-          <h4>{{ 'THEME_TEMPLATES' | translate }}</h4>
-          <p>{{ 'THEME_TEMPLATES_HINT' | translate }}</p>
+        <div class="swatches" role="radiogroup" [attr.aria-label]="'BRAND_STEP_COLOR' | translate">
+          <button
+            *ngIf="logoColor"
+            type="button"
+            role="radio"
+            class="swatch swatch--logo"
+            [style.background]="logoColor"
+            [class.is-active]="brandColor === logoColor"
+            [attr.aria-checked]="brandColor === logoColor"
+            [attr.aria-label]="'BRAND_LOGO_COLOR' | translate"
+            [title]="'BRAND_LOGO_COLOR' | translate"
+            (click)="pickColor(logoColor)"
+          >
+            <i class="bi bi-stars" aria-hidden="true"></i>
+          </button>
 
           <button
+            *ngFor="let color of swatches"
             type="button"
-            class="template-card"
-            *ngFor="let preset of presets"
-            [class.selected]="selectedPreset === preset.name"
-            (click)="applyPreset(preset)"
-          >
-            <span class="template-circle" [style.background]="preset.primary"></span>
-            <span>{{ preset.name }}</span>
-          </button>
+            role="radio"
+            class="swatch"
+            [style.background]="color"
+            [class.is-active]="brandColor === color"
+            [attr.aria-checked]="brandColor === color"
+            [attr.aria-label]="color"
+            (click)="pickColor(color)"
+          ></button>
+
         </div>
 
-        <div class="colors-section" *ngIf="activeColorSection !== 'templates'">
-          <h4>{{ getSectionTitle() | translate }}</h4>
+        <div class="own-color" [class.is-active]="isCustomColor">
+          <label class="own-color__pick" [style.background]="brandColor" [title]="'BRAND_OTHER_COLOR' | translate">
+            <input
+              type="color"
+              [attr.aria-label]="'BRAND_OTHER_COLOR' | translate"
+              [ngModel]="pickerValue('primary')"
+              (ngModelChange)="pickColor($event)"
+            />
+            <i class="bi bi-eyedropper" aria-hidden="true"></i>
+          </label>
+          <div class="own-color__copy">
+            <strong>{{ 'BRAND_OWN_COLOR' | translate }}</strong>
+            <span>{{ 'BRAND_OWN_COLOR_HINT' | translate }}</span>
+          </div>
+          <input
+            class="own-color__code"
+            type="text"
+            spellcheck="false"
+            maxlength="7"
+            placeholder="#0C86C8"
+            [attr.aria-label]="'BRAND_OWN_COLOR_CODE' | translate"
+            [ngModel]="brandColor"
+            (ngModelChange)="onColorCodeTyped($event)"
+          />
+        </div>
 
-          <div class="color-row" *ngFor="let control of visibleControls; trackBy: trackByControl">
-            <div>
-              <strong>{{ control.label | translate }}</strong>
-              <small>{{ control.key }}</small>
-            </div>
+        <p class="brand-note" *ngIf="logoColorApplied">
+          <i class="bi bi-stars" aria-hidden="true"></i>{{ 'BRAND_LOGO_COLOR_APPLIED' | translate }}
+        </p>
+        <p class="brand-note brand-note--warn" *ngIf="colorTooLight">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'BRAND_COLOR_TOO_LIGHT' | translate }}
+        </p>
 
+        <div class="ask-ai">
+          <div class="ask-ai__copy">
+            <strong>{{ 'BRAND_AI_TITLE' | translate }}</strong>
+            <small>{{ 'BRAND_AI_HINT' | translate }} <a routerLink="/configuration" [queryParams]="{ tab: 'aiConnect' }">{{ 'WIZ_AI_LINK' | translate }}</a></small>
+          </div>
+          <button type="button" class="ask-ai__btn" (click)="copyAiPhrase()">
+            <i class="bi" [class.bi-check2]="aiPhraseCopied" [class.bi-copy]="!aiPhraseCopied" aria-hidden="true"></i>{{ (aiPhraseCopied ? 'WIZ_COPIED' : 'WIZ_AI_COPY') | translate }}
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Publish -->
+      <section class="brand-card brand-card--publish">
+        <ng-container *ngIf="brandingLocked">
+          <button type="button" class="publish-btn" (click)="goPublishWithPro()" [disabled]="uploadingLogo">
+            {{ 'PRO_PUBLISH_BUTTON' | translate }}
+          </button>
+          <p class="publish-state">{{ 'PRO_PREVIEW_BRAND_HINT' | translate }}</p>
+        </ng-container>
+        <button *ngIf="!brandingLocked" type="button" class="publish-btn" (click)="publish()" [disabled]="saving || uploadingLogo">
+          <span *ngIf="saving" class="publish-btn__spinner" aria-hidden="true"></span>
+          {{ (saving ? 'BRAND_PUBLISHING' : 'BRAND_PUBLISH') | translate }}
+        </button>
+        <p class="publish-state" *ngIf="!brandingLocked" [ngSwitch]="publishState" role="status">
+          <span *ngSwitchCase="'unsaved'" class="publish-state--warn">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'THEME_UNSAVED_HINT' | translate }}
+          </span>
+          <span *ngSwitchCase="'published'" class="publish-state--ok">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>{{ 'BRAND_PUBLISHED' | translate }}
+          </span>
+          <span *ngSwitchDefault>{{ 'BRAND_PUBLISH_HINT' | translate }}</span>
+        </p>
+      </section>
+
+      <!-- Every color, for the coaches who want them -->
+      <details class="advanced">
+        <summary>{{ 'BRAND_ADVANCED' | translate }}</summary>
+        <p class="brand-card__hint">{{ 'BRAND_ADVANCED_HINT' | translate }}</p>
+
+        <div class="advanced__group" *ngFor="let group of advancedGroups">
+          <h3>{{ group.title | translate }}</h3>
+          <div class="color-row" *ngFor="let control of controlsOf(group); trackBy: trackByKey">
+            <span>{{ control.label | translate }}</span>
             <div class="color-picker">
               <input
                 type="color"
-                [ngModel]="getColor(control.key)"
+                [attr.aria-label]="control.label | translate"
+                [ngModel]="pickerValue(control.key)"
                 (ngModelChange)="setColor(control.key, $event)"
               />
-
               <input
                 type="text"
+                spellcheck="false"
+                [attr.aria-label]="control.label | translate"
                 [ngModel]="getColor(control.key)"
                 (ngModelChange)="setColor(control.key, $event)"
                 (blur)="normalizeHex(control.key)"
@@ -202,28 +208,55 @@
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="theme-actions-card">
-        <button
-          type="button"
-          class="action-btn light"
-          (click)="resetToDefaultColors()"
-          [disabled]="saving"
-        >
-          {{ 'RESET_DEFAULT_COLORS' | translate }}
+        <button type="button" class="link-btn" (click)="resetToYoCoachColors()">{{ 'BRAND_RESET_YOCOACH' | translate }}</button>
+      </details>
+    </fieldset>
+
+    <!-- The client's phone -->
+    <section class="brand-preview">
+      <div class="preview-mode" role="radiogroup" [attr.aria-label]="'THEME_PREVIEW_MODE' | translate">
+        <button type="button" role="radio" [attr.aria-checked]="!previewDark" [class.is-active]="!previewDark" (click)="setPreviewDark(false)">
+          <i class="bi bi-sun" aria-hidden="true"></i>{{ 'THEME_LIGHT' | translate }}
         </button>
-
-        <button
-          type="button"
-          class="action-btn dark"
-          (click)="saveAndUseTheme()"
-          [disabled]="saving"
-        >
-          {{ (saving ? 'SAVING' : 'SAVE_USE_THEME') | translate }}
+        <button type="button" role="radio" [attr.aria-checked]="previewDark" [class.is-active]="previewDark" (click)="setPreviewDark(true)">
+          <i class="bi bi-moon-stars" aria-hidden="true"></i>{{ 'THEME_DARK' | translate }}
         </button>
       </div>
-      </fieldset>
-    </aside>
+
+      <div class="preview-stage" #previewStage>
+        <div class="preview-phone-slot">
+          <div class="flutter-preview-wrapper">
+            <iframe
+              #flutterPreview
+              class="flutter-preview-frame"
+              [src]="flutterPreviewUrl"
+              [title]="'LIVE_MOBILE_PREVIEW' | translate"
+              (load)="onFlutterIframeLoaded()"
+            ></iframe>
+
+            <!-- Pro preview (2026-12-20): only the coach sees these colors for now. -->
+            <div class="preview-watermark" *ngIf="brandingLocked" aria-hidden="true">
+              <span>{{ 'PRO_PREVIEW_WATERMARK' | translate }}</span>
+            </div>
+
+            <div class="preview-loading" *ngIf="!previewReady && !previewStalled" role="status">
+              <span class="preview-loading__spinner" aria-hidden="true"></span>
+              <p>{{ 'MOBILE_PREVIEW_LOADING' | translate }}</p>
+            </div>
+
+            <div class="preview-stalled" *ngIf="previewStalled" role="status">
+              <p>{{ 'MOBILE_PREVIEW_NOT_ANSWERING' | translate }}</p>
+              <button type="button" (click)="reloadPreview()">{{ 'RELOAD_MOBILE_PREVIEW' | translate }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="preview-label">
+        <span>{{ 'PREVIEW_TABS_HINT' | translate }}</span>
+        <span *ngIf="previewDark">{{ 'THEME_PREVIEW_DARK_HINT' | translate }}</span>
+      </p>
+    </section>
   </div>
 </div>

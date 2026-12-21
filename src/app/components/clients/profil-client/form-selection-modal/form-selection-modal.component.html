@@ -20,6 +20,10 @@
 
     <!-- Search -->
     <div class="select-program-search">
+      <button type="button" class="select-create-new" *ngIf="createLabel" (click)="createClick.emit()">
+        <span aria-hidden="true">+</span>{{ createLabel | translate }}
+      </button>
+
       <div class="select-search-input">
         <i class="fas fa-search"></i>
         <input type="text" [placeholder]="'SEARCH_FORMS' | translate" [(ngModel)]="searchTerm" />
@@ -55,27 +59,39 @@
       </span>
           </label>
 
-          <div class="am-date-wrap" *ngIf="scheduleEnabled">
-            <i-feather name="calendar" class="am-date-icon"></i-feather>
+          <div class="am-date-row" *ngIf="scheduleEnabled">
+            <div class="am-date-wrap">
+              <i-feather name="calendar" class="am-date-icon"></i-feather>
 
-            <input
-              class="am-date-input"
-              type="date"
-              [(ngModel)]="dueDateValue"
-            />
+              <input
+                class="am-date-input"
+                type="date"
+                [(ngModel)]="dueDateValue"
+                [attr.aria-label]="'SEND_DATE' | translate"
+              />
+            </div>
+            <!-- The hour it leaves (2026-12-09) -->
+            <div class="am-date-wrap am-time-wrap">
+              <i-feather name="clock" class="am-date-icon"></i-feather>
+              <input
+                class="am-date-input"
+                type="time"
+                [(ngModel)]="sendTimeValue"
+                [attr.aria-label]="'SEND_TIME' | translate"
+              />
+            </div>
           </div>
 
         </div>
       </ng-container>
 
       <ng-template #scheduleTpl>
-        <div class="date-panel-title">{{ 'END_DATE' | translate }} *</div>
-        <div class="date-panel-row">
-          <input class="date-input" type="date" [(ngModel)]="endDateValue" />
-        </div>
-        <p class="date-panel-hint">
-          {{ 'END_DATE_ASSIGNMENTS_HINT' | translate }}
-        </p>
+        <app-checkin-until-field
+          [choice]="until"
+          [today]="today"
+          [showErrors]="!until.noEnd"
+          (choiceChange)="until = $event"
+        ></app-checkin-until-field>
       </ng-template>
     </div>
 
@@ -83,7 +99,7 @@
     <div class="select-program-body">
 
       <div *ngIf="loading" style="padding:12px;">{{ 'LOADING' | translate }}</div>
-      <div *ngIf="error && !loading" style="padding:12px; color:#b91c1c;">{{ error }}</div>
+      <div *ngIf="error && !loading" style="padding:12px; color:light-dark(#b91c1c, #ff8a7d);">{{ error }}</div>
 
       <ng-container *ngIf="!loading && !error">
         <ng-container *ngIf="filteredForms.length; else noForms">
@@ -121,8 +137,8 @@
 
     <!-- Footer -->
     <div class="select-program-footer">
-      <button type="button" class="btn-secondary" (click)="backClick.emit()">
-        {{ 'BACK' | translate }}
+      <button type="button" class="btn-secondary" (click)="createLabel ? closeModal.emit() : backClick.emit()">
+        {{ (createLabel ? 'CANCEL' : 'BACK') | translate }}
       </button>
 
       <button
@@ -132,7 +148,7 @@
         [disabled]="!canAssign()"
         (click)="assign()"
       >
-        {{ 'ASSIGN_FORM' | translate }}
+        {{ assignButtonKey | translate }}
       </button>
     </div>
 

@@ -1,23 +1,158 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { allIcons } from 'angular-feather/icons';
+import { ToastrModule } from 'ngx-toastr';
+import { ChatService } from 'app/service/chat.service';
 
 import { ProfilClientComponent } from './profil-client.component';
 
+/** The client profile opens with the app's real services, the server left unanswered (2026-12-03: was missing its setup). */
 describe('ProfilClientComponent', () => {
   let component: ProfilClientComponent;
   let fixture: ComponentFixture<ProfilClientComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ProfilClientComponent]
+      imports: [ProfilClientComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons), ToastrModule.forRoot()],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        // The chat opens a websocket with the signed-in user: not needed to open the page.
+        { provide: ChatService, useValue: jasmine.createSpyObj('ChatService', ['openPanelWithClient']) },
+      ],
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(ProfilClientComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
+  afterEach(() => TestBed.inject(HttpTestingController).match(() => true));
+
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  /** 2026-12-03: the « Planifiés » cards are gone; their end, reminder and « stop » live in the automatic send window. */
+  it('the automatic send window shows its end and reminder, and can stop it', () => {
+    component.selectedSchedule = {
+      id: 's1', kind: 'PLANNED', formId: 'f1', formTitle: 'Bilan hebdo', dueAt: '2026-12-08T08:00:00',
+      createdAt: '2026-11-01T08:00:00', stopAt: null, reminderEnabled: true, reminderTime: '07:30:00',
+      schedule: { frequency: 'WEEKLY', time: '08:00', daysOfWeek: ['MONDAY'] },
+    } as any;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('SCHED.NO_END');
+    expect(el.textContent).toContain('SCHED.REMINDER_AT');
+
+    el.querySelector<HTMLButtonElement>('.btn-stop-schedule')!.click();
+    fixture.detectChanges();
+
+    expect(component.confirmScheduledDeleteOpen).toBeTrue();
+    expect(el.querySelector('.pc-confirm-modal')).not.toBeNull();
+  });
+
+  /** 2026-12-08: a missed check-in can be reminded, and any unanswered one withdrawn from its row, without opening it. */
+  it('unanswered rows offer « Relancer » (late or missed) and « Retirer »', () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
+    const row = (id: string, formName: string, dueAt: string) =>
+      ({ id, formId: 'f-' + id, formName, ownerId: 'coach', assigneeId: 'c1', status: 'ASSIGNED', assignedAt: day(-25), dueAt }) as any;
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', { PROFILE_CHECKINS: { WITHDRAW_WHAT: '« {{title}} », envoyé le {{date}}' } }, true);
+    translate.use('fr');
+    const c: any = component;
+    Object.assign(c, {
+      profileLoading: false, client: { id: 'c1', firstName: 'Sara', lastName: 'Ben Ali' },
+      activeTab: 'checkins', openedTabs: new Set(['checkins']), submissionsLoaded: true, assignedLoaded: true, allSubmissions: [], showMissed: true,
+      assignedAssignments: [row('late', 'Bilan retard', day(-2)), row('due', 'Bilan à venir', day(3)), row('gone', 'Bilan manqué', day(-20))],
+    });
+    c.groupAssigned();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const rowOf = (title: string) => Array.from(el.querySelectorAll<HTMLElement>('.ck-item'))
+      .find(r => r.querySelector('.ck-item__title')?.textContent?.trim() === title)!;
+
+    expect(rowOf('Bilan retard').querySelector('.ck-nudge')).not.toBeNull();
+    expect(rowOf('Bilan manqué').querySelector('.ck-nudge')).not.toBeNull();
+    expect(rowOf('Bilan à venir').querySelector('.ck-nudge')).toBeNull();
+    ['Bilan retard', 'Bilan à venir', 'Bilan manqué'].forEach(t => expect(rowOf(t).querySelector('.ck-withdraw')).not.toBeNull());
+
+    // « Retirer » on the row asks first, naming the check-in, and does not open it.
+    rowOf('Bilan à venir').querySelector<HTMLButtonElement>('.ck-withdraw')!.click();
+    fixture.detectChanges();
+    expect(c.withdrawTarget?.id).toBe('due');
+    expect(c.checkinDetailOpen).toBeFalse();
+    expect(el.querySelector('.pc-confirm-what')?.textContent).toContain('Bilan à venir');
+    c.closeWithdraw();
+
+    // A missed check-in opened on the right can be reminded too.
+    c.selectCheckin('gone');
+    fixture.detectChanges();
+    expect(el.querySelector('.ck-pane__actions .ck-nudge')).not.toBeNull();
+    expect(el.querySelector('.ck-pane__actions .ck-withdraw')).not.toBeNull();
+  });
+
+  /** 2026-12-08: « Changer la date » on a waiting check-in; « Demander une correction » and « Remettre à relire » on answered ones. */
+  it('the chosen check-in offers the actions that fit it', () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
+    const row = (id: string, status: string, extra: any = {}) =>
+      ({ id, formId: 'f-' + id, formName: 'Bilan ' + id, ownerId: 'coach', assigneeId: 'c1', status, assignedAt: day(-5), ...extra }) as any;
+    const c: any = component;
+    Object.assign(c, {
+      profileLoading: false, client: { id: 'c1', firstName: 'Sara', lastName: 'Ben Ali' },
+      activeTab: 'checkins', openedTabs: new Set(['checkins']), submissionsLoaded: true, assignedLoaded: true,
+      allSubmissions: [row('new', 'SUBMITTED', { submittedAt: day(-1) }), row('done', 'REVIEWED', { submittedAt: day(-8), reviewedAt: day(-7) })],
+      assignedAssignments: [row('wait', 'OPENED', { dueAt: day(2), correctionRequestedAt: day(0), correctionNote: 'La photo de profil' })],
+    });
+    c.groupAssigned();
+    const el = fixture.nativeElement as HTMLElement;
+    const actions = () => Array.from(el.querySelectorAll('.ck-pane__actions .ck-action')).map(b => b.textContent!.trim());
+
+    c.selectCheckin('wait');
+    fixture.detectChanges();
+    expect(actions()).toEqual(['PROFILE_CHECKINS.CHANGE_DATE']);
+    expect(el.querySelector('.ck-correction')?.textContent).toContain('La photo de profil');
+    el.querySelector<HTMLButtonElement>('.ck-pane__actions .ck-action')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.ck-edit input[type=date]')).not.toBeNull();
+
+    c.selectCheckin('new');
+    fixture.detectChanges();
+    expect(el.querySelector('.ck-edit')).toBeNull();
+    expect(actions()).toEqual(['PROFILE_CHECKINS.ASK_CORRECTION']);
+    el.querySelector<HTMLButtonElement>('.ck-pane__actions .ck-action')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.ck-edit textarea')).not.toBeNull();
+
+    c.selectCheckin('done');
+    fixture.detectChanges();
+    expect(actions()).toEqual(['PROFILE_CHECKINS.ASK_CORRECTION', 'PROFILE_CHECKINS.UNREVIEW']);
+  });
+});
+
+/** What the coach reads in the profile, checked on the getters alone (the page needs the whole app to be created). */
+describe('ProfilClientComponent (names and dates shown)', () => {
+  const getter = (name: string) => Object.getOwnPropertyDescriptor(ProfilClientComponent.prototype, name)!.get!;
+
+  it('shows the client name with a capital on each word, the client data unchanged', () => {
+    const client = { firstName: 'khalil', lastName: "arfaoui-ben o'neil" };
+    expect(getter('fullName').call({ client })).toBe("Khalil Arfaoui-Ben O'Neil");
+    expect(client.firstName).toBe('khalil');
+    expect(getter('fullName').call({ client: { firstName: 'Anna', lastName: 'McDonald' } })).toBe('Anna McDonald');
+    expect(getter('fullName').call({ client: undefined })).toBe('');
+  });
+
+  it('the next automatic send shows its year when it is not this one', () => {
+    const year = new Date().getFullYear();
+    const sendDate = ProfilClientComponent.prototype.plannedSendDate;
+    const next = sendDate.call({ currentLang: 'fr' }, { dueAt: `${year + 1}-07-20T09:00:00` } as any);
+    expect(next).toContain(String(year + 1));
+    const soon = sendDate.call({ currentLang: 'fr' }, { dueAt: `${year}-06-15T09:00:00` } as any);
+    expect(soon).not.toContain(String(year));
   });
 });

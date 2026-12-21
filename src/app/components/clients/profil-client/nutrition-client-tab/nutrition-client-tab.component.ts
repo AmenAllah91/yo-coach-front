@@ -1,12 +1,31 @@
+import { ProgramDaysBadgeComponent } from '@shared/components/program-days-badge/program-days-badge.component';
+import { openDayOutlet } from '@shared/program-calendar/day-outlet';
+import { dayWindowPlan } from '@shared/program-calendar/day-window-prefetch';
+import { nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
+import { ChangeDatesModalComponent } from '@shared/components/change-dates-modal/change-dates-modal.component';
+import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { REPLACE_CLIENT_FILE_QUESTION } from '@shared/models/program-file-check';
+import { isFilePlan, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey, PROGRAM_FILE_ACCEPT } from 'app/shared/models/program-file-check';
+import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { OverviewItem, canChangeDates, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
+import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin, skip } from 'rxjs';
+import { ClientPlanEmptyComponent } from '../client-plan-empty/client-plan-empty.component';
+import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { NutritionService } from 'app/service/nutrition.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type NutritionStatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'OVERLAP';
 type NutritionSortMode = 'RECOMMENDED' | 'START_ASC' | 'START_DESC' | 'END_ASC' | 'END_DESC';
@@ -14,16 +33,41 @@ type NutritionSortMode = 'RECOMMENDED' | 'START_ASC' | 'START_DESC' | 'END_ASC' 
 @Component({
   selector: 'app-nutrition-client-tab',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [WriteActionDirective, ProgramDaysBadgeComponent, CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, ClientPlanEmptyComponent, ChangeDatesModalComponent, ProgramShiftModalComponent, ClientProgramsComponent, RemoveProgramConfirmComponent, ProgramFileViewerComponent],
   templateUrl: './nutrition-client-tab.component.html',
   styleUrl: './nutrition-client-tab.component.scss',
 })
 export class NutritionClientTabComponent implements OnInit {
   nutritionFileEnabled = true;
+  readonly programFileAccept = PROGRAM_FILE_ACCEPT;
+  replaceTargetPlan: any = null;
+  /** The file shown in the shared viewer. */
+  viewerPlan: any = null;
+  replaceSaving = false;
 
   @Input() clientId!: string;
   @Input() coachId!: string;
-  @Output() assignNew = new EventEmitter<void>();
+  @Input() clientName = '';
+  /** « Assigner un programme », with the start to propose (a gap's first day) when there is one. */
+  @Output() assignNew = new EventEmitter<string | null>();
+  /** « Voir le suivi » / a past day: the client's calendar. */
+  @Output() openCalendar = new EventEmitter<string | null>();
+  /** « Envoyer un message » from a day shown in the tab: the profile opens its chat. */
+  /** « Envoyer un message », with a text ready in the chat when there is one (a missed workout). */
+  @Output() message = new EventEmitter<string | null>();
+  /** « Voir comme mon client » on a file: the profile opens the client's view on its « Fichiers » tab. */
+  @Output() previewAsClient = new EventEmitter<void>();
+  /** « Importer un fichier » (the nutrition tab has no window of its own: the profile opens it). */
+  @Output() importFile = new EventEmitter<void>();
+  @ViewChild(ClientProgramsComponent) programs?: ClientProgramsComponent;
+  /** The program the coach asked to remove (P10). */
+  removeTarget: OverviewItem | null = null;
+  removing = false;
+  /** The plans arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
+  loaded = false;
+  private readonly destroyRef = inject(DestroyRef);
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   mealPlan: any[] = [];
   activeMealPlans: any[] = [];
@@ -32,7 +76,10 @@ export class NutritionClientTabComponent implements OnInit {
   activeTab: 'ALL' | 'APP' | 'FILES' = 'ALL';
   openActionsPlanId: string | null = null;
   showChangeDatesModal = false;
+  /** « Décaler la suite » of that program (DS-10). */
+  shiftTarget: OverviewItem | null = null;
   dateTargetPlan: any | null = null;
+  dateTargetIsFile = false;
   dateStart = '';
   dateEnd = '';
   dateSaving = false;
@@ -49,16 +96,98 @@ export class NutritionClientTabComponent implements OnInit {
     private nutritionService: NutritionService,
     private router: Router,
     private coachSettingsService: CoachSettingsService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    public programSchedule: ProgramScheduleService,
+    private toast: ToastService
   ) {}
 
-  private previewText(key: string): string { return this.escapeHtml(this.translate.instant(key)); }
 
   ngOnInit(): void {
-    this.loadNutritionFileSetting();
-    if (this.clientId && this.coachId) {
-      this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
+    // The client profile refreshes the coach settings when it opens: the plans load once right away with them,
+    // and load again only if the file option turns out different.
+    this.applyNutritionFileSetting();
+    this.coachSettingsService.configChanges$
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const before = `${this.nutritionFileEnabled}|${this.activeTab}`;
+        this.applyNutritionFileSetting();
+        if (before !== `${this.nutritionFileEnabled}|${this.activeTab}` && this.clientId && this.coachId) {
+          this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
+        }
+      });
+  }
+
+  /* ---------------- the tab (P1-P10) ---------------- */
+
+  onProgramAction(action: ClientProgramAction): void {
+    const id = action.programId || action.item?.id;
+    switch (action.type) {
+      case 'message':
+        this.message.emit(action.draft || null);
+        return;
+      case 'import':
+        this.importFile.emit();
+        return;
+      case 'preview':
+        this.previewAsClient.emit();
+        return;
+      case 'rename':
+        if (action.item) void this.renameFile(action.item.id, action.item.name);
+        return;
+      case 'assign':
+        this.assignNew.emit(action.date || null);
+        return;
+      case 'calendar':
+        this.openCalendar.emit(action.date || null);
+        return;
+      case 'remove':
+        this.removeTarget = action.item || null;
+        return;
+      case 'shift':
+        // « Décaler la suite » (DS-10): the window reads what it proposes itself.
+        this.shiftTarget = action.item || null;
+        return;
+      case 'dates':
+        // The tab already has its dates: the window opens at once, the server checks the rest (CD-11).
+        if (action.item) {
+          this.changeDatesOf(action.item);
+          return;
+        }
+        break;
     }
+    if (!id) return;
+    // The windows and the editor work on the whole plan: it is read when the coach asks (a day's window: the plan the
+    // week card already read, so that it opens at once).
+    const read = () => this.nutritionService.getNutritionPlanById(id, true);
+    (action.open ? dayWindowPlan(id, read) : read()).subscribe({
+      next: plan => {
+        if (action.type === 'edit' || action.type === 'view') this.editPlan(plan, action.dayNumber, action.open);
+        else if (action.type === 'dates') this.changeDates(plan);
+        else if (action.type === 'duplicate') this.duplicateToLibrary(plan);
+        else if (action.type === 'open') this.previewFile(plan);
+        else if (action.type === 'download') this.downloadFile(plan);
+        else if (action.type === 'replace') void this.replaceFile(plan);
+      },
+      error: () => this.toast.show({ type: 'error', title: this.translate.instant('ASSIGN_FLOW.REASON_UNEXPECTED') }),
+    });
+  }
+
+  confirmRemove(): void {
+    const target = this.removeTarget;
+    if (!target || this.removing) return;
+    this.removing = true;
+    this.nutritionService.deleteNutritionPlan(target.id, true).subscribe({
+      next: () => {
+        this.removing = false;
+        this.removeTarget = null;
+        this.toast.show({ type: 'success', title: this.translate.instant('CLIENT_PROGRAMS.REMOVED') });
+        this.programs?.reload();
+      },
+      error: () => {
+        this.removing = false;
+        this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
+      },
+    });
   }
 
   get displayedPlans(): any[] {
@@ -73,15 +202,17 @@ export class NutritionClientTabComponent implements OnInit {
     return this.displayedPlans;
   }
 
+  /** No plan at all for this client (not only for the chosen filter, type or page). */
+  get hasNoPlan(): boolean {
+    return !this.hasActivePlans() && this.allOtherPlans.length === 0
+      && this.allPlansFilter === 'ALL' && this.activeTab === 'ALL' && this.page === 0;
+  }
+
   hasActivePlans(): boolean {
     return this.currentActivePlans.length > 0;
   }
 
   setActiveTab(tab: 'ALL' | 'APP' | 'FILES') {
-    if (this.nutritionFileEnabled === false) {
-      tab = 'APP';
-    }
-
     if (this.activeTab === tab) {
       return;
     }
@@ -119,49 +250,10 @@ export class NutritionClientTabComponent implements OnInit {
     this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
   }
 
-  getMealPlanByCoachAndClient(idCoach: string, idClient: string) {
-    if (this.nutritionFileEnabled === false) {
-      this.activeTab = 'APP';
-    }
-    forkJoin({
-      active: this.nutritionService.getNutritionPlanByCoachIdAndClient(
-        idCoach,
-        idClient,
-        0,
-        100,
-        this.activeTab,
-        'ACTIVE',
-        'ALL',
-        'RECOMMENDED'
-      ),
-      allPlans: this.nutritionService.getNutritionPlanByCoachIdAndClient(
-        idCoach,
-        idClient,
-        this.page,
-        this.size,
-        this.activeTab,
-        'NON_ACTIVE',
-        this.allPlansFilter,
-        this.allPlansSort
-      ),
-    }).subscribe(({ active, allPlans }) => {
-        this.totalPages = allPlans.totalPages || 0;
-        this.pagesArray = Array.from({ length: this.totalPages }, (_, i) => i);
-
-        const activePlans = this.decoratePlans(active.content || []);
-        const plans = this.decoratePlans(allPlans.content || []);
-
-        this.activeMealPlans = activePlans;
-        this.mealPlan = this.nutritionFileEnabled === false
-          ? plans.filter((plan: any) => !this.isFilePlan(plan))
-          : plans;
-        this.appPlans = this.activeTab === 'APP'
-          ? plans
-          : plans.filter((plan) => !this.isFilePlan(plan));
-        this.filePlans = this.activeTab === 'FILES'
-          ? plans
-          : plans.filter((plan) => this.isFilePlan(plan));
-      });
+  /** After a change made here (file, dates): the tab is read again. */
+  getMealPlanByCoachAndClient(_idCoach: string, _idClient: string) {
+    this.loaded = true;
+    this.programs?.reload();
   }
 
   private decoratePlans(plans: any[]): any[] {
@@ -247,6 +339,7 @@ export class NutritionClientTabComponent implements OnInit {
     return Number.isFinite(time) ? time : -8640000000000000;
   }
 
+
   decorateFilePlan(program: any): void {
     const start = program.startDate ? new Date(program.startDate) : null;
     const end = program.endDate ? new Date(program.endDate) : null;
@@ -298,19 +391,7 @@ export class NutritionClientTabComponent implements OnInit {
   }
 
   isFilePlan(plan: any): boolean {
-    const mode = String(plan?.nutritionPlanMode || '').toUpperCase();
-    const type = String(plan?.resourceType || '').toUpperCase();
-
-    return (
-      mode === 'FILE' ||
-      type === 'PDF' ||
-      type === 'EXCEL' ||
-      type === 'XLS' ||
-      type === 'XLSX' ||
-      !!plan?.fileName ||
-      !!plan?.originalFileName ||
-      !!plan?.fileUrl
-    );
+    return isFilePlan(plan);
   }
 
   getFileKind(plan: any): 'pdf' | 'excel' {
@@ -359,9 +440,20 @@ export class NutritionClientTabComponent implements OnInit {
 
   changeDates(plan: any): void {
     this.closeActions();
+    if (!this.canMoveDates(plan)) return;
     this.dateTargetPlan = plan;
+    this.dateTargetIsFile = this.isFilePlan(plan);
     this.dateStart = this.toDateInputValue(plan?.startDate);
     this.dateEnd = this.toDateInputValue(plan?.endDate);
+    this.dateError = null;
+    this.showChangeDatesModal = true;
+  }
+
+  /** « Modifier les dates » from the tab: its menu offers it only when the plan can move (CD-11). */
+  private changeDatesOf(item: OverviewItem): void {
+    this.closeActions();
+    this.dateTargetPlan = { id: item.id, name: item.name, startDate: item.startDate, endDate: item.endDate };
+    this.dateTargetIsFile = item.file;
     this.dateError = null;
     this.showChangeDatesModal = true;
   }
@@ -376,42 +468,6 @@ export class NutritionClientTabComponent implements OnInit {
     this.dateError = null;
   }
 
-  saveChangedDates(): void {
-    if (!this.dateTargetPlan?.id) return;
-
-    if (!this.dateStart || !this.dateEnd) {
-      this.dateError = 'Start date and end date are required.';
-      return;
-    }
-
-    if (this.dateEnd < this.dateStart) {
-      this.dateError = 'End date must be after start date.';
-      return;
-    }
-
-    this.dateSaving = true;
-    this.dateError = null;
-
-    this.nutritionService
-      .updateNutritionPlanDates(this.dateTargetPlan.id, this.dateStart, this.dateEnd)
-      .subscribe({
-        next: (updatedPlan) => {
-          if (this.dateTargetPlan) {
-            this.dateTargetPlan.startDate = updatedPlan?.startDate || this.dateStart;
-            this.dateTargetPlan.endDate = updatedPlan?.endDate || this.dateEnd;
-          }
-          this.dateSaving = false;
-          this.closeChangeDatesModal();
-          this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
-        },
-        error: (error) => {
-          console.error('Error updating nutrition dates:', error);
-          this.dateSaving = false;
-          this.dateError = 'Could not update dates.';
-        },
-      });
-  }
-
   private toDateInputValue(value: any): string {
     if (!value) return '';
     if (typeof value === 'string') return value.slice(0, 10);
@@ -423,9 +479,81 @@ export class NutritionClientTabComponent implements OnInit {
     }
   }
 
-  replaceFile(plan: any): void {
+
+  /** A stopped or finished client program: open it or duplicate it, no more changes (backlog-programmes.md A9). */
+  isLocked(plan: any): boolean {
+    return isPlanLocked(plan, todayIso());
+  }
+
+  /** Not once the client logged a day in it: their history keeps its dates (a file only moves its end). */
+  canMoveDates(plan: any): boolean {
+    return canChangeDates(plan, 'NUTRITION', this.isFilePlan(plan), todayIso());
+  }
+
+  stoppedLabel(plan: any): string {
+    return plan?.stoppedAt ? this.translate.instant('ASSIGN_FLOW.STOPPED_ON', { date: this.programSchedule.formatDate(plan.stoppedAt) }) : '';
+  }
+
+  /** A full copy in the library, without the client's progress, ready to edit and assign again. */
+  duplicateToLibrary(plan: any): void {
     this.closeActions();
-    // Replace file modal can be wired next, same as workout file.
+    if (!plan?.id) return;
+    this.nutritionService.duplicate(plan.id).subscribe({
+      next: () => this.toast.success(this.translate.instant('ASSIGN_FLOW.DUPLICATED')),
+      error: () => this.toast.error(this.translate.instant('ASSIGN_FLOW.DUPLICATE_FAILED')),
+    });
+  }
+
+  /** « Décaler la suite » saved: the tab is read again (the message already said what changed). */
+  onShiftSaved(): void {
+    this.shiftTarget = null;
+  }
+
+  onDatesSaved(): void {
+    this.showChangeDatesModal = false;
+    this.dateTargetPlan = null;
+    this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
+  }
+
+  /** « Remplacer le fichier » (audit PDF/Excel 2026-11-23, G4): confirm, choose the new file, send it. */
+  async replaceFile(plan: any): Promise<void> {
+    if (this.isLocked(plan) || !plan?.id || this.replaceSaving) return;
+    this.closeActions();
+    // « Choisir le nouveau fichier » opens the file choice at once (still the coach's click).
+    const confirmed = await this.confirmDialog.ask(REPLACE_CLIENT_FILE_QUESTION);
+    if (!confirmed || this.replaceSaving) return;
+    this.replaceTargetPlan = plan;
+    const input = document.getElementById('profile-nutrition-replace-file-input') as HTMLInputElement | null;
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  onReplaceFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const plan = this.replaceTargetPlan;
+    if (!file || !plan?.id) return;
+    const problem = programFileProblem(file);
+    if (problem) {
+      this.toast.error(this.translate.instant(problem));
+      return;
+    }
+    this.replaceSaving = true;
+    this.toast.show({ type: 'info', title: this.translate.instant('PROGRAM_FILES.REPLACING') });
+    this.nutritionService.replaceNutritionFile(plan.id, file).subscribe({
+      next: () => {
+        this.replaceSaving = false;
+        this.replaceTargetPlan = null;
+        this.toast.success(this.translate.instant('PROGRAM_FILES.REPLACE_DONE'));
+        this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
+      },
+      error: (error) => {
+        this.replaceSaving = false;
+        this.toast.error(this.translate.instant(programFileUploadErrorKey(error)));
+      },
+    });
   }
 
   getPlanTypeLabel(plan: any): string {
@@ -433,9 +561,10 @@ export class NutritionClientTabComponent implements OnInit {
       return this.getFileTypeLabel(plan);
     }
 
-    return plan.trackingMode === 'TOTAL_FOR_DAY'
+    const kind = nutritionPlanKind(plan);
+    return kind === 'DAY_MACROS'
       ? 'TOTAL FOR DAY'
-      : plan.trackingMode === 'EACH_MEAL'
+      : kind === 'MEAL_MACROS'
         ? 'EACH MEAL'
         : 'FULL MEAL PLAN';
   }
@@ -504,11 +633,9 @@ export class NutritionClientTabComponent implements OnInit {
 
     const [year, month, day] = dateOnly.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-    });
+    // In the coach's language ("18 oct. 2026" / "18 Oct 2026").
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
+    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   getDays(start: string, end: string): number {
@@ -552,454 +679,28 @@ export class NutritionClientTabComponent implements OnInit {
     return `${(value / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3); the name typed in the app's window (2026-12-09). */
+  private async renameFile(id: string, current: string): Promise<void> {
+    const name = await this.confirmDialog.askText({
+      title: 'PROGRAM_FILES.RENAME_PROMPT',
+      value: current || '',
+      confirm: 'PROGRAM_FILES.RENAME',
+      icon: 'edit-2',
+    });
+    if (!name || name === current) return;
+    this.nutritionService.updateNutritionFileDetails(id, name).subscribe({
+      next: () => {
+        this.toast.success(this.translate.instant('PROGRAM_FILES.RENAMED'));
+        this.programs?.reload();
+      },
+      error: (error: unknown) => this.toast.error(this.translate.instant(programFileUploadErrorKey(error))),
+    });
+  }
+
+  /** The shared viewer (audit PDF/Excel 2026-11-23, lot 2): before, a pop-up with its own copy of a PDF / Excel reader. */
   previewFile(plan: any) {
     this.closeActions();
-
-    const popup = window.open('', '_blank');
-
-    if (!popup) {
-      console.error('Preview popup was blocked by the browser.');
-      return;
-    }
-
-    const fileName = plan?.originalFileName || plan?.fileName || plan?.name || 'nutrition-file';
-
-    popup.document.open();
-    popup.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>${this.escapeHtml(fileName)}</title>
-          <style>
-            html, body { margin: 0; height: 100%; font-family: Arial, sans-serif; background: #f8fafc; color: #111827; }
-            .message { max-width: 680px; margin: 80px auto; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
-            .message h2 { margin: 0 0 12px; font-size: 22px; }
-            .message p { margin: 0; color: #64748b; line-height: 1.6; }
-            iframe { width: 100%; height: 100%; border: 0; background: #fff; }
-          </style>
-        </head>
-        <body><div class="message"><h2>${this.previewText('LOADING_PREVIEW')}</h2><p>${this.previewText('PLEASE_WAIT')}</p></div></body>
-      </html>
-    `);
-    popup.document.close();
-
-    this.nutritionService.downloadNutritionFile(plan).subscribe({
-      next: (blob) => {
-        const contentType = this.getNutritionPreviewContentType(plan, blob);
-        const fileBlob = blob.type === contentType ? blob : new Blob([blob], { type: contentType });
-        const blobUrl = window.URL.createObjectURL(fileBlob);
-
-        if (contentType === 'application/pdf') {
-          popup.document.open();
-          popup.document.write(`
-            <!doctype html>
-            <html>
-              <head>
-                <title>${this.escapeHtml(fileName)}</title>
-                <style>html, body { margin: 0; height: 100%; } iframe { width: 100%; height: 100%; border: 0; }</style>
-              </head>
-              <body>
-                <iframe src="${blobUrl}" title="${this.escapeHtml(fileName)}"></iframe>
-              </body>
-            </html>
-          `);
-          popup.document.close();
-        } else {
-          popup.document.open();
-          popup.document.write(this.buildNutritionExcelPreviewHtml(blobUrl, fileName));
-          popup.document.close();
-        }
-
-        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10 * 60 * 1000);
-      },
-      error: (error) => {
-        console.error('Error previewing nutrition file:', error);
-        popup.document.open();
-        popup.document.write(`
-          <!doctype html>
-          <html>
-            <head><title>${this.previewText('PREVIEW_ERROR')}</title></head>
-            <body style="font-family: Arial, sans-serif; padding: 40px;">
-              <h2>${this.previewText('COULD_NOT_PREVIEW_FILE')}</h2>
-              <p>${this.previewText('PLEASE_TRY_AGAIN_LATER')}</p>
-            </body>
-          </html>
-        `);
-        popup.document.close();
-      },
-    });
-  }
-
-  private getNutritionPreviewContentType(plan: any, blob: Blob): string {
-    const blobType = String(blob?.type || '').toLowerCase();
-
-    if (blobType.includes('pdf')) {
-      return 'application/pdf';
-    }
-
-    if (
-      blobType.includes('spreadsheet') ||
-      blobType.includes('excel') ||
-      blobType.includes('application/vnd.ms-excel')
-    ) {
-      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    }
-
-    const name = String(plan?.originalFileName || plan?.fileName || plan?.name || '').toLowerCase();
-    const type = String(plan?.resourceType || plan?.fileContentType || '').toLowerCase();
-
-    if (name.endsWith('.pdf') || type.includes('pdf')) {
-      return 'application/pdf';
-    }
-
-    if (
-      name.endsWith('.xlsx') ||
-      name.endsWith('.xls') ||
-      type.includes('excel') ||
-      type.includes('spreadsheet')
-    ) {
-      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    }
-
-    return 'application/pdf';
-  }
-
-  private buildNutritionExcelPreviewHtml(blobUrl: string, fileName: string): string {
-    const safeTitle = this.escapeHtml(fileName);
-    const safeBlobUrl = this.escapeHtml(blobUrl);
-
-    return `
-      <!doctype html>
-      <html>
-        <head>
-          <title>${safeTitle}</title>
-          <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-          <style>
-            * { box-sizing: border-box; }
-            body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #111827; }
-            .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; background: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
-            .title { min-width: 0; }
-            h1 { margin: 0; font-size: 20px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .subtitle { margin-top: 4px; color: #64748b; font-size: 13px; }
-            .tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 22px; background: #fff; border-bottom: 1px solid #e5e7eb; }
-            .tab { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; color: #334155; }
-            .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-            .content { padding: 20px 22px; }
-            .sheet-wrap { overflow: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.06); max-height: calc(100vh - 145px); }
-            table { border-collapse: collapse; min-width: 100%; font-size: 13px; }
-            td, th { border: 1px solid #e5e7eb; padding: 8px 10px; min-width: 90px; max-width: 360px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
-            th { background: #f1f5f9; position: sticky; top: 0; z-index: 1; font-weight: 700; }
-            .row-number { background: #f8fafc; color: #64748b; text-align: right; min-width: 54px; width: 54px; position: sticky; left: 0; z-index: 2; }
-            th.row-number { z-index: 3; }
-            .message { max-width: 760px; margin: 80px auto; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
-            .message h2 { margin: 0 0 12px; font-size: 22px; }
-            .message p { margin: 0; color: #64748b; line-height: 1.6; }
-          </style>
-        </head>
-        <body>
-          <div class="message" id="loading"><h2>${this.previewText('OPENING_EXCEL_PREVIEW')}</h2><p>${this.previewText('PLEASE_WAIT')}</p></div>
-          <div id="app" style="display:none;">
-            <div class="topbar">
-              <div class="title">
-                <h1>${safeTitle}</h1>
-                <div class="subtitle">${this.previewText('EXCEL_PREVIEW_NO_DOWNLOAD')}</div>
-              </div>
-            </div>
-            <div class="tabs" id="tabs"></div>
-            <div class="content"><div class="sheet-wrap" id="sheet"></div></div>
-          </div>
-
-          <script>
-            const fileUrl = '${safeBlobUrl}';
-            const escapeText = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-            const columnName = (index) => {
-              let name = '';
-              let n = index + 1;
-              while (n > 0) {
-                const rem = (n - 1) % 26;
-                name = String.fromCharCode(65 + rem) + name;
-                n = Math.floor((n - 1) / 26);
-              }
-              return name;
-            };
-
-            function renderSheet(workbook, sheetName) {
-              const worksheet = workbook.Sheets[sheetName];
-              const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
-              const maxCols = Math.max(1, ...rows.map(row => row.length));
-              let html = '<table><thead><tr><th class="row-number"></th>';
-              for (let c = 0; c < maxCols; c++) html += '<th>' + columnName(c) + '</th>';
-              html += '</tr></thead><tbody>';
-              rows.forEach((row, r) => {
-                html += '<tr><th class="row-number">' + (r + 1) + '</th>';
-                for (let c = 0; c < maxCols; c++) html += '<td>' + escapeText(row[c]) + '</td>';
-                html += '</tr>';
-              });
-              if (!rows.length) html += '<tr><th class="row-number">1</th><td>${this.previewText('EMPTY_SHEET')}</td></tr>';
-              html += '</tbody></table>';
-              document.getElementById('sheet').innerHTML = html;
-              document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.sheet === sheetName));
-            }
-
-            async function init() {
-              try {
-                if (!window.XLSX) throw new Error('${this.previewText('EXCEL_PREVIEW_LIBRARY_ERROR')}');
-                const response = await fetch(fileUrl);
-                if (!response.ok) throw new Error('${this.previewText('COULD_NOT_LOAD_EXCEL_FILE')}');
-                const buffer = await response.arrayBuffer();
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const sheetNames = workbook.SheetNames || [];
-                if (!sheetNames.length) throw new Error('${this.previewText('EXCEL_FILE_HAS_NO_SHEETS')}');
-
-                const tabs = document.getElementById('tabs');
-                sheetNames.forEach((sheetName) => {
-                  const btn = document.createElement('button');
-                  btn.className = 'tab';
-                  btn.type = 'button';
-                  btn.dataset.sheet = sheetName;
-                  btn.textContent = sheetName;
-                  btn.onclick = () => renderSheet(workbook, sheetName);
-                  tabs.appendChild(btn);
-                });
-
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('app').style.display = 'block';
-                renderSheet(workbook, sheetNames[0]);
-              } catch (error) {
-                document.body.innerHTML = '<div class="message"><h2>${this.previewText('COULD_NOT_OPEN_EXCEL_PREVIEW')}</h2><p>' + escapeText(error.message || error) + '</p></div>';
-              }
-            }
-            init();
-          </script>
-        </body>
-      </html>
-    `;
-  }
-
-  private renderPdfPreview(popup: Window, plan: any, blob: Blob): void {
-    const pdfBlob = new Blob([blob], { type: 'application/pdf' });
-    const blobUrl = window.URL.createObjectURL(pdfBlob);
-    const title = this.escapeHtml(plan?.name || plan?.originalFileName || 'PDF Preview');
-
-    popup.document.open();
-    popup.document.write(`
-      <html>
-        <head>
-          <title>${title}</title>
-          <style>
-            html, body { margin: 0; height: 100%; background: #1f2937; font-family: Arial, sans-serif; }
-            .topbar {
-              height: 48px;
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              padding: 0 16px;
-              box-sizing: border-box;
-              background: #111827;
-              color: #fff;
-              font-weight: 700;
-            }
-            .topbar span {
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-              padding-right: 16px;
-            }
-            iframe {
-              width: 100%;
-              height: calc(100% - 48px);
-              border: 0;
-              background: #fff;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="topbar"><span>${title}</span></div>
-          <iframe src="${blobUrl}"></iframe>
-        </body>
-      </html>
-    `);
-    popup.document.close();
-
-    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10 * 60 * 1000);
-  }
-
-  private renderExcelPreview(previewWindow: Window, plan: any, blob: Blob): void {
-    const title = this.escapeHtml(plan?.name || plan?.originalFileName || this.translate.instant('EXCEL_PREVIEW'));
-    const fileName = this.escapeHtml(plan?.originalFileName || plan?.fileName || '');
-    const excelBlob = new Blob([blob], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const blobUrl = window.URL.createObjectURL(excelBlob);
-    const safeBlobUrl = blobUrl.replace(/'/g, '%27');
-
-    previewWindow.document.open();
-    previewWindow.document.write(`
-      <html>
-        <head>
-          <title>${title}</title>
-          <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-          <style>
-            html, body { margin: 0; min-height: 100%; font-family: Arial, sans-serif; background: #f8fafc; color: #111827; }
-            .topbar {
-              height: 58px;
-              display: flex;
-              align-items: center;
-              padding: 0 18px;
-              background: #111827;
-              color: #fff;
-              font-weight: 700;
-              box-sizing: border-box;
-            }
-            .meta {
-              padding: 12px 18px;
-              color: #667085;
-              background: #fff;
-              border-bottom: 1px solid #e5e7eb;
-              font-size: 13px;
-            }
-            .tabs {
-              display: flex;
-              gap: 8px;
-              padding: 10px 18px;
-              background: #fff;
-              border-bottom: 1px solid #e5e7eb;
-              overflow-x: auto;
-            }
-            .tab {
-              border: 1px solid #dbe7f2;
-              background: #fff;
-              border-radius: 8px;
-              padding: 7px 12px;
-              cursor: pointer;
-              white-space: nowrap;
-            }
-            .tab.active {
-              background: #eaf8ff;
-              color: #0284c7;
-              border-color: #7dd3fc;
-              font-weight: 700;
-            }
-            .wrap {
-              padding: 18px;
-              overflow: auto;
-              height: calc(100vh - 113px);
-              box-sizing: border-box;
-            }
-            table {
-              border-collapse: collapse;
-              background: #fff;
-              min-width: max-content;
-              box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-            }
-            th, td {
-              border: 1px solid #e5e7eb;
-              padding: 8px 10px;
-              font-size: 13px;
-              white-space: nowrap;
-              max-width: 280px;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-            th {
-              background: #f8fafc;
-              color: #475569;
-              font-weight: 700;
-            }
-            .row-index {
-              position: sticky;
-              left: 0;
-              min-width: 44px;
-              text-align: center;
-              z-index: 2;
-            }
-            .message {
-              padding: 28px;
-              color: #475569;
-            }
-            .error {
-              color: #dc2626;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="topbar">${title}</div>
-          <div class="meta">${fileName} · ${this.previewText('EXCEL_PREVIEW')}</div>
-          <div class="tabs" id="tabs"></div>
-          <div class="wrap" id="sheet"><div class="message">${this.previewText('LOADING_EXCEL_PREVIEW')}</div></div>
-          <script>
-            const fileUrl = '${safeBlobUrl}';
-            const escapeText = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-            const columnName = (index) => {
-              let name = '';
-              let n = index + 1;
-              while (n > 0) {
-                const rem = (n - 1) % 26;
-                name = String.fromCharCode(65 + rem) + name;
-                n = Math.floor((n - 1) / 26);
-              }
-              return name;
-            };
-            function renderSheet(workbook, sheetName) {
-              const worksheet = workbook.Sheets[sheetName];
-              const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
-              const previewRows = rows.filter(row => row.some(cell => String(cell || '').trim() !== '')).slice(0, 200);
-              const maxCols = Math.min(24, Math.max(1, ...previewRows.map(row => row.length)));
-              let html = '<table><thead><tr><th class="row-index"></th>';
-              for (let c = 0; c < maxCols; c++) html += '<th>' + columnName(c) + '</th>';
-              html += '</tr></thead><tbody>';
-              previewRows.forEach((row, r) => {
-                html += '<tr><th class="row-index">' + (r + 1) + '</th>';
-                for (let c = 0; c < maxCols; c++) html += '<td>' + escapeText(row[c]) + '</td>';
-                html += '</tr>';
-              });
-              if (!previewRows.length) html += '<tr><th class="row-index">1</th><td>${this.previewText('NO_DATA_IN_SHEET')}</td></tr>';
-              html += '</tbody></table>';
-              document.getElementById('sheet').innerHTML = html;
-              document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.sheet === sheetName));
-            }
-            async function init() {
-              try {
-                if (!window.XLSX) throw new Error('${this.previewText('EXCEL_PREVIEW_LIBRARY_ERROR')}');
-                const response = await fetch(fileUrl);
-                if (!response.ok) throw new Error('${this.previewText('COULD_NOT_LOAD_EXCEL_FILE')}');
-                const buffer = await response.arrayBuffer();
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const sheetNames = workbook.SheetNames || [];
-                if (!sheetNames.length) throw new Error('${this.previewText('EXCEL_FILE_HAS_NO_SHEETS')}');
-                const tabs = document.getElementById('tabs');
-                sheetNames.forEach((sheetName) => {
-                  const btn = document.createElement('button');
-                  btn.className = 'tab';
-                  btn.type = 'button';
-                  btn.dataset.sheet = sheetName;
-                  btn.textContent = sheetName;
-                  btn.onclick = () => renderSheet(workbook, sheetName);
-                  tabs.appendChild(btn);
-                });
-                renderSheet(workbook, sheetNames[0]);
-              } catch (error) {
-                document.getElementById('sheet').innerHTML = '<div class="message error">${this.previewText('COULD_NOT_RENDER_EXCEL_PREVIEW')}<br>' + escapeText(error.message || error) + '</div>';
-              }
-            }
-            init();
-          </script>
-        </body>
-      </html>
-    `);
-    previewWindow.document.close();
-
-    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10 * 60 * 1000);
-  }
-
-
-  private escapeHtml(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+    this.viewerPlan = plan;
   }
 
   downloadFile(plan: any) {
@@ -1010,10 +711,7 @@ export class NutritionClientTabComponent implements OnInit {
         const link = document.createElement('a');
 
         link.href = url;
-        link.download =
-          plan.originalFileName ||
-          plan.fileName ||
-          `${plan.name || 'nutrition-plan'}.${this.getFileKind(plan) === 'pdf' ? 'pdf' : 'xlsx'}`;
+        link.download = programFileSaveName(plan);
 
         document.body.appendChild(link);
         link.click();
@@ -1021,54 +719,49 @@ export class NutritionClientTabComponent implements OnInit {
 
         setTimeout(() => window.URL.revokeObjectURL(url), 60000);
       },
-      error: (error) => console.error('Error downloading nutrition file:', error),
+      error: (error) => this.toast.error(this.translate.instant(programFileOpenErrorKey(error))),
     });
   }
 
-  editPlan(plan: any) {
+  /** `open`: the day opens in its window over the editor's calendar, « Fermer » comes back to this tab. */
+  editPlan(plan: any, dayNumber?: number | null, open?: boolean) {
     this.closeActions();
     if (this.isFilePlan(plan)) {
       this.previewFile(plan);
       return;
     }
+    // A day: its window over this page (the profile stays underneath, read again after a save).
+    if (dayNumber && open && plan?.client?.id && plan?.id) {
+      const outletKind = nutritionPlanKind(plan) === 'DAY_MACROS' ? 'macro-day' : nutritionPlanKind(plan) === 'MEAL_MACROS' ? 'macro-plan' : 'full-plan';
+      openDayOutlet(this.router, outletKind, plan.client.id, plan.id, dayNumber);
+      return;
+    }
+    const extras = dayNumber ? { queryParams: { day: dayNumber } } : {};
 
     let url = 'clients';
 
-    if (plan.trackingMode === 'TOTAL_FOR_DAY') {
+    const kind = nutritionPlanKind(plan);
+    if (kind === 'DAY_MACROS') {
       url =
         url +
         '/create-macro-plan-total-day/' +
         plan.client.id +
         '/edit/' +
         plan.id;
-      this.router.navigateByUrl(url);
-    } else if (plan.trackingMode === 'EACH_MEAL') {
+      this.router.navigateByUrl(this.router.createUrlTree([url], extras));
+    } else if (kind === 'MEAL_MACROS') {
       url = url + '/create-macro-plan/' + plan.client.id + '/edit/' + plan.id;
-      this.router.navigateByUrl(url);
+      this.router.navigateByUrl(this.router.createUrlTree([url], extras));
     } else {
       url = url + '/create-full-plan/' + plan.client.id + '/edit/' + plan.id;
-      this.router.navigateByUrl(url);
+      this.router.navigateByUrl(this.router.createUrlTree([url], extras));
     }
   }
 
 
-  private loadNutritionFileSetting(): void {
+  private applyNutritionFileSetting(): void {
+    // The option only stops new imports: the files already given to the client stay listed (audit PDF/Excel, G1).
     this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
-
-    this.coachSettingsService.loadConfig().subscribe({
-      next: (config) => {
-        this.nutritionFileEnabled = config.nutrition?.nutritionFileEnabled !== false;
-        if (this.nutritionFileEnabled === false) {
-          this.activeTab = 'APP';
-        }
-        if (this.clientId && this.coachId) {
-          this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
-        }
-      },
-      error: () => {
-        this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
-      },
-    });
   }
 
   openAssignNutrition() {

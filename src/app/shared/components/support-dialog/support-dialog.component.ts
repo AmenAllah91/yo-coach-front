@@ -1,0 +1,110 @@
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { Subject, takeUntil } from 'rxjs';
+import { SUPPORT_EMAIL } from 'app/shared/support-contact';
+import { SUPPORT_MESSAGE_MAX, SupportService, SupportTopic } from 'app/service/support.service';
+
+/**
+ * « Aide » (2026-12-15): a topic, a message, « Envoyer ». The page, the version and the browser are added by
+ * themselves. If the sending fails, the support address is shown with « Copier » so the coach is never stuck.
+ */
+@Component({
+  selector: 'app-support-dialog',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule],
+  templateUrl: './support-dialog.component.html',
+  styleUrls: ['./support-dialog.component.scss'],
+})
+export class SupportDialogComponent implements OnInit, OnDestroy {
+  readonly topics: SupportTopic[] = ['BUG', 'QUESTION', 'BILLING', 'IDEA', 'OTHER'];
+  readonly max = SUPPORT_MESSAGE_MAX;
+  readonly supportEmail = SUPPORT_EMAIL;
+
+  isOpen = false;
+  topic: SupportTopic = 'QUESTION';
+  message = '';
+  state: 'form' | 'sending' | 'sent' | 'failed' | 'tooMany' = 'form';
+  copied = false;
+
+  private readonly destroy$ = new Subject<void>();
+
+  constructor(private support: SupportService, private translate: TranslateService) {}
+
+  ngOnInit(): void {
+    this.support.isOpen$.pipe(takeUntil(this.destroy$)).subscribe(open => {
+      if (open && !this.isOpen) {
+        this.state = 'form';
+        this.copied = false;
+      }
+      this.isOpen = open;
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  get canSend(): boolean {
+    return this.state === 'form' && this.message.trim().length > 0 && this.message.length <= this.max;
+  }
+
+  send(): void {
+    if (!this.canSend) return;
+    this.state = 'sending';
+    this.support.send({
+      topic: this.topic,
+      message: this.message.trim(),
+      page: window.location.href,
+      appVersion: '',
+      browser: navigator.userAgent,
+      language: this.translate.currentLang ?? '',
+    }).subscribe({
+      next: () => {
+        this.state = 'sent';
+        this.message = '';
+        this.topic = 'QUESTION';
+      },
+      error: (error: HttpErrorResponse) => {
+        this.state = error.status === 429 ? 'tooMany' : 'failed';
+      },
+    });
+  }
+
+  /** Back to the form with the text kept (after a failure). */
+  retry(): void {
+    this.state = 'form';
+  }
+
+  copyAddress(): void {
+    navigator.clipboard?.writeText(this.supportEmail).then(() => (this.copied = true), () => (this.copied = false));
+  }
+
+  /** A click beside the window closes it only when nothing is typed: the text is never lost by mistake. */
+  onBackdropClick(): void {
+    if (this.state === 'sending') return;
+    if (this.state === 'form' && this.message.trim()) return;
+    this.close();
+  }
+
+  close(): void {
+    if (this.state === 'sending') return;
+    this.support.close();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen) this.onBackdropClick();
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      this.send();
+    }
+  }
+}

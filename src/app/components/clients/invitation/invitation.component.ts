@@ -1,3 +1,4 @@
+import { clientInvitationPath } from 'app/config/client-invitation-link';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,6 +13,8 @@ interface InvitationView {
   coachName: string;
   gymName: string;
   status: string;
+  /** The first name typed by the coach (2026-12-09); absent for older invitations or an older server. */
+  clientFirstName?: string | null;
 }
 
 @Component({
@@ -30,8 +33,10 @@ export class InvitationComponent implements OnInit {
   accepting = false;
   loadError = false;
   actionError = false;
-  /** SUB-26/29: the coach has no free active-client slot; the invitation stays pending. */
+  /** SUB-26/29: the coach has no free active-client slot; the invitation stays pending, the client is on the waiting list. */
   coachLimitReached = false;
+  /** Refusal with its own message: INVITATION_EXPIRED or INVITATION_EMAIL_MISMATCH. */
+  actionErrorKey = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -87,6 +92,7 @@ export class InvitationComponent implements OnInit {
     }
 
     this.actionError = false;
+    this.actionErrorKey = '';
     this.coachLimitReached = false;
     if (!this.authService.isLoggedIn()) {
       await this.router.navigate(['/register'], {
@@ -98,7 +104,7 @@ export class InvitationComponent implements OnInit {
     const userId = await this.authService.getId();
     if (!userId) {
       const redirectUri = new URL(
-        `/invitation/${encodeURIComponent(this.token)}`,
+        clientInvitationPath(this.token),
         window.location.origin
       ).toString();
       await this.authService.login(redirectUri);
@@ -131,8 +137,13 @@ export class InvitationComponent implements OnInit {
             return;
           }
           if (error.error?.code === 'COACH_CLIENT_LIMIT_REACHED') {
+            // The coach has no free slot: the client is on their waiting list (never told about the coach's plan).
             this.coachLimitReached = true;
+            void this.router.navigate(['/join-pending'], { replaceUrl: true });
             return;
+          }
+          if (['INVITATION_EXPIRED', 'INVITATION_EMAIL_MISMATCH'].includes(error.error?.code)) {
+            this.actionErrorKey = error.error.code;
           }
           this.actionError = true;
         }

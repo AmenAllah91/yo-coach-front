@@ -1,0 +1,30 @@
+@use '../../../shared/billing/billing-ui' as bx;
+
+// A round initial per client (2026-12-19): orange ring while a payment waits.
+.pw-avatar {
+  display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%;
+  background: bx.$bx-line-soft; color: bx.$bx-muted; font-size: 12.5px; font-weight: 700; text-transform: uppercase;
+}
+.pw-avatar--pending { background: bx.$bx-warn-bg; color: bx.$bx-warn; box-shadow: inset 0 0 0 1px bx.$bx-warn-line; }
+.pw-tag {
+  font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid bx.$bx-line;
+  background: bx.$bx-subtle; color: bx.$bx-muted;
+}
+.pw-tag--pending { background: bx.$bx-warn-bg; color: bx.$bx-warn; border-color: bx.$bx-warn-line; }
+.pw-setup {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 16px 22px; text-align: center;
+  font-size: 13px; color: light-dark(#64748b, #a5abb4);
+  p { margin: 0; max-width: 300px; line-height: 1.5; }
+}
+.pw-setup__icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  border: 1px solid bx.$bx-brand-line; background: bx.$bx-brand-soft; color: bx.$bx-brand-strong;
+  i-feather { width: 19px; height: 19px; }
+}
+.pw-setup__btn {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 8px;
+  background: bx.$bx-brand-deep; color: #fff; font-size: 12.5px; font-weight: 600;
+  text-decoration: none;
+  &:hover { background: bx.$bx-brand-deeper; color: #fff; }
+  &:focus-visible { outline: 2px solid #39aeef; outline-offset: 2px; }
+}

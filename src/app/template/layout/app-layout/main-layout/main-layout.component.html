@@ -15,11 +15,30 @@
   <app-sidebar #sidebar (sidebarToggle)="handleSidebarToggle($event)"></app-sidebar>
 
   <div class="content">
+    <!-- Admin announcements for the coaches (planned update, incident...). -->
+    <app-announcement-banner></app-announcement-banner>
     <!-- SUB-30: trial ending, late payment, read-only account. -->
     <app-subscription-banner></app-subscription-banner>
     <router-outlet></router-outlet>
+    <!-- A day of a client's program edited over the page (shared/program-calendar/day-outlet.ts). -->
+    <router-outlet name="day"></router-outlet>
   </div>
 </div>
 
 <!-- SUB-29: subscription refusals (client limit, paid branding, blocked account). -->
 <app-subscription-notice></app-subscription-notice>
+
+<!-- Confirmation before an action that loses something (ConfirmDialogService). -->
+<app-confirm-dialog></app-confirm-dialog>
+
+<!-- « L'assigner à des clients ? » back on the list after creating a program, a plan or a check-in (Settings). -->
+@defer (on idle) {
+  <app-post-create-assign [watchCreations]="true"></app-post-create-assign>
+}
+
+<!-- « Aide » (2026-12-15): the coach writes to YoCoach support without leaving the site. -->
+<app-support-dialog></app-support-dialog>
+<app-feedback-dialog></app-feedback-dialog>
+
+<!-- « Bienvenue, Founding Coach » (2026-12-18): once, after the sign-up or when an admin gave the badge. -->
+<app-founding-welcome></app-founding-welcome>

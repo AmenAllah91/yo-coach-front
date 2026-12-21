@@ -4,6 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { FormsApiService, Form } from '../../../forms/services/forms-api.service';
 import {FeatherModule} from "angular-feather";
 import { TranslateModule } from '@ngx-translate/core';
+import { CheckinUntilFieldComponent } from '../../../forms/checkin-until-field/checkin-until-field.component';
+import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../../../forms/checkin-until';
+import { DEFAULT_SEND_TIME } from '../../../forms/schedule-rhythm';
 
 export interface CheckinFormItem {
   id: string;
@@ -12,10 +15,16 @@ export interface CheckinFormItem {
   raw: Form;
 }
 
+/** Today in Tunis time (yyyy-mm-dd): toISOString() is UTC, the day before just after midnight. */
+function tunisToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date());
+}
+
 @Component({
   selector: 'app-form-selection-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, CheckinUntilFieldComponent],
   templateUrl: './form-selection-modal.component.html',
   styleUrls: ['./form-selection-modal.component.scss'],
 })
@@ -26,12 +35,22 @@ export class FormSelectionModalComponent implements OnChanges {
   @Input() clientId: string | null = null;
   @Output() closeModal = new EventEmitter<void>();
   @Output() backClick = new EventEmitter<void>();
+  /**
+   * Opened straight from the client file (2026-12-09): « + Créer un nouveau … » on top of the list (this text key),
+   * and « Annuler » closes instead of going back to a choice window.
+   */
+  @Input() createLabel = '';
+  @Output() createClick = new EventEmitter<void>();
 
   @Output() assignForm = new EventEmitter<{
     form: Form;
     assignedDate: string;
     dueDate: string;
     endDate: string | null;
+    /** « Sans fin » (2026-12-09): a check-in that repeats until the coach stops it. */
+    noEndDate?: boolean;
+    /** Hour a check-in sent on a later date leaves (« 08:00 »); null: sent now. */
+    sendTime?: string | null;
   }>();
 
   loading = false;
@@ -42,7 +61,11 @@ export class FormSelectionModalComponent implements OnChanges {
   selectedForm: CheckinFormItem | null = null;
 
   dueDateValue = '';
-  endDateValue = '';
+  /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (before: an end date was required). */
+  until: UntilChoice = defaultUntil();
+  readonly today = tunisToday();
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  sendTimeValue = DEFAULT_SEND_TIME;
 
   pageIndex = 0;
   pageSize = 50;
@@ -66,7 +89,8 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedFormId = null;
     this.selectedForm = null;
     this.dueDateValue = '';
-    this.endDateValue = '';
+    this.until = defaultUntil();
+    this.sendTimeValue = DEFAULT_SEND_TIME;
     this.error = null;
   }
 
@@ -134,9 +158,9 @@ export class FormSelectionModalComponent implements OnChanges {
     this.selectedForm = form;
 
     this.scheduleEnabled = false;
-    this.endDateValue = '';
+    this.until = defaultUntil();
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = tunisToday();
     this.dueDateValue = today;
   }
 
@@ -146,7 +170,7 @@ export class FormSelectionModalComponent implements OnChanges {
     const hasSchedule = !!this.selectedForm.raw?.schedule;
 
     if (hasSchedule) {
-      return !!this.endDateValue;
+      return !untilError(this.until, tunisToday());
     }
 
     return this.scheduleEnabled ? !!this.dueDateValue : true;
@@ -164,15 +188,23 @@ export class FormSelectionModalComponent implements OnChanges {
       if (this.scheduleEnabled && this.dueDateValue) {
         dueDate = this.dueDateValue;
       } else {
-        dueDate = new Date().toISOString().split('T')[0];
+        dueDate = tunisToday();
       }
     }
 
+    const until = untilFields(this.until);
     this.assignForm.emit({
       form,
       assignedDate: hasSchedule ? '' : dueDate!,
       dueDate: hasSchedule ? null as any : dueDate,
-      endDate: hasSchedule ? this.endDateValue : null,
+      endDate: hasSchedule ? until.endDate : null,
+      ...(hasSchedule && until.noEndDate ? { noEndDate: true } : {}),
+      sendTime: !hasSchedule && this.scheduleEnabled && this.dueDateValue ? (this.sendTimeValue || DEFAULT_SEND_TIME) : null,
     });
+  }
+
+  /** « Programmer » for a check-in that goes out later (its rhythm, or the date chosen), « Assigner » for now. */
+  get assignButtonKey(): string {
+    return assignButtonKey(!!this.selectedForm?.raw?.schedule, this.scheduleEnabled && !!this.dueDateValue);
   }
 }

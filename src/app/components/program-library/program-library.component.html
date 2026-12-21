@@ -5,15 +5,36 @@
     </button>
     <div class="header-content">
       <h1>{{ 'PROGRAM_LIBRARY' | translate }}</h1>
-      <p>{{ 'PROGRAM_LIBRARY_SUBTITLE' | translate }}</p>
+      <p>{{ (publicTemplates ? (isAdmin ? 'PUBLIC_TEMPLATES_SUBTITLE_ADMIN' : 'PUBLIC_TEMPLATES_SUBTITLE') : 'PROGRAM_LIBRARY_SUBTITLE') | translate }}</p>
     </div>
-    <button class="primary-btn" appWriteAction (click)="createProgram()">
-      <i-feather name="plus"></i-feather>
-      {{ 'CREATE_PROGRAM' | translate }}
+    <!-- Public templates: only the admin creates them; a coach copies them. -->
+    <!-- On the « Fichiers » tab the main button imports a PDF / Excel at once. -->
+    <button class="primary-btn" appWriteAction *ngIf="!readOnlyTemplates && programTypeFilter === 'FILES' && workoutFileEnabled; else createButton" (click)="openImportFileWorkout()">
+      <i-feather name="upload"></i-feather>
+      {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
+    <ng-template #createButton>
+      <button class="primary-btn" appWriteAction *ngIf="!readOnlyTemplates" (click)="createProgram()">
+        <i-feather name="plus"></i-feather>
+        {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_PROGRAM') | translate }}
+      </button>
+    </ng-template>
   </div>
 
   <div class="content">
+    <!-- One page for every program (2026-11-20): the coach's own programs, and the ready-made ones of YoCoach. -->
+    <!-- No YoCoach template (2026-12-15): no tabs, the coach's own list straight away. -->
+    <div class="library-tabs" role="tablist" *ngIf="showLibraryTabs">
+      <button type="button" role="tab" class="library-tab" [class.active]="!publicTemplates" [attr.aria-selected]="!publicTemplates" (click)="switchLibraryTab('my-library')">
+        {{ 'PROGRAMS_TAB_MINE' | translate }}
+        <span class="library-tab__count">{{ myLibraryCount }}</span>
+      </button>
+      <button type="button" role="tab" class="library-tab" [class.active]="publicTemplates" [attr.aria-selected]="publicTemplates" (click)="switchLibraryTab('templates')">
+        {{ 'PROGRAMS_TAB_TEMPLATES' | translate }}
+        <span class="library-tab__count">{{ templatesCount }}</span>
+      </button>
+    </div>
+
     <div class="program-toolbar">
       <div class="search-box">
         <i-feather name="search" class="search-icon"></i-feather>
@@ -21,18 +42,14 @@
       </div>
 
       <div class="type-filters" *ngIf="activeTab !== 'templates' && workoutFileEnabled">
-        <button class="type-filter" [class.active]="programTypeFilter === 'ALL'" (click)="setProgramTypeFilter('ALL')">{{ 'ALL' | translate }}</button>
+<!-- « Programmes » | « Fichiers » (audit PDF/Excel 2026-11-23, lot 3): never mixed in one list. -->
         <button class="type-filter" [class.active]="programTypeFilter === 'APP'" (click)="setProgramTypeFilter('APP')">
           <i-feather name="grid"></i-feather>
-          {{ 'APP_PROGRAMS' | translate }}
+          {{ 'PROGRAM_FILES.TAB_PROGRAMS' | translate }}
         </button>
-        <button class="type-filter type-filter--pdf" [class.active]="programTypeFilter === 'PDF'" (click)="setProgramTypeFilter('PDF')">
+        <button class="type-filter type-filter--pdf" [class.active]="programTypeFilter === 'FILES'" (click)="setProgramTypeFilter('FILES')">
           <i-feather name="file-text"></i-feather>
-          PDF
-        </button>
-        <button class="type-filter type-filter--excel" [class.active]="programTypeFilter === 'EXCEL'" (click)="setProgramTypeFilter('EXCEL')">
-          <i-feather name="file-text"></i-feather>
-          Excel
+          {{ 'PROGRAM_FILES.TAB_FILES' | translate }}
         </button>
       </div>
     </div>
@@ -47,7 +64,9 @@
       </div>
 
       <div class="table-body">
-        <div class="program-row" *ngFor="let program of filteredPrograms; trackBy: trackByProgram">
+        <div class="program-row" *ngFor="let program of filteredPrograms; trackBy: trackByProgram"
+             [class.is-openable]="canOpenProgram(program)" [attr.tabindex]="canOpenProgram(program) ? 0 : null"
+             (click)="openProgram(program, $event)" (keydown.enter)="openProgram(program, $event)">
           <div class="col-program">
             <div class="program-info">
               <div class="program-icon" [ngClass]="{
@@ -60,19 +79,26 @@
               <div class="program-copy">
                 <div class="program-name">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
                 <div class="program-meta">{{ getProgramDescription(program) }}</div>
-                <app-workout-publication-badge *ngIf="!isFileProgram(program)" [plan]="program"></app-workout-publication-badge>
+                <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
+                <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
+                <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
+                        [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
+                        (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
+                  <i-feather name="users"></i-feather>
+                  {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
+                </button>
               </div>
             </div>
           </div>
 
           <div class="col-type" data-label="Type" *ngIf="workoutFileEnabled">
-            <span class="type-badge" [ngClass]="{
+            <span class="type-badge" [title]="getProgramTypeLabel(program)" [ngClass]="{
               'type-badge--app': getProgramTypeKey(program) === 'APP',
               'type-badge--pdf': getProgramTypeKey(program) === 'PDF',
               'type-badge--excel': getProgramTypeKey(program) === 'EXCEL'
             }">
               <i-feather [name]="getProgramIconName(program)"></i-feather>
-              {{ getProgramTypeLabel(program) }}
+              <span class="type-badge__text">{{ getProgramTypeLabel(program) }}</span>
             </span>
           </div>
 
@@ -86,8 +112,25 @@
                 <i-feather name="chevron-down"></i-feather>
               </button>
               <div class="dropdown-menu dropdown-menu--side" (click)="$event.stopPropagation()">
+                <!-- A coach on the public templates: copy it into his programs (then adapt and assign the copy). -->
+                <ng-container *ngIf="readOnlyTemplates; else ownerMenu">
+                  <!-- « Voir » (2026-12-09): the weeks, days and exercises before copying. -->
+                  <button class="dropdown-item" *ngIf="!isFileProgram(program)" (click)="openTemplatePreview(program)">
+                    <i-feather name="eye"></i-feather>
+                    {{ 'TEMPLATE_PREVIEW' | translate }}
+                  </button>
+                  <button class="dropdown-item" appWriteAction [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
+                    <i-feather name="copy"></i-feather>
+                    {{ 'TEMPLATE_COPY_TO_MY_PROGRAMS' | translate }}
+                  </button>
+                  <button class="dropdown-item" *ngIf="isFileProgram(program)" (click)="openProgramFile(program)">
+                    <i-feather name="eye"></i-feather>
+                    {{ 'OPEN_FILE' | translate }}
+                  </button>
+                </ng-container>
+                <ng-template #ownerMenu>
                 <ng-container *ngIf="isFileProgram(program); else appProgramMenu">
-                  <button class="dropdown-item" (click)="assignToClients(program)">
+                  <button class="dropdown-item" *ngIf="!publicTemplates" (click)="assignToClients(program)">
                     <i-feather name="users"></i-feather>
                     {{ 'ASSIGN_TO_CLIENTS' | translate }}
                   </button>
@@ -102,6 +145,16 @@
                     {{ 'DOWNLOAD_FILE' | translate }}
                   </button>
 
+                  <button class="dropdown-item" type="button" (click)="renameLibraryFile(program)">
+                    <i-feather name="edit-2"></i-feather>
+                    {{ 'PROGRAM_FILES.RENAME' | translate }}
+                  </button>
+
+                  <button class="dropdown-item" type="button" [disabled]="libraryReplaceSaving" (click)="replaceLibraryFile(program)">
+                    <i-feather name="refresh-cw"></i-feather>
+                    {{ 'PROGRAM_FILES.REPLACE' | translate }}
+                  </button>
+
                   <button class="dropdown-item delete" (click)="deleteProgram(program)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_PROGRAM' | translate }}
@@ -109,7 +162,7 @@
                 </ng-container>
 
                 <ng-template #appProgramMenu>
-                  <button class="dropdown-item" (click)="assignToClients(program)">
+                  <button class="dropdown-item" *ngIf="!publicTemplates" (click)="assignToClients(program)">
                     <i-feather name="users"></i-feather>
                     {{ 'ASSIGN_TO_CLIENTS' | translate }}
                   </button>
@@ -124,15 +177,11 @@
                     {{ 'DUPLICATE' | translate }}
                   </button>
 
-                  <button class="dropdown-item" (click)="copyToCalendar(program)">
-                    <i-feather name="calendar"></i-feather>
-                    {{ 'COPY_TO_CALENDAR' | translate }}
-                  </button>
-
                   <button class="dropdown-item delete" (click)="deleteProgram(program)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_PROGRAM' | translate }}
                   </button>
+                </ng-template>
                 </ng-template>
               </div>
             </div>
@@ -154,103 +203,49 @@
         <button type="button" class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">&gt;</button>
       </div>
 
-      <div class="no-programs" *ngIf="filteredPrograms.length === 0 && !isLoading"><p>{{ 'NO_PROGRAMS_FOUND' | translate }}</p></div>
+      <div class="no-programs" *ngIf="filteredPrograms.length === 0 && !isLoading">
+        <app-empty-state
+          *ngIf="!publicTemplates && !searchTerm && programTypeFilter !== 'FILES'"
+          icon="folder"
+          title="EMPTY_PROGRAMS_TITLE"
+          text="EMPTY_PROGRAMS_TEXT"
+          actionLabel="CREATE_PROGRAM"
+          (action)="createProgram()"></app-empty-state>
+        <app-empty-state
+          *ngIf="!publicTemplates && !searchTerm && programTypeFilter === 'FILES'"
+          icon="file-text"
+          title="PROGRAM_FILES.LIBRARY_EMPTY_TITLE"
+          text="PROGRAM_FILES.LIBRARY_EMPTY_TEXT"
+          actionLabel="PROGRAM_FILES.IMPORT_PDF_EXCEL"
+          (action)="openImportFileWorkout()"></app-empty-state>
+        <p *ngIf="searchTerm">{{ 'NO_PROGRAMS_FOUND' | translate }}</p>
+        <p *ngIf="publicTemplates && !searchTerm">{{ (isAdmin ? 'PUBLIC_TEMPLATES_EMPTY_ADMIN' : 'PUBLIC_TEMPLATES_EMPTY') | translate }}</p>
+      </div>
     </div>
   </div>
+
+  <!-- Delete confirmation (the button opened it, but it was never on the page). -->
+  <!-- « Vos clients gardent leur copie » : a library program only (the server deletes it alone, never the client copies). -->
+  <app-delete-modal [show]="showDeleteModal" [programToDelete]="programToDelete"
+                    [clientsKeepCopy]="!publicTemplates && !!programToDelete && !isFileProgram(programToDelete)"
+                    (close)="closeDeleteModal()" (confirm)="confirmDelete()"></app-delete-modal>
+
+  <app-template-preview *ngIf="previewTemplate" [plan]="previewTemplate" [copying]="duplicatingId === previewTemplate.id"
+                        (closed)="closeTemplatePreview()" (copy)="copyPreviewedTemplate()"></app-template-preview>
 
   <app-modal-assign-toclient
     *ngIf="showAssignModal"
     [programName]="programToAssign?.name"
+    [program]="programToAssign"
     [showEndDate]="programToAssign ? isFileProgram(programToAssign) : false"
     [assignmentType]="'workout'"
     [durationDays]="getProgramDurationDays(programToAssign)"
     [includeFilePrograms]="workoutFileEnabled"
     (closeModal)="closeAssignModal()"
     (cancel)="closeAssignModal()"
-    (assignProgram)="onProgramAssigned($event)"
+    (assigned)="onAssignmentDone()"
   ></app-modal-assign-toclient>
 
-  <div class="import-workout-overlay" *ngIf="showFileAssignModal" (click)="closeFileAssignModal()">
-    <div class="import-workout-modal file-assign-modal" (click)="$event.stopPropagation()">
-      <div class="import-workout-head">
-        <div>
-          <h3>{{ 'ASSIGN_PROGRAM' | translate }}</h3>
-          <p>{{ 'ASSIGN_FILE_PROGRAM_HINT' | translate }}</p>
-        </div>
-        <button type="button" class="modal-x" (click)="closeFileAssignModal()">×</button>
-      </div>
-
-      <div class="import-workout-content">
-        <div class="file-assign-summary" *ngIf="fileAssignProgram">
-          <div class="file-assign-icon">
-            <i-feather name="file-text"></i-feather>
-          </div>
-          <div>
-            <strong>{{ fileAssignProgram.name }}</strong>
-            <span>{{ getProgramResourceLabel(fileAssignProgram) }} <ng-container *ngIf="fileAssignProgram.fileSizeBytes">· {{ formatFileSize(fileAssignProgram.fileSizeBytes) }}</ng-container></span>
-          </div>
-        </div>
-
-        <div class="import-assign-section import-assign-section--standalone">
-          <div class="assign-section-head">
-            <div>
-              <h4>{{ 'ASSIGN_TO_CLIENTS' | translate }}</h4>
-              <p>{{ 'ASSIGN_PROGRAM_CLIENTS_HINT' | translate }}</p>
-            </div>
-          </div>
-
-          <div class="assign-section-body">
-            <label class="import-field">
-              <span>{{ 'CLIENTS' | translate }}</span>
-              <select multiple [ngModel]="selectedFileAssignClientIds" (change)="onFileAssignClientSelection($event)">
-                <option *ngIf="importClientsLoading" disabled>{{ 'LOADING_CLIENTS' | translate }}</option>
-                <option *ngFor="let client of importClients" [value]="client.id">
-                  {{ client.firstName }} {{ client.lastName }}
-                </option>
-              </select>
-            </label>
-
-            <div class="assign-date-grid">
-              <label class="import-field">
-                <span>{{ 'START_DATE' | translate }} <em>({{ 'OPTIONAL' | translate }})</em></span>
-                <input type="date" [(ngModel)]="fileAssignStartDate" />
-              </label>
-
-              <label class="import-field">
-                <span>{{ 'END_DATE' | translate }} <em>({{ 'OPTIONAL' | translate }})</em></span>
-                <input type="date" [(ngModel)]="fileAssignEndDate" />
-              </label>
-            </div>
-
-            <div class="notify-row">
-              <div>
-                <strong>{{ 'NOTIFY_CLIENT' | translate }}</strong>
-                <p>{{ 'SEND_PUSH_EMAIL_NOTIFICATION' | translate }}</p>
-              </div>
-
-              <label class="switch-control">
-                <input type="checkbox" [(ngModel)]="fileAssignNotifyClient" />
-                <span></span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="import-error" *ngIf="fileAssignError">{{ fileAssignError }}</div>
-      </div>
-
-      <div class="import-workout-footer">
-        <button class="btn-cancel" (click)="closeFileAssignModal()" [disabled]="fileAssignSaving">{{ 'CANCEL' | translate }}</button>
-        <button
-          class="save-template-btn"
-          [disabled]="fileAssignSaving || selectedFileAssignClientIds.length === 0"
-          (click)="confirmFileAssign()">
-          <i-feather name="send"></i-feather>
-          {{ (fileAssignSaving ? 'ASSIGNING' : 'ASSIGN_PROGRAM') | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
 
 
   <div class="workout-type-overlay" *ngIf="showCreateTypeModal" (click)="closeCreateTypeModal()">
@@ -264,6 +259,12 @@
           <h4>{{ 'NORMAL_WORKOUT_PLAN' | translate }}</h4>
           <p>{{ 'NORMAL_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
           <button class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
+        </div>
+        <div class="workout-type-card workout-type-card--ai" *ifFeatureOn="'ai.workout'">
+          <h4>✨ {{ 'AI_WORKOUT_CARD_TITLE' | translate }}</h4>
+          <p>{{ 'AI_WORKOUT_CARD_TEXT' | translate }}</p>
+          <app-ai-quota code="ai.workout" variant="line"></app-ai-quota>
+          <button class="type-action" (click)="openWorkoutAi()">{{ 'AI_WORKOUT_CARD_BUTTON' | translate }}</button>
         </div>
         <div class="workout-type-card" *ngIf="workoutFileEnabled">
           <h4>{{ 'FILE_WORKOUT_PLAN' | translate }}</h4>
@@ -304,7 +305,7 @@
         </label>
 
         <p class="workout-create-copy">
-          {{ 'CREATE_WORKOUT_TEMPLATE_INFO' | translate:{ weeks: createWorkoutDurationWeeks } }}
+          {{ (createWorkoutDurationWeeks === 1 ? 'CREATE_WORKOUT_TEMPLATE_INFO_ONE' : 'CREATE_WORKOUT_TEMPLATE_INFO') | translate:{ weeks: createWorkoutDurationWeeks } }}
         </p>
 
         <div class="workout-create-info">
@@ -338,7 +339,7 @@
       </div>
       <div class="import-workout-content">
         <label class="upload-zone" (drop)="onImportDrop($event)" (dragover)="onImportDragOver($event)">
-          <input type="file" accept=".pdf,.xls,.xlsx" (change)="onImportFileSelected($event)" hidden />
+          <input type="file" accept=".pdf,.xlsx" (change)="onImportFileSelected($event)" hidden />
           <div class="upload-icon"><i-feather name="upload-cloud"></i-feather></div>
           <strong>{{ importFile ? importFile.name : ('DROP_OR_BROWSE_FILE' | translate) }}</strong>
           <span>{{ 'WORKOUT_FILE_REQUIREMENTS' | translate }}</span>
@@ -365,33 +366,58 @@
         <button class="btn-cancel" (click)="closeImportFileWorkout()">{{ 'CANCEL' | translate }}</button>
         <button class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
           <i-feather name="save"></i-feather>
-          {{ (importSaving ? 'SAVING' : (assignImportedProgram ? 'SAVE_AND_ASSIGN' : 'SAVE_PROGRAM')) | translate }}
+          <ng-container *ngIf="importSaving; else importLabel">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</ng-container>
+          <ng-template #importLabel>{{ (assignImportedProgram ? 'SAVE_AND_ASSIGN' : 'SAVE_PROGRAM') | translate }}</ng-template>
         </button>
       </div>
     </div>
   </div>
 
-  <div class="file-preview-overlay" *ngIf="showFilePreviewModal" (click)="closeFilePreviewModal()">
-    <div class="file-preview-modal" (click)="$event.stopPropagation()">
-      <div class="file-preview-header">
-        <div>
-          <h3>{{ previewProgram?.name }}</h3>
-          <p>{{ getProgramResourceLabel(previewProgram!) }} <span *ngIf="previewProgram?.fileSizeBytes">· {{ formatFileSize(previewProgram?.fileSizeBytes) }}</span></p>
-        </div>
-        <div class="file-preview-actions">
-          <button class="btn-cancel" (click)="closeFilePreviewModal()">{{ 'CLOSE' | translate }}</button>
-          <button class="save-template-btn" (click)="downloadProgramFile(previewProgram!)">{{ 'OPEN_DOWNLOAD' | translate }}</button>
-        </div>
-      </div>
-      <div class="file-preview-body">
-        <iframe *ngIf="previewProgram?.resourceType === 'PDF'" [src]="workoutService.getWorkoutFileUrl(previewProgram)" [attr.title]="'FILE_PREVIEW' | translate"></iframe>
-        <div class="excel-placeholder" *ngIf="previewProgram?.resourceType !== 'PDF'">
-          <i-feather name="file-text"></i-feather>
-          <h4>{{ previewProgram?.originalFileName || previewProgram?.name }}</h4>
-          <p>{{ 'EXCEL_PREVIEW_BROWSER_UNAVAILABLE' | translate }}</p>
-        </div>
-      </div>
+  <app-program-file-viewer *ngIf="previewProgram" [plan]="previewProgram" kind="workout" (closed)="closeFilePreviewModal()"></app-program-file-viewer>
+</div>
+
+
+<app-workout-ai-dialog [language]="aiLanguage" (drafted)="openWorkoutAiDraft($event)"></app-workout-ai-dialog>
+
+<!-- « Remplacer le fichier » of a library file (audit PDF/Excel 2026-11-23, lot 3). -->
+<input id="library-workout-replace-input" type="file" accept=".pdf,.xlsx" hidden (change)="onLibraryReplaceSelected($event)" />
+<div class="library-upload-progress" *ngIf="libraryReplaceSaving" role="status">
+  {{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: libraryReplacePercent } }}
+</div>
+
+<!-- Who follows a program (2026-12-16): opened from « 2 en cours » in the list, never in the editor. -->
+<div class="copies-window-backdrop" *ngIf="copiesWindow as win" (click)="closeCopiesWindow()">
+  <div class="copies-window" role="dialog" aria-modal="true" [attr.aria-label]="win.name" (click)="$event.stopPropagation()"
+       (keydown.escape)="closeCopiesWindow()">
+    <div class="copies-window__head">
+      <h3 class="copies-window__title">{{ win.name || ('UNNAMED_PROGRAM' | translate) }}</h3>
+      <button type="button" class="copies-window__close" (click)="closeCopiesWindow()" [attr.aria-label]="'LIBRARY_COPIES_CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </div>
+    <p class="copies-window__hint">{{ 'LIBRARY_COPIES_WINDOW_HINT' | translate }}</p>
+    <div class="copies-window__body">
+      <div class="copies-window__loading" *ngIf="win.loading">…</div>
+      <ng-container *ngIf="!win.loading">
+        <ng-container *ngIf="win.split.inProgress.length">
+          <div class="copies-window__label">{{ 'LIBRARY_COPIES_IN_PROGRESS_HEAD' | translate }}</div>
+          <a class="copies-window__client" *ngFor="let copy of win.split.inProgress" [routerLink]="copy.link"
+             [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}
+            <i-feather name="chevron-right"></i-feather></a>
+        </ng-container>
+        <ng-container *ngIf="win.split.finished.length">
+          <button type="button" class="copies-window__fold" [attr.aria-expanded]="win.showFinished"
+                  (click)="win.showFinished = !win.showFinished">
+            <i-feather [name]="win.showFinished ? 'chevron-down' : 'chevron-right'"></i-feather>
+            {{ 'LIBRARY_COPIES_FINISHED_HEAD' | translate: { count: win.split.finished.length } }}
+          </button>
+          <ng-container *ngIf="win.showFinished">
+            <a class="copies-window__client copies-window__client--done" *ngFor="let copy of win.split.finished" [routerLink]="copy.link"
+               [title]="'LIBRARY_COPIES_OPEN' | translate: { name: copy.name }">{{ copy.name || ('CLIENT' | translate) }}
+              <i-feather name="chevron-right"></i-feather></a>
+          </ng-container>
+        </ng-container>
+      </ng-container>
     </div>
   </div>
 </div>
-

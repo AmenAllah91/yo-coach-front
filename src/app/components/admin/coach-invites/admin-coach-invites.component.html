@@ -1,0 +1,131 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_COACH_INVITES' | translate }}</h1>
+      <p>{{ 'INVITE_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="refresh()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+      <button type="button" class="primary-btn" (click)="openNew()" [disabled]="formOpen"><i-feather name="plus"></i-feather>{{ 'INVITE_NEW' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <p class="notice signup-state" [class.closed]="!signupOpen">
+      <i-feather [name]="signupOpen ? 'unlock' : 'lock'"></i-feather>
+      <span>{{ (signupOpen ? 'INVITE_SIGNUP_OPEN' : 'INVITE_SIGNUP_CLOSED') | translate }}</span>
+      <a routerLink="/admin/features">{{ 'INVITE_SIGNUP_CHANGE' | translate }}</a>
+    </p>
+
+    <section *ngIf="lastCreated as created" class="form-card created" role="status">
+      <h2>{{ 'INVITE_CREATED' | translate: { name: created.name } }}</h2>
+      <p class="code">{{ created.code }}</p>
+      <p class="hint">{{ created.planName }} · {{ period(created) }} <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
+      <div class="copy-row">
+        <input type="text" readonly [value]="link(created)" [attr.aria-label]="'INVITE_LINK' | translate">
+        <button type="button" class="secondary-btn" (click)="copy(link(created))"><i-feather name="link"></i-feather>{{ 'INVITE_COPY_LINK' | translate }}</button>
+        <button type="button" class="primary-btn" (click)="copy(message(created))"><i-feather name="copy"></i-feather>{{ 'INVITE_COPY_MESSAGE' | translate }}</button>
+      </div>
+      <small class="hint">{{ 'INVITE_CREATED_HINT' | translate }}</small>
+    </section>
+
+    <section *ngIf="formOpen" class="form-card" [attr.aria-label]="'INVITE_NEW' | translate">
+      <h2>{{ 'INVITE_NEW' | translate }}</h2>
+      <div class="two-cols">
+        <label class="field">
+          <span>{{ 'INVITE_NAME' | translate }} *</span>
+          <input type="text" maxlength="100" [(ngModel)]="form.name" [placeholder]="'INVITE_NAME_PLACEHOLDER' | translate">
+        </label>
+        <label class="field">
+          <span>{{ 'INVITE_EMAIL' | translate }}</span>
+          <input type="email" maxlength="254" [(ngModel)]="form.email">
+        </label>
+      </div>
+      <div class="two-cols">
+        <label class="field">
+          <span>{{ 'INVITE_PLAN' | translate }} *</span>
+          <select [(ngModel)]="form.planId">
+            <option value="">{{ 'COACH_CHOOSE_PLAN' | translate }}</option>
+            <option *ngFor="let p of plans" [value]="p.id">{{ p.name }} · {{ p.toUnits == null || p.toUnits === 2147483647 ? ('COACH_UNLIMITED' | translate) : p.toUnits }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>{{ 'INVITE_DURATION' | translate }} *</span>
+          <select [(ngModel)]="form.duration">
+            <option *ngFor="let d of durations" [value]="d">{{ ('HEALTH_DURATION_' + d) | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <label *ngIf="form.duration === 'DATE'" class="field">
+        <span>{{ 'HEALTH_END_INCLUSIVE' | translate }} *</span>
+        <input type="date" [(ngModel)]="form.endDate">
+        <small class="hint">{{ 'INVITE_DATE_HINT' | translate }}</small>
+      </label>
+      <label *ngIf="form.duration === 'DAYS' || form.duration === 'MONTHS'" class="field">
+        <span>{{ ('HEALTH_DURATION_' + form.duration) | translate }} *</span>
+        <input type="number" min="1" max="36500" step="1" [(ngModel)]="form.amount">
+      </label>
+      <label class="field">
+        <span>{{ 'HEALTH_INTERNAL_NOTE' | translate }}</span>
+        <textarea rows="2" maxlength="500" [(ngModel)]="form.note"></textarea>
+      </label>
+      <label class="founding-choice">
+        <input type="checkbox" [(ngModel)]="form.foundingCoach">
+        <span><app-founding-badge [small]="true"></app-founding-badge> {{ 'INVITE_FOUNDING' | translate }}</span>
+      </label>
+      <label class="founding-choice">
+        <input type="checkbox" [(ngModel)]="form.testAccount">
+        <span><span class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span> {{ 'INVITE_TEST' | translate }}</span>
+      </label>
+      <p *ngIf="form.foundingCoach && !foundingOpen" class="notice warning">{{ 'INVITE_FOUNDING_STOPPED' | translate }} <a routerLink="/admin/features">{{ 'INVITE_SIGNUP_CHANGE' | translate }}</a></p>
+      <small class="hint">{{ 'INVITE_FORM_HINT' | translate }}</small>
+      <p *ngIf="formError" class="notice error" role="alert">{{ formError }}</p>
+      <div class="form-actions">
+        <button type="button" class="secondary-btn" (click)="cancelForm()">{{ 'CANCEL' | translate }}</button>
+        <button type="button" class="primary-btn" (click)="save()" [disabled]="saving || !valid">{{ (saving ? 'LOADING' : 'INVITE_CREATE') | translate }}</button>
+      </div>
+    </section>
+
+    <p *ngIf="loading" role="status" class="notice">{{ 'LOADING' | translate }}</p>
+    <p *ngIf="error" role="alert" class="notice error">{{ 'INVITE_ERR_LOAD' | translate }} <button type="button" (click)="refresh()">{{ 'COACH_RETRY' | translate }}</button></p>
+
+    <ng-container *ngIf="!loading && !error">
+      <p class="hint counts">{{ 'INVITE_COUNTS' | translate: counts }}</p>
+      <div class="coaches-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'INVITE_NAME' | translate }}</th>
+              <th>{{ 'INVITE_CODE' | translate }}</th>
+              <th>{{ 'INVITE_OFFER' | translate }}</th>
+              <th>{{ 'STATUS_LABEL' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!items.length"><td colspan="5" class="empty">{{ 'INVITE_EMPTY' | translate }}</td></tr>
+            <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
+              <td><strong>{{ i.name }}</strong><span *ngIf="i.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
+              <td class="code-cell">{{ i.code }}</td>
+              <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
+              <td>
+                <span class="status" [attr.data-status]="i.status">{{ ('INVITE_STATUS_' + i.status) | translate }}</span>
+                <small *ngIf="i.status === 'USED'">{{ i.usedByLogin }} · {{ i.usedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                <small *ngIf="i.grantStatus === 'FAILED'" class="danger">{{ 'INVITE_GRANT_FAILED' | translate }}</small>
+                <small *ngIf="i.foundingCoach && i.foundingGiven === false" class="danger">{{ 'INVITE_FOUNDING_NOT_GIVEN' | translate }}</small>
+              </td>
+              <td class="row-actions">
+                <ng-container *ngIf="i.status === 'PENDING' || i.status === 'RESERVED'">
+                  <button type="button" class="secondary-btn" (click)="copy(message(i))" [attr.aria-label]="'INVITE_COPY_MESSAGE' | translate"><i-feather name="copy"></i-feather></button>
+                  <button type="button" class="secondary-btn danger" (click)="cancelInvite(i)">{{ 'INVITE_CANCEL' | translate }}</button>
+                </ng-container>
+                <a *ngIf="i.status === 'USED' && i.usedByUserId" class="secondary-btn" [routerLink]="['/admin/coaches', i.usedByUserId]">{{ 'INVITE_SEE_COACH' | translate }}</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </div>
+</main>

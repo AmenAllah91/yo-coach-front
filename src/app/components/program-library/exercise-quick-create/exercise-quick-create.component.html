@@ -1,0 +1,53 @@
+<form class="eqc" (ngSubmit)="save()" novalidate>
+  <h3 class="eqc__title">{{ 'EXERCISE_QUICK_CREATE_TITLE' | translate }}</h3>
+  <p class="eqc__hint">{{ 'EXERCISE_QUICK_CREATE_HINT' | translate }}</p>
+
+  <fieldset class="eqc__fields" [disabled]="saving">
+    <label class="eqc__field">
+      <span>{{ 'EXERCISE_NAME' | translate }}</span>
+      <input #nameInput type="text" name="eqcName" maxlength="100" [(ngModel)]="draft.name" (ngModelChange)="changed()"
+             [attr.aria-invalid]="!!fieldError('name')" />
+      <small class="eqc__error" *ngIf="fieldError('name')" role="alert">{{ fieldError('name') | translate }}</small>
+    </label>
+
+    <label class="eqc__field">
+      <span>{{ 'EXERCISE_TYPE' | translate }}</span>
+      <select name="eqcType" [(ngModel)]="draft.type" (ngModelChange)="changed()" [attr.aria-invalid]="!!fieldError('type')">
+        <option value="">{{ 'EX_VALID_SELECT' | translate }}</option>
+        <option *ngFor="let type of types" [value]="type">{{ ('EXERCISE_TYPE_' + type) | translate }}</option>
+      </select>
+      <!-- « Musculation » ou « Force » : une ligne dit à quoi sert le type choisi. -->
+      <small class="eqc__typehint">{{ typeHintKey | translate }}</small>
+      <small class="eqc__error" *ngIf="fieldError('type')" role="alert">{{ fieldError('type') | translate }}</small>
+    </label>
+
+    <div class="eqc__row">
+      <label class="eqc__field">
+        <span>{{ 'PRIMARY_MUSCLE_GROUP' | translate }}</span>
+        <select name="eqcMuscle" [(ngModel)]="draft.muscle" (ngModelChange)="changed()" [attr.aria-invalid]="!!fieldError('muscle')">
+          <option value="">{{ 'EX_VALID_SELECT' | translate }}</option>
+          <option *ngFor="let muscle of muscles" [value]="muscle">{{ ('EXERCISE_MUSCLE_' + muscle) | translate }}</option>
+        </select>
+        <small class="eqc__error" *ngIf="fieldError('muscle')" role="alert">{{ fieldError('muscle') | translate }}</small>
+      </label>
+
+      <label class="eqc__field">
+        <span>{{ 'EQUIPMENT' | translate }}</span>
+        <select name="eqcEquipment" [(ngModel)]="draft.equipment" (ngModelChange)="changed()" [attr.aria-invalid]="!!fieldError('equipment')">
+          <option value="">{{ 'EX_VALID_SELECT' | translate }}</option>
+          <option *ngFor="let item of equipmentList" [value]="item">{{ ('EXERCISE_EQUIPMENT_' + item) | translate }}</option>
+        </select>
+        <small class="eqc__error" *ngIf="fieldError('equipment')" role="alert">{{ fieldError('equipment') | translate }}</small>
+      </label>
+    </div>
+  </fieldset>
+
+  <p class="eqc__error eqc__error--form" *ngIf="error" role="alert">{{ error | translate }}</p>
+
+  <div class="eqc__actions">
+    <button type="button" class="eqc__btn" [disabled]="saving" (click)="cancelled.emit()">{{ 'CANCEL' | translate }}</button>
+    <button type="submit" class="eqc__btn eqc__btn--primary" [disabled]="saving" [attr.aria-busy]="saving">
+      {{ (saving ? 'SAVING' : 'EXERCISE_QUICK_CREATE_SAVE') | translate }}
+    </button>
+  </div>
+</form>

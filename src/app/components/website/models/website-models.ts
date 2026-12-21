@@ -25,6 +25,8 @@ export interface ProfileSection {
   title: string;
   slogan: string;
   bio: string;
+  /** Assistant (2026-12-20): the coach's logo, in the top bar of the page instead of the initials. */
+  logo?: string;
 }
 
 export interface AnnouncementSection {
@@ -72,6 +74,12 @@ export interface TestimonialItem {
   author: string;
   rating: number;
   text: string;
+}
+
+/** Lot 2 (2026-12-20): one question of the « Questions fréquentes » section. */
+export interface FaqItem {
+  question: string;
+  answer: string;
 }
 
 export interface VideoSection {

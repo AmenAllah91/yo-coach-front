@@ -1,29 +1,67 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
-import { Component, EventEmitter, HostListener, Input, OnInit, Output } from '@angular/core';
+import { openDayOutlet } from '@shared/program-calendar/day-outlet';
+import { Component, DestroyRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin, skip } from 'rxjs';
+import { ClientPlanEmptyComponent } from '../client-plan-empty/client-plan-empty.component';
+import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { WorkoutService } from 'app/service/workout.service';
 import { WorkoutPlan } from '@shared/models/workout.models';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { WorkoutPublicationBadgeComponent } from '../../../program-library/workout-publication-badge.component';
+import { ProgramDaysBadgeComponent } from '@shared/components/program-days-badge/program-days-badge.component';
+import { ChangeDatesModalComponent } from '@shared/components/change-dates-modal/change-dates-modal.component';
+import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { OverviewItem, addDaysIso, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { PROGRAM_FILE_ACCEPT, REPLACE_CLIENT_FILE_QUESTION, programFileKind, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
+import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
+import { intlLocale } from '@shared/i18n/app-lang';
 
 type ProgramStatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'OVERLAP';
 type ProgramSortMode = 'RECOMMENDED' | 'START_ASC' | 'START_DESC' | 'END_ASC' | 'END_DESC';
 
+import { isFilePlan } from '@shared/models/program-file-check';
 @Component({
   selector: 'app-workouts-client-tab',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, WorkoutPublicationBadgeComponent],
+  imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, ProgramDaysBadgeComponent, SectionLoaderComponent, ClientPlanEmptyComponent, ChangeDatesModalComponent, ProgramShiftModalComponent, ClientProgramsComponent, RemoveProgramConfirmComponent, ProgramFileViewerComponent],
   templateUrl: './workouts-client-tab.component.html',
   styleUrl: './workouts-client-tab.component.scss',
 })
 export class WorkoutsClientTabComponent implements OnInit {
   @Input() clientId!: string;
   @Input() coachId!: string;
-  @Output() assignNew = new EventEmitter<void>();
+  @Input() clientName = '';
+  /** « Assigner un programme », with the start to propose (a gap's first day) when there is one. */
+  @Output() assignNew = new EventEmitter<string | null>();
+  /** « Voir le suivi » / a past day: the client's calendar. */
+  @Output() openCalendar = new EventEmitter<string | null>();
+  /** « Envoyer un message » from a day shown in the tab: the profile opens its chat. */
+  /** « Envoyer un message », with a text ready in the chat when there is one (a missed workout). */
+  @Output() message = new EventEmitter<string | null>();
+  /** « Voir comme mon client » on a file: the profile opens the client's view on its « Fichiers » tab. */
+  @Output() previewAsClient = new EventEmitter<void>();
+  /** « Importer un fichier » (the nutrition tab has no window of its own: the profile opens it). */
+  @Output() importFile = new EventEmitter<void>();
+  @ViewChild(ClientProgramsComponent) programs?: ClientProgramsComponent;
+  /** « Progression par exercice » : lue seulement quand le coach l'ouvre. */
+
+  /** The program the coach asked to remove (P10). */
+  removeTarget: OverviewItem | null = null;
+  removing = false;
+  /** The programs arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
+  loaded = false;
+  private readonly destroyRef = inject(DestroyRef);
+  /** The app's own question window (2026-12-09), instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
   workoutPlan: WorkoutPlan[] = [];
   activeWorkoutPrograms: WorkoutPlan[] = [];
   activeTab: 'ALL' | 'APP' | 'FILES' = 'ALL';
@@ -47,12 +85,20 @@ export class WorkoutsClientTabComponent implements OnInit {
   replaceError: string | null = null;
 
   showChangeDatesModal = false;
+  /** « Décaler la suite » of that program (DS-10). */
+  shiftTarget: OverviewItem | null = null;
   dateTargetProgram: WorkoutPlan | null = null;
+  dateTargetIsFile = false;
   dateStart = '';
   dateEnd = '';
   dateSaving = false;
   dateError: string | null = null;
   workoutFileEnabled = true;
+  readonly programFileAccept = PROGRAM_FILE_ACCEPT;
+  /** Upload progress of the file being sent (0-100, audit PDF/Excel 2026-11-23, lot 3). */
+  uploadPercent = 0;
+  /** The file shown in the shared viewer. */
+  viewerPlan: WorkoutPlan | null = null;
 
   workoutPage = 0;
   workoutSize = 5;
@@ -61,28 +107,118 @@ export class WorkoutsClientTabComponent implements OnInit {
   allProgramsFilter: ProgramStatusFilter = 'ALL';
   allProgramsSort: ProgramSortMode = 'RECOMMENDED';
 
-  constructor(public workoutService: WorkoutService, private router: Router, private coachSettingsService: CoachSettingsService, private translate: TranslateService) {}
+  constructor(public workoutService: WorkoutService, private router: Router, private coachSettingsService: CoachSettingsService, private translate: TranslateService,
+              public programSchedule: ProgramScheduleService, private toast: ToastService) {}
 
-  private previewText(key: string): string { return this.escapeHtml(this.translate.instant(key)); }
 
   ngOnInit(): void {
-    this.coachSettingsService.loadConfig().subscribe({
-      next: () => {
-        this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
-        if (!this.workoutFileEnabled && this.activeTab === 'FILES') {
-          this.activeTab = 'ALL';
-        }
-        if (this.clientId && this.coachId) {
+    // The client profile refreshes the coach settings when it opens: the programs load right away with them,
+    // and load again only if the file option turns out different.
+    this.applyWorkoutFileSetting();
+    this.coachSettingsService.configChanges$
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const before = `${this.workoutFileEnabled}|${this.activeTab}`;
+        this.applyWorkoutFileSetting();
+        if (before !== `${this.workoutFileEnabled}|${this.activeTab}` && this.clientId && this.coachId) {
           this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
         }
+      });
+  }
+
+  /* ---------------- the tab (P1-P10) ---------------- */
+
+  onProgramAction(action: ClientProgramAction): void {
+    const id = action.programId || action.item?.id;
+    switch (action.type) {
+      case 'message':
+        this.message.emit(action.draft || null);
+        return;
+      case 'import':
+        this.openUploadFileModal();
+        return;
+      case 'preview':
+        this.previewAsClient.emit();
+        return;
+      case 'rename':
+        if (action.item) void this.renameFile(action.item.id, action.item.name);
+        return;
+      case 'assign':
+        this.assignNew.emit(action.date || null);
+        return;
+      case 'calendar':
+        this.openCalendar.emit(action.date || null);
+        return;
+      case 'edit':
+      case 'view':
+        if (id) this.openEditor(id, action.dayNumber, action.open);
+        return;
+      case 'remove':
+        this.removeTarget = action.item || null;
+        return;
+      case 'shift':
+        // « Décaler la suite » (DS-10): the window reads what it proposes itself.
+        this.shiftTarget = action.item || null;
+        return;
+      case 'dates':
+        // The tab already has its dates: the window opens at once, the server checks the rest (CD-11).
+        if (action.item) {
+          this.changeDatesOf(action.item);
+          return;
+        }
+        break;
+    }
+    if (!id) return;
+    // The windows below work on the whole program: it is read when the coach asks.
+    this.workoutService.getWorkoutById(id, true).subscribe({
+      next: plan => {
+        if (action.type === 'dates') this.changeDates(plan);
+        else if (action.type === 'duplicate') this.duplicateToLibrary(plan);
+        else if (action.type === 'open') this.previewFile(plan);
+        else if (action.type === 'download') this.downloadFile(plan);
+        else if (action.type === 'replace') void this.replaceFile(plan);
       },
-      error: () => {
-        this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
-        if (this.clientId && this.coachId) {
-          this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
+      error: () => this.toast.show({ type: 'error', title: this.translate.instant('ASSIGN_FLOW.REASON_UNEXPECTED') }),
+    });
+  }
+
+  /** `open`: the day opens in its window over the calendar, « Fermer » comes back to this tab. */
+  private openEditor(id: string, dayNumber?: number | null, open?: boolean): void {
+    // A day: its window over this page (the profile stays underneath, read again after a save).
+    if (dayNumber && open) {
+      openDayOutlet(this.router, 'workout', this.clientId, id, dayNumber);
+      return;
+    }
+    this.router.navigate(['/clients/create-workout', this.clientId, 'edit', id], dayNumber ? { queryParams: { day: dayNumber } } : {});
+  }
+
+  confirmRemove(): void {
+    const target = this.removeTarget;
+    if (!target || this.removing) return;
+    this.removing = true;
+    this.workoutService.deleteWorkout(target.id, true).subscribe({
+      next: () => {
+        this.removing = false;
+        this.removeTarget = null;
+        this.toast.show({ type: 'success', title: this.translate.instant('CLIENT_PROGRAMS.REMOVED') });
+        this.programs?.reload();
+      },
+      error: (error) => {
+        this.removing = false;
+        // The client already trained in it: the server keeps it (its history), and says so.
+        if (isHasActivityError(error)) {
+          this.removeTarget = null;
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          return;
         }
+        this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
       },
     });
+  }
+
+  private applyWorkoutFileSetting(): void {
+    // The option only stops new imports: the files already given to the client stay listed (audit PDF/Excel, G1).
+    this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
   }
 
   isFileWorkoutProgram(program: WorkoutPlan): boolean {
@@ -133,10 +269,6 @@ export class WorkoutsClientTabComponent implements OnInit {
   }
 
   get displayedPrograms(): WorkoutPlan[] {
-    if (!this.workoutFileEnabled) {
-      return this.appPrograms;
-    }
-
     if (this.activeTab === 'APP') return this.appPrograms;
     if (this.activeTab === 'FILES') return this.uploadedFiles;
 
@@ -152,6 +284,13 @@ export class WorkoutsClientTabComponent implements OnInit {
     return this.displayedPrograms;
   }
 
+  /** No program at all for this client (not only for the chosen filter, type or page). */
+  get hasNoProgram(): boolean {
+    return !this.hasActivePrograms() && this.allOtherPrograms.length === 0
+      // Without the files option the tab always shows the app programs: that is the full list too.
+      && this.allProgramsFilter === 'ALL' && this.activeTab === 'ALL' && this.workoutPage === 0;
+  }
+
   hasActivePrograms(): boolean {
     return this.currentActivePrograms.length > 0;
   }
@@ -163,10 +302,6 @@ export class WorkoutsClientTabComponent implements OnInit {
   }
 
   setActiveTab(tab: 'ALL' | 'APP' | 'FILES') {
-    if (!this.workoutFileEnabled && tab === 'FILES') {
-      tab = 'APP';
-    }
-
     if (this.activeTab === tab) {
       return;
     }
@@ -221,9 +356,10 @@ export class WorkoutsClientTabComponent implements OnInit {
     this.uploadFileKind = null;
     this.uploadProgramName = '';
     this.uploadProgramDescription = '';
-    const today = new Date().toISOString().slice(0, 10);
+    // Local date (toISOString gave yesterday between midnight and 1 am in Tunis) and 4 weeks, not 1 day.
+    const today = todayIso();
     this.uploadStartDate = today;
-    this.uploadEndDate = today;
+    this.uploadEndDate = addDaysIso(today, 27);
     this.uploadError = null;
     this.showUploadFileModal = true;
   }
@@ -233,22 +369,14 @@ export class WorkoutsClientTabComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
 
-    const lowerName = file.name.toLowerCase();
-    const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
-    const isExcel = lowerName.endsWith('.xls') || lowerName.endsWith('.xlsx') ||
-      file.type.includes('spreadsheet') || file.type.includes('excel');
-
-    if (!isPdf && !isExcel) {
-      this.uploadError = 'Only PDF, XLS, and XLSX files are allowed.';
+    const problem = programFileProblem(file);
+    if (problem) {
+      this.uploadError = this.translate.instant(problem);
+      input.value = '';
       return;
     }
 
-    if (file.size > 25 * 1024 * 1024) {
-      this.uploadError = 'File is too large. Maximum size is 25 MB.';
-      return;
-    }
-
-    this.uploadFileKind = isPdf ? 'pdf' : 'excel';
+    this.uploadFileKind = programFileKind(file);
     this.selectedUploadFile = file;
     this.uploadProgramName = file.name.replace(/\.[^/.]+$/, '');
     this.uploadProgramDescription = '';
@@ -269,17 +397,23 @@ export class WorkoutsClientTabComponent implements OnInit {
 
   createAndAssignUploadedFile() {
     if (!this.selectedUploadFile) {
-      this.uploadError = 'Please choose a file.';
+      this.uploadError = this.translate.instant('PROGRAM_FILES.CHOOSE_FILE');
       return;
     }
 
     if (!this.uploadProgramName.trim()) {
-      this.uploadError = 'Please enter a program name.';
+      this.uploadError = this.translate.instant('PROGRAM_FILES.ENTER_NAME');
+      return;
+    }
+
+    if (!this.uploadStartDate || !this.uploadEndDate || this.uploadEndDate < this.uploadStartDate) {
+      this.uploadError = this.translate.instant('PROGRAM_FILES.ERROR_DATES');
       return;
     }
 
     this.uploadSaving = true;
     this.uploadError = null;
+    this.uploadPercent = 0;
 
     this.workoutService
       .createAndAssignFileWorkoutOnly(
@@ -288,7 +422,8 @@ export class WorkoutsClientTabComponent implements OnInit {
         this.uploadProgramDescription.trim(),
         this.clientId,
         this.uploadStartDate,
-        this.uploadEndDate
+        this.uploadEndDate,
+        percent => (this.uploadPercent = percent)
       )
       .subscribe({
         next: () => {
@@ -299,55 +434,16 @@ export class WorkoutsClientTabComponent implements OnInit {
           this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
         },
         error: (error) => {
-          console.error('Error creating assigned workout file:', error);
           this.uploadSaving = false;
-          this.uploadError = 'Could not upload and assign this file.';
+          this.uploadError = this.translate.instant(programFileUploadErrorKey(error));
         },
       });
   }
 
-  getWorkOutPlanByCoachAndClient(idCoach: string, idClient: string) {
-    const backendType = this.workoutFileEnabled ? this.activeTab : 'APP';
-
-    forkJoin({
-      active: this.workoutService.getWorkoutByCoachIdAndClient(
-        idCoach,
-        idClient,
-        0,
-        100,
-        backendType,
-        'ACTIVE',
-        'ALL',
-        'RECOMMENDED'
-      ),
-      allPrograms: this.workoutService.getWorkoutByCoachIdAndClient(
-        idCoach,
-        idClient,
-        this.workoutPage,
-        this.workoutSize,
-        backendType,
-        'NON_ACTIVE',
-        this.allProgramsFilter,
-        this.allProgramsSort
-      ),
-    }).subscribe(({ active, allPrograms }) => {
-        const activePrograms = this.normalizeAndDedupeWorkoutPrograms(active.content || [])
-          .sort((a: WorkoutPlan, b: WorkoutPlan) => this.compareProgramEndDateAsc(a, b));
-        const dedupedPrograms = this.normalizeAndDedupeWorkoutPrograms(allPrograms.content || [])
-          .sort((a: WorkoutPlan, b: WorkoutPlan) => this.compareProgramsByBusinessStatus(a, b));
-
-        this.workoutTotalPages = Math.max(1, allPrograms.totalPages || Math.ceil((allPrograms.totalElements || dedupedPrograms.length) / this.workoutSize));
-        this.workoutPagesArray = Array.from(
-          { length: this.workoutTotalPages },
-          (_, i) => i
-        );
-
-        this.activeWorkoutPrograms = activePrograms;
-        this.allVisibleWorkoutPrograms = dedupedPrograms;
-        this.appPrograms = dedupedPrograms.filter((program) => !this.isFileWorkout(program));
-        this.uploadedFiles = dedupedPrograms.filter((program) => this.isFileWorkout(program));
-        this.workoutPlan = dedupedPrograms;
-      });
+  /** After a change made here (file, dates): the tab is read again. */
+  getWorkOutPlanByCoachAndClient(_idCoach: string, _idClient: string) {
+    this.loaded = true;
+    this.programs?.reload();
   }
 
   private normalizeAndDedupeWorkoutPrograms(programs: WorkoutPlan[]): WorkoutPlan[] {
@@ -469,6 +565,7 @@ export class WorkoutsClientTabComponent implements OnInit {
     return a.localeCompare(b);
   }
 
+
   getProgramEndTime(program: any): number {
     if (!program?.endDate) return -8640000000000000;
     const time = new Date(program.endDate).getTime();
@@ -550,15 +647,7 @@ export class WorkoutsClientTabComponent implements OnInit {
 
 
   isFileWorkout(program: WorkoutPlan): boolean {
-    const mode = String(program?.workoutPlanMode || '').toUpperCase();
-    const type = String(program?.resourceType || '').toUpperCase();
-    return (
-      mode === 'FILE' ||
-      !!program?.fileName ||
-      !!program?.originalFileName ||
-      !!program?.fileUrl ||
-      ['PDF', 'XLS', 'XLSX', 'EXCEL'].includes(type)
-    );
+    return isFilePlan(program);
   }
 
   getFileKind(program: WorkoutPlan): 'pdf' | 'excel' | 'file' {
@@ -612,11 +701,9 @@ export class WorkoutsClientTabComponent implements OnInit {
 
     const [year, month, day] = dateOnly.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-    });
+    // In the coach's language ("18 oct. 2026" / "18 Oct 2026").
+    const locale = intlLocale(this.translate.currentLang || this.translate.defaultLang || 'fr', 'en-GB');
+    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   toggleActions(program: WorkoutPlan, event: MouseEvent) {
@@ -635,225 +722,28 @@ export class WorkoutsClientTabComponent implements OnInit {
     this.isAssignMenuOpen = false;
   }
 
+  /** « Renommer » a file program (audit PDF/Excel 2026-11-23, lot 3); the name typed in the app's window (2026-12-09). */
+  private async renameFile(id: string, current: string): Promise<void> {
+    const name = await this.confirmDialog.askText({
+      title: 'PROGRAM_FILES.RENAME_PROMPT',
+      value: current || '',
+      confirm: 'PROGRAM_FILES.RENAME',
+      icon: 'edit-2',
+    });
+    if (!name || name === current) return;
+    this.workoutService.updateWorkoutFileDetails(id, name).subscribe({
+      next: () => {
+        this.toast.success(this.translate.instant('PROGRAM_FILES.RENAMED'));
+        this.programs?.reload();
+      },
+      error: (error: unknown) => this.toast.error(this.translate.instant(programFileUploadErrorKey(error))),
+    });
+  }
+
+  /** The shared viewer (audit PDF/Excel 2026-11-23, lot 2): before, a pop-up with its own copy of a PDF / Excel reader. */
   previewFile(program: WorkoutPlan) {
     this.openedActionsId = null;
-    const popup = window.open('', '_blank');
-
-    if (!popup) {
-      console.error('Preview popup was blocked by the browser.');
-      return;
-    }
-
-    const fileName = program.originalFileName || program.fileName || program.name || 'workout-file';
-
-    popup.document.open();
-    popup.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>${this.escapeHtml(fileName)}</title>
-          <style>
-            html, body { margin: 0; height: 100%; font-family: Arial, sans-serif; background: #f8fafc; color: #111827; }
-            .message { max-width: 680px; margin: 80px auto; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
-            .message h2 { margin: 0 0 12px; font-size: 22px; }
-            .message p { margin: 0; color: #64748b; line-height: 1.6; }
-            iframe { width: 100%; height: 100%; border: 0; background: #fff; }
-          </style>
-        </head>
-        <body><div class="message"><h2>${this.previewText('LOADING_PREVIEW')}</h2><p>${this.previewText('PLEASE_WAIT')}</p></div></body>
-      </html>
-    `);
-    popup.document.close();
-
-    this.workoutService.getWorkoutFileBlob(program).subscribe({
-      next: (blob) => {
-        const contentType = this.getPreviewContentType(program, blob);
-        const fileBlob = blob.type === contentType ? blob : new Blob([blob], { type: contentType });
-        const blobUrl = window.URL.createObjectURL(fileBlob);
-
-        if (contentType === 'application/pdf') {
-          popup.document.open();
-          popup.document.write(`
-            <!doctype html>
-            <html>
-              <head>
-                <title>${this.escapeHtml(fileName)}</title>
-                <style>html, body { margin: 0; height: 100%; } iframe { width: 100%; height: 100%; border: 0; }</style>
-              </head>
-              <body>
-                <iframe src="${blobUrl}" title="${this.escapeHtml(fileName)}"></iframe>
-              </body>
-            </html>
-          `);
-          popup.document.close();
-        } else {
-          popup.document.open();
-          popup.document.write(this.buildExcelPreviewHtml(blobUrl, fileName));
-          popup.document.close();
-        }
-      },
-      error: (error) => {
-        console.error('Error previewing workout file:', error);
-        popup.document.open();
-        popup.document.write(`
-          <!doctype html>
-          <html>
-            <head><title>${this.previewText('PREVIEW_ERROR')}</title></head>
-            <body style="font-family: Arial, sans-serif; padding: 40px;">
-              <h2>${this.previewText('COULD_NOT_PREVIEW_FILE')}</h2>
-              <p>${this.previewText('PLEASE_TRY_AGAIN_LATER')}</p>
-            </body>
-          </html>
-        `);
-        popup.document.close();
-      },
-    });
-  }
-
-
-  private buildExcelPreviewHtml(blobUrl: string, fileName: string): string {
-    const safeTitle = this.escapeHtml(fileName);
-    const safeBlobUrl = this.escapeHtml(blobUrl);
-
-    return `
-      <!doctype html>
-      <html>
-        <head>
-          <title>${safeTitle}</title>
-          <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-          <style>
-            * { box-sizing: border-box; }
-            body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #111827; }
-            .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; background: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
-            .title { min-width: 0; }
-            h1 { margin: 0; font-size: 20px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .subtitle { margin-top: 4px; color: #64748b; font-size: 13px; }
-            .tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 22px; background: #fff; border-bottom: 1px solid #e5e7eb; }
-            .tab { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; color: #334155; }
-            .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-            .content { padding: 20px 22px; }
-            .sheet-wrap { overflow: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.06); max-height: calc(100vh - 145px); }
-            table { border-collapse: collapse; min-width: 100%; font-size: 13px; }
-            td, th { border: 1px solid #e5e7eb; padding: 8px 10px; min-width: 90px; max-width: 360px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
-            th { background: #f1f5f9; position: sticky; top: 0; z-index: 1; font-weight: 700; }
-            .row-number { background: #f8fafc; color: #64748b; text-align: right; min-width: 54px; width: 54px; position: sticky; left: 0; z-index: 2; }
-            th.row-number { z-index: 3; }
-            .message { max-width: 760px; margin: 80px auto; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
-            .message h2 { margin: 0 0 12px; font-size: 22px; }
-            .message p { margin: 0; color: #64748b; line-height: 1.6; }
-          </style>
-        </head>
-        <body>
-          <div class="message" id="loading"><h2>${this.previewText('OPENING_EXCEL_PREVIEW')}</h2><p>${this.previewText('PLEASE_WAIT')}</p></div>
-          <div id="app" style="display:none;">
-            <div class="topbar">
-              <div class="title">
-                <h1>${safeTitle}</h1>
-                <div class="subtitle">${this.previewText('EXCEL_PREVIEW_NO_DOWNLOAD')}</div>
-              </div>
-            </div>
-            <div class="tabs" id="tabs"></div>
-            <div class="content"><div class="sheet-wrap" id="sheet"></div></div>
-          </div>
-
-          <script>
-            const fileUrl = '${safeBlobUrl}';
-            const escapeText = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-            const columnName = (index) => {
-              let name = '';
-              let n = index + 1;
-              while (n > 0) {
-                const rem = (n - 1) % 26;
-                name = String.fromCharCode(65 + rem) + name;
-                n = Math.floor((n - 1) / 26);
-              }
-              return name;
-            };
-
-            function renderSheet(workbook, sheetName) {
-              const worksheet = workbook.Sheets[sheetName];
-              const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
-              const maxCols = Math.max(1, ...rows.map(row => row.length));
-              let html = '<table><thead><tr><th class="row-number"></th>';
-              for (let c = 0; c < maxCols; c++) html += '<th>' + columnName(c) + '</th>';
-              html += '</tr></thead><tbody>';
-              rows.forEach((row, r) => {
-                html += '<tr><th class="row-number">' + (r + 1) + '</th>';
-                for (let c = 0; c < maxCols; c++) html += '<td>' + escapeText(row[c]) + '</td>';
-                html += '</tr>';
-              });
-              if (!rows.length) html += '<tr><th class="row-number">1</th><td>${this.previewText('EMPTY_SHEET')}</td></tr>';
-              html += '</tbody></table>';
-              document.getElementById('sheet').innerHTML = html;
-
-              document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.sheet === sheetName));
-            }
-
-            async function init() {
-              try {
-                if (!window.XLSX) throw new Error('${this.previewText('EXCEL_PREVIEW_LIBRARY_ERROR')}');
-                const response = await fetch(fileUrl);
-                if (!response.ok) throw new Error('${this.previewText('COULD_NOT_LOAD_EXCEL_FILE')}');
-                const buffer = await response.arrayBuffer();
-                const workbook = XLSX.read(buffer, { type: 'array' });
-                const sheetNames = workbook.SheetNames || [];
-                if (!sheetNames.length) throw new Error('${this.previewText('EXCEL_FILE_HAS_NO_SHEETS')}');
-
-                const tabs = document.getElementById('tabs');
-                sheetNames.forEach((sheetName) => {
-                  const btn = document.createElement('button');
-                  btn.className = 'tab';
-                  btn.type = 'button';
-                  btn.dataset.sheet = sheetName;
-                  btn.textContent = sheetName;
-                  btn.onclick = () => renderSheet(workbook, sheetName);
-                  tabs.appendChild(btn);
-                });
-
-                document.getElementById('loading').style.display = 'none';
-                document.getElementById('app').style.display = 'block';
-                renderSheet(workbook, sheetNames[0]);
-              } catch (error) {
-                document.body.innerHTML = '<div class="message"><h2>${this.previewText('COULD_NOT_OPEN_EXCEL_PREVIEW')}</h2><p>' + escapeText(error.message || error) + '</p></div>';
-              }
-            }
-            init();
-          </script>
-        </body>
-      </html>
-    `;
-  }
-
-  private getPreviewContentType(program: WorkoutPlan, blob: Blob): string {
-    const declaredType = String(blob.type || program.fileContentType || program.resourceType || '').toLowerCase();
-    const fileName = String(program.originalFileName || program.fileName || program.name || '').toLowerCase();
-
-    if (declaredType.includes('pdf') || fileName.endsWith('.pdf')) {
-      return 'application/pdf';
-    }
-
-    if (declaredType.includes('sheet') || declaredType.includes('excel') || fileName.endsWith('.xlsx')) {
-      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    }
-
-    if (fileName.endsWith('.xls')) {
-      return 'application/vnd.ms-excel';
-    }
-
-    return blob.type || program.fileContentType || 'application/octet-stream';
-  }
-
-  private escapeHtml(value: string): string {
-    return value.replace(/[&<>'"]/g, (char) => {
-      const entities: Record<string, string> = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;',
-      };
-      return entities[char];
-    });
+    this.viewerPlan = program;
   }
 
   downloadFile(program: WorkoutPlan) {
@@ -864,18 +754,22 @@ export class WorkoutsClientTabComponent implements OnInit {
         const blobUrl = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = blobUrl;
-        link.download = program.originalFileName || program.fileName || `${program.name || 'workout-file'}`;
+        link.download = programFileSaveName(program);
         document.body.appendChild(link);
         link.click();
         link.remove();
         setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
       },
-      error: (error) => console.error('Error downloading workout file:', error),
+      error: (error) => this.toast.error(this.translate.instant(programFileOpenErrorKey(error))),
     });
   }
 
-  replaceFile(program: WorkoutPlan) {
+  async replaceFile(program: WorkoutPlan): Promise<void> {
+    if (this.isLocked(program) || this.replaceSaving) return;
     this.openedActionsId = null;
+    // « Choisir le nouveau fichier » opens the file choice at once (still the coach's click).
+    const confirmed = await this.confirmDialog.ask(REPLACE_CLIENT_FILE_QUESTION);
+    if (!confirmed || this.replaceSaving) return;
     this.replaceTargetProgram = program;
     this.replaceError = null;
 
@@ -892,21 +786,9 @@ export class WorkoutsClientTabComponent implements OnInit {
 
     if (!file || !this.replaceTargetProgram?.id) return;
 
-    const lowerName = file.name.toLowerCase();
-    const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
-    const isExcel =
-      lowerName.endsWith('.xls') ||
-      lowerName.endsWith('.xlsx') ||
-      file.type.includes('spreadsheet') ||
-      file.type.includes('excel');
-
-    if (!isPdf && !isExcel) {
-      this.replaceError = 'Only PDF, XLS, and XLSX files are allowed.';
-      return;
-    }
-
-    if (file.size > 25 * 1024 * 1024) {
-      this.replaceError = 'File is too large. Maximum size is 25 MB.';
+    const problem = programFileProblem(file);
+    if (problem) {
+      this.replaceError = this.translate.instant(problem);
       return;
     }
 
@@ -917,21 +799,32 @@ export class WorkoutsClientTabComponent implements OnInit {
       next: () => {
         this.replaceSaving = false;
         this.replaceTargetProgram = null;
+        this.toast.success(this.translate.instant('PROGRAM_FILES.REPLACE_DONE'));
         this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
       },
       error: (error) => {
-        console.error('Error replacing workout file:', error);
         this.replaceSaving = false;
-        this.replaceError = 'Could not replace this file.';
+        this.replaceError = this.translate.instant(programFileUploadErrorKey(error));
       },
     });
   }
 
   changeDates(program: WorkoutPlan) {
     this.openedActionsId = null;
+    if (!this.canMoveDates(program)) return;
     this.dateTargetProgram = program;
+    this.dateTargetIsFile = this.isFileWorkout(program);
     this.dateStart = this.toDateInputValue(program.startDate);
     this.dateEnd = this.toDateInputValue(program.endDate);
+    this.dateError = null;
+    this.showChangeDatesModal = true;
+  }
+
+  /** « Modifier les dates » from the tab: its menu offers it only when the program can move (CD-11). */
+  private changeDatesOf(item: OverviewItem): void {
+    this.openedActionsId = null;
+    this.dateTargetProgram = { id: item.id, name: item.name, startDate: item.startDate, endDate: item.endDate } as any;
+    this.dateTargetIsFile = item.file;
     this.dateError = null;
     this.showChangeDatesModal = true;
   }
@@ -945,47 +838,6 @@ export class WorkoutsClientTabComponent implements OnInit {
     this.dateError = null;
   }
 
-  recalculateDateEnd() {
-    if (!this.dateTargetProgram || this.isFileWorkout(this.dateTargetProgram) || !this.dateStart) return;
-    const start = new Date(`${this.dateStart}T12:00:00`);
-    const days = Math.max(7, Math.ceil(this.getWorkoutDaySpan(this.dateTargetProgram) / 7) * 7);
-    start.setDate(start.getDate() + days - 1);
-    this.dateEnd = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-  }
-
-  saveChangedDates() {
-    if (!this.dateTargetProgram?.id) return;
-
-    if (!this.dateStart || !this.dateEnd) {
-      this.dateError = 'Start date and end date are required.';
-      return;
-    }
-
-    if (this.dateEnd < this.dateStart) {
-      this.dateError = 'End date must be after start date.';
-      return;
-    }
-
-    if (!this.isFileWorkout(this.dateTargetProgram) && !confirm(this.translate.instant('WORKOUT_DATE_CONFIRM'))) return;
-    this.recalculateDateEnd();
-    this.dateSaving = true;
-    this.dateError = null;
-
-    this.workoutService.updateWorkoutPlanDates(this.dateTargetProgram.id, this.dateStart, this.dateEnd).subscribe({
-      next: () => {
-        this.dateSaving = false;
-        this.closeChangeDatesModal();
-        this.workoutPage = 0;
-        this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
-      },
-      error: (error) => {
-        console.error('Error updating workout dates:', error);
-        this.dateSaving = false;
-        this.dateError = 'Could not update dates.';
-      },
-    });
-  }
-
   private toDateInputValue(value: any): string {
     if (!value) return '';
     if (typeof value === 'string') return value.slice(0, 10);
@@ -995,6 +847,43 @@ export class WorkoutsClientTabComponent implements OnInit {
     } catch {
       return '';
     }
+  }
+
+
+  /** A stopped or finished client program: open it or duplicate it, no more changes (backlog-programmes.md A9). */
+  isLocked(program: any): boolean {
+    return isPlanLocked(program, todayIso());
+  }
+
+  /** Not once the client did a session in it: their history keeps its dates (a file only moves its end). */
+  canMoveDates(program: any): boolean {
+    return canChangeDates(program, 'WORKOUT', this.isFileWorkout(program), todayIso());
+  }
+
+  stoppedLabel(program: any): string {
+    return program?.stoppedAt ? this.translate.instant('ASSIGN_FLOW.STOPPED_ON', { date: this.programSchedule.formatDate(program.stoppedAt) }) : '';
+  }
+
+  /** A full copy in the library, without the client's progress, ready to edit and assign again. */
+  duplicateToLibrary(program: any): void {
+    this.openedActionsId = null;
+    if (!program?.id) return;
+    this.workoutService.duplicateWorkout(program.id).subscribe({
+      next: () => this.toast.success(this.translate.instant('ASSIGN_FLOW.DUPLICATED')),
+      error: () => this.toast.error(this.translate.instant('ASSIGN_FLOW.DUPLICATE_FAILED')),
+    });
+  }
+
+  /** « Décaler la suite » saved: the tab is read again (the message already said what changed). */
+  onShiftSaved(): void {
+    this.shiftTarget = null;
+  }
+
+  onDatesSaved(): void {
+    this.showChangeDatesModal = false;
+    this.dateTargetProgram = null;
+    this.workoutPage = 0;
+    this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
   }
 
   removeProgram(program: WorkoutPlan) {

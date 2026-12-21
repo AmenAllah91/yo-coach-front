@@ -3,7 +3,7 @@ import { RouteInfo } from '../sidebar.metadata';
 export const items: RouteInfo[] = [
   {
     path: '/coach-dashboard',
-    title: 'DASHBOARD',
+    title: 'OVERVIEW',
     iconType: 'feather',
     icon: 'layout-dashboard',
     class: '',
@@ -24,6 +24,42 @@ export const items: RouteInfo[] = [
     badgeClass: '',
     submenu: [],
     roles: ['ROLE_COACH'],
+  },
+  {
+    path: '/calendar',
+    title: 'CALENDAR_CLIENT_MENU',
+    iconType: 'feather',
+    icon: 'calendar-days',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+    roles: ['ROLE_COACH'],
+  },
+  {
+    path: '/chat',
+    title: 'CHAT',
+    iconType: 'feather',
+    icon: 'message-square',
+    class: '',
+    groupTitle: false,
+    badge: '',
+    badgeClass: '',
+    submenu: [],
+    roles: ['ROLE_COACH'],
+    module: 'CHAT',
+  },
+  // « Team » (TEAM-09) left the side menu on 2026-12-11: it is in the account menu, under « Settings ».
+  // Client menu (2026-11-17): « My plan » then « My tracking »; chat in the header, settings in the account menu.
+  {
+    path: '', title: 'SIDEBAR_GROUP_MY_PLAN', iconType: '', icon: '', class: '', groupTitle: true,
+    badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
+  },
+  {
+    // The client home: today's plan, coach, check-in of the day.
+    path: '/client-dashboard', title: 'SIDEBAR_TODAY', iconType: 'feather', icon: 'home',
+    class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
   },
   {
     path: '/clients/client-workouts',
@@ -83,11 +119,16 @@ export const items: RouteInfo[] = [
         groupTitle: false,
         badge: '',
         badgeClass: '',
-        roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN'], submenu: [],
+        roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_FINANCE'], submenu: [],
       },
       {path:'/admin/plans',title:'BILLING_PLANS',iconType:'feather',icon:'layers',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
-      {path:'/admin/payments',title:'ADMIN_PAYMENTS',iconType:'feather',icon:'dollar-sign',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
+      {path:'/admin/payments',title:'ADMIN_PAYMENTS',iconType:'feather',icon:'dollar-sign',class:'',groupTitle:false,badge:'',badgeClass:'',roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_FINANCE'],submenu:[]},
       {path:'/admin/history',title:'ADMIN_HISTORY',iconType:'feather',icon:'clock',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
+      {path:'/admin/emails',title:'ADMIN_EMAILS',iconType:'feather',icon:'mail',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
+      {path:'/admin/announcements',title:'ADMIN_ANNOUNCEMENTS',iconType:'feather',icon:'volume-2',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
+      {path:'/admin/invitations',title:'ADMIN_COACH_INVITES',iconType:'feather',icon:'gift',class:'',groupTitle:false,badge:'',badgeClass:'',roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
+      {path:'/admin/feedback',title:'ADMIN_APP_FEEDBACK',iconType:'feather',icon:'message-circle',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
+      {path:'/admin/features',title:'ADMIN_FEATURE_SWITCHES',iconType:'feather',icon:'power',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
     ],
   },
   {
@@ -107,6 +148,22 @@ export const items: RouteInfo[] = [
     class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
   },
   {
+    path: '', title: 'SIDEBAR_GROUP_MY_TRACKING', iconType: '', icon: '', class: '', groupTitle: true,
+    badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
+  },
+  {
+    path: 'assignments/me', title: 'SIDEBAR_CLIENT_CHECK_INS', iconType: 'feather', icon: 'clipboard-list',
+    class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
+  },
+  {
+    // Measurements and progress pictures: one entry, two tabs (ProgressTabsComponent).
+    path: 'body-measurements', title: 'SIDEBAR_PROGRESS', iconType: 'feather', icon: 'trending-up',
+    class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [], roles: ['ROLE_CLIENT'],
+    activeOn: ['/progress-pictures'],
+  },
+  // Coach menu (2026-11-17): day-to-day entries on top (above), then the library, then Business.
+  // « My subscription » is in the account menu (bottom), like the settings.
+  {
     path: '',
     title: 'WORKOUT',
     iconType: 'feather',
@@ -120,6 +177,8 @@ export const items: RouteInfo[] = [
       {
         path: '/workout/program-library',
         title: 'SIDEBAR_PROGRAMS',
+        // The ready-made programs of YoCoach are a tab of this page (2026-11-20).
+        activeOn: ['/workout/public-templates'],
         iconType: 'feather',
         icon: 'folder',
         class: '',
@@ -130,7 +189,7 @@ export const items: RouteInfo[] = [
       },
       {
         path: '/workout/exercise-library',
-        title: 'EXERCISE_LIBRARY',
+        title: 'SIDEBAR_EXERCISES',
         iconType: 'feather',
         icon: 'target',
         class: '',
@@ -155,8 +214,11 @@ export const items: RouteInfo[] = [
       {
         path: '/nutrition/plans',
         title: 'SIDEBAR_MEAL_PLANS',
+        // The YoCoach templates are a tab of this page (2026-11-20).
+        activeOn: ['/nutrition/public-templates'],
         iconType: 'feather',
-        icon: 'clipboard-list',
+        // « book-open » (2026-12-09): « clipboard-list » is the « Check-ins » icon.
+        icon: 'book-open',
         class: '',
         groupTitle: false,
         badge: '',
@@ -167,7 +229,7 @@ export const items: RouteInfo[] = [
         path: '/nutrition/custom-foods',
         title: 'SIDEBAR_FOODS',
         iconType: 'feather',
-        icon: 'plus-circle',
+        icon: 'carrot',
         class: '',
         groupTitle: false,
         badge: '',
@@ -212,8 +274,11 @@ export const items: RouteInfo[] = [
       {
         path: '/nutrition/plans',
         title: 'SIDEBAR_MEAL_PLANS',
+        // The YoCoach templates are a tab of this page (2026-11-20).
+        activeOn: ['/nutrition/public-templates'],
         iconType: 'feather',
-        icon: 'clipboard-list',
+        // « book-open » (2026-12-09): « clipboard-list » is the « Check-ins » icon.
+        icon: 'book-open',
         class: '',
         groupTitle: false,
         badge: '',
@@ -222,12 +287,14 @@ export const items: RouteInfo[] = [
       },
       {
         path: '/nutrition/custom-foods', title: 'SIDEBAR_FOODS',
-        iconType: 'feather', icon: 'plus-circle', class: '', groupTitle: false,
+        iconType: 'feather', icon: 'carrot', class: '', groupTitle: false,
         badge: '', badgeClass: '', submenu: [],
       },
     ],
   },
   {
+    // A group like Workout and Nutrition (2026-12-05): the answers to read, then the templates. Replaces the
+    // « Templates | Client check-ins » switch that was on top of both pages.
     path: '',
     title: 'SIDEBAR_CHECK_INS',
     iconType: 'feather',
@@ -239,10 +306,10 @@ export const items: RouteInfo[] = [
     roles: ['ROLE_COACH'],
     submenu: [
       {
-        path: '/forms',
-        title: 'SIDEBAR_TEMPLATES',
+        path: '/forms/manage-checkins',
+        title: 'SIDEBAR_CHECKIN_ANSWERS',
         iconType: 'feather',
-        icon: 'file-check',
+        icon: 'inbox',
         class: '',
         groupTitle: false,
         badge: '',
@@ -250,10 +317,11 @@ export const items: RouteInfo[] = [
         submenu: [],
       },
       {
-        path: 'forms/manage-checkins',
-        title: 'CLIENT_CHECK_INS',
+        // Also lit on /forms/create-form and /forms/:id/edit (the longest matching link wins).
+        path: '/forms',
+        title: 'SIDEBAR_CHECKIN_TEMPLATES',
         iconType: 'feather',
-        icon: 'list-checks',
+        icon: 'file-text',
         class: '',
         groupTitle: false,
         badge: '',
@@ -261,67 +329,6 @@ export const items: RouteInfo[] = [
         submenu: [],
       },
     ],
-  },
-  {
-    path: '/calendar',
-    title: 'CALENDAR',
-    iconType: 'feather',
-    icon: 'calendar-days',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_COACH'],
-  },
-  {
-    path: '/chat',
-    title: 'CHAT',
-    iconType: 'feather',
-    icon: 'message-square',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_COACH', 'ROLE_CLIENT'],
-  },
-  {
-    path: 'assignments/me',
-    title: 'MY_CHECK_INS',
-    iconType: 'feather',
-    icon: 'message-square',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_CLIENT'],
-  },
-  {
-    path: '/theme',
-    title: 'SIDEBAR_BRANDING',
-    iconType: 'feather',
-    icon: 'palette',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_COACH'],
-  },
-  {
-    // SUB-37
-    path: '/subscription',
-    title: 'MY_SUBSCRIPTION',
-    iconType: 'feather',
-    icon: 'credit-card',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_COACH'],
   },
   {
     path: '/configuration',
@@ -346,6 +353,7 @@ export const items: RouteInfo[] = [
     badgeClass: '',
     roles: ['ROLE_COACH'],
     submenu: [
+      // « Payments » left this menu on 2026-12-15: it is in the account menu, above « Team ».
       {
         path: '/grow/contact-form',
         title: 'CONTACT_FORM',
@@ -379,30 +387,18 @@ export const items: RouteInfo[] = [
         badgeClass: '',
         submenu: [],
       },
+      {
+        path: '/theme',
+        title: 'SIDEBAR_BRANDING',
+        iconType: 'feather',
+        icon: 'palette',
+        class: '',
+        groupTitle: false,
+        badge: '',
+        badgeClass: '',
+        submenu: [],
+      },
+      // 2026-11-30: "Referral" left this menu, the "Refer a coach" card above the account opens it.
     ],
-  },
-  {
-    path: 'body-measurements',
-    title: 'BODY_MEASUREMENTS',
-    iconType: 'feather',
-    icon: 'activity',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_CLIENT'],
-  },
-  {
-    path: 'progress-pictures',
-    title: 'PROGRESS_PICTURES',
-    iconType: 'feather',
-    icon: 'camera',
-    class: '',
-    groupTitle: false,
-    badge: '',
-    badgeClass: '',
-    submenu: [],
-    roles: ['ROLE_CLIENT'],
   },
 ];

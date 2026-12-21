@@ -46,7 +46,9 @@ describe('ChangePlanComponent (SUB-46)', () => {
 
   beforeEach(() => {
     billing = jasmine.createSpyObj('CoachBillingService', ['getPlanChangeOptions', 'requestUpgrade', 'switchToYearly',
-      'requestDowngrade', 'switchToMonthly', 'cancelScheduledChange', 'cancelPendingRequest', 'initiateInvoicePayment']);
+      'requestDowngrade', 'switchToMonthly', 'cancelScheduledChange', 'cancelPendingRequest', 'initiateInvoicePayment',
+      'getPlans']);
+    billing.getPlans.and.returnValue(of([])); // plan features (2026-11-11): no catalog here
     stateService = jasmine.createSpyObj('CoachSubscriptionStateService', ['refresh']);
     stateService.refresh.and.returnValue(of({ status: 'ACTIVE', timeZone: 'Africa/Tunis', readOnly: false, brandingAllowed: true }));
     router = jasmine.createSpyObj('Router', ['navigate']);
@@ -75,7 +77,7 @@ describe('ChangePlanComponent (SUB-46)', () => {
 
     c.confirm();
     expect(billing.requestUpgrade).toHaveBeenCalledWith(7);
-    expect(billing.initiateInvoicePayment).toHaveBeenCalledWith(90, 'FLOUCI');
+    expect(billing.initiateInvoicePayment).toHaveBeenCalledWith(90);
     expect(redirect).toHaveBeenCalledWith('https://flouci.example/pay/1');
   });
 
@@ -132,7 +134,7 @@ describe('ChangePlanComponent (SUB-46)', () => {
     }));
 
     c.payPending();
-    expect(billing.initiateInvoicePayment).toHaveBeenCalledWith(101, 'FLOUCI');
+    expect(billing.initiateInvoicePayment).toHaveBeenCalledWith(101);
 
     c.busy = false;
     c.cancelPending();
@@ -161,7 +163,61 @@ describe('ChangePlanComponent (SUB-46)', () => {
     const c = create(options({ status: 'PAST_DUE', blockedCode: 'PAY_FIRST' }));
 
     expect(c.blockedCode).toBe('PAY_FIRST');
+    expect(c.blockedKey).toBe('CHANGE_PLAN_BLOCKED_PAY_FIRST');
     c.goToPayment();
     expect(router.navigate).toHaveBeenCalledWith(['/subscription']);
+  });
+
+  it('a scheduled change already paid ahead (effective at the start of the current period) cannot be cancelled', () => {
+    stateService.refresh.and.returnValue(of({
+      status: 'ACTIVE', timeZone: 'Africa/Tunis', readOnly: false, brandingAllowed: true,
+      currentPeriodStart: OCT_15, pendingPlanChange: { planId: 4, planName: 'Starter', effectiveAt: OCT_15 },
+    }));
+    const c = create(options({ scheduledChange: { planId: 4, planName: 'Starter', effectiveAt: OCT_15, kind: 'DOWNGRADE' } }));
+
+    expect(c.scheduledPaidAhead).toBeTrue();
+    c.cancelScheduled();
+    expect(billing.cancelScheduledChange).not.toHaveBeenCalled();
+  });
+
+  it('a change scheduled for the renewal (end of the period) can still be cancelled', () => {
+    stateService.refresh.and.returnValue(of({
+      status: 'ACTIVE', timeZone: 'Africa/Tunis', readOnly: false, brandingAllowed: true,
+      currentPeriodStart: OCT_15, pendingPlanChange: { planId: 4, planName: 'Starter', effectiveAt: NOV_15 },
+    }));
+    const c = create(options({ scheduledChange: { planId: 4, planName: 'Starter', effectiveAt: NOV_15, kind: 'DOWNGRADE' } }));
+
+    expect(c.scheduledPaidAhead).toBeFalse();
+  });
+
+  it('PLAN_PAID_AHEAD blocks the screen with the generic text until its own text exists', () => {
+    const c = create(options({ blockedCode: 'PLAN_PAID_AHEAD' }));
+
+    expect(c.scheduledPaidAhead).toBeTrue();
+    expect(c.blockedKey).toBe('CHANGE_PLAN_BLOCKED_PLAN_CHANGE_NOT_ALLOWED');
+  });
+
+  it('PRIX-07: the current plan shows the former price kept, and another plan warns that it ends', () => {
+    stateService.refresh.and.returnValue(of({ status: 'ACTIVE', timeZone: 'Africa/Tunis', readOnly: false, brandingAllowed: true,
+      planId: 6, planPrice: 50, guaranteedPrice: 40, guaranteedPlanId: 6 }));
+    const c = create(options());
+    const [starter, pro, elite] = c.options!.plans;
+
+    expect(c.shownPrice(pro)).toBe(40);
+    expect(c.keepsFormerPrice(pro)).toBeTrue();
+    expect(c.shownPrice(elite)).toBe(90);
+    expect(c.keepsFormerPrice(elite)).toBeFalse();
+    expect(c.losesGuarantee(pro)).toBeFalse();
+    expect(c.losesGuarantee(starter)).toBeTrue();
+    expect(c.losesGuarantee(elite)).toBeTrue();
+  });
+
+  it('PRIX-07: without a former price nothing changes', () => {
+    const c = create(options());
+    const [starter, pro] = c.options!.plans;
+
+    expect(c.shownPrice(pro)).toBe(50);
+    expect(c.keepsFormerPrice(pro)).toBeFalse();
+    expect(c.losesGuarantee(starter)).toBeFalse();
   });
 });

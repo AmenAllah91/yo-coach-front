@@ -10,12 +10,12 @@
     <img
       src="assets/logo/yocoach-logo.svg"
       class="logo logo-full"
-      alt="Yo Coach Logo"
+      alt="YoCoach Logo"
     />
     <img
       src="assets/logo/yocoach-logo-yo.svg"
       class="logo logo-mini"
-      alt="Yo Coach Logo"
+      alt="YoCoach Logo"
     />
     <button
       type="button"
@@ -31,7 +31,7 @@
     <ng-scrollbar [style.height]="listMaxHeight" visibility="hover">
       <ul class="nav-list">
         <ng-container *ngFor="let item of sidebarItems; trackBy: trackByItem">
-          <li class="nav-item" [class.active]="item.isActive" [class.has-active-child]="hasActiveChild(item)">
+          <li *ngIf="!isHidden(item)" class="nav-item" [class.active]="item.isActive" [class.has-active-child]="hasActiveChild(item)">
             <!-- Group Title -->
             <ng-container *ngIf="item.groupTitle">
               <div class="nav-group-title">
@@ -50,7 +50,8 @@
                 <i-feather [name]="item.icon" class="nav-icon"></i-feather>
                 <span class="nav-label">{{ item.title | translate }}</span>
 
-                <i-feather *ngIf="isBrandingLocked(item)" name="lock" class="nav-lock" [attr.aria-label]="'BRANDING_PAID_FEATURE' | translate"></i-feather>
+                <span *ngIf="isProBadge(item)" class="nav-lock nav-pro" [attr.title]="'PRO_BADGE_HINT' | translate">{{ 'PRO_BADGE' | translate }}</span>
+                <i-feather *ngIf="isLocked(item) && !isProBadge(item)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(item) | translate"></i-feather>
                 <ng-container *ngIf="item.badge">
                   <span class="nav-badge">
                     {{ item.badge }}
@@ -66,7 +67,7 @@
                 <i-feather [name]="item.icon" class="nav-icon"></i-feather>
                 <span class="nav-label">{{ item.title | translate }}</span>
 
-                <ng-container *ngIf="item.badge">
+                <ng-container *ngIf="item.badge && !item.isExpanded">
                   <span class="nav-badge">
                     {{ item.badge }}
                   </span>
@@ -84,16 +85,20 @@
               <!-- Submenu -->
               <ng-container *ngIf="item.submenu?.length">
                 <ul class="submenu" [class.expanded]="item.isExpanded">
-                  <li *ngFor="let subItem of item.submenu; trackBy: trackByItem" class="submenu-item" [class.active]="subItem.isActive">
+                  <ng-container *ngFor="let subItem of item.submenu; trackBy: trackByItem">
+                  <li *ngIf="!isHidden(subItem)" class="submenu-item" [class.active]="subItem.isActive">
                     <a
                       [routerLink]="subItem.path"
                       class="submenu-link"
                       (click)="activateSubmenu(item, subItem)">
                       <i-feather [name]="subItem.icon" class="submenu-icon"></i-feather>
                       <span class="submenu-label">{{ subItem.title | translate }}</span>
-                      <i-feather *ngIf="isBrandingLocked(subItem)" name="lock" class="nav-lock" [attr.aria-label]="'BRANDING_PAID_FEATURE' | translate"></i-feather>
+                      <span *ngIf="isProBadge(subItem)" class="nav-lock nav-pro" [attr.title]="'PRO_BADGE_HINT' | translate">{{ 'PRO_BADGE' | translate }}</span>
+                <i-feather *ngIf="isLocked(subItem) && !isProBadge(subItem)" name="lock" class="nav-lock" [attr.aria-label]="lockLabel(subItem) | translate"></i-feather>
+                      <span *ngIf="subItem.badge" class="nav-badge">{{ subItem.badge }}</span>
                     </a>
                   </li>
+                  </ng-container>
                 </ul>
               </ng-container>
             </ng-container>
@@ -103,26 +108,82 @@
     </ng-scrollbar>
   </div>
 
-  <!-- SUB-21: only during the free trial. -->
-  <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null">
+  <!-- Coach (2026-11-30): "Refer a coach" card just above the account, opens the referral page. -->
+  <a *ngIf="showReferralCard" class="sidebar-referral" [routerLink]="referralPath" routerLinkActive="active"
+     (click)="onUpgradeClick()" [attr.title]="'SIDEBAR_REFERRAL_CARD_TITLE' | translate">
+    <span class="sidebar-referral__icon"><i-feather name="gift"></i-feather></span>
+    <span class="sidebar-referral__copy">
+      <strong>{{ 'SIDEBAR_REFERRAL_CARD_TITLE' | translate }}</strong>
+      <small>{{ 'SIDEBAR_REFERRAL_CARD_TEXT' | translate }}</small>
+    </span>
+  </a>
+
+  <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan.
+       2026-12-19: a card on the dark menu (the state, the clients used, a real button with white text) in place of a
+       light blue strip with black text and a cut title. -->
+  <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null || freePlanUsage">
     <a
-      class="upgrade-cta"
+      class="upgrade-card"
+      [class.urgent]="upgradeUrgent"
       [routerLink]="checkoutPath"
       (click)="onUpgradeClick()"
       [attr.title]="'UPGRADE_TO_PAID_PLAN' | translate">
-      <i-feather name="zap" class="upgrade-icon"></i-feather>
-      <span class="upgrade-copy">
-        <strong>{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</strong>
-        <small>{{ trialDaysLeftKey | translate: { count: trialDaysLeft } }}</small>
+      <span class="upgrade-card__head">
+        <span class="upgrade-card__icon"><i-feather name="zap"></i-feather></span>
+        <span class="upgrade-card__copy">
+          <small *ngIf="upgradeValueKey">{{ upgradeLabelKey | translate }}</small>
+          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: trialDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
+        </span>
+      </span>
+      <span class="upgrade-card__meter" *ngIf="upgradeMeter !== null" aria-hidden="true">
+        <span [style.width.%]="upgradeMeter"></span>
+      </span>
+      <span class="upgrade-card__button">
+        <span>{{ 'NOTICE_CHOOSE_PLAN' | translate }}</span>
+        <i-feather name="arrow-right"></i-feather>
       </span>
     </a>
   </div>
 
+  <!-- Client menu (2026-11-17): the coach, a click opens the chat. -->
+  <button *ngIf="coach" type="button" class="sidebar-coach" (click)="openCoachChat()"
+          [attr.title]="'SIDEBAR_WRITE_TO_COACH' | translate">
+    <img *ngIf="coach.avatar; else coachInitialsTpl" [src]="coach.avatar" (error)="onCoachPhotoError()" alt="" />
+    <ng-template #coachInitialsTpl><span class="sidebar-coach__initials">{{ coachInitials }}</span></ng-template>
+    <span class="sidebar-coach__copy">
+      <small>{{ 'SIDEBAR_MY_COACH' | translate }}</small>
+      <strong>{{ coach.name }}</strong>
+    </span>
+    <i-feather name="message-circle" class="sidebar-coach__chat"></i-feather>
+  </button>
+
   <div class="sidebar-account">
     <div class="account-menu" *ngIf="accountMenuOpen" (click)="$event.stopPropagation()">
-      <button type="button" class="account-menu-item" (click)="openSettings()">
+      <!-- Team of coaches (TEAM-10): the settings are the head coach's; the account's own are in its own space. -->
+      <button *ngIf="!inTeamSpace" type="button" class="account-menu-item" (click)="openSettings()">
         <i-feather name="settings"></i-feather>
         <span>{{ 'SETTINGS' | translate }}</span>
+      </button>
+      <!-- « Payments » (2026-12-15): moved here from « Business »; the head coach's own page, like « Team ». -->
+      <button *ngIf="showPayments" type="button" class="account-menu-item" (click)="openPayments()">
+        <i-feather name="credit-card"></i-feather>
+        <span>{{ 'PAY_PAGE_TITLE' | translate }}</span>
+      </button>
+      <!-- « Team » (2026-12-11): moved here from the side menu; the head coach's own page, rarely opened. -->
+      <button *ngIf="showTeam" type="button" class="account-menu-item" (click)="openTeam()">
+        <i-feather name="user-check"></i-feather>
+        <span>{{ 'COACH_TEAM_MENU' | translate }}</span>
+      </button>
+      <!-- Help (2026-12-15): a window to write to support, without leaving the site (a mailto link did nothing
+           when no mail app was set up). -->
+      <button *ngIf="showSupport" type="button" class="account-menu-item" (click)="openSupport()">
+        <i-feather name="help-circle"></i-feather>
+        <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>
+      </button>
+      <!-- « Ton avis » (2026-12-14): only here, when the person wants; nothing opens by itself. -->
+      <button type="button" class="account-menu-item" (click)="openFeedback()">
+        <i-feather name="smile"></i-feather>
+        <span>{{ 'FEEDBACK.MENU' | translate }}</span>
       </button>
       <button type="button" class="account-menu-item logout" (click)="logout()">
         <i-feather name="log-out"></i-feather>
@@ -135,11 +196,14 @@
       class="account-trigger"
       [attr.aria-expanded]="accountMenuOpen"
       (click)="toggleAccountMenu($event)">
-      <img *ngIf="userPhotoUrl; else accountInitials" [src]="userPhotoUrl" (error)="onUserPhotoError()" alt="" />
-      <ng-template #accountInitials><span class="account-avatar-fallback">{{ userInitials }}</span></ng-template>
+      <span class="account-avatar">
+        <img *ngIf="userPhotoUrl; else accountInitials" [src]="userPhotoUrl" (error)="onUserPhotoError()" alt="" />
+        <ng-template #accountInitials><span class="account-avatar-fallback">{{ userInitials }}</span></ng-template>
+      </span>
       <span class="account-copy">
         <strong>{{ userFullName }}</strong>
-        <small>{{ userRoleKey | translate }}</small>
+        <small *ngIf="!foundingCoach">{{ userRoleKey | translate }}</small>
+        <small *ngIf="foundingCoach" class="account-founding"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#1877F2" d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3L5.2 6.3l1-3 3.2.1z"/><path d="M8 12.3l2.6 2.6L16.2 9.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{ 'FOUNDING_COACH' | translate }}</span></small>
       </span>
       <i-feather name="chevron-up" [class.open]="accountMenuOpen"></i-feather>
     </button>

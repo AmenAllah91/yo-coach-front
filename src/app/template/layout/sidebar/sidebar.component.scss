@@ -6,7 +6,7 @@ $sidebar-bg: #0f1115;
 $sidebar-bg-soft: #161a20;
 $sidebar-border: rgba(255, 255, 255, 0.08);
 $text-light: #e6e9ef;
-$text-muted: #9aa3af;
+$text-muted: light-dark(#9aa3af, #8b9199);
 $hover-bg: rgba(255, 255, 255, 0.07);
 $active-bg: rgba(68, 180, 223, 0.14);
 $accent: #44b4df;
@@ -18,7 +18,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 
 .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  inset-block: 0 0; inset-inline: 0 auto;
   z-index: 1040;
   display: flex;
   flex-direction: column;
@@ -26,9 +26,9 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   max-width: 100vw;
   color: $text-light;
   background: linear-gradient(180deg, #101318 0%, $sidebar-bg 100%);
-  border-right: 1px solid $sidebar-border;
+  border-inline-end: 1px solid $sidebar-border;
   box-shadow: $shadow-lg;
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% * var(--yc-dir, 1)));
   transition: transform $transition-speed ease;
   will-change: transform;
 
@@ -43,7 +43,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   justify-content: space-between;
   gap: 8px;
   height: 72px;
-  padding: 0 12px 0 14px;
+  padding-block: 0 0; padding-inline: 14px 12px;
   border-bottom: 1px solid $sidebar-border;
   flex-shrink: 0;
   background: $sidebar-bg !important;
@@ -106,50 +106,120 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   border-top: 1px solid $sidebar-border;
 }
 
-.nav-lock {
+// Client menu: the coach, just above the account (a click opens the chat).
+.sidebar-coach {
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-  color: #f5c46b;
-}
-
-.sidebar-upgrade {
-  flex: 0 0 auto;
-  padding: 10px 10px 0;
-  background: $sidebar-bg;
-}
-
-.upgrade-cta {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
   gap: 10px;
   align-items: center;
-  width: 100%;
-  min-height: 52px;
+  margin: 0 10px 10px;
   padding: 8px 10px;
-  color: #0f1115;
-  text-decoration: none;
-  background: $accent;
-  border-radius: 8px;
-  transition: filter $transition-speed ease;
+  color: $text-light;
+  text-align: start;
+  background: $sidebar-bg-soft;
+  border: 1px solid $sidebar-border;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color $transition-speed ease;
 
   &:hover,
   &:focus-visible {
-    color: #0f1115;
-    filter: brightness(1.08);
+    background: $hover-bg;
   }
 
-  .upgrade-icon {
-    width: 20px;
-    height: 20px;
+  img,
+  &__initials {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
   }
 
-  .upgrade-copy {
+  img { object-fit: cover; }
+
+  &__initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgba(68, 180, 223, 0.3);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  &__copy {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    line-height: 1.2;
+    line-height: 1.25;
+
+    small {
+      color: $text-muted;
+      font-size: 0.72rem;
+    }
+
+    strong {
+      overflow: hidden;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__chat {
+    width: 18px;
+    height: 18px;
+    color: $accent;
+  }
+}
+
+// Coach: "Refer a coach" card just above the account (opens the referral page).
+.sidebar-referral {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  // 2026-12-20: no bottom margin, the account below already has 10px of padding (20px gap before, 10px now).
+  margin: 10px 10px 0;
+  padding: 8px 10px;
+  color: $text-light;
+  text-decoration: none;
+  background: $sidebar-bg-soft;
+  border: 1px solid $sidebar-border;
+  border-radius: 10px;
+  transition: background-color $transition-speed ease, border-color $transition-speed ease;
+
+  &:hover,
+  &:focus-visible,
+  &.active {
+    color: $text-light;
+    background: $hover-bg;
+    border-color: rgba(245, 196, 107, 0.45);
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: #f5c46b;
+    background: rgba(245, 196, 107, 0.15);
+    border-radius: 50%;
+
+    i-feather {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
 
     strong,
     small {
@@ -160,11 +230,192 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 
     strong {
       font-size: 0.85rem;
+      font-weight: 600;
     }
 
     small {
-      font-size: 0.75rem;
-      opacity: 0.8;
+      color: $text-muted;
+      font-size: 0.72rem;
+    }
+  }
+
+  // The upgrade button sits right under the card: one gap only.
+  + .sidebar-upgrade {
+    padding-top: 0;
+  }
+}
+
+.nav-lock {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  color: #f5c46b;
+}
+
+/* Pro preview (2026-12-20): the plan that puts the website / branding online. */
+.nav-pro {
+  width: auto;
+  height: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38ace0, #2563eb);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.3px;
+}
+
+.sidebar-upgrade {
+  flex: 0 0 auto;
+  padding: 10px 10px 0;
+  background: $sidebar-bg;
+}
+
+// Upgrade card (2026-12-19): the menu is always dark, so fixed colors (no light-dark()). The button keeps white text
+// on a deep blue (4.9:1); the old strip had black text on a light blue.
+$upgrade-blue: #1aa3dc;
+$upgrade-button: #0a78ab;
+$upgrade-amber: #fdb022;
+
+.upgrade-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  color: $text-light;
+  text-decoration: none;
+  background:
+    radial-gradient(130% 100% at 100% 0%, rgba($upgrade-blue, 0.2) 0%, rgba($upgrade-blue, 0) 62%),
+    $sidebar-bg-soft;
+  border: 1px solid rgba($upgrade-blue, 0.28);
+  border-radius: 12px;
+  transition: border-color $transition-speed ease, box-shadow $transition-speed ease;
+
+  &:hover,
+  &:focus-visible {
+    color: $text-light;
+    border-color: rgba($upgrade-blue, 0.55);
+    box-shadow: 0 10px 26px -14px rgba($upgrade-blue, 0.7);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba($upgrade-blue, 0.7);
+    outline-offset: 2px;
+  }
+
+  &__head {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: #fff;
+    background: linear-gradient(135deg, #2bb5ec 0%, $upgrade-button 100%);
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 14px -6px rgba($upgrade-blue, 0.8);
+
+    i-feather {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.25;
+
+    small,
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: $text-muted;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
+    strong {
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // Free plan: clients used out of the limit.
+  &__meter {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #44b4df, $upgrade-blue);
+      border-radius: inherit;
+      transition: width 0.4s ease;
+    }
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: $upgrade-button;
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.35);
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    i-feather {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      transform: scaleX(var(--yc-dir, 1));
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &:hover &__button i-feather,
+  &:focus-visible &__button i-feather {
+    transform: translateX(calc(3px * var(--yc-dir, 1))) scaleX(var(--yc-dir, 1));
+  }
+
+  // 3 days of trial or less, or every free client used: the figure and the bar in amber.
+  &.urgent {
+    .upgrade-card__copy strong {
+      color: $upgrade-amber;
+    }
+
+    .upgrade-card__meter > span {
+      background: $upgrade-amber;
     }
   }
 }
@@ -178,7 +429,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   min-height: 56px;
   padding: 7px 8px;
   color: $text-light;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: 0;
   border-radius: 8px;
@@ -192,11 +443,13 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   .account-avatar-fallback {
     width: 42px;
     height: 42px;
-    border: 2px solid rgba(255, 255, 255, 0.85);
+    border: 2px solid light-dark(rgba(255, 255, 255, 0.85), rgba(47, 51, 57, 0.85));
     border-radius: 50%;
   }
 
   img { object-fit: cover; }
+
+  .account-avatar { position: relative; display: inline-flex; flex: none; }
 
   .account-avatar-fallback {
     display: inline-flex;
@@ -231,18 +484,30 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   }
 
   strong { color: #fff; font-size: 13px; font-weight: 600; }
+
+  /* 2026-12-18: « Founding Coach » in blue with its seal, in place of « Coach » (like Facebook's « Top fan »). */
+  small.account-founding {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #5aa2ff;
+    font-weight: 600;
+
+    svg { width: 13px; height: 13px; flex: none; }
+    span { overflow: hidden; text-overflow: ellipsis; }
+  }
   small { color: $text-muted; font-size: 11px; }
 }
 
 .account-menu {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   bottom: calc(100% + 8px);
-  left: 10px;
+  inset-inline-start: 10px;
   z-index: 10;
   padding: 6px;
-  background: #fff;
-  border: 1px solid #e6e9ef;
+  background: light-dark(#fff, #1d2125);
+  border: 1px solid light-dark(#e6e9ef, #36383d);
   border-radius: 10px;
   box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
 }
@@ -254,15 +519,16 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   width: 100%;
   min-height: 42px;
   padding: 9px 10px;
-  color: #1c2635;
+  color: light-dark(#1c2635, #e4eaf3);
   background: transparent;
   border: 0;
   border-radius: 7px;
   font-size: 13px;
-  text-align: left;
+  text-align: start;
+  text-decoration: none;
 
-  &:hover { background: #f3f6f8; }
-  &.logout { color: #dc3545; }
+  &:hover { background: light-dark(#f3f6f8, #15191d); }
+  &.logout { color: light-dark(#dc3545, #ff7e7f); }
 
   i-feather {
     width: 17px;
@@ -309,7 +575,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   .nav-item.active & {
     color: #ffffff;
     background: $active-bg;
-    box-shadow: inset 3px 0 0 $accent;
+    box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent;
   }
 }
 
@@ -341,7 +607,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   min-width: 20px;
   height: 20px;
   padding: 0 7px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   color: #ffffff;
   background: rgba(68, 180, 223, 0.22);
   border: 1px solid rgba(68, 180, 223, 0.24);
@@ -379,9 +645,12 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 
 .submenu-link {
   grid-template-columns: 16px minmax(0, 1fr);
+  // A padlock or a badge (« Client answers 4 ») goes on the same line, after the label.
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: 9px;
   min-height: 36px;
-  padding: 8px 12px 8px 47px;
+  padding-block: 8px 8px; padding-inline: 47px 12px;
   color: $text-muted;
   font-size: 13px;
   font-weight: 500;
@@ -394,7 +663,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   .submenu-item.active & {
     color: #ffffff;
     background: $active-bg;
-    box-shadow: inset 3px 0 0 $accent;
+    box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent;
   }
 }
 
@@ -426,7 +695,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   color: #ffffff !important;
   background: $active-bg !important;
   border-radius: 0 !important;
-  box-shadow: inset 3px 0 0 $accent !important;
+  box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent !important;
 }
 
 @media (max-width: 1023.98px) {
@@ -471,7 +740,8 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     .submenu-arrow,
     .nav-group-title,
     .account-copy,
-    .upgrade-copy,
+    .sidebar-coach__copy,
+    .sidebar-coach__chat,
     .nav-lock,
     .account-trigger > i-feather {
       opacity: 0;
@@ -482,10 +752,54 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
       padding-inline: 3px;
     }
 
-    .upgrade-cta {
+    .sidebar-coach {
       grid-template-columns: 1fr;
       justify-items: center;
+      margin-inline: 3px;
       padding-inline: 0;
+      overflow: hidden;
+      background: transparent;
+      border-color: transparent;
+
+      .sidebar-coach__copy,
+      .sidebar-coach__chat {
+        display: none;
+      }
+    }
+
+    // Rail: only the blue icon is left.
+    .upgrade-card {
+      align-items: center;
+      padding: 4px 0;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+
+      .upgrade-card__head {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+
+      .upgrade-card__copy,
+      .upgrade-card__meter,
+      .upgrade-card__button {
+        display: none;
+      }
+    }
+
+    // Rail: only the gift icon is left.
+    .sidebar-referral {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      margin-inline: 3px;
+      padding-inline: 0;
+      overflow: hidden;
+      background: transparent;
+      border-color: transparent;
+
+      .sidebar-referral__copy {
+        display: none;
+      }
     }
 
     .submenu.expanded {
@@ -506,7 +820,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     .nav-item.has-active-child > .nav-link {
       color: #ffffff !important;
       background: $active-bg !important;
-      box-shadow: inset 3px 0 0 $accent !important;
+      box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent !important;
     }
   }
 

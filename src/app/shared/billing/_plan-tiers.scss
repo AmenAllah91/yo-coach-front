@@ -1,0 +1,51 @@
+// The plans side by side (2026-12-19), shared by the first payment (checkout) and the plan change.
+@use 'billing-ui' as *;
+
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar__clients { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; color: $bx-muted; }
+.toolbar__clients i-feather { width: 16px; height: 16px; }
+
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px; align-items: stretch; }
+.tier {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 20px;
+  border: 1px solid $bx-line; border-radius: 16px; background: $bx-surface; box-shadow: $bx-shadow; color: $bx-ink;
+  text-align: start; cursor: pointer; outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  &:hover:not(.too-small):not(.refused) { border-color: light-dark(#b9c4d0, #44505c); box-shadow: $bx-shadow-raised; }
+  &:focus-visible { box-shadow: $bx-focus; }
+  &.selected { border-color: $bx-brand; box-shadow: 0 0 0 1px $bx-brand, $bx-shadow-raised; }
+  &.recommended:not(.selected) { border-color: $bx-brand-line; }
+  &.too-small, &.refused { cursor: not-allowed; background: $bx-subtle; box-shadow: none; }
+  &.too-small .tier__name, &.too-small .tier__price, &.refused .tier__name, &.refused .tier__price { color: $bx-faint; }
+}
+.tier--ghost { cursor: default; gap: 14px; box-shadow: none; }
+.tiers--loading { margin-top: 4px; }
+.tier__tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+.tier__name { margin: 2px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tier__limit { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: $bx-muted; }
+.tier__limit i-feather { width: 14px; height: 14px; flex: none; }
+.tier__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; color: $bx-muted; font-size: 13.5px; }
+.tier__price strong { font-size: 28px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; color: $bx-ink; }
+.tier__usd { margin-top: -4px; font-size: 12px; color: $bx-faint; }
+.tier__former { margin-top: -4px; font-size: 12px; font-weight: 600; color: $bx-ok; }
+.tier__features { margin: 6px 0 8px; padding-top: 12px; border-top: 1px solid $bx-line-soft; }
+.tier__line { margin: 0; font-size: 12.5px; line-height: 1.45; color: $bx-info; }
+.tier__line--warn { color: $bx-warn; }
+.tier__warning { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: $bx-warn; }
+.tier__warning i-feather { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.tier__choose {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; min-height: 38px;
+  border: 1px solid $bx-line; border-radius: 10px; background: $bx-surface; color: $bx-ink-2; font-size: 13.5px; font-weight: 600;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  i-feather { width: 15px; height: 15px; }
+}
+.tier:not(.selected):hover .tier__choose { border-color: light-dark(#b9c4d0, #44505c); color: $bx-ink; }
+.tier.selected .tier__choose { background: $bx-brand-deep; border-color: $bx-brand-deep; color: #fff; }
+
+// The feature list inside a plan card: smaller, with green marks.
+:host ::ng-deep .tier__features .pfl { margin: 0; gap: 7px; font-size: 13px; color: $bx-ink-2; }
+:host ::ng-deep .tier__features .pfl-icon { color: $bx-ok; }
+:host ::ng-deep .tier__features .pfl-excluded .pfl-icon { color: $bx-faint; }
+
+// Narrow: no empty space above a plan without a tag.
+@container (max-width: 520px) { .tier__tags:empty { display: none; } }

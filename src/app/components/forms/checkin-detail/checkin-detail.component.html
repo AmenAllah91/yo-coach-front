@@ -1,0 +1,134 @@
+<app-section-loader *ngIf="loading"></app-section-loader>
+<div *ngIf="error" class="cd-notice cd-notice--error" role="alert">{{ error }}</div>
+
+<ng-container *ngIf="detail && !loading">
+  <!-- Not answered yet: its questions only -->
+  <div *ngIf="!isSubmitted" class="cd-waiting">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg>
+    <div>
+      <p class="cd-waiting__title">{{ 'CHK_NOT_ANSWERED_TITLE' | translate }}</p>
+      <p class="cd-waiting__text">{{ 'CHK_NOT_ANSWERED_TEXT' | translate }}</p>
+    </div>
+  </div>
+
+  <div class="cd-questions">
+    <div *ngFor="let q of detail.questions; let i = index" class="cd-q" [class.cd-q--block]="isBlock(q)">
+      <div class="cd-q__label">
+        <span class="cd-q__num">{{ i + 1 }}.</span> {{ q.label }}<span *ngIf="q.required" class="cd-q__required">*</span>
+      </div>
+
+      <!-- Answers -->
+      <ng-container *ngIf="isSubmitted; else questionPreview">
+        <div class="cd-q__answer">
+          <ng-container *ngIf="getAnswer(q.id) as a; else noAnswer">
+            <ng-container *ngIf="hasValue(a); else noAnswer">
+              <span *ngIf="q.type === QuestionType.STAR_RATING && isScale(q)" class="cd-score" dir="ltr">{{ answerText(a, q) }}</span>
+              <span *ngIf="q.type === QuestionType.STAR_RATING && !isScale(q)" class="cd-stars" [attr.aria-label]="answerText(a, q)">
+                <svg *ngFor="let s of stars(q)" class="cd-star" [class.filled]="s <= rating(q.id)" viewBox="0 0 24 24">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"></path>
+                </svg>
+              </span>
+              <span *ngIf="q.type === QuestionType.YES_NO" class="cd-yesno" [class.yes]="$any(a).yes" [class.no]="!$any(a).yes">{{ answerText(a, q) }}</span>
+              <span *ngIf="q.type === QuestionType.MULTIPLE_CHOICE" class="cd-badges">
+                <span *ngFor="let label of optionLabels(q, a)" class="cd-badge">{{ label }}</span>
+              </span>
+              <ng-container *ngIf="q.type === QuestionType.PHOTO">
+                <app-checkin-photos *ngIf="photosOf(a).length; else photoText" [photos]="photosOf(a)"></app-checkin-photos>
+                <button *ngIf="photosOf(a).length && photosBeforeFor(q.id) as before" type="button" class="cd-compare"
+                        (click)="openCompare(q.id, a)">
+                  {{ 'CHK_COMPARE_PHOTOS' | translate: { date: shortDate(before.previousAt) } }}
+                </button>
+                <ng-template #photoText><div class="cd-text">{{ answerText(a, q) }}</div></ng-template>
+              </ng-container>
+              <span *ngIf="isNumber(q)" class="cd-num" dir="ltr">{{ answerText(a, q) }}</span>
+              <div *ngIf="(q.type === QuestionType.TEXT && !isNumber(q)) || q.type === QuestionType.DATE" class="cd-text">{{ answerText(a, q) }}</div>
+            </ng-container>
+          </ng-container>
+          <ng-template #noAnswer><span class="cd-empty">{{ 'CHK_NO_ANSWER' | translate }}</span></ng-template>
+        </div>
+        <p *ngIf="deltaFor(q.id) as d" class="cd-q__delta" [ngClass]="'is-' + deltaDirection(d)">{{ deltaText(d) }}</p>
+      </ng-container>
+
+      <!-- Questions only (not answered yet) -->
+      <ng-template #questionPreview>
+        <p *ngIf="q.helpText" class="cd-help">{{ q.helpText }}</p>
+        <ng-container [ngSwitch]="q.type">
+          <div *ngSwitchCase="QuestionType.MULTIPLE_CHOICE" class="cd-pv-options">
+            <span *ngFor="let o of q.options" class="cd-pv">{{ o.label }}</span>
+          </div>
+          <div *ngSwitchCase="QuestionType.YES_NO" class="cd-pv-options">
+            <span class="cd-pv">{{ 'YES' | translate }}</span>
+            <span class="cd-pv">{{ 'NO' | translate }}</span>
+          </div>
+          <div *ngSwitchCase="QuestionType.STAR_RATING" class="cd-pv-options">
+            <span class="cd-pv">{{ isScale(q) ? ('CHECKIN_SCALE_1_10' | translate) : ('CHECKIN_SCALE_5_STARS' | translate) }}</span>
+          </div>
+          <span *ngSwitchCase="QuestionType.PHOTO" class="cd-pv cd-pv--muted">{{ 'CHECKIN_PHOTOS_EXPECTED' | translate }}</span>
+          <span *ngSwitchCase="QuestionType.DATE" class="cd-pv cd-pv--muted">{{ 'DATE_SELECTION_EXPECTED' | translate }}</span>
+          <span *ngSwitchDefault class="cd-pv cd-pv--muted">{{ 'TEXT_ANSWER_EXPECTED' | translate }}</span>
+        </ng-container>
+      </ng-template>
+    </div>
+  </div>
+
+  <p *ngIf="!detail.questions.length" class="cd-help">{{ 'CHK_NO_QUESTIONS' | translate }}</p>
+
+  <div *ngIf="detail.orphanAnswers.length" class="cd-orphans">
+    <p class="cd-section-title">{{ 'CHK_REMOVED_QUESTIONS' | translate }}</p>
+    <div *ngFor="let a of detail.orphanAnswers" class="cd-text">{{ answerText(a) }}</div>
+  </div>
+
+  <!-- Coach comment: the client reads it in the app -->
+  <div *ngIf="isSubmitted" class="cd-feedback">
+    <div class="cd-feedback__head">
+      <label class="cd-section-title" for="cd-feedback-field">{{ 'CHK_FEEDBACK_TITLE' | translate }}</label>
+      <button *ngIf="isReviewed && !editingFeedback" type="button" class="cd-link" (click)="editingFeedback = true">
+        {{ (assignment.coachFeedback ? 'CHK_EDIT_FEEDBACK' : 'CHK_ADD_FEEDBACK') | translate }}
+      </button>
+    </div>
+    <ng-container *ngIf="editingFeedback; else feedbackRead">
+      <textarea #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
+                [(ngModel)]="feedback" (keydown)="onFeedbackKeydown($event)"
+                [placeholder]="'CHK_FEEDBACK_PLACEHOLDER' | translate"></textarea>
+      <div class="cd-quick">
+        <button *ngFor="let reply of quickReplies" type="button" class="cd-quick__item" (click)="addQuickReply(reply, feedbackField)">{{ reply }}</button>
+      </div>
+      <p class="cd-help">{{ 'CHK_FEEDBACK_HINT' | translate }}</p>
+    </ng-container>
+    <ng-template #feedbackRead>
+      <div *ngIf="assignment.coachFeedback; else noFeedback" class="cd-feedback__read">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+        <div>
+          <p class="cd-feedback__text">{{ assignment.coachFeedback }}</p>
+          <p class="cd-feedback__seen">{{ feedbackReadLabel() }}</p>
+        </div>
+      </div>
+      <ng-template #noFeedback><p class="cd-help">{{ 'CHK_NO_FEEDBACK' | translate }}</p></ng-template>
+    </ng-template>
+  </div>
+
+  <div *ngIf="actionError" class="cd-notice cd-notice--error" role="alert">{{ actionError }}</div>
+
+  <!-- Review -->
+  <div class="cd-actions" *ngIf="toReview || (isReviewed && editingFeedback) || hasNext">
+    <ng-container *ngIf="toReview">
+      <button type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="saving" (click)="saveReview(false)">
+        {{ 'CHK_MARK_REVIEWED' | translate }}
+      </button>
+      <button *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="saving" (click)="saveReview(true)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+        {{ 'CHK_REVIEW_AND_NEXT' | translate }}
+      </button>
+    </ng-container>
+    <ng-container *ngIf="isReviewed && editingFeedback">
+      <button type="button" class="cd-btn" [disabled]="saving" (click)="cancelFeedbackEdit()">{{ 'CANCEL' | translate }}</button>
+      <button type="button" class="cd-btn cd-btn--primary" [disabled]="saving" (click)="saveReview(false)">{{ 'CHK_SAVE_FEEDBACK' | translate }}</button>
+    </ng-container>
+    <button *ngIf="!toReview && !editingFeedback && hasNext" type="button" class="cd-btn cd-btn--ghost" (click)="next.emit()">
+      {{ 'CHK_NEXT_TO_REVIEW' | translate }}
+    </button>
+  </div>
+</ng-container>
+
+<app-checkin-photos-compare *ngIf="comparing" [before]="comparing.before" [now]="comparing.now"
+  [beforeLabel]="comparing.beforeLabel" [nowLabel]="comparing.nowLabel" (closed)="comparing = null"></app-checkin-photos-compare>

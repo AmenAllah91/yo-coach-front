@@ -13,6 +13,11 @@ import { TranslateModule } from '@ngx-translate/core';
 export class DeleteModalComponent {
   @Input() show = false;
   @Input() programToDelete: any = null;
+  /**
+   * A library program: the clients it was given to keep their own copy (checked on the server, 2026-12-09: the delete
+   * removes this program only). Not said for a public template nor a file.
+   */
+  @Input() clientsKeepCopy = false;
   @Output() close = new EventEmitter<void>();
   @Output() confirm = new EventEmitter<void>();
 

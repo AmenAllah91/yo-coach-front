@@ -7,12 +7,13 @@ import { BehaviorSubject, catchError, of, switchMap, tap } from 'rxjs';
 import { AdminCoachesService, CoachDiagnostics, CoachAccountAction } from '../../../service/admin-coaches.service';
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
 
+
 @Component({selector:'app-coach-diagnostics',standalone:true,imports:[CommonModule,FormsModule,TranslateModule],
   templateUrl:'./coach-diagnostics.component.html',styleUrl:'./coach-diagnostics.component.scss'})
 export class CoachDiagnosticsComponent implements OnInit {
   @Input({required:true}) coachId='';
   @Output() accountAction=new EventEmitter<CoachAccountAction>();
-  @Output() billingAction=new EventEmitter<'ASSIGN_PLAN'|'EXTEND_TRIAL'>();
+  @Output() billingAction=new EventEmitter<'ASSIGN_PLAN'|'EXTEND_TRIAL'|'DEFER_CUTOFF'>();
   @Output() openHistory=new EventEmitter<void>();
   @Output() changed=new EventEmitter<void>();
   @ViewChild('confirmDialog',{static:true}) dialog!:ElementRef<HTMLDialogElement>;
@@ -47,8 +48,10 @@ export class CoachDiagnosticsComponent implements OnInit {
       ...(g.revokedAt?[{label:'HEALTH_ACTION_REVOKE_ACCESS',date:g.revokedAt,actor:g.revokedBy,detail:g.planName}]:[])]),
     ...(d.lastPayment?.date?[{label:`ADMIN_PAYMENT_${d.lastPayment.status}`,date:d.lastPayment.date,actor:null,detail:`${d.lastPayment.amount} ${d.lastPayment.currency}`}]:[])
   ].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);}
+  /** The actions CE allows (offer / revoke a free period again since 2026-12-13, RESYNC). */
+  get availableActions(){return this.data?.allowedActions??[];}
   open(action:'OFFER_ACCESS'|'REVOKE_ACCESS'|'RESYNC'){
-    if(this.busy||!this.data?.allowedActions.includes(action))return;
+    if(this.busy||!this.availableActions.includes(action))return;
     this.action=action;this.actionError='';this.planId='';this.duration='DAYS';this.amount=30;this.endDate='';this.reason='COLLABORATION';this.note='';
     this.dialog.nativeElement.showModal();
     if(action==='OFFER_ACCESS') {this.plans=[];this.plansLoading=true;this.plansError=false;
@@ -64,5 +67,6 @@ export class CoachDiagnosticsComponent implements OnInit {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.busy=false;this.close();this.refresh();this.changed.emit();},
       error:e=>{this.busy=false;this.actionError=e.status===409?'HEALTH_CONFLICT':'HEALTH_ACTION_ERROR';}});
   }
-  managed(){return !!this.data?.allowedActions.includes('OFFER_ACCESS');}
+  /** CE lists actions only for the roles that manage coaches (RESYNC, plus offer / revoke when available). */
+  managed(){return this.availableActions.length>0;}
 }

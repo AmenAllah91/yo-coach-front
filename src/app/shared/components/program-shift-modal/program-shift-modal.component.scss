@@ -1,0 +1,99 @@
+/* « Décaler la suite » and the pause (backlog-programmes.md DS-10/DS-11): the look of « Modifier les dates ». */
+.ps-field { display: grid; gap: 6px; }
+.ps-label { font-size: 13px; font-weight: 700; color: light-dark(#0f172a, #e8ecf6); }
+.ps-hint { margin: 0; font-size: 12.5px; color: light-dark(#64748b, #a5abb4); }
+
+.ps-date {
+  height: 40px;
+  max-width: 220px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid light-dark(#e2e8f0, #34393f);
+  font: inherit;
+  font-size: 14px;
+  color: light-dark(#0f172a, #e8ecf6);
+  &:focus { outline: none; border-color: #0c86c8; }
+}
+
+.ps-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+
+.ps-chip {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid light-dark(#e2e8f0, #34393f);
+  background: light-dark(#fff, #1d2125);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  &.is-active { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
+}
+
+.ps-chip-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: light-dark(#0f172a, #e8ecf6); }
+.ps-chip-date { font-size: 12.5px; color: light-dark(#64748b, #a5abb4); }
+.ps-chip-input { border: none; background: transparent; font: inherit; font-size: 12.5px; color: light-dark(#64748b, #a5abb4); padding: 0; }
+
+.ps-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: light-dark(#f8fafc, #171a1f);
+  font-size: 13.5px;
+  color: light-dark(#0f172a, #e8ecf6);
+}
+
+.ps-lines { display: grid; gap: 6px; }
+
+.ps-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: light-dark(#f0f9ff, #1f303b);
+  border: 1px solid light-dark(#bae6fd, #254d60);
+  color: light-dark(#0c4a6e, #8cc5ef);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ps-types { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.ps-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid light-dark(#e2e8f0, #34393f);
+  font-size: 13.5px;
+  cursor: pointer;
+  &.is-on { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
+}
+
+.ps-group-title { margin: 0; font-size: 12.5px; font-weight: 700; color: light-dark(#475569, #bfc5ce); text-transform: none; }
+.ps-empty { margin: 0; font-size: 12.5px; color: light-dark(#64748b, #a5abb4); }
+
+.ps-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  ::ng-deep svg { width: 15px; height: 15px; }
+}
+
+.ps-checking { margin-inline-start: auto; display: inline-flex; }
+
+.ps-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid light-dark(#cbd5e1, #363e47);
+  border-top-color: #0c86c8;
+  animation: ps-spin 0.8s linear infinite;
+}
+
+@keyframes ps-spin { to { transform: rotate(360deg); } }

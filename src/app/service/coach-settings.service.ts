@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap, map, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, of, shareReplay, tap, map, switchMap } from 'rxjs';
 import { environment } from '@env/environment';
+import {
+  DEFAULT_INACTIVE_DAYS, DEFAULT_PROGRAM_WEEKS, DEFAULT_REST_SECONDS, inactiveDaysOf, programWeeksOf, restSecondsOf,
+} from '@shared/models/coach-defaults';
 
 export interface CoachSettingsConfig {
   id?: string;
@@ -36,6 +39,9 @@ export interface CoachSettingsConfig {
 
     /** Controls imported workout files (PDF / Excel) across the app. */
     workoutFileEnabled: boolean;
+
+    /** « Repos entre les séries » of a new exercise, in seconds (2026-12-09; 60 when never chosen). */
+    restSeconds?: number;
   };
 
   defaults: {
@@ -43,6 +49,10 @@ export interface CoachSettingsConfig {
     weightUnit?: 'kg' | 'lbs';
     distanceUnit?: 'km' | 'miles';
     measurementUnit?: 'cm' | 'in';
+    /** How the program editors open (workouts and nutrition); the coach can still switch on the editor's page. */
+    programEditorView?: 'list' | 'calendar';
+    /** « Durée d'un nouveau programme », in weeks: workout programs and nutrition plans (2026-12-09; 4 by default). */
+    programWeeks?: number;
   };
   notifications: {
     enabled: boolean;
@@ -52,9 +62,77 @@ export interface CoachSettingsConfig {
     messageReceived: boolean;
     checkInSubmitted: boolean;
     programEndingSoon: boolean;
+    /** « Ahmed n'a rien fait depuis 7 jours » (2026-11-18). */
+    clientInactive?: boolean;
+    /** After how many days without activity a client is « inactif »: 3, 5, 7 or 14 (2026-12-09; 7 by default). */
+    clientInactiveDays?: number;
   };
   publicProfile: CoachPublicProfile;
+  /** Sent in the chat, in the coach's name, when a new client finishes the onboarding. "{prenom}": first name. */
+  welcomeMessage: { enabled: boolean; text: string };
+  /** « Rappels envoyés à vos clients »: the automatic reminders YoCoach sends to the clients (true = sent). */
+  clientReminders: ClientRemindersSettings;
+  /** The client's own « Mes rappels » (his settings, not the coach's): the reminders he receives on his phone. */
+  myReminders: MyRemindersSettings;
 }
+
+/**
+ * The reminders the server sends to the coach's clients on its own, between 08:00 and 21:00 (2026-12-09). Missing
+ * from the server (older version) = all on. {@code taskOverdue} covers the tasks and the habits.
+ */
+export interface ClientRemindersSettings {
+  workoutToday: boolean;
+  workoutOverdue: boolean;
+  nutritionOverdue: boolean;
+  checkInOverdue: boolean;
+  taskOverdue: boolean;
+}
+
+export const CLIENT_REMINDER_KEYS: (keyof ClientRemindersSettings)[] =
+  ['workoutToday', 'workoutOverdue', 'nutritionOverdue', 'checkInOverdue', 'taskOverdue'];
+
+/** Each reminder on unless the server says it is off. */
+export function normalizeClientReminders(value: Partial<ClientRemindersSettings> | null | undefined): ClientRemindersSettings {
+  const result = {} as ClientRemindersSettings;
+  for (const key of CLIENT_REMINDER_KEYS) result[key] = value?.[key] !== false;
+  return result;
+}
+
+/**
+ * « Mes rappels » of a client (2026-12-09): the reminders he receives on his phone. Missing from the server (older
+ * version) = all on; always sent when saving. The coach's messages, a new check-in he sends and his « Relancer » are
+ * not affected. {@code tasks} covers the tasks and the habits.
+ */
+export interface MyRemindersSettings {
+  workouts: boolean;
+  nutrition: boolean;
+  checkIns: boolean;
+  tasks: boolean;
+}
+
+export const MY_REMINDER_KEYS: (keyof MyRemindersSettings)[] = ['workouts', 'nutrition', 'checkIns', 'tasks'];
+
+/** Each reminder on unless the server says it is off. */
+export function normalizeMyReminders(value: Partial<MyRemindersSettings> | null | undefined): MyRemindersSettings {
+  const result = {} as MyRemindersSettings;
+  for (const key of MY_REMINDER_KEYS) result[key] = value?.[key] !== false;
+  return result;
+}
+
+/**
+ * « Un nouveau plan commence avec [N] repas par jour »: one number for the two stored fields. Without
+ * {@code autoCreateMeals} the nutrition editors (web and mobile) create one empty meal, so that is 1.
+ */
+export function mealsPerNewDay(nutrition: { defaultMeals: string; autoCreateMeals: boolean }): number {
+  if (!nutrition.autoCreateMeals) return 1;
+  const value = Number(nutrition.defaultMeals);
+  return Number.isInteger(value) && value > 0 ? value : 1;
+}
+
+/** Text proposed in Settings; also used by the server when the coach leaves the text blank. */
+export const DEFAULT_WELCOME_MESSAGE =
+  'Bienvenue {prenom} ! 🎉 Ravi de vous accompagner. Je regarde vos réponses et je reviens vers vous très vite 💪';
+export const WELCOME_MESSAGE_MAX_LENGTH = 1000;
 
 export interface CoachPublicProfile {
   professionalTitle: string;
@@ -105,6 +183,61 @@ export function normalizeDemoWorkspaceStatus(status: Record<string, any> | null)
   return result;
 }
 
+/** "Mes horaires": one day of the coach's working hours (1 = Monday … 7 = Sunday, times "HH:mm"). */
+export interface WorkingHoursDay {
+  day: number;
+  open: boolean;
+  start: string;
+  end: string;
+}
+
+/** Working hours of a coach: information only (clients see them, nothing is blocked). */
+export interface WorkingHours {
+  enabled: boolean;
+  timezone?: string;
+  days: WorkingHoursDay[];
+  /** Computed by the server in the coach's time zone. */
+  availableNow?: boolean;
+  /**
+   * « Couper mes notifications en dehors de ces horaires » (2026-12-09): outside these hours the coach's notifications
+   * stay in the app without ringing his phone. Only in the coach's own hours (absent from an older server: off).
+   */
+  quietNotifications?: boolean;
+}
+
+/** Translation keys of the short day names, Monday first (index = day - 1). */
+export const WORKING_DAY_KEYS = ['DAY_MON', 'DAY_TUE', 'DAY_WED', 'DAY_THU', 'DAY_FRI', 'DAY_SAT', 'DAY_SUN'];
+
+export function defaultWorkingHours(): WorkingHours {
+  return {
+    enabled: false,
+    days: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, open: day <= 5, start: '09:00', end: '18:00' })),
+    availableNow: true,
+    quietNotifications: false,
+  };
+}
+
+/** Open days grouped when consecutive days have the same hours: [{ from: 1, to: 5, start: '09:00', end: '18:00' }]. */
+export function groupWorkingDays(hours: WorkingHours | null | undefined): { from: number; to: number; start: string; end: string }[] {
+  const groups: { from: number; to: number; start: string; end: string }[] = [];
+  const days = [...(hours?.days || [])].sort((a, b) => a.day - b.day);
+  for (const d of days) {
+    if (!d.open) continue;
+    const last = groups[groups.length - 1];
+    if (last && last.to === d.day - 1 && last.start === d.start && last.end === d.end) last.to = d.day;
+    else groups.push({ from: d.day, to: d.day, start: d.start, end: d.end });
+  }
+  return groups;
+}
+
+/** Lines like "Lun – Ven : 09:00 – 18:00"; `dayLabel` gives the short name of a day (1 = Monday). */
+export function formatWorkingHours(hours: WorkingHours | null | undefined, dayLabel: (day: number) => string): string[] {
+  return groupWorkingDays(hours).map(g => {
+    const days = g.from === g.to ? dayLabel(g.from) : `${dayLabel(g.from)} – ${dayLabel(g.to)}`;
+    return `${days} : ${g.start} – ${g.end}`;
+  });
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -120,26 +253,52 @@ export class CoachSettingsService {
 
   constructor(private http: HttpClient) {}
 
+  /** Time of the last answer from the server, and the request in progress (shared by every caller). */
+  private loadedAt = 0;
+  private loading$: Observable<CoachSettingsConfig> | null = null;
+
+  /**
+   * The layout, the header, the sidebar and the page all ask for the settings when a page opens: they share one
+   * request, and an answer under 30 s old is reused (a save here updates it at once).
+   */
   loadConfig(skipLoader = false): Observable<CoachSettingsConfig> {
-    return this.http.get<CoachSettingsConfig>(
+    if (Date.now() - this.loadedAt < 30000) return of(this.cachedConfig);
+    this.loading$ ??= this.http.get<CoachSettingsConfig>(
       this.baseUrl,
       skipLoader ? { headers: { 'X-Skip-Loader': 'true' } } : {},
     ).pipe(
-      tap((config) => {
-        this.cachedConfig = this.mergeWithDefaults(config);
-        localStorage.setItem(this.cacheKey, JSON.stringify(this.cachedConfig));
-        this.configSubject.next(this.cachedConfig);
+      tap({
+        next: (config) => {
+          this.cachedConfig = this.mergeWithDefaults(config);
+          localStorage.setItem(this.cacheKey, JSON.stringify(this.cachedConfig));
+          this.loadedAt = Date.now();
+          this.configSubject.next(this.cachedConfig);
+        },
+        finalize: () => { this.loading$ = null; },
       }),
+      map(() => this.cachedConfig),
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
+    return this.loading$;
   }
 
+  /** Settings of another coach (client pages): one request per coach and minute, shared while it runs. */
+  private readonly coachConfigs = new Map<string, { at: number; config$: Observable<CoachSettingsConfig> }>();
+
   getConfigForCoach(coachId: string, skipLoader = false): Observable<CoachSettingsConfig> {
-    return this.http
+    const known = this.coachConfigs.get(coachId);
+    if (known && Date.now() - known.at < 60_000) return known.config$;
+    const config$ = this.http
       .get<CoachSettingsConfig>(
         `${this.baseUrl}/coach/${coachId}`,
         skipLoader ? { headers: { 'X-Skip-Loader': 'true' } } : {},
       )
-      .pipe(tap((config) => this.mergeWithDefaults(config)));
+      .pipe(
+        tap({ next: (config) => this.mergeWithDefaults(config), error: () => this.coachConfigs.delete(coachId) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.coachConfigs.set(coachId, { at: Date.now(), config$ });
+    return config$;
   }
 
   saveConfig(config: CoachSettingsConfig): Observable<CoachSettingsConfig> {
@@ -147,15 +306,52 @@ export class CoachSettingsService {
 
     return this.http.put<CoachSettingsConfig>(this.baseUrl, payload).pipe(
       tap((saved) => {
+        this.coachConfigs.clear();
         this.cachedConfig = this.mergeWithDefaults(saved);
         localStorage.setItem(this.cacheKey, JSON.stringify(this.cachedConfig));
+        this.loadedAt = Date.now();
         this.configSubject.next(this.cachedConfig);
       }),
     );
   }
 
+  /** "Mes horaires" of the signed-in coach. */
+  getWorkingHours(): Observable<WorkingHours> {
+    return this.http.get<WorkingHours>(`${this.baseUrl}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  saveWorkingHours(hours: WorkingHours): Observable<WorkingHours> {
+    const payload: WorkingHours = {
+      enabled: !!hours.enabled,
+      timezone: hours.timezone,
+      days: hours.days.map(d => ({ day: d.day, open: !!d.open, start: d.start, end: d.end })),
+      quietNotifications: !!hours.quietNotifications,
+    };
+    return this.http.put<WorkingHours>(`${this.baseUrl}/working-hours`, payload).pipe(
+      tap(() => this.coachHours.clear()),
+    );
+  }
+
+  /** Working hours of another coach (client pages): kept one minute, so "available now" stays fresh. */
+  private readonly coachHours = new Map<string, { at: number; hours$: Observable<WorkingHours> }>();
+
+  getWorkingHoursForCoach(coachId: string): Observable<WorkingHours> {
+    const known = this.coachHours.get(coachId);
+    if (known && Date.now() - known.at < 60_000) return known.hours$;
+    const hours$ = this.http
+      .get<WorkingHours>(`${this.baseUrl}/coach/${coachId}/working-hours`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(
+        tap({ error: () => this.coachHours.delete(coachId) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.coachHours.set(coachId, { at: Date.now(), hours$ });
+    return hours$;
+  }
+
   getDemoWorkspaceStatus(): Observable<DemoWorkspaceStatus> {
-    return this.http.get<DemoWorkspaceStatus>(`${this.demoWorkspaceUrl}/status`).pipe(map(normalizeDemoWorkspaceStatus));
+    // Background information on the settings page: no full-screen loader.
+    return this.http.get<DemoWorkspaceStatus>(`${this.demoWorkspaceUrl}/status`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(map(normalizeDemoWorkspaceStatus));
   }
 
   generateDemoWorkspace(): Observable<DemoWorkspaceStatus> {
@@ -203,21 +399,26 @@ export class CoachSettingsService {
         autoFillDefaults: true,
         showExerciseWeight: true,
         workoutFileEnabled: true,
+        restSeconds: DEFAULT_REST_SECONDS,
       },
       defaults: {
         language: 'French',
         weightUnit: 'kg',
         distanceUnit: 'km',
         measurementUnit: 'cm',
+        programEditorView: 'list',
+        programWeeks: DEFAULT_PROGRAM_WEEKS,
       },
       notifications: {
-        enabled: false,
+        enabled: true,
         workoutCompleted: true,
         measurementAdded: true,
         progressPictureAdded: true,
         messageReceived: true,
         checkInSubmitted: true,
         programEndingSoon: true,
+        clientInactive: true,
+        clientInactiveDays: DEFAULT_INACTIVE_DAYS,
       },
       publicProfile: {
         professionalTitle: '', bio: '', specialties: [], experience: '',
@@ -226,6 +427,9 @@ export class CoachSettingsService {
         introductionVisible: true, expertiseVisible: true,
         practicalDetailsVisible: true, socialLinksVisible: true,
       },
+      welcomeMessage: { enabled: false, text: '' },
+      clientReminders: normalizeClientReminders(null),
+      myReminders: normalizeMyReminders(null),
     };
   }
 
@@ -239,6 +443,26 @@ export class CoachSettingsService {
 
   getMeasurementUnit(): 'cm' | 'in' {
     return this.getConfig().defaults.measurementUnit === 'in' ? 'in' : 'cm';
+  }
+
+  /** Settings › Preferences: the view a program editor opens with (« Liste » unless the coach chose « Calendrier »). */
+  getProgramEditorView(): 'list' | 'calendar' {
+    return this.getConfig().defaults.programEditorView === 'calendar' ? 'calendar' : 'list';
+  }
+
+  /** Settings › Preferences: the weeks a new workout program or nutrition plan starts with (4 unless chosen). */
+  getProgramWeeks(): number {
+    return programWeeksOf(this.getConfig().defaults.programWeeks);
+  }
+
+  /** Settings › Preferences: the rest between the sets of a new exercise, in seconds (60 unless chosen). */
+  getRestSeconds(): number {
+    return restSecondsOf(this.getConfig().workout.restSeconds);
+  }
+
+  /** Settings › Notifications: after how many days without activity a client is « inactif » (7 unless chosen). */
+  getInactiveDays(): number {
+    return inactiveDaysOf(this.getConfig().notifications.clientInactiveDays);
   }
 
   convertWeightFromKg(value: number | null | undefined): number | null {
@@ -367,6 +591,7 @@ export class CoachSettingsService {
         ...(config.workout || {}),
         showExerciseWeight: (config.workout as any)?.showExerciseWeight !== false,
         workoutFileEnabled: (config.workout as any)?.workoutFileEnabled !== false,
+        restSeconds: restSecondsOf((config.workout as any)?.restSeconds),
       },
       defaults: {
         ...defaults.defaults,
@@ -374,10 +599,13 @@ export class CoachSettingsService {
         weightUnit: (config.defaults as any)?.weightUnit === 'lbs' ? 'lbs' : 'kg',
         distanceUnit: (config.defaults as any)?.distanceUnit === 'miles' ? 'miles' : 'km',
         measurementUnit: (config.defaults as any)?.measurementUnit === 'in' ? 'in' : 'cm',
+        programEditorView: (config.defaults as any)?.programEditorView === 'calendar' ? 'calendar' : 'list',
+        programWeeks: programWeeksOf((config.defaults as any)?.programWeeks),
       },
       notifications: {
         ...defaults.notifications,
         ...(config.notifications || {}),
+        clientInactiveDays: inactiveDaysOf((config.notifications as any)?.clientInactiveDays),
       },
       publicProfile: {
         ...defaults.publicProfile,
@@ -386,6 +614,12 @@ export class CoachSettingsService {
         certifications: [...(config.publicProfile?.certifications || [])],
         languages: [...(config.publicProfile?.languages || [])],
       },
+      welcomeMessage: {
+        enabled: config.welcomeMessage?.enabled === true,
+        text: config.welcomeMessage?.text || '',
+      },
+      clientReminders: normalizeClientReminders(config.clientReminders),
+      myReminders: normalizeMyReminders(config.myReminders),
     };
   }
 }

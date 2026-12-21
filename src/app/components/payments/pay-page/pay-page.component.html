@@ -1,0 +1,71 @@
+<main class="pp">
+  <div class="pp-card">
+    <div class="pp-brand">YoCoach</div>
+
+    <div class="pp-center" *ngIf="loading || checking">
+      <span class="pp-spinner" aria-hidden="true"></span>
+      <p>{{ (checking ? 'PAY_PUBLIC_CHECKING' : 'LOADING') | translate }}</p>
+    </div>
+
+    <ng-container *ngIf="!loading && !checking">
+      <div class="pp-center" *ngIf="notFound">
+        <i-feather name="alert-circle" class="pp-big-icon pp-big-icon--muted"></i-feather>
+        <p>{{ 'PAY_PUBLIC_NOT_FOUND' | translate }}</p>
+      </div>
+
+      <ng-container *ngIf="payment as p">
+        <!-- Paid -->
+        <div class="pp-center" *ngIf="p.status === 'PAID'">
+          <i-feather name="check-circle" class="pp-big-icon pp-big-icon--ok"></i-feather>
+          <h1>{{ 'PAY_PUBLIC_PAID' | translate }}</h1>
+          <p *ngIf="p.paidUntil">{{ 'PAY_PUBLIC_PAID_UNTIL' | translate: { date: format.date(p.paidUntil) } }}</p>
+          <p class="pp-muted">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</p>
+          <!-- A new client (bought from the offer's public link): their account with the coach comes next. -->
+          <ng-container *ngIf="p.newClient">
+            <p class="pp-next">{{ (p.joinUrl ? 'PAY_PUBLIC_NEXT_JOIN' : 'PAY_PUBLIC_NEXT_INVITE') | translate: { coach: p.coachName } }}</p>
+            <div class="pp-actions" *ngIf="p.joinUrl">
+              <a class="pp-button pp-button--card" [href]="p.joinUrl">{{ 'PAY_PUBLIC_CREATE_ACCOUNT' | translate }}</a>
+            </div>
+          </ng-container>
+        </div>
+
+        <!-- Withdrawn by the coach -->
+        <div class="pp-center" *ngIf="p.status === 'CANCELLED'">
+          <i-feather name="slash" class="pp-big-icon pp-big-icon--muted"></i-feather>
+          <p>{{ 'PAY_PUBLIC_CLOSED' | translate }}</p>
+        </div>
+
+        <!-- To pay -->
+        <ng-container *ngIf="open">
+          <p class="pp-from">{{ 'PAY_PUBLIC_FROM' | translate: { coach: p.coachName } }}</p>
+          <h1 class="pp-offer">{{ p.offerName }}</h1>
+          <p class="pp-desc" *ngIf="p.offerDescription">{{ p.offerDescription }}</p>
+          <div class="pp-price">{{ format.money(p.amount, p.currency) }}</div>
+          <p class="pp-muted">{{ 'PAY_PUBLIC_DURATION' | translate: { duration: format.duration(p.durationDays) } }}</p>
+
+          <div class="pp-note pp-note--warn" *ngIf="notYet" role="status">
+            {{ 'PAY_PUBLIC_NOT_YET' | translate }}
+            <button type="button" class="pp-text-button" (click)="reload()">{{ 'PAY_CHECK_AGAIN' | translate }}</button>
+          </div>
+          <div class="pp-note" *ngIf="interrupted && !notYet" role="status">{{ 'PAY_PUBLIC_CANCELLED_BACK' | translate }}</div>
+          <div class="pp-note pp-note--error" *ngIf="error" role="alert">{{ error }}</div>
+          <div class="pp-note" *ngIf="noMethod">{{ 'PAY_PUBLIC_NO_METHOD' | translate }}</div>
+
+          <div class="pp-actions" *ngIf="!noMethod">
+            <button *ngIf="p.card" type="button" class="pp-button pp-button--card" [disabled]="redirecting" (click)="pay('card')">
+              <i-feather name="credit-card"></i-feather>{{ 'PAY_PUBLIC_PAY_CARD' | translate }}
+            </button>
+            <button *ngIf="p.paypal" type="button" class="pp-button pp-button--paypal" [disabled]="redirecting" (click)="pay('paypal')">
+              {{ 'PAY_PUBLIC_PAY_PAYPAL' | translate }}
+            </button>
+          </div>
+          <p class="pp-muted pp-small" *ngIf="redirecting">{{ 'PAY_PUBLIC_REDIRECTING' | translate }}</p>
+          <p class="pp-secure"><i-feather name="lock"></i-feather> {{ 'PAY_PUBLIC_SECURE' | translate }}</p>
+          <p class="pp-terms">{{ 'PAY_TERMS_PREFIX' | translate }} <a href="/terms#paiements" target="_blank" rel="noopener">{{ 'PAY_TERMS_LINK' | translate }}</a>.</p>
+        </ng-container>
+      </ng-container>
+
+      <div class="pp-note pp-note--error" *ngIf="!payment && error" role="alert">{{ error }}</div>
+    </ng-container>
+  </div>
+</main>

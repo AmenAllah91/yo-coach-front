@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, concat, of, tap } from 'rxjs';
+import { withUploadProgress } from '@shared/models/program-file-check';
 import { environment } from '../../environments/environment';
 import { WorkoutPlan } from '@shared/models/workout.models';
 
@@ -71,19 +72,23 @@ export class WorkoutService {
 
   getTemplates(
     page: number = 0,
-    size: number = 12
+    size: number = 12,
+    skipLoader = false
   ): Observable<PageResponse<WorkoutPlan>> {
     return this.http.get<PageResponse<WorkoutPlan>>(
-      `${this.apiUrl}templates?page=${page}&size=${size}`
+      `${this.apiUrl}templates?page=${page}&size=${size}`,
+      { headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} }
     );
   }
 
   getMyLibrary(
     page: number = 0,
-    size: number = 12
+    size: number = 12,
+    skipLoader = false
   ): Observable<PageResponse<WorkoutPlan>> {
     return this.http.get<PageResponse<WorkoutPlan>>(
-      `${this.apiUrl}my-library?page=${page}&size=${size}`
+      `${this.apiUrl}my-library?page=${page}&size=${size}`,
+      { headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} }
     );
   }
 
@@ -91,33 +96,67 @@ export class WorkoutService {
     return this.http.get<PageResponse<WorkoutPlan>>(`${this.apiUrl}my-library`);
   }
 
-  createWorkout(workout: WorkoutPlan): Observable<WorkoutPlan> {
-    console.log('[WORKOUT SERVICE CREATE] workout =', workout);
-    console.log('[WORKOUT SERVICE CREATE] workout.isWorkoutPlanTemplate =', workout.isWorkoutPlanTemplate);
-    console.log('[WORKOUT SERVICE CREATE] JSON.stringify =', JSON.stringify(workout));
-    return this.http.post<WorkoutPlan>(this.apiUrl, workout);
+  createWorkout(workout: WorkoutPlan, skipLoader = false): Observable<WorkoutPlan> {
+    return this.http.post<WorkoutPlan>(this.apiUrl, workout, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
 
-  updateWorkout(id: string, workout: WorkoutPlan): Observable<WorkoutPlan> {
-    console.log('[WORKOUT SERVICE UPDATE] workout =', workout);
-    console.log('[WORKOUT SERVICE UPDATE] workout.isWorkoutPlanTemplate =', workout.isWorkoutPlanTemplate);
-    console.log('[WORKOUT SERVICE UPDATE] JSON.stringify =', JSON.stringify(workout));
-    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}`, workout);
+  /** {@code overlap}: the coach's choice when the program grew over the next one (backlog-programmes.md P9). */
+  updateWorkout(id: string, workout: WorkoutPlan, skipLoader = false, overlap?: 'SHIFT' | 'REMOVE' | null): Observable<WorkoutPlan> {
+    // allSessions: this site shows every workout of a day; without it the server keeps the ones an older app could
+    // not see (it read only the first one).
+    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}`, { ...workout, allSessions: true }, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+      ...(overlap ? { params: { overlap } } : {}),
+    });
   }
 
   assignWorkout(id: string, workout: WorkoutPlan): Observable<WorkoutPlan> {
     return this.http.put<WorkoutPlan>(`${this.apiUrl}assign`, workout);
   }
 
-  deleteWorkout(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}${id}`);
+  deleteWorkout(id: string, skipLoader = false): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}${id}`, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
-  duplicateWorkout(id: string): Observable<WorkoutPlan> {
-    return this.http.post<WorkoutPlan>(`${this.apiUrl}${id}/duplicate`, {});
+  duplicateWorkout(id: string, skipLoader = false): Observable<WorkoutPlan> {
+    return this.http.post<WorkoutPlan>(`${this.apiUrl}${id}/duplicate`, {}, {
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
+
+  /** How many active clients have their own copy of this library program (they keep it as it was). */
+  countClientCopies(id: string): Observable<{ activeClients: number }> {
+    return this.http.get<{ activeClients: number }>(`${this.apiUrl}${id}/client-copies`, {
+      headers: { 'X-Skip-Loader': 'true' },
+    });
+  }
+
+  /**
+   * The active clients who have a copy of this library program, by name, each with his copy (2026-12-09): the editor
+   * banner links to their programs. A server not updated yet answers 404: the count above is used instead.
+   */
+  listClientCopies(id: string): Observable<{ clientId: string; firstName?: string | null; lastName?: string | null; planId: string; finished?: boolean }[]> {
+    return this.http.get<{ clientId: string; firstName?: string | null; lastName?: string | null; planId: string; finished?: boolean }[]>(
+      `${this.apiUrl}${id}/client-copies/clients`,
+      { headers: { 'X-Skip-Loader': 'true' } },
+    );
+  }
+
+  /**
+   * Library list (2026-12-16): per program, how many active clients follow it now (« 2 en cours »). Programs at 0 are
+   * absent from the answer.
+   */
+  countInProgressCopies(ids: string[]): Observable<Record<string, number>> {
+    return this.http.post<Record<string, number>>(`${this.apiUrl}client-copies/in-progress`, ids, {
+      headers: { 'X-Skip-Loader': 'true' },
+    });
+  }
 
   getWorkoutById(id: string, skipLoader = false): Observable<WorkoutPlan> {
     return this.http.get<WorkoutPlan>(`${this.apiUrl}${id}`, {
@@ -153,7 +192,8 @@ export class WorkoutService {
     details: string | undefined,
     clientId: string,
     startDate: string,
-    endDate: string
+    endDate: string,
+    onProgress?: (percent: number) => void
   ): Observable<WorkoutPlan> {
     const formData = new FormData();
     formData.append('file', file);
@@ -163,35 +203,47 @@ export class WorkoutService {
     formData.append('startDate', startDate);
     formData.append('endDate', endDate);
 
-    return this.http.post<WorkoutPlan>(`${this.apiUrl}file/assign-only`, formData);
+    return this.http.post<WorkoutPlan>(`${this.apiUrl}file/assign-only`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
   createFileWorkout(
     file: File,
     name: string,
     details?: string,
-    isWorkoutPlanTemplate: boolean = false
+    isWorkoutPlanTemplate: boolean = false,
+    onProgress?: (percent: number) => void
   ): Observable<WorkoutPlan> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('name', name);
     if (details) formData.append('details', details);
     formData.append('isWorkoutPlanTemplate', String(isWorkoutPlanTemplate));
-    return this.http.post<WorkoutPlan>(`${this.apiUrl}file`, formData);
+    return this.http.post<WorkoutPlan>(`${this.apiUrl}file`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
 
-  replaceWorkoutFile(id: string, file: File): Observable<WorkoutPlan> {
+  /** « J'ai fait ma séance » on a file program, by its client (audit PDF/Excel 2026-11-23, lot 3). */
+  markWorkoutFileDay(id: string, date: string, done: boolean): Observable<WorkoutPlan> {
+    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}/file/done`, { date, done }, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** Renames a file program (coach). */
+  updateWorkoutFileDetails(id: string, name: string, details?: string): Observable<WorkoutPlan> {
+    return this.http.patch<WorkoutPlan>(`${this.apiUrl}${id}/file/details`, { name, details: details ?? '' });
+  }
+
+  replaceWorkoutFile(id: string, file: File, onProgress?: (percent: number) => void): Observable<WorkoutPlan> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}/file/replace`, formData);
+    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}/file/replace`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
   }
 
-  updateWorkoutPlanDates(id: string, startDate: string, endDate: string): Observable<WorkoutPlan> {
+  /** « Modifier les dates » (backlog-programmes.md CD-01): the next programs are shifted unless `overlap` is REMOVE. */
+  updateWorkoutPlanDates(id: string, startDate: string, endDate: string, overlap: 'SHIFT' | 'REMOVE' = 'SHIFT'): Observable<WorkoutPlan> {
     return this.http.patch<WorkoutPlan>(`${this.apiUrl}${id}/dates`, {
       startDate,
       endDate,
-    });
+    }, { params: { overlap } });
   }
 
   getWorkoutFileUrl(plan?: Partial<WorkoutPlan> | null): string {
@@ -234,10 +286,20 @@ export class WorkoutService {
     });
   }
 
+  /** Last plans of each client (client app): a revisit shows them at once, the fresh answer follows. */
+  private readonly clientPlans = new Map<string, WorkoutPlan[]>();
+
   getWorkoutPlansByClient(clientId: string): Observable<WorkoutPlan[]> {
+    const known = this.clientPlans.get(clientId);
+    const request$ = this.fetchWorkoutPlansByClient(clientId, !!known).pipe(tap((plans) => this.clientPlans.set(clientId, plans)));
+    return known ? concat(of(known), request$) : request$;
+  }
+
+  private fetchWorkoutPlansByClient(clientId: string, quiet: boolean): Observable<WorkoutPlan[]> {
     return this.http.get<WorkoutPlan[]>(`${this.apiUrl}client/${clientId}`, {
       params: { t: Date.now().toString() },
       headers: {
+        ...(quiet ? { 'X-Skip-Loader': 'true' } : {}),
         'Cache-Control': 'no-cache',
         Pragma: 'no-cache',
       },

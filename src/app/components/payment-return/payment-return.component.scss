@@ -1,16 +1,37 @@
-:host { display: block; min-height: 100vh; background: #f7f8fb; }
-.payment-return { display: flex; justify-content: center; padding: 48px 16px; box-sizing: border-box; color: #111827; }
-.card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 460px; padding: 32px 24px; border: 1px solid #e5e7eb; border-radius: 16px; background: #ffffff; text-align: center; }
-h1 { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
-p { margin: 0; color: #4b5563; font-size: 14px; line-height: 1.5; }
-button { font: inherit; cursor: pointer; }
-button:focus-visible { outline: 2px solid #39aeef; outline-offset: 3px; }
-.icon { width: 48px; height: 48px; }
-.icon.success { color: #22c55e; }
-.icon.failure { color: #dc2626; }
-.icon.pending { color: #d97706; }
-.btn-primary { width: 100%; min-height: 46px; margin-top: 8px; border: 0; border-radius: 10px; background: #38ace0; color: #ffffff; font-size: 15px; font-weight: 700; }
-.btn-primary:hover { filter: brightness(1.05); }
-.btn-link { border: 0; background: none; color: #4b5563; font-size: 14px; text-decoration: underline; }
-.spinner { display: inline-block; width: 40px; height: 40px; border: 4px solid #d9eef9; border-top-color: #39aeef; border-radius: 50%; animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+// Back from the payment page (2026-12-19): one calm card with a clear result — billing-ui look.
+@use '../../shared/billing/billing-ui' as *;
+
+:host { display: block; min-height: 100vh; background: $bx-canvas; }
+.payment-return {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: clamp(32px, 10vh, 96px) 16px 48px; box-sizing: border-box; color: $bx-ink;
+}
+.card {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 440px; box-sizing: border-box;
+  padding: 36px 28px 28px; border: 1px solid $bx-line; border-radius: 20px; background: $bx-surface;
+  box-shadow: $bx-shadow-raised; text-align: center;
+}
+h1 { margin: 10px 0 0; font-size: 22px; font-weight: 750; letter-spacing: -.02em; line-height: 1.25; }
+p { margin: 0; max-width: 340px; color: $bx-muted; font-size: 14px; line-height: 1.6; }
+
+.result-icon {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: $bx-subtle; color: $bx-muted; border: 1px solid $bx-line;
+  i-feather { width: 30px; height: 30px; stroke-width: 2.5; }
+  .bx-spinner { width: 28px; height: 28px; }
+}
+.result-icon--ok { background: $bx-ok-bg; color: $bx-ok; border-color: $bx-ok-line; box-shadow: 0 0 0 8px light-dark(#ecfdf380, #12301f80); }
+.result-icon--bad { background: $bx-bad-bg; color: $bx-bad; border-color: $bx-bad-line; box-shadow: 0 0 0 8px light-dark(#fef3f280, #3a1f1d80); }
+.result-icon--warn { background: $bx-warn-bg; color: $bx-warn; border-color: $bx-warn-line; box-shadow: 0 0 0 8px light-dark(#fffaeb80, #352a1080); }
+.result-icon--info { background: $bx-brand-soft; border-color: $bx-brand-line; box-shadow: 0 0 0 8px light-dark(#eaf6fc80, #16303b80); }
+
+.actions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 14px; }
+
+// A calm bar that moves while the payment is checked.
+.progress { position: relative; width: 160px; height: 4px; margin-top: 12px; border-radius: 999px; background: $bx-line-soft; overflow: hidden; }
+.progress span { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: $bx-brand; animation: pr-slide 1.4s ease-in-out infinite; }
+@keyframes pr-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .progress span { animation: none; } }
+
+.secure { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: $bx-faint; }
+.secure i-feather { width: 13px; height: 13px; }

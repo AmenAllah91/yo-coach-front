@@ -1,0 +1,233 @@
+<div class="page-container team-page">
+  <div class="page-header">
+    <button type="button" class="app-page-back" [attr.aria-label]="'BACK' | translate" (click)="goBack()">
+      <i-feather name="arrow-left" aria-hidden="true"></i-feather>
+    </button>
+    <div class="header-content">
+      <h1>{{ 'COACH_TEAM_TITLE' | translate }}</h1>
+      <p>{{ 'COACH_TEAM_SUBTITLE' | translate }}</p>
+    </div>
+    <button type="button" class="primary-btn" (click)="openInvite()" [disabled]="!team || full">
+      <i-feather name="user-plus" aria-hidden="true"></i-feather>
+      {{ 'COACH_TEAM_INVITE' | translate }}
+    </button>
+  </div>
+
+  <div class="content">
+    <p class="notice" *ngIf="team && full" role="status">
+      <i-feather name="info" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_NO_SEATS' | translate }}
+    </p>
+
+    <!-- Counters -->
+    <div class="team-stats" *ngIf="team?.members?.length">
+      <div class="stat">
+        <span class="stat-icon stat-icon--active"><i-feather name="user-check" aria-hidden="true"></i-feather></span>
+        <span class="stat-copy"><strong>{{ activeCount }}</strong><span>{{ 'COACH_TEAM_STAT_ACTIVE' | translate }}</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon stat-icon--invited"><i-feather name="mail" aria-hidden="true"></i-feather></span>
+        <span class="stat-copy"><strong>{{ invitedCount }}</strong><span>{{ 'COACH_TEAM_STAT_INVITED' | translate }}</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon"><i-feather name="users" aria-hidden="true"></i-feather></span>
+        <span class="stat-copy">
+          <strong>{{ team!.seats.used }}<small *ngIf="team!.seats.limit !== null"> / {{ team!.seats.limit }}</small></strong>
+          <span>{{ (team!.seats.limit === null ? 'COACH_TEAM_STAT_SEATS_UNLIMITED' : 'COACH_TEAM_STAT_SEATS') | translate }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="team-table team-table--loading" *ngIf="!team && !error" aria-busy="true">
+      <div class="member-row skeleton" *ngFor="let row of [1, 2, 3]"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- No coach yet -->
+    <div class="empty-state" *ngIf="team && !team.members.length">
+      <span class="empty-icon"><i-feather name="users" aria-hidden="true"></i-feather></span>
+      <h2>{{ 'COACH_TEAM_EMPTY_TITLE' | translate }}</h2>
+      <p>{{ 'COACH_TEAM_EMPTY_HINT' | translate }}</p>
+      <button type="button" class="primary-action" (click)="openInvite()" [disabled]="full">
+        <i-feather name="user-plus" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_INVITE' | translate }}
+      </button>
+    </div>
+
+    <!-- Members -->
+    <div class="team-table" *ngIf="team?.members?.length">
+      <div class="table-header" aria-hidden="true">
+        <span>{{ 'COACH_TEAM_COL_NAME' | translate }}</span>
+        <span>{{ 'COACH_TEAM_COL_STATUS' | translate }}</span>
+        <span>{{ 'COACH_TEAM_COL_SCOPE' | translate }}</span>
+        <span>{{ 'COACH_TEAM_COL_MODULES' | translate }}</span>
+        <span></span>
+      </div>
+      <ul class="table-body">
+        <li class="member-row" *ngFor="let m of team!.members; trackBy: byId">
+          <div class="col-coach">
+            <span class="avatar" [ngClass]="'tone-' + tone(m.id)" aria-hidden="true">{{ initials(m) }}</span>
+            <span class="who">
+              <strong>{{ nameOf(m) }}</strong>
+              <small>{{ m.email }}</small>
+            </span>
+          </div>
+          <div class="col-status">
+            <span class="status-badge" [attr.data-status]="m.status">{{ ('COACH_TEAM_STATUS_' + m.status) | translate }}</span>
+          </div>
+          <div class="col-scope">
+            <i-feather name="users" aria-hidden="true"></i-feather>
+            <span>{{ m.scope === 'ALL' ? ('COACH_TEAM_SCOPE_ALL' | translate) : ('COACH_TEAM_SCOPE_ASSIGNED' | translate:{ count: m.assignedClientIds.length }) }}</span>
+          </div>
+          <div class="col-access">
+            <span class="access-chip" *ngFor="let g of granted(m)" [attr.data-level]="g.level"
+                  [title]="(('COACH_TEAM_MODULE_' + g.module) | translate) + ' · ' + (('COACH_TEAM_LEVEL_' + g.level) | translate)">
+              <i-feather [name]="g.level === 'EDIT' ? 'edit-2' : 'eye'" aria-hidden="true"></i-feather>
+              {{ ('COACH_TEAM_MODULE_' + g.module) | translate }}
+              <span class="sr-only">· {{ ('COACH_TEAM_LEVEL_' + g.level) | translate }}</span>
+            </span>
+            <span class="no-access" *ngIf="!granted(m).length">{{ 'COACH_TEAM_NO_ACCESS' | translate }}</span>
+          </div>
+          <div class="col-actions">
+            <div class="dropdown" [class.open]="menuFor === m.id">
+              <button type="button" class="action-btn" aria-haspopup="menu" [attr.aria-expanded]="menuFor === m.id"
+                      (click)="toggleMenu(m.id, $event)">
+                <span>{{ 'ACTIONS' | translate }}</span>
+                <i-feather name="chevron-down" aria-hidden="true"></i-feather>
+              </button>
+              <div class="dropdown-menu" role="menu" *ngIf="menuFor === m.id" (click)="$event.stopPropagation()">
+                <button type="button" role="menuitem" class="dropdown-item" (click)="openEdit(m)">
+                  <i-feather name="sliders" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_EDIT_ACCESS' | translate }}
+                </button>
+                <ng-container *ngIf="m.status === 'INVITED'">
+                  <button type="button" role="menuitem" class="dropdown-item" (click)="run(api.resend(m.id))">
+                    <i-feather name="send" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_RESEND' | translate }}
+                  </button>
+                  <button type="button" role="menuitem" class="dropdown-item delete" (click)="run(api.cancel(m.id))">
+                    <i-feather name="x-circle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_CANCEL_INVITE' | translate }}
+                  </button>
+                </ng-container>
+                <button type="button" role="menuitem" class="dropdown-item" *ngIf="m.status === 'ACTIVE'" (click)="run(api.suspend(m.id))">
+                  <i-feather name="pause-circle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_SUSPEND' | translate }}
+                </button>
+                <button type="button" role="menuitem" class="dropdown-item success" *ngIf="m.status === 'SUSPENDED'" (click)="run(api.reactivate(m.id))">
+                  <i-feather name="play-circle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_REACTIVATE' | translate }}
+                </button>
+                <button type="button" role="menuitem" class="dropdown-item delete" *ngIf="m.status !== 'INVITED'" (click)="remove(m)">
+                  <i-feather name="user-minus" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_REMOVE' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <p class="error" *ngIf="error" role="alert">{{ error | translate }}</p>
+
+    <!-- TEAM-16: who changed what, by the head coach or his team. -->
+    <app-team-history *ngIf="team" [members]="team.members" [clients]="clients" [ownerId]="ownerId"
+                      [initialClientId]="historyClientId" [version]="version"></app-team-history>
+  </div>
+
+  <!-- Invite a coach / change his access -->
+  <div class="drawer-backdrop" *ngIf="draft" (click)="closeDraft()"></div>
+  <aside class="drawer" *ngIf="draft" role="dialog" aria-modal="true" aria-labelledby="team-drawer-title">
+    <header class="drawer-header">
+      <span class="drawer-icon"><i-feather [name]="draft.memberId ? 'sliders' : 'user-plus'" aria-hidden="true"></i-feather></span>
+      <div class="drawer-heading">
+        <h2 id="team-drawer-title">{{ (draft.memberId ? 'COACH_TEAM_EDIT_ACCESS' : 'COACH_TEAM_INVITE') | translate }}</h2>
+        <p>{{ (draft.memberId ? 'COACH_TEAM_EDIT_HINT' : 'COACH_TEAM_INVITE_HINT') | translate }}</p>
+      </div>
+      <button type="button" class="icon-btn" (click)="closeDraft()" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x" aria-hidden="true"></i-feather>
+      </button>
+    </header>
+
+    <div class="drawer-body">
+      <section class="form-section" *ngIf="!draft.memberId">
+        <label class="field">
+          <span>{{ 'COACH_TEAM_FIELD_EMAIL' | translate }}</span>
+          <input #emailField type="email" [(ngModel)]="draft.email" name="email" autocomplete="off" inputmode="email">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>{{ 'COACH_TEAM_FIELD_FIRST_NAME' | translate }}</span>
+            <input [(ngModel)]="draft.firstName" name="firstName" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>{{ 'COACH_TEAM_FIELD_LAST_NAME' | translate }}</span>
+            <input [(ngModel)]="draft.lastName" name="lastName" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section member-summary" *ngIf="draft.memberId">
+        <span class="avatar" [ngClass]="'tone-' + tone(draft.memberId)" aria-hidden="true">{{ initialsOf(draft.firstName, draft.lastName, draft.email) }}</span>
+        <span class="who">
+          <strong>{{ (draft.firstName + ' ' + draft.lastName).trim() || draft.email }}</strong>
+          <small>{{ draft.email }}</small>
+        </span>
+      </section>
+
+      <section class="form-section">
+        <h3>{{ 'COACH_TEAM_FIELD_SCOPE' | translate }}</h3>
+        <div class="segmented" role="radiogroup" [attr.aria-label]="'COACH_TEAM_FIELD_SCOPE' | translate">
+          <label [class.on]="draft.scope === 'ASSIGNED'">
+            <input type="radio" name="scope" value="ASSIGNED" [(ngModel)]="draft.scope">{{ 'COACH_TEAM_FIELD_CLIENTS' | translate }}
+          </label>
+          <label [class.on]="draft.scope === 'ALL'">
+            <input type="radio" name="scope" value="ALL" [(ngModel)]="draft.scope">{{ 'COACH_TEAM_SCOPE_ALL' | translate }}
+          </label>
+        </div>
+        <p class="hint" *ngIf="draft.scope === 'ALL'">{{ 'COACH_TEAM_SCOPE_ALL_HINT' | translate }}</p>
+
+        <ng-container *ngIf="draft.scope === 'ASSIGNED'">
+          <div class="search-box" *ngIf="clients.length > 6">
+            <i-feather name="search" aria-hidden="true"></i-feather>
+            <input type="search" [(ngModel)]="clientSearch" name="clientSearch"
+                   [placeholder]="'COACH_TEAM_SEARCH_CLIENTS' | translate" [attr.aria-label]="'COACH_TEAM_SEARCH_CLIENTS' | translate">
+          </div>
+          <ul class="client-picks" *ngIf="clients.length; else noClients">
+            <li *ngFor="let c of filteredClients; trackBy: byId">
+              <label class="pick" [class.on]="draft.assignedClientIds.includes(c.id)">
+                <input type="checkbox" [checked]="draft.assignedClientIds.includes(c.id)" (change)="toggleClient(c.id)">
+                <span class="avatar avatar--sm" [ngClass]="'tone-' + tone(c.id)" aria-hidden="true">{{ initialsOf(c.name) }}</span>
+                <span class="pick-name">{{ c.name }}</span>
+                <i-feather class="pick-check" name="check" aria-hidden="true"></i-feather>
+              </label>
+            </li>
+          </ul>
+          <ng-template #noClients><p class="hint">{{ 'COACH_TEAM_NO_CLIENTS' | translate }}</p></ng-template>
+          <p class="hint" *ngIf="clients.length">{{ 'COACH_TEAM_SELECTED_COUNT' | translate:{ count: draft.assignedClientIds.length } }}</p>
+        </ng-container>
+      </section>
+
+      <section class="form-section">
+        <h3>{{ 'COACH_TEAM_FIELD_MODULES' | translate }}</h3>
+        <div class="profiles">
+          <span>{{ 'COACH_TEAM_PROFILE' | translate }}</span>
+          <button type="button" class="profile-chip" [class.on]="profileOf(draft) === 'FULL'" (click)="applyProfile('FULL')">{{ 'COACH_TEAM_PROFILE_FULL' | translate }}</button>
+          <button type="button" class="profile-chip" [class.on]="profileOf(draft) === 'NUTRITION'" (click)="applyProfile('NUTRITION')">{{ 'COACH_TEAM_PROFILE_NUTRITION' | translate }}</button>
+          <button type="button" class="profile-chip" [class.on]="profileOf(draft) === 'TRAINER'" (click)="applyProfile('TRAINER')">{{ 'COACH_TEAM_PROFILE_TRAINER' | translate }}</button>
+        </div>
+        <div class="module-row" *ngFor="let module of modules">
+          <span class="module-name">
+            <i-feather [name]="moduleIcons[module]" aria-hidden="true"></i-feather>{{ ('COACH_TEAM_MODULE_' + module) | translate }}
+          </span>
+          <div class="segmented segmented--small" role="radiogroup" [attr.aria-label]="('COACH_TEAM_MODULE_' + module) | translate">
+            <label *ngFor="let level of levels" [class.on]="draft.permissions[module] === level" [attr.data-level]="level">
+              <input type="radio" [name]="'level-' + module" [value]="level" [(ngModel)]="draft.permissions[module]">{{ ('COACH_TEAM_LEVEL_' + level) | translate }}
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <p class="error" *ngIf="draftError" role="alert">{{ draftError | translate }}</p>
+    </div>
+
+    <footer class="drawer-footer">
+      <button type="button" class="btn btn--ghost" (click)="closeDraft()">{{ 'COACH_TEAM_CLOSE' | translate }}</button>
+      <button type="button" class="btn btn--primary" (click)="save()" [disabled]="busy || !canSave">
+        {{ (draft.memberId ? 'COACH_TEAM_SAVE' : 'COACH_TEAM_SEND_INVITE') | translate }}
+      </button>
+    </footer>
+  </aside>
+</div>

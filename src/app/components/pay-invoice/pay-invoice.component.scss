@@ -1,0 +1,46 @@
+// « Pay my invoice » (link of the billing e-mails) (2026-12-19): a real invoice to read before paying — billing-ui look.
+@use '../../shared/billing/billing-ui' as *;
+
+:host { display: block; min-height: 100vh; background: $bx-canvas; }
+.pay-invoice { display: flex; justify-content: center; padding: clamp(32px, 8vh, 80px) 16px 48px; box-sizing: border-box; color: $bx-ink; }
+h1, p, dl, dd { margin: 0; }
+
+.card {
+  width: 100%; max-width: 460px; box-sizing: border-box; border: 1px solid $bx-line; border-radius: 20px;
+  background: $bx-surface; box-shadow: $bx-shadow-raised; overflow: hidden;
+}
+.card--center { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 28px 28px; text-align: center; }
+.card--center h1 { margin-top: 8px; font-size: 19px; font-weight: 700; line-height: 1.35; }
+.actions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 10px; }
+
+.result-icon {
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 1px solid $bx-line;
+  i-feather { width: 28px; height: 28px; stroke-width: 2.5; }
+  .bx-spinner { width: 26px; height: 26px; }
+}
+.result-icon--ok { background: $bx-ok-bg; color: $bx-ok; border-color: $bx-ok-line; box-shadow: 0 0 0 8px light-dark(#ecfdf380, #12301f80); }
+.result-icon--warn { background: $bx-warn-bg; color: $bx-warn; border-color: $bx-warn-line; box-shadow: 0 0 0 8px light-dark(#fffaeb80, #352a1080); }
+.result-icon--info { background: $bx-brand-soft; border-color: $bx-brand-line; }
+
+// ─── The invoice ──────────────────────────────────────
+.invoice__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 24px 0; }
+.brand { margin-bottom: 4px; color: $bx-brand-strong; font-size: 13px; font-weight: 800; letter-spacing: -.01em; }
+.invoice__head h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+
+.invoice__amount { padding: 18px 24px 20px; border-bottom: 1px solid $bx-line-soft; }
+.amount { margin-top: 4px; font-size: 36px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+.due { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: $bx-muted; font-size: 13px; }
+.due i-feather { width: 14px; height: 14px; }
+.due--late { color: $bx-warn; font-weight: 600; }
+
+.invoice__lines { display: flex; flex-direction: column; gap: 10px; padding: 18px 24px; font-size: 14px; }
+.invoice__lines > div { display: flex; justify-content: space-between; gap: 12px; }
+.invoice__lines dt { color: $bx-ink-2; }
+.invoice__lines dd { color: $bx-ink; font-weight: 500; }
+.invoice__lines .minus dt, .invoice__lines .minus dd { color: $bx-ok; }
+.invoice__lines .total { margin-top: 4px; padding-top: 12px; border-top: 1px dashed $bx-line; }
+.invoice__lines .total dt, .invoice__lines .total dd { color: $bx-ink; font-weight: 700; }
+
+.invoice__pay { display: flex; flex-direction: column; gap: 8px; padding: 18px 24px 20px; border-top: 1px solid $bx-line-soft; background: $bx-subtle; }
+.secure { text-align: center; color: $bx-muted; font-size: 12.5px; line-height: 1.5; }
+.secure i-feather { display: inline-block; width: 14px; height: 14px; margin-inline-end: 6px; vertical-align: -2px; color: $bx-ok; }

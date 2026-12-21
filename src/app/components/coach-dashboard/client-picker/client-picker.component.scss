@@ -1,0 +1,120 @@
+// The overlay, card, title, field and error come from post-create-assign.component.scss; only the list is here.
+@use '../shared/dashboard-tokens' as *;
+
+.picker-card {
+  width: min(460px, 100%);
+  padding-bottom: 16px;
+}
+
+.assign-card.picker-card p {
+  margin-bottom: 14px;
+}
+
+.picker-search {
+  position: relative;
+
+  i-feather {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 12px;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: $muted;
+    pointer-events: none;
+  }
+
+  .assign-input {
+    padding-inline-start: 36px;
+  }
+}
+
+.picker-list {
+  max-height: min(340px, calc(100vh - 300px));
+  margin: 10px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid $line;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: $ink;
+  cursor: pointer;
+
+  &.is-active {
+    background: $brand-soft;
+  }
+}
+
+.picker-avatar {
+  @include avatar;
+}
+
+.picker-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.picker-last {
+  flex: none;
+  font-size: 12px;
+  color: $muted;
+  white-space: nowrap;
+}
+
+.picker-go {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: $faint;
+}
+
+.assign-card.picker-card .picker-state {
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+
+.picker-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.picker-retry {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assign-card.picker-card .picker-keys {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: $faint;
+}
+
+// Phones: the keyboard keys mean nothing there.
+@media (hover: none) {
+  .assign-card.picker-card .picker-keys {
+    display: none;
+  }
+}

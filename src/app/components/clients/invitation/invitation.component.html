@@ -1,12 +1,12 @@
 <div class="inv-root">
 
   <div class="inv-state" *ngIf="loading">
-    <img src="assets/yocoachlogo.png" alt="YoCoach" class="inv-state__logo" />
+    <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" class="inv-state__logo" />
     <p>{{ 'INVITATION_LOADING' | translate }}</p>
   </div>
 
   <div class="inv-state" *ngIf="!loading && loadError">
-    <img src="assets/yocoachlogo.png" alt="YoCoach" class="inv-state__logo" />
+    <img src="assets/logo/yocoach-logo.svg" alt="YoCoach" class="inv-state__logo" />
     <h1>{{ 'INVITATION_UNAVAILABLE' | translate }}</h1>
     <p>{{ 'INVITATION_UNAVAILABLE_HELP' | translate }}</p>
   </div>
@@ -21,12 +21,13 @@
 
         <!-- Badge circulaire -->
         <div class="inv-logo">
-          <img src="assets/yocoachlogo.png"
+          <img src="assets/logo/yocoach-logo.svg"
                alt="YoCoach"
                class="inv-logo__img" />
         </div>
 
-        <!-- Texte invitation -->
+        <!-- Texte invitation ; the first name typed by the coach (2026-12-09), when there is one -->
+        <p class="inv-hello" *ngIf="invitation.clientFirstName">{{ 'INVITATION_HELLO_NAME' | translate: { name: invitation.clientFirstName } }}</p>
         <h1 class="inv-title">
           <strong>{{ invitation.coachName }}</strong>
           {{ 'INVITED_TO_YOCOACH_APP' | translate }}
@@ -49,7 +50,15 @@
           {{ 'INVITATION_COACH_LIMIT_REACHED' | translate }}
         </p>
 
-        <p class="inv-error" *ngIf="actionError">
+        <p class="inv-error" *ngIf="invitation.status === 'EXPIRED' || actionErrorKey === 'INVITATION_EXPIRED'" role="alert">
+          {{ 'INVITATION_EXPIRED_ASK_COACH' | translate }}
+        </p>
+
+        <p class="inv-error" *ngIf="actionErrorKey === 'INVITATION_EMAIL_MISMATCH'" role="alert">
+          {{ 'INVITATION_FOR_ANOTHER_EMAIL' | translate }}
+        </p>
+
+        <p class="inv-error" *ngIf="actionError && !actionErrorKey">
           {{ 'INVITATION_ACCEPT_ERROR' | translate }}
         </p>
 

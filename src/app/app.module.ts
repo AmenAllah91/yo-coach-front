@@ -1,4 +1,6 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
+import localeFr from '@angular/common/locales/fr';
 import {
   HTTP_INTERCEPTORS,
   HttpClient,
@@ -6,12 +8,12 @@ import {
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
-import { APP_INITIALIZER, importProvidersFrom, NgModule } from '@angular/core';
+import { APP_INITIALIZER, importProvidersFrom, LOCALE_ID, NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, RouterModule } from '@angular/router';
+import { PreloadAllModules, provideRouter, RouterModule, withPreloading } from '@angular/router';
 import { AuthInterceptor } from '@config/AuthInterceptor';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
@@ -27,6 +29,8 @@ import { provideToastr, ToastrModule } from 'ngx-toastr';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { AccountUnavailableComponent } from './components/account-unavailable/account-unavailable.component';
+import { CoachingUnavailableComponent } from './components/clients/coaching-unavailable.component';
+import { CallHostComponent } from './components/chat/video-call/call-host.component';
 import { createTranslateLoader } from './app.config';
 import { APP_ROUTE } from './app.routes';
 import { LanguageService } from './template/core';
@@ -34,55 +38,23 @@ import { PageLoaderComponent } from './template/layout/page-loader/page-loader.c
 import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
+import { TeamSpaceService } from './service/team-space.service';
+import { isPublicCoachHostname } from './config/public-coach-host';
+import { storedLang } from './shared/i18n/app-lang';
+import { AppDirectionality } from './shared/i18n/app-directionality';
+import { Directionality } from '@angular/cdk/bidi';
+
+// Date / number pipes: Arabic month and day names in Arabic (digits stay 0-9, Angular never changes them).
+registerLocaleData(localeFr);
+registerLocaleData(localeAr);
+
+/** Locale of the date / number pipes: Arabic when chosen, otherwise the former default (en-US). */
+export function appLocaleId(): string {
+  return storedLang() === 'ar' ? 'ar' : 'en-US';
+}
 
 export function HttpLoaderFactory(http: HttpClient) {
   return createTranslateLoader(http);
-}
-function isPublicCoachHostname(host: string): boolean {
-  if (!host) return false;
-
-  const normalized = host.toLowerCase();
-
-  const privateHosts = [
-    'localhost',
-
-    'integration.yo-coach.app',
-    'www.integration.yo-coach.app',
-
-    'account.yo-coach.app',
-    'www.account.yo-coach.app',
-
-    'login-int.yo-coach.app',
-    'www.login-int.yo-coach.app',
-
-    'login-int.yo-coach.app',
-    'www.login-int.yo-coach.app',
-
-    'minio.yo-coach.app',
-    'www.minio.yo-coach.app',
-
-    'minio-int.yo-coach.app',
-    'www.minio-int.yo-coach.app',
-
-    'minio-console.yo-coach.app',
-    'www.minio-console.yo-coach.app',
-
-    'minio-console-int.yo-coach.app',
-    'www.minio-console-int.yo-coach.app',
-
-    'yo-coach.app',
-    'www.yo-coach.app'
-  ];
-
-  if (normalized.startsWith('localhost')) {
-    return false;
-  }
-
-  if (privateHosts.includes(normalized)) {
-    return false;
-  }
-
-  return normalized.endsWith('.yo-coach.app');
 }
 
 function initializeKeycloakAndSync(
@@ -96,6 +68,7 @@ function initializeKeycloakAndSync(
 
     const publicPaths = [
       '/video-viewer',
+      '/terms',
     ];
 
     const isPublicPath = publicPaths.some((publicPath) =>
@@ -140,7 +113,9 @@ function initializeKeycloakAndSync(
           http.post<any>(`${environment.baseApiUrl}/public/sync`, {})
         );
 
-        if (user && user.id) {
+        // Team of coaches (TEAM-10): in a head coach's space the screens keep working as that coach (userId set
+        // by storeUserInfo); the synced account is the person who acts.
+        if (user && user.id && !TeamSpaceService.storedOwnerId()) {
           sessionStorage.setItem('userId', user.id);
           console.log('User synced with backend:', user);
         }
@@ -160,6 +135,8 @@ function initializeKeycloakAndSync(
   ],
   imports: [
     AccountUnavailableComponent,
+    CoachingUnavailableComponent,
+    CallHostComponent,
     BrowserAnimationsModule,
     CommonModule,
     RouterModule,
@@ -191,12 +168,14 @@ function initializeKeycloakAndSync(
   providers: [
     KeycloakService,
     provideHttpClient(withInterceptorsFromDi()),
-    provideRouter(APP_ROUTE),
+    provideRouter(APP_ROUTE, withPreloading(PreloadAllModules)),
     provideToastr(),
     provideAnimations(),
     // {provide: LocationStrategy, useClass: HashLocationStrategy},
     {provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true},
     LanguageService,
+    // Arabic: the CDK components (ng-scrollbar of the sidebar, menus) follow <html dir> when the language changes.
+    { provide: Directionality, useClass: AppDirectionality },
     importProvidersFrom(
       TranslateModule.forRoot({
         defaultLanguage: 'fr',
@@ -208,6 +187,7 @@ function initializeKeycloakAndSync(
       })
     ),
     importProvidersFrom(FeatherModule.pick({ ...allIcons, ...sidebarIcons, ...taskIcons })),
+    { provide: LOCALE_ID, useFactory: appLocaleId },
     {
 
 

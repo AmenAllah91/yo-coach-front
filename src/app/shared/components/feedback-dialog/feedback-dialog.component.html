@@ -1,0 +1,46 @@
+<div class="sd-overlay" *ngIf="isOpen" (click)="onBackdropClick()">
+  <div class="sd-modal fb-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="sd-header">
+      <h2 class="sd-title" id="fb-title">{{ 'FEEDBACK.TITLE' | translate }}</h2>
+      <button class="sd-close" type="button" (click)="close()" [attr.aria-label]="'CLOSE' | translate">
+        <i-feather name="x"></i-feather>
+      </button>
+    </div>
+
+    <div class="sd-body sd-done" *ngIf="state === 'sent'">
+      <span class="fb-thanks" aria-hidden="true">🙏</span>
+      <p class="sd-done__title">{{ 'FEEDBACK.THANKS' | translate }}</p>
+    </div>
+
+    <div class="sd-body" *ngIf="state === 'failed' || state === 'tooMany'">
+      <p class="sd-error">{{ (state === 'tooMany' ? 'FEEDBACK.TOO_MANY' : 'FEEDBACK.FAILED') | translate }}</p>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn" (click)="close()">{{ 'CLOSE' | translate }}</button>
+        <button type="button" class="sd-btn sd-btn--primary" *ngIf="state === 'failed'" (click)="retry()">{{ 'FEEDBACK.RETRY' | translate }}</button>
+      </div>
+    </div>
+
+    <form class="sd-body" *ngIf="state === 'form' || state === 'sending'" (ngSubmit)="send()">
+      <p class="sd-hint">{{ 'FEEDBACK.QUESTION' | translate }}</p>
+      <div class="fb-moods" role="radiogroup" [attr.aria-label]="'FEEDBACK.QUESTION' | translate">
+        <button *ngFor="let m of moods" type="button" class="fb-mood" role="radio" [attr.aria-checked]="mood === m.value"
+                [class.selected]="mood === m.value" [disabled]="state === 'sending'" (click)="pick(m.value)">
+          <span class="fb-face" aria-hidden="true">{{ m.face }}</span>
+          <span class="fb-mood__label">{{ m.label | translate }}</span>
+        </button>
+      </div>
+
+      <label class="sd-label" for="fb-message">{{ 'FEEDBACK.MESSAGE' | translate }}</label>
+      <textarea id="fb-message" class="sd-input sd-textarea" name="message" rows="3" [(ngModel)]="message"
+                [maxlength]="max" [disabled]="state === 'sending'" (keydown)="onKeydown($event)"
+                [placeholder]="'FEEDBACK.PLACEHOLDER' | translate"></textarea>
+
+      <div class="sd-actions">
+        <button type="button" class="sd-btn" (click)="close()" [disabled]="state === 'sending'">{{ 'CANCEL' | translate }}</button>
+        <button type="submit" class="sd-btn sd-btn--primary" [disabled]="!canSend">
+          {{ (state === 'sending' ? 'FEEDBACK.SENDING' : 'FEEDBACK.SEND') | translate }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

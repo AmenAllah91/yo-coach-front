@@ -1,6 +1,7 @@
+import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsApiService, Form, FormStatus, PageResponse, UserDto } from '../services/forms-api.service';
 import { AssignmentsApiService } from '../services/assignments-api.service';
@@ -10,21 +11,37 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, Subject } from 'rxjs';
-import { catchError, exhaustMap, finalize, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { EMPTY, Subject, from, of } from 'rxjs';
+import { catchError, exhaustMap, finalize, map, mergeMap, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { checkinClientsKey, checkinRhythm } from '../checkin-rhythm';
+import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../checkin-until';
+import { CheckinUntilFieldComponent } from '../checkin-until-field/checkin-until-field.component';
 
-type FormsViewMode = 'active' | 'unsaved' | 'archived';
+import { displayFullName } from '@shared/models/display-name';
+import { isRowOpen } from '@shared/row-click';
+import { DEFAULT_SEND_TIME } from '../schedule-rhythm';
+/** No publish step: a check-in is active (saved, or still "to finish") or archived. */
+type FormsViewMode = 'active' | 'archived';
+
+/** While searching, every template of the tab is loaded at once (a coach has a few dozen) and filtered here. */
+const SEARCH_POOL_SIZE = 1000;
+
+/** « Bilan » finds « bilan », « Séance » finds « seance »: no case, no accents. */
+export function formSearchText(value: string | null | undefined): string {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 @Component({
   selector: 'app-forms-list',
   standalone: true,
-  imports: [WriteActionDirective,
+  imports: [WriteActionDirective, EmptyStateComponent,
     CommonModule,
     FeatherModule,
     ReactiveFormsModule,
     FormsModule,
     OverlayModule,
     TranslateModule,
+    CheckinUntilFieldComponent,
   ],
   templateUrl: './forms-list.component.html',
   styleUrls: ['./forms-list.component.css'],
@@ -43,15 +60,87 @@ export class FormsListComponent implements OnInit, OnDestroy {
   readonly pageData = signal<PageResponse<Form> | null>(null);
 
   readonly forms = computed(() => this.pageData()?.content ?? []);
+
+  /** « Rechercher un formulaire… »: the text typed (the search of the « Assign » window is searchTerm). */
+  readonly formSearch = signal('');
+  /** Every template of the tab, loaded for the search (null: not loaded). */
+  private readonly searchPool = signal<Form[] | null>(null);
+  readonly searching = computed(() => !!formSearchText(this.formSearch()));
+  /** The templates shown: the page, or every template of the tab whose name holds the text typed. */
+  readonly shownForms = computed(() => {
+    const term = formSearchText(this.formSearch());
+    if (!term) return this.forms();
+    return (this.searchPool() ?? []).filter((form) => formSearchText(form.title || form.name).includes(term));
+  });
   readonly totalPages = computed(() => this.pageData()?.totalPages ?? 0);
   readonly totalElements = computed(() => this.pageData()?.totalElements ?? 0);
 
   readonly activeCount = signal(0);
   readonly archivedCount = signal(0);
-  readonly unsavedCount = signal(0);
+
+  /*
+   * The rhythm (« Chaque semaine · Lun à 09:00 ») and the number of clients of each template shown (2026-12-09). The
+   * number comes from the same count as the editor (GET /forms/{id}/usage), asked once per template and kept.
+   */
+  readonly clientCounts = signal<Record<string, number>>({});
+  private readonly countsAsked = new Set<string>();
+  private readonly countRows = effect(() => {
+    const forms = this.shownForms();
+    if (this.viewMode() !== 'active') return;
+    untracked(() => this.loadClientCounts(forms));
+  });
+
+  rhythm(form: Form): string {
+    return checkinRhythm(form.schedule, (key, params) => this.translate.instant(key, params));
+  }
+
+  clientsLabel(form: Form): string | null {
+    const count = this.clientCounts()[String(form.id)];
+    if (count === undefined) return null;
+    return this.translate.instant(checkinClientsKey(count), { count });
+  }
+
+  hasClients(form: Form): boolean {
+    return (this.clientCounts()[String(form.id)] ?? 0) > 0;
+  }
+
+  /** At most 4 questions at a time; a template that cannot be counted just shows no number. */
+  private loadClientCounts(forms: Form[]): void {
+    const ids = forms
+      .filter((form) => form?.id && !this.isUnfinished(form))
+      .map((form) => String(form.id))
+      .filter((id) => !this.countsAsked.has(id))
+      .slice(0, 50);
+    if (!ids.length) return;
+    ids.forEach((id) => this.countsAsked.add(id));
+    from(ids)
+      .pipe(
+        mergeMap((id) => this.api.getUsage(id).pipe(
+          map((usage) => ({ id, clients: Number(usage?.clients) || 0 })),
+          catchError(() => {
+            this.countsAsked.delete(id);
+            return of(null);
+          }),
+        ), 4),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((result) => {
+        if (result) this.clientCounts.update((counts) => ({ ...counts, [result.id]: result.clients }));
+      });
+  }
+
+  /** After an assignment the number changes: asked again. */
+  private recountClients(formId: string | number | null | undefined): void {
+    if (formId === null || formId === undefined) return;
+    const id = String(formId);
+    this.countsAsked.delete(id);
+    this.loadClientCounts(this.shownForms().filter((form) => String(form.id) === id));
+  }
 
   readonly confirmOpen = signal(false);
   readonly deleting = signal(false);
+  /** The delete was refused: already sent to clients, so the dialog offers to archive it instead. */
+  readonly deleteBlocked = signal(false);
   readonly selectedToDelete = signal<Form | null>(null);
 
   readonly assignOpen = signal(false);
@@ -69,7 +158,11 @@ export class FormsListComponent implements OnInit, OnDestroy {
   assignSelectAll = false;
   scheduleEnabled = false;
   scheduledDateValue = '';
-  endDateValue = '';
+  /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (2026-12-09; before: an end date was required). */
+  until: UntilChoice = defaultUntil();
+  untilTouched = false;
+  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
+  scheduledTimeValue = DEFAULT_SEND_TIME;
 
   userId = sessionStorage.getItem('userId');
 
@@ -139,8 +232,18 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Typing in the search: the templates of the tab are loaded once, then filtered as the coach types. */
+  onFormSearch(value: string): void {
+    const wasSearching = this.searching();
+    this.formSearch.set(value);
+    if (this.searching() === wasSearching) return;
+    this.searchPool.set(null);
+    this.loadPage();
+  }
+
   setViewMode(mode: FormsViewMode): void {
     this.viewMode.set(mode);
+    this.searchPool.set(null);
     this.pageIndex.set(0);
     this.closeActions();
     this.loadPage();
@@ -152,23 +255,20 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     const mode = this.viewMode();
 
-    let status: FormStatus | undefined;
-    let excludeArchived = true;
-
-    if (mode === 'unsaved') {
-      status = 'UNSAVED' as FormStatus;
-      excludeArchived = false;
-    } else if (mode === 'archived') {
-      status = 'ARCHIVED' as FormStatus;
-      excludeArchived = false;
-    }
+    // Active = every check-in not archived, the unfinished ones included (tagged "to finish").
+    const archived = mode === 'archived';
+    const status: FormStatus | undefined = archived ? ('ARCHIVED' as FormStatus) : undefined;
+    const searching = this.searching();
+    const page = searching ? 0 : this.pageIndex();
+    const size = searching ? SEARCH_POOL_SIZE : this.pageSize();
 
     this.api
-      .getMyFormsPage(this.pageIndex(), this.pageSize(), status, excludeArchived)
+      .getMyFormsPage(page, size, status, !archived, undefined, true, !archived) // the page shows its own loading state
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          this.pageData.set(res);
+          if (searching) this.searchPool.set(res?.content ?? []);
+          else this.pageData.set(res);
           this.loading.set(false);
         },
         error: (err) => {
@@ -183,14 +283,12 @@ export class FormsListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (c: any) => {
-          this.activeCount.set(c.active ?? c.published ?? 0);
+          this.activeCount.set((c.active ?? c.published ?? 0) + (c.unsaved ?? 0));
           this.archivedCount.set(c.archived ?? 0);
-          this.unsavedCount.set(c.unsaved ?? 0);
         },
         error: () => {
           this.activeCount.set(0);
           this.archivedCount.set(0);
-          this.unsavedCount.set(0);
         },
       });
   }
@@ -240,46 +338,32 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.router.navigate(['/forms', form.id, 'edit']);
   }
 
-  private isPublished(form: Form): boolean {
-    return (form.status ?? '').toUpperCase() === 'PUBLISHED';
+  /** Started by the editor's autosave and never saved by the coach: shown as "to finish", not sent. */
+  isUnfinished(form: Form): boolean {
+    return (form.status ?? '').toUpperCase() === 'UNSAVED';
   }
 
+  /** « Ouvrir en un clic » : un check-in actif s'ouvre dans l'éditeur ; un archivé se désarchive d'abord. */
+  canOpenForm(): boolean {
+    return this.viewMode() === 'active';
+  }
+
+  /** Clic (ou Entrée) sur la ligne : comme « Actions ▾ → Modifier » (ou « Continuer la création »). */
+  openForm(form: Form, event?: Event): void {
+    if (!form?.id || !this.canOpenForm() || !isRowOpen(event)) return;
+    this.closeActions();
+    if (this.isUnfinished(form)) this.continueCreating(form);
+    else this.onEditGuarded(form);
+  }
+
+  /** A saved check-in is always editable: answers already received keep the questions they were given (frozen by the back). */
   onEditGuarded(form: Form): void {
-    if (this.isPublished(form)) {
-      this.toastr.warning(
-        this.translate.instant('PUBLISHED_FORM_EDIT_FORBIDDEN'),
-        this.translate.instant('ACTION_NOT_ALLOWED'),
-        {
-          timeOut: 2500,
-          closeButton: true,
-          progressBar: true,
-        }
-      );
-      return;
-    }
-
     this.onEdit(form);
-  }
-
-  onDeleteGuarded(form: Form): void {
-    if (this.isPublished(form)) {
-      this.toastr.warning(
-        this.translate.instant('PUBLISHED_FORM_DELETE_FORBIDDEN'),
-        this.translate.instant('ACTION_NOT_ALLOWED'),
-        {
-          timeOut: 2500,
-          closeButton: true,
-          progressBar: true,
-        }
-      );
-      return;
-    }
-
-    this.openDelete(form);
   }
 
   openDelete(form: Form): void {
     this.selectedToDelete.set(form);
+    this.deleteBlocked.set(false);
     this.confirmOpen.set(true);
   }
 
@@ -287,7 +371,31 @@ export class FormsListComponent implements OnInit, OnDestroy {
     if (this.deleting()) return;
 
     this.confirmOpen.set(false);
+    this.deleteBlocked.set(false);
     this.selectedToDelete.set(null);
+  }
+
+  /** Offered when the server refuses the delete: the check-in goes to Archived, the clients' answers stay. */
+  archiveInsteadOfDelete(): void {
+    const target = this.selectedToDelete();
+    if (!target) return;
+    this.deleting.set(true);
+    this.api.archiveForm(target.id)
+      .pipe(takeUntil(this.destroy$), finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.confirmOpen.set(false);
+          this.deleteBlocked.set(false);
+          this.selectedToDelete.set(null);
+          this.loadCounts();
+          this.loadPage();
+        },
+        error: (err) => {
+          this.confirmOpen.set(false);
+          this.deleteBlocked.set(false);
+          this.error.set(this.extractError(err) ?? this.translate.instant('ARCHIVE_FORM_ERROR'));
+        },
+      });
   }
 
   confirmDelete(): void {
@@ -315,6 +423,13 @@ export class FormsListComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.deleting.set(false);
+          // 409: already sent to clients, their answers are kept; the same dialog offers to archive it instead.
+          if (err?.status === 409) {
+            this.deleteBlocked.set(true);
+            return;
+          }
+          this.confirmOpen.set(false);
+          this.selectedToDelete.set(null);
           this.error.set(this.extractError(err) ?? this.translate.instant('DELETE_FORM_ERROR'));
         },
       });
@@ -329,12 +444,14 @@ export class FormsListComponent implements OnInit, OnDestroy {
         label: q.label,
         required: !!q.required,
         order: idx,
+        textFormat: q.textFormat ?? null,
         options: (q.options ?? []).map((o: any) => ({
           label: o.label,
         })),
       })),
       ...(details.schedule ? { schedule: details.schedule } : {}),
-      status: 'DRAFT',
+      // A copy of a saved check-in is ready to send right away (the server checks it is complete).
+      status: String(details.status ?? '').toUpperCase() === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
       showInSignup: !!details.showInSignup,
     };
   }
@@ -390,7 +507,9 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.assignSelectAll = false;
     this.scheduleEnabled = false;
     this.scheduledDateValue = '';
-    this.endDateValue = '';
+    this.until = defaultUntil();
+    this.untilTouched = false;
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
 
     this.loadUsers();
   }
@@ -433,7 +552,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
   }
 
   userLabel(user: UserDto): string {
-    const full = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+    const full = displayFullName(user.firstName, user.lastName);
     return full || user.login || user.email || this.translate.instant('UNNAMED');
   }
 
@@ -475,6 +594,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     if (!this.scheduleEnabled) {
       this.scheduledDateValue = '';
+    this.scheduledTimeValue = DEFAULT_SEND_TIME;
     }
   }
 
@@ -491,8 +611,10 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     const hasSchedule = !!form.schedule;
 
-    if (hasSchedule && !this.endDateValue) {
-      this.usersError.set(this.translate.instant('SELECT_END_DATE'));
+    const missingUntil = hasSchedule ? untilError(this.until, this.today) : null;
+    if (missingUntil) {
+      this.untilTouched = true;
+      this.usersError.set(this.translate.instant(missingUntil));
       return;
     }
 
@@ -516,7 +638,9 @@ export class FormsListComponent implements OnInit, OnDestroy {
           this.assignmentsApi.bulkAssign(form.id, {
             assigneeIds: ids,
             dueDate,
-            endDate: hasSchedule ? this.endDateValue : null,
+            ...(hasSchedule ? untilFields(this.until) : { endDate: null }),
+            ...(!hasSchedule && this.scheduleEnabled && this.scheduledDateValue
+              ? { sendTime: this.scheduledTimeValue || DEFAULT_SEND_TIME } : {}),
           })
         )
       )
@@ -557,12 +681,29 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
           this.loadCounts();
           this.loadPage();
+          this.recountClients(form.id);
         },
         error: (err) => {
           this.assigning.set(false);
           this.usersError.set(err?.error?.message ?? this.translate.instant('ASSIGN_FORM_ERROR'));
         },
       });
+  }
+
+  /** Today (yyyy-mm-dd, the coach's day): no earlier « Jusqu'au » date. */
+  get today(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  /** « Programmer » for a check-in that goes out later (its rhythm, or the date chosen), « Assigner » for now. */
+  get assignButtonKey(): string {
+    return assignButtonKey(!!this.selectedToAssign()?.schedule, this.scheduleEnabled && !!this.scheduledDateValue);
+  }
+
+  onUntilChange(choice: UntilChoice): void {
+    this.until = choice;
+    if (this.usersError() && !untilError(choice, this.today)) this.usersError.set(null);
   }
 
   showSpecificDateSchedule(): boolean {
@@ -637,26 +778,6 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
   trackById(_: number, item: Form | UserDto): string {
     return String(item.id);
-  }
-
-  badgeClass(status: string): string {
-    switch ((status ?? '').toUpperCase()) {
-      case 'PUBLISHED':
-        return 'badge badge--published';
-      case 'DRAFT':
-        return 'badge badge--draft';
-      case 'UNSAVED':
-        return 'badge badge--unsaved';
-      case 'ARCHIVED':
-        return 'badge badge--archived';
-      default:
-        return 'badge';
-    }
-  }
-
-  statusLabel(status: string): string {
-    const key = `${(status || 'DRAFT').toUpperCase()}_FORM_STATUS`;
-    return this.translate.instant(key);
   }
 
   private extractError(err: any): string | null {

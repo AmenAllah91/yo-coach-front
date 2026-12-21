@@ -1,4 +1,17 @@
-<div class="chat-page-header" *ngIf="!embeddedMode && (!isMobile || showList)">
+<!-- Calls: the call window and the incoming call are shown by app-call-host (app root), on every page. -->
+<!-- A client sees the mobile layout (#clientChat below); coaches and the embedded views keep this one. -->
+<ng-container *ngIf="!clientLayout; else clientChat">
+<!-- Header chat panel: its own bar instead of the page title. -->
+<div class="chat-panel-bar" *ngIf="panelMode">
+  <span class="chat-panel-bar__title">{{ 'CHAT_TITLE' | translate }}</span>
+  <button class="chat-panel-bar__btn" type="button" [attr.aria-label]="'OPEN_FULL_PAGE_CHAT' | translate" [title]="'OPEN_FULL_PAGE_CHAT' | translate" (click)="panelExpanded.emit(selectedConv)">
+    <i-feather name="maximize-2"></i-feather>
+  </button>
+  <button class="chat-panel-bar__btn" type="button" [attr.aria-label]="'CLOSE' | translate" [title]="'CLOSE' | translate" (click)="panelClosed.emit()">
+    <i-feather name="x"></i-feather>
+  </button>
+</div>
+<div class="chat-page-header" *ngIf="!embeddedMode && !panelMode && (!isMobile || showList)">
   <div class="chat-page-header__left">
     <button class="app-page-back chat-page-header__back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()">
       <i-feather name="arrow-left"></i-feather>
@@ -10,7 +23,7 @@
   </div>
 </div>
 
-<div class="chat-root" [class.chat-root--embedded]="embeddedMode" [class.chat-root--profile-open]="showClientProfile && !selectedConv?.isGroup">
+<div #chatRoot class="chat-root" [class.chat-root--embedded]="embeddedMode" [class.chat-root--profile-open]="showClientProfile && !selectedConv?.isGroup">
   <!-- ═══════════════════════════════════════════
        SIDEBAR — liste des conversations
   ═══════════════════════════════════════════ -->
@@ -59,9 +72,19 @@
            <div class="chat-item__preview">{{ getLastMessageText(conv) }}</div>
         </div>
 
-        <button *ngIf="canCreateChats" class="chat-item__more" type="button" (click)="$event.stopPropagation()">
-          <i-feather name="more-vertical"></i-feather>
-        </button>
+        <!-- 2026-12-09: the « ⋮ » did nothing; it opens the client file (one-to-one conversations with a client). -->
+        <div *ngIf="canCreateChats && clientFileIdOf(conv) as clientId" class="chat-item__menu" (click)="$event.stopPropagation()">
+          <button class="chat-item__more" type="button" aria-haspopup="menu" [attr.aria-expanded]="menuConversationId === conv.id"
+                  [attr.aria-label]="'CHAT_CONVERSATION_ACTIONS' | translate" [title]="'CHAT_CONVERSATION_ACTIONS' | translate"
+                  (click)="toggleConversationMenu(conv)">
+            <i-feather name="more-vertical"></i-feather>
+          </button>
+          <div *ngIf="menuConversationId === conv.id" class="chat-item__popover" role="menu">
+            <button type="button" role="menuitem" (click)="openClientFile(clientId)">
+              <i-feather name="user"></i-feather>{{ 'CHAT_OPEN_CLIENT_FILE' | translate }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </aside>
@@ -87,16 +110,6 @@
         </div>
 
         <div class="chat-embedded-toolbar__actions">
-          <button
-            class="chat-auto-btn"
-            type="button"
-            (click)="openAutoMessageModal()"
-            [attr.aria-label]="'AUTO_MESSAGE' | translate"
-          >
-            <i-feather name="clock"></i-feather>
-            <span>{{ 'AUTO_MESSAGE' | translate }}</span>
-          </button>
-
           <button
             class="chat-auto-strip__manage"
             type="button"
@@ -133,25 +146,26 @@
             <div class="chat-header__name">{{ selectedConv.name }}</div>
           </ng-template>
         </div>
+        <ng-container *ngIf="videoCallEnabled && selectedConv">
+          <button type="button" class="call-icon-btn" (click)="startCall('audio')"
+                  [attr.aria-label]="'AUDIO_CALL' | translate" [title]="'AUDIO_CALL' | translate">
+            <i-feather name="phone"></i-feather>
+          </button>
+          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+                  [attr.aria-label]="'VIDEO_CALL' | translate" [title]="'VIDEO_CALL' | translate">
+            <i-feather name="video"></i-feather>
+          </button>
+        </ng-container>
         <button
-          *ngIf="canCreateChats"
-          class="chat-auto-btn"
-          type="button"
-          (click)="openAutoMessageModal()"
-          [attr.aria-label]="'AUTO_MESSAGE' | translate"
-        >
-          <i-feather name="clock"></i-feather>
-          <span>{{ 'AUTO_MESSAGE' | translate }}</span>
-        </button>
-        <button
-          *ngIf="selectedConv && !selectedConv.isGroup && !embeddedMode && canCreateChats"
+          *ngIf="selectedConv && !selectedConv.isGroup && !embeddedMode && canCreateChats && profileFits"
           class="chat-client-toggle"
           type="button"
           (click)="toggleClientProfile()"
           [attr.aria-pressed]="showClientProfile"
           [attr.aria-label]="(showClientProfile ? 'HIDE_CLIENT' : 'SHOW_CLIENT') | translate"
+          [title]="(showClientProfile ? 'HIDE_CLIENT' : 'SHOW_CLIENT') | translate"
         >
-          <i-feather name="arrow-left"></i-feather>
+          <i-feather [name]="showClientProfile ? 'x' : 'arrow-left'"></i-feather>
           <span>{{ (showClientProfile ? 'HIDE_CLIENT' : 'SHOW_CLIENT') | translate }}</span>
         </button>
       </div>
@@ -164,16 +178,32 @@
         <button type="button" class="chat-auto-strip__manage" (click)="openManageAutoMessages()">{{ 'MANAGE' | translate }}</button>
       </div>
 
-      <div class="chat-messages" #messagesContainer>
+      <p class="cc-away-notice" *ngIf="coachAwayHours !== null && !selectedConv?.isGroup" role="status">
+        <i-feather name="clock"></i-feather>
+        <span>{{ (coachAwayHours ? 'COACH_AWAY_NOTICE' : 'COACH_AWAY_NOTICE_SHORT') | translate: { hours: coachAwayHours } }}</span>
+      </p>
+
+      <div class="chat-messages" #messagesContainer (scroll)="onMessagesScroll()">
+        <div class="chat-older-loading" *ngIf="loadingOlderMessages"><span></span></div>
         <ng-container *ngFor="let entry of conversationTimeline; trackBy: trackTimelineEntry">
         <div
           *ngIf="entry.kind === 'message'"
           class="message"
-          [ngClass]="entry.message.senderId === currentUserId ? 'me' : 'other'"
+          [ngClass]="isOwnMessage(entry.message) ? 'me' : 'other'"
         >
-          <span class="message-sender" *ngIf="selectedConv?.isGroup && entry.message.senderId !== currentUserId">{{ entry.message.sender?.name }}</span>
+          <span class="message-sender" *ngIf="selectedConv?.isGroup && !isOwnMessage(entry.message)">{{ entry.message.sender?.name }}</span>
+          <!-- Team of coaches (TEAM-10): who of the team wrote it. -->
+          <span class="message-sender" *ngIf="entry.message.senderRole === 'ASSISTANT' && entry.message.senderName">{{ entry.message.senderName }}</span>
 
           <ng-container [ngSwitch]="entry.message.type">
+            <div class="message-content call-invite" *ngSwitchCase="'CALL'">
+              <span class="call-invite__text">
+                <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+              </span>
+              <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
+                {{ 'VIDEO_CALL_JOIN' | translate }}
+              </button>
+            </div>
             <div class="message-content" *ngSwitchCase="'TEXT'">
               {{ entry.message.text }}
             </div>
@@ -193,7 +223,7 @@
                 class="message-content message-content--image"
                 (click)="openImagePreview(entry.message, $event)"
               >
-                <img *ngIf="entry.message.imageUrl; else imageLoading" [src]="entry.message.imageUrl" [alt]="entry.message.attachmentName" (error)="refreshImagePlayback(entry.message)" />
+                <img *ngIf="entry.message.imageUrl; else imageLoading" [src]="entry.message.imageUrl" [alt]="entry.message.attachmentName" (error)="refreshImagePlayback(entry.message)" (load)="onMessageImageLoaded()" />
                 <ng-template #imageLoading><span class="message-image-loading">{{ entry?.message?.imageLoadError ? 'Image unavailable' : 'Loading image…' }}</span></ng-template>
               </button>
               <ng-template #documentBubble>
@@ -221,7 +251,7 @@
 
           <div class="message-time">
             {{ entry.message.timestamp }}
-            <ng-container *ngIf="entry.message.senderId === currentUserId">
+            <ng-container *ngIf="isOwnMessage(entry.message)">
               · {{ (entry.message.deliveryStatus === 'sending' ? 'SENDING' : entry.message.deliveryStatus === 'failed' ? 'FAILED' : 'SENT') | translate }}
               <button *ngIf="entry.message.deliveryStatus === 'failed'" type="button" class="message-retry" (click)="retryMessage(entry.message)">
                 · {{ 'RETRY' | translate }}
@@ -262,7 +292,7 @@
         </ng-container>
       </div>
 
-      <div class="chat-input-bar">
+      <div class="chat-input-bar" *ngIf="!clientPreview">
         <input #documentInput type="file" hidden [accept]="acceptedDocumentExtensions" (change)="onDocumentSelected($event)" />
 
         <div class="pending-attachment" *ngIf="pendingDocument">
@@ -287,6 +317,10 @@
               <button type="button" class="chat-attach-menu__item" (click)="documentInput.click(); showAttachmentMenu = false">
                 <i-feather name="file-text"></i-feather>
                 <span>{{ 'DOCUMENT_LABEL' | translate }}</span>
+              </button>
+              <button *ngIf="canCreateChats" type="button" class="chat-attach-menu__item" (click)="showAttachmentMenu = false; openAutoMessageModal()">
+                <i-feather name="clock"></i-feather>
+                <span>{{ 'AUTO_MESSAGE' | translate }}</span>
               </button>
             </div>
           </div>
@@ -333,9 +367,176 @@
        CLIENT PROFILE — slide-in panel
   ═══════════════════════════════════════════ -->
   <aside class="chat-profile" *ngIf="!embeddedMode" [class.chat-profile--open]="showClientProfile && !selectedConv?.isGroup">
-    <app-profil-client *ngIf="selectedClientId" [clientIdInput]="selectedClientId"></app-profil-client>
+    <app-profil-client *ngIf="selectedClientId && (showClientProfile || profileBuiltFor === selectedClientId)" [clientIdInput]="selectedClientId"></app-profil-client>
   </aside>
 </div>
+</ng-container>
+
+<!-- ═══════════════════════════════════════════
+     CLIENT — same as the mobile ConversationListScreen / ConversationMessagesScreen
+═══════════════════════════════════════════ -->
+<ng-template #clientChat>
+  <div class="yc-page cc">
+    <!-- Conversation list -->
+    <div *ngIf="!selectedConv" class="yc-container cc-list">
+      <header class="yc-root-header">
+        <div class="yc-root-header__copy">
+          <h1 class="yc-display">Messages</h1>
+          <p class="cc-subtitle" [class.cc-subtitle--unread]="clientUnreadConversations > 0">{{ clientSubtitle }}</p>
+        </div>
+      </header>
+
+      <label class="cc-search">
+        <i-feather name="search"></i-feather>
+        <input type="text" [(ngModel)]="searchTerm" [placeholder]="ct('Search conversations', 'Rechercher des conversations')" />
+        <button *ngIf="searchTerm" type="button" [attr.aria-label]="ct('Clear', 'Effacer')" (click)="searchTerm = ''"><i-feather name="x"></i-feather></button>
+      </label>
+
+      <div class="cc-pills">
+        <button type="button" [class.active]="clientFilter === 'ALL'" (click)="clientFilter = 'ALL'">{{ ct('All', 'Tous') }}</button>
+        <button type="button" [class.active]="clientFilter === 'UNREAD'" (click)="clientFilter = 'UNREAD'">
+          {{ ct('Unread', 'Non lus') }}<span *ngIf="clientUnreadConversations > 0">{{ clientUnreadConversations }}</span>
+        </button>
+        <button type="button" [class.active]="clientFilter === 'GROUPS'" (click)="clientFilter = 'GROUPS'">{{ ct('Groups', 'Groupes') }}</button>
+      </div>
+
+      <div *ngIf="!conversationsLoaded || clientWantsCoach" class="yc-loading"><span class="yc-spinner"></span></div>
+      <div *ngIf="conversationsLoaded && !clientWantsCoach && !clientConversations.length" class="cc-empty">
+        <i-feather name="message-square"></i-feather>
+        <p>{{ ct('No conversations', 'Aucune conversation') }}</p>
+      </div>
+
+      <section *ngIf="conversationsLoaded && !clientWantsCoach && clientConversations.length" class="yc-card yc-card--flush cc-rows">
+        <ng-container *ngFor="let conv of clientConversations; let i = index">
+          <hr *ngIf="i > 0" class="yc-divider" />
+          <button type="button" class="cc-row" [class.unread]="clientUnreadCount(conv) > 0" (click)="clientOpen(conv)">
+            <span class="cc-avatar">
+              <img *ngIf="!conv.isGroup && conv.avatar; else rowFallback" [src]="conv.avatar" [alt]="conv.name" (error)="onConversationAvatarError(conv)" />
+              <ng-template #rowFallback>
+                <span class="cc-avatar__fallback"><i-feather *ngIf="conv.isGroup; else rowInitials" name="users"></i-feather><ng-template #rowInitials>{{ clientInitials(conv.name) }}</ng-template></span>
+              </ng-template>
+              <span *ngIf="clientUnreadCount(conv) > 0" class="cc-avatar__dot"></span>
+            </span>
+            <span class="cc-row__copy">
+              <span class="cc-row__top">
+                <strong>{{ clientName(conv) }}</strong>
+                <span *ngIf="!conv.isGroup" class="cc-coach"><i-feather name="check-circle"></i-feather>Coach</span>
+                <span class="cc-row__spacer"></span>
+                <span *ngIf="clientTimeLabel(conv)" class="cc-row__time">{{ clientTimeLabel(conv) }}</span>
+              </span>
+              <span *ngIf="getLastMessageText(conv)" class="cc-row__last">
+                <span>{{ getLastMessageText(conv) }}</span>
+                <b *ngIf="clientUnreadCount(conv) > 0">{{ clientUnreadCount(conv) > 99 ? '99+' : clientUnreadCount(conv) }}</b>
+              </span>
+              <span *ngIf="conv.isGroup && clientMembersLabel(conv)" class="cc-row__members">{{ clientMembersLabel(conv) }}</span>
+            </span>
+          </button>
+        </ng-container>
+      </section>
+    </div>
+
+    <!-- Conversation -->
+    <div *ngIf="selectedConv" class="cc-conv">
+      <header class="cc-header">
+        <button type="button" class="cc-header__back" [attr.aria-label]="ct('Back', 'Retour')" (click)="clientBack()"><i-feather name="arrow-left"></i-feather></button>
+        <span class="cc-avatar cc-avatar--sm">
+          <img *ngIf="!selectedConv.isGroup && selectedConv.avatar; else headFallback" [src]="selectedConv.avatar" [alt]="selectedConv.name" (error)="onConversationAvatarError(selectedConv)" />
+          <ng-template #headFallback>
+            <span class="cc-avatar__fallback"><i-feather *ngIf="selectedConv.isGroup; else headInitials" name="users"></i-feather><ng-template #headInitials>{{ clientInitials(selectedConv.name) }}</ng-template></span>
+          </ng-template>
+        </span>
+        <span class="cc-header__copy">
+          <strong>{{ selectedConv.name }}</strong>
+          <small *ngIf="!selectedConv.isGroup">Coach</small>
+          <small *ngIf="selectedConv.isGroup" class="cc-header__members">{{ clientMembersLabel(selectedConv) }}</small>
+        </span>
+        <ng-container *ngIf="videoCallEnabled">
+          <button type="button" class="call-icon-btn" (click)="startCall('audio')"
+                  [attr.aria-label]="ct('Voice call', 'Appel vocal')" [title]="ct('Voice call', 'Appel vocal')">
+            <i-feather name="phone"></i-feather>
+          </button>
+          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+                  [attr.aria-label]="ct('Video call', 'Appel vidéo')" [title]="ct('Video call', 'Appel vidéo')">
+            <i-feather name="video"></i-feather>
+          </button>
+        </ng-container>
+      </header>
+
+      <p class="cc-away-notice" *ngIf="coachAwayHours !== null && !selectedConv.isGroup" role="status">
+        <i-feather name="clock"></i-feather>
+        <span>{{ (coachAwayHours ? 'COACH_AWAY_NOTICE' : 'COACH_AWAY_NOTICE_SHORT') | translate: { hours: coachAwayHours } }}</span>
+      </p>
+
+      <div class="cc-messages" #messagesContainer (scroll)="onMessagesScroll()">
+        <div class="chat-older-loading" *ngIf="loadingOlderMessages"><span></span></div>
+        <ng-container *ngFor="let entry of conversationTimeline; let i = index; trackBy: trackTimelineEntry">
+          <ng-container *ngIf="entry.kind === 'message'">
+            <p *ngIf="clientDaySeparator(i) as day" class="cc-day">{{ day }}</p>
+            <div class="cc-msg" [class.me]="isOwnMessage(entry.message)">
+              <span class="cc-msg__sender" *ngIf="selectedConv.isGroup && !isOwnMessage(entry.message)">{{ entry.message.sender?.name }}</span>
+              <span class="cc-msg__sender" *ngIf="entry.message.senderRole === 'ASSISTANT' && entry.message.senderName">{{ entry.message.senderName }}</span>
+              <div class="cc-bubble" [ngSwitch]="entry.message.type">
+                <span *ngSwitchCase="'TEXT'" class="cc-bubble__text">{{ entry.message.text }}</span>
+                <div *ngSwitchCase="'CALL'" class="call-invite">
+                  <span class="call-invite__text">
+                    <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+                  </span>
+                  <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
+                    {{ ct('Join the call', 'Rejoindre l’appel') }}
+                  </button>
+                </div>
+                <div *ngSwitchCase="'VOICE'" class="cc-voice">
+                  <i-feather name="mic"></i-feather>
+                  <audio [src]="entry.message.playbackUrl" (error)="refreshVoicePlayback(entry.message)" controls preload="metadata"></audio>
+                  <span>{{ formatDuration(entry.message.durationSeconds) }}</span>
+                </div>
+                <ng-container *ngSwitchCase="'DOCUMENT'">
+                  <button *ngIf="isImageAttachment(entry.message); else docTpl" type="button" class="cc-image" (click)="openImagePreview(entry.message, $event)">
+                    <img *ngIf="entry.message.imageUrl; else imgLoading" [src]="entry.message.imageUrl" [alt]="entry.message.attachmentName" (error)="refreshImagePlayback(entry.message)" (load)="onMessageImageLoaded()" />
+                    <ng-template #imgLoading><span class="cc-image__loading">{{ entry.message.imageLoadError ? ct('Image unavailable', 'Image indisponible') : ct('Loading image…', 'Chargement de l’image…') }}</span></ng-template>
+                  </button>
+                  <ng-template #docTpl>
+                    <button type="button" class="cc-doc" (click)="downloadDocument(entry.message, $event)">
+                      <i-feather name="file"></i-feather><strong>{{ entry.message.attachmentName || 'Document' }}</strong>
+                    </button>
+                  </ng-template>
+                  <span *ngIf="entry.message.text" class="cc-bubble__caption">{{ entry.message.text }}</span>
+                </ng-container>
+              </div>
+              <span class="cc-msg__meta">
+                {{ clientMessageTime(entry.message) }}<ng-container *ngIf="isOwnMessage(entry.message)"> · {{ clientDelivery(entry.message) }}</ng-container>
+                <button *ngIf="isOwnMessage(entry.message) && entry.message.deliveryStatus === 'failed'" type="button" (click)="retryMessage(entry.message)"> · {{ ct('Retry', 'Réessayer') }}</button>
+              </span>
+            </div>
+          </ng-container>
+        </ng-container>
+      </div>
+
+      <footer class="cc-input">
+        <input #clientDocumentInput type="file" hidden [accept]="acceptedDocumentExtensions" (change)="onDocumentSelected($event)" />
+        <div *ngIf="pendingDocument" class="cc-pending">
+          <i-feather name="paperclip"></i-feather><strong>{{ pendingDocument.name }}</strong>
+          <button type="button" [attr.aria-label]="ct('Remove', 'Retirer')" (click)="removePendingDocument()"><i-feather name="x"></i-feather></button>
+        </div>
+        <p *ngIf="attachmentError || messageError" class="cc-error">{{ attachmentError || messageError }}</p>
+        <div class="cc-input__row">
+          <button type="button" class="cc-tool" [attr.aria-label]="ct('Attach a file', 'Joindre un fichier')" (click)="clientDocumentInput.click()"><i-feather name="paperclip"></i-feather></button>
+          <button type="button" class="cc-tool" [class.recording]="isRecording" [attr.aria-label]="ct('Voice message', 'Message vocal')" (click)="toggleVoiceRecording()">
+            <i-feather [name]="isRecording ? 'stop-circle' : 'mic'"></i-feather>
+          </button>
+          <span *ngIf="isRecording" class="cc-recording">{{ formatDuration(recordingSeconds) }}<button type="button" (click)="cancelVoiceRecording()">×</button></span>
+          <textarea class="cc-field" rows="1" [(ngModel)]="messageText" (ngModelChange)="onMessageTextChange($event)" [disabled]="isRecording"
+                    (keydown.enter)="clientEnter($any($event))"
+                    [placeholder]="pendingDocument ? ct('Add a message', 'Ajouter un message') : ct('Type a message...', 'Écrire un message...')"></textarea>
+          <button type="button" class="cc-send" [class.active]="messageText.trim() || pendingDocument" [attr.aria-label]="ct('Send', 'Envoyer')"
+                  [disabled]="(!messageText.trim() && !pendingDocument) || messageText.trim().length > maxMessageLength || isRecording" (click)="sendMessage()">
+            <i-feather name="send"></i-feather>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</ng-template>
 
 <div class="am-overlay" *ngIf="showAutoMessageModal" (click)="closeAutoMessageModal()">
   <div class="am-modal am-modal--schedule" (click)="$event.stopPropagation()">
@@ -540,6 +741,14 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
+      <button class="cm-option" type="button" (click)="goToBroadcast()">
+        <div class="cm-option__ico"><i-feather name="send"></i-feather></div>
+        <div>
+          <div class="cm-option__title">{{ 'BROADCAST_CHAT' | translate }}</div>
+          <div class="cm-option__sub">{{ 'BROADCAST_CHAT_SUB' | translate }}</div>
+        </div>
+        <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
+      </button>
     </div>
   </div>
 </div>
@@ -575,7 +784,10 @@
           (click)="startPrivateChat(c)"
           style="cursor:pointer"
         >
-          <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+          <img *ngIf="c.avatar; else pcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+          <ng-template #pcAvatarFallback>
+            <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+          </ng-template>
           <span class="cm-client-item__name">{{ c.name }}</span>
         </div>
         <div class="cm-empty-row" *ngIf="filteredSelectClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
@@ -645,7 +857,10 @@
           <span class="cm-checkbox" [class.cm-checkbox--checked]="isClientSelected(c.id)">
             <i-feather *ngIf="isClientSelected(c.id)" name="check" class="cm-check-ico"></i-feather>
           </span>
-          <img class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" />
+          <img *ngIf="c.avatar; else gcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+          <ng-template #gcAvatarFallback>
+            <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+          </ng-template>
           <span class="cm-client-item__name">{{ c.name }}</span>
         </label>
 
@@ -690,6 +905,117 @@
         </div>
       </div>
     </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL : Message to all clients (each one in private)
+     No close on the backdrop: a long message typed by the coach must not vanish on a stray click.
+═══════════════════════════════════════════ -->
+<div class="cm-overlay" *ngIf="showBroadcast">
+  <div class="cm-modal cm-modal--lg bc-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+    <div class="cm-header">
+      <div>
+        <h3 class="cm-title">{{ 'BROADCAST_TITLE' | translate }}</h3>
+        <p class="cm-subtitle">{{ 'BROADCAST_SUBTITLE' | translate }}</p>
+      </div>
+      <button class="chat-icon-btn" type="button" (click)="closeModals()" [disabled]="isSendingBroadcast"><i-feather name="x"></i-feather></button>
+    </div>
+
+    <!-- Sent: what happened -->
+    <ng-container *ngIf="broadcastResult; else broadcastForm">
+      <div class="bc-result">
+        <div class="bc-result__ico" [class.bc-result__ico--warn]="broadcastResult.sent === 0">
+          <i-feather [name]="broadcastResult.sent > 0 ? 'check-circle' : 'alert-circle'"></i-feather>
+        </div>
+        <p class="bc-result__title">
+          {{ (broadcastResult.sent > 0 ? 'BROADCAST_DONE' : 'BROADCAST_NONE_SENT') | translate: { count: broadcastResult.sent } }}
+        </p>
+        <p class="bc-result__line" *ngIf="broadcastResult.skipped > 0">{{ 'BROADCAST_SKIPPED' | translate: { count: broadcastResult.skipped } }}</p>
+        <p class="bc-result__line bc-result__line--warn" *ngIf="broadcastResult.failed > 0">{{ 'BROADCAST_FAILED' | translate: { count: broadcastResult.failed } }}</p>
+      </div>
+      <div class="cm-footer">
+        <div class="cm-footer-actions bc-footer-end">
+          <button class="cm-btn cm-btn--primary" type="button" (click)="closeModals()">{{ 'CLOSE' | translate }}</button>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #broadcastForm>
+      <!-- Message -->
+      <div class="cm-section cm-section--border">
+        <textarea
+          class="bc-textarea"
+          rows="5"
+          [maxlength]="maxMessageLength"
+          [placeholder]="'BROADCAST_PLACEHOLDER' | translate"
+          [(ngModel)]="broadcastText"
+          [disabled]="isSendingBroadcast"
+        ></textarea>
+        <div class="bc-hint-row">
+          <small class="bc-hint">{{ 'BROADCAST_NAME_HINT' | translate }}</small>
+          <small class="bc-count">{{ broadcastText.length }}/{{ maxMessageLength }}</small>
+        </div>
+      </div>
+
+      <!-- Who receives it -->
+      <div class="cm-section" [class.cm-section--border]="broadcastPickClients">
+        <div class="bc-label">{{ 'BROADCAST_RECIPIENTS' | translate }}</div>
+        <div class="bc-choice" role="radiogroup">
+          <button type="button" class="bc-choice__btn" role="radio" [attr.aria-checked]="!broadcastPickClients"
+                  [class.bc-choice__btn--on]="!broadcastPickClients" (click)="setBroadcastPickClients(false)" [disabled]="isSendingBroadcast">
+            {{ 'BROADCAST_ALL_ACTIVE' | translate }}<ng-container *ngIf="broadcastAllCountKnown"> ({{ broadcastClients.length }})</ng-container>
+          </button>
+          <button type="button" class="bc-choice__btn" role="radio" [attr.aria-checked]="broadcastPickClients"
+                  [class.bc-choice__btn--on]="broadcastPickClients" (click)="setBroadcastPickClients(true)" [disabled]="isSendingBroadcast">
+            {{ 'BROADCAST_PICK' | translate }}
+          </button>
+        </div>
+        <p class="bc-hint bc-hint--block" *ngIf="!broadcastPickClients && broadcastClients.length === 0">{{ 'BROADCAST_NO_CLIENTS' | translate }}</p>
+      </div>
+
+      <ng-container *ngIf="broadcastPickClients">
+        <div class="cm-section cm-section--border">
+          <div class="cm-search-wrap">
+            <i-feather name="search" class="cm-search-ico"></i-feather>
+            <input class="cm-search-input" type="text" [placeholder]="'SEARCH_CLIENTS' | translate" [(ngModel)]="broadcastSearchTerm" />
+          </div>
+        </div>
+        <div class="cm-list-body bc-list">
+          <div class="cm-client-list">
+            <label *ngFor="let c of filteredBroadcastClients()" class="cm-client-item" [class.cm-client-item--selected]="isBroadcastSelected(c.id)">
+              <input type="checkbox" class="cm-sr-only" [checked]="isBroadcastSelected(c.id)" (change)="toggleBroadcastClient(c.id)" />
+              <span class="cm-checkbox" [class.cm-checkbox--checked]="isBroadcastSelected(c.id)">
+                <i-feather *ngIf="isBroadcastSelected(c.id)" name="check" class="cm-check-ico"></i-feather>
+              </span>
+              <img *ngIf="c.avatar; else bcAvatarFallback" class="cm-client-item__avatar" [src]="c.avatar" [alt]="c.name" (error)="onClientAvatarError(c)" />
+              <ng-template #bcAvatarFallback>
+                <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+              </ng-template>
+              <span class="cm-client-item__name">{{ c.name }}</span>
+            </label>
+            <div class="cm-empty-row" *ngIf="filteredBroadcastClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="cm-footer">
+        <small class="bc-error" *ngIf="broadcastError">{{ broadcastError }}</small>
+        <div class="cm-footer-actions">
+          <span class="cm-footer-count">
+            <ng-container *ngIf="broadcastPickClients || broadcastAllCountKnown">{{ 'BROADCAST_RECIPIENT_COUNT' | translate: { count: broadcastRecipientCount } }}</ng-container>
+          </span>
+          <div class="cm-footer-btns">
+            <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()" [disabled]="isSendingBroadcast">{{ 'BACK' | translate }}</button>
+            <button class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
+              {{ (isSendingBroadcast ? 'BROADCAST_SENDING' : 'BROADCAST_SEND') | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-template>
 
   </div>
 </div>

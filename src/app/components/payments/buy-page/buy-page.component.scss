@@ -1,0 +1,17 @@
+$ink: light-dark(#12213d, #e5ebf4);
+$muted: light-dark(#5f7392, #a6acb4);
+$line: light-dark(#e1e8f0, #33393f);
+$surface: light-dark(#ffffff, #1d2125);
+
+.bp-fields { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+.bp-field {
+  display: flex; flex-direction: column; gap: 6px;
+  > span { font-size: 13px; font-weight: 650; color: $ink; }
+  input {
+    width: 100%; box-sizing: border-box; padding: 11px 12px; font: inherit; font-size: 15px;
+    border: 1px solid $line; border-radius: 10px; background: $surface; color: $ink; outline: none;
+    &:focus { border-color: #44b4df; box-shadow: 0 0 0 3px rgba(68, 180, 223, .14); }
+  }
+}
+.bp-error { color: light-dark(#b42335, #ff8989); font-size: 12.5px; }
+.bp-explain { text-align: start; line-height: 1.45; }

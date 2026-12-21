@@ -8,13 +8,27 @@ import {
 } from 'app/service/body-measurements.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { ClientService } from 'app/service/client.service';
+import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
+import { MANUAL_MEASUREMENT_TYPES, MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
+import { BatchProblem, batchProblems, filledTypes, latestByType } from './measurement-batch';
+import { CLOSE_UNSAVED } from '@config/guard/unsaved-changes.guard';
+import { from } from 'rxjs';
+import { concatMap, finalize, map } from 'rxjs/operators';
+import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
+import { intlLocale } from '@shared/i18n/app-lang';
+import { yearIfOther } from '@shared/models/date-year';
+import { inMeasurementPeriod, measurementDay, signedChange } from '@shared/models/measurement-period';
+
+/** The colour of a change: the usual way (green), the other way (amber), unchanged (grey). */
+type ChangeTone = 'good' | 'bad' | 'flat';
 
 @Component({
   selector: 'app-body-measurements',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent],
   templateUrl: './body-measurements.component.html',
   styleUrls: ['./body-measurements.component.scss'],
 })
@@ -34,6 +48,8 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   @Input() targetWeight: number | null | undefined = null;
 
   loading = false;
+  /** The measurements arrived once: the chart and history show from then on (the section loader before). */
+  loaded = false;
   saving = false;
   deletingId: string | null = null;
   error: string | null = null;
@@ -41,6 +57,13 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   search = '';
   selectedType = 'BODYWEIGHT';
   historyLimit = this.historyPageSize;
+
+  /**
+   * « Du … au … » (2026-12-19): the curve, its change and the history only between these two days (« 2026-12-19 »,
+   * empty = open). Kept when another measure is chosen, to compare them over the same days.
+   */
+  periodFrom = '';
+  periodTo = '';
 
   showAddModal = false;
   valueTouched = false;
@@ -59,13 +82,24 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
 
   measurementTypes: MeasurementTypeItem[] = MEASUREMENT_TYPES;
 
+  /* « Saisir plusieurs mesures » (2026-12-09): every measure typed by hand, one date for all. */
+  readonly batchTypes: MeasurementTypeItem[] = MANUAL_MEASUREMENT_TYPES;
+  showBatchModal = false;
+  batchValues: Record<string, number | null> = {};
+  batchDate = '';
+  batchSaving = false;
+  batchError: string | null = null;
+  private askingToCloseBatch = false;
+
   constructor(
     private bodyMeasurementsService: BodyMeasurementsService,
     private route: ActivatedRoute,
     private coachSettingsService: CoachSettingsService,
     private clientService: ClientService,
     private translate: TranslateService,
-    private location: Location
+    private location: Location,
+    private profileCache: ClientProfileCacheService,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   ngOnInit(): void {
@@ -105,18 +139,30 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.loading = true;
+    const clientId = this.clientId;
     this.error = null;
+    // The client profile already read them (dashboard): shown at once, refreshed when older than a minute.
+    const known = this.profileCache.snapshot<BodyMeasurement[]>('measurements', clientId);
+    if (known) {
+      this.measurements = known;
+      this.loaded = true;
+      if (this.profileCache.isFresh('measurements', clientId)) return;
+    }
+    this.loading = !known;
 
-    this.bodyMeasurementsService.getByClient(this.clientId).subscribe({
+    // Shown in place by the section loader, without the full-screen loader.
+    this.profileCache.load<BodyMeasurement[]>('measurements', '', clientId).subscribe({
       next: (items) => {
+        if (clientId !== this.clientId) return;
         this.measurements = items || [];
         this.loading = false;
+        this.loaded = true;
       },
       error: (err) => {
         console.error('loadMeasurements failed:', err);
         this.error = this.translate.instant('LOAD_MEASUREMENTS_ERROR');
         this.loading = false;
+        this.loaded = true;
       },
     });
   }
@@ -132,7 +178,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.bodyMeasurementsService.getClientProfile(this.clientId).subscribe({
+    this.bodyMeasurementsService.getClientProfile(this.clientId, true).subscribe({
       next: (profile) => {
         this.targetWeight = this.toNullableNumber(profile?.targetWeight);
       },
@@ -167,7 +213,126 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     this.showAddModal = false;
   }
 
-  saveMeasurement(): void {
+  openBatchModal(): void {
+    if (!this.allowAdd) return;
+    this.batchValues = {};
+    this.batchDate = this.today;
+    this.batchError = null;
+    this.showBatchModal = true;
+  }
+
+  /** A click beside the window, × or « Annuler »: asks first when measures were typed. */
+  async closeBatchModal(): Promise<void> {
+    if (this.batchSaving || this.askingToCloseBatch) return;
+    if (this.batchFilled.length) {
+      this.askingToCloseBatch = true;
+      const close = await this.confirmDialog.ask(CLOSE_UNSAVED);
+      this.askingToCloseBatch = false;
+      if (!close) return;
+    }
+    this.showBatchModal = false;
+  }
+
+  /** The measures typed in the window, in its order. */
+  get batchFilled(): MeasurementTypeItem[] {
+    return filledTypes(this.batchValues, this.batchTypes);
+  }
+
+  get batchProblems(): Record<string, BatchProblem> {
+    return batchProblems(this.batchValues, this.batchTypes, (value, type) => this.toStoredValue(value, type));
+  }
+
+  batchFieldError(type: MeasurementTypeItem): string | null {
+    const problem = this.batchProblems[type.key];
+    if (!problem) return null;
+    if (problem === 'POSITIVE') return this.translate.instant('MEASUREMENT_VALUE_POSITIVE');
+    return this.translate.instant('MEASUREMENT_VALUE_RANGE', {
+      min: this.formatValue(this.toDisplayValue(type.min, type)),
+      max: this.formatValue(this.toDisplayValue(type.max, type)),
+      unit: this.getDisplayUnit(type),
+    });
+  }
+
+  get batchDateError(): string | null {
+    if (!this.batchDate) return this.translate.instant('MEASUREMENT_DATE_REQUIRED');
+    return this.batchDate > this.today ? this.translate.instant('MEASUREMENT_DATE_FUTURE') : null;
+  }
+
+  /** What stops the save, said under the button (never a grey button without a reason). */
+  get batchMissing(): string | null {
+    if (!this.batchFilled.length) return this.translate.instant('MEASUREMENTS_BATCH_EMPTY');
+    if (this.batchDateError) return this.batchDateError;
+    if (Object.keys(this.batchProblems).length) return this.translate.instant('MEASUREMENTS_BATCH_FIX');
+    return null;
+  }
+
+  get batchSaveLabel(): string {
+    const count = this.batchFilled.length;
+    if (this.batchSaving) return this.translate.instant('SAVING');
+    if (!count) return this.translate.instant('SAVE_MEASUREMENT');
+    return this.translate.instant(count === 1 ? 'MEASUREMENTS_BATCH_SAVE_ONE' : 'MEASUREMENTS_BATCH_SAVE_MANY', { count });
+  }
+
+  /** One record per measure typed, one after the other; the ones saved leave the window (a retry does not double them). */
+  async saveBatch(): Promise<void> {
+    if (!this.clientId || this.batchSaving || this.batchMissing) return;
+    const date = this.batchDate;
+    const payloads: BodyMeasurement[] = this.batchFilled.map((type) => ({
+      clientId: this.clientId,
+      measurementType: type.key,
+      value: this.toStoredValue(Number(this.batchValues[type.key]), type),
+      unit: type.unit,
+      date,
+      note: '',
+    }));
+    const weight = payloads.find((payload) => payload.measurementType === 'BODYWEIGHT');
+    if (weight && !(await this.confirmUnusualWeighIn(weight))) return;
+    if (this.batchSaving) return;
+
+    this.batchSaving = true;
+    this.batchError = null;
+    let failed = false;
+    from(payloads)
+      .pipe(
+        concatMap((payload) => this.bodyMeasurementsService.create(payload).pipe(map(() => payload.measurementType))),
+        finalize(() => {
+          this.batchSaving = false;
+          this.profileCache.forget('measurements', this.clientId);
+          this.loadMeasurements();
+          if (!failed) this.showBatchModal = false;
+        }),
+      )
+      .subscribe({
+        next: (savedType) => {
+          delete this.batchValues[savedType];
+        },
+        error: (err) => {
+          console.error('saveBatch failed:', err);
+          failed = true;
+          this.batchError = this.translate.instant('MEASUREMENTS_BATCH_PARTIAL');
+        },
+      });
+  }
+
+  /** The latest value of a measure for the list (« 72,4 kg »), '' when there is none. */
+  latestLabel(type: MeasurementTypeItem): string {
+    const latest = this.latestByType[type.key];
+    if (!latest) return '';
+    const unit = this.getDisplayUnit(type);
+    return `${this.formatValue(this.toDisplayValue(latest.value, type))}${unit ? ' ' + unit : ''}`;
+  }
+
+  private get latestByType(): Record<string, BodyMeasurement> {
+    if (this.latestSource !== this.measurements) {
+      this.latestSource = this.measurements;
+      this.latestCache = latestByType(this.measurements);
+    }
+    return this.latestCache;
+  }
+  private latestSource: BodyMeasurement[] | null = null;
+  private latestCache: Record<string, BodyMeasurement> = {};
+
+  async saveMeasurement(): Promise<void> {
     this.valueTouched = true;
     this.dateTouched = true;
     this.noteTouched = true;
@@ -186,12 +351,15 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
       note: this.addForm.note || '',
     };
 
+    if (!(await this.confirmUnusualWeighIn(payload)) || this.saving) return;
+
     this.saving = true;
 
     this.bodyMeasurementsService.create(payload).subscribe({
       next: () => {
         this.saving = false;
         this.showAddModal = false;
+        this.profileCache.forget('measurements', this.clientId);
         this.loadMeasurements();
       },
       error: (err) => {
@@ -199,6 +367,24 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
         this.error = this.translate.instant('SAVE_MEASUREMENT_ERROR');
         this.saving = false;
       },
+    });
+  }
+
+  /**
+   * A weigh-in more than 20 % away from the closest one asks first (2026-11-26, as on the mobile: a 20 kg typo broke a
+   * client's curve). « Corriger » goes back to the form, the value kept.
+   */
+  private confirmUnusualWeighIn(payload: BodyMeasurement): Promise<boolean> {
+    if (payload.measurementType !== 'BODYWEIGHT') return Promise.resolve(true);
+    const unusual = unusualWeighIn(Number(payload.value), payload.date, this.measurements);
+    if (!unusual) return Promise.resolve(true);
+    const locale = this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    return this.confirmDialog.ask({
+      title: 'MEASUREMENT_UNUSUAL_TITLE',
+      text: 'MEASUREMENT_UNUSUAL_TEXT',
+      params: { percent: signedPercent(unusual.percent), date: weighInDateLabel(unusual.closest, locale) },
+      confirm: 'MEASUREMENT_UNUSUAL_SAVE',
+      cancel: 'MEASUREMENT_UNUSUAL_FIX',
     });
   }
 
@@ -268,10 +454,122 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     return !this.valueError && !this.dateError && !this.noteError;
   }
 
-  get selectedMeasurements(): BodyMeasurement[] {
+  /** Every record of the measure shown, oldest first (« Dernière mesure » is the latest of all, whatever the period). */
+  get typeMeasurements(): BodyMeasurement[] {
     return this.measurements
       .filter((item) => item.measurementType === this.selectedType)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }
+
+  /** The records of the measure shown within « Du … au … », oldest first: the curve and the history. */
+  get selectedMeasurements(): BodyMeasurement[] {
+    return this.typeMeasurements.filter((item) => inMeasurementPeriod(item.date, this.periodFrom, this.periodTo));
+  }
+
+  get hasPeriod(): boolean {
+    return !!(this.periodFrom || this.periodTo);
+  }
+
+  onPeriodChange(): void {
+    this.historyLimit = this.historyPageSize;
+  }
+
+  clearPeriod(): void {
+    this.periodFrom = '';
+    this.periodTo = '';
+    this.historyLimit = this.historyPageSize;
+  }
+
+  /**
+   * Without a period, next to « Dernière mesure »: « −7,8 kg depuis le 2 juin », the first record to the last; null below
+   * two records or when a period is chosen (its change is then the top of the card, [periodSummary]).
+   */
+  get curveChange(): { label: string; tone: ChangeTone } | null {
+    const items = this.selectedMeasurements;
+    if (this.hasPeriod || items.length < 2) return null;
+    const type = this.currentType;
+    const value = this.toDisplayValue(items[items.length - 1].value, type) - this.toDisplayValue(items[0].value, type);
+    const change = `${signedChange(value, (v) => this.formatValue(v))} ${this.getDisplayUnit(type)}`.trim();
+    const label = this.translate.instant('MEASUREMENTS_CHANGE_SINCE', { change, date: this.dayLabel(items[0].date) });
+    return { label, tone: this.changeTone(value, type.key) };
+  }
+
+  /**
+   * A period chosen (2026-12-20), the top of the card says what the coach came for, in big: « Évolution du 3 sept. au
+   * 26 nov. », « −3,2 kg », « de 88,1 à 84,9 kg · 7 mesures »; one record: « Le 1 oct. », « 86,9 kg », « Une seule
+   * mesure sur cette période ». Not the latest record of all, which may be outside the period. Null without a period or
+   * without a record in it.
+   */
+  get periodSummary(): { caption: string; value: string; unit: string; detail: string; tone: ChangeTone | 'single' } | null {
+    const items = this.selectedMeasurements;
+    if (!this.hasPeriod || !items.length) return null;
+    const type = this.currentType;
+    const unit = this.getDisplayUnit(type);
+    const first = items[0];
+    const last = items[items.length - 1];
+    const firstValue = this.toDisplayValue(first.value, type);
+    if (items.length === 1) {
+      return {
+        caption: this.translate.instant('MEASUREMENTS_ON_DAY', { date: this.dayLabel(first.date) }),
+        value: this.formatValue(firstValue),
+        unit,
+        detail: this.translate.instant('MEASUREMENTS_ONLY_ONE'),
+        tone: 'single',
+      };
+    }
+    const lastValue = this.toDisplayValue(last.value, type);
+    const change = lastValue - firstValue;
+    const values = this.translate.instant('MEASUREMENTS_VALUES_FROM_TO', {
+      start: this.formatValue(firstValue),
+      end: `${this.formatValue(lastValue)} ${unit}`.trim(),
+    });
+    const count = this.translate.instant('MEASUREMENTS_RECORD_COUNT', { count: items.length });
+    return {
+      caption: this.translate.instant('MEASUREMENTS_CHANGE_TITLE', { from: this.dayLabel(first.date), to: this.dayLabel(last.date) }),
+      value: signedChange(change, (v) => this.formatValue(v)),
+      unit,
+      detail: `${values} · ${count}`,
+      tone: this.changeTone(change, type.key),
+    };
+  }
+
+  /** The first and last days under the curve (« 3 sept. » … « 26 nov. »). */
+  get chartDates(): { first: string; last: string } | null {
+    const items = this.selectedMeasurements;
+    if (!items.length) return null;
+    return { first: this.dayLabel(items[0].date), last: items.length > 1 ? this.dayLabel(items[items.length - 1].date) : '' };
+  }
+
+  /** « −0,2 » in a history row: the change from the record just before it (even outside the period); null for the first. */
+  historyDelta(item: BodyMeasurement): { label: string; tone: ChangeTone } | null {
+    const all = this.typeMeasurements;
+    const previous = all[all.indexOf(item) - 1];
+    if (!previous) return null;
+    const type = this.currentType;
+    const change = this.toDisplayValue(item.value, type) - this.toDisplayValue(previous.value, type);
+    return { label: signedChange(change, (v) => this.formatValue(v)), tone: this.changeTone(change, type.key) };
+  }
+
+  /**
+   * Green when the value went the usual way (down for weight, fat and waist, up for biceps, shoulders, chest and thighs,
+   * as in the coach's app), amber the other way, grey unchanged.
+   */
+  private changeTone(change: number, key: string): ChangeTone {
+    const rounded = Math.round(change * 10);
+    if (rounded === 0) return 'flat';
+    return (rounded < 0) === BodyMeasurementsComponent.lowerIsBetter(key) ? 'good' : 'bad';
+  }
+
+  /** Measures where a drop is the usual goal (the coach's app `_lowerIsBetter`). */
+  private static lowerIsBetter(key: string): boolean {
+    return !['BICEPS_RIGHT', 'BICEPS_LEFT', 'SHOULDERS', 'CHEST', 'QUADRICEPS_RIGHT', 'QUADRICEPS_LEFT'].includes(key);
+  }
+
+  /** « 3 sept. », « 3 sept. 2025 » for another year. */
+  private dayLabel(value: string): string {
+    const date = measurementDay(value);
+    if (!date) return '';
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), { day: 'numeric', month: 'short', ...yearIfOther(date) });
   }
 
   get history(): BodyMeasurement[] {
@@ -293,7 +591,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   get latestMeasurement(): BodyMeasurement | null {
-    const items = this.selectedMeasurements;
+    const items = this.typeMeasurements;
     return items.length ? items[items.length - 1] : null;
   }
 
@@ -431,7 +729,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   formatDate(value: string): string {
-    return new Date(value).toLocaleDateString(this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US', {
+    return new Date(value).toLocaleDateString(intlLocale(this.translate.currentLang, 'en-US'), {
       weekday: 'short',
       month: 'short',
       day: '2-digit',
@@ -461,19 +759,25 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     return type.unit;
   }
 
-  deleteMeasurement(item: BodyMeasurement): void {
+  async deleteMeasurement(item: BodyMeasurement): Promise<void> {
     if (!this.allowDelete || !item.id || this.deletingId) return;
 
-    const confirmed = window.confirm(
-      this.translate.instant('DELETE_MEASUREMENT_CONFIRM', { measurement: this.translate.instant(this.currentType.label).toLowerCase() })
-    );
-    if (!confirmed) return;
+    // The app's own question window (2026-12-09), instead of the browser's.
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.DELETE_MEASUREMENT_TITLE',
+      text: 'CONFIRM_ACTION.DELETE_MEASUREMENT_TEXT',
+      params: { measurement: this.translate.instant(this.currentType.label).toLowerCase() },
+      confirm: 'DELETE',
+      icon: 'trash-2',
+    });
+    if (!confirmed || this.deletingId || !this.measurements.some((measurement) => measurement.id === item.id)) return;
 
     this.deletingId = item.id;
     this.error = null;
     this.bodyMeasurementsService.delete(item.id).subscribe({
       next: () => {
         this.measurements = this.measurements.filter((measurement) => measurement.id !== item.id);
+        this.profileCache.forget('measurements', this.clientId);
         this.deletingId = null;
       },
       error: (err) => {
@@ -525,7 +829,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
     if (!this.clientId) return;
 
     if (this.clientId === sessionStorage.getItem('userId')) {
-      this.coachSettingsService.loadConfig().subscribe({
+      this.coachSettingsService.loadConfig(true).subscribe({
         next: (config) => {
           this.weightUnit = config.defaults?.weightUnit === 'lbs' ? 'lbs' : 'kg';
           this.measurementUnit = config.defaults?.measurementUnit === 'in' ? 'in' : 'cm';
@@ -535,12 +839,27 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.clientService.getClientById(this.clientId).subscribe({
+    // A coach looking at their own client: the units are the coach's own settings (already loaded and shared).
+    const knownClient = this.profileCache.snapshot<any>('client', this.clientId);
+    const knownCoachId = knownClient?.coachId || knownClient?.coach?.id;
+    if (knownCoachId && knownCoachId === sessionStorage.getItem('userId')) {
+      this.coachSettingsService.loadConfig(true).subscribe({
+        next: (config) => {
+          this.weightUnit = config.defaults?.weightUnit === 'lbs' ? 'lbs' : 'kg';
+          this.measurementUnit = config.defaults?.measurementUnit === 'in' ? 'in' : 'cm';
+        },
+        error: (err) => console.warn('Could not load coach unit preferences:', err),
+      });
+      return;
+    }
+
+    // The units only refine the display (the cached ones are shown meanwhile): no full-screen loader.
+    this.clientService.getClientById(this.clientId, true).subscribe({
       next: (client) => {
         const coachId = client.coachId || client.coach?.id;
         if (!coachId) return;
 
-        this.coachSettingsService.getConfigForCoach(coachId).subscribe({
+        this.coachSettingsService.getConfigForCoach(coachId, true).subscribe({
           next: (config) => {
             this.weightUnit = config.defaults?.weightUnit === 'lbs' ? 'lbs' : 'kg';
             this.measurementUnit = config.defaults?.measurementUnit === 'in' ? 'in' : 'cm';

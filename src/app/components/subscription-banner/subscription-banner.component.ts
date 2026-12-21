@@ -6,11 +6,12 @@ import { FeatherModule } from 'angular-feather';
 import { Subject } from 'rxjs';
 import { filter, switchMap, takeUntil } from 'rxjs/operators';
 
-import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { SubscriptionNoticeService } from 'app/service/subscription-notice.service';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
-import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { CHECKOUT_PATH, PAY_INVOICE_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { KEEP_CLIENTS_PATH } from 'app/components/free-plan-keep-clients/keep-clients.path';
+import { BANNER_HIDDEN_ON_KEY, bannerCanBeHidden, bannerHiddenToday, localDay } from './banner-hide';
 
 /** The trial banner appears in the last 7 days. */
 export const TRIAL_BANNER_DAYS = 7;
@@ -20,9 +21,21 @@ export interface BannerView {
   icon: string;
   textKey: string;
   textParams?: Record<string, unknown>;
-  actionKey: string;
-  /** 'pay' = pay the open invoice now (Flouci); 'checkout' = payment screen. */
-  action: 'pay' | 'checkout';
+  /** No button when absent (payment incident: nothing to do, the access continues). */
+  actionKey?: string;
+  /**
+   * 'pay' = page of the open invoice (amount, then confirmation); 'checkout' = payment screen; 'keep' = choose the
+   * clients kept on the free plan (test 15).
+   */
+  action?: 'pay' | 'checkout' | 'keep';
+  /** A second, lighter button (test 15: « Choisir une offre » next to « Garder mes clients »). */
+  secondaryActionKey?: string;
+  secondaryAction?: 'checkout';
+  /**
+   * 2026-12-19: what it means for the coach's clients, after the text: their programs are paused now
+   * (BANNER_CLIENTS_PAUSED) or will be once the access ends (BANNER_CLIENTS_LATER).
+   */
+  clientsKey?: string;
 }
 
 /**
@@ -39,13 +52,13 @@ export interface BannerView {
 })
 export class SubscriptionBannerComponent implements OnInit, OnDestroy {
   view: BannerView | null = null;
-  paying = false;
   private state: CoachSubscriptionState | null = null;
+  /** « × » pressed today on an information banner (trial days left): hidden until tomorrow. */
+  hiddenToday = bannerHiddenToday(SubscriptionBannerComponent.savedDay(), new Date());
   private destroy$ = new Subject<void>();
 
   constructor(
     private stateService: CoachSubscriptionStateService,
-    private billing: CoachBillingService,
     private notices: SubscriptionNoticeService,
     private router: Router,
   ) {}
@@ -73,47 +86,111 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  act(): void {
+  /** The banner on screen: an information banner hidden today is not shown. */
+  get shown(): BannerView | null {
+    return this.view && !(this.canHide && this.hiddenToday) ? this.view : null;
+  }
+
+  get canHide(): boolean {
+    return bannerCanBeHidden(this.view);
+  }
+
+  hideForToday(): void {
+    this.hiddenToday = true;
+    try {
+      localStorage.setItem(BANNER_HIDDEN_ON_KEY, localDay(new Date()));
+    } catch {
+      // Storage refused (private mode): hidden until the page is reloaded.
+    }
+  }
+
+  private static savedDay(): string | null {
+    try {
+      return localStorage.getItem(BANNER_HIDDEN_ON_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  act(which: 'main' | 'secondary' = 'main'): void {
     const view = this.view;
-    if (!view || this.paying) return;
+    const action = which === 'secondary' ? view?.secondaryAction : view?.action;
+    if (!view || !action) return;
+    if (action === 'keep') {
+      void this.router.navigate([KEEP_CLIENTS_PATH]);
+      return;
+    }
     const invoiceId = this.state?.openInvoiceId;
-    if (view.action === 'pay' && invoiceId) {
-      // Late payment: one click to Flouci for the open invoice (Flouci for everyone for now, SUB-20).
-      this.paying = true;
-      this.billing.initiateInvoicePayment(invoiceId, 'FLOUCI').subscribe({
-        next: (response) => {
-          const url = response?.redirectUrl?.trim();
-          if (url) {
-            this.redirectTo(url);
-            return;
-          }
-          this.paying = false;
-          void this.router.navigate([CHECKOUT_PATH]);
-        },
-        error: () => {
-          this.paying = false;
-          void this.router.navigate([CHECKOUT_PATH]);
-        },
-      });
+    if (action === 'pay' && invoiceId) {
+      // Late payment: the invoice page shows the amount and the method (or saved card) and pays only after the
+      // coach confirms (payment audit CE-M6); the banner never charges in one click.
+      void this.router.navigate([PAY_INVOICE_PATH], { queryParams: { invoiceId } });
       return;
     }
     void this.router.navigate([CHECKOUT_PATH]);
   }
 
-  protected redirectTo(url: string): void {
-    window.location.assign(url);
+  static viewOf(state: CoachSubscriptionState | null): BannerView | null {
+    const view = SubscriptionBannerComponent.accessViewOf(state);
+    const clientsKey = view && state ? SubscriptionBannerComponent.clientsKeyOf(state, view) : null;
+    return view && clientsKey ? { ...view, clientsKey } : view;
   }
 
-  static viewOf(state: CoachSubscriptionState | null): BannerView | null {
-    if (!state) return null;
+  /**
+   * 2026-12-19: the coach's clients see « Programme en pause » while the account is blocked or over the free plan
+   * (server rule, said by clientProgramsPause: before the end, only when the free plan cannot hold every client).
+   * Nothing during a payment incident (nobody is cut), nor before a trial the saved card pays.
+   */
+  private static clientsKeyOf(state: CoachSubscriptionState, view: BannerView): string | null {
+    if (!state.clientProgramsPause || view.textKey === 'BANNER_PAYMENT_INCIDENT' || view.textKey === 'BANNER_NO_SUBSCRIPTION') return null;
+    // Blocked, or the free plan over its limit (test 15): paused now, until the coach pays or keeps few enough.
+    if (state.readOnly) return 'BANNER_CLIENTS_PAUSED';
+    if (state.status === 'TRIAL' && state.autoCharge) return null;
+    return view.tone === 'danger' ? null : 'BANNER_CLIENTS_LATER';
+  }
+
+  private static accessViewOf(state: CoachSubscriptionState | null): BannerView | null {
+    // 2026-12-20: invited coach: full access and nothing to pay, so no trial, plan or payment banner.
+    if (!state || state.complimentary) return null;
+    // Payment incident (admin switch): paying is impossible for now, nobody is cut; no button to press.
+    if (state.paymentIncident && state.status && (state.status !== 'ACTIVE' || state.openInvoiceId)) {
+      return { tone: 'info', icon: 'info', textKey: 'BANNER_PAYMENT_INCIDENT' };
+    }
+    // Audit 2026-11-27: let in without paying during a payment incident, now over: access until the end of its extra
+    // days, then read only again unless the open invoice is paid.
+    if (!state.readOnly && state.cutoffDeferredUntil && state.status && ['EXPIRED', 'CANCELLED', 'PENDING'].includes(state.status)) {
+      return {
+        tone: 'warning',
+        icon: 'clock',
+        textKey: 'BANNER_INCIDENT_ACCESS_UNTIL',
+        textParams: { date: SubscriptionBannerComponent.lastDayOf(state.cutoffDeferredUntil, state.timeZone) },
+        actionKey: 'BANNER_PAY',
+        action: state.openInvoiceId ? 'pay' : 'checkout',
+      };
+    }
     switch (state.status) {
       case 'TRIAL': {
+        // YoSales counts today: 1 = today is the last day (the "Last day" email goes out at 1), 0 = the trial is over.
         const days = state.trialDaysLeft;
         if (days == null || days > TRIAL_BANNER_DAYS) return null;
+        if (days <= 0 && state.cutoffDeferredUntil) {
+          // Trial over but the cut-off was put off (admin deferral / after an incident): access until that day.
+          return {
+            tone: 'warning',
+            icon: 'clock',
+            textKey: 'BANNER_ACCESS_KEPT_UNTIL',
+            textParams: { date: SubscriptionBannerComponent.lastDayOf(state.cutoffDeferredUntil, state.timeZone) },
+            actionKey: 'NOTICE_CHOOSE_PLAN',
+            action: 'checkout',
+          };
+        }
+        if (days <= 0) {
+          return { tone: 'danger', icon: 'lock', textKey: 'BANNER_TRIAL_OVER', actionKey: 'NOTICE_CHOOSE_PLAN', action: 'checkout' };
+        }
         return {
           tone: 'info',
           icon: 'clock',
-          textKey: days === 0 ? 'BANNER_TRIAL_LAST_DAY' : days === 1 ? 'BANNER_TRIAL_ONE_DAY' : 'BANNER_TRIAL_DAYS',
+          textKey: days === 1 ? 'BANNER_TRIAL_LAST_DAY' : days === 2 ? 'BANNER_TRIAL_ONE_DAY' : 'BANNER_TRIAL_DAYS',
           textParams: { count: days },
           actionKey: 'UPGRADE_TO_PAID_PLAN',
           action: 'checkout',
@@ -138,12 +215,40 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
       case 'PENDING':
         return { tone: 'danger', icon: 'lock', textKey: 'BANNER_PENDING', actionKey: 'BANNER_PAY', action: 'checkout' };
       case 'ACTIVE':
+        // Test 15 (2026-12-19): moved to the free plan with more active clients than it allows: read-only until the
+        // coach keeps few enough (the others are archived) or chooses a plan.
+        if (state.freePlanOverLimit) {
+          return {
+            tone: 'danger',
+            icon: 'lock',
+            textKey: 'BANNER_FREE_PLAN_OVER_LIMIT',
+            textParams: { max: state.maxActiveClients ?? '', count: state.activeClients ?? '' },
+            actionKey: 'FREE_PLAN_KEEP_ACTION',
+            action: 'keep',
+            secondaryActionKey: 'NOTICE_CHOOSE_PLAN',
+            secondaryAction: 'checkout',
+          };
+        }
         return null;
       default:
         // No subscription at all: read-only.
         return state.readOnly
           ? { tone: 'danger', icon: 'lock', textKey: 'BANNER_NO_SUBSCRIPTION', actionKey: 'NOTICE_CHOOSE_PLAN', action: 'checkout' }
           : null;
+    }
+  }
+
+  /**
+   * Last day of access before an instant that is the first one without access (midnight, coach zone): the day
+   * before, as dd/MM/yyyy.
+   */
+  static lastDayOf(firstInstantWithout: string, timeZone?: string | null): string {
+    const at = new Date(new Date(firstInstantWithout).getTime() - 1000);
+    if (isNaN(at.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('fr-FR', { timeZone: timeZone || 'Africa/Tunis', day: '2-digit', month: '2-digit', year: 'numeric' }).format(at);
+    } catch {
+      return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(at);
     }
   }
 

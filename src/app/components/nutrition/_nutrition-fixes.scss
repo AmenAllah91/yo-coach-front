@@ -1,0 +1,45 @@
+/* =====================================================================
+   « À corriger » box by box (2026-12-07), as in the workout editor:
+   only the wrong box is framed in red, a short message under it; the
+   day's badge is a button that goes to the first box (nutrition-fixes.ts).
+   ===================================================================== */
+
+.np-root .wk-day-editor__status.wk-day-editor__status--fix {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #fcd34d !important;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.np-root .wk-day-editor__status--fix:hover { text-decoration: underline; }
+.np-root .wk-day-editor__status--fix:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+.np-root .wk-day-editor__statusico { display: inline-flex; width: 13px; height: 13px; }
+
+.np-root .np-input.is-invalid,
+.np-root .np-foods__qty input.is-invalid {
+  border-color: light-dark(#dc2626, #ff7a72) !important;
+  background: light-dark(#fff5f5, #2a1b1b) !important;
+  box-shadow: 0 0 0 3px light-dark(rgba(220, 38, 38, .14), rgba(255, 122, 114, .18)) !important;
+}
+
+.np-root .np-input.is-invalid:focus,
+.np-root .np-foods__qty input.is-invalid:focus {
+  box-shadow: 0 0 0 3px light-dark(rgba(220, 38, 38, .28), rgba(255, 122, 114, .3)) !important;
+}
+
+.np-root .np-fix {
+  display: block;
+  margin: 4px 0 0;
+  color: light-dark(#dc2626, #ff7a72);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Under a food line: in its own grid line, from the name to the end. */
+.np-root .np-foods__row > .np-fix {
+  grid-column: 2 / -1;
+  margin: 0;
+}

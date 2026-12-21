@@ -1,0 +1,67 @@
+/* Meal / recipe total. Brand: navy #0f172a, blue #44b4df; macro colours: protein blue, carbs amber, fat violet. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.mt {
+  padding: 16px;
+  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border-radius: 14px;
+  background: light-dark(#fff, #1d2125);
+}
+
+.mt__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mt__title {
+  display: grid;
+  gap: 2px;
+}
+
+.mt__title strong {
+  color: light-dark(#0f172a, #e8ecf6);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.mt__title small {
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+}
+
+.mt__switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: light-dark(#f1f5f9, #15181d);
+}
+
+.mt__switch button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: light-dark(#475569, #bfc5ce);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mt__switch button.active {
+  color: light-dark(#0f172a, #e8ecf6);
+  background: light-dark(#fff, #1d2125);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.mt__chart {
+  max-width: 460px;
+}

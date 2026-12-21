@@ -18,7 +18,7 @@
           <td><strong>{{('ADMIN_HISTORY_'+e.action)|translate}}</strong><p *ngIf="e.reason" class="audit-note">{{e.reason}}</p></td>
           <td><a *ngIf="e.coachId" class="coach-name" [routerLink]="['/admin/coaches',e.coachId]">{{e.coachName}}</a><small *ngIf="e.coachId">{{e.email}}</small><small class="id" *ngIf="e.coachId">{{e.coachId}}</small>
             <span *ngIf="!e.coachId">{{e.planName||'—'}}</span><small *ngIf="e.planId">{{'COACH_PLAN'|translate}} #{{e.planId}}</small></td>
-          <td><div class="change" *ngFor="let c of changes(e)"><small>{{('ADMIN_HISTORY_FIELD_'+c.key)|translate}}</small><span>{{value(c.key,c.before)|translate}} → <strong>{{value(c.key,c.after)|translate}}</strong></span></div></td>
+          <td><div class="change" *ngFor="let c of changes(e)"><small>{{('ADMIN_HISTORY_FIELD_'+c.key)|translate}}</small><span>{{value(c.key,c.before)|translate}} <span class="dir-arrow" aria-hidden="true">→</span> <strong>{{value(c.key,c.after)|translate}}</strong></span></div></td>
         </tr></tbody></table></div>
       <div class="pagination"><span>{{'COACH_RESULTS'|translate:{count:data.totalElements} }}</span><div><button type="button" class="secondary-btn" [disabled]="filters.page===0" (click)="page(-1)">{{'COACH_PREVIOUS'|translate}}</button><span>{{filters.page+1}}</span><button type="button" class="secondary-btn" [disabled]="lastPage" (click)="page(1)">{{'COACH_NEXT'|translate}}</button></div></div>
     </ng-container>

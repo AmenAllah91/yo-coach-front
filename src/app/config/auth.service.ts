@@ -3,56 +3,12 @@ import {KeycloakService} from 'keycloak-angular';
 import {from, Observable} from 'rxjs';
 import {jwtDecode} from "jwt-decode";
 import {environment} from "@env/environment";
+import { isPublicCoachHostname } from './public-coach-host';
+import { TeamSpaceService } from '../service/team-space.service';
 
 export interface AuthConfig {
   redirectUrlLogin: string;
   redirectUrlLogout: string;
-}
-function isPublicCoachHostname(host: string): boolean {
-  if (!host) return false;
-
-  const normalized = host.toLowerCase();
-
-  const privateHosts = [
-    'localhost',
-
-    'integration.yo-coach.app',
-    'www.integration.yo-coach.app',
-
-    'account.yo-coach.app',
-    'www.account.yo-coach.app',
-
-    'login-int.yo-coach.app',
-    'www.login-int.yo-coach.app',
-
-    'login-int.yo-coach.app',
-    'www.login-int.yo-coach.app',
-
-    'minio.yo-coach.app',
-    'www.minio.yo-coach.app',
-
-    'minio-int.yo-coach.app',
-    'www.minio-int.yo-coach.app',
-
-    'minio-console.yo-coach.app',
-    'www.minio-console.yo-coach.app',
-
-    'minio-console-int.yo-coach.app',
-    'www.minio-console-int.yo-coach.app',
-
-    'yo-coach.app',
-    'www.yo-coach.app'
-  ];
-
-  if (normalized.startsWith('localhost')) {
-    return false;
-  }
-
-  if (privateHosts.includes(normalized)) {
-    return false;
-  }
-
-  return normalized.endsWith('.yo-coach.app');
 }
 @Injectable({
   providedIn: 'root'
@@ -83,23 +39,29 @@ export class AuthService {
     if (!this.isAuthEnabled()) return;
 
     try {
-      const profile = await this.keycloak.loadUserProfile();
+      // The Keycloak profile only completes names missing from the token (getCurrentUserDetails): it loads in
+      // the background instead of delaying the start of the app.
+      void this.keycloak.loadUserProfile().catch(() => undefined);
       const token = await this.keycloak.getToken();
       const decoded: any = jwtDecode(token);
 
       const username = decoded.preferred_username;
-      const userId = decoded.sub;
-      const roles = decoded.realm_access?.roles || [];
+      // Team of coaches (TEAM-10): in a head coach's space the screens work as that coach (his id, coach roles),
+      // as the server does; the person who acts stays in « actorId ».
+      const userId = TeamSpaceService.storedOwnerId() ?? decoded.sub;
+      const roles = TeamSpaceService.effectiveRoles(decoded.realm_access?.roles || []);
 
       sessionStorage.setItem('authToken', token);
       sessionStorage.setItem('username', username);
       sessionStorage.setItem('userId', userId);
+      sessionStorage.setItem('actorId', decoded.sub);
       sessionStorage.setItem('roles', JSON.stringify(roles));
 
     } catch (err) {
       console.error('Failed to store user info', err);
     }
   }  public logout(): void {
+    TeamSpaceService.clear();
     this.keycloak.logout(environment.apiUrl).then(()=>{
       sessionStorage.removeItem('authToken');
       sessionStorage.removeItem('username');
@@ -125,9 +87,7 @@ export class AuthService {
   }
 
   isLoggedIn():  boolean {
-    const loggedIn = this.keycloak.isLoggedIn();
-    console.log('AuthService - isLoggedIn:', loggedIn);
-    return loggedIn;
+    return this.keycloak.isLoggedIn();
   }
 
   getUsername(): string {
@@ -167,7 +127,7 @@ export class AuthService {
       if (!token) return null;
 
       const decoded: any = jwtDecode(token);
-      return decoded.sub || null;
+      return TeamSpaceService.storedOwnerId() ?? decoded.sub ?? null;
     } catch (err) {
       console.error('Failed to decode token for user ID', err);
       return null;
@@ -200,22 +160,38 @@ export class AuthService {
     try {
       const token = await this.getToken();
       const decodedToken = jwtDecode(token);
-      return decodedToken['sub'];
+      return TeamSpaceService.storedOwnerId() ?? decodedToken['sub'];
     } catch (error) {
       console.error('Erreur lors de l’extraction des rôles:', error);
       return null;
     }
   }
+  /** Team of coaches (TEAM-10): the signed-in person, whatever the space (extractUserId gives the head coach). */
+  public async actorId(): Promise<string | null> {
+    try {
+      const token = await this.getToken();
+      return token ? (jwtDecode(token) as any).sub ?? null : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Team of coaches (TEAM-10): the roles of the token itself, never those of a team space. */
+  public async realRoles(): Promise<string[]> {
+    try {
+      const token = await this.getToken();
+      return token ? ((jwtDecode(token) as any).realm_access?.roles ?? []) : [];
+    } catch {
+      return [];
+    }
+  }
+
   public async extractRoles(): Promise<string[]> {
     try {
       const token = await this.getToken();
       const decodedToken = jwtDecode(token);
       const realmAccess = decodedToken['realm_access'];
-      if (realmAccess && realmAccess['roles']) {
-        return  realmAccess['roles'];
-      } else {
-        return  [];
-      }
+      return TeamSpaceService.effectiveRoles(realmAccess && realmAccess['roles'] ? realmAccess['roles'] : []);
     } catch (error) {
       console.error('Erreur lors de l’extraction des rôles:', error);
       return [];

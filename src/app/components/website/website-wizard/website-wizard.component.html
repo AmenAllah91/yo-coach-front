@@ -1,0 +1,232 @@
+<div class="wz" role="dialog" aria-modal="true" [attr.aria-label]="'WIZ_TITLE' | translate">
+  <div class="wz__box">
+    <header class="wz__head">
+      <div class="wz__title">
+        <strong>{{ (photosOnly ? 'WIZ_PHOTOS_TITLE' : 'WIZ_TITLE') | translate }}</strong>
+        <small *ngIf="!photosOnly">{{ 'WIZ_STEP_OF' | translate:{ number: stepNumber, total: steps.length } }}</small>
+      </div>
+      <button type="button" class="wz__close" (click)="close()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+    </header>
+
+    <ol class="wz__steps" *ngIf="!photosOnly">
+      <li *ngFor="let s of steps; let i = index" [class.is-on]="i < stepNumber" [class.is-current]="s === step">
+        <span>{{ i + 1 }}</span>{{ ('WIZ_STEP_' + s.toUpperCase()) | translate }}
+      </li>
+    </ol>
+
+    <div class="wz__body">
+
+      <!-- 1. PHOTOS -->
+      <section *ngIf="step === 'photos'">
+        <h2>{{ 'WIZ_PHOTOS_HEAD' | translate }}</h2>
+        <p class="wz__lead">{{ 'WIZ_PHOTOS_LEAD' | translate }}</p>
+
+        <div class="wz-photos">
+          <label class="wz-drop wz-drop--round" [class.has-image]="photo" [style.backgroundImage]="cssImage(photo)">
+            <span><i-feather name="user"></i-feather>{{ (photo ? 'WIZ_CHANGE' : 'WIZ_MY_PHOTO') | translate }}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhoto($event)" />
+          </label>
+          <label class="wz-drop wz-drop--logo" [class.has-image]="logo" [style.backgroundImage]="cssImage(logo)">
+            <span><i-feather name="star"></i-feather>{{ (logo ? 'WIZ_CHANGE' : 'WIZ_MY_LOGO') | translate }}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onLogo($event)" />
+          </label>
+        </div>
+        <p class="wz__hint">{{ 'WIZ_PHOTO_HINT' | translate }}</p>
+
+        <h3>{{ 'WIZ_DIPLOMAS' | translate }} <small>{{ 'WIZ_OPTIONAL' | translate }}</small></h3>
+        <div class="wz-list">
+          <div class="wz-diploma" *ngFor="let diploma of diplomas; let i = index; trackBy: trackByIndex">
+            <div class="wz-thumbnail" [style.backgroundImage]="cssImage(diploma.image)"><i-feather *ngIf="!diploma.image" name="loader"></i-feather></div>
+            <input class="wz-input" type="text" maxlength="80" [(ngModel)]="diploma.title" [placeholder]="'WIZ_DIPLOMA_NAME' | translate" />
+            <button type="button" class="wz-icon" (click)="removeDiploma(i)" [attr.aria-label]="'DELETE' | translate"><i-feather name="trash-2"></i-feather></button>
+          </div>
+          <label class="wz-add" *ngIf="canAddDiploma">
+            <i-feather name="plus"></i-feather>{{ 'WIZ_ADD_DIPLOMA' | translate }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onDiploma($event)" />
+          </label>
+        </div>
+
+        <h3>{{ 'WIZ_BEFORE_AFTER' | translate }} <small>{{ 'WIZ_OPTIONAL' | translate }}</small></h3>
+        <div class="wz-list">
+          <div class="wz-pair" *ngFor="let pair of pairs; let i = index; trackBy: trackByIndex">
+            <label class="wz-drop wz-drop--small" [class.has-image]="pair.before" [style.backgroundImage]="cssImage(pair.before)">
+              <span>{{ 'BEFORE' | translate }}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPairImage(pair, 'before', $event)" />
+            </label>
+            <label class="wz-drop wz-drop--small" [class.has-image]="pair.after" [style.backgroundImage]="cssImage(pair.after)">
+              <span>{{ 'AFTER' | translate }}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPairImage(pair, 'after', $event)" />
+            </label>
+            <button type="button" class="wz-icon" (click)="removePair(i)" [attr.aria-label]="'DELETE' | translate"><i-feather name="trash-2"></i-feather></button>
+          </div>
+          <button type="button" class="wz-add" *ngIf="canAddPair" (click)="addPair()"><i-feather name="plus"></i-feather>{{ 'WIZ_ADD_PAIR' | translate }}</button>
+        </div>
+        <p class="wz__hint"><i-feather name="shield"></i-feather>{{ 'WIZ_CONSENT' | translate }}</p>
+      </section>
+
+      <!-- 2. ABOUT -->
+      <section *ngIf="step === 'about'">
+        <h2>{{ 'WIZ_ABOUT_HEAD' | translate }}</h2>
+
+        <div class="wz-ai">
+          <i-feather name="message-circle"></i-feather>
+          <div>
+            <strong>{{ 'WIZ_AI_TITLE' | translate }}</strong>
+            <small>{{ 'WIZ_AI_HINT' | translate }} <a routerLink="/configuration" [queryParams]="{ tab: 'aiConnect' }">{{ 'WIZ_AI_LINK' | translate }}</a></small>
+          </div>
+          <button type="button" class="wz-btn wz-btn--small" (click)="copyPhrase()">
+            <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'WIZ_COPIED' : 'WIZ_AI_COPY') | translate }}
+          </button>
+        </div>
+
+        <label class="wz-field">
+          <span>{{ 'WIZ_NAME' | translate }}</span>
+          <input class="wz-input" type="text" maxlength="80" [(ngModel)]="answers.fullName" />
+        </label>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_JOB' | translate }}</span>
+          <div class="wz-chips">
+            <button type="button" *ngFor="let s of specialties" [class.is-on]="answers.specialty === s" (click)="setSpecialty(s)">{{ ('AI_SITE_SPECIALTY_' + s) | translate }}</button>
+          </div>
+          <input *ngIf="answers.specialty === 'OTHER'" class="wz-input" type="text" maxlength="60" [(ngModel)]="answers.specialtyOther" [placeholder]="'AI_SITE_SPECIALTY_OTHER_HINT' | translate" />
+        </div>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_CLIENTS' | translate }}</span>
+          <div class="wz-chips">
+            <button type="button" *ngFor="let a of audiences" [class.is-on]="answers.audience.includes(a)" (click)="toggleAudience(a)">{{ ('AI_SITE_AUDIENCE_' + a) | translate }}</button>
+          </div>
+        </div>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_PLACE' | translate }}</span>
+          <div class="wz-chips">
+            <button type="button" *ngFor="let l of locations" [class.is-on]="answers.location === l" (click)="answers.location = l">{{ ('AI_SITE_LOCATION_' + l) | translate }}</button>
+          </div>
+          <input *ngIf="needsCity" class="wz-input" type="text" maxlength="60" [(ngModel)]="answers.city" [placeholder]="'WIZ_CITY' | translate" />
+        </div>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_TONE' | translate }}</span>
+          <div class="wz-chips">
+            <button type="button" *ngFor="let t of tones" [class.is-on]="answers.tone === t" (click)="answers.tone = t">{{ ('AI_SITE_STYLE_' + t) | translate }}</button>
+          </div>
+        </div>
+
+        <div class="wz-field" *ngIf="answers.specialty">
+          <span>{{ 'WIZ_OFFERS' | translate }}</span>
+          <small class="wz__hint">{{ 'WIZ_OFFERS_HINT' | translate }}</small>
+          <div class="wz-offer" *ngFor="let offer of answers.offers; let i = index; trackBy: trackByIndex">
+            <input class="wz-input" type="text" maxlength="60" [(ngModel)]="offer.title" (ngModelChange)="offerChanged()" [placeholder]="'WIZ_OFFER_NAME' | translate" />
+            <input class="wz-input wz-input--price" type="text" maxlength="40" [(ngModel)]="offer.price" (ngModelChange)="offerChanged()" [placeholder]="'WIZ_OFFER_PRICE' | translate" />
+            <button type="button" class="wz-icon" (click)="removeOffer(i)" [attr.aria-label]="'DELETE' | translate"><i-feather name="trash-2"></i-feather></button>
+          </div>
+          <button type="button" class="wz-add" *ngIf="answers.offers.length < 6" (click)="addOffer()"><i-feather name="plus"></i-feather>{{ 'WIZ_ADD_OFFER' | translate }}</button>
+        </div>
+
+        <div class="wz-grid">
+          <label class="wz-field">
+            <span>{{ 'WIZ_YEARS' | translate }} <small>{{ 'WIZ_OPTIONAL' | translate }}</small></span>
+            <input class="wz-input" type="text" inputmode="numeric" maxlength="3" [(ngModel)]="answers.years" placeholder="8" />
+          </label>
+          <label class="wz-field">
+            <span>{{ 'WIZ_CLIENT_COUNT' | translate }} <small>{{ 'WIZ_OPTIONAL' | translate }}</small></span>
+            <input class="wz-input" type="text" inputmode="numeric" maxlength="5" [(ngModel)]="answers.clients" placeholder="120" />
+          </label>
+        </div>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_SOCIALS' | translate }} <small>{{ 'WIZ_OPTIONAL' | translate }}</small></span>
+          <div class="wz-grid">
+            <input class="wz-input" type="text" maxlength="200" [(ngModel)]="answers.instagram" placeholder="Instagram : @sara.fit" />
+            <input class="wz-input" type="tel" maxlength="30" [(ngModel)]="answers.whatsapp" placeholder="WhatsApp : +216 20 123 456" />
+            <input class="wz-input" type="text" maxlength="200" [(ngModel)]="answers.tiktok" placeholder="TikTok : @sara.fit" />
+            <input class="wz-input" type="text" maxlength="200" [(ngModel)]="answers.facebook" placeholder="Facebook" />
+          </div>
+        </div>
+
+        <div class="wz-field">
+          <span>{{ 'WIZ_LANGUAGE' | translate }}</span>
+          <div class="wz-chips">
+            <button type="button" *ngFor="let l of languages" [class.is-on]="answers.language === l" (click)="setLanguage(l)">{{ ('AI_SITE_LANGUAGE_' + l) | translate }}</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CHOOSE -->
+      <section *ngIf="step === 'choose' && texts">
+        <div class="wz-choose__head">
+          <div>
+            <h2>{{ 'WIZ_CHOOSE_HEAD' | translate }}</h2>
+            <p class="wz__lead">{{ 'WIZ_CHOOSE_LEAD' | translate }}</p>
+          </div>
+          <button type="button" class="wz-btn wz-btn--small" (click)="makeLooks()"><i-feather name="refresh-cw"></i-feather>{{ 'WIZ_OTHER_IDEAS' | translate }}</button>
+        </div>
+        <div class="wz-looks">
+          <button type="button" class="wz-look" *ngFor="let look of looks; let i = index" [class.is-on]="chosen === i" [attr.aria-pressed]="chosen === i" (click)="choose(i)">
+            <span class="wz-look__frame">
+              <span class="wz-look__page">
+                <ng-container *ngTemplateOutlet="page; context: { look: look }"></ng-container>
+              </span>
+            </span>
+            <strong><i-feather *ngIf="chosen === i" name="check-circle"></i-feather>{{ 'WIZ_LOOK' | translate:{ number: i + 1 } }}</strong>
+          </button>
+        </div>
+        <h3>{{ 'WIZ_CLOSER' | translate }}</h3>
+        <div class="wz-big">
+          <div class="wz-big__page">
+            <ng-container *ngTemplateOutlet="page; context: { look: looks[chosen] }"></ng-container>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PUBLISH -->
+      <section *ngIf="step === 'publish'" class="wz-publish">
+        <i-feather name="check-circle" class="wz-publish__icon"></i-feather>
+        <h2>{{ 'WIZ_READY' | translate }}</h2>
+        <p class="wz__lead" *ngIf="publicAddress">{{ 'WIZ_ADDRESS' | translate }} <strong>{{ publicAddress }}</strong></p>
+        <p class="wz__hint">{{ 'WIZ_REVIEWS_LATER' | translate }}</p>
+        <p class="wz__hint" *ngIf="hasSite">{{ 'WIZ_REPLACES' | translate }}</p>
+        <div class="wz-publish__actions">
+          <button type="button" class="wz-btn wz-btn--primary wz-btn--big" (click)="finish(true)"><i-feather name="globe"></i-feather>{{ 'WIZ_PUBLISH' | translate }}</button>
+          <button type="button" class="wz-btn" (click)="finish(false)"><i-feather name="edit-3"></i-feather>{{ 'WIZ_EDIT_FIRST' | translate }}</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="wz__error" *ngIf="uploadError">{{ uploadError | translate }}</p>
+
+    <footer class="wz__foot" *ngIf="step !== 'publish'">
+      <button *ngIf="step !== 'photos'" type="button" class="wz-btn" (click)="back()"><i-feather name="arrow-left"></i-feather>{{ 'BACK' | translate }}</button>
+      <button *ngIf="step === 'photos' && !photosOnly" type="button" class="wz-link" (click)="close()">{{ 'WIZ_MYSELF' | translate }}</button>
+      <span class="wz__spacer"></span>
+      <small class="wz__missing" *ngIf="step === 'about' && aboutMissing">{{ aboutMissing | translate }}</small>
+      <button type="button" class="wz-btn wz-btn--primary" (click)="next()" [disabled]="uploading > 0 || (step === 'about' && !!aboutMissing)">
+        <ng-container *ngIf="uploading">{{ 'WIZ_UPLOADING' | translate }}</ng-container>
+        <ng-container *ngIf="!uploading">{{ (photosOnly ? 'WIZ_PHOTOS_DONE' : step === 'photos' && !photo && !logo && !diplomas.length && !pairs.length ? 'WIZ_SKIP_PHOTOS' : 'WIZ_NEXT') | translate }}</ng-container>
+        <i-feather name="arrow-right"></i-feather>
+      </button>
+    </footer>
+  </div>
+</div>
+
+<ng-template #page let-look="look">
+  <app-coach-landing-preview *ngIf="preview && texts"
+    [publicMode]="true"
+    [language]="answers.language"
+    [themeKey]="look.presetKey"
+    [profile]="preview.profile"
+    [design]="look.design"
+    [colors]="look.colors"
+    [cta]="preview.cta"
+    [leadFields]="leadFields"
+    [services]="texts.services"
+    [stats]="texts.stats"
+    [faq]="texts.faq"
+    [descriptionBlocks]="preview.blocks"
+    [certificates]="preview.certificates"
+    [results]="preview.results"
+    [socialLinks]="preview.socialLinks">
+  </app-coach-landing-preview>
+</ng-template>

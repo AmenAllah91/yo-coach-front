@@ -1,42 +1,29 @@
 <!-- CONTENEUR PRINCIPAL -->
-<div class="calendar-wrapper">
+<div class="calendar-wrapper" [class.has-side-panel]="sidePanel">
   <div class="calendar-header">
-    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span aria-hidden="true">←</span></button>
-    <div class="header-left">
-      <button type="button" class="nav-button" (click)="onPrev()">‹</button>
+    <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
+    <!-- No client yet: the arrows, « Aujourd'hui » and Jour / Semaine / Mois do nothing, so they wait for one. -->
+    <div class="header-left" *ngIf="hasSelectedClient()">
+      <button type="button" class="nav-button" *ngIf="currentView !== 'files'" (click)="onPrev()">‹</button>
 
       <h1 class="header-title">
         <ng-container [ngSwitch]="currentView">
           <span *ngSwitchCase="'month'">{{ getMonthLabel() }}</span>
           <span *ngSwitchCase="'week'">{{ getWeekLabel() }}</span>
           <span *ngSwitchCase="'day'">{{ getDayLabel() }}</span>
+          <span *ngSwitchCase="'files'">{{ 'PROGRAM_FILES.CALENDAR_FILES_TITLE' | translate }}</span>
         </ng-container>
       </h1>
 
-      <button type="button" class="nav-button" (click)="onNext()">›</button>
+      <button type="button" class="nav-button" *ngIf="currentView !== 'files'" (click)="onNext()">›</button>
+      <!-- Back to the period holding today, in one click (greyed when today is already on the screen). -->
+      <button type="button" class="today-button" *ngIf="currentView !== 'files'" [disabled]="showsToday" (click)="goToday()">
+        {{ 'TODAY' | translate }}
+      </button>
     </div>
 
     <div class="header-right">
-      <div class="toggle-group">
-        <button
-          type="button"
-          class="toggle-button"
-          [class.toggle-button-active]="calendarType === 'workout'"
-          (click)="setCalendarType('workout')"
-        >
-          {{ 'WORKOUT' | translate }}
-        </button>
-        <button
-          type="button"
-          class="toggle-button"
-          [class.toggle-button-active]="calendarType === 'nutrition'"
-          (click)="setCalendarType('nutrition')"
-        >
-          {{ 'NUTRITION' | translate }}
-        </button>
-      </div>
-
-      <div class="toggle-group">
+      <div class="toggle-group" *ngIf="hasSelectedClient()">
         <button
           type="button"
           class="toggle-button"
@@ -61,1044 +48,985 @@
         >
           {{ 'MONTH_VIEW' | translate }}
         </button>
+        <!-- The PDF / Excel programs, apart from the calendar (audit PDF/Excel 2026-11-23, lot 3);
+             only when the coach turned files on in the settings (training or nutrition). -->
+        <button
+          *ngIf="filesEnabled"
+          type="button"
+          class="toggle-button toggle-button--files"
+          [class.toggle-button-active]="currentView === 'files'"
+          (click)="setView('files')"
+        >
+          <span class="material-icons" aria-hidden="true">description</span>{{ 'PROGRAM_FILES.TAB_FILES' | translate }}
+        </button>
       </div>
 
-      <select
-        *ngIf="!hideClientFilter"
-        class="client-select"
-        [(ngModel)]="selectedClient"
-        (ngModelChange)="onClientChange($event)"
-      >
-        <option value="">{{ 'SELECT_CLIENT' | translate }}</option>
-        <option *ngFor="let c of clients" [value]="c.id">
-          {{ c.firstName }} {{ c.lastName }}
-        </option>
-      </select>
+      <!-- The client: photo + name, ‹ › for the one before / after, a menu with a search (the plain list was long to scroll). -->
+      <div class="client-picker" *ngIf="!hideClientFilter && selectedClient" (click)="$event.stopPropagation()">
+        <button type="button" class="client-picker__step" *ngIf="clients.length > 1" (click)="stepClient(-1)"
+          [attr.aria-label]="'CALENDAR_PREVIOUS_CLIENT' | translate" [title]="'CALENDAR_PREVIOUS_CLIENT' | translate">‹</button>
+        <button type="button" class="client-picker__toggle" [class.is-open]="clientMenuOpen" (click)="toggleClientMenu($event)"
+          aria-haspopup="listbox" [attr.aria-expanded]="clientMenuOpen">
+          <ng-container *ngTemplateOutlet="pickerAvatar; context: { $implicit: selectedClientRecord, size: 'sm' }"></ng-container>
+          <span class="client-picker__name">{{ selectedClientRecord ? clientName(selectedClientRecord) : getSelectedClientName() }}</span>
+          <span class="client-picker__chevron" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="client-picker__step" *ngIf="clients.length > 1" (click)="stepClient(1)"
+          [attr.aria-label]="'CALENDAR_NEXT_CLIENT' | translate" [title]="'CALENDAR_NEXT_CLIENT' | translate">›</button>
+        <!-- The client's profile and the chat, without leaving through the menu. -->
+        <button type="button" class="client-picker__action" (click)="openClientProfile()" [title]="'CALENDAR_OPEN_PROFILE' | translate" [attr.aria-label]="'CALENDAR_OPEN_PROFILE' | translate">
+          <span class="material-icons" aria-hidden="true">person_outline</span><span class="client-picker__action-text">{{ 'CALENDAR_PROFILE_SHORT' | translate }}</span>
+        </button>
+        <button type="button" class="client-picker__action" (click)="messageClient()" [title]="'CALENDAR_MESSAGE_CLIENT' | translate" [attr.aria-label]="'CALENDAR_MESSAGE_CLIENT' | translate">
+          <span class="material-icons" aria-hidden="true">chat_bubble_outline</span><span class="client-picker__action-text">{{ 'CALENDAR_MESSAGE_SHORT' | translate }}</span>
+        </button>
+
+        <div class="client-picker__menu" *ngIf="clientMenuOpen" role="listbox">
+          <input class="client-picker__search" type="search" [(ngModel)]="clientQuery" (keydown.enter)="chooseFirstFound()"
+            [placeholder]="'CALENDAR_SEARCH_CLIENT' | translate" [attr.aria-label]="'CALENDAR_SEARCH_CLIENT' | translate" />
+          <div class="client-picker__list">
+            <button type="button" class="client-picker__option" role="option" *ngFor="let c of filteredClients; trackBy: trackClient"
+              [class.is-current]="c.id === selectedClient" [attr.aria-selected]="c.id === selectedClient" (click)="chooseClient(c)">
+              <ng-container *ngTemplateOutlet="pickerAvatar; context: { $implicit: c, size: 'sm' }"></ng-container>
+              <span class="client-picker__option-text">
+                <span class="client-picker__option-name">{{ clientName(c) }}</span>
+                <span class="client-picker__option-email" *ngIf="c.email">{{ c.email }}</span>
+              </span>
+            </button>
+            <p class="client-picker__none" *ngIf="!filteredClients.length">{{ 'CALENDAR_NO_CLIENT_FOUND' | translate }}</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="select-client-state" *ngIf="!hasSelectedClient()">
-    <span class="material-icons">person</span>
-    <p>{{ 'SELECT_CLIENT_CALENDAR_HINT' | translate }}</p>
-  </div>
+  <!-- No client yet: the clients themselves, one click opens a calendar (the menu at the top right was easy to miss). -->
+  <section class="select-client-state" [class.select-client-state--empty]="clientsLoaded && !clients.length" *ngIf="!hasSelectedClient()">
+    <ng-container *ngIf="!clientsLoaded || clients.length">
+      <h2 class="select-client-state__title">{{ 'CALENDAR_CHOOSE_CLIENT_TITLE' | translate }}</h2>
+      <p class="select-client-state__hint">{{ 'SELECT_CLIENT_CALENDAR_HINT' | translate }}</p>
+    </ng-container>
+
+    <p class="select-client-state__note" *ngIf="!clientsLoaded">{{ 'LOADING' | translate }}</p>
+
+    <ng-container *ngIf="clientsLoaded">
+      <ng-container *ngIf="clients.length; else noClients">
+        <input class="select-client-state__search" type="search" *ngIf="clients.length > 1" [(ngModel)]="clientQuery"
+          (keydown.enter)="chooseFirstFound()" [placeholder]="'CALENDAR_SEARCH_CLIENT' | translate"
+          [attr.aria-label]="'CALENDAR_SEARCH_CLIENT' | translate" />
+        <div class="client-cards">
+          <button type="button" class="client-card" *ngFor="let c of filteredClients; trackBy: trackClient" (click)="chooseClient(c)">
+            <ng-container *ngTemplateOutlet="pickerAvatar; context: { $implicit: c, size: 'lg' }"></ng-container>
+            <span class="client-card__name">{{ clientName(c) }}</span>
+            <span class="client-card__email" *ngIf="c.email">{{ c.email }}</span>
+          </button>
+        </div>
+        <p class="select-client-state__note" *ngIf="!filteredClients.length">{{ 'CALENDAR_NO_CLIENT_FOUND' | translate }}</p>
+      </ng-container>
+      <!-- No client at all: say what the calendar is for, and the one thing to do first (invite a client). -->
+      <ng-template #noClients>
+        <span class="empty-calendar__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle>
+            <line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line>
+          </svg>
+        </span>
+        <h2 class="select-client-state__title">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
+        <p class="empty-calendar__text">{{ 'CALENDAR_EMPTY_TEXT' | translate }}</p>
+        <button type="button" class="empty-calendar__button" (click)="showAddClient = true">+ {{ 'ADD_CLIENT' | translate }}</button>
+        <a class="select-client-state__link" routerLink="/clients">{{ 'CALENDAR_GO_TO_CLIENTS' | translate }}</a>
+      </ng-template>
+    </ng-container>
+  </section>
+
+  <app-add-client-modal [isVisible]="showAddClient" (onClose)="onAddClientClosed()"></app-add-client-modal>
+
+  <!-- A client's round photo, or their initials without one (the menu and the cards). -->
+  <ng-template #pickerAvatar let-client let-size="size">
+    <span class="picker-avatar" [ngClass]="'picker-avatar--' + size" aria-hidden="true">
+      <img *ngIf="client && clientPhotoOf(client) as photo; else pickerInitials" [src]="photo" alt="" loading="lazy"
+        (error)="onClientPhotoError(photo)" />
+      <ng-template #pickerInitials>{{ client ? clientInitialsOf(client) : '?' }}</ng-template>
+    </span>
+  </ng-template>
 
   <!-- ====== VUE MOIS ====== -->
-  <div class="calendar-month" *ngIf="hasSelectedClient() && currentView === 'month'">
+  <app-section-loader *ngIf="hasSelectedClient() && !programsLoaded"></app-section-loader>
+  <!-- A month not read yet (lot B): a thin bar while it comes, the grid stays. -->
+  <div class="calendar-reading" *ngIf="programsLoaded && periodLoading" role="progressbar" [attr.aria-label]="'LOADING' | translate"></div>
+
+  <!-- What the coach does (C4): the detail of the days and drag in the week, copy a week. -->
+  <div class="week-tools" *ngIf="hasSelectedClient() && programsLoaded && currentView !== 'files'">
+    <!-- « Cartes : Détail | Résumé »: the same control as the editors' calendar (_calendar-cards.scss). -->
+    <div class="wcal__density" role="group" *ngIf="currentView === 'week' || (currentView === 'month' && !narrow)"
+         [attr.aria-label]="'CALENDAR_DETAIL' | translate">
+      <button type="button" class="wcal__densitybtn" [class.is-on]="cardsDetailed" [attr.aria-pressed]="cardsDetailed" (click)="setCardsDetail(true)">
+        <span class="material-icons wcal__densityico" aria-hidden="true">view_agenda</span>{{ 'CALENDAR_DETAIL' | translate }}
+      </button>
+      <button type="button" class="wcal__densitybtn" [class.is-on]="!cardsDetailed" [attr.aria-pressed]="!cardsDetailed" (click)="setCardsDetail(false)">
+        <span class="material-icons wcal__densityico" aria-hidden="true">view_week</span>{{ ht('Summary', 'Résumé') }}
+      </button>
+    </div>
+    <!-- The month: what it shows (everything at once is too much to read). -->
+    <div class="month-show" *ngIf="currentView === 'month'" role="group" [attr.aria-label]="'CALENDAR_SHOW' | translate">
+      <span class="month-show__label">{{ 'CALENDAR_SHOW' | translate }}</span>
+      <button
+        type="button"
+        *ngFor="let subject of monthSubjects"
+        class="month-show__chip"
+        [class.is-on]="monthShows(subject.key)"
+        [attr.aria-pressed]="monthShows(subject.key)"
+        (click)="toggleMonthShow(subject.key)"
+      >
+        <span class="material-icons" aria-hidden="true">{{ monthShows(subject.key) ? 'check' : subject.icon }}</span>{{ subject.label | translate }}
+      </button>
+    </div>
+    <span class="week-tools__hint">{{ currentView === 'week' && !narrow && helpOpen ? ('CALENDAR_DRAG_HINT' | translate) : '' }}</span>
+    <!-- The help (drag hint, symbols): open the first visits, then here on demand. -->
+    <button
+      type="button"
+      class="dp-button help-button"
+      *ngIf="currentView !== 'day'"
+      [class.is-on]="helpOpen"
+      [attr.aria-pressed]="helpOpen"
+      [attr.aria-label]="'CALENDAR_HELP' | translate"
+      [attr.title]="'CALENDAR_HELP' | translate"
+      (click)="toggleHelp()"
+    ><span class="material-icons" aria-hidden="true">help_outline</span></button>
+    <!-- « Copier une semaine »: the workout week or the nutrition week (both in the week shown: a small menu asks). -->
+    <div class="copy-week" *ngIf="currentView !== 'month'" (click)="$event.stopPropagation()">
+      <button type="button" class="dp-button" aria-haspopup="menu" [attr.aria-expanded]="copyWeekMenu" (click)="onCopyWeekClick($event)">
+        <span class="material-icons" aria-hidden="true">content_copy</span>{{ 'CALENDAR_COPY_WEEK' | translate }}
+      </button>
+      <div class="wr-menu__list copy-week__list" role="menu" *ngIf="copyWeekMenu">
+        <button type="button" role="menuitem" class="wr-menu__item" (click)="openCopyWeek('workout')">
+          <span class="material-icons wr-menu__ico" aria-hidden="true">fitness_center</span>{{ 'CALENDAR_COPY_WEEK_WORKOUT' | translate }}
+        </button>
+        <button type="button" role="menuitem" class="wr-menu__item" (click)="openCopyWeek('nutrition')">
+          <span class="material-icons wr-menu__ico" aria-hidden="true">restaurant</span>{{ 'CALENDAR_COPY_WEEK_NUTRITION' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    The month as a follow-up map (lot C, C3): both types at once, each day one line per subject (workout, nutrition,
+    tasks, check-ins) whose symbol says how it went, each week its follow-up rate. A click on a day opens it.
+  -->
+  <!-- « Fichiers »: the client's PDF / Excel programs, never among the days of the calendar. -->
+  <section class="cal-files" *ngIf="hasSelectedClient() && currentView === 'files' && filesEnabled">
+    <app-program-files-list [clientId]="selectedClient" [kinds]="fileKinds"></app-program-files-list>
+  </section>
+
+  <div class="calendar-month month-follow" [class.is-narrow]="narrow" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month'">
     <div class="month-header-row">
       <div class="month-header-cell" *ngFor="let d of weekDays">
         {{ d | translate }}
       </div>
+      <div class="month-header-cell month-header-rate" [attr.title]="'CALENDAR_FOLLOW_UP_HINT' | translate">
+        {{ narrow ? '%' : ('CALENDAR_FOLLOW_UP' | translate) }}
+      </div>
     </div>
 
-    <div class="month-grid">
-      <div
-        class="month-cell month-cell-empty"
-        *ngFor="let empty of monthLeadingEmptyCells"
-      ></div>
+    <div class="cal-pick" *ngIf="pick" role="status">
+      <span class="material-icons" aria-hidden="true">touch_app</span><span class="cal-pick__text">{{ pickText }}</span>
+      <button type="button" class="cal-pick__cancel" (click)="pick = null">{{ 'CANCEL' | translate }}</button>
+    </div>
+    <div class="month-weeks">
+      <!-- One row per week: the day numbers, the PDF / Excel programs as continuous bands (K4), then the days. -->
+      <div class="month-week" *ngFor="let week of monthWeeks; trackBy: trackWeek" [style.grid-template-rows]="week.rows">
+        <ng-container *ngFor="let day of week.days; let col = index">
+          <div *ngIf="!day" class="month-cell month-cell-empty" [style.grid-column]="col + 1"></div>
 
-      <div
-        class="month-cell"
-        *ngFor="let day of monthDays"
-        [attr.data-workout-drop-date]="day.dateString"
-        [class.is-today]="day.isToday"
-        [class.is-copied]="copiedDate === day.dateString"
-        [class.has-file-range]="hasFileRangeStarting(day.items, day.dateString)"
-        [class.has-file-items]="hasFileWorkoutItems(day.items)"
-        [class.has-workout-items]="hasInteractiveWorkoutItems(day.items)"
-        [class.has-mixed-workout-items]="hasFileWorkoutItems(day.items) && hasInteractiveWorkoutItems(day.items)"
-      >
-        <div class="cell-header">
-          <span class="cell-day-number" [class.cell-day-today]="day.isToday">
-            {{ day.dayNumber }}
-          </span>
-
-          <div class="cell-actions">
-            <button
-              type="button"
-              class="icon-button"
-              (click)="addItem(day.dateString)"
-              [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
-            >
-              <span class="material-icons">add</span>
-            </button>
-
-          </div>
-        </div>
-
-        <div
-          class="cell-content"
-          [attr.data-workout-drop-date]="day.dateString"
-        >
           <div
-            *ngFor="let item of day.items"
-            class="card-wrapper"
-            [class.file-range-wrapper]="isFileWorkoutItem(item)"
-            [class.workout-day-wrapper]="calendarType === 'workout' && !isFileWorkoutItem(item)"
-            [class.file-range-placeholder]="isFileWorkoutItem(item) && !isFileRangeStart(item, day.dateString)"
-            [ngClass]="getFileRangePositionClass(item, day.dateString)"
-            [style.--file-span]="isFileWorkoutItem(item) ? getFileRangeSpan(item, day.dateString) : null"
+            *ngIf="day"
+            class="month-cell"
+            role="button"
+            tabindex="0"
+            [style.grid-column]="col + 1"
+            [class.is-today]="day.isToday"
+            [class.is-selected]="narrow && selectedDate === day.dateString"
+            [attr.aria-label]="dayLabel(day.date)"
+            (click)="openDay(day.dateString)"
+            (keydown.enter)="openDay(day.dateString)"
           >
-            <ng-container *ngIf="calendarType === 'workout'; else nutritionCard">
-              <div
-                *ngIf="!isFileWorkoutItem(item) || isFileRangeStart(item, day.dateString)"
-                class="card card-workout"
-                [class.card-program]="item.programId"
-                [class.card-rest-day]="item.restDay"
-                [class.card-empty-day]="item.emptyDay"
-                [class.file-range-card]="isFileWorkoutItem(item)"
-                [class.card-file-workout]="isFileWorkoutItem(item)"
-                [class.card-file-pdf]="isFileWorkoutItem(item) && getFileResourceType(item) === 'PDF'"
-                [class.card-file-excel]="isFileWorkoutItem(item) && getFileResourceType(item) === 'EXCEL'"
-                (click)="openWorkoutCard(item, $event)"
-              >
-                <div class="card-header">
-                  <div class="card-title-block">
-                    <div class="card-title">
-                      <span *ngIf="isFileWorkoutItem(item)" class="file-card-inline-icon">
-                        <span class="material-icons">{{ getFileResourceType(item) === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
-                      </span>
-                      <ng-container *ngIf="!isFileWorkoutItem(item) || shouldShowFileRangeText(item, day.dateString)">
-                        {{ isFileWorkoutItem(item) ? item.title : getCalendarCardProgramName(item) }}
-                      </ng-container>
-                    </div>
-                    <div
-                      *ngIf="!isFileWorkoutItem(item)"
-                      class="card-subtitle workout-program"
-                    >
-                      {{ getCalendarCardDayLabel(item) }}
-                    </div>
-                  </div>
-                  <div class="card-header-right" *ngIf="!isFileWorkoutItem(item)">
-                    <div *ngIf="item.programId" [ngClass]="{
-                      'badge-circle-coche': item.status === 'COMPLETED',
-                      'badge-failed': item.status === 'MISSED',
-                      'badge-circle': item.status !== 'COMPLETED' && item.status !== 'MISSED'
-                    }">
-                      <span
-                        *ngIf="item.status !== 'COMPLETED' && item.status !== 'MISSED'; else workoutStatusTextMonth"
-                        class="material-icons calendar-program-icon"
-                      >drag_indicator</span>
-                      <ng-template #workoutStatusTextMonth>{{ getBadgeText(item.status) }}</ng-template>
-                    </div>
-                    <button type="button" class="icon-button" [attr.title]="'EDIT_DAY' | translate" (click)="openEditWorkoutModal(item, $event)">
-                      <span class="material-icons">edit</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  class="card-body"
-                  *ngIf="
-                    item.sessions &&
-                    item.sessions.length &&
-                    item.sessions[0].exercises &&
-                    item.sessions[0].exercises.length
-                  "
-                >
-                  <div class="workout-day-name">{{ item.title }}</div>
-                  <div
-                    class="exercise-preview"
-                    *ngFor="
-                      let ex of item.sessions[0].exercises
-                    "
-                  >
-                    <span class="exercise-dot"></span>
-                    <span class="exercise-info">
-                      <span class="exercise-name">{{ ex.name }}</span>
-                      <span class="exercise-summary">{{ getExerciseSummary(ex) }}</span>
-                    </span>
-                  </div>
-                </div>
-                <div class="file-calendar-meta" *ngIf="isFileWorkoutItem(item) && shouldShowFileRangeEndDate(item, day.dateString)">
-                  {{ item.startDate | date:'d MMM' }} → {{ getFileRangeEndLabel(item) | date:'d MMM' }}
-                </div>
-              </div>
-            </ng-container>
-
-            <ng-template #nutritionCard>
-              <div class="card card-nutrition" [class.card-empty-day]="item.emptyDay" (click)="viewNutrition(item)">
-                <div class="card-header">
-                  <div class="card-title-block">
-                    <div class="card-title">
-                      <ng-container *ngIf="!isFileWorkoutItem(item) || shouldShowFileRangeText(item, day.dateString)">
-                        {{ getCalendarCardProgramName(item) }}
-                      </ng-container>
-                    </div>
-                    <div
-                      *ngIf="item.programName"
-                      class="card-subtitle nutrition-program"
-                    >
-                      {{ getCalendarCardDayLabel(item) }}
-                    </div>
-                  </div>
-                  <div class="badge-circle badge-nutrition">
-                    <span class="material-icons calendar-program-icon">drag_indicator</span>
-                  </div>
-                </div>
-
-                <div class="card-body">
-                  <div class="empty-day-label" *ngIf="item.emptyDay">
-                    Empty day
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'CALORIES' | translate }}:</span>
-                    <strong>{{ item.totalCalories }} kcal</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'PROTEIN' | translate }}:</span>
-                    <strong>{{ item.totalProtein }} g</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'CARBS' | translate }}:</span>
-                    <strong>{{ item.totalCarbs }} g</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'FAT' | translate }}:</span>
-                    <strong>{{ item.totalFat }} g</strong>
-                  </div>
-                </div>
-              </div>
-            </ng-template>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ====== VUE SEMAINE ====== -->
-  <div class="calendar-week" *ngIf="hasSelectedClient() && currentView === 'week'">
-    <div class="week-grid">
-      <div
-        class="week-column"
-        *ngFor="let day of weekDaysData"
-        [attr.data-workout-drop-date]="day.dateString"
-        [class.is-today]="day.isToday"
-        [class.is-copied]="copiedDate === day.dateString"
-      >
-        <div class="week-column-header">
-          <div class="week-column-head-main">
-            <div class="week-day-label">
-              {{ day.weekdayLabel }}
-            </div>
-            <div class="week-day-number" [class.week-day-today]="day.isToday">
-              {{ day.dayNumber }}
-            </div>
-          </div>
-
-          <div class="cell-actions cell-actions-visible">
-            <button
-              type="button"
-              class="icon-button"
-              (click)="addItem(day.dateString)"
-              [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
-            >
-              <span class="material-icons">add</span>
-            </button>
-
-          </div>
-        </div>
-
-        <div
-          class="week-column-body"
-          [attr.data-workout-drop-date]="day.dateString"
-        >
-          <div
-            *ngFor="let item of day.items"
-            class="card-wrapper"
-            [class.file-range-wrapper]="isFileWorkoutItem(item)"
-            [ngClass]="getFileRangePositionClass(item, day.dateString)"
-          >
-            <ng-container *ngIf="calendarType === 'workout'; else nutritionCardWeek">
-              <div
-                class="card card-workout"
-                [class.card-program]="item.programId"
-                [class.card-rest-day]="item.restDay"
-                [class.card-empty-day]="item.emptyDay"
-                [class.file-range-card]="isFileWorkoutItem(item)"
-                [class.card-file-workout]="isFileWorkoutItem(item)"
-                [class.card-file-pdf]="isFileWorkoutItem(item) && getFileResourceType(item) === 'PDF'"
-                [class.card-file-excel]="isFileWorkoutItem(item) && getFileResourceType(item) === 'EXCEL'"
-                (click)="openWorkoutCard(item, $event)"
-              >
-                <div class="card-header">
-                  <div class="card-title-block">
-                    <div class="card-title">
-                      <span *ngIf="isFileWorkoutItem(item)" class="file-card-inline-icon">
-                        <span class="material-icons">{{ getFileResourceType(item) === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
-                      </span>
-                      {{ isFileWorkoutItem(item) ? item.title : getCalendarCardProgramName(item) }}
-                    </div>
-                    <div
-                      *ngIf="!isFileWorkoutItem(item)"
-                      class="card-subtitle workout-program"
-                    >
-                      {{ getCalendarCardDayLabel(item) }}
-                    </div>
-                  </div>
-                  <div class="card-header-right" *ngIf="!isFileWorkoutItem(item)">
-                    <div *ngIf="item.programId" [ngClass]="{
-                      'badge-circle-coche': item.status === 'COMPLETED',
-                      'badge-failed': item.status === 'MISSED',
-                      'badge-circle': item.status !== 'COMPLETED' && item.status !== 'MISSED'
-                    }">
-                      <span
-                        *ngIf="item.status !== 'COMPLETED' && item.status !== 'MISSED'; else workoutStatusTextWeek"
-                        class="material-icons calendar-program-icon"
-                      >drag_indicator</span>
-                      <ng-template #workoutStatusTextWeek>{{ getBadgeText(item.status) }}</ng-template>
-                    </div>
-                    <button type="button" class="icon-button" [attr.title]="'EDIT_DAY' | translate" (click)="openEditWorkoutModal(item, $event)">
-                      <span class="material-icons">edit</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  class="card-body"
-                  *ngIf="
-                    item.sessions &&
-                    item.sessions.length &&
-                    item.sessions[0].exercises &&
-                    item.sessions[0].exercises.length
-                  "
-                >
-                  <div class="workout-day-name">{{ item.title }}</div>
-                  <div
-                    class="exercise-preview"
-                    *ngFor="
-                      let ex of item.sessions[0].exercises
-                    "
-                  >
-                    <span class="exercise-dot"></span>
-                    <span class="exercise-info">
-                      <span class="exercise-name">{{ ex.name }}</span>
-                      <span class="exercise-summary">{{ getExerciseSummary(ex) }}</span>
-                    </span>
-                  </div>
-                </div>
-                <div class="file-calendar-meta" *ngIf="isFileWorkoutItem(item) && shouldShowFileRangeEndDate(item, day.dateString)">
-                  {{ item.startDate | date:'d MMM' }} → {{ getFileRangeEndLabel(item) | date:'d MMM' }}
-                </div>
-              </div>
-            </ng-container>
-
-            <ng-template #nutritionCardWeek>
-              <div class="card card-nutrition" [class.card-empty-day]="item.emptyDay" (click)="viewNutrition(item)">
-                <div class="card-header">
-                  <div class="card-title-block">
-                    <div class="card-title">
-                      {{ getCalendarCardProgramName(item) }}
-                    </div>
-                    <div
-                      *ngIf="item.programName"
-                      class="card-subtitle nutrition-program"
-                    >
-                      {{ getCalendarCardDayLabel(item) }}
-                    </div>
-                  </div>
-                  <div class="badge-circle badge-nutrition">
-                    <span class="material-icons calendar-program-icon">drag_indicator</span>
-                  </div>
-                </div>
-
-                <div class="card-body">
-                  <div class="nutrition-line">
-                    <span>{{ 'CALORIES' | translate }}:</span>
-                    <strong>{{ item.totalCalories }} kcal</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'PROTEIN' | translate }}:</span>
-                    <strong>{{ item.totalProtein }} g</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'CARBS' | translate }}:</span>
-                    <strong>{{ item.totalCarbs }} g</strong>
-                  </div>
-                  <div class="nutrition-line">
-                    <span>{{ 'FAT' | translate }}:</span>
-                    <strong>{{ item.totalFat }} g</strong>
-                  </div>
-                </div>
-              </div>
-            </ng-template>
-          </div>
-
-          <div class="week-empty" *ngIf="day.items.length === 0">
-            No {{ calendarType === "workout" ? "workouts" : "meals" }}
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ====== VUE JOUR ====== -->
-  <div class="calendar-day" *ngIf="hasSelectedClient() && currentView === 'day'">
-    <div class="day-header">
-      <div class="day-header-left">
-        <div class="day-weekday">{{ dayLabelWeekday }}</div>
-        <div class="day-date">{{ dayLabelFull }}</div>
-      </div>
-
-      <div class="day-header-right day-header-actions">
-        <button
-          type="button"
-          class="icon-button"
-          (click)="addItem(currentDayString)"
-          [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
-        >
-          <span class="material-icons">add</span>
-        </button>
-
-      </div>
-    </div>
-
-    <div
-      class="day-body"
-      [attr.data-workout-drop-date]="currentDayString"
-    >
-      <div *ngIf="dayItems.length === 0" class="day-empty">
-        No {{ calendarType === "workout" ? "workouts" : "meals" }} scheduled
-      </div>
-
-      <div
-        *ngFor="let item of dayItems"
-        class="day-card-wrapper"
-      >
-        <ng-container *ngIf="calendarType === 'workout'; else nutritionCardDay">
-          <div
-            class="card card-workout large"
-            [class.card-program]="item.programId"
-            [class.card-rest-day]="item.restDay"
-            [class.card-empty-day]="item.emptyDay"
-            [class.file-range-card]="isFileWorkoutItem(item)"
-            [class.card-file-workout]="isFileWorkoutItem(item)"
-            [class.card-file-pdf]="isFileWorkoutItem(item) && getFileResourceType(item) === 'PDF'"
-            [class.card-file-excel]="isFileWorkoutItem(item) && getFileResourceType(item) === 'EXCEL'"
-            (click)="openWorkoutCard(item, $event)"
-          >
-            <div class="card-header">
-              <div class="card-title-block">
-                <div class="card-title">
-                  <span *ngIf="isFileWorkoutItem(item)" class="file-card-inline-icon">
-                    <span class="material-icons">{{ getFileResourceType(item) === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
-                  </span>
-                  {{ isFileWorkoutItem(item) ? item.title : getCalendarCardProgramName(item) }}
-                </div>
-                <div
-                  *ngIf="!isFileWorkoutItem(item)"
-                  class="card-subtitle workout-program"
-                >
-                  {{ getCalendarCardDayLabel(item) }}
-                </div>
-              </div>
-              <div class="card-header-right" *ngIf="!isFileWorkoutItem(item)">
-                <div
-                  *ngIf="item.programId"
-                  [ngClass]="{
-                    'badge-circle-coche': item.status === 'COMPLETED',
-                    'badge-failed': item.status === 'MISSED',
-                    'badge-circle':
-                      item.status !== 'COMPLETED' &&
-                      item.status !== 'MISSED'
-                  }"
-                >
-                  <span
-                    *ngIf="item.status !== 'COMPLETED' && item.status !== 'MISSED'; else workoutStatusTextDay"
-                    class="material-icons calendar-program-icon"
-                  >drag_indicator</span>
-                  <ng-template #workoutStatusTextDay>{{ getBadgeText(item.status) }}</ng-template>
-                </div>
-
-                <button
-                  type="button"
-                  class="icon-button"
-                  [attr.title]="'EDIT_DAY' | translate"
-                  (click)="openEditWorkoutModal(item, $event)"
-                >
-                  <span class="material-icons">edit</span>
-                </button>
-              </div>
+            <div class="cell-header">
+              <span class="cell-day-number" [class.cell-day-today]="day.isToday">
+                {{ day.dayNumber }}
+              </span>
+              <span class="new-note-dot" *ngIf="day.plan?.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
+                [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
             </div>
 
-            <div
-              class="card-body"
-              *ngIf="
-                item.sessions &&
-                item.sessions.length &&
-                item.sessions[0].exercises &&
-                item.sessions[0].exercises.length
-              "
-            >
-              <div class="workout-day-name">{{ item.title }}</div>
-              <div
-                class="exercise-preview"
-                *ngFor="
-                  let ex of item.sessions[0].exercises
-                "
-              >
-                <span class="exercise-dot"></span>
-                <span class="exercise-info">
-                  <span class="exercise-name">{{ ex.name }}</span>
-                  <span class="exercise-summary">{{ getExerciseSummary(ex) }}</span>
-                </span>
-              </div>
-            </div>
-            <div class="file-calendar-meta" *ngIf="isFileWorkoutItem(item) && shouldShowFileRangeEndDate(item, currentDayString)">
-                  {{ item.startDate | date:'d MMM' }} → {{ getFileRangeEndLabel(item) | date:'d MMM' }}
+            <div class="cell-content" *ngIf="!narrow && day.plan as plan">
+              <!-- The same as the week: a card opens its window, its ⋮ carries the quick changes; beside the cards: the day. -->
+              <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
+                <div class="wr-card" role="button" tabindex="0" [ngClass]="'st-' + cell.status.tone"
+                     (click)="$event.stopPropagation(); onCardClick('workout', day.dateString, cell.item)"
+                     (keydown.enter)="$event.stopPropagation(); onCardClick('workout', day.dateString, cell.item)">
+                  <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: monthShow.length > 1 ? 'fitness_center' : null, detailed: monthDetailed }"></ng-container>
                 </div>
+                <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: day.dateString, item: cell.item }"></ng-container>
+                <ng-container *ngTemplateOutlet="nudgeButton; context: { kind: 'workout', date: day.dateString, cell: cell }"></ng-container>
+              </div>
+              <div class="wr-cardwrap" *ngFor="let cell of plan.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
+                <div class="wr-card" role="button" tabindex="0" [ngClass]="'st-' + cell.status.tone"
+                     (click)="$event.stopPropagation(); onCardClick('nutrition', day.dateString, cell.item)"
+                     (keydown.enter)="$event.stopPropagation(); onCardClick('nutrition', day.dateString, cell.item)">
+                  <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: monthShow.length > 1 ? 'restaurant' : null, detailed: monthDetailed }"></ng-container>
+                </div>
+                <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: day.dateString, item: cell.item }"></ng-container>
+                <ng-container *ngTemplateOutlet="nudgeButton; context: { kind: 'nutrition', date: day.dateString, cell: cell }"></ng-container>
+              </div>
+              <span class="wr-chip" *ngIf="plan.tasks.length" [ngClass]="'st-' + plan.tasksTone" [attr.title]="tasksHint(plan.tasks)">
+                <span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(plan.tasksTone) }}</span>{{ 'CALENDAR_TASKS_DONE' | translate: { done: plan.tasksDone, total: plan.tasks.length } }}
+              </span>
+              <span class="wr-chip" *ngFor="let checkIn of plan.checkIns" [ngClass]="'st-' + checkInTone(checkIn)" [attr.title]="checkIn.title">
+                <span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}
+              </span>
+            </div>
+            <!-- A narrow window: the symbols of the day only; its cards show under the month. -->
+            <div class="cell-symbols" *ngIf="narrow">
+              <span
+                *ngFor="let mark of day.marks"
+                class="material-icons st-icon"
+                [ngClass]="'st-' + mark.tone"
+                [attr.title]="mark.hint"
+              >{{ statusIcon(mark.tone) }}</span>
+            </div>
           </div>
         </ng-container>
 
-        <ng-template #nutritionCardDay>
-          <div class="card card-nutrition large" [class.card-empty-day]="item.emptyDay" (click)="viewNutrition(item)">
-            <div class="card-header">
-              <div class="card-title-block">
-                <div class="card-title">
-                  <span *ngIf="isFileWorkoutItem(item)" class="file-card-inline-icon">
-                    <span class="material-icons">{{ getFileResourceType(item) === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
-                  </span>
-                  {{ getCalendarCardProgramName(item) }}
-                </div>
-                <div
-                  *ngIf="item.programName"
-                  class="card-subtitle nutrition-program"
-                >
-                  {{ getCalendarCardDayLabel(item) }}
-                </div>
-              </div>
-              <div class="badge-circle badge-nutrition">
-                <span class="material-icons calendar-program-icon">drag_indicator</span>
-              </div>
-            </div>
+        <ng-container *ngTemplateOutlet="fileBands; context: { $implicit: week }"></ng-container>
 
-            <div class="card-body">
-              <div class="nutrition-line">
-                <span>{{ 'CALORIES' | translate }}:</span>
-                <strong>{{ item.totalCalories }} kcal</strong>
-              </div>
-              <div class="nutrition-line">
-                <span>{{ 'PROTEIN' | translate }}:</span>
-                <strong>{{ item.totalProtein }} g</strong>
-              </div>
-              <div class="nutrition-line">
-                <span>{{ 'CARBS' | translate }}:</span>
-                <strong>{{ item.totalCarbs }} g</strong>
-              </div>
-              <div class="nutrition-line">
-                <span>{{ 'FAT' | translate }}:</span>
-                <strong>{{ item.totalFat }} g</strong>
-              </div>
-            </div>
-          </div>
-        </ng-template>
+        <div class="month-rate" [attr.title]="'CALENDAR_FOLLOW_UP_HINT' | translate">
+          <ng-container *ngIf="week.rate != null; else noRate">
+            <strong class="month-rate__value">{{ week.rate }} %</strong>
+            <span class="month-rate__bar" aria-hidden="true"><span [style.width.%]="week.rate"></span></span>
+            <!-- A recent week at 0 %: one click to write to the client, the message ready. -->
+            <button type="button" class="nudge-button nudge-button--week" *ngIf="canNudgeWeek(week)" (click)="$event.stopPropagation(); nudgeWeek()"
+              [title]="('CALENDAR_NUDGE' | translate) + ' : ' + ('CALENDAR_NUDGE_HINT' | translate)" [attr.aria-label]="'CALENDAR_NUDGE' | translate">
+              <span class="material-icons rtl-mirror" aria-hidden="true">send</span>
+            </button>
+          </ng-container>
+          <ng-template #noRate><span class="month-rate__none">–</span></ng-template>
+        </div>
       </div>
     </div>
   </div>
-</div>
 
-<!-- MODALS (reste identique) -->
-<div class="modal-overlay" *ngIf="showAddWorkoutModal">
-  <div class="modal-container">
-    <div class="modal-header">
-      <div>
-        <h2 class="modal-title">
-          {{ (editingWorkout ? 'EDIT_WORKOUT_DAY' : 'ADD_WORKOUT_DAY') | translate }}
-        </h2>
-        <p class="modal-date">
-          {{ getSelectedDateLabel() }}
-        </p>
-      </div>
+  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month' && helpOpen">
+    <ng-container *ngTemplateOutlet="legend"></ng-container>
+  </ng-container>
 
+  <!-- A narrow window: the day touched in the month, its cards (the week's), « Voir le détail du jour ». -->
+  <section class="month-day" *ngIf="narrow && currentView === 'month' && monthDay?.plan as plan">
+    <header class="month-day__head">
+      <strong class="month-day__title">{{ longDate(monthDay!.date) }}</strong>
+      <button type="button" class="dp-link" (click)="openDayView(monthDay!.dateString)">
+        {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons rtl-mirror" aria-hidden="true">chevron_right</span>
+      </button>
+    </header>
+    <button type="button" class="wl-file" *ngFor="let file of plan.files" (click)="openFileProgram(file, file.kind)">
+      <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ file.name }}
+    </button>
+    <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
+      <button type="button" class="wr-card" [ngClass]="'st-' + cell.status.tone" (click)="onCardClick('workout', monthDay!.dateString, cell.item)">
+        <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: 'fitness_center', detailed: weekDetailed }"></ng-container>
+      </button>
+      <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: monthDay!.dateString, item: cell.item }"></ng-container>
+    </div>
+    <div class="wr-cardwrap" *ngFor="let cell of plan.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
+      <button type="button" class="wr-card" [ngClass]="'st-' + cell.status.tone" (click)="onCardClick('nutrition', monthDay!.dateString, cell.item)">
+        <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: 'restaurant', detailed: weekDetailed }"></ng-container>
+      </button>
+      <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: monthDay!.dateString, item: cell.item }"></ng-container>
+    </div>
+    <div class="month-day__chips" *ngIf="plan.tasks.length || plan.checkIns.length">
+              <span class="wr-chip" *ngIf="plan.tasks.length" [ngClass]="'st-' + plan.tasksTone" [attr.title]="tasksHint(plan.tasks)">
+                <span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(plan.tasksTone) }}</span>{{ 'CALENDAR_TASKS_DONE' | translate: { done: plan.tasksDone, total: plan.tasks.length } }}
+              </span>
+              <span class="wr-chip" *ngFor="let checkIn of plan.checkIns" [ngClass]="'st-' + checkInTone(checkIn)" [attr.title]="checkIn.title">
+                <span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}
+              </span>
+    </div>
+    <p class="wl-empty" *ngIf="!plan.files.length && !plan.workout.length && !plan.nutrition.length && !plan.tasks.length && !plan.checkIns.length">
+      {{ 'CALENDAR_NOTHING_THIS_DAY' | translate }}
+    </p>
+  </section>
+
+  <!-- ====== VUE SEMAINE (lot C, L1) : une ligne par sujet, une colonne par jour ====== -->
+  <div class="calendar-week week-rows" [class.is-detailed]="weekDetailed" *ngIf="!narrow && hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan">
+    <div class="wr-grid wr-head">
+      <div class="wr-label"></div>
       <button
         type="button"
-        class="icon-button-circle"
-        (click)="closeAddWorkoutModal()"
+        *ngFor="let day of weekPlan.days; trackBy: trackDay"
+        class="wr-day-head"
+        [class.is-today]="day.isToday"
+        [class.is-selected]="selectedDate === day.dateString"
+        (click)="selectDay(day.dateString)"
       >
-        ✕
+        <span class="wr-weekday">{{ day.weekdayLabel }}</span>
+        <span class="wr-daynum" [class.is-today]="day.isToday">{{ day.dayNumber }}</span>
+        <span class="wcal__todaytag" *ngIf="day.isToday">{{ ht('Today', "Aujourd'hui") }}</span>
+        <span class="new-note-dot" *ngIf="day.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
+          [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
       </button>
     </div>
 
-    <div class="modal-body">
-      <div class="rest-card">
-        <div class="rest-card-left">
-          <div class="rest-icon-wrapper" [class.rest-icon-active]="isRestDay">
-            <span class="rest-flag-icon">⚑</span>
-          </div>
-          <div>
-            <h3 class="rest-title">{{ 'REST_DAY' | translate }}</h3>
-            <p class="rest-subtitle">
-              {{ 'MARK_REST_DAY_HINT' | translate }}
-            </p>
-          </div>
-        </div>
+    <!-- « Déplacer », « Copier vers… », « Copier un jour ici »: the next day clicked (the same as the client's profile). -->
+    <div class="cal-pick" *ngIf="pick" role="status">
+      <span class="material-icons" aria-hidden="true">touch_app</span><span class="cal-pick__text">{{ pickText }}</span>
+      <button type="button" class="cal-pick__cancel" (click)="pick = null">{{ 'CANCEL' | translate }}</button>
+    </div>
 
+    <!-- Entraînement -->
+    <div class="wr-grid wr-section" [style.grid-template-rows]="weekPlan.workoutRows">
+      <div class="wr-label" style="grid-row: 1 / -1"><span class="material-icons" aria-hidden="true">fitness_center</span>{{ 'CALENDAR_ROW_WORKOUT' | translate }}</div>
+      <div
+        *ngFor="let day of weekPlan.days; let col = index; trackBy: trackDay"
+        class="wr-cell"
+        [class.is-past]="day.dateString < todayString"
+        [style.grid-column]="col + 2"
+        style="grid-row: -2 / -1"
+        [class.is-today]="day.isToday"
+        [class.is-selected]="selectedDate === day.dateString"
+        [class.is-drop-target]="dropDate === day.dateString && dropKind === 'workout'"
+        (dragover)="onDayDragOver($event, day, 'workout')"
+        (dragleave)="onDayDragLeave(day)"
+        (drop)="onDayDrop($event, day, 'workout')"
+      >
+        <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
         <button
           type="button"
-          class="toggle-switch"
-          [class.toggle-switch-on]="isRestDay"
-          (click)="toggleRestDay()"
+          class="wr-card"
+          [ngClass]="'st-' + cell.status.tone"
+          [class.is-movable]="cell.movable"
+          [class.is-dragging]="dragging === cell.item"
+          [attr.draggable]="cell.movable && !pick ? 'true' : null"
+          (dragstart)="onDayDragStart($event, cell)"
+          (dragend)="onDayDragEnd()"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'workout'"
+          (click)="onCardClick('workout', day.dateString, cell.item)"
         >
-          <span class="toggle-knob"></span>
+          <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, detailed: weekDetailed }"></ng-container>
         </button>
-      </div>
-
-      <div class="rest-day-panel" *ngIf="isRestDay">
-        <div class="rest-day-icon-circle">⚑</div>
-        <h3 class="rest-day-title">{{ 'REST_DAY' | translate }}</h3>
-        <p class="rest-day-text">
-          {{ 'REST_DAY_DESCRIPTION' | translate }}
-        </p>
-      </div>
-
-      <div *ngIf="!isRestDay">
-        <div class="form-group">
-          <label class="form-label">{{ 'WORKOUT_TITLE' | translate }} *</label>
-          <input
-            type="text"
-            class="text-input"
-            [(ngModel)]="newWorkoutTitle"
-            [placeholder]="'WORKOUT_TITLE_EXAMPLE' | translate"
-          />
+        <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: day.dateString, item: cell.item }"></ng-container>
+        <ng-container *ngTemplateOutlet="nudgeButton; context: { kind: 'workout', date: day.dateString, cell: cell }"></ng-container>
         </div>
+        <button
+          type="button"
+          *ngIf="!day.workout.length && !day.workoutCovered"
+          class="wr-add"
+          [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
+          (click)="addItem(day.dateString, 'workout')"
+        ><span class="material-icons" aria-hidden="true">add</span></button>
+      </div>
+      <ng-container *ngTemplateOutlet="rowBands; context: { $implicit: weekPlan.workoutBands, kind: 'workout' }"></ng-container>
+    </div>
 
-        <div class="form-group">
-          <h3 class="section-title">{{ 'EXERCISES' | translate }}</h3>
-
-          <div
-            class="exercise-list"
-            *ngIf="newWorkoutExercises.length > 0; else noExercisesBlock"
-          >
-            <ng-container *ngFor="let exercise of newWorkoutExercises; let exIndex = index">
-            <div
-              class="exercise-card"
-              [class.is-superset]="exercise.supersetGroupId"
-            >
-                <div class="exercise-card-header">
-                <div class="exercise-header-left">
-                  <div class="exercise-thumbnail">
-                    <img
-                      *ngIf="getExerciseThumbnail(exercise); else exerciseThumbFallback"
-                      [src]="getExerciseThumbnail(exercise)"
-                      [alt]="exercise.name"
-                      loading="lazy"
-                    />
-
-                    <ng-template #exerciseThumbFallback>
-                      <span class="material-icons">fitness_center</span>
-                    </ng-template>
-                  </div>
-                  <div>
-                    <div class="exercise-name">{{ exercise.name }}</div>
-                    <div class="exercise-type">{{ exercise.type }}</div>
-                  </div>
-                </div>
-
-                <div class="exercise-card-actions">
-                  <button
-                    type="button"
-                    class="icon-button-video"
-                    (click)="toggleExerciseVideo(exercise)"
-                    [attr.title]="'WATCH_VIDEO' | translate"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <polygon
-                        points="10 8 16 12 10 16 10 8"
-                        fill="currentColor"
-                        stroke="none"
-                      ></polygon>
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    class="icon-button-danger"
-                    (click)="handleRemoveExerciseFromWorkout(exercise.id)"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
-                      <path d="M10 11v6"></path>
-                      <path d="M14 11v6"></path>
-                      <path d="M9 6V4h6v2"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div
-                class="exercise-video-panel"
-                *ngIf="exercise.showVideo && exercise.videoUrl"
-              >
-                <div class="exercise-video-wrapper">
-                  <iframe
-                    [src]="exercise.videoUrl"
-                    frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen
-                  >
-                  </iframe>
-                </div>
-              </div>
-
-              <div
-                class="exercise-sets"
-                [class.exercise-sets--with-weight]="shouldShowCalendarWeightField() && exercise.type !== 'cardio'"
-                *ngIf="
-                  exercise.sets &&
-                  exercise.sets.length
-                "
-              >
-                <div class="sets-header-row">
-                  <div class="sets-col sets-col-set">{{ 'SET' | translate }}</div>
-                  <div
-                    class="sets-col sets-col-weight"
-                    *ngIf="shouldShowCalendarWeightField() && exercise.type !== 'cardio'"
-                  >
-                    {{ 'WEIGHT' | translate }} ({{ weightUnitLabel }})
-                  </div>
-                  <div class="sets-col sets-col-reps">
-                    {{ (exercise.type === 'cardio' ? 'MINUTES' : 'REPS') | translate }}
-                  </div>
-                  <div class="sets-col sets-col-rest">{{ 'REST_PERIOD' | translate }}</div>
-                  <div class="sets-col sets-col-actions"></div>
-                </div>
-
-                <div
-                  class="sets-row"
-                  *ngFor="let set of exercise.sets; let setIndex = index"
-                >
-                  <div class="sets-col sets-col-set">
-                    <div class="calendar-settype">
-                      <button
-                        type="button"
-                        class="calendar-settype__trigger"
-                        (click)="toggleSetTypeMenu(exercise.id, setIndex, $event)"
-                      >
-                        <span
-                          class="calendar-settype__value"
-                          [ngClass]="getSetTypeClass(set.type)"
-                        >
-                          {{ getSetDisplayLabel(set, setIndex) }}
-                        </span>
-                        <span class="calendar-settype__arrow">v</span>
-                      </button>
-
-                      <div
-                        class="calendar-settype__menu"
-                        *ngIf="isSetTypeMenuOpen(exercise.id, setIndex)"
-                        (click)="$event.stopPropagation()"
-                      >
-                        <button
-                          type="button"
-                          class="calendar-settype__item"
-                          (click)="selectSetType(exercise, setIndex, 'REGULAR', $event)"
-                        >
-                          <span class="calendar-settype__code calendar-settype__code--regular">R</span>
-                          {{ 'REGULAR_SET' | translate }}
-                        </button>
-
-                        <button
-                          type="button"
-                          class="calendar-settype__item"
-                          (click)="selectSetType(exercise, setIndex, 'WARM_UP', $event)"
-                        >
-                          <span class="calendar-settype__code calendar-settype__code--warmup">W</span>
-                          {{ 'WARM_UP_SET' | translate }}
-                        </button>
-
-                        <button
-                          type="button"
-                          class="calendar-settype__item"
-                          (click)="selectSetType(exercise, setIndex, 'DROP_SET', $event)"
-                        >
-                          <span class="calendar-settype__code calendar-settype__code--dropset">D</span>
-                          {{ 'DROP_SET' | translate }}
-                        </button>
-
-                        <button
-                          type="button"
-                          class="calendar-settype__item"
-                          (click)="selectSetType(exercise, setIndex, 'FAILURE', $event)"
-                        >
-                          <span class="calendar-settype__code calendar-settype__code--failure">F</span>
-                          {{ 'FAILURE_SET' | translate }}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    class="sets-col sets-col-weight"
-                    *ngIf="shouldShowCalendarWeightField() && exercise.type !== 'cardio'"
-                  >
-                    <input
-                      type="number"
-                      class="text-input"
-                      [(ngModel)]="set.weight"
-                      min="0"
-                      step="0.5"
-                    />
-                  </div>
-                  <div class="sets-col sets-col-reps">
-                    <input
-                      [type]="exercise.type === 'cardio' ? 'number' : 'text'"
-                      class="text-input"
-                      [ngModel]="exercise.type === 'cardio' ? set.duration : set.reps"
-                      (ngModelChange)="updateSetMainValue(exercise, set, $event)"
-                      [placeholder]="exercise.type === 'cardio' ? '30' : '8-12'"
-                    />
-                  </div>
-                  <div class="sets-col sets-col-rest">
-                    <div class="rest-input-group">
-                      <div class="rest-input-wrapper">
-                        <span class="rest-input-label">{{ 'MIN_ABBREVIATION' | translate }}:</span>
-                        <input
-                          type="number"
-                          class="text-input"
-                          [ngModel]="getRestMinutes(set)"
-                          (ngModelChange)="updateRestMinutes(set, $event)"
-                          min="0"
-                        />
-                      </div>
-                      <div class="rest-input-wrapper">
-                        <span class="rest-input-label">{{ 'SEC_ABBREVIATION' | translate }}:</span>
-                        <input
-                          type="number"
-                          class="text-input"
-                          [ngModel]="getRestSeconds(set)"
-                          (ngModelChange)="updateRestSeconds(set, $event)"
-                          min="0"
-                          max="59"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div class="sets-col sets-col-actions">
-                    <button
-                      type="button"
-                      *ngIf="exercise.sets && exercise.sets.length > 1"
-                      (click)="removeSetFromExercise(exercise, setIndex)"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
-                        <path d="M10 11v6"></path>
-                        <path d="M14 11v6"></path>
-                        <path d="M9 6V4h6v2"></path>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  class="button-outline-dashed"
-                  (click)="addSetToExercise(exercise)"
-                >
-                  {{ 'ADD_SET' | translate }}
-                </button>
-              </div>
-            </div>
-
-            <div
-              class="calendar-supersetbar"
-              *ngIf="canToggleCalendarSuperset(exIndex)"
-            >
-              <button
-                type="button"
-                class="calendar-supersetbtn"
-                [class.is-active]="isCalendarSupersetPair(exIndex)"
-                (click)="toggleCalendarSuperset(exIndex)"
-              >
-                {{ (isCalendarSupersetPair(exIndex) ? 'REMOVE_SUPERSET' : 'ADD_SUPERSET') | translate }}
-              </button>
-            </div>
-            </ng-container>
-          </div>
-
-          <ng-template #noExercisesBlock>
-            <div class="no-exercises-block">
-              <div class="no-exercises-icon">+</div>
-              <p class="no-exercises-title">{{ 'NO_EXERCISES_ADDED' | translate }}</p>
-              <p class="no-exercises-text">
-                {{ 'ADD_EXERCISE_START_HINT' | translate }}
-              </p>
-            </div>
-          </ng-template>
-
-          <div *ngIf="showExerciseSelector; else addExerciseButton">
-            <div class="exercise-selector">
-              <div class="exercise-selector-header">
-                <h4 class="exercise-selector-title">{{ 'SELECT_EXERCISE' | translate }}</h4>
-                <button
-                  type="button"
-                  class="icon-button"
-                  (click)="closeExerciseSelector()"
-                >
-                  ✕
-                </button>
-              </div>
-              <div class="search-wrapper">
-                <span class="material-icons search-icon">search</span>
-                <input
-                  type="text"
-                  class="text-input search-input"
-                  [placeholder]="'SEARCH_BY_NAME' | translate"
-                  [(ngModel)]="exerciseSearchTerm"
-                  (ngModelChange)="onExerciseSearchChange()"
-                />
-              </div>
-              <div class="exercise-selector-filters">
-                <div class="exercise-filter-select-wrap">
-                  <select
-                    class="exercise-filter-select"
-                    [(ngModel)]="exerciseMuscleFilter"
-                    (ngModelChange)="onExerciseSearchChange()"
-                  >
-                    <option value="">{{ 'MUSCLES' | translate }}</option>
-                    <option *ngFor="let option of muscleOptions" [value]="option.value">
-                      {{ option.label }}
-                    </option>
-                  </select>
-                  <span class="material-icons exercise-filter-chevron">expand_more</span>
-                </div>
-
-                <div class="exercise-filter-select-wrap">
-                  <select
-                    class="exercise-filter-select"
-                    [(ngModel)]="exerciseEquipmentFilter"
-                    (ngModelChange)="onExerciseSearchChange()"
-                  >
-                    <option value="">{{ 'EQUIPMENT' | translate }}</option>
-                    <option *ngFor="let option of equipmentOptions" [value]="option.value">
-                      {{ option.label }}
-                    </option>
-                  </select>
-                  <span class="material-icons exercise-filter-chevron">expand_more</span>
-                </div>
-
-                <div class="exercise-filter-select-wrap">
-                  <select
-                    class="exercise-filter-select"
-                    [(ngModel)]="exerciseTypeFilter"
-                    (ngModelChange)="onExerciseSearchChange()"
-                  >
-                    <option value="">{{ 'ALL_TYPES' | translate }}</option>
-                    <option *ngFor="let option of typeOptions" [value]="option.value">
-                      {{ option.label }}
-                    </option>
-                  </select>
-                  <span class="material-icons exercise-filter-chevron">expand_more</span>
-                </div>
-              </div>
-              <div class="exercise-selector-list">
-                <div
-                  class="exercise-selector-empty"
-                  *ngIf="exerciseSelectorLoading"
-                >
-                  {{ 'LOADING_EXERCISES' | translate }}
-                </div>
-                <button
-                  type="button"
-                  class="exercise-selector-item"
-                  *ngFor="let exercise of getFilteredExercises()"
-                  (click)="handleAddExerciseToWorkout(exercise)"
-                >
-                  <div class="exercise-selector-thumb">
-                    <img
-                      *ngIf="getExerciseThumbnail(exercise); else selectorThumbFallback"
-                      [src]="getExerciseThumbnail(exercise)"
-                      [alt]="exercise.name"
-                      loading="lazy"
-                    />
-
-                    <ng-template #selectorThumbFallback>
-                      <span class="material-icons">fitness_center</span>
-                    </ng-template>
-                  </div>
-                  <div class="exercise-selector-text">
-                    <div class="exercise-selector-name">{{ exercise.name }}</div>
-                    <div class="exercise-selector-type">{{ exercise.type }}</div>
-                  </div>
-                  <div class="exercise-selector-plus">+</div>
-                </button>
-                <div
-                  class="exercise-selector-empty"
-                  *ngIf="!exerciseSelectorLoading && getFilteredExercises().length === 0"
-                >
-                  {{ 'NO_EXERCISES_FOUND' | translate }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <ng-template #addExerciseButton>
-            <button
-              type="button"
-              class="button-primary-full"
-              (click)="openExerciseSelector()"
-            >
-              <span class="button-primary-icon">+</span>
-              {{ 'ADD_EXERCISE' | translate }}
-            </button>
-          </ng-template>
+    <!-- Nutrition (a week without any: folded into the line under the grid, « + Nutrition » opens it) -->
+    <div class="wr-grid wr-section" *ngIf="!weekPlan.emptyNutrition || nutritionRowOpened" [style.grid-template-rows]="weekPlan.nutritionRows">
+      <div class="wr-label" style="grid-row: 1 / -1"><span class="material-icons" aria-hidden="true">restaurant</span>{{ 'CALENDAR_ROW_NUTRITION' | translate }}</div>
+      <div
+        *ngFor="let day of weekPlan.days; let col = index; trackBy: trackDay"
+        class="wr-cell"
+        [class.is-past]="day.dateString < todayString"
+        [style.grid-column]="col + 2"
+        style="grid-row: -2 / -1"
+        [class.is-today]="day.isToday"
+        [class.is-selected]="selectedDate === day.dateString"
+        [class.is-drop-target]="dropDate === day.dateString && dropKind === 'nutrition'"
+        (dragover)="onDayDragOver($event, day, 'nutrition')"
+        (dragleave)="onDayDragLeave(day)"
+        (drop)="onDayDrop($event, day, 'nutrition')"
+      >
+        <div class="wr-cardwrap" *ngFor="let cell of day.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
+        <button
+          type="button"
+          class="wr-card"
+          [ngClass]="'st-' + cell.status.tone"
+          [class.is-movable]="cell.movable"
+          [class.is-dragging]="dragging === cell.item"
+          [attr.draggable]="cell.movable && !pick ? 'true' : null"
+          (dragstart)="onDayDragStart($event, cell, 'nutrition')"
+          (dragend)="onDayDragEnd()"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'nutrition'"
+          (click)="onCardClick('nutrition', day.dateString, cell.item)"
+        >
+          <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, detailed: weekDetailed }"></ng-container>
+        </button>
+        <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: day.dateString, item: cell.item }"></ng-container>
+        <ng-container *ngTemplateOutlet="nudgeButton; context: { kind: 'nutrition', date: day.dateString, cell: cell }"></ng-container>
         </div>
+        <button
+          type="button"
+          *ngIf="!day.nutrition.length && !day.nutritionCovered"
+          class="wr-add"
+          [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
+          (click)="addItem(day.dateString, 'nutrition')"
+        ><span class="material-icons" aria-hidden="true">add</span></button>
+      </div>
+      <ng-container *ngTemplateOutlet="rowBands; context: { $implicit: weekPlan.nutritionBands, kind: 'nutrition' }"></ng-container>
+    </div>
+
+    <!-- Tâches et habitudes -->
+    <div class="wr-grid wr-section" *ngIf="!weekPlan.emptyTasks">
+      <div class="wr-label"><span class="material-icons" aria-hidden="true">checklist</span>{{ 'CALENDAR_ROW_TASKS' | translate }}</div>
+      <div
+        *ngFor="let day of weekPlan.days; trackBy: trackDay"
+        class="wr-cell wr-cell--small"
+        [class.is-today]="day.isToday"
+        [class.is-selected]="selectedDate === day.dateString"
+      >
+        <button
+          type="button"
+          *ngIf="day.tasks.length"
+          class="wr-chip"
+          [ngClass]="'st-' + day.tasksTone"
+          [attr.title]="tasksHint(day.tasks)"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'tasks'"
+          (click)="selectDay(day.dateString, 'tasks')"
+        ><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(day.tasksTone) }}</span>{{ 'CALENDAR_TASKS_DONE' | translate: { done: day.tasksDone, total: day.tasks.length } }}</button>
       </div>
     </div>
 
-    <div class="modal-footer">
-      <button
-        type="button"
-        class="button-secondary"
-        (click)="closeAddWorkoutModal()"
+    <!-- Check-ins -->
+    <div class="wr-grid wr-section" *ngIf="!weekPlan.emptyCheckIns">
+      <div class="wr-label"><span class="material-icons" aria-hidden="true">assignment</span>{{ 'CALENDAR_ROW_CHECKINS' | translate }}</div>
+      <div
+        *ngFor="let day of weekPlan.days; trackBy: trackDay"
+        class="wr-cell wr-cell--small"
+        [class.is-today]="day.isToday"
+        [class.is-selected]="selectedDate === day.dateString"
       >
-        {{ 'CANCEL' | translate }}
-      </button>
-      <button
-        type="button"
-        class="button-save"
-        (click)="handleSaveWorkout()"
-        [disabled]="!editingWorkout && !isRestDay && newWorkoutExercises.length === 0"
-      >
-        <span class="button-save-text">
-          {{ (editingWorkout ? 'UPDATE_DAY' : 'SAVE_DAY') | translate }}
-        </span>
+        <button
+          type="button"
+          *ngFor="let checkIn of day.checkIns"
+          class="wr-chip"
+          [ngClass]="'st-' + checkInTone(checkIn)"
+          [attr.title]="checkIn.title"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'checkins'"
+          (click)="selectDay(day.dateString, 'checkins')"
+        ><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}</button>
+      </div>
+    </div>
+
+    <!-- The rows empty all week, in one line instead of rows of empty cells. -->
+    <div class="wr-empty-rows" *ngIf="emptyRowsText(weekPlan) as emptyText">
+      <span class="material-icons" aria-hidden="true">unfold_less</span>
+      <span>{{ emptyText }}</span>
+      <button type="button" class="dp-link" *ngIf="weekPlan.emptyNutrition && !nutritionRowOpened" (click)="nutritionRowOpened = true">
+        <span class="material-icons" aria-hidden="true">add</span>{{ 'CALENDAR_ROW_NUTRITION' | translate }}
       </button>
     </div>
   </div>
+
+  <!-- A narrow window: the week as a list of days, each with its cards (the same as the grid's). -->
+  <div class="week-list" *ngIf="narrow && hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan">
+    <div class="cal-pick" *ngIf="pick" role="status">
+      <span class="material-icons" aria-hidden="true">touch_app</span><span class="cal-pick__text">{{ pickText }}</span>
+      <button type="button" class="cal-pick__cancel" (click)="pick = null">{{ 'CANCEL' | translate }}</button>
+    </div>
+    <section
+      *ngFor="let day of weekPlan.days; trackBy: trackDay"
+      class="wl-day"
+      [class.is-today]="day.isToday"
+      [class.is-selected]="selectedDate === day.dateString"
+    >
+      <button type="button" class="wl-day__head" (click)="selectDay(day.dateString)">
+        <span class="wl-day__name">{{ day.weekdayLabel }} {{ day.dayNumber }}</span>
+        <span class="wl-day__today" *ngIf="day.isToday">{{ 'CALENDAR_LEGEND_TODAY' | translate }}</span>
+        <span class="new-note-dot" *ngIf="day.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
+          [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
+        <span class="material-icons rtl-mirror wl-day__more" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="wl-file" *ngFor="let file of day.files" (click)="openFileProgram(file, file.kind)">
+        <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ file.name }}
+      </button>
+      <!-- The same actions as the wide week: a click opens the day's window, the ⋮ carries the quick changes. -->
+      <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
+        <button
+          type="button"
+          class="wr-card"
+          [ngClass]="'st-' + cell.status.tone"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'workout'"
+          (click)="onCardClick('workout', day.dateString, cell.item)"
+        >
+          <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: 'fitness_center', detailed: weekDetailed }"></ng-container>
+        </button>
+        <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: day.dateString, item: cell.item }"></ng-container>
+      </div>
+      <div class="wr-cardwrap" *ngFor="let cell of day.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
+        <button
+          type="button"
+          class="wr-card"
+          [ngClass]="'st-' + cell.status.tone"
+          [class.is-focused]="selectedDate === day.dateString && dayFocus === 'nutrition'"
+          (click)="onCardClick('nutrition', day.dateString, cell.item)"
+        >
+          <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: cell, icon: 'restaurant', detailed: weekDetailed }"></ng-container>
+        </button>
+        <ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: day.dateString, item: cell.item }"></ng-container>
+      </div>
+      <div class="wl-day__chips" *ngIf="day.tasks.length || day.checkIns.length">
+        <button
+          type="button"
+          *ngIf="day.tasks.length"
+          class="wr-chip"
+          [ngClass]="'st-' + day.tasksTone"
+          (click)="selectDay(day.dateString, 'tasks')"
+        ><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(day.tasksTone) }}</span>{{ 'CALENDAR_TASKS_DONE' | translate: { done: day.tasksDone, total: day.tasks.length } }}</button>
+        <button
+          type="button"
+          *ngFor="let checkIn of day.checkIns"
+          class="wr-chip"
+          [ngClass]="'st-' + checkInTone(checkIn)"
+          (click)="selectDay(day.dateString, 'checkins')"
+        ><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}</button>
+      </div>
+      <p class="wl-empty" *ngIf="!day.files.length && !day.workout.length && !day.nutrition.length && !day.tasks.length && !day.checkIns.length">
+        {{ 'CALENDAR_NOTHING_THIS_DAY' | translate }}
+      </p>
+    </section>
+  </div>
+
+  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan && helpOpen">
+    <ng-container *ngTemplateOutlet="legend"></ng-container>
+  </ng-container>
+
+  <!-- « Ce jour-là » of the week (lot C, L2-L3): on the right side on a large screen, under the week otherwise. -->
+  <div class="day-side" [class.is-side]="sidePanel" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && dayDetail">
+    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: true }"></ng-container>
+  </div>
+
+  <!-- ====== VUE JOUR : le panneau « Ce jour-là » du jour ====== -->
+  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'day' && dayDetail">
+    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: false }"></ng-container>
+  </ng-container>
 </div>
+
+<!-- What was planned that day face to what the client did (lot C, L2-L3). -->
+<ng-template #dayPanel let-detail let-closable="closable">
+  <section class="day-panel" [attr.aria-label]="'CALENDAR_DAY_PANEL_TITLE' | translate">
+    <header class="day-panel__head">
+      <div>
+        <div class="day-panel__kicker">{{ 'CALENDAR_DAY_PANEL_TITLE' | translate }}</div>
+        <h2 class="day-panel__title">{{ detail.label }}</h2>
+        <p class="day-panel__focus" *ngIf="detail.focus">
+          {{ 'CALENDAR_FOCUS_ONLY' | translate: { subject: focusLabel(detail.focus) } }}
+          <button type="button" class="dp-link" (click)="showWholeDay()">{{ 'CALENDAR_SHOW_WHOLE_DAY' | translate }}</button>
+        </p>
+      </div>
+      <div class="day-panel__actions">
+        <button type="button" class="dp-button" (click)="sendMessage()">
+          <span class="material-icons" aria-hidden="true">chat_bubble_outline</span>{{ 'SEND_MESSAGE' | translate }}
+        </button>
+        <button *ngIf="closable" type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+    </header>
+
+    <p class="day-panel__empty"
+       *ngIf="!detail.workouts.length && !detail.nutrition.length && !detail.files.length && !detail.tasks.length && !detail.checkIns.length">
+      {{ 'CALENDAR_NOTHING_THIS_DAY' | translate }}
+    </p>
+
+    <!-- Fichiers du jour -->
+    <button
+      type="button"
+      *ngFor="let entry of detail.files"
+      class="day-file"
+      [attr.title]="fileHint(entry.file)"
+      (click)="openFileProgram(entry.file, entry.kind)"
+    >
+      <span class="material-icons day-file__icon" aria-hidden="true">{{ entry.file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
+      <span class="day-file__text">
+        <strong class="day-file__name">{{ entry.file.name }}</strong>
+        <span class="day-file__meta">
+          {{ fileKind(entry.file) }} · {{ 'CALENDAR_FILE_DAY_OF' | translate: { day: entry.day, total: entry.total } }} · {{ fileDates(entry.file) }}
+        </span>
+      </span>
+      <span class="day-file__open">{{ 'CALENDAR_FILE_OPEN' | translate }}</span>
+    </button>
+
+    <!-- Entraînement : prévu face à fait -->
+    <article class="dp-block" *ngFor="let entry of detail.workouts">
+      <div class="dp-block__head">
+        <span class="material-icons dp-block__icon" aria-hidden="true">fitness_center</span>
+        <div class="dp-block__name">
+          <strong>{{ entry.item.restDay ? ('CLIENT_PROGRAMS.REST_TITLE_WORKOUT' | translate) : calendarWorkoutName(entry.item) }}</strong>
+          <span>{{ getCalendarCardProgramName(entry.item) }} · {{ getCalendarCardDayLabel(entry.item) }}</span>
+        </div>
+        <span class="dp-status" [ngClass]="'st-' + entry.status.tone"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(entry.status.tone) }}</span>{{ entry.status.text }}</span>
+      </div>
+
+      <!-- A grid, not a table: the app's small-screen table rules would stack the cells. -->
+      <div class="dp-grid" *ngIf="entry.report.exercises.length" role="table">
+        <div class="dp-grid__head" role="row">
+          <span role="columnheader">{{ 'CALENDAR_EXERCISE' | translate }}</span>
+          <span role="columnheader">{{ 'CALENDAR_PLANNED' | translate }}</span>
+          <span role="columnheader">{{ 'CALENDAR_DONE' | translate }}</span>
+        </div>
+        <ng-container *ngFor="let exercise of entry.report.exercises; let i = index">
+          <!-- A superset / circuit: its kind and size above its first exercise, as in the day's card. -->
+          <div class="dp-grid__group" role="row" *ngIf="entry.lines[i]?.groupKind as kind">
+            <span role="cell" class="dp-group">
+              <span class="material-icons" aria-hidden="true">{{ kind === 'CIRCUIT' ? 'loop' : 'link' }}</span>
+              {{ (kind === 'CIRCUIT' ? 'CALENDAR_GROUP_CIRCUIT' : 'CALENDAR_GROUP_SUPERSET') | translate }}
+              <span class="dp-group__hint">{{ groupHint(entry.lines, i) }}</span>
+            </span>
+          </div>
+        <div class="dp-grid__row" role="row"
+          [class.is-linked]="!!entry.lines[i]?.link"
+          [ngClass]="entry.lines[i]?.link ? 'is-link-' + entry.lines[i].link : ''">
+          <span role="cell" class="dp-exercise">
+            <span class="dp-exercise__label" *ngIf="entry.lines[i]?.label"
+              [class.is-linked]="entry.lines[i].link">{{ entry.lines[i].label }}</span>
+            <span class="dp-exercise__body">
+              <span class="dp-exercise__name">{{ exercise.name }}</span>
+              <ng-container *ngIf="exercise.note">
+                <ng-container *ngTemplateOutlet="noteBubble; context: { text: exercise.note, size: 'sm', date: detail.date, label: exercise.name }"></ng-container>
+              </ng-container>
+            </span>
+          </span>
+          <span role="cell">{{ entry.lines[i] ? exerciseText(entry.lines[i]) : setsText(exercise.planned, exercise.cardio, exercise.timed) }}</span>
+          <span role="cell" class="dp-done" [ngClass]="'st-' + exerciseTone(exercise.state)">
+            <span class="material-icons st-icon" aria-hidden="true" *ngIf="exercise.state !== 'PENDING'">{{ statusIcon(exerciseTone(exercise.state)) }}</span>
+            <ng-container *ngIf="exercise.done.length; else noSet">{{ setsText(exercise.done, exercise.cardio, exercise.timed) }}</ng-container>
+            <ng-template #noSet>{{ exerciseStateText(exercise.state) }}</ng-template>
+            <span class="dp-missed" *ngIf="exercise.done.length && exercise.missedSets">
+              · {{ 'CALENDAR_SETS_MISSED' | translate: { count: exercise.missedSets } }}
+            </span>
+          </span>
+        </div>
+        </ng-container>
+      </div>
+
+      <p class="dp-line" *ngIf="entry.report.markedDone">{{ 'CALENDAR_MARKED_DONE' | translate }}</p>
+      <p class="dp-line" *ngIf="!entry.report.markedDone && entry.status.tone === 'done' && entry.report.exercises.length && !entry.report.loggedExercises">
+        {{ 'CALENDAR_NOT_TICKED' | translate }}
+      </p>
+      <p class="dp-line" *ngIf="entry.report.minutes">{{ 'CALENDAR_DURATION' | translate: { minutes: entry.report.minutes } }}</p>
+      <div class="dp-message" *ngIf="entry.report.note">
+        <ng-container *ngTemplateOutlet="noteBubble; context: { text: entry.report.note, size: 'md', head: 'CALENDAR_CLIENT_NOTE', date: detail.date }"></ng-container>
+      </div>
+
+      <div class="dp-actions">
+        <button type="button" class="dp-button dp-button--main" (click)="openWorkoutEditor(entry.item)">
+          {{ (entry.locked ? 'CALENDAR_SEE_IN_EDITOR' : 'CALENDAR_OPEN_EDITOR') | translate }}
+        </button>
+        <span class="dp-kebab"><ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: detail.date, item: entry.item, inDay: true }"></ng-container></span>
+        <button type="button" class="dp-button" *ngIf="canShift(entry.item)" (click)="shiftFrom('workout', entry.item)">
+          {{ 'CALENDAR_SHIFT' | translate }}
+        </button>
+        <button type="button" class="dp-button dp-button--danger" *ngIf="entry.item.programId" (click)="removeFrom('workout', entry.item)">
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+        </button>
+      </div>
+    </article>
+
+    <!-- Nutrition : objectif, rapports des repas, ressenti -->
+    <article class="dp-block" *ngFor="let entry of detail.nutrition">
+      <div class="dp-block__head">
+        <span class="material-icons dp-block__icon" aria-hidden="true">restaurant</span>
+        <div class="dp-block__name">
+          <strong>{{ calendarNutritionTitle(entry.item) }}</strong>
+          <span>{{ getCalendarCardProgramName(entry.item) }} · {{ getCalendarCardDayLabel(entry.item) }}</span>
+        </div>
+        <span class="dp-status" [ngClass]="'st-' + entry.status.tone"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(entry.status.tone) }}</span>{{ entry.status.text }}</span>
+      </div>
+      <p class="dp-line" *ngIf="calendarMacros(entry.item) as macros">{{ 'CALENDAR_TARGET' | translate }} : {{ macros }}</p>
+
+      <ul class="dp-list" *ngIf="entry.report.meals.length">
+        <li *ngFor="let meal of entry.report.meals; let i = index">
+          <span class="dp-meal">
+            <span class="dp-meal__name">{{ meal.name || ('CALENDAR_MEAL' | translate) }}<ng-container *ngIf="entry.meals[i]?.kcal"> · {{ entry.meals[i].kcal }} kcal</ng-container></span>
+            <span class="dp-meal__foods" *ngIf="entry.meals[i]?.foods?.length">{{ mealFoods(entry.meals[i]) }}</span>
+            <span class="dp-meal__foods" *ngIf="entry.meals[i]?.optionChoice as choice; else optionCount">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: choice.chosen || ('MEAL_OPTIONS.ANY' | translate), planned: choice.planned || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
+            <ng-template #optionCount><span class="dp-meal__foods" *ngIf="(entry.meals[i]?.optionCount || 1) > 1">{{ 'MEAL_OPTIONS.COUNT' | translate:{ count: entry.meals[i].optionCount } }}</span></ng-template>
+          </span>
+          <span class="dp-tag" [ngClass]="'st-' + mealTone(meal.state)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(mealTone(meal.state)) }}</span>{{ mealStateText(meal.state) }}<ng-container *ngIf="meal.part"> · {{ meal.part }}</ng-container></span>
+          <span class="dp-note" *ngIf="meal.note">« {{ meal.note }} »</span>
+        </li>
+      </ul>
+
+      <p class="dp-line" *ngIf="entry.report.hunger || entry.report.energy || entry.report.digestion">
+        <ng-container *ngIf="entry.report.hunger">{{ 'CALENDAR_HUNGER' | translate }} : {{ feelingText('HUNGER', entry.report.hunger) }}</ng-container>
+        <ng-container *ngIf="entry.report.energy"> · {{ 'CALENDAR_ENERGY' | translate }} : {{ feelingText('ENERGY', entry.report.energy) }}</ng-container>
+        <ng-container *ngIf="entry.report.digestion"> · {{ 'CALENDAR_DIGESTION' | translate }} : {{ feelingText('DIGESTION', entry.report.digestion) }}</ng-container>
+      </p>
+      <div class="dp-message" *ngIf="entry.report.note">
+        <ng-container *ngTemplateOutlet="noteBubble; context: { text: entry.report.note, size: 'md', head: 'CALENDAR_CLIENT_NOTE', date: detail.date }"></ng-container>
+      </div>
+
+      <div class="dp-actions">
+        <button type="button" class="dp-button dp-button--main" (click)="viewNutrition(entry.item)">{{ 'CALENDAR_OPEN_EDITOR' | translate }}</button>
+        <span class="dp-kebab"><ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: detail.date, item: entry.item, inDay: true }"></ng-container></span>
+        <button type="button" class="dp-button" *ngIf="canShift(entry.item)" (click)="shiftFrom('nutrition', entry.item)">
+          {{ 'CALENDAR_SHIFT' | translate }}
+        </button>
+        <button type="button" class="dp-button dp-button--danger" *ngIf="entry.item.programId" (click)="removeFrom('nutrition', entry.item)">
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+        </button>
+      </div>
+    </article>
+
+    <!-- Nothing planned yet (and no file): add a workout or a nutrition day from here. -->
+    <div class="dp-adds" *ngIf="detail.addWorkout || detail.addNutrition">
+      <button type="button" class="dp-add" *ngIf="detail.addWorkout" (click)="addItem(detail.date, 'workout')">
+        <span class="material-icons" aria-hidden="true">add_circle_outline</span>{{ 'CALENDAR_ADD_WORKOUT' | translate }}
+      </button>
+      <button type="button" class="dp-add" *ngIf="detail.addNutrition" (click)="addItem(detail.date, 'nutrition')">
+        <span class="material-icons" aria-hidden="true">add_circle_outline</span>{{ 'CALENDAR_ADD_NUTRITION' | translate }}
+      </button>
+    </div>
+
+    <!-- Tâches et habitudes -->
+    <article class="dp-block" *ngIf="detail.tasks.length">
+      <div class="dp-block__head">
+        <span class="material-icons dp-block__icon" aria-hidden="true">checklist</span>
+        <div class="dp-block__name"><strong>{{ 'CALENDAR_ROW_TASKS' | translate }}</strong></div>
+      </div>
+      <ul class="dp-list">
+        <li *ngFor="let task of detail.tasks">
+          <span>{{ task.title }}<ng-container *ngIf="task.goalValue"> · {{ task.completedValue || 0 }} / {{ task.goalValue }}</ng-container></span>
+          <span class="dp-tag" [ngClass]="'st-' + taskTone(task.status)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(taskTone(task.status)) }}</span>{{ taskStateText(task.status) }}</span>
+          <span class="dp-note" *ngIf="task.clientComment">« {{ task.clientComment }} »</span>
+        </li>
+      </ul>
+    </article>
+
+    <!-- Check-ins -->
+    <article class="dp-block" *ngIf="detail.checkIns.length">
+      <div class="dp-block__head">
+        <span class="material-icons dp-block__icon" aria-hidden="true">assignment</span>
+        <div class="dp-block__name"><strong>{{ 'CALENDAR_ROW_CHECKINS' | translate }}</strong></div>
+      </div>
+      <ul class="dp-list">
+        <li *ngFor="let checkIn of detail.checkIns">
+          <span>{{ checkIn.title || ('CALENDAR_ROW_CHECKINS' | translate) }}</span>
+          <span class="dp-tag" [ngClass]="'st-' + checkInTone(checkIn)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}</span>
+          <button type="button" class="dp-link" (click)="openCheckIn(checkIn)">{{ 'CALENDAR_SEE_CHECKIN' | translate }}</button>
+        </li>
+      </ul>
+    </article>
+  </section>
+</ng-template>
+
+<!-- The file bands of one row of the week in rows (K4), over the cells of their type. -->
+<ng-template #rowBands let-bands let-kind="kind">
+  <button
+    type="button"
+    *ngFor="let band of bands; trackBy: trackBand"
+    class="cal-band"
+    [class.is-start]="band.starts"
+    [class.is-end]="band.ends"
+    [class.is-short]="band.span < 2"
+    [class.is-hovered]="hoveredFileId === band.file.programId"
+    [style.grid-column]="(band.col + 2) + ' / span ' + band.span"
+    [style.grid-row]="band.lane + 1"
+    [attr.title]="fileHint(band.file)"
+    [attr.aria-label]="fileHint(band.file)"
+    (mouseenter)="hoveredFileId = band.file.programId"
+    (mouseleave)="hoveredFileId = null"
+    (click)="openFileProgram(band.file, kind)"
+  >
+    <span class="cal-band__flag" *ngIf="band.starts; else continuesFromRow">{{ 'CALENDAR_FILE_START' | translate }}</span>
+    <ng-template #continuesFromRow><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
+    <span class="material-icons cal-band__icon" aria-hidden="true">{{ band.file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
+    <span class="cal-band__name">{{ band.file.name }}</span>
+    <span class="cal-band__dates" *ngIf="band.span >= 3">{{ fileDates(band.file) }}</span>
+    <span class="cal-band__flag cal-band__flag--end" *ngIf="band.ends; else goesOnRow">{{ 'CALENDAR_FILE_END' | translate }}</span>
+    <ng-template #goesOnRow><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
+  </button>
+</ng-template>
+
+<!-- « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window, onto empty days only. -->
+<app-copy-days-modal
+  *ngIf="copyWeek"
+  mode="week"
+  [dayCount]="copyWeek.dayCount"
+  [sourceWeek]="copyWeek.sourceWeek"
+  [filled]="copyWeek.filled"
+  [locked]="copyWeek.locked"
+  [emptyOnly]="true"
+  (close)="copyWeek = null"
+  (confirm)="confirmCopyWeek($event)"
+></app-copy-days-modal>
+
+
+<!-- « Décaler la suite » of a program, from the day panel: the window of the client's tabs. -->
+<!-- « Retirer ce programme » from the day panel: the window of the client's tabs (CC-25). -->
+<app-remove-program-confirm
+  *ngIf="removeTarget"
+  [item]="removeTarget.item"
+  [kind]="removeTarget.kind === 'workout' ? 'WORKOUT' : 'NUTRITION'"
+  [clientName]="getSelectedClientName()"
+  [busy]="removing"
+  (confirmed)="confirmRemove()"
+  (cancelled)="removeTarget = null"
+></app-remove-program-confirm>
+
+<app-program-shift-modal
+  *ngIf="shiftTarget"
+  [kind]="shiftTarget.kind"
+  [item]="shiftTarget.item"
+  [clientName]="getSelectedClientName()"
+  (closed)="shiftTarget = null"
+  (saved)="onShiftSaved()"
+></app-program-shift-modal>
+
+<!--
+  A day card's body, the same in the week and the month: its title (with the type's icon in the month, where both types
+  share the day), one line, the exercises or meals when the week is detailed, its state with its symbol.
+-->
+<!-- The ⋮ of a card: the same actions as the editors' calendar and the client's profile. -->
+<ng-template #cardKebab let-kind="kind" let-date="date" let-item="item" let-inDay="inDay">
+  <div class="wr-menu" *ngIf="!pick && cardMenuItems(kind, item, inDay).length" (click)="$event.stopPropagation()">
+    <button type="button" class="wr-kebab" [class.is-open]="isMenuOpen(item)" [attr.aria-label]="'DAY_OPTIONS' | translate"
+            [title]="'DAY_OPTIONS' | translate" aria-haspopup="menu" [attr.aria-expanded]="isMenuOpen(item)"
+            (click)="toggleCardMenu(kind, item, $event)">
+      <span class="material-icons" aria-hidden="true">more_vert</span>
+    </button>
+    <div class="wr-menu__list" role="menu" *ngIf="isMenuOpen(item)">
+      <button type="button" role="menuitem" class="wr-menu__item" *ngFor="let entry of cardMenuItems(kind, item, inDay)" (click)="cardAction(entry.type, kind, date, item)">
+        <span class="material-icons wr-menu__ico" aria-hidden="true">{{ entry.icon }}</span>{{ entry.label }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- « Relancer » under a missed card of the last 7 days: the chat opens with a message ready to edit. -->
+<ng-template #nudgeButton let-kind="kind" let-date="date" let-cell="cell">
+  <button type="button" class="nudge-button" *ngIf="canNudge(cell, date)" (click)="$event.stopPropagation(); nudgeDay(kind, date, cell)"
+    [title]="'CALENDAR_NUDGE_HINT' | translate">
+    <span class="material-icons rtl-mirror" aria-hidden="true">send</span>{{ 'CALENDAR_NUDGE' | translate }}
+  </button>
+</ng-template>
+
+<ng-template #cardBody let-cell let-detailed="detailed" let-icon="icon">
+  <!-- An empty day: « + À remplir » in the middle (the same card as the editors' calendar), the program day under it. -->
+  <ng-container *ngIf="cell.status?.tone === 'empty'; else fullCard">
+    <span class="wr-card__title"><span class="material-icons wr-card__plusm" aria-hidden="true">add</span>{{ cell.status.text }}</span>
+    <span class="wr-card__meta">{{ cell.title }}</span>
+  </ng-container>
+  <ng-template #fullCard>
+  <span class="wr-card__title">
+    <span class="material-icons wr-card__kind" *ngIf="icon" aria-hidden="true">{{ icon }}</span><span class="material-icons wr-card__kindm" *ngIf="!icon" aria-hidden="true">{{ cell.status?.tone === 'rest' ? 'bedtime' : cell.exercises ? 'fitness_center' : 'restaurant' }}</span>{{ cell.title }}
+  </span>
+  <span class="wr-card__meta" *ngIf="cell.meta">{{ cell.meta }}</span>
+  <ng-container *ngIf="detailed">
+    <!-- Linked exercises (superset, circuit): round badges joined by a line, the group's kind above its first one. -->
+    <span class="wr-line" *ngFor="let line of cell.exercises || []"
+      [class.is-linked]="line.link" [ngClass]="line.link ? 'is-link-' + line.link : ''">
+      <span class="wr-line__group" *ngIf="line.groupKind">
+        <span class="material-icons" aria-hidden="true">{{ line.groupKind === 'CIRCUIT' ? 'loop' : 'link' }}</span>
+        {{ (line.groupKind === 'CIRCUIT' ? 'CALENDAR_GROUP_CIRCUIT' : 'CALENDAR_GROUP_SUPERSET') | translate }}
+      </span>
+      <span class="wr-line__label">{{ line.label }}</span>
+      <span class="wr-line__body">
+        <span class="wr-line__name">{{ line.name }}</span>
+        <span class="wr-line__detail" *ngIf="exerciseText(line) as detail">{{ detail }}</span>
+      </span>
+    </span>
+    <span class="wr-line wr-line--meal" *ngFor="let meal of cell.meals || []">
+      <span class="wr-line__body">
+        <span class="wr-line__name">{{ meal.name || ('CALENDAR_MEAL' | translate) }}<ng-container *ngIf="meal.kcal"> · {{ meal.kcal }} kcal</ng-container></span>
+        <span class="wr-line__detail" *ngIf="meal.foods.length">{{ mealFoods(meal) }}</span>
+      </span>
+    </span>
+  </ng-container>
+  <!-- What the client wrote on the workout, as a message from them (their photo, a bubble): week and month. -->
+  <span class="wr-note" *ngIf="cell.notes?.length" [class.is-new]="cell.notesNew" [attr.title]="notesTitle(cell.notes)">
+    <ng-container *ngTemplateOutlet="clientAvatar; context: { size: 'sm' }"></ng-container>
+    <span class="wr-note__bubble">
+      <span class="wr-card__notes-list">
+        <span class="wr-card__note" *ngFor="let note of cell.notes">
+          <b *ngIf="note.label">{{ note.label }} : </b>{{ note.text }}
+        </span>
+      </span>
+    </span>
+  </span>
+  <span class="wr-card__status"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(cell.status.tone) }}</span>{{ cell.status.text }}</span>
+  </ng-template>
+</ng-template>
+
+<!-- The client's small round photo (their initials without one), next to what they wrote. -->
+<ng-template #clientAvatar let-size="size">
+  <span class="note-avatar" [ngClass]="'note-avatar--' + size" aria-hidden="true">
+    <img *ngIf="clientPhoto as photo; else avatarInitials" [src]="photo" alt="" loading="lazy" (error)="onClientPhotoError(photo)" />
+    <ng-template #avatarInitials>{{ clientInitials }}</ng-template>
+  </span>
+</ng-template>
+
+<!-- A note of the client in the day panel: a message bubble with their photo (and « Note du client » above it). -->
+<ng-template #noteBubble let-text="text" let-size="size" let-head="head" let-date="date" let-label="label">
+  <span class="note-msg" [ngClass]="'note-msg--' + size">
+    <ng-container *ngTemplateOutlet="clientAvatar; context: { size: size }"></ng-container>
+    <span class="note-msg__bubble">
+      <span class="note-msg__head" *ngIf="head">{{ getSelectedClientName() }} · {{ head | translate }}</span>
+      <span class="note-msg__text">{{ text }}</span>
+    </span>
+    <!-- « Répondre »: the chat opens on the client with this note quoted. -->
+    <button type="button" class="note-msg__reply" *ngIf="date" [attr.title]="'CALENDAR_REPLY' | translate"
+      (click)="replyToNote(date, text, label || '')">
+      <span class="material-icons" aria-hidden="true">reply</span><span class="note-msg__reply-text">{{ 'CALENDAR_REPLY' | translate }}</span>
+    </button>
+  </span>
+</ng-template>
+
+<!-- What the symbols say, under the month and the week. -->
+<ng-template #legend>
+  <ul class="cal-legend" [attr.aria-label]="'CALENDAR_LEGEND' | translate">
+    <li class="st-done"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('done') }}</span>{{ 'CALENDAR_LEGEND_DONE' | translate }}</li>
+    <li class="st-partial"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('partial') }}</span>{{ 'CALENDAR_LEGEND_PARTIAL' | translate }}</li>
+    <li class="st-missed"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('missed') }}</span>{{ 'CALENDAR_LEGEND_MISSED' | translate }}</li>
+    <li class="st-today"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('today') }}</span>{{ 'CALENDAR_LEGEND_TODAY' | translate }}</li>
+    <li class="st-planned"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('planned') }}</span>{{ 'CALENDAR_LEGEND_PLANNED' | translate }}</li>
+    <li class="st-rest"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('rest') }}</span>{{ 'CALENDAR_LEGEND_REST' | translate }}</li>
+    <li class="st-empty"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon('empty') }}</span>{{ 'CALENDAR_LEGEND_EMPTY' | translate }}</li>
+  </ul>
+</ng-template>
+
+<!--
+  The PDF / Excel programs over a week row (K4): one band per program from its first to its last day on the row, of
+  the program's color; « Début » on its first day, « Fin » on its last, an arrow where it goes on from / to another
+  week. The mouse over one piece lights up all its pieces: it reads as one program.
+-->
+<ng-template #fileBands let-week>
+  <button
+    type="button"
+    *ngFor="let band of week.bands; trackBy: trackBand"
+    class="cal-band"
+    [class.is-start]="band.starts"
+    [class.is-end]="band.ends"
+    [class.is-short]="band.span < 2"
+    [class.is-hovered]="hoveredFileId === band.file.programId"
+    [style.grid-column]="(band.col + 1) + ' / span ' + band.span"
+    [style.grid-row]="band.lane + 2"
+    [attr.title]="fileHint(band.file)"
+    [attr.aria-label]="fileHint(band.file)"
+    (mouseenter)="hoveredFileId = band.file.programId"
+    (mouseleave)="hoveredFileId = null"
+    (click)="openFileProgram(band.file, band.file.kind)"
+  >
+    <span class="cal-band__flag" *ngIf="band.starts; else continuesFrom">{{ 'CALENDAR_FILE_START' | translate }}</span>
+    <ng-template #continuesFrom><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_left</span></ng-template>
+
+    <span class="material-icons cal-band__icon" *ngIf="band.starts || band.first" aria-hidden="true">{{ band.file.kind === 'nutrition' ? 'restaurant' : 'fitness_center' }}</span>
+    <span class="cal-band__name">{{ band.file.name }}</span>
+    <span class="cal-band__dates" *ngIf="band.first && band.span >= 3">{{ fileDates(band.file) }}</span>
+    <span class="cal-band__more" *ngIf="!band.starts && !band.first">{{ 'CALENDAR_FILE_CONTINUED' | translate }}</span>
+
+    <span class="cal-band__flag cal-band__flag--end" *ngIf="band.ends; else goesOn">{{ 'CALENDAR_FILE_END' | translate }}</span>
+    <ng-template #goesOn><span class="material-icons rtl-mirror cal-band__arrow" aria-hidden="true">chevron_right</span></ng-template>
+  </button>
+</ng-template>
+
+<!-- MODALS (reste identique) -->
 
 <div class="modal-overlay" *ngIf="showCreateProgramModal">
   <div class="modal-container calendar-create-program-modal">
@@ -1116,12 +1044,24 @@
         type="button"
         class="icon-button-circle"
         (click)="closeCreateProgramModal()"
+        [attr.aria-label]="'CLOSE' | translate"
       >
-        âœ•
+        ✕
       </button>
     </div>
 
-    <div class="modal-body">
+    <div class="modal-body" *ngIf="createProgramConfirmRows">
+      <app-assign-confirm
+        [rows]="createProgramConfirmRows"
+        [programName]="createProgramName"
+        [startLabel]="programSchedule.formatDate(createProgramStartDate)"
+        [busy]="createProgramSaving"
+        (back)="createProgramConfirmRows = null"
+        (confirm)="confirmCreateProgram()"
+      ></app-assign-confirm>
+    </div>
+
+    <div class="modal-body" *ngIf="!createProgramConfirmRows">
       <div class="form-group">
         <label class="form-label">{{ 'PROGRAM_NAME' | translate }} *</label>
         <input
@@ -1130,6 +1070,27 @@
           [(ngModel)]="createProgramName"
           [placeholder]="(calendarType === 'workout' ? 'WORKOUT_PROGRAM_EXAMPLE' : 'NUTRITION_PROGRAM_EXAMPLE') | translate"
         />
+      </div>
+
+      <!-- Nutrition: the kind of plan first (as « Créer » in the library), it decides which editor opens the days. -->
+      <div class="form-group" *ngIf="calendarType === 'nutrition' && createProgramKinds.length > 1">
+        <span class="form-label">{{ 'CALENDAR_NUTRITION_TYPE' | translate }} *</span>
+        <div class="calendar-create-kinds" role="radiogroup" [attr.aria-label]="'CALENDAR_NUTRITION_TYPE' | translate">
+          <button
+            type="button"
+            role="radio"
+            class="calendar-create-kind"
+            *ngFor="let option of createProgramKinds"
+            [class.is-selected]="createProgramKind === option.kind"
+            [attr.aria-checked]="createProgramKind === option.kind"
+            (click)="createProgramKind = option.kind"
+          >
+            <span class="material-icons calendar-create-kind__icon" aria-hidden="true">{{ option.icon }}</span>
+            <span class="calendar-create-kind__title">{{ option.title | translate }}</span>
+            <span class="calendar-create-kind__text">{{ option.text | translate }}</span>
+            <span class="material-icons calendar-create-kind__check" aria-hidden="true">{{ createProgramKind === option.kind ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>
+          </button>
+        </div>
       </div>
 
       <div class="form-group">
@@ -1141,26 +1102,15 @@
         </select>
       </div>
 
-      <div class="calendar-create-date-grid">
-        <div class="form-group">
-          <label class="form-label">{{ 'START_DATE' | translate }} *</label>
-          <input type="date" class="text-input" [(ngModel)]="createProgramStartDate" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">{{ 'END_DATE' | translate }}</label>
-          <input type="date" class="text-input" [value]="createProgramEndDate" disabled />
-        </div>
-      </div>
-
-      <div class="calendar-create-duration-chip">
-        <span class="material-icons">calendar_today</span>
-        <span>{{ 'DAYS_COUNT' | translate:{ count: createProgramDurationDays } }}</span>
-      </div>
-
-      <p class="calendar-create-help">
-        {{ 'END_DATE_AUTO_CALCULATED' | translate }}
-      </p>
+      <app-assign-schedule
+        [kind]="calendarType === 'workout' ? 'WORKOUT' : 'NUTRITION'"
+        [durationDays]="createProgramDurationDays"
+        [clientIds]="calendarClientIds"
+        [showLines]="true"
+        [(startDate)]="createProgramStartDate"
+        (previewsChange)="createProgramPreviews = $event"
+        (checkingChange)="createProgramChecking = $event"
+      ></app-assign-schedule>
 
       <div class="calendar-create-info">
         <span class="material-icons">info</span>
@@ -1170,7 +1120,7 @@
       </div>
     </div>
 
-    <div class="modal-footer">
+    <div class="modal-footer" *ngIf="!createProgramConfirmRows">
       <button
         type="button"
         class="button-secondary"
@@ -1193,46 +1143,4 @@
   </div>
 </div>
 
-<div class="modal-overlay" *ngIf="showDeleteModal">
-  <div class="modal-container">
-    <div class="modal-header">
-      <div>
-        <h2 class="modal-title">{{ 'DELETE_WORKOUT_DAY' | translate }}</h2>
-        <p class="modal-date">
-          {{ 'DELETE_WORKOUT_DAY_CONFIRM' | translate }}
-        </p>
-      </div>
-
-      <button
-        type="button"
-        class="icon-button-circle"
-        (click)="closeDeleteModal()"
-      >
-        ✕
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <p>
-        {{ 'DELETE_WORKOUT_DAY_INFO' | translate }}
-      </p>
-    </div>
-
-    <div class="modal-footer">
-      <button
-        type="button"
-        class="button-secondary"
-        (click)="closeDeleteModal()"
-      >
-        {{ 'CANCEL' | translate }}
-      </button>
-      <button
-        type="button"
-        class="button-save"
-        (click)="handleDeleteWorkout()"
-      >
-        <span class="button-save-text">{{ 'DELETE' | translate }}</span>
-      </button>
-    </div>
-  </div>
-</div>
+<app-program-file-viewer *ngIf="viewerFile" [plan]="viewerFile.plan" [kind]="viewerFile.kind" (closed)="viewerFile = null"></app-program-file-viewer>

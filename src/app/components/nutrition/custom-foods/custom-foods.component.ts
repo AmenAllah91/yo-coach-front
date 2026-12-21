@@ -1,5 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
-import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -15,15 +17,17 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { AuthService } from '@config/auth.service';
 import * as XLSX from 'xlsx';
 import { FoodImportPreview, FoodImportReport, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
+import { FoodToggleComponent } from './food-toggle.component';
+import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe],
+  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
-export class CustomFoodsComponent implements OnInit, OnDestroy {
+export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   loadError=false;
   deleting=false;
   deleteError='';
@@ -56,7 +60,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
   totalPages = 0;
   loading = false;
 
-  // Show all foods by default
+  /** « Tous / Mes aliments » (2026-12-09): the whole catalogue by default, or only the coach's own foods. */
   customOnly = false;
 
   // Form fields
@@ -95,6 +99,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     private nutritionService: NutritionService,
     private translate: TranslateService,
     private authService: AuthService,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   downloadImportTemplate(): void {
@@ -124,7 +129,13 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
 
   confirmImport(): void {
     if (!this.canConfirmImport || !this.importPreview) return;
-    const foods = this.importPreview.foods.filter((food) => food.valid).map((food) => ({ name: food.name, servings: food.servings }));
+    const foods = this.importPreview.foods.filter((food) => food.valid).map((food) => ({
+      name: food.name,
+      servings: food.servings,
+      ...(food.nameEn ? { nameEn: food.nameEn } : {}),
+      ...(food.category ? { category: food.category } : {}),
+      ...(food.tags ? { tags: food.tags } : {}),
+    }));
     this.importing = true;
     this.importError = '';
     this.nutritionService.importFoods(foods).subscribe({
@@ -151,6 +162,26 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     this.importPreview = null;
     this.importReport = null;
     this.importError = '';
+  }
+
+  /** Food sheet (2026-12-18): any food of the list opens on a click, catalog foods included. */
+  sheetFood: Food | null = null;
+
+  openSheet(food: Food): void {
+    this.openDropdownId = null;
+    this.sheetFood = food;
+  }
+
+  editFromSheet(): void {
+    const food = this.sheetFood;
+    this.sheetFood = null;
+    if (food) this.editFood(food);
+  }
+
+  removeFromSheet(): void {
+    const food = this.sheetFood;
+    this.sheetFood = null;
+    if (food) this.deleteFood(food);
   }
 
   canManage(food: Food): boolean {
@@ -339,6 +370,12 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     this.loadFoods();
   }
 
+  onMineChange(customOnly: boolean) {
+    this.customOnly = customOnly;
+    this.currentPage = 0;
+    this.loadFoods();
+  }
+
   onPageChange(page: number) {
     this.currentPage = page;
     this.loadFoods();
@@ -358,20 +395,66 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** « Mes aliments »: never a catalogue food, even from a server that does not filter a search yet. */
   get filteredFoods() {
-    return this.foods;
+    return this.customOnly && !this.isAdmin ? this.foods.filter((food) => !food.isGeneral) : this.foods;
   }
 
   openAddModal() {
     if (this.isSaving) return;
     this.resetForm();
     this.showAddModal = true;
+    this.rememberAddForm();
   }
 
   closeAddModal() {
     if (this.isSaving) return;
     this.showAddModal = false;
     this.resetForm();
+  }
+
+  /** What the add/edit window held when it opened, to tell whether the coach typed something since. */
+  private addFormOpened = '';
+  private askingToLeave = false;
+
+  private addFormContent(): string {
+    return JSON.stringify({ draft: this.draft, image: this.foodImageUrl, main: this.mainServingId, extra: this.extraServings });
+  }
+
+  private rememberAddForm(): void {
+    this.addFormOpened = this.addFormContent();
+  }
+
+  get addFormChanged(): boolean {
+    const newServingTyped = this.servingFormOpen && this.editingServingIndex === null && !!this.servingForm && !this.servingForm.isBlank;
+    return newServingTyped || this.addFormContent() !== this.addFormOpened;
+  }
+
+  /** A click beside the window, Escape, « Annuler » or the cross: asks first when something would be lost. */
+  async requestCloseAddModal(): Promise<void> {
+    if (this.isSaving || this.askingToLeave || !this.showAddModal) return;
+    if (this.addFormChanged) {
+      this.askingToLeave = true;
+      const leave = await this.confirmDialog.ask(CLOSE_UNSAVED);
+      this.askingToLeave = false;
+      if (!leave) return;
+    }
+    this.closeAddModal();
+  }
+
+  /** Leaving the page (menu, browser back) with the food window changed asks first (unsavedChangesGuard on the route). */
+  hasUnsavedChanges(): boolean {
+    return this.showAddModal && !this.isSaving && this.addFormChanged;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeClosingTab(event: BeforeUnloadEvent): void {
+    warnBeforeUnload(event, this);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.showAddModal) void this.requestCloseAddModal();
   }
 
   editFood(food: Food) {
@@ -387,6 +470,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy {
     this.hadExistingImage = Boolean(food.imageUrl);
     this.showAddModal = true;
     this.openDropdownId = null;
+    this.rememberAddForm();
   }
 
   async saveFood() {

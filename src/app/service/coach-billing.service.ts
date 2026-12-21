@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
 
 import { environment } from '@env/environment';
 import {
@@ -17,18 +17,33 @@ import { PaidPlanChangeResult, PlanChangeOptions, ScheduledPlanChangeResult } fr
   providedIn: 'root'
 })
 export class CoachBillingService {
+  /** Last invoices read in this session (null: none yet): shown at once while a fresh list is asked to YoSales. */
+  invoicesSnapshot: CoachInvoice[] | null = null;
+  private invoicesRequest$: Observable<CoachInvoice[]> | null = null;
+
   constructor(private http: HttpClient) {}
 
+  /** YoSales is slow to answer: callers at the same time share one request, and the answer is kept as the snapshot. */
   getInvoices(): Observable<CoachInvoice[]> {
     const headers = new HttpHeaders({
       'X-Skip-Toast': 'true',
       'X-Skip-Loader': 'true'
     });
 
-    return this.http.get<CoachInvoice[]>(
+    this.invoicesRequest$ ??= this.http.get<CoachInvoice[]>(
       `${environment.baseApiUrl}/api/billing/invoices`,
       { headers }
+    ).pipe(
+      tap((invoices) => { this.invoicesSnapshot = invoices ?? []; }),
+      finalize(() => { this.invoicesRequest$ = null; }),
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
+    return this.invoicesRequest$;
+  }
+
+  /** Settings page opened: the invoices are asked in the background, ready when the "Plan & Billing" tab opens. */
+  prefetchInvoices(): void {
+    this.getInvoices().subscribe({ error: () => undefined });
   }
 
   getInvoicePaymentGateways(invoiceId: number): Observable<InvoicePaymentGateway[]> {
@@ -43,15 +58,19 @@ export class CoachBillingService {
     );
   }
 
+  /**
+   * Pays the invoice with the method of the subscription: YoSales decides it (Flouci or ClicToPay in Tunisia, Stripe abroad...),
+   * so no method is sent unless one is really chosen (payment audit CE-M3).
+   */
   initiateInvoicePayment(
     invoiceId: number,
-    gateway: string
+    gateway?: string
   ): Observable<InvoicePaymentResponse> {
     const headers = new HttpHeaders({
       'X-Skip-Toast': 'true',
       'X-Skip-Loader': 'true'
     });
-    const params = new HttpParams().set('gateway', gateway);
+    const params = gateway ? new HttpParams().set('gateway', gateway) : new HttpParams();
 
     return this.http.post<InvoicePaymentResponse>(
       `${environment.baseApiUrl}/api/billing/invoices/${invoiceId}/pay`,
@@ -77,6 +96,15 @@ export class CoachBillingService {
   /** SUB-45: plans the coach can pay for: the offered ones, and their own plan even when it is archived. */
   getPlans(): Observable<SubscriptionPlanDto[]> {
     return this.http.get<SubscriptionPlanDto[]>(`${environment.baseApiUrl}/api/billing/plans`, { headers: this.quiet() });
+  }
+
+  /**
+   * Test 15 (2026-12-19): « Continuer gratuitement ». Keeps these active clients (at most the limit of the free plan);
+   * the other active clients are archived, never erased.
+   */
+  keepClientsOnFreePlan(keepClientIds: string[]): Observable<{ archived: number; kept: number; maxClients: number }> {
+    return this.http.post<{ archived: number; kept: number; maxClients: number }>(
+      `${environment.baseApiUrl}/api/billing/free-plan/keep-clients`, { keepClientIds }, { headers: this.quiet() });
   }
 
   /** SUB-45: what the first payment of a plan costs now, promo codes included. */
@@ -138,7 +166,7 @@ export class CoachBillingService {
     return new HttpHeaders({ 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' });
   }
 
-  /** SUB-23: status of an invoice payment, polled after the return from Flouci. */
+  /** SUB-23: status of an invoice payment, polled after the return from the payment page (Flouci, ClicToPay, Stripe). */
   getInvoicePaymentStatus(invoiceId: number): Observable<InvoicePaymentStatus> {
     const headers = new HttpHeaders({
       'X-Skip-Toast': 'true',

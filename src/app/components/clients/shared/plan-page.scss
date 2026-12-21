@@ -1,0 +1,693 @@
+// Shared by the client Workout and Nutrition pages (mobile WorkoutScreen / NutritionScreen): list cards,
+// date tile, program files, file viewer, day header. Imported by both component styles.
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--yc-background);
+}
+
+.yc-container {
+  padding-bottom: 28px;
+}
+
+.center-text {
+  padding: 24px;
+  text-align: center;
+}
+
+.chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--yc-text-hint);
+}
+
+// ---------------------------------------------------------------------------
+// List
+// ---------------------------------------------------------------------------
+.files-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+
+  &__copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+
+    strong {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    span {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--yc-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// « Programme » | « Fichiers » (audit PDF/Excel 2026-11-23, lot 3): the PDF / Excel live in their own tab.
+.plan-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--yc-surface-variant, light-dark(#eef1f4, #23282d));
+
+  button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--yc-text-secondary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: var(--yc-surface);
+      color: var(--yc-text-primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+  }
+
+  &__count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--yc-primary);
+    color: var(--yc-on-primary, #fff);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+}
+
+// The current file: its week, « J'ai fait », the days done.
+.file-card__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--yc-hairline);
+  cursor: default;
+}
+
+.file-card__week {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--yc-primary);
+}
+
+.file-card__count {
+  font-size: 12.5px;
+  color: var(--yc-text-secondary);
+}
+
+.file-card__done {
+  flex-basis: 100%;
+  height: 42px;
+}
+
+.file-card__done-ok {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--yc-success);
+
+  i-feather {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.file-card__undo {
+  margin-inline-start: auto;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--yc-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.month-nav {
+  margin: 12px 0 10px;
+}
+
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 32px 24px;
+  text-align: center;
+
+  h3 {
+    margin-top: 12px !important;
+    font-size: 16.5px;
+    font-weight: 600;
+  }
+}
+
+.day-card {
+  margin-bottom: 12px;
+  padding: 14px;
+  cursor: pointer;
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  &__copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    h3 {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+
+  &__plan {
+    margin-top: 2px !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--yc-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    margin-top: 8px !important;
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--yc-text-secondary);
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    i-feather {
+      width: 13px;
+      height: 13px;
+      color: var(--yc-text-hint);
+    }
+  }
+
+  &__divider {
+    margin: 12px 0 10px;
+  }
+}
+
+// Week list (under the week strip): one line per day, date on the left, what is planned on the right.
+.week-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  scroll-margin: 12px;
+
+  & + & {
+    border-top: 1px solid var(--yc-hairline);
+  }
+
+  &__date {
+    flex: none;
+    width: 46px;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--yc-text-primary);
+    cursor: pointer;
+
+    small {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--yc-text-secondary);
+    }
+
+    strong {
+      font-size: 18px;
+      line-height: 1.15;
+      font-weight: 700;
+    }
+  }
+
+  &--today &__date {
+    color: var(--yc-primary);
+
+    small {
+      color: var(--yc-primary);
+    }
+  }
+
+  &--selected &__date {
+    background: color-mix(in srgb, var(--yc-primary) 10%, transparent);
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .day-card {
+      margin-bottom: 0;
+      padding: 12px 14px;
+    }
+  }
+
+  &__none {
+    margin: 0 !important;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--yc-text-hint);
+  }
+
+  &__rest {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: light-dark(#f4f6f9, #15191d);
+    color: var(--yc-text-primary);
+    font-size: 13.5px;
+    text-align: start;
+    cursor: pointer;
+
+    i-feather {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: light-dark(#7455d9, #ac9eff);
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    span {
+      flex: 1;
+      min-width: 0;
+      color: var(--yc-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+// A day card inside the week list or the history timeline: no bottom gap (the list spaces them).
+.day-card--flat {
+  margin-bottom: 0;
+  padding: 12px 14px;
+}
+
+.date-tile {
+  flex: none;
+  width: 52px;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--yc-hairline);
+  background: var(--yc-surface);
+  color: var(--yc-text-primary);
+
+  small {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--yc-text-secondary);
+  }
+
+  strong {
+    font-size: 21px;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+
+  &--on {
+    background: var(--yc-primary);
+    border-color: var(--yc-primary);
+    color: #fff;
+
+    small {
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+}
+
+
+.more-link {
+  margin-block: 8px 0 !important; margin-inline: 2px 0 !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--yc-primary);
+}
+
+
+// ---------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------
+.files-section {
+  padding: 10px 2px;
+}
+
+.file-card {
+  margin-bottom: 12px;
+  cursor: pointer;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .yc-caption {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    strong {
+      flex: 1;
+      min-width: 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__dates {
+    margin-top: 12px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: light-dark(#f4f6f9, #15191d);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  &__actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+
+    .yc-btn {
+      flex: 1;
+      height: 46px;
+    }
+  }
+}
+
+.viewer {
+  &__canvas {
+    overflow: auto;
+    padding: 8px;
+    background: light-dark(#f1f3f7, #14181c);
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: none;
+    }
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--yc-hairline);
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+}
+
+.sheet-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--yc-hairline);
+
+  button {
+    flex: none;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--yc-hairline);
+    background: var(--yc-surface);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: var(--yc-text-primary);
+      border-color: var(--yc-text-primary);
+      color: var(--yc-surface);
+    }
+  }
+}
+
+.excel-wrap {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.excel-table {
+  border-collapse: collapse;
+  font-size: 13px;
+
+  // The global table rules of styles.scss stack cells at phone width: a sheet keeps its grid.
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    display: table-row;
+  }
+
+  td::before {
+    display: none;
+  }
+
+  th,
+  td {
+    display: table-cell;
+    padding: 6px 10px;
+    border: 1px solid light-dark(#eef1f4, #32373c);
+    white-space: nowrap;
+    text-align: start;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: light-dark(#f4f6f9, #15191d);
+    font-size: 11.5px;
+    color: var(--yc-text-secondary);
+  }
+
+  tbody th {
+    position: static;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Day page
+// ---------------------------------------------------------------------------
+.day-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 10px;
+
+  &__copy {
+    flex: 1;
+    min-width: 0;
+
+    p {
+      margin-top: 1px !important;
+      font-size: 12.5px;
+      color: var(--yc-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    h1 {
+      min-width: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.45px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.pdf-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--yc-hairline);
+  background: var(--yc-surface);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+
+  i-feather {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+
+.pdf-sheet {
+  max-width: 760px;
+}
+
+
+.plan-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1070;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #323232;
+  color: #fff;
+  font-size: 14px;
+
+  &.success {
+    background: var(--yc-success);
+  }
+
+  &.error {
+    background: var(--yc-error);
+  }
+}
+
+
+/* The coach fills the program as it goes: the next days are not there yet (backlog-programmes.md R6). */
+.preparing-next {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+/* Empty week while the coach shared PDF / Excel files: a way to them (2026-11-24). */
+.list-empty__files {
+  margin-top: 14px;
+}
+
+/* 2026-12-19: the coach is blocked, the program is paused (above the week, in place of the empty week). */
+.program-paused {
+  align-items: flex-start;
+  margin: 0 0 12px;
+
+  .program-paused__history {
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+}

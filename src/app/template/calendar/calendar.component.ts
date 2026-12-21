@@ -23,6 +23,7 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { RouterLink } from '@angular/router';
 import { OwlDateTimeModule, OwlNativeDateTimeModule } from '@danielmoncada/angular-datetime-picker';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { isRtlLang, storedLang } from '@shared/i18n/app-lang';
 
 @Component({
   selector: 'app-calendar',
@@ -94,6 +95,7 @@ export class CalendarComponent implements OnInit {
   }
 
   calendarOptions: CalendarOptions = {
+    direction: isRtlLang(storedLang()) ? 'rtl' : 'ltr',
     plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
     headerToolbar: {
       left: 'prev,next today',

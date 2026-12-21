@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import {Observable, throwError} from "rxjs";
+import {Observable, of, throwError} from "rxjs";
+import {catchError, map, tap} from "rxjs/operators";
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
 
@@ -19,9 +20,12 @@ export class DocumentService {
     return this.http.post<{ photoUrl: string }>(`${this.apiUrl}/api/users/me/public-photo`, formData);
   }
 
-  getFilesInFolder(path: string): Observable<string[]> {
+  getFilesInFolder(path: string, skipLoader = false): Observable<string[]> {
     const url = `${this.documentUrl}/files/list`;
-    return this.http.get<string[]>(url, { params: { path } });
+    return this.http.get<string[]>(url, {
+      params: { path },
+      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
+    });
   }
 
   simpleUploadPhoto(file: File,directoryUrl:string):Observable<any>
@@ -50,10 +54,44 @@ export class DocumentService {
       headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
     });
   }
-  simpleGenerateFileUrl(pathToFile:string){
+  simpleGenerateFileUrl(pathToFile:string, skipLoader = false){
     const getPhototUrl = `${this.documentUrl}/client-photo/client-photo/generate-url`;
     const body = {objectPath:  pathToFile};
-    return this.http.post(getPhototUrl, body, {responseType: 'text'});
+    return this.http.post(getPhototUrl, body, {responseType: 'text', headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {}});
+  }
+
+  /**
+   * A file sent to our server is saved as a signed link valid 2 hours (exercise pictures and videos…).
+   * For display: the stored link at once, then a renewed one (asked once per link, kept 90 minutes).
+   * Any other link is returned unchanged.
+   */
+  private readonly freshUrls = new Map<string, { url: string; at: number }>();
+  freshUrl(stored: string | null | undefined): string {
+    if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return stored || '';
+    const known = this.freshUrls.get(stored);
+    if (known && Date.now() - known.at < 90 * 60 * 1000) return known.url;
+    const shown = known?.url ?? stored;
+    this.freshUrls.set(stored, { url: shown, at: Date.now() });
+    this.refreshStoredFileUrl(stored).subscribe({
+      next: (url) => { if (/^https?:\/\//.test(url)) this.freshUrls.set(stored, { url, at: Date.now() }); },
+      error: () => {},
+    });
+    return shown;
+  }
+
+  /**
+   * For a video about to play: one link that works now (asked again unless renewed less than 90 minutes ago).
+   * Unlike freshUrl it never changes afterwards, so the video does not restart while it plays.
+   */
+  playableUrl(stored: string | null | undefined): Observable<string> {
+    if (!stored || !/[?&]X-Amz-Signature=/i.test(stored)) return of(stored || '');
+    const known = this.freshUrls.get(stored);
+    if (known && known.url !== stored && Date.now() - known.at < 90 * 60 * 1000) return of(known.url);
+    return this.refreshStoredFileUrl(stored).pipe(
+      map((url) => (/^https?:\/\//.test(url) ? url : stored)),
+      tap((url) => { if (url !== stored) this.freshUrls.set(stored, { url, at: Date.now() }); }),
+      catchError(() => of(stored)),
+    );
   }
 
   refreshStoredFileUrl(storedUrl: string): Observable<string> {
@@ -70,7 +108,7 @@ export class DocumentService {
         return throwError(() => new Error('Invalid stored document URL'));
       }
 
-      return this.simpleGenerateFileUrl(segments.slice(1).join('/'));
+      return this.simpleGenerateFileUrl(segments.slice(1).join('/'), true); // a display refresh: no full-screen loader
     } catch (error) {
       return throwError(() => error);
     }
@@ -86,14 +124,15 @@ export class DocumentService {
     return this.http.post(url, body, { responseType: 'blob' });
   }
 
-  uploadFileInPath(file: File,path: string): Observable<string> {
+  /** skipLoader: the screen shows its own progress (a check-in photo slot), not the full-screen loader. */
+  uploadFileInPath(file: File,path: string, skipLoader = false): Observable<string> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('path', path);
 
     const url = `${this.documentUrl}/files/upload/in-path`;
 
-    return this.http.post(url, formData, { responseType: 'text' });
+    return this.http.post(url, formData, { responseType: 'text', headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
 
   deleteFile(objectPath: string): Observable<void> {

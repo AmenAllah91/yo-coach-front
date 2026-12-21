@@ -1,18 +1,33 @@
-import {Component, Input, Output, EventEmitter, OnChanges, SimpleChanges} from '@angular/core';
+import { CLIENT_INVITATION_PATH } from 'app/config/client-invitation-link';
+import {Component, Input, Output, EventEmitter, OnChanges, inject} from '@angular/core';
+import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../../service/coach-subscription-state.service';
+import { CHANGE_PLAN_PATH } from '../../change-plan/change-plan.path';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, firstValueFrom } from 'rxjs';
 import {InvitationService} from "../../../service/invitation.service";
 import {AuthService} from "@config/auth.service";
 import {environment} from "@env/environment";
 import { ToastService } from '../../../service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { RouterLink } from '@angular/router';
+import { JoinLink, JoinRequestService } from '../../../service/join-request.service';
+import { INVITE_FIRST_NAME_MAX, hasTyping, normalizeFirstName } from './add-client-modal.rules';
 
+/**
+ * Two ways to add clients. "By email": one client at a time, with an optional first name; the link is created for that
+ * email only, then sent by email or copied (WhatsApp, Messenger...); pending invitations are listed in « En attente ›
+ * Invitations envoyées ». "Sign-up link": the coach's own link, without email, shared anywhere; each person who uses it
+ * sends a request the coach accepts or declines (« En attente › Demandes d'inscription »). The coach's slots are shown:
+ * once full, new clients go to the waiting list.
+ */
 @Component({
   selector: 'app-add-client-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, RouterLink],
   templateUrl: './add-client-modal.component.html',
   styleUrls: ['./add-client-modal.component.scss'],
 })
@@ -20,33 +35,136 @@ export class AddClientModalComponent implements OnChanges {
   @Input() isVisible = false;
   @Output() onClose  = new EventEmitter<void>();
   @Output() onCreate = new EventEmitter<{ email: string }>();
-  currentCoachId = '';
+  mode: 'email' | 'link' = 'email';
+  /** Plan-change screen (padlock of the sign-up link). */
+  readonly changePlanPath = CHANGE_PLAN_PATH;
+  joinLink: JoinLink | null = null;
+  joinLinkLoading = false;
+  joinLinkError = false;
+  joinLinkCopied = false;
+  joinLinkBusy = false;
   email = '';
+  /** Optional (2026-12-09): « Bonjour Julie » in the email, the name in « Invitations envoyées ». */
+  firstName = '';
+  readonly firstNameMax = INVITE_FIRST_NAME_MAX;
   copied = false;
-  inviteLink = environment.apiUrl + '/invitation/';
+  inviteLink = '';
+  /** Token created for {@link tokenEmail}; another email gets its own link. */
   invitationToken?: string;
+  private tokenEmail = '';
   invitationUsed = false;
   emailTouched = false;
   isGenerating = false;
   isSending = false;
-  pendingInvitation = false;
   serverErrorKey = '';
 
   private readonly emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  private readonly inviteBaseUrl = environment.apiUrl + '/invitation/';
+  private readonly inviteBaseUrl = environment.apiUrl + CLIENT_INVITATION_PATH;
 
   constructor(
     private invitationService: InvitationService,
     private authService: AuthService,
     private translate: TranslateService,
     private toastService: ToastService,
+    private joinRequests: JoinRequestService,
+    private subscriptionState: CoachSubscriptionStateService,
   ) {
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['isVisible']?.currentValue && !this.invitationToken && !this.isGenerating) {
-      void this.initializeInvitation();
+  /** Plan features (2026-11-11): the plan does not include the sign-up link (padlock, its buttons are off). */
+  get joinLinkLocked(): boolean {
+    return featureLocked(this.subscriptionState.snapshot, FEATURE.JOIN_LINK);
+  }
+
+  /** 2026-12-20: an invited coach is never sent to the plans. */
+  get invited(): boolean {
+    return !!this.subscriptionState.snapshot?.complimentary;
+  }
+
+  ngOnChanges(): void {
+    if (this.isVisible && !this.joinLink && !this.joinLinkLoading) this.loadJoinLink();
+  }
+
+  /** The coach's link and slots, read when the modal opens (the slots matter in both modes). */
+  loadJoinLink(): void {
+    this.joinLinkLoading = true;
+    this.joinLinkError = false;
+    this.joinRequests.getMyLink().subscribe({
+      next: (link) => { this.joinLink = link; this.joinLinkLoading = false; },
+      error: () => { this.joinLinkError = true; this.joinLinkLoading = false; },
+    });
+  }
+
+  get joinLinkUrl(): string {
+    return this.joinLink ? this.joinRequests.linkBaseUrl + this.joinLink.token : '';
+  }
+
+  /** 0..100 for the slots bar; null without a limit. */
+  get slotsPercent(): number | null {
+    const limit = this.joinLink?.limit;
+    if (!limit) return null;
+    return Math.min(100, Math.round(((this.joinLink?.current ?? 0) / limit) * 100));
+  }
+
+  get slotsLeft(): number {
+    return Math.max(0, (this.joinLink?.limit ?? 0) - (this.joinLink?.current ?? 0));
+  }
+
+  setMode(mode: 'email' | 'link'): void {
+    this.mode = mode;
+    this.joinLinkCopied = false;
+  }
+
+  copyJoinLink(): void {
+    if (!this.joinLink?.active) return;
+    navigator.clipboard.writeText(this.joinLinkUrl).catch(() => {});
+    this.joinLinkCopied = true;
+    setTimeout(() => (this.joinLinkCopied = false), 2000);
+  }
+
+  /** Native share sheet where available (phones), else copy. */
+  shareJoinLink(): void {
+    if (!this.joinLink?.active) return;
+    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
+    if (nav.share) {
+      nav.share({ title: this.translate.instant('JOIN.SHARE_TITLE'), text: this.translate.instant('JOIN.SHARE_TEXT'), url: this.joinLinkUrl })
+        .catch(() => {});
+    } else {
+      this.copyJoinLink();
     }
+  }
+
+  /** The app's own question window (2026-12-09), above this one, instead of the browser's. */
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  async regenerateJoinLink(): Promise<void> {
+    if (this.joinLinkBusy) return;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.NEW_JOIN_LINK_TITLE',
+      text: 'CONFIRM_ACTION.NEW_JOIN_LINK_TEXT',
+      confirm: 'JOIN.REGENERATE',
+      icon: 'refresh-cw',
+    });
+    // Nothing happens unless the coach says yes, the « Inviter » window still open.
+    if (!confirmed || this.joinLinkBusy || !this.isVisible) return;
+    this.joinLinkBusy = true;
+    this.joinRequests.regenerateLink().subscribe({
+      next: (link) => {
+        this.joinLink = link;
+        this.joinLinkBusy = false;
+        this.toastService.success(this.translate.instant('JOIN.REGENERATED'));
+      },
+      error: () => { this.joinLinkBusy = false; },
+    });
+  }
+
+  toggleJoinLink(): void {
+    if (this.joinLinkBusy || !this.joinLink) return;
+    this.joinLinkBusy = true;
+    this.joinRequests.setLinkActive(!this.joinLink.active).subscribe({
+      next: (link) => { this.joinLink = link; this.joinLinkBusy = false; },
+      error: () => { this.joinLinkBusy = false; },
+    });
   }
 
   get emailError(): string {
@@ -70,71 +188,88 @@ export class AddClientModalComponent implements OnChanges {
   }
 
   get canSubmit(): boolean {
-    return this.isEmailValid && !!this.invitationToken && !this.isGenerating && !this.isSending;
+    return this.isEmailValid && !this.isGenerating && !this.isSending;
   }
 
-  private async initializeInvitation(): Promise<void> {
-    this.isGenerating = true;
-    this.serverErrorKey = '';
-    this.currentCoachId = (await this.authService.getId()) || '';
-    if (!this.currentCoachId) {
-      this.isGenerating = false;
+  /** The link of the typed email, created on first use (send or copy). */
+  private async linkForEmail(): Promise<string | null> {
+    const email = this.email.trim();
+    if (this.invitationToken && this.tokenEmail.toLowerCase() === email.toLowerCase()) return this.invitationToken;
+    this.discardUnusedToken();
+    const coachId = (await this.authService.getId()) || '';
+    if (!coachId) {
       this.serverErrorKey = 'UNABLE_TO_SEND_INVITATION';
-      return;
+      return null;
     }
+    this.isGenerating = true;
+    try {
+      const firstName = normalizeFirstName(this.firstName);
+      const invitation = await firstValueFrom(this.invitationService.generateInvitation({
+        email, idCoach: coachId, ...(firstName ? { firstName } : {}),
+      }));
+      this.invitationToken = invitation.invitationLink;
+      this.tokenEmail = email;
+      this.invitationUsed = false;
+      this.inviteLink = this.inviteBaseUrl + this.invitationToken;
+      return this.invitationToken!;
+    } catch (error) {
+      this.showError(error as HttpErrorResponse);
+      return null;
+    } finally {
+      this.isGenerating = false;
+    }
+  }
 
-    this.invitationService.generateInvitation({
-      email: this.email,
-      idCoach: this.currentCoachId
-    }).subscribe({
-      next: (inv) => {
-        this.invitationToken = inv.invitationLink;
-        this.inviteLink = this.inviteBaseUrl + this.invitationToken;
-        this.isGenerating = false;
-      },
-      error: () => {
-        this.isGenerating = false;
-        this.serverErrorKey = 'UNABLE_TO_SEND_INVITATION';
-      },
-    });
+  private discardUnusedToken(): void {
+    if (this.invitationToken && !this.invitationUsed) {
+      this.invitationService.deleteInvitationByToken(this.invitationToken).subscribe({ error: () => {} });
+    }
+    this.invitationToken = undefined;
+    this.tokenEmail = '';
+    this.inviteLink = '';
+  }
+
+  /** A click beside the window: closes it only when nothing is typed (the « × » always closes). */
+  onBackdropClick(): void {
+    if (hasTyping(this.email, this.firstName)) return;
+    this.closeModal();
   }
 
   closeModal(): void {
     if (this.isSending) return;
-
-    const unusedToken = !this.invitationUsed ? this.invitationToken : undefined;
-    if (unusedToken) {
-      this.invitationService
-        .deleteInvitationByToken(unusedToken)
-        .subscribe({
-          error: () => {}
-        });
-    }
-
+    this.discardUnusedToken();
     this.email = '';
+    this.firstName = '';
     this.copied = false;
     this.invitationUsed = false;
-    this.invitationToken = undefined;
-    this.inviteLink = this.inviteBaseUrl;
     this.emailTouched = false;
     this.isGenerating = false;
-    this.pendingInvitation = false;
     this.serverErrorKey = '';
+    this.mode = 'email';
+    this.joinLink = null;
+    this.joinLinkCopied = false;
     this.onClose.emit();
   }
 
-  copyLink(): void {
-    if (!this.invitationToken) return;
+  async copyLink(): Promise<void> {
+    if (!this.validate()) return;
+    const token = await this.linkForEmail();
+    if (!token) return;
     navigator.clipboard.writeText(this.inviteLink).catch(() => {});
     this.copied = true;
     this.invitationUsed = true;
+    this.onCreate.emit({ email: this.tokenEmail });
     setTimeout(() => (this.copied = false), 2000);
   }
 
   onEmailChange(value: string): void {
     this.email = value;
     this.serverErrorKey = '';
-    this.pendingInvitation = false;
+    this.copied = false;
+  }
+
+  onFirstNameChange(value: string): void {
+    this.firstName = value;
   }
 
   onEmailBlur(): void {
@@ -142,23 +277,17 @@ export class AddClientModalComponent implements OnChanges {
     this.emailTouched = true;
   }
 
-  sendInvitation(): void {
-    this.email = this.email.trim();
-    this.emailTouched = true;
-    this.serverErrorKey = '';
-
-    if (!this.canSubmit || !this.invitationToken) return;
-
-    const normalizedEmail = this.email;
-    const resend = this.pendingInvitation;
+  async sendInvitation(): Promise<void> {
+    if (!this.validate()) return;
+    const token = await this.linkForEmail();
+    if (!token) return;
+    const normalizedEmail = this.tokenEmail;
+    const coachId = (await this.authService.getId()) || '';
     this.isSending = true;
-
-    this.invitationService.sendInvitation(
-      this.invitationToken,
-      this.currentCoachId,
-      normalizedEmail,
-      resend,
-    ).subscribe({
+    // The first name is sent again: the coach may have typed it after copying the link.
+    const send$: Observable<unknown> = this.invitationService.sendInvitation(token, coachId, normalizedEmail, false,
+      normalizeFirstName(this.firstName));
+    send$.subscribe({
       next: () => {
         this.isSending = false;
         this.invitationUsed = true;
@@ -168,21 +297,32 @@ export class AddClientModalComponent implements OnChanges {
       },
       error: (error: HttpErrorResponse) => {
         this.isSending = false;
-        const code = error.error?.code;
-        if (code === 'EMAIL_REQUIRED') {
-          this.serverErrorKey = 'EMAIL_ADDRESS_REQUIRED';
-        } else if (code === 'INVALID_EMAIL') {
-          this.serverErrorKey = 'ENTER_VALID_EMAIL_ADDRESS';
-        } else if (code === 'CLIENT_ALREADY_ACTIVE') {
-          this.serverErrorKey = 'CLIENT_ALREADY_IN_LIST';
-        } else if (code === 'INVITATION_ALREADY_PENDING') {
-          this.serverErrorKey = 'INVITATION_ALREADY_SENT';
-          this.pendingInvitation = true;
-        } else {
-          this.serverErrorKey = 'UNABLE_TO_SEND_INVITATION';
-          this.toastService.error(this.translate.instant('UNABLE_TO_SEND_INVITATION'));
-        }
+        this.showError(error);
       },
     });
+  }
+
+  private validate(): boolean {
+    this.email = this.email.trim();
+    this.emailTouched = true;
+    this.serverErrorKey = '';
+    return this.canSubmit;
+  }
+
+  private showError(error: HttpErrorResponse): void {
+    const code = error?.error?.code;
+    if (code === 'EMAIL_REQUIRED') {
+      this.serverErrorKey = 'EMAIL_ADDRESS_REQUIRED';
+    } else if (code === 'INVALID_EMAIL') {
+      this.serverErrorKey = 'ENTER_VALID_EMAIL_ADDRESS';
+    } else if (code === 'CLIENT_ALREADY_ACTIVE') {
+      this.serverErrorKey = 'CLIENT_ALREADY_IN_LIST';
+    } else if (code === 'INVITATION_ALREADY_PENDING') {
+      // Copy or resend it from « En attente › Invitations envoyées ».
+      this.serverErrorKey = 'INVITATION_ALREADY_PENDING_SEE_WAITING';
+    } else {
+      this.serverErrorKey = 'UNABLE_TO_SEND_INVITATION';
+      this.toastService.error(this.translate.instant('UNABLE_TO_SEND_INVITATION'));
+    }
   }
 }

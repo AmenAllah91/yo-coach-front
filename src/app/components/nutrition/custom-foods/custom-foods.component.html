@@ -32,6 +32,7 @@
           [(ngModel)]="searchTerm"
           (input)="onSearch()">
       </div>
+      <app-food-toggle *ngIf="!isAdmin" [customOnly]="customOnly" (toggleChange)="onMineChange($event)"></app-food-toggle>
     </div>
 
     <p *ngIf="loading" class="food-status" role="status">{{'LOADING_FOODS'|translate}}</p>
@@ -45,7 +46,7 @@
       </div>
 
       <div class="table-body">
-        <div class="food-row" *ngFor="let food of filteredFoods">
+        <div class="food-row food-row--open" *ngFor="let food of filteredFoods" tabindex="0" role="button" [attr.aria-label]="('FOOD_SHEET.OPEN' | translate) + ' ' + food.name" (click)="openSheet(food)" (keydown.enter)="openSheet(food)" (keydown.space)="openSheet(food); $event.preventDefault()">
           <div class="col-name">
             <div class="food-info">
               <span class="food-avatar">
@@ -54,7 +55,7 @@
                   <i class="fas" [ngClass]="getFoodIcon(food.name)"></i>
                 </ng-template>
               </span>
-              <h4>{{ food.name }}</h4>
+              <h4>{{ food.name }}<span class="food-mine" *ngIf="!isAdmin && !food.isGeneral">{{ 'FOOD_MINE_BADGE' | translate }}</span></h4>
             </div>
           </div>
           <div class="col-weight">
@@ -69,7 +70,7 @@
               <span class="macro macro--calories">{{ food.calories ?? getCalculatedCalories(food.protein, getFoodCarbs(food), food.fat) }} kcal</span>
             </div>
           </div>
-          <div class="col-actions">
+          <div class="col-actions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
             <div class="dropdown" [class.open]="openDropdownId === food.id">
               <button class="action-btn" (click)="toggleDropdown(food.id!, $event)">
                 <span>{{ 'ACTIONS' | translate }}</span>
@@ -129,12 +130,15 @@
       </div>
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !loading">
-        <p>{{ 'NO_FOODS_FOUND' | translate }}</p>
+        <p>{{ (customOnly && !isAdmin && !searchTerm.trim() ? 'NO_MY_FOODS_YET' : 'NO_FOODS_FOUND') | translate }}</p>
       </div>
     </div>
   </div>
   <!-- Add/Edit Food Modal -->
-  <div class="modal-overlay" [class.show]="showAddModal" (click)="closeAddModal()">
+  <app-food-sheet *ngIf="sheetFood" [food]="sheetFood" [canManage]="canManage(sheetFood)" [isAdmin]="isAdmin" [icon]="getFoodIcon(sheetFood.name)"
+    (closed)="sheetFood = null" (edit)="editFromSheet()" (remove)="removeFromSheet()"></app-food-sheet>
+
+  <div class="modal-overlay" [class.show]="showAddModal" (click)="requestCloseAddModal()">
     <div class="modal-content food-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="food-modal__icon"><i-feather name="coffee"></i-feather></div>
@@ -142,7 +146,7 @@
           <h2>{{ (editingFood ? 'EDIT_FOOD_ITEM_TITLE' : 'ADD_CUSTOM_FOOD_TITLE') | translate }}</h2>
           <p>{{ 'CUSTOM_FOOD_MODAL_SUBTITLE' | translate }}</p>
         </div>
-        <button class="close-btn" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeAddModal()">
+        <button class="close-btn" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="requestCloseAddModal()">
           <i-feather name="x"></i-feather>
         </button>
       </div>
@@ -324,7 +328,7 @@
       </div>
 
       <div class="modal-footer">
-        <button class="cancel-btn" (click)="closeAddModal()">{{ 'CANCEL' | translate }}</button>
+        <button class="cancel-btn" (click)="requestCloseAddModal()">{{ 'CANCEL' | translate }}</button>
         <button class="confirm-btn primary" [disabled]="!canSave" [attr.aria-busy]="isSaving" (click)="saveFood()">{{ (editingFood ? 'UPDATE' : 'ADD_CUSTOM_FOOD_ACTION') | translate }}</button>
       </div>
     </div>

@@ -1,0 +1,70 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_EMAILS' | translate }}</h1>
+      <p>{{ 'ADMIN_EMAILS_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="refresh()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <p *ngIf="message as m" class="notice" [class.error]="m.tone === 'error'" [class.success]="m.tone === 'success'" [attr.role]="m.tone === 'error' ? 'alert' : 'status'">
+      {{ m.key | translate: m.params }}
+    </p>
+    <p *ngIf="loading" role="status" class="notice">{{ 'ADMIN_EMAILS_LOADING' | translate }}</p>
+    <p *ngIf="error" role="alert" class="notice error">
+      {{ 'ADMIN_EMAILS_LOAD_ERROR' | translate }} <button type="button" (click)="refresh()">{{ 'COACH_RETRY' | translate }}</button>
+    </p>
+
+    <ng-container *ngIf="result as data">
+      <p *ngIf="!data.complete" class="notice warning">{{ 'ADMIN_EMAILS_PARTIAL' | translate: { count: data.scanned } }}</p>
+      <div class="coaches-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'ADMIN_EMAILS_ACCOUNT' | translate }}</th>
+              <th>{{ 'ADMIN_EMAILS_PROFILE_ADDRESS' | translate }}</th>
+              <th>{{ 'ADMIN_EMAILS_LOGIN_ADDRESS' | translate }}</th>
+              <th>{{ 'ADMIN_EMAILS_CHOICE' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!data.content.length"><td colspan="4" class="empty">{{ 'ADMIN_EMAILS_EMPTY' | translate }}</td></tr>
+            <tr *ngFor="let account of data.content">
+              <td>
+                <strong class="coach-name">{{ accountName(account) }}</strong>
+                <small *ngIf="roleKey(account.role) as role">{{ role | translate }}</small>
+                <small class="id">{{ account.userId }}</small>
+              </td>
+              <td class="address">{{ account.profileEmail || ('ADMIN_EMAILS_NONE' | translate) }}</td>
+              <td class="address">{{ account.loginEmail || ('ADMIN_EMAILS_NONE' | translate) }}</td>
+              <td>
+                <div class="repair-actions">
+                  <button type="button" class="secondary-btn" [disabled]="!!busyId || !canRepair(account, 'keep-login')" (click)="repair(account, 'keep-login')">
+                    <i-feather name="log-in"></i-feather>{{ 'ADMIN_EMAILS_KEEP_LOGIN' | translate }}
+                  </button>
+                  <button type="button" class="secondary-btn" [disabled]="!!busyId || !canRepair(account, 'use-profile')" (click)="repair(account, 'use-profile')">
+                    <i-feather name="user"></i-feather>{{ 'ADMIN_EMAILS_USE_PROFILE' | translate }}
+                  </button>
+                </div>
+                <small *ngIf="busyId === account.userId" role="status">{{ 'ADMIN_EMAILS_SAVING' | translate }}</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" *ngIf="data.totalElements > size">
+        <span>{{ 'ADMIN_EMAILS_COUNT' | translate: { count: data.totalElements } }}</span>
+        <div>
+          <button type="button" class="secondary-btn" [disabled]="page === 0 || loading" (click)="goTo(-1)">{{ 'COACH_PREVIOUS' | translate }}</button>
+          <span>{{ page + 1 }}</span>
+          <button type="button" class="secondary-btn" [disabled]="lastPage || loading" (click)="goTo(1)">{{ 'COACH_NEXT' | translate }}</button>
+        </div>
+      </div>
+      <p *ngIf="data.totalElements > 0 && data.totalElements <= size" class="hint">{{ 'ADMIN_EMAILS_COUNT' | translate: { count: data.totalElements } }}</p>
+    </ng-container>
+  </div>
+</main>

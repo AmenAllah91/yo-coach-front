@@ -93,12 +93,12 @@
 ) {
   .m-#{$space} { margin: $value !important; }
   .mt-#{$space} { margin-top: $value !important; }
-  .mr-#{$space} { margin-right: $value !important; }
+  .mr-#{$space} { margin-inline-end: $value !important; }
   .mb-#{$space} { margin-bottom: $value !important; }
-  .ml-#{$space} { margin-left: $value !important; }
+  .ml-#{$space} { margin-inline-start: $value !important; }
   .mx-#{$space} { 
-    margin-left: $value !important;
-    margin-right: $value !important;
+    margin-inline-start: $value !important;
+    margin-inline-end: $value !important;
   }
   .my-#{$space} { 
     margin-top: $value !important;
@@ -107,12 +107,12 @@
   
   .p-#{$space} { padding: $value !important; }
   .pt-#{$space} { padding-top: $value !important; }
-  .pr-#{$space} { padding-right: $value !important; }
+  .pr-#{$space} { padding-inline-end: $value !important; }
   .pb-#{$space} { padding-bottom: $value !important; }
-  .pl-#{$space} { padding-left: $value !important; }
+  .pl-#{$space} { padding-inline-start: $value !important; }
   .px-#{$space} { 
-    padding-left: $value !important;
-    padding-right: $value !important;
+    padding-inline-start: $value !important;
+    padding-inline-end: $value !important;
   }
   .py-#{$space} { 
     padding-top: $value !important;
@@ -162,9 +162,9 @@
 // Borders
 .border { border: 1px solid $gray-200 !important; }
 .border-t { border-top: 1px solid $gray-200 !important; }
-.border-r { border-right: 1px solid $gray-200 !important; }
+.border-r { border-inline-end: 1px solid $gray-200 !important; }
 .border-b { border-bottom: 1px solid $gray-200 !important; }
-.border-l { border-left: 1px solid $gray-200 !important; }
+.border-l { border-inline-start: 1px solid $gray-200 !important; }
 
 // Border Radius
 .rounded-none { border-radius: $border-radius-none !important; }

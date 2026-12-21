@@ -1,3 +1,4 @@
+import { CoachOnboardingAnswersComponent } from './coach-onboarding-answers.component';
 import { CoachDiagnosticsComponent } from './coach-diagnostics.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
@@ -6,17 +7,25 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, catchError, debounceTime, distinctUntilChanged, firstValueFrom, of, Subject, switchMap, tap } from 'rxjs';
 import { AdminCoach, AdminCoachesService, CoachFilters, CoachPage, CoachInvoice, CoachAccountAction, SubscriptionAdminEvent } from '../../../service/admin-coaches.service';
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
-  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', page: 0, size: 10 };
+  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 };
+  /** The Founding Coach badge being saved (2026-12-18). */
+  foundingBusy = false;
+  foundingError = false;
+  /** The « test account » mark being saved (2026-12-18). */
+  testBusy = false;
+  testError = false;
   result: CoachPage | null = null;
   plans: { id: number; name: string }[] = [];
   listQuery: Record<string, string | number> = {};
@@ -25,7 +34,7 @@ export class AdminCoachesComponent implements OnInit {
   error = false;
   detailId: string | null = null;
   section = 'overview';
-  readonly sections = ['overview', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
+  readonly sections = ['overview', 'onboarding', 'diagnostics', 'subscription', 'payments', 'clients', 'history'];
   invoices: CoachInvoice[] = [];
   invoicesLoading = false;
   invoicesError = false;
@@ -35,26 +44,39 @@ export class AdminCoachesComponent implements OnInit {
   actionBusy = false;
   actionError = '';
   actionSuccess = false;
-  billingAction: 'ASSIGN_PLAN'|'EXTEND_TRIAL'|null = null;
-  billingBusy=false; billingError=''; billingSuccess=false; billingReason=''; newPlanId=''; extendDays=7;
+  billingAction: 'ASSIGN_PLAN'|'EXTEND_TRIAL'|'DEFER_CUTOFF'|null = null;
+  billingBusy=false; billingError=''; billingSuccess=false; billingReason=''; newPlanId=''; extendDays=7; deferDays=7;
+  readonly deferChoices=[3,7,14,30];
   billingPlans:SalesPlan[]=[]; billingPlansLoading=false; billingPlansError=false;
   subscriptionEvents:SubscriptionAdminEvent[]=[]; historyLoading=false; historyError=false;
   private billingSnapshot:AdminCoach['subscription']=null;
   private historyRevision=0;
   @ViewChild('billingDialog',{static:true}) billingDialog!:ElementRef<HTMLDialogElement>;
   get canExtend() {return this.coach?.billingAvailable&&this.coach.subscription?.status==='TRIAL'&&!!this.coach.subscription.trialEndsAt&&!this.coach.subscription.currentPeriodStart;}
+  /** Payment problem: the coach keeps the access N days, the invoice stays to pay (YoSales DEFER_CUTOFF). */
+  get canDefer() {const s=this.coach?.subscription;return !!this.coach?.billingAvailable&&!!s?.subscriptionId
+    &&(['TRIAL','ACTIVE','PAST_DUE'].includes(s.status||'')||s.status==='EXPIRED'&&!!s.currentPeriodStart);}
+  /** Last day of access after the deferral (today + N, coach time zone). */
+  get newDeferDay() {
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:this.billingSnapshot?.timeZone||'Africa/Tunis',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());
+    const val=(key:string)=>Number(parts.find(p=>p.type===key)?.value);
+    return new Date(Date.UTC(val('year'),val('month')-1,val('day')+this.deferDays)).toISOString().slice(0,10);
+  }
   get selectedNewPlan() {return this.billingPlans.find(p=>String(p.id)===this.newPlanId);}
   get validBillingAction() {return !!this.billingAction&&!this.billingBusy&&this.billingError!=='COACH_BILLING_CONFLICT'&&!!this.billingReason.trim()&&this.billingReason.length<=1000
-    &&(this.billingAction==='EXTEND_TRIAL'?[7,15,30].includes(this.extendDays):!!this.selectedNewPlan&&this.selectedNewPlan.id!==this.billingSnapshot?.planId);}
+    &&(this.billingAction==='EXTEND_TRIAL'?[7,15,30].includes(this.extendDays)
+      :this.billingAction==='DEFER_CUTOFF'?this.deferChoices.includes(this.deferDays)
+      :!!this.selectedNewPlan&&this.selectedNewPlan.id!==this.billingSnapshot?.planId);}
   get newTrialDay() {
     if(!this.billingSnapshot?.trialEndsAt)return '';
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:this.billingSnapshot.timeZone||'Africa/Tunis',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(this.billingSnapshot.trialEndsAt));
     const val=(key:string)=>Number(parts.find(p=>p.type===key)?.value);
     return new Date(Date.UTC(val('year'),val('month')-1,val('day')+this.extendDays)).toISOString().slice(0,10);
   }
-  openBillingAction(action:'ASSIGN_PLAN'|'EXTEND_TRIAL') {
-    if(this.actionBusy||this.billingBusy||!this.coach?.billingAvailable||!this.coach.subscription?.subscriptionId||action==='EXTEND_TRIAL'&&!this.canExtend)return;
-    this.billingSnapshot={...this.coach.subscription};this.billingAction=action;this.billingError='';this.billingSuccess=false;this.billingReason='';this.newPlanId='';this.extendDays=7;
+  openBillingAction(action:'ASSIGN_PLAN'|'EXTEND_TRIAL'|'DEFER_CUTOFF') {
+    if(this.actionBusy||this.billingBusy||!this.coach?.billingAvailable||!this.coach.subscription?.subscriptionId||action==='EXTEND_TRIAL'&&!this.canExtend
+      ||action==='DEFER_CUTOFF'&&!this.canDefer)return;
+    this.billingSnapshot={...this.coach.subscription};this.billingAction=action;this.billingError='';this.billingSuccess=false;this.billingReason='';this.newPlanId='';this.extendDays=7;this.deferDays=7;
     this.billingDialog.nativeElement.showModal();
     if(action==='ASSIGN_PLAN') {this.billingPlans=[];this.billingPlansLoading=true;this.billingPlansError=false;
       this.billingApi.plans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:plans=>{this.billingPlans=plans.filter(p=>p.active!==false);this.billingPlansLoading=false;},error:()=>{this.billingPlansLoading=false;this.billingPlansError=true;}});}
@@ -64,10 +86,12 @@ export class AdminCoachesComponent implements OnInit {
     if(!this.validBillingAction||!this.coach||!this.billingSnapshot)return;
     const s=this.billingSnapshot;this.billingBusy=true;this.billingError='';
     this.service.subscriptionChange(this.coach.id,this.billingAction!,{subscriptionId:s.subscriptionId,expectedPlanId:s.planId,expectedStatus:s.status,
-      expectedTrialEnd:s.trialEndsAt,reason:this.billingReason.trim(),newPlanId:this.billingAction==='ASSIGN_PLAN'?Number(this.newPlanId):null,days:this.billingAction==='EXTEND_TRIAL'?this.extendDays:null})
+      expectedTrialEnd:s.trialEndsAt,reason:this.billingReason.trim(),newPlanId:this.billingAction==='ASSIGN_PLAN'?Number(this.newPlanId):null,days:this.billingAction==='EXTEND_TRIAL'?this.extendDays:this.billingAction==='DEFER_CUTOFF'?this.deferDays:null})
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.billingBusy=false;this.closeBillingAction();this.billingSuccess=true;this.reload$.next();},
-        error:e=>{this.billingBusy=false;this.billingError=e.status===409?'COACH_BILLING_CONFLICT':e.status===400?'COACH_BILLING_INVALID':'COACH_BILLING_ACTION_ERROR';}});
+        error:e=>{this.billingBusy=false;this.billingError=this.billingAction==='DEFER_CUTOFF'&&e.status===409&&!/refresh/i.test(e?.error?.message||'')?'COACH_DEFER_NOT_POSSIBLE'
+          :e.status===409?'COACH_BILLING_CONFLICT':e.status===400?'COACH_BILLING_INVALID':'COACH_BILLING_ACTION_ERROR';}});
   }
+  billingTitle(action:string|null) {return action==='ASSIGN_PLAN'?'COACH_ASSIGN_PLAN':action==='DEFER_CUTOFF'?'COACH_DEFER_CUTOFF':'COACH_EXTEND_TRIAL';}
   selectSection(tab:string) {this.section=tab;if(tab==='history')this.loadSubscriptionHistory();}
   loadSubscriptionHistory() {
     if(!this.coach)return;this.historyLoading=true;this.historyError=false;
@@ -79,6 +103,10 @@ export class AdminCoachesComponent implements OnInit {
   @ViewChild('accountDialog', {static:true}) accountDialog!: ElementRef<HTMLDialogElement>;
   get canManage():boolean {
     try{return JSON.parse(sessionStorage.getItem('roles')||'[]').some((r:string)=>['ROLE_ADMIN','ROLE_SUPER_ADMIN'].includes(r));}catch{return false;}
+  }
+  /** 2026-12-14: Support may lengthen a trial (nothing else on this page); Finance only reads. */
+  get canExtendAsSupport():boolean {
+    try{return JSON.parse(sessionStorage.getItem('roles')||'[]').includes('ROLE_SUPPORT');}catch{return false;}
   }
   get accountActions(): CoachAccountAction[] {
     if (!this.coach) return [];
@@ -114,12 +142,13 @@ export class AdminCoachesComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private reload$ = new BehaviorSubject<void>(undefined);
   private search$ = new Subject<string>();
-  constructor(private service: AdminCoachesService, private route: ActivatedRoute, private location: Location,private billingApi:AdminBillingService) {}
+  constructor(private service: AdminCoachesService, private route: ActivatedRoute, private location: Location,private billingApi:AdminBillingService,
+              private confirm: ConfirmDialogService) {}
 
   ngOnInit(): void {
     const query = this.route.snapshot.queryParamMap;
     this.filters = { search: query.get('search') || '', account: query.get('account') || '',
-      trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'',
+      trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'', founding: query.get('founding') || '',
       page: Math.max(0, Math.floor(Number(query.get('page')) || 0)), size: 10 };
     this.listQuery = { ...this.filters };
     this.detailId = this.route.snapshot.paramMap.get('id');
@@ -142,7 +171,61 @@ export class AdminCoachesComponent implements OnInit {
   }
   search(value: string): void { this.filters.search = value; this.search$.next(value); }
   applyFilters(): void { this.filters.page = 0; this.reload$.next(); }
-  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', page: 0, size: 10 }; this.reload$.next(); }
+  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 }; this.reload$.next(); }
+  /** Gives or takes away the Founding Coach badge, after a confirmation (2026-12-18). */
+  async toggleFounding(): Promise<void> {
+    const coach = this.coach;
+    if (!coach || this.foundingBusy) return;
+    const give = !coach.foundingCoach;
+    // The number he will get, shown before the admin confirms (2026-12-18). Without the answer: the old text.
+    let text = give ? 'FOUNDING_GIVE_TEXT' : 'FOUNDING_REMOVE_TEXT';
+    const params: Record<string, unknown> = { name: coach.name };
+    if (give) {
+      this.foundingBusy = true;
+      const preview = await firstValueFrom(this.service.foundingPreview(coach.id)).catch(() => null);
+      this.foundingBusy = false;
+      if (preview?.test) {
+        text = 'FOUNDING_GIVE_TEXT_TEST';
+      } else if (preview?.number) {
+        params['number'] = String(preview.number).padStart(3, '0');
+        params['moved'] = preview.movedBack;
+        text = preview.movedBack > 0 ? 'FOUNDING_GIVE_TEXT_NUMBER_MOVED' : 'FOUNDING_GIVE_TEXT_NUMBER';
+      }
+    }
+    const ok = await this.confirm.ask({
+      title: give ? 'FOUNDING_GIVE_TITLE' : 'FOUNDING_REMOVE_TITLE',
+      text,
+      params,
+      confirm: give ? 'FOUNDING_GIVE' : 'FOUNDING_REMOVE',
+      icon: 'star',
+      tone: give ? 'primary' : undefined,
+    });
+    if (!ok) return;
+    this.foundingBusy = true; this.foundingError = false;
+    this.service.setFounding(coach.id, give).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.coach = updated; this.foundingBusy = false; },
+      error: () => { this.foundingBusy = false; this.foundingError = true; },
+    });
+  }
+  /** Marks or unmarks a test account, after a confirmation (2026-12-18): not counted in the Founding numbers. */
+  async toggleTest(): Promise<void> {
+    const coach = this.coach;
+    if (!coach || this.testBusy) return;
+    const mark = !coach.testAccount;
+    const ok = await this.confirm.ask({
+      title: mark ? 'TEST_MARK_TITLE' : 'TEST_UNMARK_TITLE',
+      text: mark ? 'TEST_MARK_TEXT' : 'TEST_UNMARK_TEXT',
+      params: { name: coach.name },
+      confirm: mark ? 'TEST_MARK' : 'TEST_UNMARK',
+      icon: 'tool',
+    });
+    if (!ok) return;
+    this.testBusy = true; this.testError = false;
+    this.service.setTest(coach.id, mark).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => { this.coach = updated; this.testBusy = false; },
+      error: () => { this.testBusy = false; this.testError = true; },
+    });
+  }
   refresh(): void { if (!this.actionBusy&&!this.billingBusy) { this.closeAccountAction();this.closeBillingAction(); this.actionSuccess = false;this.billingSuccess=false; this.reload$.next(); } }
   page(delta: number): void { this.filters.page += delta; this.reload$.next(); }
   goBack(): void { this.location.back(); }

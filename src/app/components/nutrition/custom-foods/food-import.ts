@@ -3,6 +3,7 @@ import { FoodServing } from '@shared/models/MealPlan';
 import {
   cleanUnit,
   MAX_SERVINGS,
+  MAX_UNIT_LENGTH,
   SERVING_EXTRAS,
   SERVING_LABELS,
   SERVING_MACROS,
@@ -32,6 +33,53 @@ export const IMPORT_COLUMNS: ImportColumn[] = [
   ...SERVING_EXTRAS.map((key) => ({ key, label: SERVING_LABELS[key], suffix: 'g', required: false })),
 ];
 
+export const CATALOG_COLUMNS = [
+  { key: 'nameEn', label: 'FOOD_IMPORT_COL_NAME_EN' },
+  { key: 'unitEn', label: 'FOOD_IMPORT_COL_UNIT_EN' },
+  { key: 'category', label: 'FOOD_IMPORT_COL_CATEGORY' },
+  { key: 'tags', label: 'FOOD_IMPORT_COL_AVOID' },
+] as const;
+
+export const FOOD_CATEGORIES: Record<string, string[]> = {
+  POULTRY: ['Volailles', 'Poultry'],
+  MEAT: ['Viandes', 'Meat'],
+  FISH_SEAFOOD: ['Poissons et fruits de mer', 'Fish and seafood'],
+  EGGS: ['Œufs', 'Eggs'],
+  DAIRY: ['Produits laitiers', 'Dairy'],
+  STARCHES: ['Féculents et céréales', 'Starches and grains'],
+  LEGUMES: ['Légumineuses', 'Legumes'],
+  NUTS_SEEDS: ['Fruits secs et graines', 'Nuts and seeds'],
+  FATS: ['Matières grasses', 'Fats'],
+  VEGETABLES: ['Légumes', 'Vegetables'],
+  FRUITS: ['Fruits'],
+  OTHER: ['Divers', 'Other'],
+};
+
+export const FOOD_AVOID_TAGS: Record<string, string[]> = {
+  GLUTEN: ['gluten'],
+  LACTOSE: ['lactose'],
+  NUTS: ['fruits à coque', 'nuts'],
+  EGGS: ['œufs', 'eggs'],
+  FISH: ['poisson', 'fish'],
+  SEAFOOD: ['fruits de mer', 'seafood'],
+  MEAT: ['viande', 'meat'],
+  PORK: ['porc', 'pork'],
+  ANIMAL: ['origine animale', 'animal origin'],
+};
+
+function labelKey(value: string): string {
+  return value.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function codesOf(table: Record<string, string[]>): Map<string, string> {
+  const codes = new Map<string, string>();
+  Object.entries(table).forEach(([code, labels]) => [code, ...labels].forEach((label) => codes.set(labelKey(label), code)));
+  return codes;
+}
+
+const CATEGORY_CODES = codesOf(FOOD_CATEGORIES);
+const AVOID_CODES = codesOf(FOOD_AVOID_TAGS);
+
 export interface ImportRowError {
   row: number;
   name: string;
@@ -44,6 +92,9 @@ export interface ImportFood {
   rows: number[];
   servings: FoodServing[];
   valid: boolean;
+  nameEn?: string;
+  category?: string;
+  tags?: string[];
 }
 
 export interface FoodImportPreview {
@@ -65,14 +116,19 @@ export interface FoodImportReport {
 
 export function importFieldLabel(field: string): string {
   if (field === 'servings') return 'FOOD_IMPORT_COL_SERVINGS';
-  return IMPORT_COLUMNS.find((column) => column.key === field)?.label ?? field;
+  return IMPORT_COLUMNS.find((column) => column.key === field)?.label
+    ?? CATALOG_COLUMNS.find((column) => column.key === field)?.label
+    ?? field;
 }
 
 export function importHeaders(translate: (key: string) => string): string[] {
-  return IMPORT_COLUMNS.map((column) => {
-    const label = translate(column.label) + (column.suffix ? ` (${column.suffix})` : '');
-    return column.required ? `${label} *` : label;
-  });
+  return [
+    ...IMPORT_COLUMNS.map((column) => {
+      const label = translate(column.label) + (column.suffix ? ` (${column.suffix})` : '');
+      return column.required ? `${label} *` : label;
+    }),
+    ...CATALOG_COLUMNS.map((column) => translate(column.label)),
+  ];
 }
 
 export function foodImportTemplate(translate: (key: string) => string): XLSX.WorkBook {
@@ -87,6 +143,9 @@ export function foodImportTemplate(translate: (key: string) => string): XLSX.Wor
     [translate('FOOD_IMPORT_GUIDE_RULE_3')],
     [translate('FOOD_IMPORT_GUIDE_RULE_4')],
     [translate('FOOD_IMPORT_GUIDE_RULE_5')],
+    [translate('FOOD_IMPORT_GUIDE_RULE_6')],
+    [translate('FOOD_IMPORT_GUIDE_CATEGORIES') + ' ' + Object.values(FOOD_CATEGORIES).map((labels) => labels[0]).join(', ')],
+    [translate('FOOD_IMPORT_GUIDE_AVOID') + ' ' + Object.values(FOOD_AVOID_TAGS).map((labels) => labels[0]).join(', ')],
     [],
     [translate('FOOD_IMPORT_GUIDE_EXAMPLE')],
     headers,
@@ -115,6 +174,8 @@ export function parseFoodRows(rows: unknown[][]): FoodImportPreview {
   if (!isHeader(rows[0])) return { ...empty, fileError: 'FOOD_IMPORT_BAD_TEMPLATE' };
   const foods = new Map<string, ImportFood>();
   const errors: ImportRowError[] = [];
+  const catalogStart = IMPORT_COLUMNS.length;
+  const hasAvoidColumn = !!text(rows[0][catalogStart + 3]);
   rows.slice(1).forEach((cells, index) => {
     const row = index + 2;
     const values = (cells || []).map(text);
@@ -135,13 +196,28 @@ export function parseFoodRows(rows: unknown[][]): FoodImportPreview {
     const rowErrors = servingErrors(draft, food.servings);
     if (Array.from(name).length > MAX_FOOD_NAME_LENGTH) rowErrors['name'] = 'FOOD_VALID_NAME_LENGTH';
     if (food.rows.length > MAX_SERVINGS) rowErrors['servings'] = 'FOOD_IMPORT_TOO_MANY_SERVINGS';
+    const nameEn = cleanUnit(values[catalogStart]);
+    const unitEn = cleanUnit(values[catalogStart + 1]);
+    const categoryText = values[catalogStart + 2] ?? '';
+    const category = categoryText ? CATEGORY_CODES.get(labelKey(categoryText)) : undefined;
+    const avoid = (values[catalogStart + 3] ?? '').split(/[,;]/).map(labelKey).filter(Boolean);
+    const tags = avoid.map((label) => AVOID_CODES.get(label));
+    if (Array.from(nameEn).length > MAX_FOOD_NAME_LENGTH) rowErrors['nameEn'] = 'FOOD_VALID_NAME_LENGTH';
+    if (unitEn.length > MAX_UNIT_LENGTH) rowErrors['unitEn'] = 'FOOD_VALID_UNIT_LENGTH';
+    if (categoryText && !category) rowErrors['category'] = 'FOOD_IMPORT_UNKNOWN_CATEGORY';
+    if (tags.some((tag) => !tag)) rowErrors['tags'] = 'FOOD_IMPORT_UNKNOWN_AVOID';
     const fields = Object.keys(rowErrors);
     if (fields.length) {
       food.valid = false;
       fields.forEach((field) => errors.push({ row, name, field, error: rowErrors[field] }));
       return;
     }
-    food.servings.push(servingFromDraft(draft));
+    const serving = servingFromDraft(draft);
+    if (unitEn) serving.unitEn = unitEn;
+    food.servings.push(serving);
+    if (food.nameEn === undefined && nameEn) food.nameEn = nameEn;
+    if (food.category === undefined && category) food.category = category;
+    if (food.tags === undefined && hasAvoidColumn) food.tags = [...new Set(tags as string[])];
   });
   const list = [...foods.values()];
   const valid = list.filter((food) => food.valid);
