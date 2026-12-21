@@ -19,6 +19,7 @@ import { SubscriptionOnboardingService } from '../../../service/subscription-onb
 import { AuthService } from '../../../config/auth.service';
 import { forgetReferralCode, normalizeReferralCode, rememberReferralCode, storedReferralCode } from '../../../service/referral-code';
 import { CoachInvitesService, InviteCheck } from '../../../service/coach-invites.service';
+import { InvitationService } from '../../../service/invitation.service';
 
 /**
  * Refusal codes of the sign-up (CE, YoSales) with their text, read before the generic 409 / 429 handling.
@@ -37,6 +38,9 @@ const REGISTER_ERROR_KEYS: Record<string, string> = {
   INVITATION_INVALID: 'INVITE_CODE_UNKNOWN',
   INVITATION_USED: 'INVITE_CODE_USED',
   INVITATION_CANCELLED: 'INVITE_CODE_CANCELLED',
+  // A client invited by email signs up with the invited address (2026-12-21).
+  INVITATION_EMAIL_MISMATCH: 'REGISTER_INVITATION_EMAIL_MISMATCH',
+  USERNAME_INVALID: 'REGISTER_USERNAME_INVALID',
 };
 
 /** The invitation code as stored (YO-XXXX-XXXX), from what was typed; null when it cannot be one (as CE). */
@@ -135,13 +139,15 @@ export class RegisterComponent implements OnInit, OnDestroy {
     private router: Router,
     private translate: TranslateService,
     private languageService: LanguageService,
-    private invites: CoachInvitesService
+    private invites: CoachInvitesService,
+    private invitations: InvitationService
 ) {}
 
   ngOnInit(): void {
     this.translate.use(this.languageService.getCurrentLanguage());
     this.signupForm = this.fb.group({
-      username: ['', [this.trimmedRequired, this.trimmedLength(3, 50)]],
+      // 2026-12-21: what Keycloak accepts (letters, digits, . _ - @, no space), checked before the email code is sent.
+      username: ['', [this.trimmedRequired, this.trimmedLength(3, 50), Validators.pattern(/^\s*[\p{L}\p{N}._@-]+\s*$/u)]],
       firstName: ['', [this.trimmedRequired, this.trimmedMaxLength(100)]],
       lastName: ['', [this.trimmedRequired, this.trimmedMaxLength(100)]],
       email: ['', [this.trimmedRequired, this.trimmedMaxLength(254), Validators.email]],
@@ -150,6 +156,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }, { validators: this.passwordMatchValidator });
     this.invitationToken = this.route.snapshot.queryParamMap.get('invitationToken');
     this.joinToken = this.route.snapshot.queryParamMap.get('joinToken');
+    if (this.invitationToken) this.useInvitedEmail(this.invitationToken);
     if (!this.isClientSignup) {
       this.prefillReferralCode();
       const fromLink = this.route.snapshot.queryParamMap.get('invite');
@@ -173,6 +180,28 @@ export class RegisterComponent implements OnInit, OnDestroy {
       // Clients sign up from their coach's invitation; anyone else is a coach and starts from a plan (trial included).
       void this.router.navigate(['/plans-landing'], { replaceUrl: true });
     }
+  }
+
+  /** The address the invitation was sent to: filled in and kept (null when the invitation gave none). */
+  invitedEmail: string | null = null;
+
+  /**
+   * 2026-12-21: a client invited by email signs up with the invited address. With another one the account was created,
+   * then the invitation was refused (other address) and the client stayed without a coach. The server refuses it too.
+   */
+  private useInvitedEmail(token: string): void {
+    this.invitations.getInvitationByToken(token).subscribe({
+      next: (invitation) => {
+        const email = typeof invitation?.email === 'string' ? invitation.email.trim() : '';
+        if (!email) return;
+        this.invitedEmail = email;
+        const control = this.signupForm.get('email');
+        control?.setValue(email);
+        control?.disable();
+      },
+      // The page still works: the server checks the address before sending the code.
+      error: () => {}
+    });
   }
 
   ngOnDestroy(): void {
@@ -424,7 +453,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.codeError = null;
     this.codeNotice = null;
     this.generalError = null;
-    this.registerService.sendEmailCode({ email: values.email, login: values.username, lang: this.lang }).pipe(
+    this.registerService.sendEmailCode({
+      email: values.email, login: values.username, lang: this.lang,
+      ...(this.invitationToken ? { invitationToken: this.invitationToken } : {})
+    }).pipe(
       finalize(() => this.isSendingCode = false)
     ).subscribe({
       next: () => {
@@ -597,6 +629,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
     if (control?.hasError('email')) {
       return this.translate.instant('INVALID_EMAIL_FORMAT');
+    }
+    if (controlName === 'username' && control?.hasError('pattern')) {
+      return this.translate.instant('REGISTER_USERNAME_INVALID');
     }
     if (control?.hasError('serverConflict')) {
       return controlName === 'username'

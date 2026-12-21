@@ -24,7 +24,9 @@ describe('RegisterComponent', () => {
       // The key, followed by its parameters when there are some (to check them).
       { use: () => undefined, instant: (key: string, params?: object) => params ? `${key}:${JSON.stringify(params)}` : key } as any,
       { getCurrentLanguage: () => 'en' } as any,
-      invites
+      invites,
+      // The invitation read by its token (2026-12-21): without an address here, the form keeps the typed one.
+      { getInvitationByToken: () => of({ status: 'PENDING' }) } as any
     );
     created.ngOnInit();
     createdComponents.push(created);
@@ -136,7 +138,7 @@ describe('RegisterComponent', () => {
 
     submitAndConfirm(component);
 
-    expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'coach@example.com', login: 'coach', lang: 'en' });
+    expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'coach@example.com', login: 'coach', lang: 'en', invitationToken: 'tok' });
     expect(registerService.registerUser).toHaveBeenCalledOnceWith(jasmine.objectContaining({
       login: 'coach',
       firstName: 'Yo',
@@ -146,7 +148,7 @@ describe('RegisterComponent', () => {
       emailCode: '123456'
     }));
     expect(authService.login).toHaveBeenCalledOnceWith(
-      `${window.location.origin}/invitation/tok?accept=1`,
+      `${window.location.origin}/accept-invitation/tok?accept=1`,
       'coach'
     );
   });
@@ -356,7 +358,7 @@ describe('RegisterComponent', () => {
 
       component.onSubmit();
 
-      expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'client@example.com', login: 'client', lang: 'en' });
+      expect(registerService.sendEmailCode).toHaveBeenCalledOnceWith({ email: 'client@example.com', login: 'client', lang: 'en', invitationToken: 'tok' });
       expect(registerService.registerUser).not.toHaveBeenCalled();
       expect(component.step).toBe('code');
       expect(component.codeSentTo).toBe('client@example.com');
@@ -592,5 +594,21 @@ describe('RegisterComponent', () => {
       expect(c.referralCode).toBe('');
       expect(onboardingService.checkReferralCode).not.toHaveBeenCalled();
     });
+  });
+
+  it('a username with a space is refused before the email code is sent (2026-12-21)', () => {
+    const c = create({ invitationToken: 'tok' });
+    c.signupForm.patchValue({
+      username: 'Julie Martin', firstName: 'Julie', lastName: 'Martin', email: 'julie@example.com',
+      password: 'a-long-password-1', confirmPassword: 'a-long-password-1'
+    });
+    c.onSubmit();
+    expect(registerService.sendEmailCode).not.toHaveBeenCalled();
+    expect(c.getFieldError('username')).toBe('REGISTER_USERNAME_INVALID');
+
+    c.signupForm.patchValue({ username: 'julie.martin' });
+    expect(c.signupForm.get('username')!.valid).toBeTrue();
+    c.signupForm.patchValue({ username: 'جميلة_1' });
+    expect(c.signupForm.get('username')!.valid).withContext('letters of any language').toBeTrue();
   });
 });
