@@ -845,3 +845,8 @@ textarea {
 // A mouse click does not leave a ring; the keyboard still shows one.
 .tile:focus:not(:focus-visible),
 .q-row button:focus:not(:focus-visible) { outline: none; }
+
+// « My brand »: the coach's Branding color, with its check mark.
+.swatch--brand { display: inline-flex; align-items: center; gap: 4px; i-feather { width: 14px; height: 14px; } }
+.look-item__hint--after { margin: 8px 0 0; }
+.cf-link { color: #1592c4; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }

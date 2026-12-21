@@ -147,7 +147,10 @@
       <!-- Cover and avatar on the welcome page (one question at a time) or on top of the form (one page). -->
       <ng-container *ngIf="!steps || step === 0 || submitted">
         <div class="cover" [class.cover--photo]="!!form.coverImage" [style.backgroundImage]="coverStyle"></div>
-        <div class="avatar" aria-hidden="true">{{ coachInitials }}</div>
+        <div class="avatar" [class.avatar--logo]="!!logo" aria-hidden="true">
+          <img *ngIf="logo; else initialsTpl" [src]="logo" alt="" (error)="logoFailed = true" />
+          <ng-template #initialsTpl>{{ coachInitials }}</ng-template>
+        </div>
       </ng-container>
 
       <div class="card-body">

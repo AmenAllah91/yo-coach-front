@@ -243,7 +243,7 @@
             </span>
             <div class="look-item__body">
               <span class="cf-label">{{ 'CONTACT_COVER_LABEL' | translate }}</span>
-              <p class="look-item__hint">{{ 'CONTACT_COVER_HINT' | translate }}</p>
+              <p class="look-item__hint">{{ 'CF_COVER_HINT' | translate }}</p>
               <input #coverInput hidden type="file" [disabled]="saving || processingCover" accept="image/jpeg,image/png,image/webp" (change)="onCoverSelected($event)" />
               <div class="cover-row">
                 <div class="cover-thumb" [class.has-image]="draft.coverImage" [style.backgroundImage]="cssImage(draft.coverImage)">
@@ -306,9 +306,11 @@
             <div class="look-item__body">
               <span class="cf-label" id="contactColorLabel">{{ 'CF_COLOR_LABEL' | translate }}</span>
               <div class="swatches" role="group" aria-labelledby="contactColorLabel">
-                <button type="button" class="swatch swatch--default" [class.is-active]="!draft.accentColor" [attr.aria-pressed]="!draft.accentColor"
-                        [disabled]="saving" (click)="setAccent(null)" [title]="'CF_COLOR_DEFAULT' | translate">
-                  <span>{{ 'CF_COLOR_DEFAULT' | translate }}</span>
+                <button type="button" class="swatch swatch--default" [class.swatch--brand]="brandColor" [class.is-active]="!draft.accentColor" [attr.aria-pressed]="!draft.accentColor"
+                        [style.background]="brandColor" [style.color]="brandColor ? brandText : null"
+                        [disabled]="saving" (click)="setAccent(null)" [title]="(brandColor ? 'CF_COLOR_BRAND' : 'CF_COLOR_DEFAULT') | translate">
+                  <i-feather name="check" *ngIf="brandColor && !draft.accentColor"></i-feather>
+                  <span>{{ (brandColor ? 'CF_COLOR_BRAND' : 'CF_COLOR_DEFAULT') | translate }}</span>
                 </button>
                 <button type="button" class="swatch" *ngFor="let color of swatches" [style.background]="color"
                         [class.is-active]="isSwatch(color)" [attr.aria-pressed]="isSwatch(color)" [attr.aria-label]="color"
@@ -319,6 +321,12 @@
                   <input type="color" [value]="draft.accentColor || '#18ABE9'" [disabled]="saving" (input)="setAccent($any($event.target).value)" [attr.aria-label]="'CF_COLOR_OTHER' | translate" />
                 </label>
               </div>
+
+              <p class="look-item__hint look-item__hint--after" *ngIf="brandColor">{{ 'CF_COLOR_BRAND_HINT' | translate }}</p>
+              <p class="look-item__hint look-item__hint--after" *ngIf="!brandColor && brandingOn">
+                {{ 'CF_COLOR_NO_BRAND_HINT' | translate }}
+                <a routerLink="/theme" class="cf-link">{{ 'CF_COLOR_OPEN_BRANDING' | translate }}</a>
+              </p>
 
               <span class="cf-label cf-label--spaced" id="contactThemeLabel">{{ 'CF_THEME_LABEL' | translate }}</span>
               <div class="lang-switch" role="group" aria-labelledby="contactThemeLabel">

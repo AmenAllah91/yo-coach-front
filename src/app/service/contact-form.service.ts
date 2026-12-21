@@ -64,6 +64,10 @@ export interface CoachContactForm {
   intro?: string | null;
   /** « #RRGGBB », or null for YoCoach's blue. */
   accentColor?: string | null;
+  /** Main color of the coach's own Branding (null when none): used when the form has no color of its own. */
+  brandColor?: string | null;
+  /** Logo of the coach's own Branding, shown instead of the initials. */
+  brandLogo?: string | null;
   theme?: ContactFormTheme;
 }
 

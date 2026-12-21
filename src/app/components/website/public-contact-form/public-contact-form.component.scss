@@ -87,6 +87,13 @@ $error: #dc2626;
   height: 180px;
   background: linear-gradient(135deg, light-dark(#dff2fa, #123542) 0%, light-dark(#c9e8f5, #033a4b) 100%) center / cover no-repeat;
 
+  /* No photo: a soft band in the coach's color. */
+  .has-accent &:not(.cover--photo) {
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--cf-accent) 14%, light-dark(#fff, #1d2125)) 0%,
+      color-mix(in srgb, var(--cf-accent) 34%, light-dark(#fff, #1d2125)) 100%);
+  }
+
   /* A light veil at the bottom so the avatar's ring always reads over a photo. */
   &--photo::after {
     content: '';
@@ -111,6 +118,11 @@ $error: #dc2626;
   place-items: center;
   font-size: 24px;
   font-weight: 700;
+  overflow: hidden;
+
+  /* A logo is shown whole, on white, whatever its shape. */
+  &--logo { background: #fff; padding: 10px; }
+  img { width: 100%; height: 100%; object-fit: contain; display: block; }
   letter-spacing: .03em;
   box-shadow: 0 4px 12px rgba(18, 33, 61, .12);
 }
@@ -475,3 +487,7 @@ footer a { color: $muted; }
   .scale__marks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .cf-step .question-label { font-size: 17px; }
 }
+
+// Focus in the coach's color: shown for the keyboard, not after a tap or a click.
+button:focus:not(:focus-visible) { outline: none; }
+button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
