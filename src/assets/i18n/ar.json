@@ -2933,6 +2933,8 @@
   "REGISTER_PASSWORD_RULE": "12 حرفًا على الأقل",
   "REGISTER_PASSWORDS_MATCH": "كلمتا المرور متطابقتان",
   "REGISTER_EMAIL_CODE_NOTE": "سنرسل رمزًا إلى هذا العنوان لتأكيده.",
+  "REGISTER_EMAIL_FROM_INVITATION": "العنوان الذي تلقّى دعوة مدرّبك. سنرسل إليه رمزًا لتأكيده.",
+  "REGISTER_INVITATION_EMAIL_MISMATCH": "أُرسلت هذه الدعوة إلى بريد إلكتروني آخر. سجّل بالعنوان الذي تلقّاها، أو اطلب من مدرّبك دعوة هذا العنوان.",
   "REGISTER_TEAM_INVITATION_PENDING": "تمت دعوة هذا العنوان إلى فريق مدرب: افتح الرابط الموجود في رسالة الدعوة.",
   "EMAIL_CODE_TITLE": "أكّد عنوان بريدك الإلكتروني",
   "EMAIL_CODE_SENT_TO": "أرسلنا رمزًا من 6 أرقام إلى",

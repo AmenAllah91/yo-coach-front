@@ -128,7 +128,7 @@
               <i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ getFieldError('email') }}
             </p>
             <ng-template #emailHint>
-              <p id="email-hint" class="su-hint">{{ 'REGISTER_EMAIL_CODE_NOTE' | translate }}</p>
+              <p id="email-hint" class="su-hint">{{ (invitedEmail ? 'REGISTER_EMAIL_FROM_INVITATION' : 'REGISTER_EMAIL_CODE_NOTE') | translate }}</p>
             </ng-template>
           </div>
 
