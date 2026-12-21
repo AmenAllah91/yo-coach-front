@@ -11,8 +11,7 @@ import {
   OnboardingResponse,
   RegistrationUser,
   SubscriptionPlanDto,
-  planFeatureLines,
-  planFeatureText
+  planFeatureLines
 } from '../../../models/subscription-onboarding.model';
 import { RegisterService } from '../../../service/register.service';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
@@ -200,8 +199,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   /** "What's included" only opens on something: the plan's texts or its catalog features. */
   get hasPlanFeatures(): boolean {
-    return this.featureLines.length > 0
-      || planFeatureLines(this.selectedPlan, this.languageService.getCurrentLanguage()).length > 0;
+    return planFeatureLines(this.selectedPlan, this.languageService.getCurrentLanguage()).length > 0;
   }
 
   /** A field shows its error once left (or after a submit), not at the first key typed. */
@@ -218,15 +216,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
   get passwordsMatch(): boolean {
     const confirm = String(this.signupForm.get('confirmPassword')?.value ?? '');
     return !!confirm && confirm === String(this.signupForm.get('password')?.value ?? '');
-  }
-
-  /** SUB-57: the features of the chosen plan, in the order defined in YoSales, in the language of the app. */
-  get featureLines(): { text: string; lockedInTrial: boolean }[] {
-    const lang = this.languageService.getCurrentLanguage();
-    return (this.selectedPlan?.features ?? []).map((f) => ({
-      text: planFeatureText(f, lang),
-      lockedInTrial: f.includedInTrial === false
-    }));
   }
 
   /** A code is asked for: required by the admin, or one was typed or came with the link. */

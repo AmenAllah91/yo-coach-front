@@ -8,7 +8,7 @@ import { of, retry, timeout, timer } from 'rxjs';
 
 import { AuthService } from '../../../config/auth.service';
 import { CoachInvitesService } from '../../../service/coach-invites.service';
-import { SalesBillingCycle, SubscriptionPlanDto, planFeatureText } from '../../../models/subscription-onboarding.model';
+import { PlanFeatureLine, SalesBillingCycle, SubscriptionPlanDto, planFeatureLines } from '../../../models/subscription-onboarding.model';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { LanguageService } from '../../../service/language.service';
 import { SubscriptionOnboardingService } from '../../../service/subscription-onboarding.service';
@@ -43,7 +43,8 @@ export interface PlanCardView {
   usdReal: boolean;
   clients: { key: string; params?: Record<string, number> } | null;
   extraFee: string | null;
-  features: { text: string; locked: boolean }[];
+  /** 2026-12-21: from the catalog of YoSales (Plan features), the same list as the sign-up and the payment. */
+  features: PlanFeatureLine[];
   trial: { days: number; maxClients: number | null } | null;
   /** The middle card is lit when there are 3 plans, as on the site. */
   lit: boolean;
@@ -219,10 +220,7 @@ export class PlansLandingPageComponent implements OnInit {
         extraFee: plan.extraFeePerUnit != null && plan.extraFeePerUnit > 0
           ? `${format(plan.extraFeePerUnit)} ${currency}`.trim()
           : null,
-        features: (plan.features ?? []).map((feature) => ({
-          text: planFeatureText(feature, this.lang),
-          locked: feature.includedInTrial === false
-        })),
+        features: planFeatureLines(plan, this.lang),
         trial: trialOf(plan),
         lit: index === 1 && plans.length === 3
       };
