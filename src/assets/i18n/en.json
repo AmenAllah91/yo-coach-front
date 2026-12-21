@@ -2932,6 +2932,8 @@
   "REGISTER_PASSWORD_RULE": "At least 12 characters",
   "REGISTER_PASSWORDS_MATCH": "Passwords match",
   "REGISTER_EMAIL_CODE_NOTE": "We will send a code to this address to confirm it.",
+  "REGISTER_EMAIL_FROM_INVITATION": "The address that received your coach’s invitation. We will send a code there to confirm it.",
+  "REGISTER_INVITATION_EMAIL_MISMATCH": "This invitation was sent to another email address. Sign up with the address that received it, or ask your coach to invite this address.",
   "REGISTER_TEAM_INVITATION_PENDING": "This address was invited into a coach's team: open the link in the invitation email.",
   "EMAIL_CODE_TITLE": "Confirm your email address",
   "EMAIL_CODE_SENT_TO": "We sent a 6-digit code to",

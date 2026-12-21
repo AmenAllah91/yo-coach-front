@@ -2932,6 +2932,8 @@
   "REGISTER_PASSWORD_RULE": "Au moins 12 caractères",
   "REGISTER_PASSWORDS_MATCH": "Les mots de passe correspondent",
   "REGISTER_EMAIL_CODE_NOTE": "Nous vous enverrons un code à cette adresse pour la confirmer.",
+  "REGISTER_EMAIL_FROM_INVITATION": "L’adresse qui a reçu l’invitation de votre coach. Nous y enverrons un code pour la confirmer.",
+  "REGISTER_INVITATION_EMAIL_MISMATCH": "Cette invitation a été envoyée à une autre adresse e-mail. Inscrivez-vous avec l’adresse qui l’a reçue, ou demandez à votre coach de vous inviter à cette adresse.",
   "REGISTER_TEAM_INVITATION_PENDING": "Cette adresse a été invitée dans l'équipe d'un coach : ouvrez le lien de l'email d'invitation.",
   "EMAIL_CODE_TITLE": "Confirmez votre adresse email",
   "EMAIL_CODE_SENT_TO": "Nous avons envoyé un code à 6 chiffres à",
