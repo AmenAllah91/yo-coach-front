@@ -33,7 +33,7 @@
           {{ 'INVITED_TO_YOCOACH_APP' | translate }}
         </h1>
 
-        <p class="inv-sub">
+        <p class="inv-sub" *ngIf="invitation.status !== 'ACCEPTED'">
           {{ 'COMPLETE_SETUP_LINK' | translate }}
         </p>
 
@@ -54,6 +54,16 @@
           {{ 'INVITATION_EXPIRED_ASK_COACH' | translate }}
         </p>
 
+        <!-- Already accepted (2026-12-21): to the client's space -->
+        <ng-container *ngIf="invitation.status === 'ACCEPTED'">
+          <p class="inv-sub">{{ 'INVITATION_ALREADY_ACCEPTED' | translate }}</p>
+          <button class="inv-cta" (click)="openMySpace()">{{ 'INVITATION_OPEN_MY_SPACE' | translate }}</button>
+        </ng-container>
+
+        <p class="inv-error" *ngIf="actionErrorKey === 'INVITATION_NOT_FOR_COACH'" role="alert">
+          {{ 'INVITATION_NOT_FOR_COACH_ACCOUNT' | translate }}
+        </p>
+
         <p class="inv-error" *ngIf="actionErrorKey === 'INVITATION_EMAIL_MISMATCH'" role="alert">
           {{ 'INVITATION_FOR_ANOTHER_EMAIL' | translate }}
         </p>
@@ -68,7 +78,7 @@
       <div class="inv-divider"></div>
 
       <!-- Fallback link -->
-      <div class="inv-fallback">
+      <div class="inv-fallback" *ngIf="invitation.status === 'PENDING'">
         <p class="inv-fallback__label">
           {{ 'INVITATION_LINK_FALLBACK' | translate }}
         </p>
