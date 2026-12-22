@@ -38,6 +38,7 @@ import { LanguageService } from './template/core';
 import { PageLoaderComponent } from './template/layout/page-loader/page-loader.component';
 import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
+import { UserLanguageSyncService } from './service/user-language-sync.service';
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
@@ -62,7 +63,8 @@ export function HttpLoaderFactory(http: HttpClient) {
 function initializeKeycloakAndSync(
   keycloak: KeycloakService,
   authService: AuthService,
-  http: HttpClient
+  http: HttpClient,
+  userLanguage: UserLanguageSyncService,
 ) {
   return async () => {
     const host = window.location.hostname;
@@ -120,6 +122,8 @@ function initializeKeycloakAndSync(
       } catch (err) {
         console.error('Error syncing user with backend:', err);
       }
+      // E-mails and notifications in the app's language (2026-12-22).
+      userLanguage.start();
     }
 
     return authenticated;
@@ -193,7 +197,7 @@ function initializeKeycloakAndSync(
       provide: APP_INITIALIZER,
       useFactory: initializeKeycloakAndSync,
       multi: true,
-      deps: [KeycloakService, AuthService, HttpClient]
+      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService]
     }
   ],
   bootstrap: [AppComponent]

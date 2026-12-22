@@ -5,6 +5,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { KeycloakService } from 'keycloak-angular';
+import { provideToastr } from 'ngx-toastr';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 
@@ -37,7 +38,7 @@ describe('ProfilClientComponent activity', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ProfilClientComponent, HttpClientTestingModule, RouterTestingModule, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
-      providers: [{
+      providers: [provideToastr(), {
         provide: ActivatedRoute,
         useValue: { paramMap: of(convertToParamMap({})), queryParams: of({}), snapshot: { paramMap: convertToParamMap({}), queryParams: {} } },
       }, {

@@ -157,6 +157,9 @@ export class FormsListComponent implements OnInit, OnDestroy {
   assignSelectAll = false;
   /** « Quand ? » (2026-12-22): each chosen client gets their own copy of this rhythm. */
   when: CheckinWhen = defaultWhen();
+  /** Sends on hold for the coach's account (2026-12-22), read once at the first « Assigner ». */
+  sendingPaused = false;
+  private sendingPausedAsked = false;
 
   userId = sessionStorage.getItem('userId');
 
@@ -503,6 +506,10 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.when = form.schedule ? whenFromSchedule(form.schedule as any) : defaultWhen();
 
     this.loadUsers();
+    if (!this.sendingPausedAsked) {
+      this.sendingPausedAsked = true;
+      this.api.getSendingPaused().pipe(takeUntil(this.destroy$)).subscribe((state) => (this.sendingPaused = state.paused));
+    }
   }
 
   closeAssign(): void {

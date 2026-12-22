@@ -135,6 +135,10 @@ export class CheckinWhenComponent {
   @Input() showErrors = false;
   /** The rhythm this client already has for this check-in (« Chaque lundi à 8 h »): the new one replaces it. */
   @Input() replaces = '';
+  /** Sends on hold (read-only account, plan without check-ins): the sentence says it leaves once unblocked. */
+  @Input() paused = false;
+  /** The client's zone, when known (client file): « 8 h (heure de Julie) » if the coach's clock differs. */
+  @Input() clientTimeZone: string | null | undefined = '';
   @Output() whenChange = new EventEmitter<CheckinWhen>();
 
   editTime = false;
@@ -166,7 +170,8 @@ export class CheckinWhenComponent {
   }
 
   get sentence(): string {
-    return whenSentence(this.translate, this.when, this.who, this.title, this.lang);
+    return whenSentence(this.translate, this.when, this.who, this.title, this.lang, new Date(),
+      { paused: this.paused, clientTimeZone: this.clientTimeZone });
   }
 
   get repeats(): boolean {

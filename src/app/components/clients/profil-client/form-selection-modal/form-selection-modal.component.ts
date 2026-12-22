@@ -30,6 +30,10 @@ export class FormSelectionModalComponent implements OnChanges {
   @Input() clientId: string | null = null;
   /** The client's planned sends: a new rhythm says which one it replaces (2026-12-22). */
   @Input() planned: ClientScheduleItemDto[] = [];
+  /** Sends on hold for the coach's account (2026-12-22): the sentence says so. */
+  @Input() paused = false;
+  /** The client's zone when the file knows it: « 8 h (heure de Julie) ». */
+  @Input() clientTimeZone: string | null = null;
   @Output() closeModal = new EventEmitter<void>();
   @Output() backClick = new EventEmitter<void>();
   /**
