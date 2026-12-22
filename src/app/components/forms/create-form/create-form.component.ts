@@ -1086,32 +1086,6 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
       condition: this.toConditionBE(q.condition),
     }));
 
-    let schedule: FormSchedule | undefined;
-
-    if (this.scheduleFrequency && this.scheduleTime) {
-      schedule = {
-        frequency: this.scheduleFrequency.toUpperCase() as any,
-        time: this.scheduleTime,
-        daysOfWeek:
-          this.scheduleFrequency === 'daily'
-            ? this.dailySelectedDays.map(d => this.toBeWeekday(d))
-            : this.scheduleFrequency === 'weekly' && this.weeklySelectedDay
-              ? [this.toBeWeekday(this.weeklySelectedDay)]
-              : this.scheduleFrequency === 'biweekly' && this.biweeklySelectedDay
-                ? [this.toBeWeekday(this.biweeklySelectedDay)]
-                : undefined,
-        biweeklyWeeks: this.scheduleFrequency === 'biweekly'
-          ? this.toBeBiweeklyWeeks(this.biweeklyWeekOption)
-          : undefined,
-        monthlyMode: this.scheduleFrequency === 'monthly'
-          ? 'SPECIFIC'
-          : undefined,
-        monthlyDay: this.scheduleFrequency === 'monthly'
-          ? this.monthlyDay ?? undefined
-          : undefined,
-      };
-    }
-
     const payload: any = {
       title,
       description: this.description ?? '',
@@ -1126,8 +1100,8 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
         condition: this.toConditionBE(s.condition),
       })),
       status,
-      // A schedule without frequency tells the server automatic sending is off (nothing sent would keep the old one).
-      ...(schedule ? { schedule } : !this.scheduleFrequency ? { schedule: {} } : {})
+      // « Quand ? » is asked when the check-in is sent (2026-12-22): no schedule sent, the server keeps the old one
+      // as it is (the series already planned have their own copy).
     };
 
     if (this.fromProfile && !this.addToLibrary && this.clientIdFromProfile) {
@@ -1347,8 +1321,9 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   private refreshValidationIssues(): void {
     if (!this.hasPublishAttempted) return;
 
+    // « Quand ? » is asked when the check-in is sent (2026-12-22): the editor no longer checks a rhythm.
     this.validationIssues = validateCheckInForm(this.questions, {
-      frequency: this.scheduleFrequency,
+      frequency: null,
       sendTime: this.scheduleTime,
       weeklyDay: this.weeklySelectedDay,
       biweeklyDay: this.biweeklySelectedDay,

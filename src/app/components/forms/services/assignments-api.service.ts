@@ -1,3 +1,4 @@
+import { CheckinWhenRequest } from '../checkin-when/checkin-when';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -63,6 +64,9 @@ export interface AssignFormRequest {
   noEndDate?: boolean | null;
   /** Hour a check-in sent once on {@link dueDate} leaves (« 08:00 », 2026-12-09); none: a later day at 08:00. */
   sendTime?: string | null;
+  /** « Quand ? » (2026-12-22): NOW, ONCE (dueDate + sendTime) or REPEAT (schedule, the client's own rhythm). */
+  mode?: 'NOW' | 'ONCE' | 'REPEAT';
+  schedule?: CheckinWhenRequest['schedule'];
 }
 /** The coach's check-in inbox (CE CheckinInboxService, 2026-11-19). Late = 1 to 7 days, missed = more than 7 days. */
 export interface CheckinInboxCounts {
