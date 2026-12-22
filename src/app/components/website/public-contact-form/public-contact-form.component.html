@@ -74,11 +74,16 @@
         </div>
 
         <div class="scale" *ngSwitchCase="'SCALE'">
-          <div class="scale__marks" role="radiogroup" [attr.aria-labelledby]="'ql-' + question.id" dir="ltr">
-            <button type="button" role="radio" *ngFor="let mark of marks" [class.is-chosen]="isChosen(question, '' + mark)"
-                    [attr.aria-checked]="isChosen(question, '' + mark)" (click)="choose(question, '' + mark)">{{ mark }}</button>
+          <div class="scale__marks" role="radiogroup" [attr.aria-labelledby]="'ql-' + question.id" dir="ltr"
+               [class.scale__marks--stars]="question.scaleMax === 5" [class.scale__marks--ten]="question.scaleMax === 10">
+            <button type="button" role="radio" *ngFor="let mark of marksOf(question)" [class.is-chosen]="isChosen(question, '' + mark)"
+                    [class.is-lit]="question.scaleMax === 5 && starsLit(question, mark)"
+                    [attr.aria-checked]="isChosen(question, '' + mark)" [attr.aria-label]="question.scaleMax === 5 ? mark + '/5' : null"
+                    (click)="choose(question, '' + mark)">{{ question.scaleMax === 5 ? '★' : mark }}</button>
           </div>
-          <div class="scale__ends"><span>{{ 'CF_SCALE_LOW' | translate }}</span><span>{{ 'CF_SCALE_HIGH' | translate }}</span></div>
+          <div class="scale__ends" *ngIf="question.scaleMax !== 5">
+            <span>{{ 'CF_SCALE_LOW' | translate:{ n: question.scaleMax ? 1 : 0 } }}</span><span>{{ 'CF_SCALE_HIGH' | translate:{ n: 10 } }}</span>
+          </div>
         </div>
       </ng-container>
 

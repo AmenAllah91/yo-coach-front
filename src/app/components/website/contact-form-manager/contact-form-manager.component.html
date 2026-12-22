@@ -97,16 +97,6 @@
             </div>
           </div>
 
-          <span class="cf-label cf-label--spaced">{{ 'CF_LAYOUT_LABEL' | translate }}</span>
-          <div class="tiles">
-            <button type="button" class="tile tile--small" *ngFor="let layout of layouts"
-                    [class.is-active]="(draft.layout || 'ONE_PAGE') === layout.value" [attr.aria-pressed]="(draft.layout || 'ONE_PAGE') === layout.value"
-                    [disabled]="saving" (click)="setLayout(layout.value)">
-              <span class="tile__icon"><i-feather [name]="layout.icon"></i-feather></span>
-              <span class="tile__text"><strong>{{ layout.label | translate }}</strong><small>{{ layout.hint | translate }}</small></span>
-            </button>
-          </div>
-
           <span class="cf-label cf-label--spaced">{{ 'CF_ASKED_LABEL' | translate }}</span>
           <ol class="q-list">
             <!-- Always asked: name and e-mail. -->
@@ -158,7 +148,7 @@
                 <span class="cf-label cf-label--spaced">{{ 'CF_ANSWER_TYPE' | translate }}</span>
                 <div class="type-grid" role="radiogroup">
                   <button type="button" role="radio" *ngFor="let type of questionTypes" class="type-pill"
-                          [class.is-active]="question.type === type" [attr.aria-checked]="question.type === type"
+                          [class.is-active]="pickerType(question.type) === type" [attr.aria-checked]="pickerType(question.type) === type"
                           [disabled]="saving" (click)="setType(question, type)">
                     <i-feather [name]="typeIcons[type]"></i-feather>{{ ('CF_TYPE_' + type) | translate }}
                   </button>
@@ -176,6 +166,20 @@
                   </div>
                   <button type="button" class="cf-button cf-button--small cf-button--ghost" [disabled]="saving || question.options.length >= 20" (click)="addOption(question)"><i-feather name="plus"></i-feather>{{ 'CF_ADD_CHOICE' | translate }}</button>
                   <div class="field-error" *ngIf="questionError(question) === 'CF_Q_ERROR_CHOICES'">{{ 'CF_Q_ERROR_CHOICES' | translate }}</div>
+                  <div class="q-switches">
+                    <label class="q-switch">
+                      <input type="checkbox" [checked]="question.type === 'MULTI_CHOICE'" (change)="setMultiple(question, $any($event.target).checked)" [disabled]="saving" />
+                      <span><strong>{{ 'CHECKIN_MULTIPLE_ANSWERS' | translate }}</strong><small>{{ 'CF_MULTIPLE_ANSWERS_HINT' | translate }}</small></span>
+                    </label>
+                  </div>
+                </ng-container>
+
+                <ng-container *ngIf="question.type === 'SCALE'">
+                  <span class="cf-label cf-label--spaced" [id]="'cf-q-scale-' + question.id">{{ 'RATING_SCALE_LABEL' | translate }}</span>
+                  <div class="lang-switch" role="group" [attr.aria-labelledby]="'cf-q-scale-' + question.id">
+                    <button type="button" [class.is-active]="question.scaleMax === 5" [attr.aria-pressed]="question.scaleMax === 5" [disabled]="saving" (click)="setScaleMax(question, 5)">{{ 'CHECKIN_SCALE_5_STARS' | translate }}</button>
+                    <button type="button" [class.is-active]="question.scaleMax !== 5" [attr.aria-pressed]="question.scaleMax !== 5" [disabled]="saving" (click)="setScaleMax(question, 10)">{{ 'CHECKIN_SCALE_1_10' | translate }}</button>
+                  </div>
                 </ng-container>
 
                 <label class="cf-label cf-label--spaced" [for]="'cf-q-help-' + question.id">{{ 'CF_HELP_LABEL' | translate }} <span class="cf-optional">· {{ 'OPTIONAL' | translate }}</span></label>
@@ -330,7 +334,7 @@
 
               <span class="cf-label cf-label--spaced" id="contactThemeLabel">{{ 'CF_THEME_LABEL' | translate }}</span>
               <div class="lang-switch" role="group" aria-labelledby="contactThemeLabel">
-                <button type="button" *ngFor="let t of themes" [class.is-active]="(draft.theme || 'AUTO') === t.value" [attr.aria-pressed]="(draft.theme || 'AUTO') === t.value" [disabled]="saving" (click)="setTheme(t.value)">{{ t.label | translate }}</button>
+                <button type="button" *ngFor="let t of themes" [class.is-active]="(draft.theme || 'LIGHT') === t.value" [attr.aria-pressed]="(draft.theme || 'LIGHT') === t.value" [disabled]="saving" (click)="setTheme(t.value)">{{ t.label | translate }}</button>
               </div>
             </div>
           </div>

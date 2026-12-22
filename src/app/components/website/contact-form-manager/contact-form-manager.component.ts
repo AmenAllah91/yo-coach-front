@@ -8,8 +8,7 @@ import { FeatherModule } from 'angular-feather';
 import {
   CoachContactForm,
   CoachContactFormPayload,
-  CONTACT_QUESTION_TYPES,
-  ContactFormLayout,
+  CONTACT_PICKER_TYPES,
   ContactFormService,
   ContactFormTemplate,
   ContactFormTemplates,
@@ -51,6 +50,7 @@ function questionsKey(questions: ContactQuestion[]): string {
     question.id, question.type, question.label.trim(), (question.help || '').trim(),
     hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
     !!question.required, !!question.highlight, question.role || null,
+    question.type === 'SCALE' && question.scaleMax === 5 ? 5 : null,
   ]));
 }
 
@@ -78,7 +78,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   readonly introMax = CONTACT_INTRO_MAX;
   readonly maxQuestions = MAX_QUESTIONS;
   readonly maxHighlights = MAX_HIGHLIGHTS;
-  readonly questionTypes = CONTACT_QUESTION_TYPES;
+  readonly questionTypes = CONTACT_PICKER_TYPES;
   readonly typeIcons = QUESTION_TYPE_ICONS;
   readonly swatches = ACCENT_SWATCHES;
   private readonly switches = inject(FeatureSwitchService);
@@ -102,12 +102,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     return this.switches.isOn('feature.branding');
   }
   readonly hasChoices = hasChoices;
-  readonly layouts: { value: ContactFormLayout; label: string; hint: string; icon: string }[] = [
-    { value: 'ONE_PAGE', label: 'CF_LAYOUT_ONE_PAGE', hint: 'CF_LAYOUT_ONE_PAGE_HINT', icon: 'file-text' },
-    { value: 'STEPS', label: 'CF_LAYOUT_STEPS', hint: 'CF_LAYOUT_STEPS_HINT', icon: 'layers' },
-  ];
   readonly themes: { value: ContactFormTheme; label: string }[] = [
-    { value: 'AUTO', label: 'CF_THEME_AUTO' },
     { value: 'LIGHT', label: 'CF_THEME_LIGHT' },
     { value: 'DARK', label: 'CF_THEME_DARK' },
   ];
@@ -177,7 +172,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     const look = {
       coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired,
       questions: this.draft.questions || [], layout: this.draft.layout || 'ONE_PAGE', intro: (this.draft.intro || '').trim(),
-      accentColor: this.draft.accentColor || null, theme: this.draft.theme || 'AUTO',
+      accentColor: this.draft.accentColor || null, theme: (this.draft.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
     };
     const key = this.form.coachName + JSON.stringify(look);
     if (!this.previewCache || this.previewCache.key !== key) {
@@ -218,7 +213,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       || (this.draft.layout || 'ONE_PAGE') !== (this.form.layout || 'ONE_PAGE')
       || (this.draft.intro || '').trim() !== (this.form.intro || '').trim()
       || (this.draft.accentColor || '') !== (this.form.accentColor || '')
-      || (this.draft.theme || 'AUTO') !== (this.form.theme || 'AUTO');
+      || (this.draft.theme === 'DARK') !== (this.form.theme === 'DARK');
   }
 
   /** One choice for the coach: the phone is not asked, optional or required. */
@@ -359,7 +354,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     if (!this.canAddQuestion) return;
     const question: ContactQuestion = {
       id: newQuestionId(), type, label: '', help: '', options: hasChoices(type) ? ['', ''] : [],
-      required: false, highlight: false, role: null,
+      required: false, highlight: false, role: null, scaleMax: type === 'SCALE' ? 5 : null,
     };
     this.insertQuestion(question);
     this.editingId = question.id;
@@ -402,13 +397,30 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     this.flash(questions[target].id);
   }
 
+  /** The picker's kind of a question: one « Multiple choice » for one or several answers. */
+  pickerType(type: ContactQuestionType): ContactQuestionType {
+    return type === 'MULTI_CHOICE' ? 'SINGLE_CHOICE' : type;
+  }
+
   setType(question: ContactQuestion, type: ContactQuestionType): void {
+    if (this.pickerType(question.type) === type) return;
     question.type = type;
+    // Like the check-ins: 5 stars unless the coach picks 1 to 10.
+    if (type === 'SCALE' && !question.scaleMax) question.scaleMax = 5;
     if (hasChoices(type)) {
       while (question.options.length < 2) question.options.push('');
     }
     // Only a text can be the message.
     if (type !== 'LONG_TEXT' && type !== 'SHORT_TEXT') question.role = null;
+  }
+
+  /** « Several answers allowed », as in the check-ins. */
+  setMultiple(question: ContactQuestion, multiple: boolean): void {
+    if (!this.saving && hasChoices(question.type)) question.type = multiple ? 'MULTI_CHOICE' : 'SINGLE_CHOICE';
+  }
+
+  setScaleMax(question: ContactQuestion, max: 5 | 10): void {
+    if (!this.saving) question.scaleMax = max;
   }
 
   addOption(question: ContactQuestion): void {
@@ -442,10 +454,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   // ----- Look -----
-
-  setLayout(layout: ContactFormLayout): void {
-    if (!this.saving) this.draft.layout = layout;
-  }
 
   setTheme(theme: ContactFormTheme): void {
     if (!this.saving) this.draft.theme = theme;
@@ -496,7 +504,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       layout: this.form.layout || 'ONE_PAGE',
       intro: this.form.intro || '',
       accentColor: this.form.accentColor || '',
-      theme: this.form.theme || 'AUTO',
+      theme: (this.form.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
     };
     this.editingId = null;
     this.pendingTemplate = null;
@@ -639,7 +647,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   private emptyDraft(): CoachContactFormPayload {
     return {
       slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false,
-      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'AUTO',
+      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'LIGHT',
     };
   }
 }

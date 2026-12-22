@@ -432,6 +432,13 @@ footer a { color: $muted; }
     &:focus-visible { outline: none; box-shadow: 0 0 0 3px $brand-ring; }
     &.is-chosen { border-color: $brand; background: $brand; color: var(--cf-accent-text, #fff); }
   }
+
+  &--ten { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  &--stars {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    button { font-size: 24px; font-weight: 400; color: light-dark(#d6dce5, #4a4f58); }
+    button.is-lit, button.is-chosen { border-color: $brand; background: light-dark(#fff, #1d2125); color: $brand; }
+  }
 }
 .scale__ends { display: flex; justify-content: space-between; margin-top: 6px; color: $muted; font-size: 12px; }
 
@@ -485,6 +492,8 @@ footer a { color: $muted; }
 
 @container (max-width: 480px) {
   .scale__marks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scale__marks--ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .scale__marks--stars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cf-step .question-label { font-size: 17px; }
 }
 
