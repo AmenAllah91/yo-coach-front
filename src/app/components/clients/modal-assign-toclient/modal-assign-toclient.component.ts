@@ -1,10 +1,14 @@
-import { Component, EventEmitter, HostListener, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Observable, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { Client, ClientService } from 'app/service/client.service';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { WorkoutService } from 'app/service/workout.service';
+import { NutritionService } from 'app/service/nutrition.service';
+import { isFilePlan } from '@shared/models/program-file-check';
 import { AssignVisibilityNoteComponent } from '@shared/components/assign-visibility-note/assign-visibility-note.component';
 import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
@@ -25,6 +29,8 @@ type AssignmentType = 'workout' | 'nutrition';
  * The one assignment window (backlog-programmes.md A1-A7), for the workout and nutrition libraries, the client profile
  * and the dashboard: one start date for all, the active clients only, a grey line under each client whose calendar
  * changes, a confirmation only when one does, then « Annuler » in the message.
+ * From the client profile (`chooseProgram`), the same window starts with the choice of the program (the whole library,
+ * searched here), the client already chosen.
  */
 @Component({
   selector: 'app-modal-assign-toclient',
@@ -34,7 +40,7 @@ type AssignmentType = 'workout' | 'nutrition';
   templateUrl: './modal-assign-toclient.component.html',
   styleUrls: ['./modal-assign-toclient.component.scss'],
 })
-export class ModalAssignToclientComponent implements OnInit {
+export class ModalAssignToclientComponent implements OnInit, OnDestroy {
   @Input() programName = '';
   /** The program being assigned (its id, its days: the window says what the client will see). */
   @Input() program: any = null;
@@ -49,12 +55,25 @@ export class ModalAssignToclientComponent implements OnInit {
 
   /** Programs by ChatGPT / Claude (2026-12-20): the start date it prepared; the coach can still change it. */
   @Input() presetStartDate = '';
+  /** Client profile: the program is chosen in this window first (step « program »), from the whole library. */
+  @Input() chooseProgram = false;
+  /** Nutrition from the client profile: app plans, file plans or both. */
+  @Input() programType: 'ALL' | 'APP' | 'FILES' = 'ALL';
+  /** « + Créer un nouveau … » on top of the programs (this text key); empty: no button. */
+  @Input() createLabel = '';
+  @Output() createClick = new EventEmitter<void>();
   @Output() closeModal = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
   /** The assignment is done (the message with « Annuler » is shown by the window). */
   @Output() assigned = new EventEmitter<AssignResult>();
 
-  step: 'select' | 'confirm' = 'select';
+  step: 'program' | 'select' | 'confirm' = 'select';
+  /** Step « program »: the coach's library programs (every page read, never only the first ones). */
+  programs: any[] = [];
+  programsLoading = false;
+  programsFailed = false;
+  programSearch = '';
+  private programsRead?: Subscription;
   startDate = '';
   endDate = '';
   previews: Record<string, ClientSchedulePreview> = {};
@@ -68,10 +87,15 @@ export class ModalAssignToclientComponent implements OnInit {
 
   private readonly userId = sessionStorage.getItem('userId');
 
-  constructor(private clientService: ClientService, public schedule: ProgramScheduleService) {}
+  constructor(private clientService: ClientService, public schedule: ProgramScheduleService,
+              private workoutService: WorkoutService, private nutritionService: NutritionService) {}
 
   ngOnInit(): void {
     if (this.presetStartDate) this.startDate = this.presetStartDate;
+    if (this.chooseProgram && !this.program) {
+      this.step = 'program';
+      this.loadPrograms();
+    }
     if (this.presetClients?.length) {
       this.clients = this.presetClients.filter(client => !!client.id);
       this.selectedIds = this.clients.map(client => String(client.id));
@@ -90,6 +114,86 @@ export class ModalAssignToclientComponent implements OnInit {
       },
       error: () => (this.clientsLoading = false),
     });
+  }
+
+  ngOnDestroy(): void {
+    this.programsRead?.unsubscribe();
+  }
+
+  /* ---------------- step « program » (client profile) ---------------- */
+
+  loadPrograms(): void {
+    this.programsRead?.unsubscribe();
+    this.programsLoading = true;
+    this.programsFailed = false;
+    const all: any[] = [];
+    const read = (page: number): Observable<any> => this.assignmentType === 'nutrition'
+      ? this.nutritionService.getNutritionPlans(page, 100, this.programType, '', true)
+      : this.workoutService.getMyLibrary(page, 100, true);
+    const next = (page: number): void => {
+      this.programsRead = read(page).subscribe({
+        next: (res: any) => {
+          all.push(...(res?.content || []));
+          // Every page (the old window stopped at the first 200 programs); 50 pages at most.
+          if (page + 1 < Number(res?.totalPages || 0) && page < 50) {
+            next(page + 1);
+            return;
+          }
+          this.programs = all
+            .filter((plan: any) => plan?.id && !plan.client)
+            .filter((plan: any) => this.includeFilePrograms || !isFilePlan(plan));
+          this.programsLoading = false;
+        },
+        error: () => {
+          this.programsLoading = false;
+          this.programsFailed = true;
+        },
+      });
+    };
+    next(0);
+  }
+
+  get filteredPrograms(): any[] {
+    const term = this.programSearch.toLowerCase().trim();
+    if (!term) return this.programs;
+    return this.programs.filter((plan) => String(plan?.name || '').toLowerCase().includes(term));
+  }
+
+  isFileProgram(plan: any): boolean {
+    return isFilePlan(plan);
+  }
+
+  /** « 4 semaines », « PDF », « Excel » or « Fichier ». */
+  programMeta(plan: any): { key: string; params?: Record<string, unknown> } {
+    if (this.isFileProgram(plan)) {
+      const type = String(plan?.resourceType || '').toUpperCase();
+      return { key: type === 'PDF' ? 'PDF' : ['XLS', 'XLSX', 'EXCEL'].includes(type) ? 'Excel' : 'FILE' };
+    }
+    const days = (this.assignmentType === 'nutrition' ? plan?.mealDays : plan?.workoutDays)?.length || 0;
+    const weeks = Math.max(1, Math.ceil(days / 7));
+    return { key: weeks === 1 ? 'WEEKS_COUNT_ONE' : 'WEEKS_COUNT', params: { count: weeks } };
+  }
+
+  pickProgram(plan: any): void {
+    if (this.busy) return;
+    this.program = plan;
+    this.programName = plan?.name || '';
+    this.showEndDate = this.isFileProgram(plan);
+    this.endDate = '';
+    this.previews = {};
+    this.step = 'select';
+  }
+
+  /** « Choisir un autre programme »: back to the list, the client and the date kept. */
+  changeProgram(): void {
+    if (this.busy || !this.chooseProgram) return;
+    this.step = 'program';
+    if (!this.programs.length && !this.programsLoading) this.loadPrograms();
+  }
+
+  createNew(): void {
+    if (this.busy) return;
+    this.createClick.emit();
   }
 
   @HostListener('document:keydown.escape')

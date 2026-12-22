@@ -78,6 +78,7 @@
       (weekToggle)="draft.toggleWeek($event.key)"
       (toggleAll)="draft.toggleAllWeeks(nutritionWeeks.length)"
       (weekDuplicate)="duplicateWeek($event.week, $event.event)"
+      [lockedDayLabel]="'NUTRITION_DAY_MOVE_LOCKED_TEXT' | translate"
       (dayDrop)="onDropDay($event)"
       (addWeek)="cal.addWeek()"
       (weekDelete)="cal.deleteWeek($event)"
@@ -278,8 +279,8 @@
         <div class="np-locked np-locked--day" *ngIf="selectedDay && dayLocked" role="status">
           <i-feather name="lock" class="np-locked__icon"></i-feather>
           <div class="np-locked__text">
-            <strong>{{ 'NUTRITION_DAY_LOCKED_TITLE' | translate }}</strong>
-            <span>{{ 'NUTRITION_DAY_LOCKED_HINT' | translate }}</span>
+            <strong>{{ (dayPast ? 'PROGRAM_DAY_PAST_LOCKED' : 'NUTRITION_DAY_LOCKED_TITLE') | translate }}</strong>
+            <span *ngIf="!dayPast">{{ 'NUTRITION_DAY_LOCKED_HINT' | translate }}</span>
           </div>
         </div>
         <div class="builder-rail" [attr.inert]="dayLocked ? '' : null" [class.np-card--readonly]="dayLocked">

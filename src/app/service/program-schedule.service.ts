@@ -345,8 +345,9 @@ export class ProgramScheduleService {
   }
 
   /** Days of the program copied onto its empty days (`from` / `to`: day numbers); `dryRun`: what would be copied. */
-  copyDays(programId: string, copies: { from: number; to: number }[], dryRun = false): Observable<CalendarCopyResult> {
-    return this.http.post<CalendarCopyResult>(`${this.url}/calendar/copy-days`, { programId, copies, dryRun },
+  /** `replace`: « Remplacer aussi les jours déjà remplis » was ticked (else a planned day is left as it is: TAKEN). */
+  copyDays(programId: string, copies: { from: number; to: number }[], dryRun = false, replace = false): Observable<CalendarCopyResult> {
+    return this.http.post<CalendarCopyResult>(`${this.url}/calendar/copy-days`, { programId, copies, dryRun, replace },
       { headers: { ...SKIP_LOADER, 'X-Skip-Toast': 'true' } });
   }
 

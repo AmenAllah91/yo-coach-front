@@ -158,6 +158,11 @@ export type MacroTrackingMode = 'TOTAL_FOR_DAY' | 'EACH_MEAL';
 
 export interface MealPlan {
   publishedWeeks?: number[];
+  /**
+   * Two devices: +1 at each coach save (like WorkoutPlan.revision). Sent back with a save; the server refuses it
+   * (409 PLAN_CHANGED) when another save came in between.
+   */
+  revision?: number | null;
   durationWeeks?: number;
   publicationWorkflow?: boolean;
   id?: string;

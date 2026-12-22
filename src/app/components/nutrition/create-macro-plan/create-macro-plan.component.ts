@@ -618,12 +618,11 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
     this.pendingDurationRemovedDays = 0;
   }
 
+  /** Un jour lâché sur un autre : les deux échangent leur place, avec « Annuler » (la même règle que le calendrier). */
   onDropDay(event: CdkDragDrop<MealDay[]>) {
-    if (this.draft.readOnly || !this.clientMode.canMoveDay(this.days, event.previousIndex, event.currentIndex)) return;
-    moveItemInArray(this.days, event.previousIndex, event.currentIndex);
-    this.days.forEach((d, idx) => (d.dayOfWeek = `Day ${idx + 1}`));
-    this.clientMode.refreshDates(this.days);
+    this.cal.onListDrop(event.previousIndex, event.currentIndex);
   }
+
 
   onDropMeal(event: CdkDragDrop<Meal[]>) {
     if (!this.selectedDay) return;
@@ -679,9 +678,14 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
       MEALS
   ======================================================*/
   /** « Jour libre »: no meals nor targets that day (the client sees a free day). */
-  /** Un jour que le client a déjà suivi : lecture seule, avec un bandeau (le serveur le garde tel quel). */
+  /** Un jour déjà suivi par le client, ou passé : lecture seule, avec un bandeau (le serveur garde les jours passés). */
   get dayLocked(): boolean {
-    return !this.draft.readOnly && this.clientMode.dayDone(this.selectedDay);
+    return !this.draft.readOnly && this.clientMode.dayLocked(this.selectedDay);
+  }
+
+  /** Jour passé que le client n'a pas suivi : le bandeau le dit en une phrase. */
+  get dayPast(): boolean {
+    return !this.draft.readOnly && this.clientMode.dayPast(this.selectedDay);
   }
 
   async toggleCheatMeal(): Promise<void> {
@@ -758,7 +762,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
   updateMealCalories(meal: Meal) {
     const { proteinG = 0, carbsG = 0, fatG = 0 } = meal.mealTargets;
-    meal.mealTargets.calories = proteinG * 4 + carbsG * 4 + fatG * 9;
+    meal.mealTargets.calories = Math.round(proteinG * 4 + carbsG * 4 + fatG * 9);
 
     if (this.selectedDay) this.updateDayTotals(this.selectedDay);
   }
@@ -777,7 +781,13 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
       { proteinG: 0, carbsG: 0, fatG: 0, calories: 0 }
     );
 
-    day.dayTargets = totals;
+    // Whole numbers, as the server stores them (NutritionMath.applyDayTargets): the same total everywhere.
+    day.dayTargets = {
+      proteinG: Math.round(totals.proteinG),
+      carbsG: Math.round(totals.carbsG),
+      fatG: Math.round(totals.fatG),
+      calories: Math.round(totals.calories),
+    };
   }
 
   /** « Adapter les calories » window (nutrition-scale.ts). */

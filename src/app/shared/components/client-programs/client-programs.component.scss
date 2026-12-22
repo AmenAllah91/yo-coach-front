@@ -537,6 +537,9 @@
 .cp-repeat-total { font-size: 15px; font-weight: 700; color: light-dark(#15803d, #4ade80); .cp-ico, .cp-ico ::ng-deep svg { width: 18px; height: 18px; } }
 .cp-repeat-none { color: var(--cp-muted); }
 .cp-repeat-error { color: var(--cp-danger); flex-wrap: wrap; }
+.cp-repeat-replace { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; cursor: pointer;
+  input { width: 16px; height: 16px; margin: 0; accent-color: var(--cp-brand, #0c86c8); cursor: pointer; }
+}
 .cp-repeat-kept { color: var(--cp-muted); font-size: 12.5px; }
 .cp-repeat-loading { color: var(--cp-muted); }
 .cp-repeat-weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;

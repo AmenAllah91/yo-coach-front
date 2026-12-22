@@ -8,14 +8,53 @@
         <h2 class="am-title" id="am-title">
           {{ (assignmentType === 'nutrition' ? 'ASSIGN_FLOW.TITLE_NUTRITION' : 'ASSIGN_FLOW.TITLE_WORKOUT') | translate }}
         </h2>
-        <p class="am-subtitle">{{ programName }}</p>
+        <p class="am-subtitle">{{ step === 'program' ? name(clients[0]) : programName }}</p>
       </div>
       <button class="am-close" type="button" (click)="close()" [attr.aria-label]="'CLOSE' | translate" [disabled]="busy">
         <i-feather name="x"></i-feather>
       </button>
     </header>
 
-    <ng-container *ngIf="step === 'select'; else confirmStep">
+    <!-- Client profile: the program first (the whole library, searched here). -->
+    <ng-container *ngIf="step === 'program'">
+      <div class="am-body">
+        <button type="button" class="am-create" *ngIf="createLabel" (click)="createNew()">
+          <i-feather name="plus"></i-feather>{{ createLabel | translate }}
+        </button>
+        <label class="am-search">
+          <i-feather name="search"></i-feather>
+          <input type="search" [placeholder]="(assignmentType === 'nutrition' ? 'SEARCH_NUTRITION_PROGRAMS' : 'SEARCH_WORKOUT_PROGRAMS') | translate"
+                 [(ngModel)]="programSearch" />
+        </label>
+        <ul class="am-list" role="listbox">
+          <li *ngFor="let plan of filteredPrograms" class="am-client am-program" role="option" [attr.aria-selected]="program?.id === plan.id"
+              [class.is-selected]="program?.id === plan.id" (click)="pickProgram(plan)">
+            <span class="am-avatar am-program-icon" aria-hidden="true">
+              <i-feather [name]="isFileProgram(plan) ? 'file-text' : (assignmentType === 'nutrition' ? 'coffee' : 'activity')"></i-feather>
+            </span>
+            <span class="am-client-text">
+              <span class="am-client-name">{{ plan.name }}</span>
+              <span class="am-client-email" *ngIf="programMeta(plan) as meta">{{ meta.key | translate: meta.params }}</span>
+            </span>
+            <i-feather name="chevron-right" class="am-program-go rtl-mirror" aria-hidden="true"></i-feather>
+          </li>
+          <li class="am-empty" *ngIf="programsLoading">{{ 'LOADING_PROGRAMS' | translate }}</li>
+          <li class="am-empty" *ngIf="!programsLoading && programsFailed">
+            {{ 'ASSIGN_FLOW.PROGRAMS_NOT_LOADED' | translate }}
+            <button type="button" class="am-link" (click)="loadPrograms()">{{ 'RETRY' | translate }}</button>
+          </li>
+          <li class="am-empty" *ngIf="!programsLoading && !programsFailed && filteredPrograms.length === 0">
+            {{ (assignmentType === 'nutrition' ? 'NO_NUTRITION_PROGRAMS_FOUND' : 'NO_WORKOUT_PROGRAMS_FOUND') | translate }}
+          </li>
+        </ul>
+      </div>
+      <footer class="am-foot">
+        <span class="am-foot-spacer"></span>
+        <button type="button" class="am-btn am-btn--ghost" (click)="onCancel()">{{ 'CANCEL' | translate }}</button>
+      </footer>
+    </ng-container>
+
+    <ng-container *ngIf="step === 'select'">
       <div class="am-body">
         <!-- An empty workout program can not be assigned: said before anything else. -->
         <p class="am-program-empty" *ngIf="emptyProgram" role="alert">
@@ -37,6 +76,11 @@
           (previewsChange)="previews = $event"
           (checkingChange)="checking = $event"
         ></app-assign-schedule>
+
+        <button type="button" class="am-link am-change-program" *ngIf="chooseProgram" (click)="changeProgram()" [disabled]="busy">
+          <i-feather name="arrow-left" class="rtl-mirror"></i-feather>
+          {{ (assignmentType === 'nutrition' ? 'ASSIGN_FLOW.CHANGE_PLAN' : 'ASSIGN_FLOW.CHANGE_PROGRAM') | translate }}
+        </button>
 
         <!-- One client chosen beforehand (client profile) -->
         <div class="am-preset" *ngIf="locked">
@@ -117,7 +161,7 @@
       </footer>
     </ng-container>
 
-    <ng-template #confirmStep>
+    <ng-container *ngIf="step === 'confirm'">
       <div class="am-body">
         <app-assign-confirm
           [rows]="confirmRows"
@@ -128,6 +172,6 @@
           (confirm)="doAssign($event)"
         ></app-assign-confirm>
       </div>
-    </ng-template>
+    </ng-container>
   </div>
 </div>

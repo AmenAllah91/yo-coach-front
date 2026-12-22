@@ -337,8 +337,8 @@
         <div class="np-locked np-locked--day" *ngIf="selectedDay && dayLocked" role="status">
           <i-feather name="lock" class="np-locked__icon"></i-feather>
           <div class="np-locked__text">
-            <strong>{{ 'WORKOUT_DAY_LOCKED_TITLE' | translate }}</strong>
-            <span>{{ 'WORKOUT_DAY_LOCKED_HINT' | translate }}</span>
+            <strong>{{ (dayPast ? 'PROGRAM_DAY_PAST_LOCKED' : 'WORKOUT_DAY_LOCKED_TITLE') | translate }}</strong>
+            <span *ngIf="!dayPast">{{ 'WORKOUT_DAY_LOCKED_HINT' | translate }}</span>
           </div>
         </div>
         <div class="wk-day-editor" *ngIf="selectedDay" [attr.inert]="dayLocked ? '' : null" [class.np-card--readonly]="dayLocked">
