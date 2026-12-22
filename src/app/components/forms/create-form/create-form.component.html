@@ -88,62 +88,8 @@
             </span>
           </label>
 
-          <label class="cf-opt" [class.is-on]="!!scheduleFrequency">
-            <input type="checkbox" [checked]="!!scheduleFrequency" (change)="toggleAutoSend($any($event.target).checked)" />
-            <span class="cf-opt__switch" aria-hidden="true"></span>
-            <span class="cf-opt__text">
-              <strong>{{ 'CHECKIN_AUTO_SEND' | translate }}</strong>
-              <small>{{ 'CHECKIN_AUTO_SEND_HINT' | translate }}</small>
-            </span>
-          </label>
         </div>
 
-        <div class="cf-sched" *ngIf="scheduleFrequency">
-          <div class="cf-sched__row">
-            <span class="cf-sched__label">{{ 'FREQUENCY' | translate }}</span>
-            <div class="cf-seg">
-              <button type="button" class="cf-seg__btn" *ngFor="let f of scheduleFrequencyOptions"
-                      [class.is-active]="scheduleFrequency === f.id" (click)="setScheduleFrequency(f.id)">{{ f.label | translate }}</button>
-            </div>
-          </div>
-
-          <div class="cf-sched__row" *ngIf="scheduleFrequency === 'biweekly'">
-            <span class="cf-sched__label">{{ 'WHICH_WEEKS' | translate }}</span>
-            <div class="cf-seg">
-              <button type="button" class="cf-seg__btn" [class.is-active]="biweeklyWeekOption === '1-3'" (click)="setBiweeklyWeek('1-3')">{{ 'WEEK_ONE_THREE' | translate }}</button>
-              <button type="button" class="cf-seg__btn" [class.is-active]="biweeklyWeekOption === '2-4'" (click)="setBiweeklyWeek('2-4')">{{ 'WEEK_TWO_FOUR' | translate }}</button>
-            </div>
-          </div>
-
-          <div id="schedule-days" class="cf-sched__row" tabindex="-1" [class.section-error]="hasValidationError('schedule-days')"
-               *ngIf="scheduleFrequency === 'weekly' || scheduleFrequency === 'biweekly'">
-            <span class="cf-sched__label">{{ daySectionTitle | translate }}</span>
-            <div class="cf-days">
-              <button type="button" class="cf-day" *ngFor="let d of scheduleWeekDays; trackBy: trackByDay"
-                      [class.is-active]="isDayActive(d)" (click)="onDayClick(d)">{{ ('WEEKDAY_' + d.toUpperCase()) | translate }}</button>
-            </div>
-          </div>
-
-          <div class="cf-sched__row" *ngIf="scheduleFrequency === 'monthly'">
-            <label class="cf-sched__label" for="schedule-monthly-day">{{ 'DAY_OF_MONTH' | translate }}</label>
-            <select id="schedule-monthly-day" class="cf-sched__input" [class.input-error]="hasValidationError('schedule-monthly-day')"
-                    name="monthlyDay" [(ngModel)]="monthlyDay">
-              <option [ngValue]="null" disabled>{{ 'SELECT_DAY_OF_MONTH' | translate }}</option>
-              <option *ngFor="let d of monthDays" [ngValue]="d">{{ ordinal(d) }}</option>
-            </select>
-          </div>
-
-          <div class="cf-sched__row">
-            <label class="cf-sched__label" for="schedule-send-time">{{ 'SEND_TIME' | translate }}</label>
-            <input id="schedule-send-time" type="time" class="cf-sched__input" [class.input-error]="hasValidationError('schedule-send-time')"
-                   name="scheduleTime" [(ngModel)]="scheduleTime" />
-          </div>
-
-          <p class="sched-info" *ngIf="scheduleFrequency === 'daily'">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            {{ 'DAILY_ALL_DAYS_HINT' | translate }}
-          </p>
-        </div>
       </section>
 
       <section class="questions-panel">
