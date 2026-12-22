@@ -17,7 +17,6 @@ import {
 } from './client-activity';
 import { portionLabel, portionValue } from '../../shared/client-plan-utils';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
-import { mealDisplayName } from '@shared/models/meal-name';
 
 /**
  * What the client did on a workout or nutrition day, read-only for the coach (profile dashboard, coach dashboard).
@@ -108,9 +107,13 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   /* ---------- Nutrition ---------- */
 
-  /** « Repas 2 » for a meal named by its place (« New Meal », « Meal 2 »), else its own name. */
+  /**
+   * The meal's name as the client's app shows it: its stored name (the editors keep « Repas N » equal to the meal's
+   * place, 2026-12-22), « Repas N » only when it has none. Never renumbered here: the client and the coach read the same.
+   */
   mealLabel(meal: { name?: string } | null | undefined, index: number): string {
-    return mealDisplayName({ name: meal?.name || '' }, index, this.translate);
+    const name = String(meal?.name || '').trim();
+    return name || this.translate.instant('MEAL_NUMBER', { number: Math.max(0, index) + 1 });
   }
 
   photoLabel(photo: { label: string; mealNumber?: number }): string {

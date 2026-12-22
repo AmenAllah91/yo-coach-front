@@ -4,12 +4,13 @@ import { Meal, MealDay } from '@shared/models/MealPlan';
 import { DayCopy, copyMealToDay, mealCopyIndex } from '@shared/program-copy/program-day-copy';
 import { NutritionCopyEditor, mealDayLocked } from './nutrition-day-copy';
 import { nutritionMealHasContent } from './nutrition-draft-state';
-import { mealDisplayName } from '@shared/models/meal-name';
+import { isDefaultMealName, mealDisplayName } from '@shared/models/meal-name';
 
 /**
  * « Copier ce repas vers d'autres jours » (2026-12-09), dans les plans « aliments » et « macros par repas ».
- * Sur chaque jour choisi, le repas à la même place (le « Repas N » que le coach voit) est remplacé ; un jour qui a moins
- * de repas le reçoit à la fin. « Annuler » remet les jours comme avant.
+ * Sur chaque jour choisi (mealCopyIndex) : un repas nommé par le coach remplace le repas du même nom, sinon il est ajouté ;
+ * un « Repas N » remplace le « Repas N » du jour s'il n'a pas de nom non plus, sinon il est ajouté à la fin. Jamais un
+ * repas nommé autrement. La fenêtre dit quel repas sera remplacé. « Annuler » remet les jours comme avant.
  * Jamais sur un jour libre ni sur un jour déjà passé ou suivi par le client.
  */
 export class NutritionMealCopy {
@@ -18,8 +19,12 @@ export class NutritionMealCopy {
   sourceIndex: number | null = null;
   /** Son nom tel que le coach le voit (« Repas 2 », jamais « New Meal »). */
   mealName = '';
-  /** Sa place sur son jour : sur un autre jour, le repas à cette place est remplacé. */
+  /** Sa place sur son jour (pour un « Repas N », le repas à cette place est remplacé). */
   private position = -1;
+  /** Le repas copié a un nom donné par le coach : il remplace le repas du même nom. */
+  named = false;
+  /** Par jour : le repas rempli que la copie remplacerait (son nom tel que le coach le voit), sinon vide. */
+  replaced: string[] = [];
   filled: boolean[] = [];
   locked: boolean[] = [];
 
@@ -42,10 +47,12 @@ export class NutritionMealCopy {
     this.sourceIndex = days.indexOf(source);
     this.position = (source.meals || []).indexOf(meal);
     this.mealName = mealDisplayName(meal, this.position, this.translate);
-    this.filled = days.map((day) => {
-      const at = mealCopyIndex(day, this.position);
-      return at >= 0 && nutritionMealHasContent(day.meals[at]);
+    this.named = !isDefaultMealName(meal.name);
+    this.replaced = days.map((day) => {
+      const at = mealCopyIndex(day, meal, this.position);
+      return at >= 0 && nutritionMealHasContent(day.meals[at]) ? mealDisplayName(day.meals[at], at, this.translate) : '';
     });
+    this.filled = this.replaced.map(Boolean);
     this.locked = days.map((day) => !!day.cheatMeal || mealDayLocked(this.editor.clientMode.active, day));
     this.meal = meal;
   }

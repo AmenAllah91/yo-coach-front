@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, concat, of, tap } from 'rxjs';
+import { Observable, Subject, concat, of, tap } from 'rxjs';
 import { withUploadProgress } from '@shared/models/program-file-check';
 import { environment } from '../../environments/environment';
 import { WorkoutPlan } from '@shared/models/workout.models';
@@ -117,6 +117,35 @@ export class WorkoutService {
     return this.http.put<WorkoutPlan>(`${this.apiUrl}assign`, workout);
   }
 
+  /**
+   * New programs left empty that the editor is removing (2026-12-22): the library list leaves them out until it is
+   * done, then reloads (`libraryChanged`), so an empty program never flashes in it, and one kept (filled in another
+   * tab) comes back.
+   */
+  readonly discarding = new Set<string>();
+  readonly libraryChanged = new Subject<void>();
+
+  /**
+   * « Créer un programme » left without saving: the new program is read again from the server and removed only if it
+   * still has no exercise on any day (a program filled and saved in another tab stays), never a PDF / Excel one.
+   * Silent: no loader, no message; a failure leaves it as it was.
+   */
+  discardIfStillEmpty(id: string, isEmpty: (plan: WorkoutPlan) => boolean): void {
+    if (!id || this.discarding.has(id)) return;
+    this.discarding.add(id);
+    const done = () => {
+      this.discarding.delete(id);
+      this.libraryChanged.next();
+    };
+    this.getWorkoutById(id, true, true).subscribe({
+      next: (plan) => {
+        if (!plan || !isEmpty(plan)) return done();
+        this.deleteWorkout(id, true, true).subscribe({ next: done, error: done });
+      },
+      error: done,
+    });
+  }
+
   /** `silent`: no loader and no error toast (a removal the coach did not ask for, e.g. an empty new program left). */
   deleteWorkout(id: string, skipLoader = false, silent = false): Observable<void> {
     const headers: Record<string, string> = {};
@@ -160,10 +189,11 @@ export class WorkoutService {
     });
   }
 
-  getWorkoutById(id: string, skipLoader = false): Observable<WorkoutPlan> {
-    return this.http.get<WorkoutPlan>(`${this.apiUrl}${id}`, {
-      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
-    });
+  getWorkoutById(id: string, skipLoader = false, silent = false): Observable<WorkoutPlan> {
+    const headers: Record<string, string> = {};
+    if (skipLoader || silent) headers['X-Skip-Loader'] = 'true';
+    if (silent) headers['X-Skip-Toast'] = 'true';
+    return this.http.get<WorkoutPlan>(`${this.apiUrl}${id}`, { headers });
   }
   getWorkoutByCoachIdAndClient(
     coachId: string,
