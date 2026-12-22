@@ -42,7 +42,7 @@
       <i-feather name="list" class="np-ico"></i-feather>
       <span>{{ 'PROGRAM_STRUCTURE' | translate }}</span>
     </button>
-    <div class="np-toolbar__save" *ngIf="!draft.readOnly">
+    <div class="np-toolbar__save" *ngIf="!draft.readOnly && !cal.loadError">
       <span class="np-toolbar__status" [class.is-error]="!draft.saving && draft.error" [class.is-unsaved]="!draft.saving && !draft.error && cal.unsaved" [class.has-saved]="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt" [attr.title]="draft.error || null" role="status" aria-live="polite">
         <ng-container *ngIf="draft.saving">{{ 'SAVING' | translate }}</ng-container>
         <ng-container *ngIf="!draft.saving && draft.error">{{ draft.error }}</ng-container>
@@ -89,6 +89,11 @@
 
     <!-- ===== Main ===== -->
 <main class="np-main">
+      <!-- The plan could not be read: said, with « Réessayer » (nothing is saved meanwhile). -->
+      <div class="np-load-error" *ngIf="cal.loadError && !cal.embedded" role="alert">
+        <p>{{ 'NUTRITION_LOAD_ERROR' | translate }}</p>
+        <button type="button" class="np-load-error__retry" (click)="retryLoad()">{{ 'RETRY' | translate }}</button>
+      </div>
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
       <app-nutrition-copies *ngIf="!clientMode.active && draft.currentPlanId" [planId]="draft.currentPlanId" editorPath="clients/create-macro-plan"></app-nutrition-copies>
       <!-- A finished or stopped client plan (A9): read-only, « Dupliquer » to reuse it. -->
@@ -226,17 +231,18 @@
               (click)="cal.win.open ? cal.win.requestClose() : cal.closeEmbedded()"></button>
       <!-- Ouvert par-dessus la fiche du client : la fenêtre du jour seule ; pendant la lecture du programme, son cadre. -->
       <div class="pc-embed-loading" *ngIf="cal.embedded && !cal.win.open" role="status" aria-live="polite">
-        <ng-container *ngIf="!false; else embedError">
+        <ng-container *ngIf="!cal.loadError; else embedError">
           <span class="pc-embed-loading__spin" aria-hidden="true"></span>
           <span>{{ 'NUTRITION_CALENDAR.OPENING_DAY' | translate }}</span>
         </ng-container>
         <ng-template #embedError>
           <span>{{ 'NUTRITION_CALENDAR.DAY_OPEN_FAILED' | translate }}</span>
+          <button type="button" class="pc-embed-loading__close" (click)="retryLoad()">{{ 'RETRY' | translate }}</button>
           <button type="button" class="pc-embed-loading__close" (click)="cal.closeEmbedded()">{{ 'CLOSE' | translate }}</button>
         </ng-template>
       </div>
 
-      <section class="np-card np-card--day" [attr.inert]="draft.readOnly ? '' : null" [class.np-card--readonly]="draft.readOnly"
+      <section class="np-card np-card--day" [attr.inert]="draft.readOnly ? '' : null" [class.np-card--readonly]="draft.readOnly" [style.display]="cal.loadError ? 'none' : null"
                [attr.role]="cal.editing ? 'dialog' : null" [attr.aria-modal]="cal.editing ? 'true' : null" [attr.aria-label]="cal.editing ? cal.win.title : null">
         <app-day-window-head *ngIf="cal.editing" [win]="cal.win"></app-day-window-head>
         <div class="np-mobile-days">
@@ -255,7 +261,15 @@
 
 
         <!-- Day Header -->
-        <div class="builder-rail">
+        <!-- Audit nutrition 2026-12-22: a day the client already logged is kept as it is by the server (keepMealDays). -->
+        <div class="np-locked np-locked--day" *ngIf="selectedDay && dayLocked" role="status">
+          <i-feather name="lock" class="np-locked__icon"></i-feather>
+          <div class="np-locked__text">
+            <strong>{{ 'NUTRITION_DAY_LOCKED_TITLE' | translate }}</strong>
+            <span>{{ 'NUTRITION_DAY_LOCKED_HINT' | translate }}</span>
+          </div>
+        </div>
+        <div class="builder-rail" [attr.inert]="dayLocked ? '' : null" [class.np-card--readonly]="dayLocked">
         <app-copied-day-banner [copy]="copy"></app-copied-day-banner>
         <div class="np-dayhead wk-day-editor__head">
           <div class="wk-day-editor__identity">
@@ -718,7 +732,7 @@
 <app-copy-days-modal
   *ngIf="mealCopy.meal as meal"
   mode="meal"
-  [mealName]="meal.name"
+  [mealName]="mealCopy.mealName"
   [dayCount]="days.length"
   [sourceIndex]="mealCopy.sourceIndex"
   [filled]="mealCopy.filled"

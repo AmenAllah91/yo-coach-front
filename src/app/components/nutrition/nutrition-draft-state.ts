@@ -74,6 +74,8 @@ export class NutritionDraftState {
   private readonly localeProvider?: () => string;
   /** A stopped or finished client program: it opens, it is not saved (backlog-programmes.md A9). */
   readOnly = false;
+  /** The plan could not be read (« Réessayer »): nothing is saved, the empty editor would erase it. */
+  loadFailed = false;
   stoppedAt: string | null = null;
   /** Says what the save changed on the client's other programs (new dates, backlog-programmes.md A8). */
   scheduleAnnouncer?: (changes: any[] | null | undefined, undoId?: string | null) => void;
@@ -163,7 +165,7 @@ export class NutritionDraftState {
   }
 
   hasUnsavedChanges(): boolean {
-    return !this.readOnly && !!this.editedPlan && this.savedContent.changed(nutritionContent(this.editedPlan()));
+    return !this.readOnly && !this.loadFailed && !!this.editedPlan && this.savedContent.changed(nutritionContent(this.editedPlan()));
   }
 
   /**
@@ -212,7 +214,7 @@ export class NutritionDraftState {
    * days in the middle open the modal first (R4).
    */
   saveDraft(days: MealDay[], save: () => void): void {
-    if (this.saving) return;
+    if (this.saving || this.loadFailed) return;
     const summary = nutritionSummary(days, this.trackingMode);
     if (summary.invalidDays.length || !summary.gaps.length) {
       save();
@@ -251,7 +253,7 @@ export class NutritionDraftState {
   }
 
   save(plan: MealPlan, retry?: () => void): void {
-    if (this.saving || this.readOnly) return;
+    if (this.saving || this.readOnly || this.loadFailed) return;
     // R2 for every builder (the macro ones had no check): a day started but wrong is not saved.
     const issue = this.firstIssue(plan.mealDays);
     if (issue) {
@@ -342,7 +344,7 @@ export class NutritionDraftState {
         // Always what to fix and where (the day numbers at least), never a bare « Day 1 has an error ».
         this.error = refused
           ? refusedDaysMessage(refused, (key, params) => this.tr(key, refused.error, params), 'PROGRAM_SERVER_INVALID_DAYS_NUTRITION')
-          : err?.error?.message || 'Unable to save the nutrition plan.';
+          : err?.error?.message || this.tr('NUTRITION_SAVE_ERROR', 'Unable to save the nutrition plan.');
       },
     });
   }
