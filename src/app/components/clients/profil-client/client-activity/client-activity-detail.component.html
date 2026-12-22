@@ -71,7 +71,7 @@
           <article *ngFor="let meal of activity.meals; let mealIndex = index">
             <ng-container *ngIf="nutritionMealLog(activity, mealIndex) as mealLog; else unloggedMeal">
               <header>
-                <b>{{ mealIndex + 1 }}</b><strong>{{ meal.name || (('MEAL' | translate) + ' ' + (mealIndex + 1)) }}</strong>
+                <b>{{ mealIndex + 1 }}</b><strong>{{ mealLabel(meal, mealIndex) }}</strong>
                 <em [attr.data-state]="nutritionMealState(mealLog)">{{ nutritionMealStateLabel(mealLog) }}</em>
                 <ng-container *ngIf="nutritionMealState(mealLog) !== 'Skipped'">
                   <span>{{ nutritionMealValue(mealLog, meal, 'calories') }} kcal</span>
@@ -90,7 +90,7 @@
               </div>
             </ng-container>
             <ng-template #unloggedMeal>
-              <header class="is-unlogged"><b>{{ mealIndex + 1 }}</b><strong>{{ meal.name || (('MEAL' | translate) + ' ' + (mealIndex + 1)) }}</strong><em data-state="Not logged">{{ 'NUTRITION_MEAL_NOT_LOGGED' | translate }}</em></header>
+              <header class="is-unlogged"><b>{{ mealIndex + 1 }}</b><strong>{{ mealLabel(meal, mealIndex) }}</strong><em data-state="Not logged">{{ 'NUTRITION_MEAL_NOT_LOGGED' | translate }}</em></header>
               <p class="nutrition-meal__missing">{{ 'NO_CLIENT_ENTRY_FOR_MEAL' | translate }}</p>
             </ng-template>
           </article>
@@ -106,7 +106,7 @@
           </section>
           <section><h3><i class="far fa-file-alt"></i> {{ 'OVERALL_NOTE' | translate }}</h3><p [class.is-empty]="!activity.overallNote">{{ activity.overallNote || ('NO_OVERALL_NOTE' | translate) }}</p></section>
           <section><h3><i class="far fa-image"></i> {{ 'ATTACHED_PHOTOS' | translate }} <small>{{ 'PHOTOS_COUNT' | translate:{ count: activity.photos.length } }}</small></h3>
-            <div class="nutrition-report__photos" *ngIf="activity.photos.length; else noAttachedPhotos"><figure *ngFor="let photo of activity.photos"><a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" [alt]="photo.label"></a><figcaption>{{ photo.label }}</figcaption></figure></div>
+            <div class="nutrition-report__photos" *ngIf="activity.photos.length; else noAttachedPhotos"><figure *ngFor="let photo of activity.photos"><a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" [alt]="photoLabel(photo)"></a><figcaption>{{ photoLabel(photo) }}</figcaption></figure></div>
             <ng-template #noAttachedPhotos><p class="is-empty">{{ 'NO_PHOTOS_ATTACHED' | translate }}</p></ng-template>
           </section>
         </aside>

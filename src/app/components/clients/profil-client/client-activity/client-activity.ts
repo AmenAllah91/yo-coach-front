@@ -104,7 +104,8 @@ export interface NutritionActivity {
   overallNote: string;
   loggedAt: any;
   totals: { calories: number; protein: number; carbs: number; fat: number };
-  photos: Array<{ url: string; label: string; time: string; mealId?: string }>;
+  /** `label`: the meal's stored name (may be a placeholder like « New Meal »), shown with `mealNumber` as « Repas N ». */
+  photos: Array<{ url: string; label: string; time: string; mealId?: string; mealNumber?: number }>;
 }
 
 function startOfDay(date: Date): Date {
@@ -371,7 +372,8 @@ export function buildNutritionActivities(plans: any[]): NutritionActivity[] {
         const mealIndex = meals.findIndex((meal: any) => meal?.id === log?.mealId);
         return urls.map((url: string) => ({
           url,
-          label: log?.mealName || meals[mealIndex >= 0 ? mealIndex : logIndex]?.name || `Meal ${logIndex + 1}`,
+          label: log?.mealName || meals[mealIndex >= 0 ? mealIndex : logIndex]?.name || '',
+          mealNumber: (mealIndex >= 0 ? mealIndex : logIndex) + 1,
           time: log?.photoAt || log?.loggedAt || log?.createdAt || '',
           mealId: log?.mealId,
         }));

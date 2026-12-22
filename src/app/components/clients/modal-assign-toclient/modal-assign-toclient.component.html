@@ -17,6 +17,10 @@
 
     <ng-container *ngIf="step === 'select'; else confirmStep">
       <div class="am-body">
+        <!-- An empty workout program can not be assigned: said before anything else. -->
+        <p class="am-program-empty" *ngIf="emptyProgram" role="alert">
+          <i-feather name="alert-circle"></i-feather>{{ 'ASSIGN_FLOW.PROGRAM_EMPTY' | translate }}
+        </p>
         <!-- What the client will see (backlog-programmes.md R5) -->
         <app-assign-visibility-note *ngIf="program" [kind]="assignmentType" [program]="program"></app-assign-visibility-note>
 

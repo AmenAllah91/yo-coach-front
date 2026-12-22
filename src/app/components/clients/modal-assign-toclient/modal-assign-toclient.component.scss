@@ -186,6 +186,20 @@
   &--error { color: light-dark(#b91c1c, #ff8a7d); }
 }
 
+.am-program-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  background: light-dark(#fef2f2, #3c2829);
+  color: light-dark(#991b1b, #ffa096);
+  ::ng-deep svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 1px; }
+}
+
 .am-empty { padding: 18px; text-align: center; font-size: 13px; color: light-dark(#64748b, #a5abb4); }
 
 .am-preset { display: grid; gap: 6px; }

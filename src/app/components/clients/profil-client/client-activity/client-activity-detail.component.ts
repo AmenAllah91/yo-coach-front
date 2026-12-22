@@ -17,6 +17,7 @@ import {
 } from './client-activity';
 import { portionLabel, portionValue } from '../../shared/client-plan-utils';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
+import { mealDisplayName } from '@shared/models/meal-name';
 
 /**
  * What the client did on a workout or nutrition day, read-only for the coach (profile dashboard, coach dashboard).
@@ -95,7 +96,8 @@ export class ClientActivityDetailComponent implements OnChanges {
           } else {
             activity.photos.push({
               url: result.photoUrl,
-              label: log?.mealName || meal?.name || `Meal ${resolvedMealIndex + 1}`,
+              label: log?.mealName || meal?.name || '',
+              mealNumber: resolvedMealIndex + 1,
               time: log?.photoAt || log?.loggedAt || log?.createdAt || '',
               mealId,
             });
@@ -105,6 +107,15 @@ export class ClientActivityDetailComponent implements OnChanges {
   }
 
   /* ---------- Nutrition ---------- */
+
+  /** « Repas 2 » for a meal named by its place (« New Meal », « Meal 2 »), else its own name. */
+  mealLabel(meal: { name?: string } | null | undefined, index: number): string {
+    return mealDisplayName({ name: meal?.name || '' }, index, this.translate);
+  }
+
+  photoLabel(photo: { label: string; mealNumber?: number }): string {
+    return photo.mealNumber ? this.mealLabel({ name: photo.label }, photo.mealNumber - 1) : photo.label || this.translate.instant('MEAL_PHOTO');
+  }
 
   nutritionDayStatusLabel(activity: NutritionActivity): string {
     return nutritionDayStatusLabel(this.translate, activity);

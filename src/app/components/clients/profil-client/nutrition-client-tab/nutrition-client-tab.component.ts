@@ -10,7 +10,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { REPLACE_CLIENT_FILE_QUESTION } from '@shared/models/program-file-check';
 import { isFilePlan, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey, PROGRAM_FILE_ACCEPT } from 'app/shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
-import { OverviewItem, canChangeDates, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
@@ -183,8 +183,15 @@ export class NutritionClientTabComponent implements OnInit {
         this.toast.show({ type: 'success', title: this.translate.instant('CLIENT_PROGRAMS.REMOVED') });
         this.programs?.reload();
       },
-      error: () => {
+      error: (error) => {
         this.removing = false;
+        // The client already followed it: the server keeps it (its history), and says so.
+        if (isHasActivityError(error)) {
+          this.removeTarget = null;
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY_NUTRITION'), duration: 10000 });
+          this.programs?.reload();
+          return;
+        }
         this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
       },
     });

@@ -117,10 +117,12 @@ export class WorkoutService {
     return this.http.put<WorkoutPlan>(`${this.apiUrl}assign`, workout);
   }
 
-  deleteWorkout(id: string, skipLoader = false): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}${id}`, {
-      headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},
-    });
+  /** `silent`: no loader and no error toast (a removal the coach did not ask for, e.g. an empty new program left). */
+  deleteWorkout(id: string, skipLoader = false, silent = false): Observable<void> {
+    const headers: Record<string, string> = {};
+    if (skipLoader || silent) headers['X-Skip-Loader'] = 'true';
+    if (silent) headers['X-Skip-Toast'] = 'true';
+    return this.http.delete<void>(`${this.apiUrl}${id}`, { headers });
   }
 
   duplicateWorkout(id: string, skipLoader = false): Observable<WorkoutPlan> {
