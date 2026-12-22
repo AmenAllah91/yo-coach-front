@@ -5,6 +5,8 @@
  * in order, its logs stay on its day).
  */
 
+import { emptyMeal, isDefaultMealName, sameMealName } from './meal-numbering';
+
 /** One copy: `from` is a day index of the program, null for the day in the clipboard. */
 export interface DayCopy {
   from: number | null;
@@ -70,20 +72,34 @@ export function copyMealDayContent(source: any, target: any): void {
 }
 
 /**
- * « Copier ce repas vers d'autres jours » (2026-12-09, corrigé le 2026-12-22) : sur le jour cible, le repas à la même
- * place (le « Repas N » que le coach voit) est remplacé ; un jour qui a moins de repas reçoit la copie à la fin.
- * Plus jamais par le nom : les nouveaux repas avaient tous le même (« New Meal ») et la copie tombait sur le premier.
+ * « Copier ce repas vers d'autres jours » (2026-12-09, revu le 2026-12-22) : sur un jour cible, quel repas la copie
+ * remplace (-1 : elle est ajoutée à la fin du jour).
+ *  - Un repas nommé par le coach (« Déjeuner ») remplace le repas du même nom (majuscules et espaces ignorés), jamais un
+ *    repas nommé autrement (« Collation » reste). S'il n'y en a pas, il prend sa place si elle est libre (un repas vide
+ *    sans nom, ou pas de repas), sinon il est ajouté à la fin.
+ *  - Un repas sans nom (« Repas 2 », « New Meal ») remplace le repas à la même place si celui-ci n'a pas de nom non plus ;
+ *    sinon il est ajouté à la fin.
  * Les autres repas du jour ne bougent pas.
  */
-export function mealCopyIndex(day: any, position: number): number {
-  return position >= 0 && position < (day?.meals?.length ?? 0) ? position : -1;
+export function mealCopyIndex(day: any, meal: any, position: number): number {
+  const meals: any[] = day?.meals || [];
+  const atPlace = position >= 0 && position < meals.length ? meals[position] : null;
+  if (!isDefaultMealName(meal?.name)) {
+    const same = meals.findIndex((other) => sameMealName(other?.name, meal?.name));
+    if (same >= 0) return same;
+    return atPlace && isDefaultMealName(atPlace.name) && emptyMeal(atPlace) ? position : -1;
+  }
+  return atPlace && isDefaultMealName(atPlace.name) ? position : -1;
 }
 
-/** `position` : la place du repas copié sur son jour (0 = « Repas 1 »). */
+/**
+ * `position` : la place du repas copié sur son jour (0 = « Repas 1 »). Les repas sans nom sont ensuite renumérotés
+ * par l'éditeur (renumberDefaultMeals).
+ */
 export function copyMealToDay(meal: any, target: any, position: number): void {
   const copy = freshMealCopy(clone(meal));
   target.meals = Array.isArray(target.meals) ? target.meals : [];
-  const at = mealCopyIndex(target, position);
+  const at = mealCopyIndex(target, meal, position);
   if (at >= 0) target.meals[at] = copy;
   else target.meals.push(copy);
 }
