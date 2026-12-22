@@ -9,7 +9,6 @@ import {
   CoachContactForm,
   CoachContactFormPayload,
   CONTACT_QUESTION_TYPES,
-  ContactFormLayout,
   ContactFormService,
   ContactFormTemplate,
   ContactFormTemplates,
@@ -102,10 +101,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     return this.switches.isOn('feature.branding');
   }
   readonly hasChoices = hasChoices;
-  readonly layouts: { value: ContactFormLayout; label: string; hint: string; icon: string }[] = [
-    { value: 'ONE_PAGE', label: 'CF_LAYOUT_ONE_PAGE', hint: 'CF_LAYOUT_ONE_PAGE_HINT', icon: 'file-text' },
-    { value: 'STEPS', label: 'CF_LAYOUT_STEPS', hint: 'CF_LAYOUT_STEPS_HINT', icon: 'layers' },
-  ];
   readonly themes: { value: ContactFormTheme; label: string }[] = [
     { value: 'AUTO', label: 'CF_THEME_AUTO' },
     { value: 'LIGHT', label: 'CF_THEME_LIGHT' },
@@ -442,10 +437,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
 
   // ----- Look -----
-
-  setLayout(layout: ContactFormLayout): void {
-    if (!this.saving) this.draft.layout = layout;
-  }
 
   setTheme(theme: ContactFormTheme): void {
     if (!this.saving) this.draft.theme = theme;

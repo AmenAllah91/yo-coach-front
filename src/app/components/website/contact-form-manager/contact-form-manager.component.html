@@ -97,16 +97,6 @@
             </div>
           </div>
 
-          <span class="cf-label cf-label--spaced">{{ 'CF_LAYOUT_LABEL' | translate }}</span>
-          <div class="tiles">
-            <button type="button" class="tile tile--small" *ngFor="let layout of layouts"
-                    [class.is-active]="(draft.layout || 'ONE_PAGE') === layout.value" [attr.aria-pressed]="(draft.layout || 'ONE_PAGE') === layout.value"
-                    [disabled]="saving" (click)="setLayout(layout.value)">
-              <span class="tile__icon"><i-feather [name]="layout.icon"></i-feather></span>
-              <span class="tile__text"><strong>{{ layout.label | translate }}</strong><small>{{ layout.hint | translate }}</small></span>
-            </button>
-          </div>
-
           <span class="cf-label cf-label--spaced">{{ 'CF_ASKED_LABEL' | translate }}</span>
           <ol class="q-list">
             <!-- Always asked: name and e-mail. -->
