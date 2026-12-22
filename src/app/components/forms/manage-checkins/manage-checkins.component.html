@@ -274,6 +274,11 @@
                     [title]="'MESSAGE_CLIENT' | translate" [attr.aria-label]="'MESSAGE_CLIENT' | translate">
               <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H7l-4 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path></svg>
             </button>
+            <!-- « Modifier » a send to come, for this client only (2026-12-22) -->
+            <button *ngIf="row.planned" class="row-cta row-cta-light" type="button" [disabled]="saving"
+                    (click)="modifyScheduled(row, $event)">
+              {{ 'CIWHEN.MODIFY' | translate }}
+            </button>
             <!-- « Arrêter » a send to come (asks first) -->
             <button *ngIf="row.planned" class="row-cta row-cta-light ck-stop" type="button" [disabled]="saving"
                     [title]="'CHK_STOP_SCHEDULED_HINT' | translate" (click)="stopScheduled(row, $event)">
@@ -436,3 +441,10 @@
     </div>
   </div>
 </div>
+
+<app-checkin-when-edit
+  [item]="editPlanned"
+  [who]="editPlannedWho"
+  (closed)="editPlanned = null"
+  (saved)="onPlannedChanged()"
+></app-checkin-when-edit>

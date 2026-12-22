@@ -1,3 +1,5 @@
+import { CheckinWhenEditComponent } from '../checkin-when/checkin-when-edit.component';
+import { whenLine } from '../checkin-when/checkin-when';
 import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {RouterModule} from '@angular/router';
 import {CdkOverlayOrigin, ConnectedPosition, OverlayModule} from '@angular/cdk/overlay';
@@ -19,7 +21,7 @@ import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
-import { scheduleRhythm, sendDate } from '../schedule-rhythm';
+import { sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
 /** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
@@ -89,7 +91,7 @@ const REMIND_MESSAGES: Record<RemindOutcome, string> = {
 @Component({
   selector: 'app-manage-checkins',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent],
+  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent],
   templateUrl: './manage-checkins.component.html',
   styleUrl: './manage-checkins.component.scss'
 })
@@ -917,9 +919,27 @@ export class ManageCheckinsComponent implements OnInit {
     return row.days >= WAIT_LATE_DAYS ? 'late' : row.days >= WAIT_WARN_DAYS ? 'warn' : 'ok';
   }
 
-  /** How often a planned send leaves: « Chaque semaine · Lundi à 08:00 », « Une seule fois ». */
+  /** How a planned send leaves: « Chaque lundi à 8 h », « Une seule fois, le mardi 23 décembre à 8 h » (2026-12-22). */
   rhythm(row: CheckinRow): string {
-    return row.planned ? scheduleRhythm(this.translate, row.planned) : '';
+    if (!row.planned) return '';
+    const repeats = row.planned.source !== 'ONE_TIME' && !!row.planned.schedule?.frequency;
+    return whenLine(this.translate, row.planned.schedule, row.planned.dueAt, repeats, this.translate.currentLang);
+  }
+
+  /** The planned send « Modifier » is open for (2026-12-22), with the client's first name. */
+  editPlanned: ClientScheduleItemDto | null = null;
+  editPlannedWho = '';
+
+  modifyScheduled(row: CheckinRow, event?: Event): void {
+    event?.stopPropagation();
+    if (!row.planned) return;
+    this.editPlannedWho = (row.name || '').trim().split(/\s+/)[0] || '';
+    this.editPlanned = { ...row.planned, formTitle: row.planned.formTitle || row.formName };
+  }
+
+  onPlannedChanged(): void {
+    this.editPlanned = null;
+    this.loadAssignments();
   }
 
   /** The date under the timing: the real date of the event the timing counts from. */

@@ -14,12 +14,11 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Subject, from, of } from 'rxjs';
 import { catchError, exhaustMap, finalize, map, mergeMap, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { checkinClientsKey, checkinRhythm } from '../checkin-rhythm';
-import { UntilChoice, assignButtonKey, defaultUntil, untilError, untilFields } from '../checkin-until';
-import { CheckinUntilFieldComponent } from '../checkin-until-field/checkin-until-field.component';
+import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../checkin-when/checkin-when';
+import { CheckinWhenComponent } from '../checkin-when/checkin-when.component';
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
-import { DEFAULT_SEND_TIME } from '../schedule-rhythm';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -41,7 +40,7 @@ export function formSearchText(value: string | null | undefined): string {
     FormsModule,
     OverlayModule,
     TranslateModule,
-    CheckinUntilFieldComponent,
+    CheckinWhenComponent,
   ],
   templateUrl: './forms-list.component.html',
   styleUrls: ['./forms-list.component.css'],
@@ -156,13 +155,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
   readonly duplicating = signal(false);
 
   assignSelectAll = false;
-  scheduleEnabled = false;
-  scheduledDateValue = '';
-  /** « Jusqu'au … » / « Sans fin » of a check-in that repeats (2026-12-09; before: an end date was required). */
-  until: UntilChoice = defaultUntil();
-  untilTouched = false;
-  /** A check-in sent on a date leaves at this hour (2026-12-09: it left at midnight, with its notification). */
-  scheduledTimeValue = DEFAULT_SEND_TIME;
+  /** « Quand ? » (2026-12-22): each chosen client gets their own copy of this rhythm. */
+  when: CheckinWhen = defaultWhen();
 
   userId = sessionStorage.getItem('userId');
 
@@ -505,11 +499,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.searchTerm.set('');
     this.selectedUserIds.set(new Set());
     this.assignSelectAll = false;
-    this.scheduleEnabled = false;
-    this.scheduledDateValue = '';
-    this.until = defaultUntil();
-    this.untilTouched = false;
-    this.scheduledTimeValue = DEFAULT_SEND_TIME;
+    // An old template that still has a rhythm gives the first answer; the coach can change it.
+    this.when = form.schedule ? whenFromSchedule(form.schedule as any) : defaultWhen();
 
     this.loadUsers();
   }
@@ -589,14 +580,6 @@ export class FormsListComponent implements OnInit, OnDestroy {
     }
   }
 
-  toggleSchedule(): void {
-    this.scheduleEnabled = !this.scheduleEnabled;
-
-    if (!this.scheduleEnabled) {
-      this.scheduledDateValue = '';
-    this.scheduledTimeValue = DEFAULT_SEND_TIME;
-    }
-  }
 
   submitAssign(): void {
     const form = this.selectedToAssign();
@@ -609,39 +592,21 @@ export class FormsListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const hasSchedule = !!form.schedule;
-
-    const missingUntil = hasSchedule ? untilError(this.until, this.today) : null;
-    if (missingUntil) {
-      this.untilTouched = true;
-      this.usersError.set(this.translate.instant(missingUntil));
+    const missingWhen = whenError(this.when);
+    if (missingWhen) {
+      this.usersError.set(this.translate.instant(missingWhen));
       return;
     }
 
     this.assigning.set(true);
     this.usersError.set(null);
-
-    let dueDate: string | null = null;
-
-    if (!hasSchedule) {
-      if (this.scheduleEnabled && this.scheduledDateValue) {
-        dueDate = this.scheduledDateValue;
-      } else {
-        dueDate = new Date().toISOString();
-      }
-    }
+    const when = whenRequest(this.when);
 
     this.api.ensurePublished(form.id)
       .pipe(
         takeUntil(this.destroy$),
         switchMap(() =>
-          this.assignmentsApi.bulkAssign(form.id, {
-            assigneeIds: ids,
-            dueDate,
-            ...(hasSchedule ? untilFields(this.until) : { endDate: null }),
-            ...(!hasSchedule && this.scheduleEnabled && this.scheduledDateValue
-              ? { sendTime: this.scheduledTimeValue || DEFAULT_SEND_TIME } : {}),
-          })
+          this.assignmentsApi.bulkAssign(form.id, { assigneeIds: ids, ...when })
         )
       )
       .subscribe({
@@ -669,7 +634,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
               this.closeAssign();
             }
           } else {
-            const scheduled = hasSchedule || (this.scheduleEnabled && !!this.scheduledDateValue);
+            const scheduled = when.mode !== 'NOW';
             this.toastr.success(
               scheduled
                 ? this.translate.instant('CHECK_IN_SCHEDULED_FOR_CLIENTS', { count: ids.length })
@@ -696,14 +661,18 @@ export class FormsListComponent implements OnInit, OnDestroy {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 
-  /** « Programmer » for a check-in that goes out later (its rhythm, or the date chosen), « Assigner » for now. */
-  get assignButtonKey(): string {
-    return assignButtonKey(!!this.selectedToAssign()?.schedule, this.scheduleEnabled && !!this.scheduledDateValue);
-  }
+  readonly assignButtonKey = 'CIWHEN.ASSIGN';
 
-  onUntilChange(choice: UntilChoice): void {
-    this.until = choice;
-    if (this.usersError() && !untilError(choice, this.today)) this.usersError.set(null);
+  /** « Chacun de vos 3 clients », « Julie », or « Le client choisi » before any is chosen. */
+  get whenWho(): string {
+    const ids = Array.from(this.selectedUserIds());
+    if (ids.length > 1) return this.translate.instant('CIWHEN.EVERYONE', { count: ids.length });
+    if (ids.length === 1) {
+      const user = this.allUsers().find((u) => String(u.id) === ids[0]);
+      const name = String(user?.firstName || '').trim().split(/\s+/)[0];
+      if (name) return name;
+    }
+    return this.translate.instant('CIWHEN.SOMEONE');
   }
 
   showSpecificDateSchedule(): boolean {
