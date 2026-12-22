@@ -1,4 +1,4 @@
-import { CheckinWhenRequest, whenLine } from '../../forms/checkin-when/checkin-when';
+import { CheckinWhenRequest, whenLine, whenProblem } from '../../forms/checkin-when/checkin-when';
 import { CheckinWhenEditComponent } from '../../forms/checkin-when/checkin-when-edit.component';
 import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
@@ -3534,7 +3534,14 @@ export class ProfilClientComponent {
         // A scheduled form may send its first one later: it then shows in the automatic sends above the list.
         this.loadAssignedPage();
         this.loadScheduledItems();
-        this.offerUndoSend(res?.created, form.title || form.name || '');
+        // Always a word after « Assigner » (2026-12-22): what was refused, else what is planned.
+        const title = form.title || form.name || '';
+        const problem = whenProblem(this.translate, res, this.clientFirstName);
+        if (problem) this.toastService.warning(problem);
+        else if (when.mode !== 'NOW') {
+          this.toastService.success(this.translate.instant(res?.replaced?.length ? 'CIWHEN.DONE_REPLACED' : 'CIWHEN.DONE_PLANNED', { title }));
+        }
+        this.offerUndoSend(res?.created, title);
       },
       error: (err) => {
         console.error(err);

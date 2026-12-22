@@ -244,3 +244,25 @@ export function whenLine(translate: TranslateService, schedule: FormScheduleDto 
       return translate.instant('CIWHEN.L_ONCE_NODATE');
   }
 }
+
+/** What the server answered, in one sentence for the coach (2026-12-22): null when everything left as asked. */
+export function whenProblem(translate: TranslateService, res: { created?: unknown[]; errors?: { reason?: string }[] } | null,
+                            who: string): string | null {
+  const errors = res?.errors ?? [];
+  if (!errors.length) return null;
+  const count = (reason: string) => errors.filter((e) => e?.reason === reason).length;
+  const open = count('ALREADY_OPEN');
+  const same = count('ALREADY_ASSIGNED');
+  const other = errors.length - open - same;
+  const one = errors.length === 1 && !!who;
+  const parts: string[] = [];
+  if (open) parts.push(translate.instant(one ? 'CIWHEN.P_OPEN_ONE' : 'CIWHEN.P_OPEN', { who, count: open }));
+  if (same) parts.push(translate.instant(one ? 'CIWHEN.P_SAME_ONE' : 'CIWHEN.P_SAME', { who, count: same }));
+  if (other) parts.push(translate.instant('CIWHEN.P_OTHER', { count: other }));
+  return parts.join(' ');
+}
+
+/** True when the answer repeats (« Chaque … »): it replaces the series this client already has for the check-in. */
+export function whenRepeats(when: CheckinWhen): boolean {
+  return when.choice === 'WEEKLY' || when.choice === 'BIWEEKLY' || when.choice === 'MONTHLY';
+}

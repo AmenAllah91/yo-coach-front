@@ -44,6 +44,8 @@ export interface FormAssignment {
 export interface BulkAssignResult {
   created: FormAssignment[];
   errors: Array<{ assigneeId: string; reason: string }>;
+  /** Clients whose series of this check-in was replaced by the new rhythm (CE 2026-12-22). */
+  replaced?: string[];
 }
 
 

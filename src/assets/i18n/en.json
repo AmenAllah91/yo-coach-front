@@ -7781,6 +7781,14 @@
     "SAVE_FAILED": "The send could not be updated",
     "EVERYONE": "Each of your {{count}} clients",
     "SOMEONE": "The chosen client",
-    "ASSIGN": "Assign"
+    "ASSIGN": "Assign",
+    "REPLACES": "{{line}}: this check-in already goes out like this. The new rhythm replaces it, there won't be two sends.",
+    "P_OPEN_ONE": "{{who}} already has this check-in to fill in: nothing more is sent.",
+    "P_OPEN": "{{count}} client(s) already have it to fill in: nothing more is sent to them.",
+    "P_SAME_ONE": "{{who}} already gets it at that time.",
+    "P_SAME": "{{count}} client(s) already get it at that time.",
+    "P_OTHER": "{{count}} send(s) could not be made.",
+    "DONE_PLANNED": "“{{title}}” is scheduled.",
+    "DONE_REPLACED": "“{{title}}”: new rhythm saved, the old one is replaced."
   }
 }

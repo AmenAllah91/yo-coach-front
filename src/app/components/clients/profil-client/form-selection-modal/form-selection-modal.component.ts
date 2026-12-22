@@ -5,7 +5,9 @@ import { FormsApiService, Form } from '../../../forms/services/forms-api.service
 import {FeatherModule} from "angular-feather";
 import { TranslateModule } from '@ngx-translate/core';
 import { CheckinWhenComponent } from '../../../forms/checkin-when/checkin-when.component';
-import { CheckinWhen, CheckinWhenRequest, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../../../forms/checkin-when/checkin-when';
+import { CheckinWhen, CheckinWhenRequest, defaultWhen, whenError, whenFromSchedule, whenLine, whenRequest } from '../../../forms/checkin-when/checkin-when';
+import { ClientScheduleItemDto } from '../../../../models/client-schedule.model';
+import { TranslateService } from '@ngx-translate/core';
 
 export interface CheckinFormItem {
   id: string;
@@ -26,6 +28,8 @@ export class FormSelectionModalComponent implements OnChanges {
   @Input() fullName = '';
   @Input() preselectFormId: string | null = null;
   @Input() clientId: string | null = null;
+  /** The client's planned sends: a new rhythm says which one it replaces (2026-12-22). */
+  @Input() planned: ClientScheduleItemDto[] = [];
   @Output() closeModal = new EventEmitter<void>();
   @Output() backClick = new EventEmitter<void>();
   /**
@@ -52,7 +56,14 @@ export class FormSelectionModalComponent implements OnChanges {
   pageSize = 50;
 
   forms: CheckinFormItem[] = [];
-  constructor(private formsApi: FormsApiService) {}
+  constructor(private formsApi: FormsApiService, private translate: TranslateService) {}
+
+  /** « Chaque lundi à 8 h » when this client already gets the chosen check-in on a rhythm. */
+  get replaces(): string {
+    const id = this.selectedForm?.id;
+    const series = (this.planned || []).find((p) => p.formId === id && p.source !== 'ONE_TIME' && !!p.schedule?.frequency);
+    return series ? whenLine(this.translate, series.schedule, series.dueAt, true, this.translate.currentLang) : '';
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     const openedNow = changes['isOpen']?.currentValue === true;

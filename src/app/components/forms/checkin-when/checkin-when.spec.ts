@@ -1,5 +1,5 @@
 import { FormSelectionModalComponent } from '../../clients/profil-client/form-selection-modal/form-selection-modal.component';
-import { defaultWhen, firstSend, whenError, whenFromSchedule, whenLine, whenRequest, whenSentence } from './checkin-when';
+import { defaultWhen, firstSend, whenError, whenProblem, whenFromSchedule, whenLine, whenRequest, whenSentence } from './checkin-when';
 
 /** « Quand ? » (2026-12-22): one question, one sentence, the same rules as the server. */
 describe('checkin-when', () => {
@@ -12,6 +12,9 @@ describe('checkin-when', () => {
     'CIWHEN.S_STOP': "Vous pouvez l'arrêter à tout moment.",
     'CIWHEN.L_WEEKLY': 'Chaque {{day}} à {{time}}',
     'CIWHEN.L_MONTHLY_END': 'Le dernier jour de chaque mois à {{time}}',
+    'CIWHEN.P_OPEN_ONE': '{{who}} a déjà ce check-in à remplir : rien de plus n\'est envoyé.',
+    'CIWHEN.P_OPEN': '{{count}} client(s) l\'ont déjà à remplir.',
+    'CIWHEN.P_OTHER': '{{count}} envoi(s) n\'ont pas pu être faits.',
   };
   const translate: any = {
     instant: (key: string, params: Record<string, unknown> = {}) =>
@@ -73,7 +76,7 @@ describe('checkin-when', () => {
   });
 
   it('the client file window sends the answer with the check-in', () => {
-    const modal = new FormSelectionModalComponent({} as any);
+    const modal = new FormSelectionModalComponent({} as any, translate);
     modal.fullName = 'Julie Martin';
     const raw = { id: 'f1', title: 'Bilan', schedule: { frequency: 'MONTHLY', monthlyMode: 'START', time: '10:00' } } as any;
     modal.selectForm({ id: 'f1', name: 'Bilan', raw } as any);
@@ -84,5 +87,12 @@ describe('checkin-when', () => {
     modal.when = { ...modal.when, choice: 'NOW' };
     modal.assign();
     expect(sent[0].when).toEqual({ mode: 'NOW' });
+  });
+  it('says in plain words what the server refused', () => {
+    expect(whenProblem(translate, { errors: [] }, 'Julie')).toBeNull();
+    expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }] }, 'Julie'))
+      .toBe("Julie a déjà ce check-in à remplir : rien de plus n'est envoyé.");
+    expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }, { reason: 'ERROR' }] }, ''))
+      .toBe("1 client(s) l'ont déjà à remplir. 1 envoi(s) n'ont pas pu être faits.");
   });
 });
