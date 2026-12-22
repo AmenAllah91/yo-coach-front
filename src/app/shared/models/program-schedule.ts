@@ -1,3 +1,5 @@
+import { isFilePlan } from './program-file-check';
+
 /**
  * Affectation des programmes (backlog-programmes.md A2-A9): one start date for all the selected clients, the new
  * program takes its place on each client's calendar. The server computes the changes; these helpers build the dates
@@ -220,6 +222,33 @@ export function isHasActivityError(error: any): boolean {
   return error?.status === 409 && error?.error?.code === 'PROGRAM_HAS_ACTIVITY';
 }
 
+/** « Annuler » an assignment refused: the client already started the new program (409). */
+export function isUndoClientStartedError(error: any): boolean {
+  return error?.status === 409 && error?.error?.code === 'UNDO_CLIENT_STARTED';
+}
+
+/** The server refusal to assign a workout program without any exercise (409). */
+export function isProgramEmptyError(error: any): boolean {
+  return error?.status === 409 && error?.error?.code === 'PROGRAM_EMPTY';
+}
+
+/** The server refusal to remove a week (a day dated today or earlier) from a client program when saving it (409). */
+export function isWeekStartedError(error: any): boolean {
+  return error?.status === 409 && error?.error?.code === 'WEEK_STARTED';
+}
+
+/**
+ * A workout program of the app with no exercise in any of its days (same test as the server's PROGRAM_EMPTY): it can
+ * not be assigned. A file program is never empty; a program read without its days is not judged here (the server is).
+ */
+export function isEmptyWorkoutProgram(program: any): boolean {
+  if (!program || !Array.isArray(program.workoutDays) || isFilePlan(program)) return false;
+  return !program.workoutDays.some((day: any) => {
+    const sessions: any[] = Array.isArray(day?.workoutSessions) ? day.workoutSessions : day?.session ? [day.session] : [];
+    return sessions.some(session => (session?.exercises?.length ?? 0) > 0);
+  });
+}
+
 /** The server refusal to move a program the client already started (409). */
 export function isStartedError(error: any): boolean {
   return error?.status === 409 && (error?.error?.code === 'PROGRAM_STARTED');
@@ -314,6 +343,7 @@ export function failureReasonKey(code?: string | null): string {
     case 'START_IN_PAST': return 'ASSIGN_FLOW.REASON_START_IN_PAST';
     case 'PROGRAM_GAP':
     case 'PROGRAM_INVALID_DAYS': return 'ASSIGN_FLOW.REASON_PROGRAM_DAYS';
+    case 'PROGRAM_EMPTY': return 'ASSIGN_FLOW.REASON_PROGRAM_EMPTY';
     default: return 'ASSIGN_FLOW.REASON_UNEXPECTED';
   }
 }

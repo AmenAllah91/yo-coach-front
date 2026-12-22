@@ -17,6 +17,7 @@ import { toDateInput } from '../shared/dashboard-format';
 
 import { displayFullName } from '@shared/models/display-name';
 import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-days';
+import { isEmptyWorkoutProgram } from '@shared/models/program-schedule';
 import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
 import { listenToCreated } from '@shared/created-to-assign';
@@ -99,6 +100,8 @@ export class PostCreateAssignComponent implements OnInit {
     const created = history.state?.assignAfterCreate;
     if (!created?.type || !created?.item) return;
     history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    // A workout program without any exercise is not offered: it can not be assigned (PROGRAM_EMPTY).
+    if (created.type === 'workout' && isEmptyWorkoutProgram(created.item)) return;
     this.offer(created.type, of(created.item));
   }
 

@@ -17,6 +17,7 @@ import {
   doneLine,
   doneSentence,
   failureReasonKey,
+  isUndoClientStartedError,
   retryable,
 } from '@shared/models/program-schedule';
 import { intlLocale } from '@shared/i18n/app-lang';
@@ -139,6 +140,11 @@ export class ProgramScheduleService {
   /** A refusal of the whole request (a date in the past, the server out of reach…). */
   announceError(error: any): void {
     const code = error?.error?.code;
+    // A workout program without any exercise: nothing to give, the coach fills it first.
+    if (code === 'PROGRAM_EMPTY') {
+      this.toasts.show({ type: 'warning', title: this.translate.instant('ASSIGN_FLOW.PROGRAM_EMPTY'), duration: 10000 });
+      return;
+    }
     this.toasts.show({
       type: 'error',
       title: this.translate.instant('ASSIGN_FLOW.ALL_FAILED'),
@@ -385,12 +391,19 @@ export class ProgramScheduleService {
         });
         this.changed$.next();
       },
-      error: error => this.toasts.show({
-        type: error?.status === 410 ? 'warning' : 'error',
-        title: this.translate.instant(error?.status === 410
-          ? (what === 'ASSIGN' ? 'ASSIGN_FLOW.UNDO_EXPIRED' : 'ASSIGN_FLOW.UNDO_CHANGE_EXPIRED')
-          : 'ASSIGN_FLOW.UNDO_FAILED'),
-      }),
+      error: error => {
+        // The client already started the new program: its sessions stay, the assignment is no longer undone.
+        if (isUndoClientStartedError(error)) {
+          this.toasts.show({ type: 'warning', title: this.translate.instant('ASSIGN_FLOW.UNDO_CLIENT_STARTED'), duration: 10000 });
+          return;
+        }
+        this.toasts.show({
+          type: error?.status === 410 ? 'warning' : 'error',
+          title: this.translate.instant(error?.status === 410
+            ? (what === 'ASSIGN' ? 'ASSIGN_FLOW.UNDO_EXPIRED' : 'ASSIGN_FLOW.UNDO_CHANGE_EXPIRED')
+            : 'ASSIGN_FLOW.UNDO_FAILED'),
+        });
+      },
     });
   }
 }

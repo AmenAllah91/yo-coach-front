@@ -16,6 +16,7 @@ import {
   addDaysIso,
   changeSentence,
   daysBetween,
+  isHasActivityError,
   isLockedError,
   isStartedError,
   losesSomething,
@@ -182,6 +183,7 @@ export class ChangeDatesModalComponent implements OnChanges {
         this.step = 'dates';
         this.error = isLockedError(error) ? 'ASSIGN_FLOW.LOCKED_ERROR'
           : isStartedError(error) ? 'ASSIGN_FLOW.STARTED_ERROR'
+          : isHasActivityError(error) ? 'ASSIGN_FLOW.HAS_ACTIVITY_DATES_ERROR'
           : 'ASSIGN_FLOW.REASON_UNEXPECTED';
       },
     });
