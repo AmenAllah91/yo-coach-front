@@ -20,8 +20,8 @@ import { nutritionDayStatus, workoutDayStatus } from '@shared/models/program-day
 import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isReturnPage } from './post-create-assign.rules';
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
 import { listenToCreated } from '@shared/created-to-assign';
-import { CheckinUntilFieldComponent } from '../../forms/checkin-until-field/checkin-until-field.component';
-import { UntilChoice, defaultUntil, untilError, untilFields } from '../../forms/checkin-until';
+import { CheckinWhenComponent } from '../../forms/checkin-when/checkin-when.component';
+import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../../forms/checkin-when/checkin-when';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -43,7 +43,7 @@ interface ClientOption {
 @Component({
   selector: 'app-post-create-assign',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, AssignVisibilityNoteComponent, ModalAssignToclientComponent, CheckinUntilFieldComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, AssignVisibilityNoteComponent, ModalAssignToclientComponent, CheckinWhenComponent],
   templateUrl: './post-create-assign.component.html',
   styleUrl: './post-create-assign.component.scss',
 })
@@ -65,7 +65,8 @@ export class PostCreateAssignComponent implements OnInit {
   clientId = '';
   date = toDateInput(new Date());
   /** A check-in that repeats: « Jusqu'au … » / « Sans fin » instead of a date (2026-12-09). */
-  until: UntilChoice = defaultUntil();
+  /** « Quand ? » of a check-in (2026-12-22). */
+  when: CheckinWhen = defaultWhen();
   saving = false;
   error: string | null = null;
 
@@ -213,9 +214,14 @@ export class PostCreateAssignComponent implements OnInit {
     }
   }
 
-  /** A check-in sent on a rhythm: it has no date to pick, only « Jusqu'au … » or « Sans fin ». */
+  /** A check-in: « Quand ? » instead of a date (2026-12-22). */
   get recurringCheckIn(): boolean {
-    return this.pendingAssign?.type === 'checkin' && !!this.pendingAssign.item?.schedule;
+    return this.pendingAssign?.type === 'checkin';
+  }
+
+  /** « Julie » once a client is chosen. */
+  get whenWho(): string {
+    return this.clientName().split(/\s+/)[0] || this.translate.instant('CIWHEN.SOMEONE');
   }
 
   get today(): string {
@@ -241,7 +247,8 @@ export class PostCreateAssignComponent implements OnInit {
     }
     this.showForm = true;
     this.date = toDateInput(new Date());
-    this.until = defaultUntil();
+    const schedule = this.pendingAssign?.type === 'checkin' ? this.pendingAssign.item?.schedule : null;
+    this.when = schedule ? whenFromSchedule(schedule) : defaultWhen();
     this.error = null;
     if (this.clients.length) return;
     this.clientService.getActiveClientsForAssignment(this.coachId, true).subscribe({
@@ -266,7 +273,7 @@ export class PostCreateAssignComponent implements OnInit {
       this.error = this.translate.instant('PLEASE_SELECT_CLIENT');
       return;
     }
-    const missingUntil = this.recurringCheckIn ? untilError(this.until, this.today) : null;
+    const missingUntil = this.recurringCheckIn ? whenError(this.when) : null;
     if (missingUntil) {
       this.error = this.translate.instant(missingUntil);
       return;
@@ -286,9 +293,8 @@ export class PostCreateAssignComponent implements OnInit {
         switchMap(() =>
           // A check-in that repeats starts with its rhythm (no date) and needs « Jusqu'au » or « Sans fin »: before,
           // a date and no end were sent and the server refused it.
-          this.assignmentsApi.bulkAssign(formId, this.recurringCheckIn
-            ? { assigneeIds: [this.clientId], dueDate: null, ...untilFields(this.until) }
-            : { assigneeIds: [this.clientId], dueDate: this.date || null, endDate: null }),
+          // « Quand ? » (2026-12-22): the client's own rhythm, never the template's.
+          this.assignmentsApi.bulkAssign(formId, { assigneeIds: [this.clientId], ...whenRequest(this.when) }),
         ),
         finalize(() => (this.saving = false)),
       )

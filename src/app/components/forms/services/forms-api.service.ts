@@ -1,3 +1,4 @@
+import { CheckinWhenRequest } from '../checkin-when/checkin-when';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import {map, Observable, of, throwError} from 'rxjs';
@@ -308,6 +309,11 @@ export class FormsApiService {
   /** The signed-in client's next check-ins, not sent yet (title and day only). */
   getMyUpcomingCheckIns() {
     return this.http.get<MyUpcomingCheckIn[]>(`${environment.baseApiUrl}/api/v1/client-schedules/me/upcoming`);
+  }
+
+  /** « Modifier » a planned send for this client only (CE 2026-12-22): replaced by the new « Quand ? » answer. */
+  changeClientScheduleItem(id: string, when: CheckinWhenRequest) {
+    return this.http.put<unknown>(`${environment.baseApiUrl}/api/v1/client-schedules/client-schedule-items/${id}`, when);
   }
 
   deleteClientScheduleItem(id: string) {

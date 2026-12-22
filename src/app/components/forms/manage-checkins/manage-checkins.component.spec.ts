@@ -111,7 +111,7 @@ describe('ManageCheckinsComponent', () => {
     expect(component.filteredRows.map(r => r.id)).toEqual(['p-soon', 'p-later']);
     expect(component.canSelect).toBeFalse();
     expect(component.timing(soon)).toBe('CHK_SENDS_ON');
-    expect(component.rhythm(soon)).toContain('SCHED.WEEKLY_ON');
+    expect(component.rhythm(soon)).toContain('CIWHEN.L_WEEKLY');
   });
 
   it('a send to come opens its client’s check-ins (it has no answers yet)', () => {

@@ -7,6 +7,8 @@ export interface FormScheduleDto {
   biweeklyWeeks?: string;
   monthlyMode?: string;
   monthlyDay?: number;
+  /** « Toutes les 2 semaines » counted from this day (yyyy-mm-dd, 2026-12-22). */
+  startDate?: string | null;
 }
 
 export interface FormOptionDto {

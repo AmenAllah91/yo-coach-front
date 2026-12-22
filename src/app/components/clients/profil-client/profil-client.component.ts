@@ -1,3 +1,5 @@
+import { CheckinWhenRequest, whenLine } from '../../forms/checkin-when/checkin-when';
+import { CheckinWhenEditComponent } from '../../forms/checkin-when/checkin-when-edit.component';
 import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
@@ -147,7 +149,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [IfFeatureOnDirective, 
+  imports: [IfFeatureOnDirective, CheckinWhenEditComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -2687,6 +2689,19 @@ export class ProfilClientComponent {
     return (this.currentLang || '').startsWith('fr') ? label.toLocaleLowerCase('fr') : label[0].toLocaleLowerCase() + label.slice(1);
   }
 
+  /** The send « Modifier » is open for (2026-12-22). */
+  editPlanned: ClientScheduleItemDto | null = null;
+
+  /** « Julie » for « Julie Martin ». */
+  get clientFirstName(): string {
+    return (this.fullName || '').trim().split(/\s+/)[0] || '';
+  }
+
+  /** « Chaque lundi à 8 h », « Une seule fois, le mardi 23 décembre à 8 h ». */
+  planLine(item: ClientScheduleItemDto): string {
+    return whenLine(this.translate, item.schedule, item.dueAt, this.isRepeating(item), this.currentLang);
+  }
+
   scheduleFrequencyLabel(item: ClientScheduleItemDto): string {
     return scheduleRhythm(this.translate, item);
   }
@@ -3498,23 +3513,16 @@ export class ProfilClientComponent {
     this.onExistingFromAssignModal();
   }
 
-  onAssignFormFromModal(payload: { form: Form; assignedDate: string; dueDate: string; endDate: string | null; noEndDate?: boolean; sendTime?: string | null }) {
-    const { form, dueDate, endDate, noEndDate, sendTime } = payload;
-    const hasSchedule = !!form.schedule;
+  onAssignFormFromModal(payload: { form: Form; when: CheckinWhenRequest }) {
+    const { form, when } = payload;
 
     this.showFormSelectionModal = false;
     this.loadingAssignments = true;
 
     this.formsApi.ensurePublished(form.id).pipe(
       switchMap(() =>
-        this.assignmentsApi.bulkAssign(form.id, {
-          assigneeIds: [this.clientId],
-          dueDate: hasSchedule ? null : (dueDate || null),
-          endDate: hasSchedule ? (endDate || null) : null,
-          // « Sans fin » (2026-12-09): no end date, said in so many words.
-          ...(hasSchedule && noEndDate && !endDate ? { noEndDate: true } : {}),
-          ...(sendTime && !hasSchedule ? { sendTime } : {}),
-        })
+        // « Quand ? » (2026-12-22): the client's own rhythm, never the template's.
+        this.assignmentsApi.bulkAssign(form.id, { assigneeIds: [this.clientId], ...when })
       ),
       finalize(() => {
         this.loadingAssignments = false;

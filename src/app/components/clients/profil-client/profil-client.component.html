@@ -685,18 +685,15 @@
       <!-- The automatic sends (one line each), and sending one now -->
       <div class="ck-top">
         <div class="ck-plans">
+          <!-- One sentence per send, then « Modifier » and « Arrêter » (2026-12-22) -->
           <p class="ck-plan" *ngFor="let s of plannedItems">
             <i class="far fa-clock" aria-hidden="true"></i>
-            <!-- Sent once on a date (2026-12-09): « Prévu le … », not « envoyé une fois » (read as already sent) -->
-            <ng-container *ngIf="isRepeating(s); else plannedOnceTpl">
-              <span>{{ 'PROFILE_CHECKINS.AUTO_SEND' | translate: { title: s.formTitle, frequency: midSentence(scheduleFrequencyLabel(s)) } }}</span>
-              <span *ngIf="plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
-            </ng-container>
-            <ng-template #plannedOnceTpl>
-              <span>{{ 'PROFILE_CHECKINS.PLANNED_ONCE' | translate: { title: s.formTitle, date: plannedSendDate(s) } }}</span>
-            </ng-template>
+            <span><b>{{ s.formTitle }}</b> · {{ planLine(s) }}</span>
+            <span *ngIf="isRepeating(s) && plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
             <span aria-hidden="true">·</span>
-            <button type="button" class="ck-link" (click)="openScheduleDetail(s)">{{ 'PROFILE_CHECKINS.AUTO_SEND_EDIT' | translate }}</button>
+            <button type="button" class="ck-link" (click)="editPlanned = s">{{ 'CIWHEN.MODIFY' | translate }}</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="ck-link" (click)="openDeleteScheduled(s, $event)">{{ 'CIWHEN.STOP' | translate }}</button>
           </p>
         </div>
         <button type="button" class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
@@ -1737,6 +1734,13 @@
   (createClick)="createFromAssignList()"
   (assignProgram)="onAssignNutritionFromModal($event)"
 ></app-nutrition-selection-modal>
+
+<app-checkin-when-edit
+  [item]="editPlanned"
+  [who]="clientFirstName"
+  (closed)="editPlanned = null"
+  (saved)="editPlanned = null; loadScheduledItems()"
+></app-checkin-when-edit>
 
 <app-form-selection-modal
   [isOpen]="showFormSelectionModal"
