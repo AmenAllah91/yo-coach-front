@@ -1,8 +1,8 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
-import { firstValueFrom, Observable, of, switchMap } from 'rxjs';
+import { firstValueFrom, Observable, of, Subscription, switchMap } from 'rxjs';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
@@ -60,7 +60,7 @@ import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library
     './program-copies-window.scss',
   ],
 })
-export class ProgramLibraryComponent implements OnInit {
+export class ProgramLibraryComponent implements OnInit, OnDestroy {
   programs: WorkoutPlan[] = [];
   allPrograms: WorkoutPlan[] = [];
   searchTerm = '';
@@ -169,6 +169,12 @@ export class ProgramLibraryComponent implements OnInit {
   duplicatingId: string | null = null;
   deleting = false;
 
+  private libraryChanges?: Subscription;
+
+  ngOnDestroy(): void {
+    this.libraryChanges?.unsubscribe();
+  }
+
   goBack(): void {
     window.history.back();
   }
@@ -194,6 +200,8 @@ export class ProgramLibraryComponent implements OnInit {
     // settings, refreshed silently) only filters them again when it turns out different.
     this.applyWorkoutFileSetting();
     this.loadPrograms();
+    // A new program left empty in the editor is being removed: the list reloads once it is gone (or kept).
+    this.libraryChanges = this.workoutService.libraryChanged.subscribe(() => this.loadPrograms());
     this.loadEnums();
     this.loadAllCounts();
     this.coachSettingsService.loadConfig(true).subscribe({
@@ -245,7 +253,9 @@ export class ProgramLibraryComponent implements OnInit {
     serviceCall.subscribe({
       next: (response: PageResponse<WorkoutPlan>) => {
         this.allPrograms = this.sortNewestFirst(
-          (response.content || []).filter((program) => this.isLibraryOnlyProgram(program))
+          (response.content || []).filter(
+            (program) => this.isLibraryOnlyProgram(program) && !this.workoutService.discarding.has(String(program.id)),
+          )
         );
         this.applyProgramFilters();
         this.loadInProgressCounts();

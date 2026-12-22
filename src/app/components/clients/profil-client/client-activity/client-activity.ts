@@ -104,7 +104,7 @@ export interface NutritionActivity {
   overallNote: string;
   loggedAt: any;
   totals: { calories: number; protein: number; carbs: number; fat: number };
-  /** `label`: the meal's stored name (may be a placeholder like « New Meal »), shown with `mealNumber` as « Repas N ». */
+  /** `label`: the meal's stored name, shown as the client's app shows it (« Repas N » from `mealNumber` only when empty). */
   photos: Array<{ url: string; label: string; time: string; mealId?: string; mealNumber?: number }>;
 }
 

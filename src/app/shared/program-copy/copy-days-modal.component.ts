@@ -37,7 +37,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
               <ng-container [ngSwitch]="mode">
                 <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.SUB_WEEK' | translate }}</ng-container>
                 <ng-container *ngSwitchCase="'paste'">{{ sourceLabel }}</ng-container>
-                <ng-container *ngSwitchCase="'meal'">{{ 'COPY_DAYS.SUB_MEAL' | translate:{ meal: mealName } }}</ng-container>
+                <ng-container *ngSwitchCase="'meal'">{{ (mealNamed ? 'COPY_DAYS.SUB_MEAL' : 'COPY_DAYS.SUB_MEAL_NUMBER') | translate:{ meal: mealName } }}</ng-container>
                 <ng-container *ngSwitchDefault>{{ 'COPY_DAYS.SUB_DAY' | translate }}</ng-container>
               </ng-container>
             </p>
@@ -100,7 +100,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
                   [class.is-locked]="isLocked(index) && index !== sourceIndex"
                   [disabled]="index === sourceIndex || isLocked(index)"
                   [attr.aria-pressed]="selected.has(index)"
-                  [attr.title]="dayTitle(index, week) | translate:{ week: week, day: (index % 7) + 1, meal: mealName }"
+                  [attr.title]="dayTitle(index, week) | translate:{ week: week, day: (index % 7) + 1, meal: mealName, replaced: replacedMeals[index] || '' }"
                   (click)="toggle(index)"
                 >
                   <!-- The copied day shows as the source, even when it is past (copying from it changes nothing). -->
@@ -124,7 +124,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
           </p>
           <p class="cd__warn" *ngIf="overwriteCount" role="status">
             <i-feather name="alert-triangle"></i-feather>
-            {{ overwriteKey | translate:{ count: overwriteCount, meal: mealName } }}
+            {{ overwriteKey | translate:{ count: overwriteCount, meal: mealName, replaced: overwriteNames } }}
           </p>
           <div class="cd__actions">
             <button type="button" class="cd__link" *ngIf="mode === 'day'" (click)="keep.emit()">
@@ -240,8 +240,12 @@ export class CopyDaysModalComponent implements OnChanges {
   @Input() filled: boolean[] = [];
   /** Past days of a client's program: never targets. */
   @Input() locked: boolean[] = [];
-  /** Meal copied (mode meal): « filled » then means « already has a meal of this name » (it is replaced). */
+  /** Meal copied (mode meal): « filled » then means « has a filled meal that the copy replaces ». */
   @Input() mealName = '';
+  /** Mode meal: the copied meal has a name typed by the coach (it replaces the meal of the same name). */
+  @Input() mealNamed = false;
+  /** Mode meal: per day, the name of the filled meal the copy replaces (shown in the warning), else ''. */
+  @Input() replacedMeals: string[] = [];
   /** Day kept from another program (mode paste). */
   @Input() sourceLabel = '';
   /**
@@ -301,8 +305,21 @@ export class CopyDaysModalComponent implements OnChanges {
     return this.emptyOnly ? 0 : this.copies.filter((copy) => this.filled[copy.to]).length;
   }
 
+  /** Mode meal: the names of the meals the copy replaces, each once (« Déjeuner », or « Repas 2, Collation »). */
+  private get replacedNames(): string[] {
+    const names = this.copies.filter((copy) => this.filled[copy.to]).map((copy) => this.replacedMeals[copy.to] || '').filter(Boolean);
+    return [...new Set(names)];
+  }
+
+  get overwriteNames(): string {
+    return this.replacedNames.join(', ');
+  }
+
   get overwriteKey(): string {
-    if (this.mode === 'meal') return this.overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_MEAL_ONE' : 'COPY_DAYS.OVERWRITE_MEAL';
+    if (this.mode === 'meal') {
+      if (this.replacedNames.length > 1) return 'COPY_DAYS.OVERWRITE_MEALS';
+      return this.overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_MEAL_ONE' : 'COPY_DAYS.OVERWRITE_MEAL';
+    }
     return this.overwriteCount === 1 ? 'COPY_DAYS.OVERWRITE_ONE' : 'COPY_DAYS.OVERWRITE';
   }
 
@@ -323,6 +340,7 @@ export class CopyDaysModalComponent implements OnChanges {
 
   dayTitle(index: number, _week: number): string {
     if (index === this.sourceIndex) return 'COPY_DAYS.SOURCE';
+    if (this.mode === 'meal' && !this.isLocked(index) && this.filled[index] && this.replacedMeals[index]) return 'COPY_DAYS.DAY_MEAL_REPLACED';
     if (!this.isLocked(index)) return 'COPY_DAYS.DAY_OF_WEEK';
     return this.mode === 'meal' ? 'COPY_DAYS.MEAL_DAY_LOCKED' : 'COPY_DAYS.PAST_DAY';
   }
