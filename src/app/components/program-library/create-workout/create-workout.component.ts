@@ -34,7 +34,7 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
-import { isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
 import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -905,7 +905,9 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private emptyOnLeave(): boolean {
     if (this.savedAt || this.clientId || this.readOnly) return false;
     if (this.autoCreatedId && this.facade.plan?.id !== this.autoCreatedId) return false;
-    return isEmptyWorkoutProgram({ workoutDays: this.days });
+    // Never saved by the coach: what the server holds is the empty program created on opening, even when exercises
+    // were added then left with « Quitter sans enregistrer ».
+    return true;
   }
 
   /** Silent: no message, a failure leaves the empty program as it was. */
