@@ -320,7 +320,7 @@
 
               <span class="cf-label cf-label--spaced" id="contactThemeLabel">{{ 'CF_THEME_LABEL' | translate }}</span>
               <div class="lang-switch" role="group" aria-labelledby="contactThemeLabel">
-                <button type="button" *ngFor="let t of themes" [class.is-active]="(draft.theme || 'AUTO') === t.value" [attr.aria-pressed]="(draft.theme || 'AUTO') === t.value" [disabled]="saving" (click)="setTheme(t.value)">{{ t.label | translate }}</button>
+                <button type="button" *ngFor="let t of themes" [class.is-active]="(draft.theme || 'LIGHT') === t.value" [attr.aria-pressed]="(draft.theme || 'LIGHT') === t.value" [disabled]="saving" (click)="setTheme(t.value)">{{ t.label | translate }}</button>
               </div>
             </div>
           </div>

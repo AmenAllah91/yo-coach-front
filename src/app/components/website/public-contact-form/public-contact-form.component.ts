@@ -170,10 +170,9 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff';
   }
 
-  /** LIGHT or DARK forces the page's colors; AUTO follows the visitor's phone. */
+  /** Light or dark only: an old « AUTO » form shows light. */
   get colorScheme(): string | null {
-    const theme = this.form?.theme;
-    return theme === 'LIGHT' ? 'light' : theme === 'DARK' ? 'dark' : null;
+    return this.form?.theme === 'DARK' ? 'dark' : 'light';
   }
 
   get steps(): boolean {
