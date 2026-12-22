@@ -34,7 +34,7 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
-import { isHasActivityError, isLockedError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
 import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -865,10 +865,17 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     history.replaceState({...history.state, autoCreate: false}, '');
     this.isEditMode = true;
     this.savingDraft = true;
+    this.creatingInBackground = true;
     this.facade.createPlan().subscribe({
       next: (created) => {
-        // Page left meanwhile: the shared facade and the address now belong to another page.
-        if (this.destroyed) return;
+        this.creatingInBackground = false;
+        // Page left meanwhile: the shared facade and the address now belong to another page. Left with nothing in
+        // it, the new program goes (no empty program left in the library).
+        if (this.destroyed) {
+          if (this.leftEmpty && created?.id) this.discardEmptyProgram(created.id);
+          return;
+        }
+        this.autoCreatedId = created.id ?? null;
         this.savingDraft = false;
         this.facade.setPlan({...this.facade.plan, id: created.id});
         this.startDraft(created.id, (created as WorkoutPlan).revision, false);
@@ -876,11 +883,34 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         this.location.replaceState(`/workout/edit-workout/${created.id}`, '', history.state);
       },
       error: () => {
+        this.creatingInBackground = false;
         if (this.destroyed) return;
         this.savingDraft = false;
         this.saveError = this.translate.instant('WORKOUT_SAVE_ERROR');
       },
     });
+  }
+
+  /** The program « Créer un programme » created when this editor opened (createInBackground); null otherwise. */
+  private autoCreatedId: string | null = null;
+  /** The editor was left with no exercise in it and never saved by the coach (set when leaving). */
+  private leftEmpty = false;
+  private creatingInBackground = false;
+
+  /**
+   * Leaving the editor of a program created by this visit, never saved by the coach and still without any exercise:
+   * it is removed (else an empty « 0/28 jours remplis » program stays in the library, ready to be assigned). A program
+   * opened from elsewhere, saved, or with an exercise is never touched.
+   */
+  private emptyOnLeave(): boolean {
+    if (this.savedAt || this.clientId || this.readOnly) return false;
+    if (this.autoCreatedId && this.facade.plan?.id !== this.autoCreatedId) return false;
+    return isEmptyWorkoutProgram({ workoutDays: this.days });
+  }
+
+  /** Silent: no message, a failure leaves the empty program as it was. */
+  private discardEmptyProgram(id: string): void {
+    this.workoutService.deleteWorkout(id, true, true).subscribe({ error: () => undefined });
   }
 
   retryLoadPlan(): void {
@@ -3312,6 +3342,11 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         "Entre-temps, votre client a fait un jour que vous avez déplacé ou supprimé. Rien n'est enregistré : rechargez la page pour le voir, puis refaites votre changement.");
       return;
     }
+    // A saved week that already started (a day dated today or earlier) can not go: its days can be emptied instead.
+    if (isWeekStartedError(error)) {
+      this.saveError = this.translate.instant('CLIENT_PROGRAMS.WEEK_STARTED');
+      return;
+    }
     // « Retirer » the next program (P9) while the client already trained in it: it stays, the server says so.
     if (isHasActivityError(error)) {
       this.saveError = this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY');
@@ -3333,6 +3368,10 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   ngOnDestroy(): void {
+    // Read before the flag: « Créer un programme » left with nothing in it (still on its way or already created).
+    const createdHere = this.autoCreatedId || (this.creatingInBackground ? 'pending' : null);
+    this.leftEmpty = !!createdHere && this.emptyOnLeave();
+    if (this.leftEmpty && this.autoCreatedId) this.discardEmptyProgram(this.autoCreatedId);
     this.destroyed = true;
     this.stopDraft();
     if (this.unsavedTimer) clearTimeout(this.unsavedTimer);

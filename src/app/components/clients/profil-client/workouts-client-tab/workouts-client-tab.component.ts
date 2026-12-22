@@ -209,6 +209,8 @@ export class WorkoutsClientTabComponent implements OnInit {
         if (isHasActivityError(error)) {
           this.removeTarget = null;
           this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          // Its figures were older than the client's sessions: read again, the window will say it next time.
+          this.programs?.reload();
           return;
         }
         this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });

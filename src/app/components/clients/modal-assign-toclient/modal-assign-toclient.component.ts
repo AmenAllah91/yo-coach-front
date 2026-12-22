@@ -14,6 +14,7 @@ import {
   ProgramKind,
   affectedClientIds,
   changeSentence,
+  isEmptyWorkoutProgram,
   programLengthDays,
 } from '@shared/models/program-schedule';
 
@@ -129,7 +130,12 @@ export class ModalAssignToclientComponent implements OnInit {
 
   get assignDisabled(): boolean {
     return this.busy || this.checking || !this.startDate || this.endMissing || this.selectedIds.length === 0
-      || !this.program?.id;
+      || !this.program?.id || this.emptyProgram;
+  }
+
+  /** A workout program without any exercise: refused before asking the server (its PROGRAM_EMPTY says the same). */
+  get emptyProgram(): boolean {
+    return this.assignmentType === 'workout' && isEmptyWorkoutProgram(this.program);
   }
 
   isSelected(client: Client): boolean {

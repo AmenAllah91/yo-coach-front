@@ -206,6 +206,16 @@
   background: light-dark(#f9fafb, #171b1f);
 }
 
+.select-program-empty-warning {
+  margin: 0 0 0.75rem;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  background: light-dark(#fef2f2, #3c2829);
+  color: light-dark(#991b1b, #ffa096);
+}
+
 .select-program-schedule h4 {
   font-size: 0.95rem;
   font-weight: 600;

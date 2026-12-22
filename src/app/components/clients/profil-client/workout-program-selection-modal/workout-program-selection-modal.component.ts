@@ -16,7 +16,7 @@ import { Client } from 'app/service/client.service';
 import { PageResponse, WorkoutService } from 'app/service/workout.service';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { WorkoutPlan } from '@shared/models/workout.models';
-import { ClientSchedulePreview, changeSentence, programLengthDays } from '@shared/models/program-schedule';
+import { ClientSchedulePreview, changeSentence, isEmptyWorkoutProgram, programLengthDays } from '@shared/models/program-schedule';
 
 /**
  * Client profile: choose a library workout program for this client (backlog-programmes.md A2-A7). One start date,
@@ -171,7 +171,12 @@ export class WorkoutProgramSelectionModalComponent implements OnChanges {
   get canAssign(): boolean {
     if (!this.client?.id || !this.selectedProgramItem || !this.startDate || this.assigning || this.checking) return false;
     if (this.isFileProgram(this.selectedProgramItem) && (!this.endDate || this.endDate < this.startDate)) return false;
-    return true;
+    return !this.selectedEmpty;
+  }
+
+  /** The chosen program has no exercise: it can not be assigned (the server refuses it too, PROGRAM_EMPTY). */
+  get selectedEmpty(): boolean {
+    return isEmptyWorkoutProgram(this.selectedProgramItem);
   }
 
   get clientDisplayName(): string {
