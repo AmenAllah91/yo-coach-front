@@ -865,6 +865,7 @@
   "PROGRAM_ISSUE_SERVINGS": "Jour {{day}}, repas {{meal}} : le nombre de portions doit être supérieur à 0.",
   "PROGRAM_ISSUE_FOOD_NAME": "Jour {{day}}, repas {{meal}}, aliment {{food}} : choisissez un aliment.",
   "PROGRAM_ISSUE_FOOD_QUANTITY": "Jour {{day}}, repas {{meal}}, aliment {{food}} : indiquez une quantité supérieure à 0.",
+  "PROGRAM_ISSUE_FOOD_MACROS": "Jour {{day}}, repas {{meal}}, aliment {{food}} : les calories et les macros ne peuvent pas être négatives.",
   "PROGRAM_ISSUE_FOOD_UNIT": "Jour {{day}}, repas {{meal}}, aliment {{food}} : choisissez une unité.",
   "PROGRAM_ISSUE_MEAL_TARGETS": "Jour {{day}}, repas {{meal}} : complétez les macros (protéines, glucides, lipides, calories).",
   "PROGRAM_ISSUE_DAY_TARGETS": "Jour {{day}} : complétez les macros du jour (protéines, glucides, lipides, calories).",
