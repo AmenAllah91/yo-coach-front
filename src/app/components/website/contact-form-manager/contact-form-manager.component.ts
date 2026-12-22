@@ -102,7 +102,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   }
   readonly hasChoices = hasChoices;
   readonly themes: { value: ContactFormTheme; label: string }[] = [
-    { value: 'AUTO', label: 'CF_THEME_AUTO' },
     { value: 'LIGHT', label: 'CF_THEME_LIGHT' },
     { value: 'DARK', label: 'CF_THEME_DARK' },
   ];
@@ -172,7 +171,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     const look = {
       coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired,
       questions: this.draft.questions || [], layout: this.draft.layout || 'ONE_PAGE', intro: (this.draft.intro || '').trim(),
-      accentColor: this.draft.accentColor || null, theme: this.draft.theme || 'AUTO',
+      accentColor: this.draft.accentColor || null, theme: (this.draft.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
     };
     const key = this.form.coachName + JSON.stringify(look);
     if (!this.previewCache || this.previewCache.key !== key) {
@@ -213,7 +212,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       || (this.draft.layout || 'ONE_PAGE') !== (this.form.layout || 'ONE_PAGE')
       || (this.draft.intro || '').trim() !== (this.form.intro || '').trim()
       || (this.draft.accentColor || '') !== (this.form.accentColor || '')
-      || (this.draft.theme || 'AUTO') !== (this.form.theme || 'AUTO');
+      || (this.draft.theme === 'DARK') !== (this.form.theme === 'DARK');
   }
 
   /** One choice for the coach: the phone is not asked, optional or required. */
@@ -487,7 +486,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       layout: this.form.layout || 'ONE_PAGE',
       intro: this.form.intro || '',
       accentColor: this.form.accentColor || '',
-      theme: this.form.theme || 'AUTO',
+      theme: (this.form.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
     };
     this.editingId = null;
     this.pendingTemplate = null;
@@ -630,7 +629,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   private emptyDraft(): CoachContactFormPayload {
     return {
       slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false,
-      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'AUTO',
+      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'LIGHT',
     };
   }
 }
