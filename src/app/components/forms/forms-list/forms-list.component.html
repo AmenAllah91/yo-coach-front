@@ -446,6 +446,7 @@
             [when]="when"
             [who]="whenWho"
             [title]="selectedToAssign()?.title || ''"
+            [paused]="sendingPaused"
             [showErrors]="true"
             (whenChange)="when = $event; usersError.set(null)"
           ></app-checkin-when>

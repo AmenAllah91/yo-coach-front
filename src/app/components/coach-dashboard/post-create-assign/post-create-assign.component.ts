@@ -67,6 +67,9 @@ export class PostCreateAssignComponent implements OnInit {
   /** A check-in that repeats: « Jusqu'au … » / « Sans fin » instead of a date (2026-12-09). */
   /** « Quand ? » of a check-in (2026-12-22). */
   when: CheckinWhen = defaultWhen();
+  /** Sends on hold for the coach's account (2026-12-22), read once for the first check-in. */
+  sendingPaused = false;
+  private sendingPausedAsked = false;
   saving = false;
   error: string | null = null;
 
@@ -250,6 +253,11 @@ export class PostCreateAssignComponent implements OnInit {
     const schedule = this.pendingAssign?.type === 'checkin' ? this.pendingAssign.item?.schedule : null;
     this.when = schedule ? whenFromSchedule(schedule) : defaultWhen();
     this.error = null;
+    if (this.pendingAssign?.type === 'checkin' && !this.sendingPausedAsked) {
+      this.sendingPausedAsked = true;
+      this.formsApi.getSendingPaused().pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((state) => (this.sendingPaused = state.paused));
+    }
     if (this.clients.length) return;
     this.clientService.getActiveClientsForAssignment(this.coachId, true).subscribe({
       next: (clients: any[]) => {

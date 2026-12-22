@@ -1,6 +1,6 @@
 import { TranslateService } from '@ngx-translate/core';
 import { ClientScheduleItemDto } from '../../models/client-schedule.model';
-import { DEFAULT_SEND_TIME, isRepeatingSend, scheduleRhythm, sendDate } from './schedule-rhythm';
+import { DEFAULT_SEND_TIME, isRepeatingSend, plannedSendDate, scheduleRhythm, sendDate } from './schedule-rhythm';
 
 /** How a planned check-in send is said, on the client profile and in « Programmés » (2026-12-09). */
 describe('schedule-rhythm', () => {
@@ -27,6 +27,18 @@ describe('schedule-rhythm', () => {
     expect(sendDate('2026-12-15T07:00:00Z', 'fr')).toMatch(/15 déc\..*\d{2}:\d{2}/);
     expect(sendDate(null, 'fr')).toBe('');
     expect(sendDate('not a date', 'fr')).toBe('');
+  });
+
+  it("gives the client's day and hour when the zone is known (2026-12-22)", () => {
+    expect(sendDate('2026-12-15T07:00:00Z', 'fr', 'America/Montreal')).toMatch(/15 déc\..*02:00/);
+    expect(sendDate('2026-12-15T07:00:00Z', 'fr', 'Africa/Tunis')).toMatch(/15 déc\..*08:00/);
+    // An unknown zone: the browser's, never an error.
+    expect(sendDate('2026-12-15T07:00:00Z', 'fr', 'Nowhere/Town')).toBe(sendDate('2026-12-15T07:00:00Z', 'fr'));
+    const tr = { instant: (_: string, p: { who: string }) => `(heure de ${p.who})` } as unknown as TranslateService;
+    const other = new Date().getTimezoneOffset() === -840 ? 'Pacific/Honolulu' : 'Pacific/Kiritimati';
+    expect(plannedSendDate(tr, item({ timeZone: other }), 'Julie', 'fr')).toMatch(/\(heure de Julie\)$/);
+    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(plannedSendDate(tr, item({ timeZone: mine }), 'Julie', 'fr')).not.toContain('Julie');
   });
 
   it('a later date leaves at 08:00 unless the coach changes it', () => {

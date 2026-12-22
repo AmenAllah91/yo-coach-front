@@ -43,6 +43,8 @@ export interface ClientScheduleItemDto {
   reminderEnabled?: boolean;
   /** "09:00:00" */
   reminderTime?: string | null;
+  /** The client's zone (« America/Montreal », « Africa/Tunis » when unknown): send hours are the client's (2026-12-22). */
+  timeZone?: string | null;
 }
 
 /** One of the client's next check-ins, not sent yet (CE GET /client-schedules/me/upcoming, 2026-12-09). */

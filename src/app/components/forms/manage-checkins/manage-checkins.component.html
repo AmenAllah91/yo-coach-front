@@ -168,6 +168,7 @@
       </div>
 
       <!-- List: one line per check-in, each with the client's photo and name -->
+      <app-checkins-paused *ngIf="activeTab === 'scheduled'" [state]="sendingPaused"></app-checkins-paused>
       <app-section-loader *ngIf="!listReady"></app-section-loader>
       <ng-container *ngIf="listReady">
         <ng-container *ngIf="paginatedRows.length > 0; else emptyTpl">
@@ -445,6 +446,7 @@
 <app-checkin-when-edit
   [item]="editPlanned"
   [who]="editPlannedWho"
+  [paused]="isSendingPaused"
   (closed)="editPlanned = null"
   (saved)="onPlannedChanged()"
 ></app-checkin-when-edit>

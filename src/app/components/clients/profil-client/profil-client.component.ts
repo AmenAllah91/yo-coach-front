@@ -1,5 +1,6 @@
 import { CheckinWhenRequest, whenLine, whenProblem } from '../../forms/checkin-when/checkin-when';
 import { CheckinWhenEditComponent } from '../../forms/checkin-when/checkin-when-edit.component';
+import { CheckinsPausedComponent } from '../../forms/checkin-when/checkins-paused.component';
 import { ToastService } from 'app/service/toast.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
@@ -24,7 +25,7 @@ import { FormSelectionModalComponent } from './form-selection-modal/form-selecti
 import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
 import { AssignmentsApiService, FormAssignment } from '../../forms/services/assignments-api.service';
 import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
-import { FormsApiService, Form } from '../../forms/services/forms-api.service';
+import { FormsApiService, Form, SendingPaused } from '../../forms/services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
@@ -64,7 +65,7 @@ import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.c
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
-import { isRepeatingSend, scheduleRhythm, sendDate } from '../../forms/schedule-rhythm';
+import { isRepeatingSend, plannedSendDate, scheduleRhythm } from '../../forms/schedule-rhythm';
 import { displayFullName } from '@shared/models/display-name';
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { plannedMeals } from '@shared/models/calendar-day';
@@ -149,7 +150,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [IfFeatureOnDirective, CheckinWhenEditComponent,
+  imports: [IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -903,6 +904,9 @@ export class ProfilClientComponent {
   withdrawing = false;
   /** Automatic sends not done yet (one line each above the list); already sent check-ins are in the list. */
   plannedItems: ClientScheduleItemDto[] = [];
+  /** Automatic sends on hold for the coach's account (2026-12-22), read once. */
+  sendingPaused: SendingPaused | null = null;
+  private sendingPausedAsked = false;
   private readonly destroy$ = new Subject<void>();
 
   /**
@@ -1982,7 +1986,7 @@ export class ProfilClientComponent {
 
   /** The next automatic send of a plan: « mar. 9 déc., 08:00 » (the year when it is not this one). */
   plannedSendDate(item: ClientScheduleItemDto | null | undefined): string {
-    return sendDate(item?.dueAt, this.currentLang);
+    return plannedSendDate(this.translate, item, this.clientFirstName, this.currentLang);
   }
 
 
@@ -2082,6 +2086,23 @@ export class ProfilClientComponent {
     this.loadAssignedPage();
     this.loadScheduledItems();
     this.loadSignupAnswers();
+    this.loadSendingPaused();
+  }
+
+  /** « Envois en pause » (2026-12-22): asked once, an error reads as not paused. */
+  private loadSendingPaused(): void {
+    if (this.sendingPausedAsked) return;
+    this.sendingPausedAsked = true;
+    this.formsApi.getSendingPaused().pipe(takeUntil(this.destroy$)).subscribe((state) => (this.sendingPaused = state));
+  }
+
+  get isSendingPaused(): boolean {
+    return !!this.sendingPaused?.paused;
+  }
+
+  /** The client's zone from a planned send (the server gives it there), for « (heure de Julie) ». */
+  get clientTimeZone(): string | null {
+    return this.plannedItems.find((item) => !!item.timeZone)?.timeZone ?? null;
   }
 
   /**
@@ -2699,7 +2720,8 @@ export class ProfilClientComponent {
 
   /** « Chaque lundi à 8 h », « Une seule fois, le mardi 23 décembre à 8 h ». */
   planLine(item: ClientScheduleItemDto): string {
-    return whenLine(this.translate, item.schedule, item.dueAt, this.isRepeating(item), this.currentLang);
+    return whenLine(this.translate, item.schedule, item.dueAt, this.isRepeating(item), this.currentLang,
+      item.timeZone, this.clientFirstName);
   }
 
   scheduleFrequencyLabel(item: ClientScheduleItemDto): string {

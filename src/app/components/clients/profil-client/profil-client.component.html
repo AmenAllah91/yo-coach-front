@@ -683,13 +683,16 @@
       [class.active]="activeTab === 'checkins'"
     >
       <!-- The automatic sends (one line each), and sending one now -->
+      <!-- Sends on hold for the coach's account (2026-12-22) -->
+      <app-checkins-paused [state]="sendingPaused"></app-checkins-paused>
       <div class="ck-top">
         <div class="ck-plans">
           <!-- One sentence per send, then « Modifier » and « Arrêter » (2026-12-22) -->
           <p class="ck-plan" *ngFor="let s of plannedItems">
             <i class="far fa-clock" aria-hidden="true"></i>
             <span><b>{{ s.formTitle }}</b> · {{ planLine(s) }}</span>
-            <span *ngIf="isRepeating(s) && plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
+            <span *ngIf="isSendingPaused" class="ck-plan__paused">· {{ 'CIWHEN.PAUSED_LINE' | translate }}</span>
+            <span *ngIf="!isSendingPaused && isRepeating(s) && plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
             <span aria-hidden="true">·</span>
             <button type="button" class="ck-link" (click)="editPlanned = s">{{ 'CIWHEN.MODIFY' | translate }}</button>
             <span aria-hidden="true">·</span>
@@ -1125,7 +1128,7 @@
           <div class="config-item">
             <span class="config-label">{{ (isRepeating(selectedSchedule) ? 'SCHED.NEXT_SEND' : 'SCHED.SENDS_ON') | translate }}</span>
             <span class="config-value">
-              <i class="far fa-calendar-alt"></i> {{ plannedSendDate(selectedSchedule) }}
+              <i class="far fa-calendar-alt"></i> {{ isSendingPaused ? ('CIWHEN.PAUSED_LINE' | translate) : plannedSendDate(selectedSchedule) }}
             </span>
           </div>
 
@@ -1738,6 +1741,7 @@
 <app-checkin-when-edit
   [item]="editPlanned"
   [who]="clientFirstName"
+  [paused]="isSendingPaused"
   (closed)="editPlanned = null"
   (saved)="editPlanned = null; loadScheduledItems()"
 ></app-checkin-when-edit>
@@ -1747,6 +1751,8 @@
   [fullName]="fullName"
   [preselectFormId]="preselectFormId"
   [planned]="plannedItems"
+  [paused]="isSendingPaused"
+  [clientTimeZone]="clientTimeZone"
   (assignForm)="onAssignFormFromModal($event)"
   (closeModal)="closeAssignFlow()"
   (backClick)="backToAssignModal()"

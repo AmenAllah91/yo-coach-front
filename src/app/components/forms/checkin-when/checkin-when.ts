@@ -1,6 +1,7 @@
 import { TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { FormScheduleDto } from '../../../models/client-schedule.model';
+import { clientTimeSuffix, wallClock, withClientTime } from '../client-time';
 
 /**
  * Simple check-ins (2026-12-22): one question « Quand ? » everywhere a check-in is sent, and one sentence that says
@@ -78,7 +79,7 @@ export function defaultWhen(now: Date = new Date()): CheckinWhen {
 
 /** The answer a send already has (« Modifier »), or an old template's rhythm as a first answer. */
 export function whenFromSchedule(schedule: FormScheduleDto | null | undefined, dueAt?: string | null,
-                                 now: Date = new Date()): CheckinWhen {
+                                 now: Date = new Date(), timeZone?: string | null): CheckinWhen {
   const base = defaultWhen(now);
   const time = schedule?.time ? String(schedule.time).slice(0, 5) : base.time;
   const frequency = (schedule?.frequency || '').toUpperCase();
@@ -92,8 +93,10 @@ export function whenFromSchedule(schedule: FormScheduleDto | null | undefined, d
     return { ...base, choice: 'MONTHLY', time, monthDay };
   }
   if (dueAt) {
-    const at = new Date(dueAt);
-    if (!Number.isNaN(at.getTime())) {
+    const sent = new Date(dueAt);
+    if (!Number.isNaN(sent.getTime())) {
+      // The client's day and hour: what the server reads back (2026-12-22).
+      const at = wallClock(sent, timeZone);
       const hh = String(at.getHours()).padStart(2, '0');
       const mm = String(at.getMinutes()).padStart(2, '0');
       return { ...base, choice: 'ONCE', date: isoDay(at), time: `${hh}:${mm}` };
@@ -186,13 +189,26 @@ function monthDayText(translate: TranslateService, day: number | 'END'): string 
  * The sentence shown before « Assigner » and after it: who gets what, when, and until when to answer.
  * {@code who}: the client's first name, or « Chacun de vos 3 clients ».
  */
+export interface WhenSentenceOptions {
+  /** Sends on hold: « Il partira quand votre compte sera débloqué. » at the end. */
+  paused?: boolean;
+  /** The client's zone: « 8 h (heure de Julie) » when the coach's clock reads another hour. */
+  clientTimeZone?: string | null;
+}
+
 export function whenSentence(translate: TranslateService, when: CheckinWhen, who: string, title: string,
-                             lang?: string, now: Date = new Date()): string {
+                             lang?: string, now: Date = new Date(), options: WhenSentenceOptions = {}): string {
+  const sentence = whenSentenceText(translate, when, who, title, lang, now, options);
+  return options.paused ? sentence + ' ' + translate.instant('CIWHEN.S_PAUSED') : sentence;
+}
+
+function whenSentenceText(translate: TranslateService, when: CheckinWhen, who: string, title: string,
+                          lang: string | undefined, now: Date, options: WhenSentenceOptions): string {
   const first = firstSend(when, now);
   const params = {
     who: who || translate.instant('CIWHEN.WHO_CLIENT'),
     title: title || translate.instant('CIWHEN.THIS_CHECKIN'),
-    time: prettyTime(when.time, lang),
+    time: withClientTime(prettyTime(when.time, lang), clientTimeSuffix(translate, options.clientTimeZone, who, now)),
     date: longDay(first, lang),
     first: longDay(first, lang),
     day: when.choice === 'MONTHLY' ? monthDayText(translate, when.monthDay) : weekdayName(when.weekday, lang),
@@ -213,14 +229,18 @@ export function whenSentence(translate: TranslateService, when: CheckinWhen, who
 
 /** The short line of a planned send in a list: « Chaque lundi à 8 h », « Une seule fois, le mardi 23 décembre à 8 h ». */
 export function whenLine(translate: TranslateService, schedule: FormScheduleDto | null | undefined,
-                         dueAt: string | null | undefined, repeats: boolean, lang?: string): string {
+                         dueAt: string | null | undefined, repeats: boolean, lang?: string,
+                         timeZone?: string | null, who = ''): string {
   const frequency = (schedule?.frequency || '').toUpperCase();
   if (!repeats || !frequency) {
-    const at = dueAt ? new Date(dueAt) : null;
-    if (!at || Number.isNaN(at.getTime())) return translate.instant('CIWHEN.L_ONCE_NODATE');
+    const sent = dueAt ? new Date(dueAt) : null;
+    if (!sent || Number.isNaN(sent.getTime())) return translate.instant('CIWHEN.L_ONCE_NODATE');
+    // Day and hour at the client's place, said so when the coach's clock differs (2026-12-22).
+    const at = wallClock(sent, timeZone);
     const hh = String(at.getHours()).padStart(2, '0');
     const mm = String(at.getMinutes()).padStart(2, '0');
-    return translate.instant('CIWHEN.L_ONCE', { date: longDay(at, lang), time: prettyTime(`${hh}:${mm}`, lang) });
+    const time = withClientTime(prettyTime(`${hh}:${mm}`, lang), clientTimeSuffix(translate, timeZone, who, sent));
+    return translate.instant('CIWHEN.L_ONCE', { date: longDay(at, lang), time });
   }
   const time = prettyTime(schedule?.time ? String(schedule.time).slice(0, 5) : DEFAULT_WHEN_TIME, lang);
   const days = (schedule?.daysOfWeek || []).map((d) => String(d).toUpperCase() as WeekDay)
@@ -265,4 +285,14 @@ export function whenProblem(translate: TranslateService, res: { created?: unknow
 /** True when the answer repeats (« Chaque … »): it replaces the series this client already has for the check-in. */
 export function whenRepeats(when: CheckinWhen): boolean {
   return when.choice === 'WEEKLY' || when.choice === 'BIWEEKLY' || when.choice === 'MONTHLY';
+}
+
+/** The orange « Envois en pause » text for the server's reason (2026-12-22); a reason not known reads as the plan's. */
+export function pausedTextKey(reason: string | null | undefined): string {
+  return reason === 'READ_ONLY' ? 'CIWHEN.PAUSED_READ_ONLY' : 'CIWHEN.PAUSED_PLAN';
+}
+
+/** A read-only account can also come back by keeping 3 clients (« Garder mes clients »). */
+export function pausedKeepsClients(reason: string | null | undefined): boolean {
+  return reason === 'READ_ONLY';
 }
