@@ -865,6 +865,7 @@
   "PROGRAM_ISSUE_SERVINGS": "Day {{day}}, meal {{meal}}: servings must be greater than 0.",
   "PROGRAM_ISSUE_FOOD_NAME": "Day {{day}}, meal {{meal}}, food {{food}}: choose a food.",
   "PROGRAM_ISSUE_FOOD_QUANTITY": "Day {{day}}, meal {{meal}}, food {{food}}: enter a quantity above 0.",
+  "PROGRAM_ISSUE_FOOD_MACROS": "Day {{day}}, meal {{meal}}, food {{food}}: calories and macros cannot be negative.",
   "PROGRAM_ISSUE_FOOD_UNIT": "Day {{day}}, meal {{meal}}, food {{food}}: choose a unit.",
   "PROGRAM_ISSUE_MEAL_TARGETS": "Day {{day}}, meal {{meal}}: complete the macros (protein, carbs, fat, calories).",
   "PROGRAM_ISSUE_DAY_TARGETS": "Day {{day}}: complete the day's macros (protein, carbs, fat, calories).",
