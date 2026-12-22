@@ -6,7 +6,7 @@ export function formatLeadAnswer(answer: LeadAnswer, translate: TranslateService
   const first = answer.values?.[0] ?? '';
   switch (answer.type) {
     case 'YES_NO': return translate.instant(first === 'YES' ? 'YES' : 'NO');
-    case 'SCALE': return `${first}/10`;
+    case 'SCALE': return `${first}/${answer.scaleMax || 10}`;
     default: return (answer.values || []).join(', ');
   }
 }

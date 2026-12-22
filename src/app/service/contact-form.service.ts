@@ -21,6 +21,8 @@ export interface ContactQuestion {
   highlight: boolean;
   /** 'MESSAGE': the answer is also the lead's message. */
   role?: string | null;
+  /** A rating's top, like the check-ins: 5 (stars) or 10. Null: saved before 2026-12-22, from 0 to 10. */
+  scaleMax?: number | null;
 }
 
 export interface ContactFormTemplate {
@@ -35,6 +37,16 @@ export interface ContactFormTemplate {
 export interface ContactFormTemplates {
   templates: ContactFormTemplate[];
   readyQuestions: ContactQuestion[];
+}
+
+/** The kinds a coach picks from, named and ordered like the check-ins (one « Multiple choice », several answers as a box). */
+export const CONTACT_PICKER_TYPES: ContactQuestionType[] = ['SHORT_TEXT', 'LONG_TEXT', 'SINGLE_CHOICE', 'SCALE', 'YES_NO', 'NUMBER'];
+
+/** The marks a visitor can give: 1–5 (stars), 1–10, or 0–10 for a rating saved before 2026-12-22. */
+export function scaleMarks(question: { scaleMax?: number | null }): number[] {
+  const low = question.scaleMax ? 1 : 0;
+  const high = question.scaleMax || 10;
+  return Array.from({ length: high - low + 1 }, (_, i) => low + i);
 }
 
 export function hasChoices(type: ContactQuestionType): boolean {
