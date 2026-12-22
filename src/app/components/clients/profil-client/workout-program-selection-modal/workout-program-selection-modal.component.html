@@ -115,6 +115,7 @@
         <!-- Schedule: one date, what changes on the client's calendar (backlog-programmes.md A2/A5) -->
         <div class="select-program-schedule" *ngIf="selectedProgram">
           <h4>{{ 'PROGRAM_SCHEDULE' | translate }}</h4>
+          <p class="select-program-empty-warning" *ngIf="selectedEmpty" role="alert">{{ 'ASSIGN_FLOW.PROGRAM_EMPTY' | translate }}</p>
           <!-- What the client will see (backlog-programmes.md R5) -->
           <app-assign-visibility-note kind="workout" [program]="selectedProgram"></app-assign-visibility-note>
           <app-assign-schedule

@@ -2388,9 +2388,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       error: (error) => {
         this.removing = false;
         // The client already trained in it: the server keeps it (its history), and says so.
-        if (target.kind === 'workout' && isHasActivityError(error)) {
+        if (isHasActivityError(error)) {
           this.removeTarget = null;
-          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          const key = target.kind === 'workout' ? 'CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY' : 'CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY_NUTRITION';
+          this.toast.show({ type: 'warning', title: this.translate.instant(key), duration: 10000 });
           return;
         }
         this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });

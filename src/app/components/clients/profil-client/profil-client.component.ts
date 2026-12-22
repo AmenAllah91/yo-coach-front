@@ -51,7 +51,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
-import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, todayIso } from '@shared/models/program-schedule';
+import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, isEmptyWorkoutProgram, isProgramEmptyError, todayIso } from '@shared/models/program-schedule';
 import { PROGRAM_FILE_ACCEPT, programFileProblem, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ClientHeaderStatus, ClientProfilePanelComponent } from '../shared/client-profile-panel.component';
 import { ClientActivityDetailComponent } from './client-activity/client-activity-detail.component';
@@ -3350,6 +3350,11 @@ export class ProfilClientComponent {
 
     const program = this.pendingCreatedWorkoutToAssign;
     this.pendingCreatedWorkoutToAssign = null;
+    // Nothing to give (no exercise): said before asking the server, which refuses it too (PROGRAM_EMPTY).
+    if (isEmptyWorkoutProgram(program)) {
+      this.toastService.show({ type: 'warning', title: this.translate.instant('ASSIGN_FLOW.PROGRAM_EMPTY'), duration: 10000 });
+      return;
+    }
 
     const startDate = program.startDate || new Date().toISOString().slice(0, 10);
     const workoutDays = program.workoutDays || [];
@@ -3385,6 +3390,10 @@ export class ProfilClientComponent {
         });
       },
       error: (err) => {
+        if (isProgramEmptyError(err)) {
+          this.toastService.show({ type: 'warning', title: this.translate.instant('ASSIGN_FLOW.PROGRAM_EMPTY'), duration: 10000 });
+          return;
+        }
         console.error('Failed to assign newly created workout:', err);
       },
     });
