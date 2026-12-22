@@ -56,7 +56,7 @@ import {
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
-import { mealCopyName, mealDisplayName, newMealName } from '@shared/models/meal-name';
+import { mealCopyName, mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
 import { FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
 import { SwappableFoods, clientCanSwap, swappableFoods } from '../food-servings/client-swap-mark';
 import { Subscription } from 'rxjs';
@@ -523,7 +523,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     day.meals = day.meals || [];
     day.meals.forEach((meal, index) => {
       meal.id = meal.id || this.newLocalId();
-      meal.name = meal.name || `Meal ${index + 1}`;
+      meal.name = meal.name || newMealName(index, this.translate);
       meal.mealTime = meal.mealTime || '';
       meal.foods = meal.foods || [];
       meal.directions = meal.directions || [];
@@ -1000,7 +1000,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     const clone: Meal = freshMealCopy(JSON.parse(JSON.stringify(meal)));
     clone.mealTime = '';
     // « Déjeuner (copie) », « Repas 2 (copie) » : never two meals of the same name.
-    clone.name = mealCopyName(meal, Math.max(0, this.selectedDay.meals.indexOf(meal)), this.translate);
+    clone.name = mealCopyName(meal, this.selectedDay.meals.length, this.translate);
     this.selectedDay.meals.push(clone);
     this.recalcDayTargets(this.selectedDay);
   }
@@ -1318,6 +1318,9 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   }
 
   recalcDayTargets(day: MealDay) {
+    // Called after every change of the day's meals (added, removed, moved, duplicated, copied) and before saving:
+    // « Repas N » stored = « Repas N » shown = what the client's app shows.
+    renumberMeals(day.meals, this.translate);
     // The options get their own totals; the day counts option 1 only (meal.foods): they are alternatives, not more food.
     (day.meals || []).forEach((meal) => {
       this.recalcMealTargets(meal);

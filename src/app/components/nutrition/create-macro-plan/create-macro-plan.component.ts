@@ -39,7 +39,7 @@ import { DayMacroSplitComponent } from '../day-macro-split/day-macro-split.compo
 import { MacroGrams, nutritionDayLocked } from '../nutrition-scale';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
-import { mealDisplayName, newMealName } from '@shared/models/meal-name';
+import { mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
 
 @Component({
   selector: 'app-create-macro-plan',
@@ -764,6 +764,9 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   }
 
   updateDayTotals(day: MealDay) {
+    // Called after every change of the day's meals (added, removed, moved, duplicated, copied) and before saving:
+    // « Repas N » stored = « Repas N » shown = what the client's app shows.
+    renumberMeals(day.meals, this.translate);
     const totals = day.meals.reduce(
       (acc, m) => ({
         proteinG: acc.proteinG + (m.mealTargets.proteinG || 0),

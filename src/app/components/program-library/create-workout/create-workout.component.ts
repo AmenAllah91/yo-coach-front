@@ -34,7 +34,7 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
-import { isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
 import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -905,14 +905,18 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private emptyOnLeave(): boolean {
     if (this.savedAt || this.clientId || this.readOnly) return false;
     if (this.autoCreatedId && this.facade.plan?.id !== this.autoCreatedId) return false;
-    // Never saved by the coach: what the server holds is the empty program created on opening, even when exercises
-    // were added then left with « Quitter sans enregistrer ».
+    // Never saved here: what this tab sent is the empty program created on opening, even when exercises were added
+    // then left with « Quitter sans enregistrer ». Another tab may have filled and saved it: checked on the server.
     return true;
   }
 
-  /** Silent: no message, a failure leaves the empty program as it was. */
+  /**
+   * Silent: no message, a failure leaves the program as it was. Read again from the server first (2026-12-22): removed
+   * only if it still has no exercise on any day and is not a PDF / Excel program, so a program filled and saved in
+   * another tab is never lost. The library list leaves it out meanwhile, then reloads.
+   */
   private discardEmptyProgram(id: string): void {
-    this.workoutService.deleteWorkout(id, true, true).subscribe({ error: () => undefined });
+    this.workoutService.discardIfStillEmpty(id, (plan) => isEmptyWorkoutProgram({ ...plan, workoutDays: plan?.workoutDays || [] }));
   }
 
   retryLoadPlan(): void {
