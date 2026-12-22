@@ -3125,6 +3125,7 @@ body.client-preview-open { overflow: hidden; }
 .ck-plans { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ck-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: light-dark(#5b6678, #a9afb7); font-size: 13px; }
 .ck-plan i { color: light-dark(#44b4df, #52b8e4); }
+.ck-plan__paused { font-weight: 700; color: light-dark(#c2410c, #fdba74); }
 .ck-link { padding: 0; border: 0; background: none; color: light-dark(#168bb5, #52b8e4); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ck-link--danger { margin: 8px 12px 4px; color: light-dark(#b91c1c, #fca5a5); }
 .ck-top .btn-add-checkin { flex: 0 0 auto; margin-inline-start: auto; border-radius: 8px; }

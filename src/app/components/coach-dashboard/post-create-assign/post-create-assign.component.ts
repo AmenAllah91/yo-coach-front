@@ -21,7 +21,7 @@ import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isRetu
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
 import { listenToCreated } from '@shared/created-to-assign';
 import { CheckinWhenComponent } from '../../forms/checkin-when/checkin-when.component';
-import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../../forms/checkin-when/checkin-when';
+import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenProblem, whenRequest } from '../../forms/checkin-when/checkin-when';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -67,6 +67,9 @@ export class PostCreateAssignComponent implements OnInit {
   /** A check-in that repeats: « Jusqu'au … » / « Sans fin » instead of a date (2026-12-09). */
   /** « Quand ? » of a check-in (2026-12-22). */
   when: CheckinWhen = defaultWhen();
+  /** Sends on hold for the coach's account (2026-12-22), read once for the first check-in. */
+  sendingPaused = false;
+  private sendingPausedAsked = false;
   saving = false;
   error: string | null = null;
 
@@ -250,6 +253,11 @@ export class PostCreateAssignComponent implements OnInit {
     const schedule = this.pendingAssign?.type === 'checkin' ? this.pendingAssign.item?.schedule : null;
     this.when = schedule ? whenFromSchedule(schedule) : defaultWhen();
     this.error = null;
+    if (this.pendingAssign?.type === 'checkin' && !this.sendingPausedAsked) {
+      this.sendingPausedAsked = true;
+      this.formsApi.getSendingPaused().pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((state) => (this.sendingPaused = state.paused));
+    }
     if (this.clients.length) return;
     this.clientService.getActiveClientsForAssignment(this.coachId, true).subscribe({
       next: (clients: any[]) => {
@@ -298,7 +306,19 @@ export class PostCreateAssignComponent implements OnInit {
         ),
         finalize(() => (this.saving = false)),
       )
-      .subscribe({ next: () => this.done(), error: (err) => this.fail('ASSIGN_CHECK_IN_ERROR', err) });
+      .subscribe({
+        next: (res: any) => {
+          // Refused for this client (already to fill, already planned that day): said, the window stays open.
+          const problem = whenProblem(this.translate, res, this.whenWho);
+          if (problem) {
+            this.saving = false;
+            this.error = problem;
+            return;
+          }
+          this.done();
+        },
+        error: (err) => this.fail('ASSIGN_CHECK_IN_ERROR', err),
+      });
   }
 
   get isFileProgram(): boolean {

@@ -1,4 +1,5 @@
 import { CheckinWhenEditComponent } from '../checkin-when/checkin-when-edit.component';
+import { CheckinsPausedComponent } from '../checkin-when/checkins-paused.component';
 import { whenLine } from '../checkin-when/checkin-when';
 import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {RouterModule} from '@angular/router';
@@ -15,13 +16,13 @@ import {
   FormAssignment, PageResponse,
 } from '../services/assignments-api.service';
 import { CheckinInboxService } from '../../../service/checkin-inbox.service';
-import { FormsApiService } from '../services/forms-api.service';
+import { FormsApiService, SendingPaused } from '../services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../checkin-detail/checkin-detail.component';
 import {ClientService} from "../../../service/client.service";
 import {ActivatedRoute, Router} from '@angular/router';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
-import { sendDate } from '../schedule-rhythm';
+import { plannedSendDate, sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
 /** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
@@ -91,7 +92,7 @@ const REMIND_MESSAGES: Record<RemindOutcome, string> = {
 @Component({
   selector: 'app-manage-checkins',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent],
+  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent, CheckinsPausedComponent],
   templateUrl: './manage-checkins.component.html',
   styleUrl: './manage-checkins.component.scss'
 })
@@ -176,6 +177,27 @@ export class ManageCheckinsComponent implements OnInit {
   ngOnInit(): void {
     this.pendingAssignmentId = this.route.snapshot.queryParamMap.get('assignmentId');
     this.loadAssignments(true);
+    // « Envois en pause » (2026-12-22): read once, an error reads as not paused.
+    this.formsApi.getSendingPaused().subscribe((state) => (this.sendingPaused = state));
+  }
+
+  /** Automatic sends on hold for the coach's account (2026-12-22). */
+  sendingPaused: SendingPaused | null = null;
+
+  get isSendingPaused(): boolean {
+    return !!this.sendingPaused?.paused;
+  }
+
+  /** « Julie » for « Julie Martin ». */
+  private firstNameOf(row: CheckinRow): string {
+    return (row.name || '').trim().split(/\s+/)[0] || '';
+  }
+
+  /** When a planned send leaves, in the client's day and hour (« (heure de Julie) » when the coach's differs). */
+  private plannedDate(row: CheckinRow): string {
+    return row.planned
+      ? plannedSendDate(this.translate, row.planned, this.firstNameOf(row), this.translate.currentLang)
+      : sendDate(row.dueAt, this.translate.currentLang);
   }
 
   goBack(): void { window.history.back(); }
@@ -901,7 +923,9 @@ export class ManageCheckinsComponent implements OnInit {
       case 'upcoming': return row.days === 1 ? t('CHK_DUE_TOMORROW') : t('CHK_DUE_IN_DAYS', row.days);
       case 'no_due': return t('CHK_NO_DUE_DATE');
       case 'reviewed': return this.translate.instant('CHK_REVIEWED_ON', { date: this.formatDate(row.reviewedAt ?? row.submittedAt) });
-      case 'scheduled': return this.translate.instant('CHK_SENDS_ON', { date: sendDate(row.dueAt, this.translate.currentLang) });
+      case 'scheduled':
+        if (this.isSendingPaused) return this.translate.instant('CIWHEN.PAUSED_LINE');
+        return this.translate.instant('CHK_SENDS_ON', { date: this.plannedDate(row) });
     }
   }
 
@@ -923,7 +947,8 @@ export class ManageCheckinsComponent implements OnInit {
   rhythm(row: CheckinRow): string {
     if (!row.planned) return '';
     const repeats = row.planned.source !== 'ONE_TIME' && !!row.planned.schedule?.frequency;
-    return whenLine(this.translate, row.planned.schedule, row.planned.dueAt, repeats, this.translate.currentLang);
+    return whenLine(this.translate, row.planned.schedule, row.planned.dueAt, repeats, this.translate.currentLang,
+      row.planned.timeZone, this.firstNameOf(row));
   }
 
   /** The planned send « Modifier » is open for (2026-12-22), with the client's first name. */
@@ -933,7 +958,7 @@ export class ManageCheckinsComponent implements OnInit {
   modifyScheduled(row: CheckinRow, event?: Event): void {
     event?.stopPropagation();
     if (!row.planned) return;
-    this.editPlannedWho = (row.name || '').trim().split(/\s+/)[0] || '';
+    this.editPlannedWho = this.firstNameOf(row);
     this.editPlanned = { ...row.planned, formTitle: row.planned.formTitle || row.formName };
   }
 
@@ -1147,7 +1172,7 @@ export class ManageCheckinsComponent implements OnInit {
     const result = await Swal.fire({
       title: this.translate.instant('CHK_STOP_SCHEDULED_TITLE'),
       text: this.translate.instant(once ? 'CHK_STOP_SCHEDULED_ONCE_TEXT' : 'CHK_STOP_SCHEDULED_TEXT',
-        { client: row.name, form: row.formName, date: sendDate(row.dueAt, this.translate.currentLang) }),
+        { client: row.name, form: row.formName, date: this.plannedDate(row) }),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: this.translate.instant('CHK_STOP_SCHEDULED_CONFIRM'),

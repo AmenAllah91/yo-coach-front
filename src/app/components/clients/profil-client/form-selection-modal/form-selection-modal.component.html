@@ -36,6 +36,9 @@
         [when]="when"
         [who]="firstName"
         [title]="selectedForm.name"
+        [replaces]="replaces"
+        [paused]="paused"
+        [clientTimeZone]="clientTimeZone"
         [showErrors]="true"
         (whenChange)="when = $event"
       ></app-checkin-when>
