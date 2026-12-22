@@ -18,8 +18,7 @@ import { ChoosePlanTypeModalComponent, NutritionPlanChoice } from 'app/component
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { WorkoutsClientTabComponent } from './workouts-client-tab/workouts-client-tab.component';
 import { NutritionClientTabComponent } from './nutrition-client-tab/nutrition-client-tab.component';
-import { NutritionSelectionModalComponent } from './nutrition-selection-modal/nutrition-selection-modal.component';
-import { WorkoutProgramSelectionModalComponent } from './workout-program-selection-modal/workout-program-selection-modal.component';
+import { ModalAssignToclientComponent } from '../modal-assign-toclient/modal-assign-toclient.component';
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
 import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
@@ -158,8 +157,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     ChoosePlanTypeModalComponent,
     WorkoutsClientTabComponent,
     NutritionClientTabComponent,
-    NutritionSelectionModalComponent,
-    WorkoutProgramSelectionModalComponent,
+    ModalAssignToclientComponent,
     AssignSelectModalComponent,
     FormSelectionModalComponent,
     ClientFileActionsComponent,
@@ -873,11 +871,6 @@ export class ProfilClientComponent {
   profileImportNutritionSaving = false;
   profileImportNutritionError = '';
 
-  nutritionSelectionList: any[] = [];
-  nutritionSelectionPage = 0;
-  nutritionSelectionTotalPages = 0;
-  nutritionSelectionLoading = false;
-  nutritionSelectionSearch = '';
   assignedAssignments: FormAssignment[] = [];
   loadingAssignments = false;
   assignmentsError: string | null = null;
@@ -2737,55 +2730,6 @@ export class ProfilClientComponent {
     return isFilePlan(plan);
   }
 
-  get nutritionSelectionPrograms(): any[] {
-    const baseList = this.nutritionFileEnabled === false
-      ? this.nutritionSelectionList.filter((plan) => !this.isFileNutritionPlan(plan))
-      : this.nutritionSelectionList;
-
-    if (this.nutritionSelectionMode === 'APP') {
-      return baseList.filter((plan) => !this.isFileNutritionPlan(plan));
-    }
-
-    if (this.nutritionSelectionMode === 'FILES') {
-      return this.nutritionFileEnabled === false
-        ? []
-        : baseList.filter((plan) => this.isFileNutritionPlan(plan));
-    }
-
-    return baseList;
-  }
-
-  getAllNutrition(page = 0, search = this.nutritionSelectionSearch) {
-    this.nutritionSelectionLoading = true;
-    this.nutritionSelectionSearch = search;
-    const apiPlanType = this.nutritionSelectionMode === 'APP'
-      ? 'APP'
-      : this.nutritionSelectionMode === 'FILES' ? 'FILES' : 'ALL';
-
-    this.nutritionService.getNutritionPlans(page, 12, apiPlanType, search, true)
-      .pipe(finalize(() => (this.nutritionSelectionLoading = false)))
-      .subscribe((res: any) => {
-        this.nutritionSelectionPage = Number(res?.number ?? page);
-        this.nutritionSelectionTotalPages = Number(res?.totalPages ?? 0);
-        this.nutritionSelectionList = (res?.content || [])
-          .filter((plan: any) => !plan.client)
-          .map((plan: any) => ({
-            ...plan,
-            status: 'upcoming',
-            totalDays: this.isFileNutritionPlan(plan) ? 0 : (plan.mealDays?.length || 0),
-            calories: this.isFileNutritionPlan(plan) ? null : (plan.mealDays?.[0]?.dayTargets?.calories ?? null),
-          }));
-      });
-  }
-
-  searchNutritionPrograms(search: string): void {
-    this.getAllNutrition(0, search);
-  }
-
-  changeNutritionProgramsPage(page: number): void {
-    this.getAllNutrition(page);
-  }
-
   openDirectWorkoutSelection(): void {
     if (!this.canCoach()) return;
     this.assignType = 'WORKOUT';
@@ -2848,10 +2792,6 @@ export class ProfilClientComponent {
 
     if (this.assignType === 'NUTRITION') {
       this.nutritionSelectionMode = 'ALL';
-      this.nutritionSelectionList = [];
-      this.nutritionSelectionPage = 0;
-      this.nutritionSelectionSearch = '';
-      this.getAllNutrition(0, '');
       this.showNutritionSelectionModal = true;
       return;
     }
@@ -2903,10 +2843,6 @@ export class ProfilClientComponent {
 
     this.nutritionSelectionMode = mode;
     this.showNutritionExistingTypeModal = false;
-    this.nutritionSelectionList = [];
-    this.nutritionSelectionPage = 0;
-    this.nutritionSelectionSearch = '';
-    this.getAllNutrition(0, '');
     this.showNutritionSelectionModal = true;
   }
 
@@ -3334,11 +3270,11 @@ export class ProfilClientComponent {
     this.showChooseModal = false;
   }
 
-  /** The selection window assigned the program itself (backlog-programmes.md A7): close and read the lists again. */
-  onAssignNutritionFromModal(_payload: { program: any; startDate: string; result: any }) {
-    this.showNutritionSelectionModal = false;
+  /** The assignment window assigned the program itself (backlog-programmes.md A7): the lists are read again. */
+  onAssignedFromProfile(kind: 'WORKOUT' | 'NUTRITION'): void {
     this.loadDashboardPrograms();
-    this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
+    if (kind === 'WORKOUT') this.workoutsTab?.getWorkOutPlanByCoachAndClient(this.userid, this.clientId);
+    else this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
   }
 
   private daysBetweenInclusive(startDate: string, endDate: string): number {
@@ -3470,35 +3406,6 @@ export class ProfilClientComponent {
       error: (err) => {
         console.error('Failed to assign newly created nutrition plan:', err);
       },
-    });
-  }
-
-  onAssignWorkoutFromModal(payload: {
-    program: any;
-    startDate: string;
-    endDate: string | null;
-    result?: any;
-  }) {
-    // The selection modal performs the assign request itself.
-    // If result exists, just close and refresh.
-    if (payload?.result) {
-      this.showProgramSelectionModal = false;
-      this.loadDashboardPrograms();
-      this.workoutsTab?.getWorkOutPlanByCoachAndClient(this.userid, this.clientId);
-      return;
-    }
-
-    const { program, startDate, endDate } = payload;
-
-    const item = { ...program };
-    item.startDate = startDate;
-    item.endDate = endDate;
-    item.client = this.client;
-
-    this.workoutService.assignWorkout(item.id, item).subscribe(() => {
-      this.showProgramSelectionModal = false;
-      this.loadDashboardPrograms();
-      this.workoutsTab?.getWorkOutPlanByCoachAndClient(this.userid, this.clientId);
     });
   }
 

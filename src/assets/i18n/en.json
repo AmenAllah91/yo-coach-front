@@ -700,6 +700,8 @@
   "SAVED_SHORT": "Saved",
   "WORKOUT_SAVE_ERROR": "Unable to save. Your changes are still here. Please retry.",
   "WORKOUT_SAVE_PLAN_CHANGED": "This program was changed somewhere else. Reload it to see the latest version.",
+  "NUTRITION_SAVE_PLAN_CHANGED": "This plan was changed elsewhere in the meantime. Reload to see the latest version.",
+  "RELOAD_PAGE": "Reload",
   "WORKOUT_DATE_CONFIRM": "Recalculate every week and day date from the new start date?",
   "WORKOUT_SHOW": "Show",
   "WORKOUT_HIDE": "Hide",
@@ -2691,6 +2693,7 @@
   "NUTRITION_DAY_LOCKED_HINT": "Its meals and what they logged stay as they are. You can change the next days.",
   "NUTRITION_DAY_MOVE_LOCKED_TITLE": "This day cannot go there",
   "NUTRITION_DAY_MOVE_LOCKED_TEXT": "Past days and days the client already followed stay in place.",
+  "PROGRAM_DAY_PAST_LOCKED": "Past day: it can no longer be changed.",
   "NUTRITION_LOAD_ERROR": "This nutrition plan could not be loaded.",
   "NUTRITION_PLANS_LOAD_ERROR": "The nutrition plans could not be loaded.",
   "NUTRITION_PLAN_DELETE_ERROR": "The nutrition plan could not be deleted. Try again.",
@@ -5876,7 +5879,10 @@
     "UNDONE_CHANGE": "Change undone",
     "UNDO_CHANGE_EXPIRED": "It is too late to undo this change.",
     "UNDO_ASSIGN": "Undo the assignment",
-    "UNDO_ASSIGN_HINT": "For 15 seconds you can go back: the clients get their previous calendar back."
+    "UNDO_ASSIGN_HINT": "For 15 seconds you can go back: the clients get their previous calendar back.",
+    "CHANGE_PROGRAM": "Choose another program",
+    "CHANGE_PLAN": "Choose another plan",
+    "PROGRAMS_NOT_LOADED": "The list could not be loaded."
   },
   "CLIENT_PROGRAMS": {
     "TITLE_WORKOUT": "Workout programs",
@@ -6088,6 +6094,7 @@
     "OVERWRITE": "{{count}} days that already have content will be replaced.",
     "KEEP_FILLED_ONE": "1 day already planned stays as it is: only empty days receive the copy.",
     "KEEP_FILLED": "{{count}} days already planned stay as they are: only empty days receive the copy.",
+    "REPLACE_FILLED": "Also replace the days already filled",
     "CONFIRM_NONE": "Choose days",
     "CONFIRM_ONE": "Copy onto 1 day",
     "CONFIRM": "Copy onto {{count}} days",

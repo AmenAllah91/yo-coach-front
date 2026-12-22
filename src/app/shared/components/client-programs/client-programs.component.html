@@ -384,6 +384,12 @@
       </button>
     </div>
 
+    <!-- The same choice as every copy window: only the empty days, unless this is ticked. -->
+    <label class="cp-repeat-replace">
+      <input type="checkbox" [checked]="r.replace" [disabled]="r.saving" (change)="setRepeatReplace($any($event.target).checked)" />
+      <span>{{ 'COPY_DAYS.REPLACE_FILLED' | translate }}</span>
+    </label>
+
     <!-- What will happen (read from the server, nothing saved yet) -->
     <div class="cp-repeat-preview" aria-live="polite">
       <p class="cp-repeat-loading" *ngIf="r.loading">

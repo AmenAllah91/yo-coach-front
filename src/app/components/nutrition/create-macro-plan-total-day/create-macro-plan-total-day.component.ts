@@ -426,9 +426,14 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
       CALCUL AUTOMATIQUE DES CALORIES
   ------------------------------------------------*/
   /** « Jour libre »: no targets that day (the client sees a free day). */
-  /** Un jour que le client a déjà suivi : lecture seule, avec un bandeau (le serveur le garde tel quel). */
+  /** Un jour déjà suivi par le client, ou passé : lecture seule, avec un bandeau (le serveur garde les jours passés). */
   get dayLocked(): boolean {
-    return !this.draft.readOnly && this.clientMode.dayDone(this.selectedDay);
+    return !this.draft.readOnly && this.clientMode.dayLocked(this.selectedDay);
+  }
+
+  /** Jour passé que le client n'a pas suivi : le bandeau le dit en une phrase. */
+  get dayPast(): boolean {
+    return !this.draft.readOnly && this.clientMode.dayPast(this.selectedDay);
   }
 
   async toggleCheatMeal(): Promise<void> {
@@ -466,7 +471,8 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
     const c = day.dayTargets.carbsG || 0;
     const f = day.dayTargets.fatG || 0;
 
-    day.dayTargets.calories = p * 4 + c * 4 + f * 9;
+    // A whole number, as the server stores it.
+    day.dayTargets.calories = Math.round(p * 4 + c * 4 + f * 9);
   }
 
   /** « Adapter les calories » window (nutrition-scale.ts). */
@@ -703,15 +709,11 @@ selectDay(day: MealDay) {
     this.duplicateDay(this.selectedDay, new Event('click'));
   }
 
+  /** Un jour lâché sur un autre : les deux échangent leur place, avec « Annuler » (la même règle que le calendrier). */
   onDropDay(event: CdkDragDrop<MealDay[]>) {
-    if (this.draft.readOnly || !this.clientMode.canMoveDay(this.days, event.previousIndex, event.currentIndex)) return;
-    moveItemInArray(this.days, event.previousIndex, event.currentIndex);
-    this.days.forEach((d, i) => {
-      (d as any).name = `Day ${i + 1}`;
-      d.dayOfWeek = `Day ${i + 1}`;
-    });
-    this.clientMode.refreshDates(this.days);
+    this.cal.onListDrop(event.previousIndex, event.currentIndex);
   }
+
 
   togglePlanDescription() {
     this.showPlanDescription = !this.showPlanDescription;

@@ -278,12 +278,22 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
    * et retrouvait l'ancienne version au rechargement. Elle est donc en lecture seule, avec un bandeau.
    */
   get dayLocked(): boolean {
-    return !this.readOnly && this.selectedDayDone;
+    return !this.readOnly && (this.selectedDayDone || this.dayPast);
   }
 
-  /** Programme verrouillé, ou seulement la séance ouverte. */
+  /**
+   * Un jour passé que le client n'a pas fait : lecture seule aussi, comme dans le calendrier, la fiche du client et la
+   * page Calendrier (même todayIso). Un programme de la bibliothèque n'a pas de dates : jamais concerné.
+   */
+  get dayPast(): boolean {
+    if (this.readOnly || !this.isClientMode || this.selectedDayDone || !this.selectedDay) return false;
+    const iso = isoOf(this.selectedDay.date);
+    return !!iso && iso < todayIso();
+  }
+
+  /** Programme verrouillé, ou seulement la séance ouverte (faite, commencée ou passée). */
   get dayReadOnly(): boolean {
-    return this.readOnly || this.selectedDayDone;
+    return this.readOnly || this.selectedDayDone || this.dayPast;
   }
 
   /** Ce que le client a noté ce jour-là pour cet exercice. */
@@ -1149,10 +1159,18 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.savedEnd = this.endDate || null;
   }
 
-  /** Opened on a day (the client's « Programmes » tab, « Remplir »): that day, its week open. */
+  /**
+   * Opened on a day (the client's « Programmes » tab, « Remplir »): that day, its week open. Otherwise a client's
+   * program opens on its first day that can still change (the past days are read-only), not on a past day 1.
+   */
   private openRequestedDay(): void {
     const dayNumber = requestedDayNumber(this.route);
-    const day = dayNumber > 0 ? this.days[dayNumber - 1] : null;
+    const today = todayIso();
+    const day = dayNumber > 0
+      ? this.days[dayNumber - 1]
+      : this.isClientMode && !this.readOnly && this.selectedDay && this.isDayLocked(this.selectedDay, today)
+        ? this.days.find((d) => !this.isDayLocked(d, today))
+        : null;
     if (day) this.selectDay(day);
   }
 
@@ -1912,15 +1930,15 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.facade.handleRemoveExercise?.(exId);
   }
 
-  /** Glissé dans la liste : le jour prend la nouvelle place, ceux entre les deux se décalent d'un cran. */
+  /** Lâché dans la liste sur un autre jour : les deux jours échangent leur place, avec « Annuler » (comme le calendrier). */
   onDropDay(event: CdkDragDrop<WorkoutDay[]>) {
     if (this.readOnly) return;
-    const from = event.previousIndex;
-    const to = event.currentIndex;
-    if (from === to) return;
-    // Comme dans le calendrier : un jour passé ou déjà commencé ne bouge pas, ni tiré ni poussé par un autre.
+    const from = this.days[event.previousIndex];
+    const to = this.days[event.currentIndex];
+    if (!from || !to || from === to) return;
+    // Comme dans le calendrier : un jour passé ou déjà commencé ne bouge pas, et on ne lâche rien dessus.
     const today = todayIso();
-    if (this.days.slice(Math.min(from, to), Math.max(from, to) + 1).some((day) => this.isDayLocked(day, today))) {
+    if (this.isDayLocked(from, today) || this.isDayLocked(to, today)) {
       this.toast.show({
         type: 'warning',
         title: this.ht('This day cannot be moved here', 'Ce jour ne peut pas aller là'),
@@ -1928,8 +1946,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       });
       return;
     }
-    moveItemInArray(this.days, from, to);
-    this.renumberDays();
+    this.onCalendarSwap({ from, to });
   }
 
   /** Après un déplacement : les dates (programme d'un client) ou les titres « Jour N » suivent la place du jour. */
@@ -3017,7 +3034,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   /** « Vider la séance » : tous les exercices du jour retirés, toujours demandé avant. */
   async clearDay() {
     const day = this.selectedDay;
-    if (!day || !this.selectedWorkoutSession?.exercises?.length) return;
+    if (!day || this.dayReadOnly || !this.selectedWorkoutSession?.exercises?.length) return;
     const confirmed = await this.confirmDialog.ask({
       title: 'CONFIRM_ACTION.CLEAR_DAY_TITLE',
       text: 'CONFIRM_ACTION.CLEAR_DAY_TEXT',
@@ -3340,6 +3357,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     // Saved meanwhile on another device (two devices): nothing is saved, what the coach typed stays on the page.
     if ((error as { status?: number; error?: { code?: string } })?.error?.code === 'PLAN_CHANGED') {
       this.saveError = this.translate.instant('WORKOUT_SAVE_PLAN_CHANGED');
+      // The same as the nutrition editors: « Recharger » shows the latest version (nothing is overwritten).
+      this.toast.show({
+        type: 'error',
+        title: this.saveError,
+        duration: 15000,
+        actions: [{ label: this.translate.instant('RELOAD_PAGE'), run: () => window.location.reload(), icon: 'fa-redo' }],
+      });
       return;
     }
     if ((error as { status?: number; error?: { code?: string } })?.error?.code === 'DAY_DONE') {

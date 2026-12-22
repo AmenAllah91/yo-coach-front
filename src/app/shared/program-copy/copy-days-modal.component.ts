@@ -13,6 +13,8 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
  *  - paste: the day kept from another program onto several days,
  *  - meal: one meal of the selected day onto other days (« Copier ce repas vers d'autres jours », 2026-12-09).
  * Past days of a client's program are locked: their history is not overwritten.
+ * Same rule on every screen (editor, client page, Calendrier): only the empty days receive the copy, unless the coach
+ * ticks « Remplacer aussi les jours déjà remplis » (then the warning says how many are replaced).
  */
 @Component({
   selector: 'app-copy-days-modal',
@@ -118,6 +120,10 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
         </div>
 
         <footer class="cd__foot">
+          <label class="cd__replace" *ngIf="mode !== 'meal'">
+            <input type="checkbox" [checked]="replaceFilled" (change)="replaceFilled = $any($event.target).checked" />
+            <span>{{ 'COPY_DAYS.REPLACE_FILLED' | translate }}</span>
+          </label>
           <p class="cd__warn cd__warn--info" *ngIf="keptCount" role="status">
             <i-feather name="info"></i-feather>
             {{ (keptCount === 1 ? 'COPY_DAYS.KEEP_FILLED_ONE' : 'COPY_DAYS.KEEP_FILLED') | translate:{ count: keptCount } }}
@@ -201,6 +207,8 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__note { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: light-dark(#64748b, #a5abb4); font-size: 12.5px; }
     .cd__note i-feather { flex: 0 0 auto; width: 14px; height: 14px; }
 
+    .cd__replace { display: flex; align-items: center; gap: 8px; margin: 0; color: light-dark(#334155, #d4d8de); font-size: 13.5px; cursor: pointer; }
+    .cd__replace input { width: 16px; height: 16px; margin: 0; accent-color: #0c86c8; cursor: pointer; }
     .cd__foot { border-top: 1px solid light-dark(#eef2f6, #32363c); padding: 14px 22px 18px; display: grid; gap: 12px; }
     .cd__warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 9px; background: light-dark(#fffbeb, #332c12); color: light-dark(#92400e, #f4996c); font-size: 13px; }
     .cd__warn i-feather { flex: 0 0 auto; width: 16px; height: 16px; }
@@ -249,10 +257,14 @@ export class CopyDaysModalComponent implements OnChanges {
   /** Day kept from another program (mode paste). */
   @Input() sourceLabel = '';
   /**
-   * The client's calendar (backlog-programmes.md, calendar lot C): the copy goes only onto empty days, the days
-   * already planned stay as they are (the editor replaces them).
+   * « Remplacer aussi les jours déjà remplis », unchecked when the window opens: only the empty days receive the copy.
+   * Checked: the filled days are replaced too (with the warning). A copied meal always replaces its meal (mode meal).
    */
-  @Input() emptyOnly = false;
+  replaceFilled = false;
+
+  private get emptyOnly(): boolean {
+    return this.mode !== 'meal' && !this.replaceFilled;
+  }
   /** A week: the weeks chosen when the window opens (the next one; « Répéter »: every week after it). */
   @Input() preselect: 'next' | 'following' = 'next';
   @Output() close = new EventEmitter<void>();
@@ -278,6 +290,7 @@ export class CopyDaysModalComponent implements OnChanges {
   /** The host passes values set once when it opens the modal: a change starts a new selection. */
   ngOnChanges(): void {
     this.selected.clear();
+    this.replaceFilled = false;
     // Most common case: the week goes onto the next one; « Répéter »: onto every week after it.
     if (this.mode !== 'week') return;
     if (this.preselect === 'following') this.selectFollowingWeeks();
