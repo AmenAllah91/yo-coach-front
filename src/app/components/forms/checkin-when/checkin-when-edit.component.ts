@@ -21,6 +21,7 @@ import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } fr
            (click)="$event.stopPropagation()">
         <h2 class="cwe__title">{{ item.formTitle }}</h2>
         <app-checkin-when [when]="when" [who]="who" [title]="item.formTitle" [showErrors]="true"
+                          [paused]="paused" [clientTimeZone]="item.timeZone"
                           (whenChange)="when = $event"></app-checkin-when>
         <div class="cwe__actions">
           <button type="button" class="cwe__btn cwe__btn--ghost" [disabled]="saving" (click)="close()">
@@ -55,6 +56,8 @@ export class CheckinWhenEditComponent implements OnChanges {
   @Input() item: ClientScheduleItemDto | null = null;
   /** The client's first name. */
   @Input() who = '';
+  /** Sends on hold (2026-12-22). */
+  @Input() paused = false;
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
 
@@ -66,7 +69,7 @@ export class CheckinWhenEditComponent implements OnChanges {
   ngOnChanges(): void {
     if (!this.item) return;
     const repeats = !!this.item.schedule?.frequency && this.item.source !== 'ONE_TIME';
-    this.when = whenFromSchedule(repeats ? this.item.schedule : null, this.item.dueAt);
+    this.when = whenFromSchedule(repeats ? this.item.schedule : null, this.item.dueAt, new Date(), this.item.timeZone);
   }
 
   get error(): string | null {

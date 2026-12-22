@@ -7763,6 +7763,11 @@
     "S_DEADLINE": "À remplir avant le {{date}} au soir.",
     "S_DEADLINE_REPEAT": "À chaque fois, 2 jours pour le remplir.",
     "S_STOP": "Vous pouvez l'arrêter à tout moment.",
+    "S_PAUSED": "Il partira quand votre compte sera débloqué.",
+    "CLIENT_TIME": "(heure de {{who}})",
+    "PAUSED_LINE": "En pause",
+    "PAUSED_READ_ONLY": "Envois en pause : votre compte est en lecture seule. Ils reprendront dès que vous gardez 3 clients ou choisissez un abonnement.",
+    "PAUSED_PLAN": "Envois en pause : votre abonnement n'inclut plus les check-ins. Ils reprendront dès que vous choisissez un abonnement qui les inclut.",
     "ERR_DAY": "Choisissez le jour.",
     "ERR_PAST": "Ce moment est déjà passé : choisissez plus tard.",
     "L_ONCE": "Une seule fois, le {{date}} à {{time}}",
@@ -7781,6 +7786,14 @@
     "SAVE_FAILED": "L'envoi n'a pas pu être modifié",
     "EVERYONE": "Chacun de vos {{count}} clients",
     "SOMEONE": "Le client choisi",
-    "ASSIGN": "Assigner"
+    "ASSIGN": "Assigner",
+    "REPLACES": "{{line}} : ce check-in part déjà ainsi. Le nouveau rythme le remplace, il n'y aura pas deux envois.",
+    "P_OPEN_ONE": "{{who}} a déjà ce check-in à remplir : rien de plus n'est envoyé.",
+    "P_OPEN": "{{count}} client(s) l'ont déjà à remplir : rien de plus ne leur est envoyé.",
+    "P_SAME_ONE": "{{who}} le reçoit déjà à ce moment-là.",
+    "P_SAME": "{{count}} client(s) le reçoivent déjà à ce moment-là.",
+    "P_OTHER": "{{count}} envoi(s) n'ont pas pu être faits.",
+    "DONE_PLANNED": "« {{title}} » est programmé.",
+    "DONE_REPLACED": "« {{title}} » : nouveau rythme enregistré, l'ancien est remplacé."
   }
 }

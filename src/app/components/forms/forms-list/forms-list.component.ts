@@ -14,7 +14,7 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Subject, from, of } from 'rxjs';
 import { catchError, exhaustMap, finalize, map, mergeMap, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { checkinClientsKey, checkinRhythm } from '../checkin-rhythm';
-import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../checkin-when/checkin-when';
+import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenProblem, whenRequest } from '../checkin-when/checkin-when';
 import { CheckinWhenComponent } from '../checkin-when/checkin-when.component';
 
 import { displayFullName } from '@shared/models/display-name';
@@ -157,6 +157,9 @@ export class FormsListComponent implements OnInit, OnDestroy {
   assignSelectAll = false;
   /** « Quand ? » (2026-12-22): each chosen client gets their own copy of this rhythm. */
   when: CheckinWhen = defaultWhen();
+  /** Sends on hold for the coach's account (2026-12-22), read once at the first « Assigner ». */
+  sendingPaused = false;
+  private sendingPausedAsked = false;
 
   userId = sessionStorage.getItem('userId');
 
@@ -503,6 +506,10 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.when = form.schedule ? whenFromSchedule(form.schedule as any) : defaultWhen();
 
     this.loadUsers();
+    if (!this.sendingPausedAsked) {
+      this.sendingPausedAsked = true;
+      this.api.getSendingPaused().pipe(takeUntil(this.destroy$)).subscribe((state) => (this.sendingPaused = state.paused));
+    }
   }
 
   closeAssign(): void {
@@ -616,13 +623,10 @@ export class FormsListComponent implements OnInit, OnDestroy {
           const errors = res?.errors ?? [];
 
           if (errors.length > 0) {
-            const already = errors.filter((e: any) => e.reason === 'ALREADY_ASSIGNED').length;
-            const other = errors.length - already;
-
+            // In plain words (2026-12-22): « 1 client a déjà ce check-in à remplir … ».
             let msg = this.translate.instant('PARTIAL_ASSIGNMENT_SUCCESS', { count: createdCount });
-
-            if (already > 0) msg += ` • ${this.translate.instant('ALREADY_ASSIGNED_COUNT', { count: already })}`;
-            if (other > 0) msg += ` • ${this.translate.instant('ERROR_COUNT', { count: other })}`;
+            const problem = whenProblem(this.translate, res, '');
+            if (problem) msg += ` • ${problem}`;
 
             this.usersError.set(msg);
 

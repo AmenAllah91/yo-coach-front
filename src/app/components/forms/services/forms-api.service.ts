@@ -3,8 +3,16 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import {map, Observable, of, throwError} from 'rxjs';
 import { environment } from '@env/environment';
-import { switchMap } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import {ClientScheduleItemDto, MyUpcomingCheckIn} from "../../../models/client-schedule.model";
+/** Why automatic check-ins do not leave now (CE GET /client-schedules/sending-paused, 2026-12-22). */
+export type SendingPausedReason = 'READ_ONLY' | 'PLAN';
+export interface SendingPaused {
+  paused: boolean;
+  reason: SendingPausedReason | null;
+}
+export const NOT_PAUSED: SendingPaused = { paused: false, reason: null };
+
 export type FormStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'UNSAVED';
 
 /** ====== BACK MODELS ====== */
@@ -314,6 +322,15 @@ export class FormsApiService {
   /** « Modifier » a planned send for this client only (CE 2026-12-22): replaced by the new « Quand ? » answer. */
   changeClientScheduleItem(id: string, when: CheckinWhenRequest) {
     return this.http.put<unknown>(`${environment.baseApiUrl}/api/v1/client-schedules/client-schedule-items/${id}`, when);
+  }
+
+  /** Sends on hold (read-only account, plan without check-ins); any error reads as not paused. */
+  getSendingPaused(): Observable<SendingPaused> {
+    return this.http.get<SendingPaused>(`${environment.baseApiUrl}/api/v1/client-schedules/sending-paused`,
+      { headers: { 'X-Skip-Loader': 'true' } }).pipe(
+      map((res) => ({ paused: !!res?.paused, reason: res?.reason ?? null })),
+      catchError(() => of(NOT_PAUSED)),
+    );
   }
 
   deleteClientScheduleItem(id: string) {

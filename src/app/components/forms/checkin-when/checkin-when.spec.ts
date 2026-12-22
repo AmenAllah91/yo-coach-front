@@ -1,5 +1,8 @@
 import { FormSelectionModalComponent } from '../../clients/profil-client/form-selection-modal/form-selection-modal.component';
-import { defaultWhen, firstSend, whenError, whenFromSchedule, whenLine, whenRequest, whenSentence } from './checkin-when';
+import {
+  defaultWhen, firstSend, pausedKeepsClients, pausedTextKey, whenError, whenProblem, whenFromSchedule, whenLine, whenRequest,
+  whenSentence,
+} from './checkin-when';
 
 /** « Quand ? » (2026-12-22): one question, one sentence, the same rules as the server. */
 describe('checkin-when', () => {
@@ -12,6 +15,12 @@ describe('checkin-when', () => {
     'CIWHEN.S_STOP': "Vous pouvez l'arrêter à tout moment.",
     'CIWHEN.L_WEEKLY': 'Chaque {{day}} à {{time}}',
     'CIWHEN.L_MONTHLY_END': 'Le dernier jour de chaque mois à {{time}}',
+    'CIWHEN.P_OPEN_ONE': '{{who}} a déjà ce check-in à remplir : rien de plus n\'est envoyé.',
+    'CIWHEN.P_OPEN': '{{count}} client(s) l\'ont déjà à remplir.',
+    'CIWHEN.P_OTHER': '{{count}} envoi(s) n\'ont pas pu être faits.',
+    'CIWHEN.S_PAUSED': 'Il partira quand votre compte sera débloqué.',
+    'CIWHEN.CLIENT_TIME': '(heure de {{who}})',
+    'CIWHEN.L_ONCE': 'Une seule fois, le {{date}} à {{time}}',
   };
   const translate: any = {
     instant: (key: string, params: Record<string, unknown> = {}) =>
@@ -73,7 +82,7 @@ describe('checkin-when', () => {
   });
 
   it('the client file window sends the answer with the check-in', () => {
-    const modal = new FormSelectionModalComponent({} as any);
+    const modal = new FormSelectionModalComponent({} as any, translate);
     modal.fullName = 'Julie Martin';
     const raw = { id: 'f1', title: 'Bilan', schedule: { frequency: 'MONTHLY', monthlyMode: 'START', time: '10:00' } } as any;
     modal.selectForm({ id: 'f1', name: 'Bilan', raw } as any);
@@ -84,5 +93,43 @@ describe('checkin-when', () => {
     modal.when = { ...modal.when, choice: 'NOW' };
     modal.assign();
     expect(sent[0].when).toEqual({ mode: 'NOW' });
+  });
+  // A zone whose clock is never the browser's.
+  const OTHER_ZONE = new Date().getTimezoneOffset() === -840 ? 'Pacific/Honolulu' : 'Pacific/Kiritimati';
+
+  it('paused sends: the sentence says it leaves once unblocked, the banner says why (2026-12-22)', () => {
+    const when = { ...defaultWhen(NOW), choice: 'WEEKLY' as const, weekday: 'MON' as const };
+    const text = whenSentence(translate, when, 'Julie', 'Bilan', 'fr', NOW, { paused: true });
+    expect(text).toContain('chaque lundi à 8 h');
+    expect(text.endsWith('Il partira quand votre compte sera débloqué.')).toBeTrue();
+    expect(whenSentence(translate, when, 'Julie', 'Bilan', 'fr', NOW)).not.toContain('débloqué');
+    expect(pausedTextKey('READ_ONLY')).toBe('CIWHEN.PAUSED_READ_ONLY');
+    expect(pausedTextKey('PLAN')).toBe('CIWHEN.PAUSED_PLAN');
+    expect(pausedTextKey(null)).toBe('CIWHEN.PAUSED_PLAN');
+    expect(pausedKeepsClients('READ_ONLY')).toBeTrue();
+    expect(pausedKeepsClients('PLAN')).toBeFalse();
+  });
+
+  it("the hour is the client's: « (heure de Julie) » when the clocks differ", () => {
+    const when = { ...defaultWhen(NOW), choice: 'WEEKLY' as const, weekday: 'MON' as const };
+    expect(whenSentence(translate, when, 'Julie', 'Bilan', 'fr', NOW, { clientTimeZone: OTHER_ZONE }))
+      .toContain('chaque lundi à 8 h (heure de Julie), à partir');
+    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(whenSentence(translate, when, 'Julie', 'Bilan', 'fr', NOW, { clientTimeZone: mine })).not.toContain('heure de');
+
+    // A send made once: the client's day and hour.
+    const once = whenLine(translate, null, '2026-12-15T07:00:00Z', false, 'fr', 'America/Montreal', 'Julie');
+    expect(once).toContain('15 décembre à 2 h');
+    expect(whenFromSchedule(null, '2026-12-15T07:00:00Z', NOW, 'Africa/Tunis').time).toBe('08:00');
+    expect(whenLine(translate, { frequency: 'WEEKLY', time: '08:00', daysOfWeek: ['MON'] }, null, true, 'fr', OTHER_ZONE, 'Julie'))
+      .toBe('Chaque lundi à 8 h');
+  });
+
+  it('says in plain words what the server refused', () => {
+    expect(whenProblem(translate, { errors: [] }, 'Julie')).toBeNull();
+    expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }] }, 'Julie'))
+      .toBe("Julie a déjà ce check-in à remplir : rien de plus n'est envoyé.");
+    expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }, { reason: 'ERROR' }] }, ''))
+      .toBe("1 client(s) l'ont déjà à remplir. 1 envoi(s) n'ont pas pu être faits.");
   });
 });
