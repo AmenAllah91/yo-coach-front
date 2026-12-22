@@ -27,6 +27,7 @@ export function nutritionRailWeeks(
       title: translate.instant('DAY_NUMBER', { number: (item.index % 7) + 1 }),
       date: draft.dayDate(item.day),
       state: draft.dayRailState(days, item.day),
+      locked: dayLocked(item.day),
     })),
     locked: week.days.some((item) => dayLocked(item.day)),
   }));

@@ -2272,8 +2272,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const target = this.copyWeek;
     this.copyWeek = null;
     if (!target || !copies.length) return;
+    // « Remplacer aussi les jours déjà remplis » ticked: the window then sends filled days too.
+    const replace = copies.some((copy) => target.filled[copy.to]);
     this.programSchedule.copyDays(target.programId,
-      copies.map((copy) => ({ from: (copy.from ?? 0) + 1, to: copy.to + 1 })))
+      copies.map((copy) => ({ from: (copy.from ?? 0) + 1, to: copy.to + 1 })), false, replace)
       .subscribe({
         next: (result) => {
           const start = (target.kind === 'workout' ? this.workoutRanges : this.nutritionRanges)

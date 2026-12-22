@@ -1290,18 +1290,20 @@
   (createClick)="onCreateFromAssignModal()"
 ></app-assign-select-modal>
 
-<app-workout-program-selection-modal
-  [workoutFileEnabled]="workoutFileEnabled"
-  [initialStart]="assignPresetStart"
-  [isOpen]="showProgramSelectionModal"
-  [fullName]="fullName"
-  [client]="client"
-  (closed)="closeAssignFlow()"
-  (backClicked)="backToAssignModal()"
+<!-- « Assigner » from the profile: the same window as the libraries and the editors (one window), the program first. -->
+<app-modal-assign-toclient
+  *ngIf="showProgramSelectionModal && client"
+  assignmentType="workout"
+  [chooseProgram]="true"
+  [presetClients]="[client]"
+  [presetStartDate]="assignPresetStart || ''"
+  [includeFilePrograms]="workoutFileEnabled"
   createLabel="CREATE_NEW_PROGRAM"
   (createClick)="createFromAssignList()"
-  (assignProgram)="onAssignWorkoutFromModal($event)"
-></app-workout-program-selection-modal>
+  (closeModal)="closeAssignFlow()"
+  (cancel)="closeAssignFlow()"
+  (assigned)="onAssignedFromProfile('WORKOUT')"
+></app-modal-assign-toclient>
 
 
 
@@ -1719,24 +1721,20 @@
   </div>
 </app-choose-plan-type-modal>
 
-<app-nutrition-selection-modal
-  [nutritionFileEnabled]="nutritionFileEnabled"
-  [initialStart]="assignPresetStart"
-  [isOpen]="showNutritionSelectionModal"
-  [fullName]="fullName"
-  [client]="client"
-  [programs]="nutritionSelectionPrograms"
-  [loadingPrograms]="nutritionSelectionLoading"
-  [page]="nutritionSelectionPage"
-  [totalPages]="nutritionSelectionTotalPages"
-  (searchPrograms)="searchNutritionPrograms($event)"
-  (pageChange)="changeNutritionProgramsPage($event)"
-  (closeModal)="closeAssignFlow()"
-  (backClick)="backToAssignModal()"
+<app-modal-assign-toclient
+  *ngIf="showNutritionSelectionModal && client"
+  assignmentType="nutrition"
+  [chooseProgram]="true"
+  [programType]="nutritionSelectionMode"
+  [presetClients]="[client]"
+  [presetStartDate]="assignPresetStart || ''"
+  [includeFilePrograms]="nutritionFileEnabled !== false"
   createLabel="CREATE_NEW_NUTRITION_PROGRAM"
   (createClick)="createFromAssignList()"
-  (assignProgram)="onAssignNutritionFromModal($event)"
-></app-nutrition-selection-modal>
+  (closeModal)="closeAssignFlow()"
+  (cancel)="closeAssignFlow()"
+  (assigned)="onAssignedFromProfile('NUTRITION')"
+></app-modal-assign-toclient>
 
 <app-checkin-when-edit
   [item]="editPlanned"

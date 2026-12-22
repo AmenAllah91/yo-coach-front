@@ -204,6 +204,18 @@
 
 .am-preset { display: grid; gap: 6px; }
 
+/* Step « program » (client profile) */
+.am-create {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 9px 14px; border-radius: 10px;
+  border: 1px dashed light-dark(#93c5fd, #2a4a6c); background: light-dark(#f0f9ff, #1c2733); color: light-dark(#0369a1, #68baf7);
+  font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  ::ng-deep svg { width: 16px; height: 16px; }
+}
+.am-program { align-items: center; }
+.am-program-icon { color: light-dark(#0369a1, #68baf7); ::ng-deep svg { width: 18px; height: 18px; } }
+.am-program-go { margin-inline-start: auto; color: light-dark(#94a3b8, #8c919a); ::ng-deep svg { width: 18px; height: 18px; } }
+.am-change-program { display: inline-flex; align-items: center; gap: 6px; justify-self: start; ::ng-deep svg { width: 15px; height: 15px; } }
+
 .am-foot {
   display: flex;
   align-items: center;

@@ -94,6 +94,15 @@ export class NutritionDraftState {
    * are shown done. True when a day changed on the screen.
    */
   clientDaysKept?: (saved: MealPlan) => boolean;
+  /** After a save: the meal and day totals the server stored (sum of the foods) replace the ones on the screen. */
+  serverTotals?: (saved: MealPlan) => void;
+  /**
+   * The plan's revision as last read or saved (like WorkoutPlan.revision): sent with every save, so a save from an
+   * older copy (another tab, another device) is refused (409 PLAN_CHANGED) instead of erasing the other changes.
+   */
+  revision: number | null = null;
+  /** The server refused a save made from an older copy (PLAN_CHANGED): the editor offers to reload (NutritionCalendar). */
+  planChanged?: () => void;
   /** The plan as last loaded or saved: leaving with something else asks first. */
   private readonly savedContent = new SavedContent();
   /** The plan this visit of the editor created (« Continuer »), and what its last save sent. */
@@ -151,6 +160,7 @@ export class NutritionDraftState {
     this.savedEnd = plan.endDate ? String(plan.endDate).slice(0, 10) : null;
     this.readOnly = isPlanLocked(plan as any, todayIso());
     this.stoppedAt = (plan as any)?.stoppedAt || null;
+    this.revision = plan.revision ?? null;
   }
 
   /** Once the plan is loaded (or the days of a new one created): what leaving the builder is compared with. */
@@ -269,7 +279,7 @@ export class NutritionDraftState {
     }
     const id = this.planId || plan.id || this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId');
     // publicationWorkflow now only marks a plan built week by week (7-day weeks, dates); publishedWeeks is not sent.
-    const payload: MealPlan = { ...plan, id: id || undefined, trackingMode: this.trackingMode, publicationWorkflow: true, durationWeeks: Math.max(1, Math.min(12, Math.ceil((plan.mealDays?.length || 0) / 7))) };
+    const payload: MealPlan = { ...plan, id: id || undefined, revision: this.revision ?? plan.revision ?? undefined, trackingMode: this.trackingMode, publicationWorkflow: true, durationWeeks: Math.max(1, Math.min(12, Math.ceil((plan.mealDays?.length || 0) / 7))) };
     delete (payload as any).publishedWeeks;
     // Longer than saved and reaching the next program: the coach chooses first (P9).
     if (payload.id && !this.overlap && !this.overlapChecked && this.overlapGuard) {
@@ -301,12 +311,19 @@ export class NutritionDraftState {
         this.planId = saved.id || payload.id || this.planId;
         if (!payload.id && this.planId) this.createdId = this.planId;
         this.lastSent = sent;
+        // The next save sends the revision the server gave this one.
+        if (saved?.revision != null) this.revision = saved.revision;
         this.savedAt = new Date();
         const untouched = !!this.editedPlan && nutritionContent(this.editedPlan()) === sent;
         this.savedContent.remember(sent);
         this.saving = false;
         // What the client did meanwhile comes from the server: not a change of the coach.
         if (this.clientDaysKept?.(saved) && untouched && this.editedPlan) this.savedContent.remember(nutritionContent(this.editedPlan()));
+        // The totals the server stored are the ones shown (only when nothing changed on the screen meanwhile).
+        if (untouched && this.editedPlan && this.serverTotals) {
+          this.serverTotals(saved);
+          this.savedContent.remember(nutritionContent(this.editedPlan()));
+        }
         if (saved?.endDate) this.savedEnd = String(saved.endDate).slice(0, 10);
         this.scheduleAnnouncer?.((saved as any)?.scheduleChanges, (saved as any)?.scheduleUndoId);
 
@@ -327,6 +344,12 @@ export class NutritionDraftState {
         if (isLockedError(err)) {
           this.readOnly = true;
           this.error = this.tr('ASSIGN_FLOW.LOCKED_ERROR', 'This program is finished or was replaced: it can no longer be changed.');
+          return;
+        }
+        // Saved meanwhile elsewhere (another tab or device): nothing is saved, never overwritten; reload to see it.
+        if (err?.error?.code === 'PLAN_CHANGED') {
+          this.error = this.tr('NUTRITION_SAVE_PLAN_CHANGED', 'This plan was changed elsewhere in the meantime. Reload to see the latest version.');
+          this.planChanged?.();
           return;
         }
         // The client did, meanwhile, a day this save moves or removes: nothing is saved, the page must be read again.

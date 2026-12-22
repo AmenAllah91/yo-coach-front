@@ -844,7 +844,7 @@
   </button>
 </ng-template>
 
-<!-- « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window, onto empty days only. -->
+<!-- « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window (empty days only unless « Remplacer aussi… »). -->
 <app-copy-days-modal
   *ngIf="copyWeek"
   mode="week"
@@ -852,7 +852,6 @@
   [sourceWeek]="copyWeek.sourceWeek"
   [filled]="copyWeek.filled"
   [locked]="copyWeek.locked"
-  [emptyOnly]="true"
   (close)="copyWeek = null"
   (confirm)="confirmCopyWeek($event)"
 ></app-copy-days-modal>
