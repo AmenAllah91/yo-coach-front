@@ -50,6 +50,24 @@ describe('PublicContactFormComponent questions', () => {
     component.lead.termsAccepted = true;
   }
 
+  it('rates like the check-ins: 5 stars or 1 to 10, and 0 to 10 for an older form', async () => {
+    const stars = { ...q('stars', 'SCALE', true), scaleMax: 5 };
+    const ten = { ...q('ten', 'SCALE', true), scaleMax: 10 };
+    const old = q('old', 'SCALE', true);
+    const fixture = await create({ ...form, questions: [stars, ten, old] });
+    const page: HTMLElement = fixture.nativeElement;
+    const marks = (id: string) => Array.from(page.querySelectorAll<HTMLElement>(`[data-question="${id}"] .scale__marks button`));
+    expect(marks('stars').map((b) => b.textContent!.trim())).toEqual(['★', '★', '★', '★', '★']);
+    expect(marks('ten').map((b) => b.textContent!.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(marks('old').length).toBe(11);
+
+    marks('stars')[3].click();
+    fixture.detectChanges();
+    expect(marks('stars').filter((b) => b.classList.contains('is-lit')).length).toBe(4);
+    expect(fixture.componentInstance.answers['stars']).toBe('4');
+    expect(page.querySelector('[data-question="stars"] .scale__ends')).toBeNull();
+  });
+
   it('shows every question on one page and sends the answers in order', async () => {
     const fixture = await create(form);
     const page: HTMLElement = fixture.nativeElement;

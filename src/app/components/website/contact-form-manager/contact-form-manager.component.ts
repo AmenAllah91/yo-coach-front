@@ -8,7 +8,7 @@ import { FeatherModule } from 'angular-feather';
 import {
   CoachContactForm,
   CoachContactFormPayload,
-  CONTACT_QUESTION_TYPES,
+  CONTACT_PICKER_TYPES,
   ContactFormService,
   ContactFormTemplate,
   ContactFormTemplates,
@@ -50,6 +50,7 @@ function questionsKey(questions: ContactQuestion[]): string {
     question.id, question.type, question.label.trim(), (question.help || '').trim(),
     hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
     !!question.required, !!question.highlight, question.role || null,
+    question.type === 'SCALE' && question.scaleMax === 5 ? 5 : null,
   ]));
 }
 
@@ -77,7 +78,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   readonly introMax = CONTACT_INTRO_MAX;
   readonly maxQuestions = MAX_QUESTIONS;
   readonly maxHighlights = MAX_HIGHLIGHTS;
-  readonly questionTypes = CONTACT_QUESTION_TYPES;
+  readonly questionTypes = CONTACT_PICKER_TYPES;
   readonly typeIcons = QUESTION_TYPE_ICONS;
   readonly swatches = ACCENT_SWATCHES;
   private readonly switches = inject(FeatureSwitchService);
@@ -353,7 +354,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     if (!this.canAddQuestion) return;
     const question: ContactQuestion = {
       id: newQuestionId(), type, label: '', help: '', options: hasChoices(type) ? ['', ''] : [],
-      required: false, highlight: false, role: null,
+      required: false, highlight: false, role: null, scaleMax: type === 'SCALE' ? 5 : null,
     };
     this.insertQuestion(question);
     this.editingId = question.id;
@@ -396,13 +397,30 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     this.flash(questions[target].id);
   }
 
+  /** The picker's kind of a question: one « Multiple choice » for one or several answers. */
+  pickerType(type: ContactQuestionType): ContactQuestionType {
+    return type === 'MULTI_CHOICE' ? 'SINGLE_CHOICE' : type;
+  }
+
   setType(question: ContactQuestion, type: ContactQuestionType): void {
+    if (this.pickerType(question.type) === type) return;
     question.type = type;
+    // Like the check-ins: 5 stars unless the coach picks 1 to 10.
+    if (type === 'SCALE' && !question.scaleMax) question.scaleMax = 5;
     if (hasChoices(type)) {
       while (question.options.length < 2) question.options.push('');
     }
     // Only a text can be the message.
     if (type !== 'LONG_TEXT' && type !== 'SHORT_TEXT') question.role = null;
+  }
+
+  /** « Several answers allowed », as in the check-ins. */
+  setMultiple(question: ContactQuestion, multiple: boolean): void {
+    if (!this.saving && hasChoices(question.type)) question.type = multiple ? 'MULTI_CHOICE' : 'SINGLE_CHOICE';
+  }
+
+  setScaleMax(question: ContactQuestion, max: 5 | 10): void {
+    if (!this.saving) question.scaleMax = max;
   }
 
   addOption(question: ContactQuestion): void {

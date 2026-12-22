@@ -2023,7 +2023,7 @@ export class ProfilClientComponent {
         type: answer.type === 'YES_NO' ? 'YES_NO' : answer.type === 'SCALE' ? 'STAR_RATING' : 'TEXT',
         value: answer.type === 'YES_NO' || answer.type === 'SCALE' ? null : answer.values.join(', '),
         rating: answer.type === 'SCALE' ? Number(answer.values[0]) : null,
-        maxStars: answer.type === 'SCALE' ? 10 : null,
+        maxStars: answer.type === 'SCALE' ? (answer.scaleMax || 10) : null,
         yes: answer.type === 'YES_NO' ? answer.values[0] === 'YES' : null,
       })),
     } as SignupAnswers;
