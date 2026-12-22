@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
-import { CoachContactForm, ContactFormService, ContactQuestion } from 'app/service/contact-form.service';
+import { CoachContactForm, ContactFormService, ContactQuestion, scaleMarks } from 'app/service/contact-form.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from 'app/service/language.service';
 import { loadMetaPixel, trackMetaPixelEvent } from '../models/meta-pixel';
@@ -17,7 +17,6 @@ const NUMBER_PATTERN = /^-?\d+([.,]\d+)?$/;
 /** A choice question, a yes/no or a mark moves to the next question by itself, after this pause (one question at a time). */
 const AUTO_NEXT_MS = 350;
 
-export const SCALE_MARKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /**
  * Public page of a coach's contact form: name, e-mail, phone if the coach asks it, then the coach's questions.
@@ -38,7 +37,6 @@ export const SCALE_MARKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 })
 export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy {
   readonly limits = CONTACT_LIMITS;
-  readonly marks = SCALE_MARKS;
 
   /** Preview mode: renders `previewForm`, inside the coach's editor. */
   @Input() preview = false;
@@ -170,10 +168,9 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff';
   }
 
-  /** LIGHT or DARK forces the page's colors; AUTO follows the visitor's phone. */
+  /** Light or dark only: an old « AUTO » form shows light. */
   get colorScheme(): string | null {
-    const theme = this.form?.theme;
-    return theme === 'LIGHT' ? 'light' : theme === 'DARK' ? 'dark' : null;
+    return this.form?.theme === 'DARK' ? 'dark' : 'light';
   }
 
   get steps(): boolean {
@@ -202,6 +199,16 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
 
   setText(question: ContactQuestion, value: string): void {
     this.answers[question.id] = value;
+  }
+
+  marksOf(question: ContactQuestion): number[] {
+    return scaleMarks(question);
+  }
+
+  /** Stars up to the one chosen are filled. */
+  starsLit(question: ContactQuestion, mark: number): boolean {
+    const chosen = Number(this.answers[question.id]);
+    return !Number.isNaN(chosen) && mark <= chosen;
   }
 
   isChosen(question: ContactQuestion, value: string): boolean {

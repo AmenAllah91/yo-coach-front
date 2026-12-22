@@ -28,9 +28,11 @@ export interface LeadAnswer {
   questionId: string;
   label: string;
   type: string;
-  /** YES / NO for yes-no, "0"–"10" for a mark, several for several choices. */
+  /** YES / NO for yes-no, a number for a rating, several for several choices. */
   values: string[];
   highlight: boolean;
+  /** A rating's top (5 or 10); null for older answers, out of 10. */
+  scaleMax?: number | null;
 }
 
 export type LeadStatus = 'NEW' | 'INVITED' | 'DECLINED';
