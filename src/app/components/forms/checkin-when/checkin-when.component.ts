@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
-  CheckinWhen, WEEK_DAYS, WeekDay, defaultWhen, isoDay, prettyTime, weekdayName, whenError, whenSentence,
+  CheckinWhen, WEEK_DAYS, WeekDay, defaultWhen, isoDay, prettyTime, weekdayName, whenError, whenRepeats, whenSentence,
 } from './checkin-when';
 
 let nextId = 0;
@@ -80,6 +80,8 @@ type Top = 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
       </div>
 
       <p class="cw__sentence" aria-live="polite">{{ sentence }}</p>
+      <!-- This client already has this check-in on a rhythm: said before, never a second series (2026-12-22) -->
+      <p class="cw__replace" *ngIf="replaces && repeats">{{ 'CIWHEN.REPLACES' | translate: { line: replaces } }}</p>
       <p class="cw__error" role="alert" *ngIf="showErrors && error">{{ error | translate }}</p>
     </div>
   `,
@@ -112,6 +114,10 @@ type Top = 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
       margin: 2px 0 0; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5;
       background: light-dark(#eff6ff, #172338); color: light-dark(#1e3a8a, #c7d8ff);
     }
+    .cw__replace {
+      margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+      background: light-dark(#fff7ed, #2a1d10); color: light-dark(#9a3412, #fdba74);
+    }
     .cw__error { margin: 0; font-size: 13px; font-weight: 600; color: light-dark(#b91c1c, #ff8a7d); }
   `],
 })
@@ -127,6 +133,8 @@ export class CheckinWhenComponent {
   /** The check-in's title. */
   @Input() title = '';
   @Input() showErrors = false;
+  /** The rhythm this client already has for this check-in (« Chaque lundi à 8 h »): the new one replaces it. */
+  @Input() replaces = '';
   @Output() whenChange = new EventEmitter<CheckinWhen>();
 
   editTime = false;
@@ -159,6 +167,10 @@ export class CheckinWhenComponent {
 
   get sentence(): string {
     return whenSentence(this.translate, this.when, this.who, this.title, this.lang);
+  }
+
+  get repeats(): boolean {
+    return whenRepeats(this.when);
   }
 
   get error(): string | null {

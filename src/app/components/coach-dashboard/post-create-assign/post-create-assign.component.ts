@@ -21,7 +21,7 @@ import { CreatedItem, createdNutritionId, createdWorkoutId, isEditorPage, isRetu
 import { wasAssignedInEditor } from '@shared/assigned-in-editor';
 import { listenToCreated } from '@shared/created-to-assign';
 import { CheckinWhenComponent } from '../../forms/checkin-when/checkin-when.component';
-import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenRequest } from '../../forms/checkin-when/checkin-when';
+import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenProblem, whenRequest } from '../../forms/checkin-when/checkin-when';
 type AssignType = 'workout' | 'nutrition' | 'checkin';
 
 interface PendingAssign {
@@ -298,7 +298,19 @@ export class PostCreateAssignComponent implements OnInit {
         ),
         finalize(() => (this.saving = false)),
       )
-      .subscribe({ next: () => this.done(), error: (err) => this.fail('ASSIGN_CHECK_IN_ERROR', err) });
+      .subscribe({
+        next: (res: any) => {
+          // Refused for this client (already to fill, already planned that day): said, the window stays open.
+          const problem = whenProblem(this.translate, res, this.whenWho);
+          if (problem) {
+            this.saving = false;
+            this.error = problem;
+            return;
+          }
+          this.done();
+        },
+        error: (err) => this.fail('ASSIGN_CHECK_IN_ERROR', err),
+      });
   }
 
   get isFileProgram(): boolean {

@@ -7777,6 +7777,14 @@
     "SAVE_FAILED": "L'envoi n'a pas pu être modifié",
     "EVERYONE": "Chacun de vos {{count}} clients",
     "SOMEONE": "Le client choisi",
-    "ASSIGN": "Assigner"
+    "ASSIGN": "Assigner",
+    "REPLACES": "{{line}} : ce check-in part déjà ainsi. Le nouveau rythme le remplace, il n'y aura pas deux envois.",
+    "P_OPEN_ONE": "{{who}} a déjà ce check-in à remplir : rien de plus n'est envoyé.",
+    "P_OPEN": "{{count}} client(s) l'ont déjà à remplir : rien de plus ne leur est envoyé.",
+    "P_SAME_ONE": "{{who}} le reçoit déjà à ce moment-là.",
+    "P_SAME": "{{count}} client(s) le reçoivent déjà à ce moment-là.",
+    "P_OTHER": "{{count}} envoi(s) n'ont pas pu être faits.",
+    "DONE_PLANNED": "« {{title}} » est programmé.",
+    "DONE_REPLACED": "« {{title}} » : nouveau rythme enregistré, l'ancien est remplacé."
   }
 }
