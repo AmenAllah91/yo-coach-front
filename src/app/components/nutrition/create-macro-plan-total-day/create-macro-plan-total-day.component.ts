@@ -295,6 +295,37 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
     }
   }
 
+  /** The plan opened for edit (route `id` or `draftId`). */
+  planId: string | null = null;
+
+  /** « Réessayer » after the plan could not be read. */
+  retryLoad(): void {
+    if (this.planId) this.loadPlanForEdit(this.planId);
+  }
+
+  private loadPlanForEdit(planId: string): void {
+    this.cal.readPlan(planId, () => this.nutritionService.getNutritionPlanById(planId, this.cal.embedded)).subscribe((plan) => {
+      this.draft.load(plan);
+      this.planName = plan.name;
+      this.planDescription = plan.details;
+      this.isMealPlanTemplate = this.canCreateTemplate
+        ? Boolean((plan as any).isMealPlanTemplate)
+        : false;
+      this.days = plan.mealDays || [];
+      this.clientMode.load(plan, this.days, () => this.emptyClientDay());
+      // Not full weeks (an older program): no length preselected, so that choosing one resizes it.
+      this.durationWeeks = this.days.length % 7 ? 0 : this.normalizeDurationWeeks(Math.ceil((this.days.length || 28) / 7));
+
+      // Recalcul calories si nécessaire
+      this.days.forEach((d) => this.updateCaloriesForDay(d));
+
+      this.selectedDay = this.clientMode.requestedDay(this.days) || this.days[0] || null;
+      this.draft.collapsedWeeks.delete(this.draft.selectedWeek(this.days, this.selectedDay));
+      this.draft.rememberContent();
+      this.cal.openFromRoute(this.route.snapshot.queryParamMap.get('open'));
+    });
+  }
+
   ngOnInit() {
     const planId = (this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId'));
     const type = this.route.snapshot.queryParamMap.get('type');
@@ -310,28 +341,8 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
     this.draft.editedPlan = () => ({ name: this.planName, details: this.planDescription, mealDays: this.days,
       isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate });
 
-    if (planId) {
-      this.cal.readPlan(planId, () => this.nutritionService.getNutritionPlanById(planId, this.cal.embedded)).subscribe((plan) => {
-        this.draft.load(plan);
-        this.planName = plan.name;
-        this.planDescription = plan.details;
-      this.isMealPlanTemplate = this.canCreateTemplate
-        ? Boolean((plan as any).isMealPlanTemplate)
-        : false;
-      this.days = plan.mealDays || [];
-      this.clientMode.load(plan, this.days, () => this.emptyClientDay());
-      // Not full weeks (an older program): no length preselected, so that choosing one resizes it.
-      this.durationWeeks = this.days.length % 7 ? 0 : this.normalizeDurationWeeks(Math.ceil((this.days.length || 28) / 7));
-
-        // Recalcul calories si nécessaire
-        this.days.forEach((d) => this.updateCaloriesForDay(d));
-
-        this.selectedDay = this.clientMode.requestedDay(this.days) || this.days[0] || null;
-        this.draft.collapsedWeeks.delete(this.draft.selectedWeek(this.days, this.selectedDay));
-        this.draft.rememberContent();
-        this.cal.openFromRoute(this.route.snapshot.queryParamMap.get('open'));
-      });
-    }
+    this.planId = planId;
+    if (planId) this.loadPlanForEdit(planId);
 
     if (planId) {
       this.showModeModal = false;
@@ -415,9 +426,14 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
       CALCUL AUTOMATIQUE DES CALORIES
   ------------------------------------------------*/
   /** « Jour libre »: no targets that day (the client sees a free day). */
+  /** Un jour que le client a déjà suivi : lecture seule, avec un bandeau (le serveur le garde tel quel). */
+  get dayLocked(): boolean {
+    return !this.draft.readOnly && this.clientMode.dayDone(this.selectedDay);
+  }
+
   async toggleCheatMeal(): Promise<void> {
     const day = this.selectedDay;
-    if (!day || this.draft.readOnly) return;
+    if (!day || this.draft.readOnly || this.clientMode.refuseDone(day)) return;
     const question = this.draft.freeDayQuestion(this.days, day);
     if (question && (!(await this.confirmDialog.ask(question)) || this.selectedDay !== day)) return;
     const cheatMeal = !day.cheatMeal;
@@ -437,7 +453,7 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
   /** « Vider le jour » : ses objectifs reviennent à zéro, le jour reste à sa place ; toujours demandé. */
   async clearDay(): Promise<void> {
     const day = this.selectedDay;
-    if (!day || !this.canClearDay) return;
+    if (!day || this.clientMode.refuseDone(day) || !this.canClearDay) return;
     if (!(await this.confirmDialog.ask(this.draft.clearDayQuestion(this.days, day))) || this.selectedDay !== day) return;
     day.refeedDay = false;
     day.dayTargets = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
@@ -688,7 +704,7 @@ selectDay(day: MealDay) {
   }
 
   onDropDay(event: CdkDragDrop<MealDay[]>) {
-    if (this.draft.readOnly) return;
+    if (this.draft.readOnly || !this.clientMode.canMoveDay(this.days, event.previousIndex, event.currentIndex)) return;
     moveItemInArray(this.days, event.previousIndex, event.currentIndex);
     this.days.forEach((d, i) => {
       (d as any).name = `Day ${i + 1}`;

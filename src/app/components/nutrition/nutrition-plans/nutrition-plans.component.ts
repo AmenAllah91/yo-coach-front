@@ -261,7 +261,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error('Error loading nutrition plans:', error);
-          this.error = 'Failed to load nutrition plans.';
+          this.error = this.translate.instant('NUTRITION_PLANS_LOAD_ERROR');
           this.loading = false;
         },
       });
@@ -981,7 +981,7 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
         next: () => this.toast.success(this.translate.instant('PROGRAM_DELETED')),
         error: (error) => {
           console.error('Error deleting plan:', error);
-          this.error = 'Failed to delete nutrition plan';
+          this.error = this.translate.instant('NUTRITION_PLAN_DELETE_ERROR');
           this.applyLoadedPlans(previousPlans);
           this.loadPlans(); // the cached lists get the plan back
         },

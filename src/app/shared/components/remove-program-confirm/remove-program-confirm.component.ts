@@ -5,8 +5,9 @@ import { FeatherModule } from 'angular-feather';
 import { OverviewItem, ProgramKind } from '@shared/models/program-schedule';
 
 /**
- * « Retirer » a client program (backlog-programmes.md P10): always asked, and it says what the client loses. A workout
- * the client already trained in is not removed (its history stays): the window says so instead of offering it.
+ * « Retirer » a client program (backlog-programmes.md P10): always asked, and it says what the client loses. A program
+ * the client already followed (a session done, a nutrition day logged) is not removed (its history stays): the window
+ * says so instead of offering it.
  */
 @Component({
   selector: 'app-remove-program-confirm',
@@ -15,15 +16,15 @@ import { OverviewItem, ProgramKind } from '@shared/models/program-schedule';
   template: `
     <div class="rp-backdrop" (click)="cancel()">
       <div class="rp" role="alertdialog" aria-modal="true" aria-labelledby="rp-title" (click)="$event.stopPropagation()">
-        <!-- A workout the client already trained in: the server keeps it (its history), the window says so first. -->
+        <!-- A program the client already followed (sessions done, nutrition days logged): the server keeps it (its history), the window says so first. -->
         <ng-container *ngIf="blocked; else removable">
           <span class="rp-icon rp-icon--info" aria-hidden="true"><i-feather name="lock"></i-feather></span>
           <h3 class="rp-title" id="rp-title">{{ 'CLIENT_PROGRAMS.REMOVE_BLOCKED_TITLE' | translate: { name: item?.name || '' } }}</h3>
           <p class="rp-loss rp-loss--info">
             <i-feather name="info" class="rp-ico"></i-feather>
-            <span>{{ (lost === 1 ? 'CLIENT_PROGRAMS.REMOVE_BLOCKED_ONE_WORKOUT' : 'CLIENT_PROGRAMS.REMOVE_BLOCKED_WORKOUT') | translate: { count: lost } }}</span>
+            <span>{{ blockedKey | translate: { count: lost } }}</span>
           </p>
-          <p class="rp-text">{{ 'CLIENT_PROGRAMS.REMOVE_BLOCKED_HINT' | translate }}</p>
+          <p class="rp-text">{{ (kind === 'WORKOUT' ? 'CLIENT_PROGRAMS.REMOVE_BLOCKED_HINT' : 'CLIENT_PROGRAMS.REMOVE_BLOCKED_HINT_NUTRITION') | translate }}</p>
           <div class="rp-actions">
             <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()">{{ 'CLOSE' | translate }}</button>
           </div>
@@ -85,11 +86,17 @@ export class RemoveProgramConfirmComponent {
   }
 
   /**
-   * A workout the client already did sessions of (app or file program): the server refuses to remove it, its history
-   * stays (PROGRAM_HAS_ACTIVITY). There is no « stop » for it: assigning a new program stops it the day before.
+   * A program the client already followed (sessions done, nutrition days logged; app or file program): the server
+   * refuses to remove it, its history stays (PROGRAM_HAS_ACTIVITY). There is no « stop » for it: assigning a new
+   * program stops it the day before.
    */
   get blocked(): boolean {
-    return this.kind === 'WORKOUT' && this.lost > 0;
+    return this.lost > 0;
+  }
+
+  get blockedKey(): string {
+    const kind = this.kind === 'WORKOUT' ? 'WORKOUT' : 'NUTRITION';
+    return this.lost === 1 ? `CLIENT_PROGRAMS.REMOVE_BLOCKED_ONE_${kind}` : `CLIENT_PROGRAMS.REMOVE_BLOCKED_${kind}`;
   }
 
   get lossKey(): string {

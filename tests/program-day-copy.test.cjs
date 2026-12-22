@@ -251,28 +251,28 @@ test('client activity: the server rule for workout and nutrition days', () => {
   assert.equal(activity.mealDayActive({ status: 'PENDING', clientMealLogs: [{}] }), true);
 });
 
-// « Copier ce repas vers d'autres jours » (2026-12-09)
-test('a meal copy replaces the meal of the same name, else adds it; the other meals stay', () => {
+// « Copier ce repas vers d'autres jours » (2026-12-09, par la place du repas depuis le 2026-12-22)
+test('a meal copy replaces the meal at the same place, else adds it; the other meals stay', () => {
   const lunch = { id: 'm1', name: 'Déjeuner', mealTime: '12:30', foods: [{ id: 'f1', name: 'Riz', quantity: 100 }] };
-  const withLunch = { meals: [{ id: 'a', name: 'Petit-déjeuner', foods: [] }, { id: 'b', name: ' déjeuner ', foods: [{ id: 'x', name: 'Pâtes' }] }] };
-  const withoutLunch = { meals: [{ id: 'c', name: 'Dîner', foods: [{ id: 'y', name: 'Soupe' }] }] };
+  const twoMeals = { meals: [{ id: 'a', name: 'Petit-déjeuner', foods: [] }, { id: 'b', name: 'Dîner', foods: [{ id: 'x', name: 'Pâtes' }] }] };
+  const oneMeal = { meals: [{ id: 'c', name: 'Dîner', foods: [{ id: 'y', name: 'Soupe' }] }] };
   const noMeals = {};
 
-  assert.equal(copy.sameMealIndex(withLunch, lunch), 1);
-  assert.equal(copy.sameMealIndex(withoutLunch, lunch), -1);
-  assert.equal(copy.sameMealIndex(withLunch, { name: '  ' }), -1);
+  assert.equal(copy.mealCopyIndex(twoMeals, 1), 1);
+  assert.equal(copy.mealCopyIndex(oneMeal, 1), -1);
+  assert.equal(copy.mealCopyIndex(noMeals, 0), -1);
 
-  copy.copyMealToDay(lunch, withLunch);
-  copy.copyMealToDay(lunch, withoutLunch);
-  copy.copyMealToDay(lunch, noMeals);
+  copy.copyMealToDay(lunch, twoMeals, 1);
+  copy.copyMealToDay(lunch, oneMeal, 1);
+  copy.copyMealToDay(lunch, noMeals, 1);
 
-  assert.deepEqual(withLunch.meals.map((m) => m.name), ['Petit-déjeuner', 'Déjeuner']);
-  assert.equal(withLunch.meals[0].id, 'a');
-  assert.equal(withLunch.meals[1].foods[0].name, 'Riz');
-  assert.deepEqual(withoutLunch.meals.map((m) => m.name), ['Dîner', 'Déjeuner']);
+  assert.deepEqual(twoMeals.meals.map((m) => m.name), ['Petit-déjeuner', 'Déjeuner']);
+  assert.equal(twoMeals.meals[0].id, 'a');
+  assert.equal(twoMeals.meals[1].foods[0].name, 'Riz');
+  assert.deepEqual(oneMeal.meals.map((m) => m.name), ['Dîner', 'Déjeuner']);
   assert.equal(noMeals.meals.length, 1);
   // New ids, and the copied day does not share its objects with the source.
-  for (const day of [withLunch, withoutLunch, noMeals]) {
+  for (const day of [twoMeals, oneMeal, noMeals]) {
     const copied = day.meals.find((m) => m.name === 'Déjeuner');
     assert.notEqual(copied.id, 'm1');
     assert.notEqual(copied.foods[0].id, 'f1');
@@ -282,17 +282,13 @@ test('a meal copy replaces the meal of the same name, else adds it; the other me
   assert.equal(lunch.foods[0].quantity, 100);
 });
 
-test('a meal copy goes into the empty meal at the same place when no meal has its name', () => {
-  const isEmpty = (m) => !(m.foods || []).length;
-  const lunch = { id: 'm1', name: 'Déjeuner', foods: [{ id: 'f1', name: 'Riz' }] };
-  const emptySlot = { meals: [{ id: 'a', name: 'Repas 1', foods: [{ name: 'Pain' }] }, { id: 'b', name: 'Repas 2', foods: [] }] };
-  const filledSlot = { meals: [{ id: 'a', name: 'Repas 1', foods: [] }, { id: 'b', name: 'Repas 2', foods: [{ name: 'Soupe' }] }] };
-  assert.equal(copy.mealCopyIndex(emptySlot, lunch, 1, isEmpty), 1);
-  assert.equal(copy.mealCopyIndex(filledSlot, lunch, 1, isEmpty), -1);
-  copy.copyMealToDay(lunch, emptySlot, 1, isEmpty);
-  copy.copyMealToDay(lunch, filledSlot, 1, isEmpty);
-  assert.deepEqual(emptySlot.meals.map((m) => m.name), ['Repas 1', 'Déjeuner']);
-  assert.deepEqual(filledSlot.meals.map((m) => m.name), ['Repas 1', 'Repas 2', 'Déjeuner']);
+test('a meal copy never goes by name: new meals all named alike, the one at the same place is replaced', () => {
+  const second = { id: 'm2', name: 'New Meal', foods: [{ id: 'f1', name: 'Riz' }] };
+  const target = { meals: [{ id: 'a', name: 'New Meal', foods: [{ name: 'Pain' }] }, { id: 'b', name: 'New Meal', foods: [] }] };
+  copy.copyMealToDay(second, target, 1);
+  assert.equal(target.meals[0].id, 'a');
+  assert.equal(target.meals[0].foods[0].name, 'Pain');
+  assert.equal(target.meals[1].foods[0].name, 'Riz');
 });
 
 test('the copy window in meal mode: free and past days locked, replaced meals counted, no « Jours vides »', () => {

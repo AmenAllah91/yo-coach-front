@@ -39,6 +39,7 @@ import { DayMacroSplitComponent } from '../day-macro-split/day-macro-split.compo
 import { MacroGrams, nutritionDayLocked } from '../nutrition-scale';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
+import { mealDisplayName, newMealName } from '@shared/models/meal-name';
 
 @Component({
   selector: 'app-create-macro-plan',
@@ -187,7 +188,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
     return /^Day \d+$/.test(day.dayOfWeek || '') ? this.dayLabel(index) : day.dayOfWeek;
   }
   displayMealName(meal: Meal, index: number): string {
-    return /^Meal \d+$/.test(meal.name || '') ? this.translate.instant('MEAL_NUMBER', { number: index + 1 }) : meal.name;
+    return mealDisplayName(meal, index, this.translate);
   }
 
   /** The same rename window as the full plan editor (crayon, field, « Mettre à jour »). */
@@ -196,7 +197,8 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
   promptMealRename(meal: Meal): void {
     this.renamingMeal = meal;
-    this.mealNameDraft = meal.name;
+    // The name the coach sees (« Repas 2 »), not a stored placeholder (« Meal 2 »).
+    this.mealNameDraft = this.displayMealName(meal, Math.max(0, (this.selectedDay?.meals || []).indexOf(meal)));
   }
 
   closeRenameMealModal(): void {
@@ -409,6 +411,11 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   /* ===================================================
         LOAD PLAN IN EDIT MODE
   ======================================================*/
+  /** « Réessayer » after the plan could not be read. */
+  retryLoad(): void {
+    if (this.planId) this.loadPlanForEdit(this.planId);
+  }
+
   loadPlanForEdit(id: string) {
     this.cal.readPlan(id, () => this.nutritionService.getNutritionPlanById(id, this.cal.embedded)).subscribe((plan) => {
         this.draft.load(plan);
@@ -612,7 +619,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   }
 
   onDropDay(event: CdkDragDrop<MealDay[]>) {
-    if (this.draft.readOnly) return;
+    if (this.draft.readOnly || !this.clientMode.canMoveDay(this.days, event.previousIndex, event.currentIndex)) return;
     moveItemInArray(this.days, event.previousIndex, event.currentIndex);
     this.days.forEach((d, idx) => (d.dayOfWeek = `Day ${idx + 1}`));
     this.clientMode.refreshDates(this.days);
@@ -672,9 +679,14 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
       MEALS
   ======================================================*/
   /** « Jour libre »: no meals nor targets that day (the client sees a free day). */
+  /** Un jour que le client a déjà suivi : lecture seule, avec un bandeau (le serveur le garde tel quel). */
+  get dayLocked(): boolean {
+    return !this.draft.readOnly && this.clientMode.dayDone(this.selectedDay);
+  }
+
   async toggleCheatMeal(): Promise<void> {
     const day = this.selectedDay;
-    if (!day || this.draft.readOnly) return;
+    if (!day || this.draft.readOnly || this.clientMode.refuseDone(day)) return;
     const question = this.draft.freeDayQuestion(this.days, day);
     if (question && (!(await this.confirmDialog.ask(question)) || this.selectedDay !== day)) return;
     const cheatMeal = !day.cheatMeal;
@@ -696,7 +708,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   /** « Vider le jour » : ses repas repartent comme ceux d'un jour neuf, le jour reste à sa place ; toujours demandé. */
   async clearDay(): Promise<void> {
     const day = this.selectedDay;
-    if (!day || !this.canClearDay) return;
+    if (!day || this.clientMode.refuseDone(day) || !this.canClearDay) return;
     if (!(await this.confirmDialog.ask(this.draft.clearDayQuestion(this.days, day))) || this.selectedDay !== day) return;
     day.refeedDay = false;
     day.meals = [];
@@ -711,7 +723,7 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
     const meal: Meal = {
       id: crypto.randomUUID(),
-      name: `Meal ${this.selectedDay.meals.length + 1}`,
+      name: newMealName(this.selectedDay.meals.length, this.translate),
       mealTargets: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
       foods: [],
     };

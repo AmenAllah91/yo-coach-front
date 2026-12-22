@@ -1,5 +1,5 @@
 import { DestroyRef, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, catchError } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
@@ -18,6 +18,7 @@ import { CalendarLine, CalendarWeek, buildCalendarWeeks, calendarColumns, isoOf,
 import { ToastService } from 'app/service/toast.service';
 import { nutritionContent, NutritionDraftState } from './nutrition-draft-state';
 import { NutritionClientMode } from './nutrition-client-mode';
+import { mealDisplayName } from '@shared/models/meal-name';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 /** What the calendar needs from one of the three nutrition editors (full plan, macros per meal, macros per day). */
@@ -142,9 +143,24 @@ export class NutritionCalendar {
     CALENDAR_PREFS.setDetailed(NutritionCalendar.COMPACT_KEY, on);
   }
 
-  /** The plan to edit: over the client's profile, the one its week card already read (shown at once). */
+  /** The plan could not be read: a message and « Réessayer », never an endless « Ouverture du jour… ». */
+  loadError = false;
+
+  /**
+   * The plan to edit: over the client's profile, the one its week card already read (shown at once). A failure sets
+   * `loadError` (and blocks the save: the empty editor would erase the plan); « Réessayer » calls it again.
+   */
   readPlan<T>(id: string, read: () => Observable<T>): Observable<T> {
-    return this.embedded ? dayWindowPlan(id, read) : read();
+    this.loadError = false;
+    this.editor.draft.loadFailed = false;
+    return (this.embedded ? dayWindowPlan(id, read) : read()).pipe(
+      catchError((error) => {
+        console.error('Nutrition plan not loaded:', error);
+        this.loadError = true;
+        this.editor.draft.loadFailed = true;
+        return EMPTY;
+      }),
+    );
   }
 
   /** Over the client's profile: back to it as it was, read again if something was saved. */
@@ -283,7 +299,7 @@ export class NutritionCalendar {
   private lines(day: MealDay): CalendarLine[] {
     return mealLines(day).map((meal) => ({
       label: '',
-      name: (/^(Meal \d+|New Meal)$/.test(meal.name) || !meal.name ? this.translate.instant('MEAL_NUMBER', { number: meal.number }) : meal.name)
+      name: mealDisplayName(meal, meal.number - 1, this.translate)
         + (meal.kcal ? ` · ${this.kcal(meal.kcal)} kcal` : '')
         + (meal.optionCount > 1 ? ` · ${this.translate.instant('MEAL_OPTIONS.COUNT', { count: meal.optionCount })}` : ''),
       detail: meal.foods.join(', '),
