@@ -94,20 +94,30 @@ export class NutritionClientMode {
     return this.active && !!day && mealDayActive(day);
   }
 
-  /** « Jour libre », « Vider le jour »… sur un jour déjà suivi : refusé, et dit. True quand c'est refusé. */
+  /** Un jour passé (avant aujourd'hui) que le client n'a pas suivi : lecture seule aussi, comme dans le calendrier. */
+  dayPast(day: MealDay | null | undefined): boolean {
+    return this.active && !!day && !mealDayActive(day) && !!day.date && String(day.date).slice(0, 10) < todayIso();
+  }
+
+  /** Déjà suivi ou passé : le jour ne se modifie plus (même règle que `mealDayLocked`). */
+  dayLocked(day: MealDay | null | undefined): boolean {
+    return !!day && mealDayLocked(this.active, day);
+  }
+
+  /** « Jour libre », « Vider le jour »… sur un jour déjà suivi ou passé : refusé, et dit. True quand c'est refusé. */
   refuseDone(day: MealDay | null | undefined): boolean {
-    if (!this.dayDone(day)) return false;
-    this.toast.show({ type: 'warning', title: this.translate.instant('NUTRITION_DAY_LOCKED_TITLE') });
+    if (!this.dayLocked(day)) return false;
+    this.toast.show({ type: 'warning', title: this.translate.instant(this.dayPast(day) ? 'PROGRAM_DAY_PAST_LOCKED' : 'NUTRITION_DAY_LOCKED_TITLE') });
     return true;
   }
 
   /**
-   * Un jour glissé dans la liste prend la nouvelle place, ceux entre les deux se décalent d'un cran. Comme dans le
-   * calendrier : un jour passé ou déjà suivi par le client ne bouge pas, ni tiré ni poussé par un autre.
+   * Un jour glissé dans la liste sur un autre : les deux jours échangent leur place, comme dans le calendrier. Un jour
+   * passé ou déjà suivi par le client ne bouge pas, et on ne lâche rien dessus.
    */
-  canMoveDay(days: MealDay[], from: number, to: number): boolean {
-    if (from === to) return false;
-    if (!days.slice(Math.min(from, to), Math.max(from, to) + 1).some((day) => mealDayLocked(this.active, day))) return true;
+  canSwapDays(days: MealDay[], from: number, to: number): boolean {
+    if (from === to || !days[from] || !days[to]) return false;
+    if (!mealDayLocked(this.active, days[from]) && !mealDayLocked(this.active, days[to])) return true;
     this.toast.show({
       type: 'warning',
       title: this.translate.instant('NUTRITION_DAY_MOVE_LOCKED_TITLE'),
@@ -134,10 +144,14 @@ export class NutritionClientMode {
     };
   }
 
-  /** The day asked by the address (`?day=N`, « Remplir » in the client's « Programmes » tab), if any. */
+  /**
+   * The day asked by the address (`?day=N`, « Remplir » in the client's « Programmes » tab), if any; else, for a
+   * client's plan, its first day that can still change (the past and followed days are read-only).
+   */
   requestedDay(days: MealDay[]): MealDay | null {
     const dayNumber = requestedDayNumber(this.route);
-    return dayNumber > 0 ? days[dayNumber - 1] || null : null;
+    if (dayNumber > 0) return days[dayNumber - 1] || null;
+    return this.active ? days.find((day) => !mealDayLocked(true, day)) || null : null;
   }
 
   /** « Back » of a client plan: where it was opened from, else the client's nutrition tab. False for a library plan. */

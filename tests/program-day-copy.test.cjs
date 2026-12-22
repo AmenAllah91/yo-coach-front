@@ -222,9 +222,16 @@ test('modal, day mode: shortcuts never pick the source or a locked day; overwrit
   sameAs(m.copies, [{ from: 0, to: 7 }]);
   m.selected.clear();
   m.selectAll();
+  // Unchecked by default (same rule on every screen): only the empty days receive the copy, the filled one is kept.
+  assert.equal(m.copies.length, 11); // 14 - source - locked - filled day 9
+  assert.equal(m.overwriteCount, 0);
+  assert.equal(m.keptCount, 1);
+  // « Remplacer aussi les jours déjà remplis » ticked: the filled day is replaced, with the warning.
+  m.replaceFilled = true;
   assert.equal(m.copies.length, 12); // 14 - source - locked
   assert.ok(!m.copies.some((c) => c.to === 0 || c.to === 1));
   assert.equal(m.overwriteCount, 1); // day 9
+  assert.equal(m.keptCount, 0);
   m.selected.clear();
   m.selectEmptyDays();
   assert.ok(!m.copies.some((c) => c.to === 8));

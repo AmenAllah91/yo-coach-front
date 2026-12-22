@@ -79,6 +79,14 @@ export class NutritionCalendar {
       if (this.embedded && this.editor.draft.savedAt) forgetDayWindowPlan(this.route.snapshot.paramMap.get('id'));
     });
     this.editor.draft.clientDaysKept = (saved) => this.takeClientDays(saved?.mealDays);
+    this.editor.draft.serverTotals = (saved) => this.takeServerTotals(saved?.mealDays);
+    // Saved meanwhile elsewhere: the same message as the workout editor, with « Recharger » (never overwritten).
+    this.editor.draft.planChanged = () => this.toast.show({
+      type: 'error',
+      title: this.translate.instant('NUTRITION_SAVE_PLAN_CHANGED'),
+      duration: 15000,
+      actions: [{ label: this.translate.instant('RELOAD_PAGE'), run: () => window.location.reload(), icon: 'fa-redo' }],
+    });
     this.win = new CalendarDayWindow<MealDay>({
       days: () => this.editor.days,
       selected: () => this.editor.selectedDay,
@@ -232,6 +240,36 @@ export class NutritionCalendar {
       duration: 10000,
     });
     return true;
+  }
+
+  /**
+   * After a save: the totals the server stored (meal = sum of its foods, day = sum of its meals) are the ones shown,
+   * so the editor, the calendar and the client's app never say two different numbers. Days by id (else by place),
+   * meals by place (the server keeps their order).
+   */
+  private takeServerTotals(saved: MealDay[] | null | undefined): void {
+    if (!saved?.length) return;
+    const byId = new Map(saved.filter((day) => day?.id).map((day) => [day.id, day]));
+    this.editor.days.forEach((day, index) => {
+      const stored = (day.id && byId.get(day.id)) || (saved.length === this.editor.days.length ? saved[index] : undefined);
+      if (!stored) return;
+      if (stored.dayTargets) day.dayTargets = { ...stored.dayTargets };
+      const meals = day.meals || [];
+      const storedMeals = stored.meals || [];
+      if (meals.length !== storedMeals.length) return;
+      meals.forEach((meal, m) => {
+        const other = storedMeals[m];
+        if (other?.mealTargets) meal.mealTargets = { ...other.mealTargets };
+        const options = meal.options || [];
+        const storedOptions = other?.options || [];
+        if (options.length !== storedOptions.length) return;
+        options.forEach((option, o) => {
+          const targets = storedOptions[o]?.mealTargets;
+          if (targets) option.mealTargets = { ...targets };
+        });
+      });
+    });
+    this.weeksCache = null;
   }
 
   // ---------- The weeks and the cards ----------
@@ -391,6 +429,13 @@ export class NutritionCalendar {
       duration: 8000,
       actions: [{ label: this.translate.instant('COPY_DAYS.UNDO'), run: () => this.swap(event.from, event.to), icon: 'fa-undo' }],
     });
+  }
+
+  /** The list (« Structure du programme »): a day dropped on another one swaps with it too, the same « Annuler ». */
+  onListDrop(from: number, to: number): void {
+    const days = this.editor.days;
+    if (this.editor.draft.readOnly || !this.editor.clientMode.canSwapDays(days, from, to)) return;
+    this.onSwap({ from: days[from], to: days[to] });
   }
 
   private swap(a: MealDay, b: MealDay): boolean {

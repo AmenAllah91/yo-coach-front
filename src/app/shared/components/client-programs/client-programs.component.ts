@@ -122,6 +122,8 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   repeat: {
     source: number;
     mode: 'ALL' | 'NEXT';
+    /** « Remplacer aussi les jours déjà remplis » (unchecked: only the empty days are filled, as everywhere). */
+    replace: boolean;
     loading: boolean;
     failed: boolean;
     saving: boolean;
@@ -870,13 +872,19 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     this.closeMenus();
     if (!this.canRepeat(source)) return;
     const only = source + 1 >= this.weekCount;
-    this.repeat = { source, mode: only ? 'NEXT' : mode || 'ALL', loading: true, failed: false, saving: false, preview: null };
+    this.repeat = { source, mode: only ? 'NEXT' : mode || 'ALL', replace: false, loading: true, failed: false, saving: false, preview: null };
     this.readRepeatPreview();
   }
 
   setRepeatMode(mode: 'ALL' | 'NEXT'): void {
     if (!this.repeat || this.repeat.mode === mode || this.repeat.saving) return;
     this.repeat = { ...this.repeat, mode, loading: true, failed: false, preview: null };
+    this.readRepeatPreview();
+  }
+
+  setRepeatReplace(replace: boolean): void {
+    if (!this.repeat || this.repeat.replace === replace || this.repeat.saving) return;
+    this.repeat = { ...this.repeat, replace, loading: true, failed: false, preview: null };
     this.readRepeatPreview();
   }
 
@@ -901,7 +909,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
       this.repeat = { ...r, loading: false, preview: { copied: [], skipped: [], undoId: null } };
       return;
     }
-    this.schedule.copyDays(item.id, copies, true).subscribe({
+    this.schedule.copyDays(item.id, copies, true, r.replace).subscribe({
       next: preview => {
         if (read !== this.repeatRead || !this.repeat) return;
         this.repeat = { ...this.repeat, loading: false, preview };
@@ -988,7 +996,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     if (!r || !item || r.loading || r.saving || !this.repeatCount) return;
     const copies = this.repeatCopies(r.source, r.mode);
     this.repeat = { ...r, saving: true };
-    this.schedule.copyDays(item.id, copies).subscribe({
+    this.schedule.copyDays(item.id, copies, false, r.replace).subscribe({
       next: result => {
         this.repeat = null;
         const n = result.copied.length;

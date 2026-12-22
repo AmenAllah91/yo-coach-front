@@ -19,11 +19,13 @@ test('the client file opens the lists directly, with « + Créer un nouveau … 
     assert.ok(html.includes(`createLabel="${key}"`), key);
   }
   assert.equal((html.match(/\(createClick\)="createFromAssignList\(\)"/g) || []).length, 3);
-  for (const modal of ['workout-program-selection-modal', 'nutrition-selection-modal', 'form-selection-modal']) {
-    const template = read(`${dir}${modal}/${modal}.component.html`);
-    assert.ok(template.includes('class="select-create-new" *ngIf="createLabel"'), modal);
-    assert.ok(template.includes("(createLabel ? 'CANCEL' : 'BACK')"), `${modal}: « Annuler » closes`);
-  }
+  const template = read(`${dir}form-selection-modal/form-selection-modal.component.html`);
+  assert.ok(template.includes('class="select-create-new" *ngIf="createLabel"'), 'form-selection-modal');
+  assert.ok(template.includes("(createLabel ? 'CANCEL' : 'BACK')"), 'form-selection-modal: « Annuler » closes');
+  // Programs and nutrition plans (2026-12-22): the one « Assigner » window, the program chosen first in it.
+  const assign = read('src/app/components/clients/modal-assign-toclient/modal-assign-toclient.component.html');
+  assert.ok(assign.includes('class="am-create" *ngIf="createLabel"'));
+  assert.equal((html.match(/\[chooseProgram\]="true"/g) || []).length, 2);
 });
 
 test('no « Check-in » kind of task; a link sends the check-in from its own list', () => {
