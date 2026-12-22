@@ -56,6 +56,7 @@ import {
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
+import { mealCopyName, mealDisplayName, newMealName } from '@shared/models/meal-name';
 import { FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
 import { SwappableFoods, clientCanSwap, swappableFoods } from '../food-servings/client-swap-mark';
 import { Subscription } from 'rxjs';
@@ -451,6 +452,11 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     }
   }
 
+  /** « Réessayer » after the plan could not be read. */
+  retryLoad(): void {
+    if (this.planId) this.loadPlanForEdit(this.planId);
+  }
+
   loadPlanForEdit(id: string) {
     this.cal
       .readPlan(id, () => this.nutritionService.getNutritionPlanById(id, this.cal.embedded))
@@ -494,15 +500,14 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   }
 
   displayMealName(meal: Meal, index: number): string {
-    return /^(Meal \d+|New Meal)$/.test(meal.name || '')
-      ? this.translate.instant('MEAL_NUMBER', { number: index + 1 })
-      : meal.name;
+    return mealDisplayName(meal, index, this.translate);
   }
 
+  /** A new empty meal at that place of the day: named « Repas N » in the coach's language (never « New Meal »). */
   private makeEmptyMeal(index = 0): Meal {
     return {
       id: this.newLocalId(),
-      name: 'New Meal',
+      name: newMealName(index, this.translate),
       mealTime: '',
       mealTargets: {
         calories: 0,
@@ -542,10 +547,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     const autoCreateMeals = this.coachSettingsService.getConfig().nutrition.autoCreateMeals;
 
     const meals = autoCreateMeals
-      ? Array.from({ length: defaultMealsCount }, (_, index) => ({
-          ...this.makeEmptyMeal(index),
-          name: `Meal ${index + 1}`,
-        }))
+      ? Array.from({ length: defaultMealsCount }, (_, index) => this.makeEmptyMeal(index))
       : [this.makeEmptyMeal(0)];
 
     return {
@@ -722,7 +724,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   }
 
   onDropDay(event: CdkDragDrop<MealDay[]>) {
-    if (this.draft.readOnly) return;
+    if (this.draft.readOnly || !this.clientMode.canMoveDay(this.days, event.previousIndex, event.currentIndex)) return;
     moveItemInArray(this.days, event.previousIndex, event.currentIndex);
     this.clientMode.refreshDates(this.days);
   }
@@ -832,7 +834,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   promptRenameMeal(meal: Meal): void {
     this.renamingMeal = meal;
-    this.mealNameDraft = meal.name;
+    // The name the coach sees (« Repas 2 »), not a stored placeholder (« New Meal »).
+    this.mealNameDraft = this.displayMealName(meal, Math.max(0, (this.selectedDay?.meals || []).indexOf(meal)));
   }
 
   closeRenameMealModal(): void {
@@ -996,6 +999,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     // Its options come too (new ids, not the client's choice).
     const clone: Meal = freshMealCopy(JSON.parse(JSON.stringify(meal)));
     clone.mealTime = '';
+    // « Déjeuner (copie) », « Repas 2 (copie) » : never two meals of the same name.
+    clone.name = mealCopyName(meal, Math.max(0, this.selectedDay.meals.indexOf(meal)), this.translate);
     this.selectedDay.meals.push(clone);
     this.recalcDayTargets(this.selectedDay);
   }
@@ -1130,9 +1135,14 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     ));
   }
 
+  /** Un jour que le client a déjà suivi : lecture seule, avec un bandeau (le serveur le garde tel quel). */
+  get dayLocked(): boolean {
+    return !this.draft.readOnly && this.clientMode.dayDone(this.selectedDay);
+  }
+
   async toggleCheatMeal(): Promise<void> {
     const day = this.selectedDay;
-    if (!day) return;
+    if (!day || this.draft.readOnly || this.clientMode.refuseDone(day)) return;
     const question = this.draft.freeDayQuestion(this.days, day);
     if (question && (!(await this.confirmDialog.ask(question)) || this.selectedDay !== day)) return;
     const cheatMeal = !day.cheatMeal;
@@ -1161,7 +1171,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   /** « Vider le jour » : ses repas repartent comme ceux d'un jour neuf, le jour reste à sa place ; toujours demandé. */
   async clearDay(): Promise<void> {
     const day = this.selectedDay;
-    if (!day || !this.canClearDay) return;
+    if (!day || this.clientMode.refuseDone(day) || !this.canClearDay) return;
     if (!(await this.confirmDialog.ask(this.draft.clearDayQuestion(this.days, day))) || this.selectedDay !== day) return;
     const empty = this.makeEmptyDay();
     day.refeedDay = false;

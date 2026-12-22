@@ -9,6 +9,7 @@ import { MealDay, MealPlan } from '@shared/models/MealPlan';
 import { addDaysIso, daysBetween, todayIso } from '@shared/models/program-schedule';
 import { mealDayActive } from '@shared/models/client-day-activity';
 import { NutritionDraftState } from './nutrition-draft-state';
+import { mealDayLocked } from './nutrition-day-copy';
 
 import { displayFullName } from '@shared/models/display-name';
 /**
@@ -82,6 +83,37 @@ export class NutritionClientMode {
   /** The client did something in the plan: its dates no longer move (« Modifier les dates », rule D1). */
   started(days: MealDay[]): boolean {
     return this.active && days.some((day) => mealDayActive(day));
+  }
+
+  /**
+   * Audit nutrition 2026-12-22 : un jour que le client a déjà suivi (repas notés, ressenti, statut). Le serveur le garde
+   * tel quel (ClientDayActivity.keepMealDays) : avant, le coach pouvait le modifier, voyait « Enregistré », et
+   * retrouvait l'ancienne version au rechargement. Il est donc en lecture seule, avec un bandeau.
+   */
+  dayDone(day: MealDay | null | undefined): boolean {
+    return this.active && !!day && mealDayActive(day);
+  }
+
+  /** « Jour libre », « Vider le jour »… sur un jour déjà suivi : refusé, et dit. True quand c'est refusé. */
+  refuseDone(day: MealDay | null | undefined): boolean {
+    if (!this.dayDone(day)) return false;
+    this.toast.show({ type: 'warning', title: this.translate.instant('NUTRITION_DAY_LOCKED_TITLE') });
+    return true;
+  }
+
+  /**
+   * Un jour glissé dans la liste prend la nouvelle place, ceux entre les deux se décalent d'un cran. Comme dans le
+   * calendrier : un jour passé ou déjà suivi par le client ne bouge pas, ni tiré ni poussé par un autre.
+   */
+  canMoveDay(days: MealDay[], from: number, to: number): boolean {
+    if (from === to) return false;
+    if (!days.slice(Math.min(from, to), Math.max(from, to) + 1).some((day) => mealDayLocked(this.active, day))) return true;
+    this.toast.show({
+      type: 'warning',
+      title: this.translate.instant('NUTRITION_DAY_MOVE_LOCKED_TITLE'),
+      message: this.translate.instant('NUTRITION_DAY_MOVE_LOCKED_TEXT'),
+    });
+    return false;
   }
 
   /** New dates from « Modifier les dates » (or its « Annuler »): the days follow, the server already has them. */

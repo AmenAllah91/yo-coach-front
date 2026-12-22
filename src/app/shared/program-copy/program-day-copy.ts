@@ -70,28 +70,20 @@ export function copyMealDayContent(source: any, target: any): void {
 }
 
 /**
- * « Copier ce repas vers d'autres jours » (2026-12-09) : sur le jour cible, le repas du même nom (« Déjeuner ») est
- * remplacé ; sinon le repas vide à la même place (« Repas 2 » jamais rempli) ; sinon la copie est ajoutée à la fin.
+ * « Copier ce repas vers d'autres jours » (2026-12-09, corrigé le 2026-12-22) : sur le jour cible, le repas à la même
+ * place (le « Repas N » que le coach voit) est remplacé ; un jour qui a moins de repas reçoit la copie à la fin.
+ * Plus jamais par le nom : les nouveaux repas avaient tous le même (« New Meal ») et la copie tombait sur le premier.
  * Les autres repas du jour ne bougent pas.
  */
-export function sameMealIndex(day: any, meal: any): number {
-  const name = String(meal?.name || '').trim().toLowerCase();
-  if (!name) return -1;
-  return (day?.meals || []).findIndex((other: any) => String(other?.name || '').trim().toLowerCase() === name);
+export function mealCopyIndex(day: any, position: number): number {
+  return position >= 0 && position < (day?.meals?.length ?? 0) ? position : -1;
 }
 
-/** Le repas du jour cible qui reçoit la copie, ou -1 : elle s'ajoute. `position` : sa place sur le jour copié. */
-export function mealCopyIndex(day: any, meal: any, position: number, isEmpty: (meal: any) => boolean): number {
-  const byName = sameMealIndex(day, meal);
-  if (byName >= 0) return byName;
-  const atPosition = position >= 0 ? day?.meals?.[position] : undefined;
-  return atPosition && isEmpty(atPosition) ? position : -1;
-}
-
-export function copyMealToDay(meal: any, target: any, position = -1, isEmpty: (meal: any) => boolean = () => false): void {
+/** `position` : la place du repas copié sur son jour (0 = « Repas 1 »). */
+export function copyMealToDay(meal: any, target: any, position: number): void {
   const copy = freshMealCopy(clone(meal));
   target.meals = Array.isArray(target.meals) ? target.meals : [];
-  const at = mealCopyIndex(target, meal, position, isEmpty);
+  const at = mealCopyIndex(target, position);
   if (at >= 0) target.meals[at] = copy;
   else target.meals.push(copy);
 }
