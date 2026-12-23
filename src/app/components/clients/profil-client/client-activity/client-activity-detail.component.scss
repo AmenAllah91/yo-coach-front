@@ -17,3 +17,10 @@
 
 // The day's targets as a donut, like MyFitnessPal (2026-11-24).
 .activity-detail-chart { max-width:440px; margin-top:10px; }
+
+/* 2026-12-23 : mangé / objectif du jour, et l'aliment remplacé par le client. */
+.nutrition-report__eaten { margin-top:7px; display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+.nutrition-report__eaten > span { display:flex; flex-direction:column; }
+.nutrition-report__eaten em { font-style:normal; font-weight:400; }
+.nutrition-report__eaten-hint { margin:6px 0 0; color:light-dark(#8192a6, #9299a1); font-size:10.5px; }
+.nutrition-meal__swapped { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:600 !important; text-transform:none !important; }

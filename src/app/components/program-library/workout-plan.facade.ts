@@ -15,7 +15,7 @@ import {
   TypeWorkoutPlan,
 } from '@shared/models/workout.models';
 import { Exercise, ExerciseSet, WorkoutSetType } from '@shared/models/exercice.models';
-import { daysInCalendarOrder } from '@shared/models/program-days';
+import { MAX_SETS, daysInCalendarOrder } from '@shared/models/program-days';
 import { isDefaultSessionName } from '@shared/models/session-name';
 import { SwapStart, swapExercise } from '@shared/models/exercise-swap';
 import { workoutDayActive } from '@shared/models/client-day-activity';
@@ -1294,6 +1294,8 @@ export class WorkoutPlanFacade {
     const session = this.currentSession;
     const sets = ex?.sets;
     if (!session || !sets?.length || ex.supersetGroupId || !session.exercises.includes(ex)) return false;
+    // 2026-12-23: 50 sets at most per exercise, as the server.
+    if (sets.length >= MAX_SETS) return false;
     const last = sets[sets.length - 1];
     sets.push({ ...last, setNumber: sets.length + 1, type: last.type === 'WARM_UP' ? 'WARM_UP' : 'REGULAR' });
     this.recomputeSession(session);
@@ -1386,6 +1388,8 @@ export class WorkoutPlanFacade {
     const ex = list[idx];
 
     if (!ex.sets) ex.sets = [];
+    // 2026-12-23: 50 sets at most per exercise, as the server.
+    if (ex.sets.length >= MAX_SETS) return;
 
     const isCardio = ex.type === 'CARDIO';
 
