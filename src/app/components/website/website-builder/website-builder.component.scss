@@ -1134,3 +1134,13 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-button--wizard { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 650; }
 .wb-photo--logo { margin-top: 14px; }
 .wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #11161b); }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+button.wb-button--primary:hover:not(:disabled),
+button.wb-button--primary:active:not(:disabled),
+button.wb-button--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

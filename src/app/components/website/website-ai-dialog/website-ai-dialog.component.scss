@@ -40,3 +40,13 @@ $line: light-dark(#e1e8f0, #33393f);
   font: inherit; font-weight: 600; cursor: pointer; &:disabled { opacity: .5; cursor: default; } }
 .ai-btn--primary { background: $brand; border-color: $brand; color: #fff; }
 @media (max-width: 600px) { .ai-dialog { padding: 18px; } .ai-grid { grid-template-columns: 1fr; } }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.ai-btn--primary:hover:not(:disabled),
+.ai-btn--primary:active:not(:disabled),
+.ai-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

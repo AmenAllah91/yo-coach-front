@@ -64,6 +64,7 @@ import { TranslateModule } from '@ngx-translate/core';
     .ed__btn:disabled { opacity: .6; cursor: not-allowed; }
     .ed__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
     .ed__btn--primary { border: 1px solid #0d1b33; background: #0d1b33; color: #fff; }
+    .ed__btn--primary:hover:not(:disabled), .ed__btn--primary:active:not(:disabled), .ed__btn--primary:focus-visible { background: var(--yc-logo-blue) !important; background-image: none !important; border-color: var(--yc-logo-blue) !important; color: #fff !important; }
     @media (max-width: 480px) {
       .ed { padding: 16px; }
       .ed__card { padding: 22px 18px; }

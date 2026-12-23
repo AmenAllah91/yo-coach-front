@@ -3826,3 +3826,25 @@
     color: light-dark(#7d8fa6, #8c929a);
   }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.chat-empty__btn:hover:not(:disabled),
+.chat-empty__btn:active:not(:disabled),
+.chat-empty__btn:focus-visible,
+.cm-btn--primary:hover:not(:disabled),
+.cm-btn--primary:active:not(:disabled),
+.cm-btn--primary:focus-visible,
+.chat-auto-btn:hover:not(:disabled),
+.chat-auto-btn:active:not(:disabled),
+.chat-auto-btn:focus-visible,
+.am-add-btn:hover:not(:disabled),
+.am-add-btn:active:not(:disabled),
+.am-add-btn:focus-visible,
+.am-primary-btn:hover:not(:disabled),
+.am-primary-btn:active:not(:disabled),
+.am-primary-btn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

@@ -1490,3 +1490,16 @@
   font-size: 13px;
   text-align: center;
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.btn-assign-black:hover:not(:disabled),
+.btn-assign-black:active:not(:disabled),
+.btn-assign-black:focus-visible,
+.upload-save-btn:hover:not(:disabled),
+.upload-save-btn:active:not(:disabled),
+.upload-save-btn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

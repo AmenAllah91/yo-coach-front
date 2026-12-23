@@ -1686,3 +1686,13 @@ select.field-invalid {
     height: 15px !important;
   }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.editor-page .editor-header .primary-btn:hover:not(:disabled),
+.editor-page .editor-header .primary-btn:active:not(:disabled),
+.editor-page .editor-header .primary-btn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

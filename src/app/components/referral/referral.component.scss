@@ -181,3 +181,13 @@ td.empty { padding: 28px 12px; color: light-dark(#6b7280, #a7abb4); text-align: 
 .push { margin-inline-start: auto; }
 .mono { font-family: ui-monospace, monospace; letter-spacing: 0.04em; }
 .month-select { width: auto; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}
