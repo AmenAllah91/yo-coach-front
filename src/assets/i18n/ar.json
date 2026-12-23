@@ -7855,5 +7855,12 @@
   "FOOD_IMPORT_GUIDE_CATEGORIES": "الفئات الممكنة:",
   "FOOD_IMPORT_GUIDE_RULE_6": "أعمدة اختيارية: «الاسم بالإنجليزية» و«الفئة» تُقرأ في السطر الأول من الطعام، و«الوحدة بالإنجليزية» في كل سطر؛ «يُتجنّب» قائمة قيم مفصولة بفواصل.",
   "FOOD_IMPORT_UNKNOWN_AVOID": "قيمة غير معروفة في «يُتجنّب»: استخدم القيم الموجودة في دليل الاستخدام.",
-  "FOOD_IMPORT_UNKNOWN_CATEGORY": "فئة غير معروفة: استخدم إحدى الفئات الموجودة في دليل الاستخدام."
+  "FOOD_IMPORT_UNKNOWN_CATEGORY": "فئة غير معروفة: استخدم إحدى الفئات الموجودة في دليل الاستخدام.",
+  "WORKOUT_REACTION_TITLE": "شجّع عميلك",
+  "WORKOUT_REACTION_YOURS": "تفاعلك",
+  "WORKOUT_REACTION_NOTE": "كلمة قصيرة (اختياري)",
+  "WORKOUT_REACTION_SEND": "إرسال",
+  "WORKOUT_REACTION_SENDING": "جارٍ الإرسال…",
+  "WORKOUT_REACTION_SENT": "أُرسل ✓",
+  "WORKOUT_REACTION_FAILED": "لم يُرسل. حاول مرة أخرى."
 }

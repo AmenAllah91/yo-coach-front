@@ -7854,5 +7854,12 @@
   "FOOD_IMPORT_REASON_TOO_MANY_SERVINGS": "too many servings ({{max}} at most)",
   "FOOD_IMPORT_REASON_NEGATIVE": "a nutrition value is negative",
   "FOOD_IMPORT_REASON_SERVING_TWICE": "the same serving is written twice",
-  "FOOD_IMPORT_REASON_SERVING": "a serving is incomplete (amount or unit)"
+  "FOOD_IMPORT_REASON_SERVING": "a serving is incomplete (amount or unit)",
+  "WORKOUT_REACTION_TITLE": "Cheer your client on",
+  "WORKOUT_REACTION_YOURS": "Your reaction",
+  "WORKOUT_REACTION_NOTE": "A short word (optional)",
+  "WORKOUT_REACTION_SEND": "Send",
+  "WORKOUT_REACTION_SENDING": "Sending…",
+  "WORKOUT_REACTION_SENT": "Sent ✓",
+  "WORKOUT_REACTION_FAILED": "Not sent. Try again."
 }

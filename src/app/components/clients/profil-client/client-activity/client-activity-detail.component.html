@@ -177,6 +177,10 @@
         <i class="far fa-file-alt"></i>
         <span><strong>{{ 'CLIENT_NOTE' | translate }}</strong><p>{{ activity.overallNote }}</p></span>
       </div>
+      <!-- 2026-12-23: two clicks to cheer the client on (👏 and a word), right where the coach reads the workout. -->
+      <app-workout-reaction
+        *ngIf="clientId && (activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT')"
+        [clientId]="clientId" [planId]="activity.planId" [dayId]="activity.id"></app-workout-reaction>
       <div class="activity-note activity-note--missed" *ngIf="activity.status === 'MISSED'">
         <i class="fas fa-circle-info"></i>
         <span>
