@@ -644,6 +644,7 @@
       [workout]="selectedWorkoutActivity"
       [nutrition]="selectedNutritionActivity"
       [clientName]="fullName"
+      [clientId]="clientId"
       (closed)="selectedWorkoutActivity ? closeWorkoutActivity() : closeNutritionActivity()"
       (message)="selectedWorkoutActivity ? closeWorkoutActivity() : closeNutritionActivity(); openChatPanel()"
     ></app-client-activity-detail>

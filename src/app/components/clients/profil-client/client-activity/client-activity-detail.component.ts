@@ -1,4 +1,5 @@
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
+import { WorkoutReactionComponent } from './workout-reaction.component';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -25,7 +26,7 @@ import { intlLocale, pickText } from '@shared/i18n/app-lang';
 @Component({
   selector: 'app-client-activity-detail',
   standalone: true,
-  imports: [CommonModule, TranslateModule, MacroChartComponent],
+  imports: [CommonModule, TranslateModule, MacroChartComponent, WorkoutReactionComponent],
   templateUrl: './client-activity-detail.component.html',
   styleUrls: ['./client-activity.scss', './client-activity-detail.component.scss'],
 })
@@ -33,6 +34,8 @@ export class ClientActivityDetailComponent implements OnChanges {
   @Input() workout: WorkoutActivity | null = null;
   @Input() nutrition: NutritionActivity | null = null;
   @Input() clientName = '';
+  /** The client of the day: the coach can react to a workout done (« Féliciter votre client », 2026-12-23). */
+  @Input() clientId = '';
   /** Coach dashboard: the day is being read, or could not be shown (translation key). */
   @Input() loading = false;
   @Input() notice: string | null = null;

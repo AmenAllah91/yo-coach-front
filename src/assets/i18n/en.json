@@ -7883,5 +7883,12 @@
     "P_OTHER": "{{count}} send(s) could not be made.",
     "DONE_PLANNED": "“{{title}}” is scheduled.",
     "DONE_REPLACED": "“{{title}}”: new rhythm saved, the old one is replaced."
-  }
+  },
+  "WORKOUT_REACTION_TITLE": "Cheer your client on",
+  "WORKOUT_REACTION_YOURS": "Your reaction",
+  "WORKOUT_REACTION_NOTE": "A short word (optional)",
+  "WORKOUT_REACTION_SEND": "Send",
+  "WORKOUT_REACTION_SENDING": "Sending…",
+  "WORKOUT_REACTION_SENT": "Sent ✓",
+  "WORKOUT_REACTION_FAILED": "Not sent. Try again."
 }

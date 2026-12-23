@@ -7875,5 +7875,12 @@
     "P_OTHER": "تعذّر إجراء {{count}} إرسال.",
     "DONE_PLANNED": "تمت برمجة « {{title}} ».",
     "DONE_REPLACED": "« {{title}} »: تم حفظ الإيقاع الجديد وتعويض القديم."
-  }
+  },
+  "WORKOUT_REACTION_TITLE": "شجّع عميلك",
+  "WORKOUT_REACTION_YOURS": "تفاعلك",
+  "WORKOUT_REACTION_NOTE": "كلمة قصيرة (اختياري)",
+  "WORKOUT_REACTION_SEND": "إرسال",
+  "WORKOUT_REACTION_SENDING": "جارٍ الإرسال…",
+  "WORKOUT_REACTION_SENT": "أُرسل ✓",
+  "WORKOUT_REACTION_FAILED": "لم يُرسل. حاول مرة أخرى."
 }

@@ -7883,5 +7883,12 @@
     "P_OTHER": "{{count}} envoi(s) n'ont pas pu être faits.",
     "DONE_PLANNED": "« {{title}} » est programmé.",
     "DONE_REPLACED": "« {{title}} » : nouveau rythme enregistré, l'ancien est remplacé."
-  }
+  },
+  "WORKOUT_REACTION_TITLE": "Féliciter votre client",
+  "WORKOUT_REACTION_YOURS": "Votre réaction",
+  "WORKOUT_REACTION_NOTE": "Un petit mot (facultatif)",
+  "WORKOUT_REACTION_SEND": "Envoyer",
+  "WORKOUT_REACTION_SENDING": "Envoi…",
+  "WORKOUT_REACTION_SENT": "Envoyé ✓",
+  "WORKOUT_REACTION_FAILED": "Pas envoyé. Réessayez."
 }
