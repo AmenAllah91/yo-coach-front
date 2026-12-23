@@ -38,3 +38,13 @@
   .dw-navlabel { display: none; }
   .dw-ask .dw-btn { flex: 1 1 auto; padding: 0 10px; }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.dw-btn--primary:hover:not(:disabled),
+.dw-btn--primary:active:not(:disabled),
+.dw-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

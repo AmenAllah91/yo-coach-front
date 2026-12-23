@@ -199,3 +199,13 @@
   .tp__foot { flex-direction: column-reverse; }
   .tp__btn { justify-content: center; }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.tp__btn--primary:hover:not(:disabled),
+.tp__btn--primary:active:not(:disabled),
+.tp__btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

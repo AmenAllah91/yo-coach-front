@@ -459,3 +459,13 @@
   border-radius: 10px;
   font-size: 12px;
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.send-button:hover:not(:disabled),
+.send-button:active:not(:disabled),
+.send-button:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

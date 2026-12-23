@@ -1874,3 +1874,16 @@
 @media (max-width: 900px) {
   .clients-table .table-body .client-row .col-client { padding-inline-end: 140px !important; }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.retry-btn:hover:not(:disabled),
+.retry-btn:active:not(:disabled),
+.retry-btn:focus-visible,
+.requests-full__cta:hover:not(:disabled),
+.requests-full__cta:active:not(:disabled),
+.requests-full__cta:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

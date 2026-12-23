@@ -3947,3 +3947,16 @@
   margin-inline-start: auto !important;
   justify-content: flex-end !important;
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.np-modal--food .np-btn--brandsoft:hover:not(:disabled),
+.np-modal--food .np-btn--brandsoft:active:not(:disabled),
+.np-modal--food .np-btn--brandsoft:focus-visible,
+.np-planedit__btn--primary:hover:not(:disabled),
+.np-planedit__btn--primary:active:not(:disabled),
+.np-planedit__btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

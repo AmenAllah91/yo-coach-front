@@ -555,3 +555,22 @@
 .activity-sessions--detail { flex-direction:column; gap:8px; margin:0 0 16px; padding:12px 14px; border:1px solid light-dark(#e5e9ef, #2b3036); border-radius:12px; }
 .activity-sessions--detail > strong { font-size:12px; }
 .activity-sessions__row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; font-weight:600; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.workout-activity__action:hover:not(:disabled),
+.workout-activity__action:active:not(:disabled),
+.workout-activity__action:focus-visible,
+.activity-history-card > button:hover:not(:disabled),
+.activity-history-card > button:active:not(:disabled),
+.activity-history-card > button:focus-visible,
+.nutrition-history__row > button:hover:not(:disabled),
+.nutrition-history__row > button:active:not(:disabled),
+.nutrition-history__row > button:focus-visible,
+.activity-note--overdue > button:hover:not(:disabled),
+.activity-note--overdue > button:active:not(:disabled),
+.activity-note--overdue > button:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

@@ -3318,3 +3318,16 @@ app-choose-plan-type-modal .latest-programs-panel {
 .status-legend ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .status-legend li { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 10px; }
 @media (max-width: 620px) { .status-legend li { grid-template-columns: 1fr; gap: 3px; } }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.btn-add-checkin:hover:not(:disabled),
+.btn-add-checkin:active:not(:disabled),
+.btn-add-checkin:focus-visible,
+.hero-btn--primary:hover:not(:disabled),
+.hero-btn--primary:active:not(:disabled),
+.hero-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

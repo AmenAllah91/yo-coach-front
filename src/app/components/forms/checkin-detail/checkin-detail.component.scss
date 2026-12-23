@@ -255,3 +255,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   cursor: pointer;
 }
 .cd-compare:hover { background: light-dark(#e6f4fb, #1c2e36); }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.cd-btn--primary:hover:not(:disabled),
+.cd-btn--primary:active:not(:disabled),
+.cd-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}
