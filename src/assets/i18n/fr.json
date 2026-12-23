@@ -7854,5 +7854,12 @@
   "FOOD_IMPORT_REASON_TOO_MANY_SERVINGS": "trop de portions ({{max}} au maximum)",
   "FOOD_IMPORT_REASON_NEGATIVE": "une valeur nutritionnelle est négative",
   "FOOD_IMPORT_REASON_SERVING_TWICE": "la même portion est écrite deux fois",
-  "FOOD_IMPORT_REASON_SERVING": "une portion est incomplète (quantité ou unité)"
+  "FOOD_IMPORT_REASON_SERVING": "une portion est incomplète (quantité ou unité)",
+  "WORKOUT_REACTION_TITLE": "Féliciter votre client",
+  "WORKOUT_REACTION_YOURS": "Votre réaction",
+  "WORKOUT_REACTION_NOTE": "Un petit mot (facultatif)",
+  "WORKOUT_REACTION_SEND": "Envoyer",
+  "WORKOUT_REACTION_SENDING": "Envoi…",
+  "WORKOUT_REACTION_SENT": "Envoyé ✓",
+  "WORKOUT_REACTION_FAILED": "Pas envoyé. Réessayez."
 }
