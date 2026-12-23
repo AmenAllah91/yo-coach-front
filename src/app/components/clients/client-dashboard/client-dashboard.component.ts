@@ -20,6 +20,7 @@ import { CoachFeedbackCardComponent } from 'app/components/forms/coach-feedback-
 import { ClientTaskRowComponent } from '../shared/client-task-row.component';
 import { CoachProfileSheetComponent } from '../shared/coach-profile-sheet.component';
 import { NutritionMacrosSummaryComponent } from '../shared/nutrition-macros-summary.component';
+import { MoodOfTheDayComponent } from '../shared/mood-of-the-day.component';
 import { isHabit, isTaskDone, openClientTask } from '../shared/client-task-utils';
 import { fileProgramWeek, isFilePlan, programFileTypeOfPlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
@@ -61,7 +62,7 @@ let HOME_SNAPSHOT: {
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent],
+  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent, MoodOfTheDayComponent],
   templateUrl: './client-dashboard.component.html',
   styleUrl: './client-dashboard.component.scss',
 })
@@ -442,6 +443,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   // -------------------------------------------------------------------------
   private get somethingWentWrong(): string { return this.fr ? 'Une erreur est survenue' : enOrAr('Something went wrong'); }
+
+  protected moodFailed(message: string): void { this.showToast(message); }
 
   private showToast(message: string): void {
     this.toast = message;
