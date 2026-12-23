@@ -13,6 +13,8 @@ import {
   ContactFormTemplate,
   ContactFormTemplates,
   ContactFormTheme,
+  ContactFormStyle,
+  CONTACT_FORM_STYLES,
   ContactQuestion,
   ContactQuestionType,
   hasChoices,
@@ -106,6 +108,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     { value: 'LIGHT', label: 'CF_THEME_LIGHT' },
     { value: 'DARK', label: 'CF_THEME_DARK' },
   ];
+  readonly styles = CONTACT_FORM_STYLES;
   readonly phoneModes: { value: PhoneMode; label: string }[] = [
     { value: 'off', label: 'CONTACT_PHONE_OFF' },
     { value: 'optional', label: 'CONTACT_PHONE_OPTIONAL' },
@@ -173,6 +176,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       coverImage: this.draft.coverImage || '', message: this.draft.message.trim(), language, phoneShown, phoneRequired,
       questions: this.draft.questions || [], layout: this.draft.layout || 'ONE_PAGE', intro: (this.draft.intro || '').trim(),
       accentColor: this.draft.accentColor || null, theme: (this.draft.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
+      style: this.draft.style || 'CLASSIC',
     };
     const key = this.form.coachName + JSON.stringify(look);
     if (!this.previewCache || this.previewCache.key !== key) {
@@ -213,7 +217,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       || (this.draft.layout || 'ONE_PAGE') !== (this.form.layout || 'ONE_PAGE')
       || (this.draft.intro || '').trim() !== (this.form.intro || '').trim()
       || (this.draft.accentColor || '') !== (this.form.accentColor || '')
-      || (this.draft.theme === 'DARK') !== (this.form.theme === 'DARK');
+      || (this.draft.theme === 'DARK') !== (this.form.theme === 'DARK')
+      || (this.draft.style || 'CLASSIC') !== (this.form.style || 'CLASSIC');
   }
 
   /** One choice for the coach: the phone is not asked, optional or required. */
@@ -455,6 +460,10 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   // ----- Look -----
 
+  setStyle(style: ContactFormStyle): void {
+    if (!this.saving) this.draft.style = style;
+  }
+
   setTheme(theme: ContactFormTheme): void {
     if (!this.saving) this.draft.theme = theme;
   }
@@ -505,6 +514,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       intro: this.form.intro || '',
       accentColor: this.form.accentColor || '',
       theme: (this.form.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
+      style: this.form.style || 'CLASSIC',
     };
     this.editingId = null;
     this.pendingTemplate = null;
@@ -647,7 +657,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   private emptyDraft(): CoachContactFormPayload {
     return {
       slug: '', coverImage: '', message: '', language: 'fr', published: true, phoneShown: false, phoneRequired: false,
-      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'LIGHT',
+      questions: [], layout: 'ONE_PAGE', intro: '', accentColor: '', theme: 'LIGHT', style: 'CLASSIC',
     };
   }
 }
