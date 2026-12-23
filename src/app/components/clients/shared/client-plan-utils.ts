@@ -125,21 +125,24 @@ const DEFAULT_SESSION_NAMES = ['main session', 'séance principale', 'session', 
  * The name the coach typed for the session (« Leg Day ») : the editors keep « Day N » as the day title and the
  * name in the session (audit workouts 2026-11-23, G7 : the client used to read « Jour 3 » only).
  */
-export function workoutSessionName(day: any): string {
+export function workoutSessionName(day: any, fr = false): string {
   if (day?.restDay || day?.isRestDay) return '';
   const sessions = Array.isArray(day?.workoutSessions) && day.workoutSessions.length ? day.workoutSessions : day?.session ? [day.session] : [];
   // Several workouts in the day: « Cardio + Musculation ».
-  return sessions
-    .map((session: any) => String(session?.name ?? '').trim())
-    .filter((name: string) => name && !DEFAULT_SESSION_NAMES.includes(name.toLowerCase()) && !/^(day|jour)\s+\d+$/i.test(name))
-    .join(' + ');
+  const own = (name: string) => !!name && !DEFAULT_SESSION_NAMES.includes(name.toLowerCase()) && !/^(day|jour)\s+\d+$/i.test(name);
+  const names = sessions.map((session: any) => String(session?.name ?? '').trim());
+  // 2026-12-23: a session needs no name; beside a named one it reads « Séance 2 » (its place in the day).
+  if (names.length > 1 && names.some(own)) {
+    return names.map((name: string, i: number) => (own(name) ? name : `${fr ? 'Séance' : enOrAr('Workout')} ${i + 1}`)).join(' + ');
+  }
+  return names.filter(own).join(' + ');
 }
 
 /** WorkoutDay.displayTitle on mobile. */
 export function workoutDisplayTitle(day: any, fr = false): string {
   const title = String(day?.title ?? '').trim();
   const name = String(day?.name ?? '').trim();
-  const session = workoutSessionName(day);
+  const session = workoutSessionName(day, fr);
   if (session) return session;
   // One workout of the day, without a name: « Séance 2 », not the day's name (2026-12-15).
   if (day?.sessionRank) return `${fr ? 'Séance' : enOrAr('Workout')} ${day.sessionRank}`;

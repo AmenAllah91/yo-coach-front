@@ -74,15 +74,11 @@ export function workoutDayValidationMessages(
   const messages: string[] = [];
   // A draft may keep days in progress: a session without exercise (the default "Main Session" the editor gives every
   // day, or a named one) does not block the save. Publishing a week still needs its 7 days ready (workoutDayState).
-  // Sessions with exercises must be valid: workout name, exercise names, at least one valid set.
+  // Sessions with exercises must be valid: exercise names, at least one valid set (2026-12-23: no name needed).
   const started = sessions.filter((session) => !!session?.exercises?.length);
   if (!started.length) return [];
 
   started.forEach((session) => {
-    if (!session?.name?.trim()) {
-      messages.push(`Day ${dayNumber}: enter a workout name before saving.`);
-    }
-
     session.exercises!.forEach((exercise, exerciseIndex) => {
       const exerciseNumber = exerciseIndex + 1;
       if (!exercise?.name?.trim()) {

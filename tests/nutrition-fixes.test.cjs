@@ -51,8 +51,8 @@ test('a day of foods: each wrong line named, in the order of the page', () => {
   ] };
   const fixes = plain(nutritionDayFixes(day, null, t, mealName));
   assert.deepEqual(fixes.map((fix) => fix.key), ['m1-f0', 'm1-f1']);
-  assert.equal(fixes[0].where, 'Lunch · Rice · FOOD_PORTIONS');
-  assert.equal(nutritionFixesTitle(fixes, 'GO', ': '), 'GO\nLunch · Rice · FOOD_PORTIONS: FIX_FIELD_ABOVE_ZERO\nLunch · Chicken · FOOD_PORTIONS: FIX_FIELD_ABOVE_ZERO');
+  assert.equal(fixes[0].where, 'Lunch · Rice · FOOD_QUANTITY');
+  assert.equal(nutritionFixesTitle(fixes, 'GO', ': '), 'GO\nLunch · Rice · FOOD_QUANTITY: FIX_FIELD_ABOVE_ZERO\nLunch · Chicken · FOOD_QUANTITY: FIX_FIELD_ABOVE_ZERO');
 });
 
 test('macros per meal and per day', () => {

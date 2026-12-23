@@ -31,7 +31,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealsService } from 'app/service/meals.service';
 import { finalize } from 'rxjs/operators';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Food, FoodRef, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
+import { Food, FoodRef, FoodServing, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
 import { freshMealCopy } from '@shared/program-copy/program-day-copy';
 import { mealOptionCount } from '@shared/models/calendar-day';
 import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
@@ -47,12 +47,17 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { sameAmount, sameFood, servingLike, swappedLine } from '../food-servings/food-swap';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import {
+  lineByAmount,
+  lineEntry,
   linePortions,
   lineServingIndex,
   lineServingOptions,
-  setLinePortions,
+  lineStep,
+  servingOptionLabel,
+  setLineEntry,
   setLineServing,
 } from '../food-servings/plan-food-serving';
+import { editableUnit } from '../food-servings/food-serving-rules';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
@@ -739,10 +744,28 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   readonly servingOptions = lineServingOptions;
   readonly servingIndex = lineServingIndex;
   readonly foodPortions = linePortions;
+  /* 2026-12-23: a g / ml line is typed in grams (150), a piece / cup line in a count; the saved quantity is unchanged. */
+  readonly lineByAmount = lineByAmount;
+  readonly lineEntry = lineEntry;
+  readonly lineStep = lineStep;
 
-  onFoodPortionsChange(food: Food, meal: Meal, portions: unknown): void {
+  onFoodEntryChange(food: Food, meal: Meal, value: unknown): void {
     if (this.isRecipeMeal(meal)) return; // a recipe changes by its servings only
-    if (setLinePortions(food, portions)) this.onFoodLineChange(meal);
+    if (setLineEntry(food, value)) this.onFoodLineChange(meal);
+  }
+
+  servingLabel(serving: FoodServing, food: Food): string {
+    const piece = this.translate.instant('FOOD_UNIT_PIECE');
+    return servingOptionLabel(serving, lineServingOptions(food), (unit) => editableUnit(unit, piece));
+  }
+
+  /** « = 2 tranches » next to a count whose unit is not one (2 × 3 tranches); nothing for grams. */
+  lineAmountLabel(food: Food): string {
+    const serving = lineServing(food);
+    if (!serving || lineByAmount(food) || Number(serving.size) === 1) return '';
+    const amount = Math.round(Number(food.quantity) * 100) / 100;
+    if (!Number.isFinite(amount)) return '';
+    return `${amount} ${editableUnit(serving.unit, this.translate.instant('FOOD_UNIT_PIECE'))}`;
   }
 
   onFoodServingChange(food: Food, meal: Meal, index: string): void {

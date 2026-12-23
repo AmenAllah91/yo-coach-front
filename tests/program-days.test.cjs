@@ -112,7 +112,8 @@ test('PRG-13: the first thing to fix names the day, the exercise or meal, and th
   const issue = days.firstWorkoutIssue([filled(), workoutDay(session('Push', exercise('Squat', set(10), set(0))))]);
   assert.equal(issue.key, 'PROGRAM_ISSUE_SET_REPS');
   assert.deepEqual({ ...issue.params }, { day: 2, exercise: 1, set: 2 });
-  assert.equal(days.firstWorkoutIssue([workoutDay(session('', exercise('Squat', set(10))))]).key, 'PROGRAM_ISSUE_SESSION_NAME');
+  // 2026-12-23: a session without a name is fine (shown « Séance 1 »).
+  assert.equal(days.firstWorkoutIssue([workoutDay(session('', exercise('Squat', set(10))))]), null);
   assert.equal(days.firstWorkoutIssue([filled(), empty(), rest()]), null, 'empty days are not errors');
 
   const nutritionIssue = days.firstNutritionIssue([mealDay(meal('Breakfast', food(80)), meal('Lunch', food(80), { name: 'Rice', quantity: 0, unit: 'g' }))]);

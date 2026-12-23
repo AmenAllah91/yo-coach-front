@@ -1,3 +1,5 @@
+import { programErrorKey } from '@shared/models/http-error-message';
+import { sessionDisplayName } from '@shared/models/session-name';
 import { workoutSessionName } from '../../clients/shared/client-plan-utils';
 import { ActiveDayRail } from '@shared/program-calendar/active-day-rail';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
@@ -62,7 +64,7 @@ import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclien
 import { libraryCopiesInProgress } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
 import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
-import { quickExerciseName } from '../../exercise-library/exercise-library-rules';
+import { findSameExercise, quickExerciseName } from '../../exercise-library/exercise-library-rules';
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
@@ -141,6 +143,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   /** Edit mode: the plan is loading (the page shows its own loader), or could not be loaded. */
   planLoading = false;
   planLoadError = false;
+  /** What the load error says: « Ce programme n'existe plus » for a removed program. */
+  planLoadErrorKey = 'WORKOUT_LOAD_ERROR';
   private readonly embedUrls = new Map<string, SafeResourceUrl>();
   private returnUrl: string | null = null;
   private assignOnly = false;
@@ -487,7 +491,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** Le nom d'un onglet : le nom de la séance, sinon « Séance 2 ». */
   sessionTabLabel(session: WorkoutSession, index: number): string {
-    return session.name?.trim() || `${this.ht('Workout', 'Séance')} ${index + 1}`;
+    return sessionDisplayName(session.name, index, (number) => this.translate.instant('SESSION_NUMBER', { number }));
+  }
+
+  /** The open session's place in its day (« Séance 2 »: the name shown when the coach types none). */
+  sessionPlaceholder(session: WorkoutSession): string {
+    const list = this.selectedDay?.workoutSessions || [];
+    return this.translate.instant('SESSION_NUMBER', { number: Math.max(0, list.indexOf(session)) + 1 });
   }
 
   /** Une séance à corriger : son onglet le dit aussi (le bouton « À corriger » ne parle que du jour). */
@@ -937,6 +947,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   private loadPlan(planId: string): void {
     this.planLoading = true;
     this.planLoadError = false;
+    this.planLoadErrorKey = 'WORKOUT_LOAD_ERROR';
     // Over the client's profile: the program its week card already read (day-window-prefetch.ts), shown at once.
     const plan$ = this.embedded ? dayWindowPlan(planId, () => this.facade.loadPlanForEdit(planId)) : this.facade.loadPlanForEdit(planId);
     plan$.subscribe({
@@ -945,6 +956,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
           console.error('Erreur lors du chargement du plan :', err);
           this.planLoading = false;
           this.planLoadError = true;
+          // « Ce programme n'existe plus » rather than a load error to try again (2026-12-23).
+          this.planLoadErrorKey = programErrorKey(err) || 'WORKOUT_LOAD_ERROR';
         },
       });
   }
@@ -1268,7 +1281,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
    * « Jour 3 » when it has none. The day's own name (« Full Body A » in the examples) is not shown any more.
    */
   getDayDisplayTitle(day: WorkoutDay): string {
-    return workoutSessionName(day) || this.dayNumberTitle(day);
+    return workoutSessionName(day, normalizeLang(this.translate.currentLang) === 'fr') || this.dayNumberTitle(day);
   }
 
   /**
@@ -1283,7 +1296,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const meta = sessions.length > 1 ? `${number} · ${sessions.length} ${this.ht('workouts', 'séances')}` : number;
     if (sessions.some((s) => this.isOwnSessionName(s.name))) {
       const title = sessions
-        .map((s, i) => (this.isOwnSessionName(s.name) ? s.name!.trim() : `${this.ht('Workout', 'Séance')} ${i + 1}`))
+        .map((s, i) => (this.isOwnSessionName(s.name) ? s.name!.trim() : this.translate.instant('SESSION_NUMBER', { number: i + 1 })))
         .join(' + ');
       return { title, meta };
     }
@@ -1681,7 +1694,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         this.selectedDay.workoutSessions.length === 0
       ) {
         const newSession: WorkoutSession = {
-          name: 'Main Session',
+          name: '',
           exercises: [],
           totalSets: 0,
           totalReps: 0,
@@ -1744,7 +1757,31 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** The name typed in the exercise panel's search, when no exercise of the list has it: « Créer « … » ». */
   get quickExerciseName(): string {
-    return quickExerciseName(this.searchQuery, this.exerciseDatabase);
+    // 2026-12-23: compared with the whole library, not only the 10 exercises shown after the filters.
+    return quickExerciseName(this.searchQuery, this.facade.libraryExercises);
+  }
+
+  /** « Squat existe déjà » when the exercise of this name is not in the page shown (filters, other page). */
+  get existingExerciseForSearch(): Exercise | null {
+    const name = String(this.searchQuery ?? '').trim();
+    if (Array.from(name).length < 2) return null;
+    const existing = findSameExercise(name, this.facade.libraryExercises);
+    return existing && !this.exerciseDatabase.includes(existing) ? existing : null;
+  }
+
+  /** « Musculation », « Cardio »…: the exercise's type in the coach's language (never « STRENGTH »), else « Exercice ». */
+  drawerTypeLabel(type: string | null | undefined): string {
+    const code = String(type ?? '').trim().toUpperCase();
+    if (!code) return this.translate.instant('EXERCISE');
+    const key = `EXERCISE_TYPE_${code}`;
+    const label = this.translate.instant(key);
+    return label && label !== key ? label : code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
+  }
+
+  /** « Utiliser cet exercice »: added (or put in place of the exercise replaced) as a click on « + » would. */
+  useExistingExercise(exercise: Exercise): void {
+    this.facade.quickExerciseOpen = false;
+    this.handleSelectExercise(exercise);
   }
 
   /** Created from the panel: added (or put in place of the exercise replaced) as a click on « + » would. */
@@ -2628,9 +2665,6 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     for (const session of ordered) {
       const before = fixes.length;
       const exercises: Exercise[] = session?.exercises || [];
-      if (exercises.length && !session?.name?.trim()) {
-        fixes.push({ exerciseId: null, exercise: '', where: t('FIX_DAY_SESSION_NAME'), message: t('FIX_FIELD_REQUIRED'), field: 'name' });
-      }
       for (const exercise of exercises) {
         const id = exercise?.id ?? null;
         const name = exercise?.name?.trim() || '';
@@ -2919,7 +2953,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.selectDay(event.day);
     if (event.type === 'copy') this.copy.openDay();
     else if (event.type === 'rest') this.toggleRestDay();
-    else this.clearDay();
+    else this.clearDay(true);
   }
 
   /** `repeat`: « Répéter sur les semaines suivantes » (the same window, every week after this one chosen). */
@@ -3031,23 +3065,39 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     this.win.escape();
   }
 
-  /** « Vider la séance » : tous les exercices du jour retirés, toujours demandé avant. */
-  async clearDay() {
+  /**
+   * « Vider la séance » : toujours demandé avant.
+   * - menu ⋮ du jour : la séance ouverte (le texte la nomme quand le jour en a plusieurs) ;
+   * - menu ⋮ d'une case du calendrier (`wholeDay`) : toutes les séances du jour qui ont des exercices, même si la
+   *   dernière séance ouverte est vide (2026-12-23 : avant, rien ne se passait).
+   */
+  async clearDay(wholeDay = false) {
     const day = this.selectedDay;
-    if (!day || this.dayReadOnly || !this.selectedWorkoutSession?.exercises?.length) return;
+    if (!day || this.dayReadOnly) return;
+    const open = this.selectedWorkoutSession;
+    const filled = (day.workoutSessions || []).filter((session) => !!session.exercises?.length);
+    const targets = wholeDay ? filled : open?.exercises?.length ? [open] : [];
+    if (!targets.length) {
+      this.toast.show({ type: 'info', title: this.translate.instant('CONFIRM_ACTION.CLEAR_DAY_NOTHING'), duration: 4000 });
+      return;
+    }
+    const sessions = this.daySessions;
+    const oneOfSeveral = targets.length === 1 && sessions.length > 1;
+    const name = oneOfSeveral ? this.sessionTabLabel(targets[0], sessions.indexOf(targets[0])) : '';
     const confirmed = await this.confirmDialog.ask({
       title: 'CONFIRM_ACTION.CLEAR_DAY_TITLE',
-      text: 'CONFIRM_ACTION.CLEAR_DAY_TEXT',
-      // Several workouts: only the open one is emptied, its name says which.
-      params: { label: this.daySessions.length > 1
-        ? `${this.weekDayLabel(day)} › ${this.sessionTabLabel(this.selectedWorkoutSession!, this.daySessions.indexOf(this.selectedWorkoutSession!))}`
-        : this.weekDayLabel(day) },
+      text: oneOfSeveral ? 'CONFIRM_ACTION.CLEAR_SESSION_TEXT' : 'CONFIRM_ACTION.CLEAR_DAY_TEXT',
+      // Several workouts: the one emptied is named.
+      params: { label: oneOfSeveral ? `${this.weekDayLabel(day)} › ${name}` : this.weekDayLabel(day), name },
       confirm: 'CONFIRM_ACTION.CLEAR_DAY_CONFIRM',
       icon: 'x-circle',
     });
     if (!confirmed || this.selectedDay !== day) return;
     this.stopExerciseVideo();
-    this.facade.clearSelectedSession();
+    for (const session of targets) {
+      session.exercises = [];
+      this.facade.recomputeSession(session);
+    }
   }
 
   getSetDisplayLabel(set: any, index: number): string {
@@ -3394,7 +3444,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       if (day) this.selectDay(day);
       return;
     }
-    this.saveError = this.translate.instant('WORKOUT_SAVE_ERROR');
+    this.saveError = this.translate.instant(programErrorKey(error) || 'WORKOUT_SAVE_ERROR');
   }
 
   ngOnDestroy(): void {

@@ -44,9 +44,15 @@
 
   <p class="eqc__error eqc__error--form" *ngIf="error" role="alert">{{ error | translate }}</p>
 
+  <!-- 2026-12-23 : même nom qu'un exercice de la bibliothèque (accents et majuscules ignorés) : on l'utilise. -->
+  <div class="eqc__exists" *ngIf="existingName as name" role="status">
+    <span>{{ 'EXERCISE_EXISTS.TEXT' | translate:{ name: name } }}</span>
+    <button type="button" class="eqc__btn eqc__btn--primary" *ngIf="canUse" (click)="use()">{{ 'EXERCISE_EXISTS.USE' | translate }}</button>
+  </div>
+
   <div class="eqc__actions">
     <button type="button" class="eqc__btn" [disabled]="saving" (click)="cancelled.emit()">{{ 'CANCEL' | translate }}</button>
-    <button type="submit" class="eqc__btn eqc__btn--primary" [disabled]="saving" [attr.aria-busy]="saving">
+    <button type="submit" class="eqc__btn" [class.eqc__btn--primary]="!existingName" [disabled]="saving || !!existingName" [attr.aria-busy]="saving">
       {{ (saving ? 'SAVING' : 'EXERCISE_QUICK_CREATE_SAVE') | translate }}
     </button>
   </div>
