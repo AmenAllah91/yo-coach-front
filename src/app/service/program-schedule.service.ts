@@ -149,7 +149,8 @@ export class ProgramScheduleService {
       type: 'error',
       title: this.translate.instant('ASSIGN_FLOW.ALL_FAILED'),
       message: this.translate.instant(code === 'START_IN_PAST' ? 'ASSIGN_FLOW.REASON_START_IN_PAST'
-        : code === 'PROGRAM_LOCKED' ? 'ASSIGN_FLOW.LOCKED_ERROR' : 'ASSIGN_FLOW.REASON_UNEXPECTED'),
+        : code === 'PROGRAM_LOCKED' ? 'ASSIGN_FLOW.LOCKED_ERROR'
+          : code === 'PROGRAM_NOT_FOUND' ? 'HTTP_ERROR.PROGRAM_NOT_FOUND' : 'ASSIGN_FLOW.REASON_UNEXPECTED'),
     });
   }
 

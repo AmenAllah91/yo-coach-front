@@ -92,7 +92,7 @@
 <main class="np-main">
       <!-- The plan could not be read: said, with « Réessayer » (nothing is saved meanwhile). -->
       <div class="np-load-error" *ngIf="cal.loadError && !cal.embedded" role="alert">
-        <p>{{ 'NUTRITION_LOAD_ERROR' | translate }}</p>
+        <p>{{ cal.loadErrorKey | translate }}</p>
         <button type="button" class="np-load-error__retry" (click)="retryLoad()">{{ 'RETRY' | translate }}</button>
       </div>
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->

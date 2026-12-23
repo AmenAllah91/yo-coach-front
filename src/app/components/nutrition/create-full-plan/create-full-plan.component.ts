@@ -1,3 +1,4 @@
+import { DayGoal, DayGoalForm, GOAL_MACROS, dayGoalErrors, dayGoalOf, emptyGoalForm, goalProgress, readDayGoal } from '../day-goal';
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
@@ -31,7 +32,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealsService } from 'app/service/meals.service';
 import { finalize } from 'rxjs/operators';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Food, FoodRef, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
+import { Food, FoodRef, FoodServing, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
 import { freshMealCopy } from '@shared/program-copy/program-day-copy';
 import { mealOptionCount } from '@shared/models/calendar-day';
 import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
@@ -47,12 +48,17 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { sameAmount, sameFood, servingLike, swappedLine } from '../food-servings/food-swap';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import {
+  lineByAmount,
+  lineEntry,
   linePortions,
   lineServingIndex,
   lineServingOptions,
-  setLinePortions,
+  lineStep,
+  servingOptionLabel,
+  setLineEntry,
   setLineServing,
 } from '../food-servings/plan-food-serving';
+import { editableUnit } from '../food-servings/food-serving-rules';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
@@ -352,7 +358,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.clientMode.init(this.draft, () => this.overflow ? this.overflow.askWhenChecked() : false);
     // The same fields as the save.
     this.draft.editedPlan = () => ({ name: this.planName, details: this.planDescription, mealDays: this.days,
-      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate });
+      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate, dayGoal: this.dayGoal });
 
     if (this.planId) {
       this.loadPlanForEdit(this.planId);
@@ -392,6 +398,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     history.replaceState({ ...history.state, aiDraft: null }, '');
     this.planName = draft.plan.name || this.planName;
     this.planDescription = draft.plan.details || '';
+    this.dayGoal = readDayGoal(draft.plan.dayGoal) ?? this.dayGoal;
     this.days = draft.plan.mealDays;
     this.days.forEach((day) => this.ensureMealUiDefaults(day));
     this.durationWeeks = this.normalizeDurationWeeks(Math.ceil(this.days.length / 7));
@@ -465,6 +472,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
         this.mealPlan = plan;
         this.planName = plan.name;
         this.planDescription = plan.details || '';
+        this.dayGoal = readDayGoal(plan.dayGoal);
         this.isMealPlanTemplate = this.canCreateTemplate
           ? Boolean((plan as any).isMealPlanTemplate)
           : false;
@@ -735,14 +743,76 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.recalcDayTargets(this.selectedDay);
   }
 
+  /* ---------- « Objectif du jour » (2026-12-23) : le même pour chaque jour du plan, facultatif ---------- */
+  dayGoal: DayGoal | null = null;
+  goalForm: DayGoalForm | null = null;
+  goalTried = false;
+  readonly goalMacros = GOAL_MACROS;
+
+  openGoal(): void {
+    if (this.draft.readOnly) return;
+    this.goalForm = emptyGoalForm(this.dayGoal);
+    this.goalTried = false;
+  }
+
+  goalError(field: keyof DayGoalForm): string {
+    return this.goalForm && this.goalTried ? dayGoalErrors(this.goalForm)[field] || '' : '';
+  }
+
+  applyGoal(): void {
+    if (!this.goalForm) return;
+    this.goalTried = true;
+    const goal = dayGoalOf(this.goalForm);
+    if (!goal) return;
+    this.dayGoal = goal;
+    this.goalForm = null;
+  }
+
+  removeGoal(): void {
+    this.dayGoal = null;
+    this.goalForm = null;
+  }
+
+  goalBar(total: unknown, goal: unknown) {
+    return goalProgress(total, goal);
+  }
+
+  /** « 1 850 » in the coach's language. */
+  goalNumber(value: unknown): string {
+    const lang = this.translate.currentLang || 'fr';
+    return Math.round(Number(value) || 0).toLocaleString(lang === 'en' ? 'en-US' : lang);
+  }
+
+  goalMacroLabel(key: string): string {
+    return this.translate.instant(key === 'proteinG' ? 'PROTEIN' : key === 'carbsG' ? 'CARBS' : 'FAT');
+  }
+
   /* A food of a meal: number of servings of one of its units, as in the Add Food modal (macros follow). */
   readonly servingOptions = lineServingOptions;
   readonly servingIndex = lineServingIndex;
   readonly foodPortions = linePortions;
+  /* 2026-12-23: a g / ml line is typed in grams (150), a piece / cup line in a count; the saved quantity is unchanged. */
+  readonly lineByAmount = lineByAmount;
+  readonly lineEntry = lineEntry;
+  readonly lineStep = lineStep;
 
-  onFoodPortionsChange(food: Food, meal: Meal, portions: unknown): void {
+  onFoodEntryChange(food: Food, meal: Meal, value: unknown): void {
     if (this.isRecipeMeal(meal)) return; // a recipe changes by its servings only
-    if (setLinePortions(food, portions)) this.onFoodLineChange(meal);
+    if (setLineEntry(food, value)) this.onFoodLineChange(meal);
+  }
+
+  servingLabel(serving: FoodServing, food: Food): string {
+    const piece = this.translate.instant('FOOD_UNIT_PIECE');
+    return servingOptionLabel(serving, lineServingOptions(food), (unit) => editableUnit(unit, piece));
+  }
+
+  /** « = 2 tranches » next to a count whose unit is not one (2 × 3 tranches); nothing for grams. */
+  lineAmountLabel(food: Food): string {
+    const serving = lineServing(food);
+    if (!serving || lineByAmount(food) || Number(serving.size) === 1) return '';
+    const amount = Math.round(Number(food.quantity) * 100) / 100;
+    if (!Number.isFinite(amount)) return '';
+    return `${amount} ${editableUnit(serving.unit, this.translate.instant('FOOD_UNIT_PIECE'))}`;
   }
 
   onFoodServingChange(food: Food, meal: Meal, index: string): void {
@@ -1522,6 +1592,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
     const plan = {
       name: this.planName, details: this.planDescription, mealDays: this.days,
+      // Toujours envoyé par ce plan : null quand le coach n'en a pas (ou l'a retiré).
+      dayGoal: this.dayGoal,
       trackingMode: null, coach: { id: this.userId }, client: null,
       startDate: '', endDate: '',
       isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate,

@@ -30,6 +30,8 @@ export function nutritionContent(plan: Partial<MealPlan>): string {
     details: plan.details || '',
     template: Boolean((plan as any).isMealPlanTemplate),
     days: plan.mealDays || [],
+    // « Objectif du jour » (plan complet seulement) : un changement est un changement à enregistrer.
+    ...(plan.dayGoal !== undefined ? { goal: plan.dayGoal } : {}),
   }, (key, value) => (DISPLAY_ONLY_KEYS.has(key) ? undefined : value));
 }
 
@@ -367,7 +369,10 @@ export class NutritionDraftState {
         // Always what to fix and where (the day numbers at least), never a bare « Day 1 has an error ».
         this.error = refused
           ? refusedDaysMessage(refused, (key, params) => this.tr(key, refused.error, params), 'PROGRAM_SERVER_INVALID_DAYS_NUTRITION')
-          : err?.error?.message || this.tr('NUTRITION_SAVE_ERROR', 'Unable to save the nutrition plan.');
+          // 2026-12-23: the server's codes in the coach's words (as programErrorKey), never its raw text.
+          : err?.error?.code === 'PROGRAM_NOT_FOUND' ? this.tr('HTTP_ERROR.PROGRAM_NOT_FOUND', "This program no longer exists.")
+            : err?.error?.code === 'UNEXPECTED_ERROR' ? this.tr('HTTP_ERROR.SERVER', 'Something went wrong on our side. Try again in a moment.')
+            : err?.error?.message || this.tr('NUTRITION_SAVE_ERROR', 'Unable to save the nutrition plan.');
       },
     });
   }

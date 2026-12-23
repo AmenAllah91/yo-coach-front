@@ -16,6 +16,7 @@ import {
 } from '@shared/models/workout.models';
 import { Exercise, ExerciseSet, WorkoutSetType } from '@shared/models/exercice.models';
 import { daysInCalendarOrder } from '@shared/models/program-days';
+import { isDefaultSessionName } from '@shared/models/session-name';
 import { SwapStart, swapExercise } from '@shared/models/exercise-swap';
 import { workoutDayActive } from '@shared/models/client-day-activity';
 import { clampProgramWeeks, renumberDayTitle } from '@shared/models/workout-day-title';
@@ -34,6 +35,7 @@ import {
   isGroupEnd,
   isGroupStart,
   isWarmupExercise,
+  leaveGroupMeasure,
   measureOf,
   memberLabel,
   moveGroup,
@@ -626,6 +628,11 @@ export class WorkoutPlanFacade {
     this.onFilterChange();
   }
 
+  /** The whole library of the panel (every page, every filter): « Squat existe déjà » looks here (2026-12-23). */
+  get libraryExercises(): Exercise[] {
+    return this.drawerAll;
+  }
+
   /** « Créer « … » » of the exercise panel is open (its short form takes the list's place). */
   quickExerciseOpen = false;
 
@@ -707,7 +714,7 @@ export class WorkoutPlanFacade {
     const nextDateStr = this.toDateOnly(nextDate);
 
     const session: WorkoutSession = {
-      name: 'Main Session',
+      name: '',
       exercises: [],
       totalSets: 0,
       totalReps: 0,
@@ -763,7 +770,7 @@ export class WorkoutPlanFacade {
     if (!copy.workoutSessions || copy.workoutSessions.length === 0) {
       copy.workoutSessions = [
         {
-          name: 'Main Session',
+          name: '',
           exercises: [],
           totalSets: 0,
           totalReps: 0,
@@ -836,7 +843,7 @@ export class WorkoutPlanFacade {
       this.selectedDay.workoutSessions.length === 0
     ) {
       const newSession: WorkoutSession = {
-        name: 'Main Session',
+        name: '',
         exercises: [],
         totalSets: 0,
         totalReps: 0,
@@ -1547,6 +1554,7 @@ export class WorkoutPlanFacade {
 
       for (let idx = i + 1; idx <= rightRun.end; idx += 1) {
         if (list[idx]?.supersetGroupId === groupId) {
+          leaveGroupMeasure(list[idx]);
           list[idx].supersetGroupId = null;
 
           if (!list[idx].sets || list[idx].sets.length === 0) {
@@ -1621,7 +1629,7 @@ export class WorkoutPlanFacade {
           ? d.workoutSessions
           : [
               {
-                name: 'Main Session',
+                name: '',
                 exercises: [],
                 totalSets: 0,
                 totalReps: 0,
@@ -1631,6 +1639,8 @@ export class WorkoutPlanFacade {
 
       const normalizedSessions = sessions.map((s) => this.syncSessionGroups({
         ...s,
+        // 2026-12-23: the old default name is no name (shown « Séance 1 »), never English in the editor.
+        name: isDefaultSessionName(s.name) ? '' : s.name,
 
         exercises: (s.exercises || []).map((e) => {
           const videoLink = this.getExerciseVideoLink(e);

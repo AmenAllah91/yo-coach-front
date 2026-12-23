@@ -19,7 +19,7 @@ import { exerciseErrors, exerciseMediaError, youtubeVideoId } from './exercise-v
 import { isVideoPoster, posterFromVideo } from '@shared/media/video-poster';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ToastService } from 'app/service/toast.service';
-import { ExerciseOwnerFilter, exerciseEquipment, exerciseTypeHintKey, filterExercises } from './exercise-library-rules';
+import { ExerciseOwnerFilter, exerciseEquipment, exerciseExistsError, exerciseTypeHintKey, filterExercises, sameExerciseName } from './exercise-library-rules';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 
@@ -139,9 +139,9 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
    */
   private async takePosterFrom(video: File): Promise<void> {
     const ownImage = (this.imageFile && !this.imageFromVideo) || (this.uploadedImageUrl && !isVideoPoster(this.uploadedImageUrl));
-    const existing = this.getExerciseImageUrl(this.editingExercise);
+    const existing = this.keptSavedImage;
     // A YouTube picture belonged to the link the exercise had before: it gives way too.
-    if (ownImage || (existing && !isVideoPoster(existing) && !/img\.youtube\.com\//i.test(existing))) return;
+    if (ownImage || (existing && !this.isAutoImage(existing))) return;
     const poster = await posterFromVideo(video);
     // Meanwhile the coach may have chosen an image, or another video.
     if (!poster || this.videoFile !== video || (this.imageFile && !this.imageFromVideo)) return;
@@ -502,8 +502,9 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   getModalPreviewImage(): string {
     if (this.imagePreview || this.uploadedImageUrl) return this.imagePreview || this.uploadedImageUrl;
-    const existingImage = this.getExerciseImageUrl(this.editingExercise);
+    const existingImage = this.keptSavedImage;
     if (existingImage) return this.freshMediaUrl(existingImage);
+    if (this.savedImageRemoved) return '';
     const videoId = this.getYouTubeVideoId(this.videoLink);
 
     if (!videoId) return '';
@@ -740,7 +741,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
         totalPages = response.totalPages;
         page++;
       } while (page < totalPages);
-      if (names.some(name => name.trim().toLowerCase() === this.exerciseName.trim().toLowerCase())) {
+      if (names.some(name => sameExerciseName(name, this.exerciseName))) {
         this.attachmentErrors['name'] = 'EX_VALID_DUPLICATE';
         return;
       }
@@ -757,7 +758,9 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       }
       stage = 'save';
       const videoId = this.getYouTubeVideoId(this.videoLink);
-      const imageUrl = this.uploadedImageUrl || this.getExerciseImageUrl(this.editingExercise) || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '');
+      // 2026-12-23: a new video takes the place of the old video's picture; an image removed stays removed.
+      const imageUrl = this.uploadedImageUrl || this.keptSavedImage
+        || (videoId && !this.savedImageRemoved ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '');
       const exercise: any = {
         name: this.exerciseName.trim(), type: this.exerciseType, equipment: this.equipment, muscle: this.muscle,
         secondaryMuscles: this.secondaryMuscles.filter(m => m !== this.muscle),
@@ -780,7 +783,10 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
         else this.uploadedVideoUrl = '';
         this.attachmentErrors[stage] = 'EX_VALID_UPLOAD_FAILED';
       }
-      else if (error?.status === 409) this.attachmentErrors['name'] = 'EX_VALID_DUPLICATE';
+      else if (error?.status === 409) {
+        // 2026-12-23: 409 EXERCISE_EXISTS: already in YoCoach's base, or among the coach's exercises.
+        this.attachmentErrors['name'] = exerciseExistsError(error)?.yocoach ? 'EXERCISE_EXISTS.IN_YOCOACH' : 'EX_VALID_DUPLICATE';
+      }
       else this.saveError = 'EX_VALID_SAVE_FAILED';
     } finally {
       this.isSaving = false;
@@ -802,6 +808,48 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.exerciseDescription = '';
     this.isTemplate = false;
     this.editingExercise = null;
+    this.savedImageRemoved = false;
+  }
+
+  /** 2026-12-23: « Retirer » on the image shown (the saved one too): the exercise is saved without image. */
+  savedImageRemoved = false;
+
+  /** A picture taken from a video: YouTube's, or the « …-from-video.jpg » taken from a video file. */
+  private isAutoImage(url: string): boolean {
+    return isVideoPoster(url) || /^https?:\/\/(?:img\.youtube\.com|i\d?\.ytimg\.com)\/vi(?:_webp)?\//i.test(url);
+  }
+
+  /** The video of the form is another one than the saved exercise's (a new link, a new file, or none). */
+  private videoChanged(): boolean {
+    if (!this.editingExercise) return false;
+    if (this.videoFile) return true;
+    const before = this.getExerciseVideoLink(this.editingExercise);
+    const now = (this.uploadedVideoUrl || this.videoLink || '').trim();
+    const idBefore = this.getYouTubeVideoId(before), idNow = this.getYouTubeVideoId(now);
+    if (idBefore || idNow) return idBefore !== idNow;
+    return before.split('?')[0] !== now.split('?')[0];
+  }
+
+  /**
+   * The saved image the exercise keeps: none when the coach removed it, nor when it was the picture of the old video
+   * and the video changed (the new video's picture takes its place, 2026-12-23). A picture of the coach's own stays.
+   */
+  get keptSavedImage(): string {
+    const saved = this.getExerciseImageUrl(this.editingExercise);
+    if (!saved || this.savedImageRemoved) return '';
+    return this.videoChanged() && this.isAutoImage(saved) ? '' : saved;
+  }
+
+  /** « Retirer » under the image: the chosen file, the saved image, or the video's picture. */
+  removeImage(): void {
+    this.clearAttachment('image');
+    this.savedImageRemoved = true;
+    this.touch('image');
+  }
+
+  /** An image is shown in the form: « Retirer » can take it away. */
+  get hasRemovableImage(): boolean {
+    return !!this.getModalPreviewImage();
   }
 
   /** Adds or removes a secondary muscle (the main muscle is never one). */

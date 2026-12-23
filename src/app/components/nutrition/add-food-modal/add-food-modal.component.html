@@ -97,20 +97,20 @@
 
       <div class="afm__grid">
         <label class="afm__field">
-          <span>{{ 'FOOD_PORTIONS' | translate }}</span>
-          <input type="number" min="0" step="0.25" inputmode="decimal" [(ngModel)]="serving.portions" (ngModelChange)="validationMessage = ''" />
+          <span>{{ (serving.byAmount ? 'FOOD_QUANTITY' : 'FOOD_PORTIONS') | translate }}</span>
+          <input type="number" min="0" [step]="serving.step" inputmode="decimal" [(ngModel)]="serving.entry" (ngModelChange)="validationMessage = ''" />
         </label>
         <label class="afm__field">
           <span>{{ 'UNIT' | translate }}</span>
           <select (change)="serving.choose($any($event.target))">
             <option *ngFor="let option of serving.options" [value]="option.id" [selected]="option.id === serving.servingId">
-              {{ option.size | number:'1.0-2' }} {{ option.unit | servingUnit }}
+              {{ optionLabel(option) }}
             </option>
             <option *ngIf="serving.canAdd" [value]="newServingOption">{{ 'MEAL_NEW_SERVING' | translate }}</option>
           </select>
         </label>
       </div>
-      <p class="afm__amount" *ngIf="serving.serving as current">= {{ serving.quantity | number:'1.0-2' }} {{ current.unit | servingUnit }}</p>
+      <p class="afm__amount" *ngIf="!serving.byAmount && serving.serving as current">= {{ serving.quantity | number:'1.0-2' }} {{ current.unit | servingUnit }}</p>
       <p class="afm__error" *ngIf="validationMessage" role="alert">{{ validationMessage }}</p>
 
       <div class="afm__serving-form" *ngIf="serving.formOpen">
