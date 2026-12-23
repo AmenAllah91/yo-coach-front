@@ -403,6 +403,8 @@ export interface OverviewItem {
   doneDays: number;
   weeks: number;
   status: OverviewStatus;
+  /** File program running: the days done in its running week (« 2 cette semaine »). */
+  doneThisWeek?: number;
 }
 
 export interface OverviewDay {
