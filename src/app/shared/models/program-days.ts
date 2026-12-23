@@ -58,6 +58,12 @@ export const MAX_SETS = 50;
 /** Nutrition: at most 10 000 (g, ml…) on a food line, 100 servings for a meal. */
 export const MAX_FOOD_QUANTITY = 10000;
 export const MAX_SERVINGS = 100;
+const GRAM_UNITS = new Set(['g', 'gr', 'gram', 'grams', 'gramme', 'grammes', 'ml', 'millilitre', 'millilitres', 'milliliter', 'milliliters', 'غ', 'غرام', 'مل']);
+/** Same rule as the server (ProgramLimits): 10 000 in g/ml, else 100 portions/pieces. */
+export function maxFoodLineQuantity(food: Partial<Food> | null | undefined): number {
+  const unit = (food?.unit || food?.foodRef?.servingUnit || '').trim().toLowerCase();
+  return !unit || GRAM_UNITS.has(unit) ? MAX_FOOD_QUANTITY : MAX_SERVINGS;
+}
 
 /** The count of a set above the server's maximum (reps, or seconds for a cardio or timed set). */
 export function setValueTooHigh(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
@@ -125,7 +131,7 @@ export function nutritionFoodLineValid(food: Partial<Food> | null | undefined): 
   const name = food?.name?.trim() || food?.foodRef?.name?.trim();
   const unit = food?.unit?.trim() || food?.foodRef?.servingUnit?.trim();
   const quantity = Number(food?.quantity);
-  return !!name && Number.isFinite(quantity) && quantity > 0 && quantity <= MAX_FOOD_QUANTITY && !!unit;
+  return !!name && Number.isFinite(quantity) && quantity > 0 && quantity <= maxFoodLineQuantity(food) && !!unit;
 }
 
 function targetsStatus(targets: MacroTargets | null | undefined): ProgramDayState {
@@ -159,7 +165,7 @@ export function foodLineProblem(food: Partial<Food> | null | undefined): 'NAME' 
   if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return 'NAME';
   const quantity = Number(food?.quantity);
   if (!(Number.isFinite(quantity) && quantity > 0)) return 'QUANTITY';
-  if (quantity > MAX_FOOD_QUANTITY) return 'QUANTITY_MAX';
+  if (quantity > maxFoodLineQuantity(food)) return 'QUANTITY_MAX';
   return 'UNIT';
 }
 
@@ -253,7 +259,7 @@ export function nutritionDayIssue(day: MealDay | null | undefined, dayNumber: nu
     const foodParams = { ...params, food: f + 1 };
     if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return { key: 'PROGRAM_ISSUE_FOOD_NAME', params: foodParams };
     if (!(Number(food?.quantity) > 0)) return { key: 'PROGRAM_ISSUE_FOOD_QUANTITY', params: foodParams };
-    if (Number(food?.quantity) > MAX_FOOD_QUANTITY) return { key: 'PROGRAM_ISSUE_FOOD_QUANTITY_MAX', params: foodParams };
+    if (Number(food?.quantity) > maxFoodLineQuantity(food)) return { key: 'PROGRAM_ISSUE_FOOD_QUANTITY_MAX', params: foodParams };
     return { key: 'PROGRAM_ISSUE_FOOD_UNIT', params: foodParams };
   }
   return mode === 'TOTAL_FOR_DAY' ? { key: 'PROGRAM_ISSUE_DAY_TARGETS', params: { day: dayNumber } } : null;
