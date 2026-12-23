@@ -3,6 +3,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CelebrationIcon, CelebrationView, celebrationHash } from './celebration';
+import { ClientThemeService } from '../../../core/service/client-theme.service';
+import { ThemeModeService } from '../../../core/service/theme-mode.service';
+import { parseHexColor, toHex } from '../../../core/theme/dark-palette';
 
 /** Lucide paths of the summary icons (24 × 24, stroked), the same icons as the mobile app. */
 const ICONS: Record<CelebrationIcon, string[]> = {
@@ -22,11 +25,66 @@ const ICONS: Record<CelebrationIcon, string[]> = {
   layers: ['m12 2 9 5-9 5-9-5 9-5z', 'm3 12 9 5 9-5', 'm3 17 9 5 9-5'],
 };
 
-const CONFETTI = {
-  workout: ['#44B4DF', '#0C86C8', '#8ED6F1', '#22C55E', '#F5B83D', '#0F1B2D'],
-  nutrition: ['#22B573', '#84CC16', '#4ADE80', '#F97316', '#EF4444', '#FACC15'],
-  checkin: ['#7455D9', '#A78BFA', '#44B4DF', '#F472B6', '#F5B83D', '#22C55E'],
-};
+/** The colours of a celebration, from the coach's theme (mobile coachCelebrationPalette). */
+export interface CelebrationColors {
+  accent: string; light: string; deep: string; onAccent: string; text: string;
+  glow: string; glow2: string; tint: string; confetti: string[];
+}
+
+type Rgb = [number, number, number];
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as Rgb;
+const WHITE: Rgb = [255, 255, 255];
+const BLACK: Rgb = [0, 0, 0];
+
+function luminance(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** [color] darkened (light background) or lightened (dark one) until it reads well on [on]. */
+export function readableColor(color: Rgb, on: Rgb): Rgb {
+  const contrast = (a: Rgb, b: Rgb) => {
+    const la = luminance(a) + 0.05;
+    const lb = luminance(b) + 0.05;
+    return la > lb ? la / lb : lb / la;
+  };
+  const towards = luminance(on) > 0.4 ? BLACK : WHITE;
+  let result = color;
+  for (let i = 0; i < 12 && contrast(result, on) < 4.5; i++) result = mix(result, towards, 0.15);
+  return result;
+}
+
+/**
+ * Every celebration (workout, nutrition, check-in) in the coach's colours, like the rest of the client pages
+ * (2026-12-23, it was blue / green / violet): YoCoach blue without a theme. Gold and the coach's second colour
+ * liven up the confetti.
+ */
+export function coachCelebrationColors(
+  primaryHex: string | null | undefined,
+  secondaryHex: string | null | undefined,
+  buttonTextHex: string | null | undefined,
+  dark: boolean,
+): CelebrationColors {
+  const primary = parseHexColor(primaryHex) ?? [12, 134, 200];
+  const secondary = parseHexColor(secondaryHex) ?? (dark ? [232, 236, 239] as Rgb : [7, 13, 18] as Rgb);
+  const surface: Rgb = dark ? [29, 33, 36] : WHITE;
+  const light = mix(primary, WHITE, 0.2);
+  const deep = mix(primary, BLACK, 0.18);
+  return {
+    accent: toHex(primary),
+    light: toHex(light),
+    deep: toHex(deep),
+    onAccent: toHex(parseHexColor(buttonTextHex) ?? WHITE),
+    text: toHex(readableColor(primary, surface)),
+    glow: toHex(dark ? mix(primary, surface, 0.78) : mix(primary, WHITE, 0.86)),
+    glow2: toHex(dark ? mix(primary, surface, 0.89) : mix(primary, WHITE, 0.95)),
+    tint: toHex(dark ? mix(primary, surface, 0.78) : mix(primary, WHITE, 0.88)),
+    confetti: [primary, light, mix(primary, WHITE, 0.55), deep, secondary, [245, 184, 61] as Rgb].map(toHex),
+  };
+}
 
 /** Medallion geometry (viewBox 168): the disc is 116 wide, the ring of meals 16 further out. */
 const RING_RADIUS = 74;
@@ -56,11 +114,12 @@ function seeded(seed: number): () => number {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="cc" [class.cc--nutrition]="view.kind === 'nutrition'" [class.cc--checkin]="view.kind === 'checkin'" [style.--intro]="introMs + 'ms'"
+    <div class="cc" [ngStyle]="ccStyle"
          role="dialog" aria-modal="true" aria-labelledby="cc-title" aria-describedby="cc-message">
       <canvas #confetti class="cc__confetti" aria-hidden="true"></canvas>
       <div class="cc__scroll">
         <div class="cc__content">
+          <img *ngIf="logoUrl" class="cc__logo cc__reveal" style="--at: 0" [src]="logoUrl" alt="" (error)="logoUrl = null">
           <div #medallion class="cc__medallion" aria-hidden="true">
             <span *ngIf="!arcs.length" class="cc__pulse"></span>
             <svg *ngIf="arcs.length" class="cc__ring" viewBox="0 0 168 168">
@@ -109,22 +168,15 @@ function seeded(seed: number): () => number {
     </div>
   `,
   styles: [`
+    /* The --cc-* colours come from the coach's theme (coachCelebrationColors), set on the element. */
     .cc {
-      --cc-accent: #44B4DF; --cc-light: #5CC3EA; --cc-deep: #1E95C7; --cc-text: light-dark(#167FAE, #5cb8ea);
-      --cc-glow: #E3F4FB; --cc-glow-2: #F6FBFE; --cc-tint: light-dark(#E8F6FC, #1b333c);
       position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column;
       background: radial-gradient(ellipse 95% 70% at 50% 22%, var(--cc-glow) 0%, var(--cc-glow-2) 45%, light-dark(#fff, #1d2125) 100%);
       color: var(--yc-text-primary, light-dark(#0f1b2d, #e6ecf5)); font-family: inherit;
       animation: cc-fade 260ms ease-out both;
     }
-    .cc--nutrition {
-      --cc-accent: #22B573; --cc-light: #5ED69E; --cc-deep: #14955A; --cc-text: light-dark(#12804B, #67c68d);
-      --cc-glow: #E2F6EB; --cc-glow-2: #F4FBF7; --cc-tint: light-dark(#E5F6EC, #193628);
-    }
-    .cc--checkin {
-      --cc-accent: #7455D9; --cc-light: #9B82EA; --cc-deep: #5B3FC4; --cc-text: light-dark(#5B3FC4, #b3a1ff);
-      --cc-glow: #EEE9FC; --cc-glow-2: #F8F6FE; --cc-tint: light-dark(#F0EBFD, #2a2442);
-    }
+    /* The coach's logo above the check (nothing when they have none or it does not load). */
+    .cc__logo { flex: none; display: block; max-width: 200px; height: 40px; object-fit: contain; margin-bottom: 22px; }
     /* Behind the check and the texts, as on mobile. */
     .cc__confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
     .cc__scroll { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; }
@@ -144,7 +196,7 @@ function seeded(seed: number): () => number {
     }
     .cc__disc svg { width: 100%; height: 100%; }
     .cc__check {
-      fill: none; stroke: #fff; stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round;
+      fill: none; stroke: var(--cc-on); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round;
       stroke-dasharray: 1; stroke-dashoffset: 0;
       animation: cc-draw calc(var(--intro) * 0.3) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro) * 0.18) both;
     }
@@ -198,7 +250,7 @@ function seeded(seed: number): () => number {
     .cc__footer { position: relative; z-index: 2; flex: none; padding: 8px 24px calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
     .cc__done {
       width: 100%; max-width: 420px; height: 56px; border: 0; border-radius: 18px; cursor: pointer;
-      background: linear-gradient(90deg, var(--cc-accent), var(--cc-deep)); color: #fff;
+      background: linear-gradient(90deg, var(--cc-accent), var(--cc-deep)); color: var(--cc-on);
       font: inherit; font-size: 17px; font-weight: 700; letter-spacing: 0.2px;
       box-shadow: 0 8px 18px color-mix(in srgb, var(--cc-accent) 35%, transparent);
       transition: transform 0.15s ease, filter 0.15s ease;
@@ -239,6 +291,11 @@ export class CompletionCelebrationComponent implements OnInit, AfterViewInit, On
   readonly ringRadius = RING_RADIUS;
   arcs: Arc[] = [];
   introMs = 1300;
+  colors!: CelebrationColors;
+  ccStyle: Record<string, string> = {};
+  logoUrl: string | null = null;
+
+  constructor(private themeMode: ThemeModeService) {}
 
   private closed = false;
   private frame = 0;
@@ -248,6 +305,14 @@ export class CompletionCelebrationComponent implements OnInit, AfterViewInit, On
 
   ngOnInit(): void {
     this.introMs = this.view.ring.length ? 1600 : 1300;
+    const theme = ClientThemeService.current;
+    this.colors = coachCelebrationColors(theme?.primary, theme?.secondary, theme?.buttonText, this.themeMode.isDark);
+    this.logoUrl = theme?.mobileLogoUrl?.trim() || null;
+    const c = this.colors;
+    this.ccStyle = {
+      '--intro': this.introMs + 'ms', '--cc-accent': c.accent, '--cc-light': c.light, '--cc-deep': c.deep,
+      '--cc-on': c.onAccent, '--cc-text': c.text, '--cc-glow': c.glow, '--cc-glow-2': c.glow2, '--cc-tint': c.tint,
+    };
     this.arcs = this.buildArcs(this.view.ring);
     this.previousFocus = document.activeElement;
     this.previousOverflow = document.body.style.overflow;
@@ -362,7 +427,7 @@ export class CompletionCelebrationComponent implements OnInit, AfterViewInit, On
 
   private particles(): Particle[] {
     const random = seeded(celebrationHash(this.view.seed));
-    const colors = CONFETTI[this.view.kind];
+    const colors = this.colors.confetti;
     const leaves = this.view.kind === 'nutrition';
     return Array.from({ length: 42 }, (_, i) => {
       const angle = -Math.PI / 2 + (random() - 0.5) * Math.PI * 0.85;
