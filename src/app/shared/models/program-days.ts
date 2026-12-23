@@ -47,6 +47,32 @@ const isSet = (value: unknown): boolean => value !== null && value !== undefined
 
 /* ---------------- workout ---------------- */
 
+/**
+ * The server's limits (2026-12-23), checked before the save so that the coach sees the box to fix: at most 1 000 reps,
+ * 1 000 kg (or lb, as typed), 24 h for a duration (seconds) and 50 sets per exercise; never negative.
+ */
+export const MAX_REPS = 1000;
+export const MAX_WEIGHT = 1000;
+export const MAX_DURATION_SEC = 24 * 3600;
+export const MAX_SETS = 50;
+/** Nutrition: at most 10 000 (g, ml…) on a food line, 100 servings for a meal. */
+export const MAX_FOOD_QUANTITY = 10000;
+export const MAX_SERVINGS = 100;
+const GRAM_UNITS = new Set(['g', 'gr', 'gram', 'grams', 'gramme', 'grammes', 'ml', 'millilitre', 'millilitres', 'milliliter', 'milliliters', 'غ', 'غرام', 'مل']);
+/** Same rule as the server (ProgramLimits): 10 000 in g/ml, else 100 portions/pieces. */
+export function maxFoodLineQuantity(food: Partial<Food> | null | undefined): number {
+  const unit = (food?.unit || food?.foodRef?.servingUnit || '').trim().toLowerCase();
+  return !unit || GRAM_UNITS.has(unit) ? MAX_FOOD_QUANTITY : MAX_SERVINGS;
+}
+
+/** The count of a set above the server's maximum (reps, or seconds for a cardio or timed set). */
+export function setValueTooHigh(set: ExerciseSet | null | undefined, exerciseType?: string | null): boolean {
+  if (!set) return false;
+  const raw = exerciseType === 'TIME' ? set.durationSec : exerciseType === 'CARDIO' ? set.duration : set.reps;
+  const max = exerciseType === 'TIME' || exerciseType === 'CARDIO' ? MAX_DURATION_SEC : MAX_REPS;
+  return isSet(raw) && Number(raw) > max;
+}
+
 /** What a set counts: 'TIME' (seconds, superset/circuit exercise measured in time), else the exercise type. */
 export function setKind(exercise: any): string | null | undefined {
   return String(exercise?.measure || '').toUpperCase() === 'TIME' ? 'TIME' : exercise?.type;
@@ -66,8 +92,8 @@ export function workoutSetProblems(set: ExerciseSet | null | undefined, exercise
     : exerciseType === 'CARDIO' ? isSet(set.duration) && Number(set.duration) > 0
       : isSet(set.reps) && Number.isFinite(Number(set.reps)) && Number(set.reps) > 0;
   return {
-    value: !value,
-    weight: isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0),
+    value: !value || setValueTooHigh(set, exerciseType),
+    weight: isSet(weight) && (!Number.isFinite(Number(weight)) || Number(weight) < 0 || Number(weight) > MAX_WEIGHT),
     rest: (isSet(set.restMin) && (!Number.isFinite(Number(set.restMin)) || Number(set.restMin) < 0))
       || (isSet(set.restSec) && (!Number.isFinite(Number(set.restSec)) || Number(set.restSec) < 0 || Number(set.restSec) >= 60)),
   };
@@ -88,9 +114,9 @@ export function workoutDayStatus(day: WorkoutDay | null | undefined): ProgramDay
   if (day.isRestDay || day.restDay) return 'REST';
   const started = sessionsOf(day).filter((session) => !!session?.exercises?.length);
   if (!started.length) return 'EMPTY';
-  const valid = started.every((session) => text(session.name)
-    && session.exercises.every((exercise: any) => exercise && text(exercise.name) && exercise.sets?.length
-      && exercise.sets.every((set: ExerciseSet) => workoutSetValid(set, setKind(exercise)))));
+  // 2026-12-23: a session needs no name (« Séance 2 » is shown); only its exercises count.
+  const valid = started.every((session) => session.exercises.every((exercise: any) => exercise && text(exercise.name) && exercise.sets?.length
+      && exercise.sets.length <= MAX_SETS && exercise.sets.every((set: ExerciseSet) => workoutSetValid(set, setKind(exercise)))));
   return valid ? 'FILLED' : 'INVALID';
 }
 
@@ -105,7 +131,7 @@ export function nutritionFoodLineValid(food: Partial<Food> | null | undefined): 
   const name = food?.name?.trim() || food?.foodRef?.name?.trim();
   const unit = food?.unit?.trim() || food?.foodRef?.servingUnit?.trim();
   const quantity = Number(food?.quantity);
-  return !!name && Number.isFinite(quantity) && quantity > 0 && !!unit;
+  return !!name && Number.isFinite(quantity) && quantity > 0 && quantity <= maxFoodLineQuantity(food) && !!unit;
 }
 
 function targetsStatus(targets: MacroTargets | null | undefined): ProgramDayState {
@@ -134,11 +160,12 @@ export function targetProblems(targets: MacroTargets | null | undefined): Partia
 }
 
 /** What is wrong in a food line ('' when nothing), in the order nutritionDayIssue says it. */
-export function foodLineProblem(food: Partial<Food> | null | undefined): 'NAME' | 'QUANTITY' | 'UNIT' | '' {
+export function foodLineProblem(food: Partial<Food> | null | undefined): 'NAME' | 'QUANTITY' | 'QUANTITY_MAX' | 'UNIT' | '' {
   if (nutritionFoodLineValid(food)) return '';
   if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return 'NAME';
   const quantity = Number(food?.quantity);
   if (!(Number.isFinite(quantity) && quantity > 0)) return 'QUANTITY';
+  if (quantity > maxFoodLineQuantity(food)) return 'QUANTITY_MAX';
   return 'UNIT';
 }
 
@@ -148,7 +175,7 @@ export function nutritionMealStatus(meal: Meal | null | undefined, mode?: MacroT
   if (mode === 'EACH_MEAL') return targetsStatus(meal.mealTargets);
   const foods = meal.foods || [];
   if (!foods.length) return 'EMPTY';
-  if (meal.draft || (isSet(meal.servings) && Number(meal.servings) <= 0)) return 'INVALID';
+  if (meal.draft || (isSet(meal.servings) && (Number(meal.servings) <= 0 || Number(meal.servings) > MAX_SERVINGS))) return 'INVALID';
   return foods.every(nutritionFoodLineValid) && !mealOptionFoodIssue(meal) ? 'FILLED' : 'INVALID';
 }
 
@@ -186,6 +213,10 @@ export interface ProgramIssue {
 function setIssueKey(set: ExerciseSet | null | undefined, exerciseType?: string | null): string {
   if (!set) return 'PROGRAM_ISSUE_SET_REPS';
   if (isSet(set.weight) && (!Number.isFinite(Number(set.weight)) || Number(set.weight) < 0)) return 'PROGRAM_ISSUE_SET_WEIGHT';
+  if (isSet(set.weight) && Number(set.weight) > MAX_WEIGHT) return 'PROGRAM_ISSUE_SET_WEIGHT_MAX';
+  if (setValueTooHigh(set, exerciseType)) {
+    return exerciseType === 'CARDIO' || exerciseType === 'TIME' ? 'PROGRAM_ISSUE_SET_DURATION_MAX' : 'PROGRAM_ISSUE_SET_REPS_MAX';
+  }
   const restMin = set.restMin, restSec = set.restSec;
   if ((isSet(restMin) && (!Number.isFinite(Number(restMin)) || Number(restMin) < 0))
     || (isSet(restSec) && (!Number.isFinite(Number(restSec)) || Number(restSec) < 0 || Number(restSec) >= 60))) return 'PROGRAM_ISSUE_SET_REST';
@@ -195,11 +226,11 @@ function setIssueKey(set: ExerciseSet | null | undefined, exerciseType?: string 
 export function workoutDayIssue(day: WorkoutDay | null | undefined, dayNumber: number): ProgramIssue | null {
   if (workoutDayStatus(day) !== 'INVALID') return null;
   for (const session of sessionsOf(day!).filter((s) => !!s?.exercises?.length)) {
-    if (!text(session.name)) return { key: 'PROGRAM_ISSUE_SESSION_NAME', params: { day: dayNumber } };
     for (let e = 0; e < session.exercises.length; e++) {
       const exercise = session.exercises[e];
       if (!exercise || !text(exercise.name)) return { key: 'PROGRAM_ISSUE_EXERCISE_NAME', params: { day: dayNumber, exercise: e + 1 } };
       if (!exercise.sets?.length) return { key: 'PROGRAM_ISSUE_NO_SET', params: { day: dayNumber, exercise: e + 1 } };
+      if (exercise.sets.length > MAX_SETS) return { key: 'PROGRAM_ISSUE_TOO_MANY_SETS', params: { day: dayNumber, exercise: e + 1 } };
       const s = exercise.sets.findIndex((set: ExerciseSet) => !workoutSetValid(set, setKind(exercise)));
       if (s >= 0) return { key: setIssueKey(exercise.sets[s], setKind(exercise)), params: { day: dayNumber, exercise: e + 1, set: s + 1 } };
     }
@@ -217,6 +248,7 @@ export function nutritionDayIssue(day: MealDay | null | undefined, dayNumber: nu
     if (mode === 'EACH_MEAL') return { key: 'PROGRAM_ISSUE_MEAL_TARGETS', params };
     if (meal.draft) return { key: 'PROGRAM_ISSUE_RECIPE_DRAFT', params };
     if (isSet(meal.servings) && Number(meal.servings) <= 0) return { key: 'PROGRAM_ISSUE_SERVINGS', params };
+    if (isSet(meal.servings) && Number(meal.servings) > MAX_SERVINGS) return { key: 'PROGRAM_ISSUE_SERVINGS_MAX', params };
     const foods = meal.foods || [];
     const f = foods.findIndex((food) => !nutritionFoodLineValid(food));
     const optionIssue = f < 0 ? mealOptionFoodIssue(meal) : null;
@@ -227,6 +259,7 @@ export function nutritionDayIssue(day: MealDay | null | undefined, dayNumber: nu
     const foodParams = { ...params, food: f + 1 };
     if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return { key: 'PROGRAM_ISSUE_FOOD_NAME', params: foodParams };
     if (!(Number(food?.quantity) > 0)) return { key: 'PROGRAM_ISSUE_FOOD_QUANTITY', params: foodParams };
+    if (Number(food?.quantity) > maxFoodLineQuantity(food)) return { key: 'PROGRAM_ISSUE_FOOD_QUANTITY_MAX', params: foodParams };
     return { key: 'PROGRAM_ISSUE_FOOD_UNIT', params: foodParams };
   }
   return mode === 'TOTAL_FOR_DAY' ? { key: 'PROGRAM_ISSUE_DAY_TARGETS', params: { day: dayNumber } } : null;

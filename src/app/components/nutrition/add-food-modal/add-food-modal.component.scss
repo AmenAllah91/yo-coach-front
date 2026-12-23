@@ -688,3 +688,25 @@ svg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 2026-12-23 : « « Riz » existe déjà » + « Utiliser cet aliment », à la place de « Créer ». */
+.afm__exists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid light-dark(#bfe3f3, #2c4a58);
+  border-radius: 12px;
+  background: light-dark(#f1f9fd, #18242b);
+  font-size: 14px;
+  color: light-dark(#0f172a, #e8ecf6);
+}
+
+.afm__exists .afm__btn {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}

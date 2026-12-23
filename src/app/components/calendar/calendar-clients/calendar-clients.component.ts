@@ -1,3 +1,4 @@
+import { sessionDisplayName } from '@shared/models/session-name';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { DayOutletKind, openDayOutlet } from '@shared/program-calendar/day-outlet';
 import { NutritionPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
@@ -1318,10 +1319,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** The workout's name (its session), else its week and day. */
   calendarWorkoutName(item: WorkoutProgram): string {
-    const name = (item.sessions || []).find(session => session.exercises?.length)?.notes?.trim();
-    // "Main Session": the name the builders give a new workout, shown in the coach's language.
-    if (name === 'Main Session') return this.translate.instant('CLIENT_PROGRAMS.DAY_SESSION');
-    return name || this.getCalendarCardDayLabel(item);
+    const sessions = item.sessions || [];
+    const index = sessions.findIndex(session => session.exercises?.length);
+    if (index < 0) return this.getCalendarCardDayLabel(item);
+    // 2026-12-23: a session without a name (or the old « Main Session ») is « Séance 1 », its place in the day.
+    return sessionDisplayName(sessions[index].notes, index, (number) => this.translate.instant('SESSION_NUMBER', { number }));
   }
 
   /** "6 exercices" (nothing for a rest or empty day). */

@@ -91,8 +91,8 @@
       <!-- Edit mode: the plan loads in place (no full-screen loader). -->
       <app-section-loader *ngIf="planLoading"></app-section-loader>
       <div class="np-load-error" *ngIf="planLoadError" role="alert">
-        <p>{{ 'WORKOUT_LOAD_ERROR' | translate }}</p>
-        <button type="button" class="np-load-error__retry" (click)="retryLoadPlan()">{{ 'RETRY' | translate }}</button>
+        <p>{{ planLoadErrorKey | translate }}</p>
+        <button type="button" class="np-load-error__retry" *ngIf="planLoadErrorKey !== 'HTTP_ERROR.PROGRAM_NOT_FOUND'" (click)="retryLoadPlan()">{{ 'RETRY' | translate }}</button>
       </div>
 
       <ng-container *ngIf="!planLoading && !planLoadError">
@@ -348,14 +348,14 @@
               <div class="wk-day-editor__titleline">
                 <h3 class="wk-day-editor__title">{{ dayNumberTitle(selectedDay) }}</h3>
                 <!-- Nom de la séance, modifiable dans le titre : « Jour 1 · Leg Day ✎ ». -->
+                <!-- 2026-12-23 : le nom est libre ; sans nom, « Séance 1 » (sa place dans le jour). -->
                 <label class="wk-day-editor__name" *ngIf="!selectedDay.isRestDay && selectedWorkoutSession as session"
-                       [class.is-empty]="!session.name?.trim()"
-                       [class.is-invalid]="!dayReadOnly && !session.name?.trim() && !!session.exercises?.length">
+                       [class.is-empty]="!session.name?.trim()">
                   <span class="wk-day-editor__dot" aria-hidden="true"></span>
-                  <input type="text" class="wk-day-editor__nameinput" [(ngModel)]="session.name" required
-                         [readonly]="dayReadOnly" [size]="nameFieldSize(session.name)"
-                         [placeholder]="'WORKOUT_NAME' | translate" [attr.aria-label]="'WORKOUT_NAME' | translate"
-                         [attr.aria-invalid]="!session.name?.trim()" />
+                  <input type="text" class="wk-day-editor__nameinput" [(ngModel)]="session.name"
+                         [readonly]="dayReadOnly" [size]="nameFieldSize(session.name || sessionPlaceholder(session))"
+                         [placeholder]="sessionPlaceholder(session)" [attr.aria-label]="'WORKOUT_NAME' | translate"
+                         [title]="'WORKOUT_NAME_OPTIONAL' | translate" />
                   <i-feather *ngIf="!dayReadOnly" name="edit-2" class="wk-day-editor__nameico" aria-hidden="true"></i-feather>
                 </label>
                 <span class="wk-day-editor__date" *ngIf="getSelectedDayDateLabel() as selectedDayDate">{{ selectedDayDate }}</span>
@@ -1007,7 +1007,8 @@
                               [ngModel]="facade.measureOf(exercise)"
                               (ngModelChange)="facade.changeExerciseMeasure(exercise, $event)"
                             >
-                              <option value="REPS">{{ 'WKGRP_REPS' | translate }}</option>
+                              <!-- 2026-12-23 : un cardio d'un groupe compte en secondes seulement. -->
+                              <option value="REPS" *ngIf="exercise.type !== 'CARDIO'">{{ 'WKGRP_REPS' | translate }}</option>
                               <option value="TIME">{{ 'WKGRP_SECONDS' | translate }}</option>
                             </select>
                           </div>
@@ -1207,7 +1208,9 @@
             [type]="quickExerciseType"
             [muscle]="quickExerciseMuscle"
             [equipment]="quickExerciseEquipment"
+            [library]="facade.libraryExercises"
             (created)="onQuickExerciseCreated($event)"
+            (useExisting)="useExistingExercise($event)"
             (cancelled)="facade.quickExerciseOpen = false"
           ></app-exercise-quick-create>
 
@@ -1245,7 +1248,7 @@
               <div class="wkdrawer__meta">
                 <div class="wkdrawer__name">{{ ex.name }}</div>
                 <div class="wkdrawer__sub">
-                  {{ ex.type || "Exercise" }}
+                  {{ drawerTypeLabel(ex.type) }}
                   <ng-container *ngIf="ex.muscle || ex.exerciseRef?.muscle">
                     · {{ 'EXERCISE_MUSCLE_' + (ex.muscle || ex.exerciseRef?.muscle) | translate }}
                   </ng-container>
@@ -1281,9 +1284,16 @@
             <button type="button" class="wkdrawer__create-row" *ngIf="quickExerciseName as name" (click)="facade.quickExerciseOpen = true">
               <span aria-hidden="true">+</span>{{ 'EXERCISE_QUICK_CREATE_ROW' | translate:{ name: name } }}
             </button>
+            <!-- 2026-12-23 : le nom tapé existe déjà dans la bibliothèque (caché par un filtre ou sur une autre page). -->
+            <div class="wkdrawer__exists" *ngIf="existingExerciseForSearch as existing" role="status">
+              <span>{{ 'EXERCISE_EXISTS.TEXT' | translate:{ name: existing.name } }}</span>
+              <button type="button" class="wkdrawer__exists-use" (click)="useExistingExercise(existing)">
+                {{ (facade.replaceTarget ? 'REPLACE_EXERCISE.PICK' : 'EXERCISE_EXISTS.USE') | translate }}
+              </button>
+            </div>
           </ng-container>
 
-          <div class="wkdrawer__pagination" *ngIf="totalPages > 1 && !loading && !facade.quickExerciseOpen" role="navigation" aria-label="Exercise pages">
+          <div class="wkdrawer__pagination" *ngIf="totalPages > 1 && !loading && !facade.quickExerciseOpen" role="navigation" [attr.aria-label]="'EXERCISE_PAGES' | translate">
             <button
               type="button"
               class="wkdrawer__pageNav"
@@ -1294,7 +1304,7 @@
               <span>{{ 'PREVIOUS' | translate }}</span>
             </button>
 
-            <div class="wkdrawer__pageNumbers" aria-label="Page numbers">
+            <div class="wkdrawer__pageNumbers" [attr.aria-label]="'PAGE_NUMBERS' | translate">
               <button
                 *ngFor="let pageIndex of exercisePageNumbers"
                 type="button"
@@ -1614,9 +1624,9 @@
     <div>
       <h2 class="duration-confirm__title">{{ 'DELETE_DAYS_FROM_PLAN' | translate }}</h2>
       <p class="duration-confirm__text">
-        {{ 'DURATION_REDUCTION_CONFIRMATION' | translate:{ weeks: pendingDurationWeeks, days: pendingDurationRemovedDays } }}
+        {{ (durationSavesNow ? 'DURATION_REDUCTION_CONFIRMATION' : 'DURATION_REDUCTION_DRAFT') | translate:{ weeks: pendingDurationWeeks, days: pendingDurationRemovedDays } }}
       </p>
-      <p class="duration-confirm__hint">{{ 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' | translate }}</p>
+      <p class="duration-confirm__hint">{{ (durationSavesNow ? 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' : 'DURATION_REDUCTION_NOT_SAVED') | translate }}</p>
     </div>
     <div class="duration-confirm__actions">
       <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction()">

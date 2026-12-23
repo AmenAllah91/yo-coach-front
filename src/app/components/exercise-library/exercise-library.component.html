@@ -300,7 +300,8 @@
         </div>
 
         <small>JPG / PNG / WEBP · 10 MB max</small>
-        <button *ngIf="imageFile || fieldError('image')" type="button" (click)="clearAttachment('image')">{{ 'EX_VALID_REMOVE' | translate }} {{ imageFile?.name }}</button>
+        <!-- 2026-12-23 : « Retirer » aussi pour l'image déjà enregistrée (l'exercice est alors sans image). -->
+        <button *ngIf="hasRemovableImage || fieldError('image')" type="button" (click)="removeImage()">{{ (imageFile ? 'EX_VALID_REMOVE' : 'EX_REMOVE_IMAGE') | translate }} {{ imageFile?.name }}</button>
         <p class="field-error" *ngIf="fieldError('image')" role="alert">{{ fieldError('image') | translate }}</p>
         <div class="form-group">
           <label>{{ 'EXERCISE_NAME' | translate }}</label>

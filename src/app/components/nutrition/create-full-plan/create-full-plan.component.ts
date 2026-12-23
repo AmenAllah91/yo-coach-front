@@ -1,3 +1,4 @@
+import { DayGoal, DayGoalForm, GOAL_MACROS, dayGoalErrors, dayGoalOf, emptyGoalForm, goalProgress, readDayGoal } from '../day-goal';
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
@@ -31,7 +32,7 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealsService } from 'app/service/meals.service';
 import { finalize } from 'rxjs/operators';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Food, FoodRef, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
+import { Food, FoodRef, FoodServing, Meal, MealDay, MealOption, MealPlan } from '@shared/models/MealPlan';
 import { freshMealCopy } from '@shared/program-copy/program-day-copy';
 import { mealOptionCount } from '@shared/models/calendar-day';
 import { NutritionAiDraft } from 'app/service/nutrition-ai.service';
@@ -47,16 +48,21 @@ import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { sameAmount, sameFood, servingLike, swappedLine } from '../food-servings/food-swap';
 import { AddedFood, AddFoodModalComponent } from '../add-food-modal/add-food-modal.component';
 import {
+  lineByAmount,
+  lineEntry,
   linePortions,
   lineServingIndex,
   lineServingOptions,
-  setLinePortions,
+  lineStep,
+  servingOptionLabel,
+  setLineEntry,
   setLineServing,
 } from '../food-servings/plan-food-serving';
+import { editableUnit } from '../food-servings/food-serving-rules';
 import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-dialog.component';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
-import { mealCopyName, mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
+import { isDefaultMealName, mealCopyName, mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
 import { FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
 import { SwappableFoods, clientCanSwap, swappableFoods } from '../food-servings/client-swap-mark';
 import { Subscription } from 'rxjs';
@@ -352,7 +358,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.clientMode.init(this.draft, () => this.overflow ? this.overflow.askWhenChecked() : false);
     // The same fields as the save.
     this.draft.editedPlan = () => ({ name: this.planName, details: this.planDescription, mealDays: this.days,
-      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate });
+      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate, dayGoal: this.dayGoal });
 
     if (this.planId) {
       this.loadPlanForEdit(this.planId);
@@ -392,6 +398,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     history.replaceState({ ...history.state, aiDraft: null }, '');
     this.planName = draft.plan.name || this.planName;
     this.planDescription = draft.plan.details || '';
+    this.dayGoal = readDayGoal(draft.plan.dayGoal) ?? this.dayGoal;
     this.days = draft.plan.mealDays;
     this.days.forEach((day) => this.ensureMealUiDefaults(day));
     this.durationWeeks = this.normalizeDurationWeeks(Math.ceil(this.days.length / 7));
@@ -465,6 +472,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
         this.mealPlan = plan;
         this.planName = plan.name;
         this.planDescription = plan.details || '';
+        this.dayGoal = readDayGoal(plan.dayGoal);
         this.isMealPlanTemplate = this.canCreateTemplate
           ? Boolean((plan as any).isMealPlanTemplate)
           : false;
@@ -630,6 +638,13 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   planEditError = '';
   /** La durée réduite attend la confirmation (jours retirés) avant l'enregistrement. */
   private saveAfterDuration = false;
+  /**
+   * 2026-12-23: the days go only when a saved program is saved right after (« Modifier le programme »): « irréversible »
+   * then; otherwise nothing is saved yet and the window says so.
+   */
+  get durationSavesNow(): boolean {
+    return this.saveAfterDuration && !!this.draft.currentPlanId;
+  }
 
   /** Ouvre la fenêtre avec les valeurs actuelles : rien ne change tant que le coach n'enregistre pas. */
   openPlanEdit() {
@@ -735,18 +750,79 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.recalcDayTargets(this.selectedDay);
   }
 
+  /* ---------- « Objectif du jour » (2026-12-23) : le même pour chaque jour du plan, facultatif ---------- */
+  dayGoal: DayGoal | null = null;
+  goalForm: DayGoalForm | null = null;
+  goalTried = false;
+  readonly goalMacros = GOAL_MACROS;
+
+  openGoal(): void {
+    if (this.draft.readOnly) return;
+    this.goalForm = emptyGoalForm(this.dayGoal);
+    this.goalTried = false;
+  }
+
+  goalError(field: keyof DayGoalForm): string {
+    return this.goalForm && this.goalTried ? dayGoalErrors(this.goalForm)[field] || '' : '';
+  }
+
+  applyGoal(): void {
+    if (!this.goalForm) return;
+    this.goalTried = true;
+    const goal = dayGoalOf(this.goalForm);
+    if (!goal) return;
+    this.dayGoal = goal;
+    this.goalForm = null;
+  }
+
+  removeGoal(): void {
+    this.dayGoal = null;
+    this.goalForm = null;
+  }
+
+  goalBar(total: unknown, goal: unknown) {
+    return goalProgress(total, goal);
+  }
+
+  /** « 1 850 » in the coach's language. */
+  goalNumber(value: unknown): string {
+    const lang = this.translate.currentLang || 'fr';
+    return Math.round(Number(value) || 0).toLocaleString(lang === 'en' ? 'en-US' : lang);
+  }
+
+  goalMacroLabel(key: string): string {
+    return this.translate.instant(key === 'proteinG' ? 'PROTEIN' : key === 'carbsG' ? 'CARBS' : 'FAT');
+  }
+
   /* A food of a meal: number of servings of one of its units, as in the Add Food modal (macros follow). */
   readonly servingOptions = lineServingOptions;
   readonly servingIndex = lineServingIndex;
   readonly foodPortions = linePortions;
+  /* 2026-12-23: a g / ml line is typed in grams (150), a piece / cup line in a count; the saved quantity is unchanged. */
+  readonly lineByAmount = lineByAmount;
+  readonly lineEntry = lineEntry;
+  readonly lineStep = lineStep;
 
-  onFoodPortionsChange(food: Food, meal: Meal, portions: unknown): void {
-    if (this.isRecipeMeal(meal)) return; // a recipe changes by its servings only
-    if (setLinePortions(food, portions)) this.onFoodLineChange(meal);
+  onFoodEntryChange(food: Food, meal: Meal, value: unknown): void {
+    // 2026-12-23: a recipe's quantities can be changed too (its servings still scale them all).
+    if (setLineEntry(food, value)) this.onFoodLineChange(meal);
+  }
+
+  servingLabel(serving: FoodServing, food: Food): string {
+    const piece = this.translate.instant('FOOD_UNIT_PIECE');
+    return servingOptionLabel(serving, lineServingOptions(food), (unit) => editableUnit(unit, piece));
+  }
+
+  /** « = 2 tranches » next to a count whose unit is not one (2 × 3 tranches); nothing for grams. */
+  lineAmountLabel(food: Food): string {
+    const serving = lineServing(food);
+    if (!serving || lineByAmount(food) || Number(serving.size) === 1) return '';
+    const amount = Math.round(Number(food.quantity) * 100) / 100;
+    if (!Number.isFinite(amount)) return '';
+    return `${amount} ${editableUnit(serving.unit, this.translate.instant('FOOD_UNIT_PIECE'))}`;
   }
 
   onFoodServingChange(food: Food, meal: Meal, index: string): void {
-    if (this.isRecipeMeal(meal)) return;
     const serving = lineServingOptions(food)[Number(index)];
     if (setLineServing(food, serving, this.translate.instant('FOOD_UNIT_PIECE'))) this.onFoodLineChange(meal);
   }
@@ -759,7 +835,6 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   }
 
   removeFood(food: Food, meal: Meal) {
-    if (this.isRecipeMeal(meal)) return;
     meal.foods = meal.foods.filter((f) => f.id !== food.id);
 
     this.recalcMealTargets(meal);
@@ -876,13 +951,12 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     // A library recipe lists its quantities for its own servings (its yield): scaled to the servings chosen.
     const yieldServings = Number(source.servings) > 0 ? Number(source.servings) : 1;
     const factor = multiplier / yieldServings;
-    const cloned: Meal = JSON.parse(JSON.stringify(source));
-    cloned.id = this.newLocalId();
+    // New ids for the meal, its foods and its options (freshMealCopy), never the client's choice of an option.
+    const cloned: Meal = freshMealCopy(JSON.parse(JSON.stringify(source)));
     cloned.servings = multiplier;
     cloned.draft = false;
-    cloned.foods = (source.foods || []).map((food: any) => {
-      const copy: any = JSON.parse(JSON.stringify(food));
-      copy.id = this.newLocalId();
+    const scale = (foods: any[] | null | undefined) => (foods || []).map((food: any) => {
+      const copy: any = { ...food };
       copy.quantity = this.multiplyNumber(
         food.quantity ?? lineServing(food)?.size ?? 100,
         factor,
@@ -897,6 +971,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       }
       return copy;
     });
+    cloned.foods = scale(cloned.foods);
+    cloned.options = (cloned.options || []).map((option) => ({ ...option, foods: scale(option.foods) }));
 
     delete (cloned as any).mealPlanId;
     delete (cloned as any).mealDayId;
@@ -907,13 +983,18 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
         (meal) => meal.id === this.templateReplacementMealId,
       );
     }
-    if (targetIndex < 0) {
+    // 2026-12-23: an empty meal is filled (« Choisir un autre repas » replaces the meal it was opened on).
+    const filling = targetIndex < 0;
+    if (filling) {
       targetIndex = this.selectedDay.meals.findIndex((meal) => this.isEmptyMeal(meal));
     }
 
     if (targetIndex >= 0) {
-      cloned.mealTime = this.selectedDay.meals[targetIndex].mealTime
+      const target = this.selectedDay.meals[targetIndex];
+      cloned.mealTime = target.mealTime
         || cloned.mealTime || '';
+      // An empty meal the coach named (« Déjeuner ») keeps its name: the recipe fills it.
+      if (filling && !isDefaultMealName(target.name)) cloned.name = target.name;
       this.selectedDay.meals.splice(targetIndex, 1, cloned);
     } else {
       cloned.mealTime = cloned.mealTime || '';
@@ -927,8 +1008,9 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.templateReplacementMealId = null;
   }
 
+  /** Nothing in it: no food, no option, no steps, no photo (a meal with content is never replaced). */
   isEmptyMeal(meal: Meal): boolean {
-    return !(meal.foods || []).length;
+    return !nutritionMealHasContent(meal) && !(meal.options || []).some((option) => (option?.foods || []).length);
   }
 
   isRecipeMeal(meal: Meal): boolean {
@@ -983,6 +1065,11 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       coverImage: meal.coverImage,
       directions: meal.directions || [],
       foods: meal.foods || [],
+      // 2026-12-23: its options come too (they were lost), without the client's choice.
+      optionName: meal.options?.some((option) => (option?.foods || []).length) ? meal.optionName ?? null : null,
+      options: (meal.options || [])
+        .filter((option) => (option?.foods || []).length)
+        .map((option) => ({ id: null, name: option.name ?? '', foods: option.foods, mealTargets: option.mealTargets ?? null })),
     };
 
     this.savingTemplateMealIds.add(key);
@@ -1021,7 +1108,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     const to = Math.max(1, Math.min(99, Math.round((from + delta) * 2) / 2));
     if (to === from) return;
     const factor = to / from;
-    meal.foods = (meal.foods || []).map((food: any) => {
+    const scale = (foods: Food[] | null | undefined) => (foods || []).map((food: any) => {
       const copy: any = { ...food, quantity: this.multiplyNumber(food.quantity ?? lineServing(food)?.size ?? 100, factor) };
       // Manual ingredient macros are stored as totals, so they scale too.
       if (food.manual || !food.foodRef) {
@@ -1032,6 +1119,9 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       }
       return copy;
     });
+    meal.foods = scale(meal.foods);
+    // Its options (2026-12-23, kept by the library) follow the same servings.
+    (meal.options || []).forEach((option) => (option.foods = scale(option.foods)));
     meal.servings = to;
     this.onFoodLineChange(meal);
   }
@@ -1046,7 +1136,6 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   replacingFood: Food | null = null;
 
   openFoodModal(meal: Meal) {
-    if (this.isRecipeMeal(meal)) return;
     this.mealForModal = meal;
     this.replacingFood = null;
     this.isFoodModalOpen = true;
@@ -1054,7 +1143,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   /** « Remplacer » on a food: the Add Food modal, then the chosen food goes in its place with the same amount. */
   startFoodReplace(food: Food, meal: Meal): void {
-    if (this.isRecipeMeal(meal) || this.draft.readOnly) return;
+    if (this.draft.readOnly) return;
     this.openFoodModal(meal);
     this.replacingFood = food;
   }
@@ -1154,6 +1243,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     day.cheatMeal = cheatMeal;
 
     if (cheatMeal) {
+      // « Remettre des repas » gives these meals back (this visit of the editor).
+      this.draft.rememberFreedContent(day);
       day.refeedDay = false;
       day.meals = [];
       day.dayTargets = {
@@ -1164,6 +1255,13 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
       };
       this.activeMealMenuId = null;
       this.renamingMeal = null;
+    } else {
+      // 2026-12-23: never a day without any meal: the meals it had before « Jour libre », else those of a new day.
+      const before = this.draft.takeFreedContent(day);
+      const fresh = this.makeEmptyDay();
+      day.meals = before?.meals?.length ? before.meals : fresh.meals;
+      day.dayTargets = before?.meals?.length && before.dayTargets ? before.dayTargets : fresh.dayTargets;
+      this.recalcDayTargets(day);
     }
   }
 
@@ -1522,6 +1620,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
     const plan = {
       name: this.planName, details: this.planDescription, mealDays: this.days,
+      // Toujours envoyé par ce plan : null quand le coach n'en a pas (ou l'a retiré).
+      dayGoal: this.dayGoal,
       trackingMode: null, coach: { id: this.userId }, client: null,
       startDate: '', endDate: '',
       isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate,

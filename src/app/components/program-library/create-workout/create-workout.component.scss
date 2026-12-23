@@ -3861,6 +3861,17 @@
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
 }
 
+/* « Squat existe déjà » + « Utiliser cet exercice » (2026-12-23). */
+.wkdrawer__exists {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 12px;
+  border-radius: 8px; background: light-dark(#f4fbff, #14232c); color: light-dark(#0f172a, #e8ecf6); font-size: 13px; font-weight: 600;
+}
+.wkdrawer__exists-use {
+  padding: 6px 12px; border: 0; border-radius: 8px; background: #44b4df; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+  &:hover { background: #2f9fcb; }
+  &:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
+}
+
 /* Bandeau « Utilisé par … » : les noms des clients, chacun ouvre son programme. */
 .np-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .np-copies__link {
