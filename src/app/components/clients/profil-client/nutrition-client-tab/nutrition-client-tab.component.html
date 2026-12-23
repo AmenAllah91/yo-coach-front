@@ -8,6 +8,9 @@
 
 <input id="profile-nutrition-replace-file-input" type="file" [accept]="programFileAccept" hidden
   (change)="onReplaceFileSelected($event)" />
+<div class="library-upload-progress" *ngIf="replaceSaving" role="status">
+  {{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: replacePercent } }}
+</div>
 
 <app-remove-program-confirm
   *ngIf="removeTarget"

@@ -10,11 +10,12 @@
         <i-feather name="download"></i-feather>
         <span>{{ 'FOOD_IMPORT_TEMPLATE' | translate }}</span>
       </button>
-      <label class="secondary-btn">
+      <!-- A real button (2026-12-23): disabled like « Créer » while the account is read-only. -->
+      <button class="secondary-btn" type="button" appWriteAction (click)="foodImportInput.click()">
         <i-feather name="upload"></i-feather>
         <span>{{ 'FOOD_IMPORT_BUTTON' | translate }}</span>
-        <input type="file" accept=".xlsx,.xls" (change)="onImportFile($any($event.target))" />
-      </label>
+      </button>
+      <input #foodImportInput type="file" accept=".xlsx,.xls" hidden (change)="onImportFile($any($event.target))" />
       <button class="primary-btn" appWriteAction (click)="openAddModal()">
         <i-feather name="plus"></i-feather>
         {{ 'CREATE_FOOD' | translate }}
@@ -371,7 +372,7 @@
           </div>
           <div class="import-issues" *ngIf="report.rejected">
             <div class="import-issues__title">{{ 'FOOD_IMPORT_REJECTED' | translate:{ count: report.rejected } }}</div>
-            <ul><li *ngFor="let entry of importEntries('INVALID')"><strong>{{ entry.name || '—' }}</strong> : {{ entry.message }}</li></ul>
+            <ul><li *ngFor="let entry of importEntries('INVALID')"><strong>{{ entry.name || '—' }}</strong> : {{ importReason(entry.message) }}</li></ul>
           </div>
         </ng-container>
       </div>

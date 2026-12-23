@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { foodImportTemplate, importHeaders, parseFoodRows } from './food-import';
+import { MAX_FOOD_IMPORT_BYTES, foodImportFailureKey, foodImportFileProblem, foodImportReason, foodImportTemplate, importHeaders, parseFoodRows } from './food-import';
 
 describe('Food Excel import', () => {
   const t = (key: string) => key;
@@ -94,5 +94,36 @@ describe('Food Excel import', () => {
     expect(preview.foods[0].tags).toBeUndefined();
     expect(preview.foods[0].category).toBeUndefined();
     expect(preview.foods[0].servings[0].unitEn).toBeUndefined();
+  });
+});
+
+/** 2026-12-23: the server's refusals in the coach's words, and a size limit said before reading. */
+describe('Food Excel import: refusals and size', () => {
+  it('translates the server refusals', () => {
+    expect(foodImportReason('Name is required').key).toBe('FOOD_IMPORT_REASON_NAME_REQUIRED');
+    expect(foodImportReason('Name must not exceed 100 characters')).toEqual({ key: 'FOOD_IMPORT_REASON_NAME_TOO_LONG', params: { max: '100' } });
+    expect(foodImportReason('Food name is required and must not exceed 100 characters').key).toBe('FOOD_IMPORT_REASON_NAME_TOO_LONG');
+    expect(foodImportReason('Unknown food category: CANDY')).toEqual({ key: 'FOOD_IMPORT_REASON_CATEGORY', params: { value: 'CANDY' } });
+    expect(foodImportReason('Unknown food tag: X')).toEqual({ key: 'FOOD_IMPORT_REASON_TAG', params: { value: 'X' } });
+    expect(foodImportReason('A food needs at least one serving').key).toBe('FOOD_IMPORT_REASON_NO_SERVING');
+    expect(foodImportReason('Nutrition values cannot be negative').key).toBe('FOOD_IMPORT_REASON_NEGATIVE');
+    expect(foodImportReason('This serving already exists').key).toBe('FOOD_IMPORT_REASON_SERVING_TWICE');
+    expect(foodImportReason('Serving unit is required').key).toBe('FOOD_IMPORT_REASON_SERVING');
+    expect(foodImportReason('Boom').key).toBe('FOOD_IMPORT_REASON_UNKNOWN');
+    expect(foodImportReason(null).key).toBe('FOOD_IMPORT_REASON_UNKNOWN');
+  });
+
+  it('refuses a file over 5 MB or that is not Excel', () => {
+    const file = (name: string, size: number) => ({ name, size }) as File;
+    expect(foodImportFileProblem(file('aliments.xlsx', 1000))).toBeNull();
+    expect(foodImportFileProblem(file('aliments.xlsx', MAX_FOOD_IMPORT_BYTES + 1))).toBe('FOOD_IMPORT_ERROR_TOO_BIG');
+    expect(foodImportFileProblem(file('aliments.csv', 10))).toBe('FOOD_IMPORT_ERROR_TYPE');
+  });
+
+  it('says why the whole import was refused', () => {
+    expect(foodImportFailureKey({ status: 400, error: { message: 'No food to import' } })).toBe('FOOD_IMPORT_ERROR_EMPTY');
+    expect(foodImportFailureKey({ status: 400, error: { message: 'At most 500 foods can be imported at once' } })).toBe('FOOD_IMPORT_ERROR_TOO_MANY');
+    expect(foodImportFailureKey({ status: 0 })).toBe('PROGRAM_FILES.ERROR_NETWORK');
+    expect(foodImportFailureKey({ status: 500 })).toBe('FOOD_IMPORT_FAILED');
   });
 });

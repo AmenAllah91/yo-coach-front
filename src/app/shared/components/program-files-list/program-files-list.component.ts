@@ -8,7 +8,7 @@ import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { ToastService } from 'app/service/toast.service';
 import { OverviewItem, ProgramKind, ProgramOverview, todayIso } from '@shared/models/program-schedule';
-import { fileProgramWeek, programFileOpenErrorKey, programFileSaveName } from '@shared/models/program-file-check';
+import { fileProgramWeek, programFileOpenErrorKey, programFileOpenedAt, programFileSaveName } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { intlLocale, rangeArrow } from '@shared/i18n/app-lang';
 
@@ -128,6 +128,19 @@ export class ProgramFilesListComponent implements OnChanges, OnDestroy {
     if (row.item.status !== 'CURRENT') return total;
     const week = this.translate.instant('PROGRAM_FILES.DONE_THIS_WEEK', { count: row.item.doneThisWeek || 0 });
     return `${total} · ${week}`;
+  }
+
+  /**
+   * « Ouvert par le client le 12 déc. » or « Pas encore ouvert par le client » (2026-12-23). Nothing when the server
+   * does not send it (older server): never a wrong « pas encore ouvert ».
+   */
+  openedLabel(row: ProgramFileRow): string {
+    if (!row?.item || !('fileLastOpenedAt' in row.item)) return '';
+    const opened = programFileOpenedAt(row.item);
+    if (!opened) return this.translate.instant('PROGRAM_FILES.NOT_OPENED_YET');
+    const lang = intlLocale(this.translate.currentLang || 'fr', 'en-US');
+    const date = opened.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+    return this.translate.instant('PROGRAM_FILES.OPENED_ON', { date });
   }
 
   dates(row: ProgramFileRow): string {

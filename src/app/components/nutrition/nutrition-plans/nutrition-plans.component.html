@@ -198,6 +198,12 @@
                     {{ 'DUPLICATE' | translate }}
                   </button>
 
+                  <!-- The plan in PDF, in the coach's colors and logo (2026-12-23). -->
+                  <button class="dropdown-item" type="button" (click)="exportPlanPdf(plan)">
+                    <i-feather name="printer"></i-feather>
+                    {{ 'PROGRAM_PDF.EXPORT' | translate }}
+                  </button>
+
                   <button class="dropdown-item delete" type="button" (click)="openDeleteModal(plan)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE' | translate }}
@@ -249,15 +255,15 @@
     <div class="import-nutrition-modal" (click)="$event.stopPropagation()">
       <div class="import-nutrition-head">
         <div>
-          <h3>{{ 'IMPORT_NUTRITION_PROGRAM' | translate }}</h3>
+          <h3>{{ 'PROGRAM_FILES.IMPORT_NUTRITION_TITLE' | translate }}</h3>
           <p>{{ 'IMPORT_NUTRITION_LIBRARY_HINT' | translate }}</p>
         </div>
         <button type="button" class="modal-x" (click)="closeImportNutritionFile()">×</button>
       </div>
 
       <div class="import-nutrition-content">
-        <label class="upload-zone" (drop)="onImportDrop($event)" (dragover)="onImportDragOver($event)">
-          <input type="file" accept=".pdf,.xlsx" (change)="onImportFileSelected($event)" hidden />
+        <label class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportNutritionFile($event)">
+          <input type="file" [accept]="programFileAccept" (change)="onImportFileSelected($event)" hidden />
           <div class="upload-icon"><i-feather name="upload-cloud"></i-feather></div>
           <strong>{{ importFile ? importFile.name : ('DROP_FILE_OR_BROWSE' | translate) }}</strong>
           <span>{{ 'SUPPORTED_FILE_SIZE_25MB' | translate }}</span>
@@ -325,7 +331,7 @@
 <app-program-file-viewer *ngIf="viewerPlan" [plan]="viewerPlan" kind="nutrition" (closed)="viewerPlan = null"></app-program-file-viewer>
 
 <!-- « Remplacer le fichier » of a library file (audit PDF/Excel 2026-11-23, lot 3). -->
-<input id="library-nutrition-replace-input" type="file" accept=".pdf,.xlsx" hidden (change)="onLibraryReplaceSelected($event)" />
+<input id="library-nutrition-replace-input" type="file" [accept]="programFileAccept" hidden (change)="onLibraryReplaceSelected($event)" />
 <div class="library-upload-progress" *ngIf="libraryReplaceSaving" role="status">
   {{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: libraryReplacePercent } }}
 </div>

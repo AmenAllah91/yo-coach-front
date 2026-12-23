@@ -231,3 +231,50 @@ export function parseFoodRows(rows: unknown[][]): FoodImportPreview {
     errorRows: new Set(errors.map((error) => error.row)).size,
   };
 }
+
+/** The Excel file of foods: 5 MB at most (500 foods fit in far less), said before reading it (2026-12-23). */
+export const MAX_FOOD_IMPORT_BYTES = 5 * 1024 * 1024;
+
+/** null when the file can be read, else the translation key of the reason. */
+export function foodImportFileProblem(file: File | null | undefined): string | null {
+  if (!file) return null;
+  if (!/\.xlsx?$/i.test(String(file.name || '').trim())) return 'FOOD_IMPORT_ERROR_TYPE';
+  if (file.size > MAX_FOOD_IMPORT_BYTES) return 'FOOD_IMPORT_ERROR_TOO_BIG';
+  return null;
+}
+
+/**
+ * Why the server refused a food of the file (FoodRefServiceImpl.importFoods), as a translation key and its values:
+ * the coach never reads the server's English (« Name is required »). Unknown texts: a general reason.
+ */
+export function foodImportReason(message: string | null | undefined): { key: string; params?: Record<string, string> } {
+  const text = String(message ?? '').trim();
+  if (!text) return { key: 'FOOD_IMPORT_REASON_UNKNOWN' };
+  if (/^name is required$/i.test(text)) return { key: 'FOOD_IMPORT_REASON_NAME_REQUIRED' };
+  if (/^(food )?name (is required and )?must not exceed/i.test(text)) {
+    return { key: 'FOOD_IMPORT_REASON_NAME_TOO_LONG', params: { max: String(MAX_FOOD_NAME_LENGTH) } };
+  }
+  const category = /^unknown food category:\s*(.*)$/i.exec(text);
+  if (category) return { key: 'FOOD_IMPORT_REASON_CATEGORY', params: { value: category[1] } };
+  const tag = /^unknown food tag:\s*(.*)$/i.exec(text);
+  if (tag) return { key: 'FOOD_IMPORT_REASON_TAG', params: { value: tag[1] } };
+  if (/at least one serving/i.test(text)) return { key: 'FOOD_IMPORT_REASON_NO_SERVING' };
+  const many = /more than (\d+) servings/i.exec(text);
+  if (many) return { key: 'FOOD_IMPORT_REASON_TOO_MANY_SERVINGS', params: { max: many[1] } };
+  if (/cannot be negative/i.test(text)) return { key: 'FOOD_IMPORT_REASON_NEGATIVE' };
+  if (/already exists|duplicate serving/i.test(text)) return { key: 'FOOD_IMPORT_REASON_SERVING_TWICE' };
+  if (/serving|unit|size/i.test(text)) return { key: 'FOOD_IMPORT_REASON_SERVING' };
+  return { key: 'FOOD_IMPORT_REASON_UNKNOWN' };
+}
+
+/** A refusal of the whole import (« No food to import », « At most 500 foods… »), as a translation key. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function foodImportFailureKey(error: any): string {
+  const body = error?.error;
+  const text = String((typeof body === 'string' ? body : body?.message || body?.detail || body?.error) ?? '');
+  if (/no food to import/i.test(text)) return 'FOOD_IMPORT_ERROR_EMPTY';
+  if (/at most \d+ foods/i.test(text)) return 'FOOD_IMPORT_ERROR_TOO_MANY';
+  if (Number(error?.status) === 0) return 'PROGRAM_FILES.ERROR_NETWORK';
+  if (Number(error?.status) === 413) return 'FOOD_IMPORT_ERROR_TOO_BIG';
+  return 'FOOD_IMPORT_FAILED';
+}
