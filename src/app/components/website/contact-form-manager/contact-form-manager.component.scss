@@ -850,3 +850,102 @@ textarea {
 .swatch--brand { display: inline-flex; align-items: center; gap: 4px; i-feather { width: 14px; height: 14px; } }
 .look-item__hint--after { margin: 8px 0 0; }
 .cf-link { color: #1592c4; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+
+/* ----- Style of the page (2026-12-23): four looks, each with a small drawing of the page ----- */
+.style-block { padding: 4px 0 16px; }
+
+.style-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
+
+.style-pick__item {
+  position: relative;
+  padding: 8px 8px 10px;
+  border: 1.5px solid $line;
+  border-radius: 12px;
+  background: light-dark(#fff, #1d2125);
+  color: $ink;
+  font: inherit;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+
+  strong { margin-top: 6px; font-size: 13.5px; font-weight: 650; }
+  small { color: $muted; font-size: 12px; line-height: 1.4; }
+
+  &:hover:not(:disabled) { border-color: $brand-line; }
+  &:focus:not(:focus-visible) { outline: none; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+  &.is-active { border-color: $brand; background: $brand-soft; }
+  &:disabled { cursor: default; }
+}
+
+.style-pick__check { position: absolute; top: 12px; inset-inline-end: 12px; width: 18px; height: 18px; color: $brand-strong; background: light-dark(#fff, #1d2125); border-radius: 50%; }
+
+/* The drawing: a photo block and a card holding avatar, title, two lines and a button. */
+.style-sketch {
+  position: relative;
+  display: block;
+  height: 72px;
+  border-radius: 8px;
+  background: light-dark(#f3f6f9, #22272c);
+  overflow: hidden;
+
+  i { display: block; }
+}
+
+.style-sketch__photo {
+  position: absolute;
+  background: linear-gradient(135deg, light-dark(#9fd6ee, #2c6a82), light-dark(#4aa9d3, #1b4a5c));
+}
+
+.style-sketch__card {
+  position: absolute;
+  inset: 0;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.style-sketch__avatar { width: 11px; height: 11px; border-radius: 50%; background: $brand; border: 1.5px solid light-dark(#fff, #1d2125); flex: none; }
+.style-sketch__title { width: 60%; height: 4px; border-radius: 2px; background: light-dark(#8a99ad, #8d96a1); }
+.style-sketch__line { width: 100%; height: 5px; border-radius: 2px; background: light-dark(#dbe3eb, #3a424b); }
+.style-sketch__button { width: 100%; height: 6px; border-radius: 2px; background: $brand; margin-top: 1px; }
+
+/* Classic: cover on top, avatar on its edge, everything centered. */
+.style-sketch--classic {
+  .style-sketch__photo { inset: 0 0 auto 0; height: 20px; }
+  .style-sketch__card { padding-top: 14px; }
+}
+
+/* Photo on one side, form on the other. */
+.style-sketch--split {
+  .style-sketch__photo { inset: 0 auto 0 0; width: 42%; }
+  .style-sketch__card { inset-inline-start: 42%; padding: 8px 8px; align-items: flex-start; }
+}
+:host-context([dir='rtl']) .style-sketch--split .style-sketch__photo { inset: 0 0 0 auto; }
+
+/* Photo behind the whole page, a card on top. */
+.style-sketch--immersive {
+  .style-sketch__photo { inset: 0; background: linear-gradient(160deg, light-dark(#3d6f86, #24566b), light-dark(#0f2531, #0b151c)); }
+  .style-sketch__card { inset: 9px 20%; padding: 5px 6px; border-radius: 5px; background: light-dark(#fff, #1d2125); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+  .style-sketch__title { width: 70%; }
+}
+
+/* No photo: big title on the left, a lot of space. */
+.style-sketch--minimal {
+  background: light-dark(#fff, #1a1e22);
+  .style-sketch__photo { display: none; }
+  .style-sketch__card { padding: 8px 12px; align-items: flex-start; gap: 4px; }
+  .style-sketch__avatar { width: 8px; height: 8px; border: 0; }
+  .style-sketch__title { width: 80%; height: 8px; background: light-dark(#12213d, #e5ebf4); }
+  .style-sketch__line { height: 0; border-bottom: 1.5px solid light-dark(#c6d0dc, #4a525b); background: none; border-radius: 0; }
+  .style-sketch__button { width: 45%; }
+}
+
+@media (max-width: 720px) {
+  .style-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

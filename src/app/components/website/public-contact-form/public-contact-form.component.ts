@@ -173,6 +173,26 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     return this.form?.theme === 'DARK' ? 'dark' : 'light';
   }
 
+  /** Look of the page chosen by the coach; an old form (or server) is classic. */
+  get pageStyle(): string {
+    const style = this.form?.style;
+    return style === 'SPLIT' || style === 'IMMERSIVE' || style === 'MINIMAL' ? style : 'CLASSIC';
+  }
+
+  /**
+   * Classic: the cover only opens the form (welcome page with one question at a time). Side photo and full photo
+   * keep it on every step, it frames the page. Minimal has none.
+   */
+  get showCover(): boolean {
+    if (this.pageStyle === 'MINIMAL') return false;
+    if (this.pageStyle !== 'CLASSIC') return true;
+    return !this.steps || this.step === 0 || this.submitted;
+  }
+
+  get showAvatar(): boolean {
+    return !this.steps || this.step === 0 || this.submitted;
+  }
+
   get steps(): boolean {
     return this.form?.layout === 'STEPS';
   }
