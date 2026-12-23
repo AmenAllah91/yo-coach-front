@@ -3489,7 +3489,7 @@
   "CLIENT_INACTIVE_ALERT_SINCE": "Un client n'a rien fait depuis",
   "CLIENT_INACTIVE_DAYS_OPTION": "{{count}} jours",
   "CLIENT_INACTIVE_DAYS_LABEL": "Nombre de jours sans activité",
-  "CLIENT_INACTIVE_DAYS_HINT": "Ce nombre de jours sert aussi pour « Clients inactifs » sur l'Accueil et dans la liste des clients.",
+  "CLIENT_INACTIVE_DAYS_HINT": "Ce nombre de jours sert aussi pour « Clients inactifs » sur l'Accueil et dans la liste des clients. Vous êtes aussi prévenu quand un client ne coche aucune habitude pendant 3 jours.",
   "PROFILE": "Profil",
   "CHANGE_PHOTO": "Changer la photo",
   "PROFILE_COMPLETE": "Profil complété",
