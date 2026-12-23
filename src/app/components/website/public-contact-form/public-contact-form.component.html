@@ -1,5 +1,6 @@
 <main class="public-page" [class.public-page--preview]="preview" [attr.dir]="direction" [attr.lang]="language"
       [style.color-scheme]="colorScheme" [class.has-accent]="!!accent"
+      [ngClass]="'public-page--' + pageStyle.toLowerCase()"
       [style.--cf-accent]="accent" [style.--cf-accent-text]="accentText || null">
   <div class="state-message" *ngIf="loading"><span class="spinner"></span></div>
 
@@ -150,13 +151,12 @@
   <ng-container *ngIf="form && !loading">
     <section class="contact-card" [class.contact-card--steps]="steps" [attr.inert]="preview && !interactive ? '' : null">
       <!-- Cover and avatar on the welcome page (one question at a time) or on top of the form (one page). -->
-      <ng-container *ngIf="!steps || step === 0 || submitted">
-        <div class="cover" [class.cover--photo]="!!form.coverImage" [style.backgroundImage]="coverStyle"></div>
-        <div class="avatar" [class.avatar--logo]="!!logo" aria-hidden="true">
-          <img *ngIf="logo; else initialsTpl" [src]="logo" alt="" (error)="logoFailed = true" />
-          <ng-template #initialsTpl>{{ coachInitials }}</ng-template>
-        </div>
-      </ng-container>
+      <!-- Its place changes with the style: on top, on one side, or behind the whole page. -->
+      <div class="cover" *ngIf="showCover" [class.cover--photo]="!!form.coverImage" [style.backgroundImage]="coverStyle"></div>
+      <div class="avatar" *ngIf="showAvatar" [class.avatar--logo]="!!logo" aria-hidden="true">
+        <img *ngIf="logo; else initialsTpl" [src]="logo" alt="" (error)="logoFailed = true" />
+        <ng-template #initialsTpl>{{ coachInitials }}</ng-template>
+      </div>
 
       <div class="card-body">
         <ng-container *ngIf="!submitted">

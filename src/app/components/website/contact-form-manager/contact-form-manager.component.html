@@ -241,6 +241,25 @@
             <h2>{{ 'CONTACT_LOOK_TITLE' | translate }}</h2>
           </div>
 
+          <!-- Style of the page (2026-12-23): four looks, so coaches' forms do not all look alike. -->
+          <div class="style-block">
+            <span class="cf-label" id="contactStyleLabel">{{ 'CF_STYLE_LABEL' | translate }}</span>
+            <div class="style-pick" role="radiogroup" aria-labelledby="contactStyleLabel">
+              <button type="button" class="style-pick__item" role="radio" *ngFor="let style of styles"
+                      [class.is-active]="(draft.style || 'CLASSIC') === style" [attr.aria-checked]="(draft.style || 'CLASSIC') === style"
+                      [disabled]="saving" (click)="setStyle(style)">
+                <span class="style-sketch" [ngClass]="'style-sketch--' + style.toLowerCase()" aria-hidden="true">
+                  <i class="style-sketch__photo"></i><i class="style-sketch__card"><i class="style-sketch__avatar"></i><i class="style-sketch__title"></i><i class="style-sketch__line"></i><i class="style-sketch__line"></i><i class="style-sketch__button"></i></i>
+                </span>
+                <strong>{{ ('CF_STYLE_' + style) | translate }}</strong>
+                <small>{{ ('CF_STYLE_' + style + '_HINT') | translate }}</small>
+                <i-feather class="style-pick__check" name="check-circle" *ngIf="(draft.style || 'CLASSIC') === style"></i-feather>
+              </button>
+            </div>
+            <p class="look-item__hint look-item__hint--after" *ngIf="draft.style === 'MINIMAL' && draft.coverImage">{{ 'CF_STYLE_MINIMAL_NO_PHOTO' | translate }}</p>
+            <p class="look-item__hint look-item__hint--after" *ngIf="(draft.style === 'SPLIT' || draft.style === 'IMMERSIVE') && !draft.coverImage">{{ 'CF_STYLE_ADD_PHOTO' | translate }}</p>
+          </div>
+
           <div class="look-item">
             <span class="look-where look-where--cover" aria-hidden="true">
               <i class="look-where__cover"></i><i class="look-where__avatar"></i><i class="look-where__title"></i><i class="look-where__field"></i><i class="look-where__field"></i>

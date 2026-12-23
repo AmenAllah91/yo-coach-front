@@ -9,6 +9,12 @@ export type ContactQuestionType = 'SHORT_TEXT' | 'LONG_TEXT' | 'NUMBER' | 'SINGL
 export const CONTACT_QUESTION_TYPES: ContactQuestionType[] = ['SHORT_TEXT', 'LONG_TEXT', 'NUMBER', 'SINGLE_CHOICE', 'MULTI_CHOICE', 'YES_NO', 'SCALE'];
 export type ContactFormLayout = 'ONE_PAGE' | 'STEPS';
 export type ContactFormTheme = 'AUTO' | 'LIGHT' | 'DARK';
+/**
+ * Look of the public page (2026-12-23), so coaches' forms do not all look alike: cover on top (classic), photo on one
+ * side (split), photo behind the whole page (immersive), or no photo and a big title (minimal).
+ */
+export type ContactFormStyle = 'CLASSIC' | 'SPLIT' | 'IMMERSIVE' | 'MINIMAL';
+export const CONTACT_FORM_STYLES: ContactFormStyle[] = ['CLASSIC', 'SPLIT', 'IMMERSIVE', 'MINIMAL'];
 
 export interface ContactQuestion {
   id: string;
@@ -81,6 +87,8 @@ export interface CoachContactForm {
   /** Logo of the coach's own Branding, shown instead of the initials. */
   brandLogo?: string | null;
   theme?: ContactFormTheme;
+  /** Absent on a server from before: classic. */
+  style?: ContactFormStyle;
 }
 
 export interface CoachContactFormPayload {
@@ -100,6 +108,7 @@ export interface CoachContactFormPayload {
   /** Blank goes back to YoCoach's blue. */
   accentColor?: string;
   theme?: ContactFormTheme;
+  style?: ContactFormStyle;
 }
 
 export interface ContactLeadAnswerPayload {
