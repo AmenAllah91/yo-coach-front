@@ -1,5 +1,5 @@
 import { Food, MacroTrackingMode, Meal, MealDay } from './MealPlan';
-import { MAX_FOOD_QUANTITY, nutritionDayStatus, nutritionFoodLineValid, nutritionMealStatus } from './program-days';
+import { maxFoodLineQuantity, nutritionDayStatus, nutritionFoodLineValid, nutritionMealStatus } from './program-days';
 
 /** Older names over the shared day rule (program-days.ts). */
 export type NutritionMealPublicationState = 'EMPTY_PLACEHOLDER' | 'VALID' | 'INCOMPLETE';
@@ -49,7 +49,7 @@ export function nutritionFoodValidationKey(food: Partial<Food> | null | undefine
   if (!(food?.name?.trim() || food?.foodRef?.name?.trim())) return 'FOOD_LINE_SELECT_FOOD';
   const quantity = Number(food?.quantity);
   if (!Number.isFinite(quantity) || quantity <= 0) return 'FOOD_LINE_QUANTITY';
-  if (quantity > MAX_FOOD_QUANTITY) return 'FOOD_LINE_QUANTITY_MAX';
+  if (quantity > maxFoodLineQuantity(food)) return 'FOOD_LINE_QUANTITY_MAX';
   if (!(food?.unit?.trim() || food?.foodRef?.servingUnit?.trim())) return 'FOOD_LINE_UNIT';
   return null;
 }
