@@ -444,8 +444,13 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
     const cheatMeal = !day.cheatMeal;
     day.cheatMeal = cheatMeal;
     if (cheatMeal) {
+      // « Remettre des objectifs » gives these targets back (this visit of the editor).
+      this.draft.rememberFreedContent(day);
       day.refeedDay = false;
       day.dayTargets = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    } else {
+      const before = this.draft.takeFreedContent(day);
+      if (before?.dayTargets) day.dayTargets = before.dayTargets;
     }
   }
 
@@ -580,6 +585,13 @@ planEdit = { name: '', details: '', weeks: 1, visible: false };
 planEditError = '';
 /** La durée réduite attend la confirmation (jours retirés) avant l'enregistrement. */
 private saveAfterDuration = false;
+  /**
+   * 2026-12-23: the days go only when a saved program is saved right after (« Modifier le programme »): « irréversible »
+   * then; otherwise nothing is saved yet and the window says so.
+   */
+  get durationSavesNow(): boolean {
+    return this.saveAfterDuration && !!this.draft.currentPlanId;
+  }
 
 /** Ouvre la fenêtre avec les valeurs actuelles : rien ne change tant que le coach n'enregistre pas. */
 openPlanEdit() {

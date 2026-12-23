@@ -34,6 +34,31 @@ export class PlanFoodServing {
     return serving ? amountOf(this.portions, serving.size) : 0;
   }
 
+  /** 2026-12-23: a gram / ml unit is typed in grams (150), a piece / cup unit in a count (2). */
+  get byAmount(): boolean {
+    return isMeasureUnit(this.serving?.unit);
+  }
+
+  get entry(): number | null {
+    if (this.portions === null || this.portions === undefined) return null;
+    return this.byAmount ? Math.round(this.quantity * 10) / 10 : this.portions;
+  }
+
+  /** An emptied field stays empty (and the line cannot be added), as before. */
+  set entry(value: unknown) {
+    const serving = this.serving;
+    const number = Number(value);
+    if (value === null || value === undefined || value === '' || !Number.isFinite(number)) {
+      this.portions = null as unknown as number;
+      return;
+    }
+    this.portions = this.byAmount && serving ? number / (Number(serving.size) > 0 ? Number(serving.size) : 100) : number;
+  }
+
+  get step(): number {
+    return entryStep(this.serving?.unit);
+  }
+
   get macros(): Macros {
     const serving = this.serving;
     return serving ? servingMacros(serving, lineRatio(this.quantity, serving.size)) : zeroMacros();
@@ -131,6 +156,62 @@ export function lineServingIndex(food: any): number {
   const options = lineServingOptions(food);
   const index = options.findIndex((option) => !!option.id && option.id === current.id);
   return index >= 0 ? index : Math.max(0, options.findIndex((option) => servingKey(option.size, option.unit) === servingKey(current.size, current.unit)));
+}
+
+/** 2026-12-23: grams and millilitres are typed as they are (150 g), other units as a count of servings. */
+const MEASURE_UNITS: Record<string, 'g' | 'ml'> = {
+  g: 'g', gr: 'g', gram: 'g', grams: 'g', gramme: 'g', grammes: 'g',
+  ml: 'ml', millilitre: 'ml', millilitres: 'ml', milliliter: 'ml', milliliters: 'ml',
+};
+
+export function measureUnitOf(unit: unknown): 'g' | 'ml' | null {
+  return MEASURE_UNITS[String(unit ?? '').trim().toLowerCase()] ?? null;
+}
+
+export function isMeasureUnit(unit: unknown): boolean {
+  return measureUnitOf(unit) !== null;
+}
+
+/** +/- of the line: 10 g / 10 ml, half a piece otherwise. */
+export function entryStep(unit: unknown): number {
+  return isMeasureUnit(unit) ? 10 : 0.5;
+}
+
+/** The line is typed in grams / ml. */
+export function lineByAmount(food: any): boolean {
+  return isMeasureUnit(lineServing(food)?.unit);
+}
+
+/** What the coach types on the line: the grams (150) for a g / ml unit, the number of servings (2) otherwise. */
+export function lineEntry(food: any): number {
+  if (!lineByAmount(food)) return linePortions(food);
+  const amount = Number(food.quantity);
+  return Number.isFinite(amount) ? Math.round(amount * 10) / 10 : Number(lineServing(food)?.size) || 100;
+}
+
+export function setLineEntry(food: any, value: unknown): boolean {
+  const current = lineServing(food);
+  const number = Number(value);
+  if (!current || value === null || value === '' || !Number.isFinite(number) || number < 0) return false;
+  if (!lineByAmount(food)) return setLinePortions(food, value);
+  food.quantity = Math.round(number * 1000) / 1000;
+  return true;
+}
+
+export function lineStep(food: any): number {
+  return entryStep(lineServing(food)?.unit);
+}
+
+/**
+ * Label of a unit in the line's list: a g / ml unit typed in grams shows « g » alone (« 100 g » would read as a
+ * multiplier); two g units of the same food keep their size to tell them apart.
+ */
+export function servingOptionLabel(option: FoodServing, options: FoodServing[], unitLabel: (unit: unknown) => string): string {
+  const measure = measureUnitOf(option.unit);
+  const size = Math.round(Number(option.size) * 100) / 100;
+  if (!measure) return `${size} ${unitLabel(option.unit)}`;
+  const same = options.filter((other) => measureUnitOf(other.unit) === measure).length;
+  return same > 1 ? `${measure} (${size} ${measure})` : measure;
 }
 
 /** Number of servings of the line's unit. */

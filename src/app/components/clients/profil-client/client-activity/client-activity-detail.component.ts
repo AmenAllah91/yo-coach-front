@@ -175,6 +175,38 @@ export class ClientActivityDetailComponent implements OnChanges {
     return Math.round(Number(log?.[key] || meal?.[key] || 0) * this.nutritionMealPortion(log));
   }
 
+  /**
+   * 2026-12-23: what the client ate, from what they reported (as planned, a part of a modified meal, an option chosen,
+   * nothing for a skipped or unreported meal), next to the day's targets. Null when nothing can be said: no report
+   * yet, or a day off the plan.
+   */
+  nutritionEaten(activity: NutritionActivity): { calories: number; protein: number; carbs: number; fat: number } | null {
+    if (activity.status === 'OFF_PLAN' || activity.status === 'NOT_LOGGED') return null;
+    // A day marked done without a report per meal: eaten as planned.
+    const allPlanned = activity.status === 'COMPLETED' && !activity.mealLogs.length;
+    let reported = false;
+    const total = { calories: 0, protein: 0, carbs: 0, fat: 0 };
+    activity.meals.forEach((meal: any, index: number) => {
+      const log = this.nutritionMealLog(activity, index);
+      const state = allPlanned ? 'As planned' : this.nutritionMealState(log);
+      if (state === 'Not logged' || state === 'Off-plan') return;
+      reported = true;
+      if (state === 'Skipped') return;
+      (['calories', 'protein', 'carbs', 'fat'] as const).forEach((key) => (total[key] += this.nutritionMealValue(allPlanned ? null : log, meal, key)));
+    });
+    return reported ? total : null;
+  }
+
+  /** « Remplacé par le client (prévu : Riz 150 g) » on a food the client swapped. */
+  replacedLabel(food: any): string {
+    const planned = food?.replacedFrom;
+    if (!planned) return '';
+    const quantity = Number(planned.quantity);
+    const amount = Number.isFinite(quantity) && quantity > 0 ? String(Math.round(quantity * 100) / 100) : '';
+    const text = [planned.name, amount, planned.unit].filter((part) => part !== null && part !== undefined && String(part).trim()).join(' ');
+    return text ? this.translate.instant('FOOD_REPLACED_BY_CLIENT', { planned: text }) : '';
+  }
+
   /* ---------- Workout ---------- */
 
   workoutActivityDetailTitle(activity: WorkoutActivity): string {

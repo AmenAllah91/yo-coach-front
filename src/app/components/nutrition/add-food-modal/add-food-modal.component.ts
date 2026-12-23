@@ -10,8 +10,10 @@ import { Food as FoodRefDraft, NutritionService } from 'app/service/nutrition.se
 import { ToastService } from 'app/service/toast.service';
 import { FoodServingFormComponent } from '../food-servings/food-serving-form.component';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
-import { NEW_SERVING_OPTION, PlanFoodServing } from '../food-servings/plan-food-serving';
+import { NEW_SERVING_OPTION, PlanFoodServing, servingOptionLabel } from '../food-servings/plan-food-serving';
+import { editableUnit } from '../food-servings/food-serving-rules';
 import { foodPageRange } from '../food-page-range';
+import { FOOD_VALUE_MAX, foodExistsError, foodNameKey, foodRefusalText } from '../custom-foods/food-validation';
 
 /** A food chosen in the modal: a number of servings of one of its units (quantity = servings x serving size). */
 export type AddedFood = Pick<Food, 'name' | 'quantity' | 'unit' | 'servingId' | 'serving'> & { foodRef: any };
@@ -42,8 +44,17 @@ export function quickFoodError(draft: QuickFoodDraft): string {
   const values = [draft.calories, draft.protein, draft.carbs, draft.fat].map(quickNumber);
   if (values.some((value) => value !== null && Number.isNaN(value))) return 'FOOD_VALID_NUMBER';
   if (values.some((value) => value !== null && value < 0)) return 'FOOD_VALID_NONNEGATIVE';
+  // The server's maximum (2026-12-23): 10 000 for 100 g / ml or for one portion.
+  if (values.some((value) => value !== null && value > FOOD_VALUE_MAX)) return 'FOOD_VALID_MAX';
   if (!values.some((value) => value !== null && value > 0)) return 'AFM_CREATE.VALUE_REQUIRED';
   return '';
+}
+
+/** The food of the list with that name (accents and case ignored), or null: « Créer » is not offered for it. */
+export function sameNameFood<T extends { name?: string | null }>(name: string, foods: (T | null | undefined)[]): T | null {
+  const key = foodNameKey(name);
+  if (!key) return null;
+  return (foods.find((food) => !!food && foodNameKey(food.name) === key) as T | undefined) || null;
 }
 
 /** kcal typed, or 4/4/9 from the macros when left empty. */
@@ -116,7 +127,8 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   truncated = false;
   loading = false;
   page = 0;
-  readonly pageSize = 5;
+  /** 2026-12-23: 20 foods a page (5 before: too many clicks). */
+  readonly pageSize = 20;
   selectedFood: any | null = null;
   validationMessage = '';
   /** keepOpen: the foods added during this opening (ids, for the « Ajouté » badge) and the last one's name. */
@@ -124,6 +136,11 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   addedCount = 0;
   lastAddedName = '';
   readonly serving = new PlanFoodServing(() => this.canEditCatalog);
+
+  /** « g » for a unit typed in grams, « 1 œuf » / « 1 tasse » otherwise. */
+  optionLabel(option: FoodServing): string {
+    return servingOptionLabel(option, this.serving.options, (unit) => editableUnit(unit, this.translate.instant('FOOD_UNIT_PIECE')));
+  }
 
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('quickName') private quickName?: ElementRef<HTMLInputElement>;
@@ -148,9 +165,49 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
     return !this.search.trim() && this.frequent.length > 0;
   }
 
-  /** At least 2 characters typed: « + Créer « riz maison » » at the bottom of the results. */
+  /** At least 2 characters typed: « + Créer « riz maison » » at the bottom of the results (not for a food of that name). */
   get canCreate(): boolean {
-    return this.search.trim().length >= 2;
+    return this.search.trim().length >= 2 && !this.existingFood;
+  }
+
+  /** A food of the results (or « Fréquents ») named exactly as the search: « Utiliser cet aliment » instead of « Créer ». */
+  get existingFood(): any | null {
+    if (this.search.trim().length < 2) return null;
+    return sameNameFood(this.search, [...this.foods, ...this.frequent]);
+  }
+
+  /** In the short form: a food already named like this (the list, or the server's 409 FOOD_EXISTS). */
+  serverExisting: { id: string; name: string; yocoach: boolean } | null = null;
+  private usingExisting = false;
+
+  get quickExisting(): { name: string } | null {
+    const listed = sameNameFood(this.quick.name, [...this.foods, ...this.frequent]);
+    if (listed) return listed;
+    return this.serverExisting && foodNameKey(this.serverExisting.name || this.quick.name) === foodNameKey(this.quick.name)
+      ? { name: this.serverExisting.name || this.quick.name } : null;
+  }
+
+  /** « Utiliser cet aliment »: the food of that name is chosen as a click on it in the results. */
+  useExisting(): void {
+    const listed = sameNameFood(this.step === 'create' ? this.quick.name : this.search, [...this.foods, ...this.frequent]);
+    if (listed) {
+      this.choose(listed);
+      return;
+    }
+    const id = this.serverExisting?.id;
+    if (!id || this.usingExisting) return;
+    this.usingExisting = true;
+    this.nutritionService.getFoodById(id).subscribe({
+      next: (food) => {
+        this.usingExisting = false;
+        this.serverExisting = null;
+        this.choose(food);
+      },
+      error: () => {
+        this.usingExisting = false;
+        this.toast.error(this.translate.instant('AFM_CREATE.SAVE_ERROR'));
+      },
+    });
   }
 
   get quickError(): string {
@@ -164,6 +221,7 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
 
   openCreate(): void {
     this.validationMessage = '';
+    this.serverExisting = null;
     this.quick = { name: this.search.trim(), base: 'g', calories: null, protein: null, carbs: null, fat: null };
     this.quickTried = false;
     this.quickSaving = false;
@@ -175,7 +233,7 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   saveQuick(): void {
     if (this.quickSaving) return;
     this.quickTried = true;
-    if (this.quickError) return;
+    if (this.quickError || this.quickExisting) return;
     this.quickSaving = true;
     const payload = quickFoodPayload(this.quick, this.translate.instant('AFM_CREATE.PORTION_UNIT'));
     this.nutritionService.createFood(payload, true).subscribe({
@@ -186,9 +244,16 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
         this.load(this.search.trim());
         this.choose(food);
       },
-      error: () => {
+      error: (error) => {
         this.quickSaving = false;
-        this.toast.error(this.translate.instant('AFM_CREATE.SAVE_ERROR'));
+        // 2026-12-23: a food of that name already exists (the coach's or YoCoach's): it is offered, not created twice.
+        const exists = foodExistsError(error);
+        if (exists) {
+          this.serverExisting = { ...exists, name: exists.name || this.quick.name };
+          return;
+        }
+        // A value refused by the server (above its maximum): its French message.
+        this.toast.error(foodRefusalText(error) || this.translate.instant('AFM_CREATE.SAVE_ERROR'));
       },
     });
   }

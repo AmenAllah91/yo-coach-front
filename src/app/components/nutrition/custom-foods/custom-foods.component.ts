@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, Subscription } from 'rxjs';
-import { FoodDraft, foodErrors, foodNumber, foodImageError } from './food-validation';
+import { FoodDraft, foodErrors, foodExistsError, foodNumber, foodImageError, foodRefusalText } from './food-validation';
 import { NutritionService, Food } from '../../../service/nutrition.service';
 import { FoodServing } from '@shared/models/MealPlan';
 import { defaultServingOf, servingsOf } from '@shared/models/nutrition-math';
@@ -322,6 +322,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
   touched = new Set<string>();
   imageError = '';
   saveError = '';
+  saveErrorParams: Record<string, string> = {};
   private savedFood: Food | null = null;
 
   get draft(): FoodDraft {
@@ -517,7 +518,12 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
       this.closeAddModal();
     } catch (error) {
       if (stage === 'image') { this.imageError = 'FOOD_VALID_IMAGE_FAILED'; this.touched.add('image'); }
-      else this.saveError = 'FOOD_VALID_SAVE_FAILED';
+      else {
+        // 2026-12-23: a food of that name already exists (409 FOOD_EXISTS), or a value above the server's maximum (400).
+        const exists = foodExistsError(error);
+        this.saveErrorParams = exists ? { name: exists.name || this.foodName.trim() } : {};
+        this.saveError = exists ? (exists.yocoach ? 'FOOD_EXISTS.IN_YOCOACH' : 'FOOD_EXISTS.IN_LIST') : foodRefusalText(error) || 'FOOD_VALID_SAVE_FAILED';
+      }
     } finally { this.isSaving = false; }
   }
 

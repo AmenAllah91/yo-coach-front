@@ -84,6 +84,20 @@
 
 .eqc__error--form { margin: 0; }
 
+.eqc__exists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: light-dark(#eef8fd, #1b2a33);
+  color: light-dark(#0f172a, #e8ecf6);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .eqc__actions {
   display: flex;
   justify-content: flex-end;

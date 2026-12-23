@@ -50,12 +50,25 @@
             <span><i class="far fa-dot-circle"></i><b><small>{{ 'NUTRITION_MEAL_SKIPPED' | translate }}</small><strong>{{ activity.skippedMeals }}</strong></b></span>
           </div>
         </section>
+        <!-- 2026-12-23 : ce que le client a mangé (d'après ce qu'il a coché), à côté de l'objectif du jour. -->
+        <section *ngIf="nutritionEaten(activity) as eaten; else targetsOnly">
+          <small>{{ 'NUTRITION_EATEN_VS_TARGET' | translate }}</small>
+          <div class="nutrition-report__eaten">
+            <span><small>{{ 'CALORIES' | translate }}</small><strong>{{ eaten.calories }}<em> / {{ activity.totals.calories }} kcal</em></strong></span>
+            <span><small>{{ 'PROTEIN' | translate }}</small><strong>{{ eaten.protein }}<em> / {{ activity.totals.protein }} g</em></strong></span>
+            <span><small>{{ 'CARBS' | translate }}</small><strong>{{ eaten.carbs }}<em> / {{ activity.totals.carbs }} g</em></strong></span>
+            <span><small>{{ 'FAT' | translate }}</small><strong>{{ eaten.fat }}<em> / {{ activity.totals.fat }} g</em></strong></span>
+          </div>
+          <p class="nutrition-report__eaten-hint">{{ 'NUTRITION_EATEN_HINT' | translate }}</p>
+        </section>
+        <ng-template #targetsOnly>
         <section *ngIf="activity.totals.calories || activity.totals.protein || activity.totals.carbs || activity.totals.fat">
-          <!-- The plan's targets for the day (not what the client ate). -->
+          <!-- The plan's targets for the day (nothing reported yet). -->
           <small>{{ 'DAY_TARGETS' | translate }}</small>
           <app-macro-chart class="activity-detail-chart" [calories]="activity.totals.calories" [protein]="activity.totals.protein"
                            [carbs]="activity.totals.carbs" [fat]="activity.totals.fat"></app-macro-chart>
         </section>
+        </ng-template>
       </div>
 
       <div class="nutrition-report__nothing" *ngIf="activity.status === 'NOT_LOGGED'">
@@ -83,7 +96,7 @@
                 <span *ngIf="meal.plannedOptionId">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: meal.optionName || ('MEAL_OPTIONS.ANY' | translate), planned: meal.plannedOptionName || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
               </header>
               <div class="nutrition-meal__content">
-                <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span></li></ul></div>
+                <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span><small class="nutrition-meal__swapped" *ngIf="replacedLabel(food) as swapped">{{ swapped }}</small></li></ul></div>
                 <div><small><i class="far fa-comment-alt"></i> {{ 'CLIENT_NOTE' | translate }}</small><p [class.is-empty]="!mealLog.note && !mealLog.clientNote">{{ mealLog.note || mealLog.clientNote || ('NO_NOTE' | translate) }}</p></div>
                 <figure *ngIf="mealLog.photoUrl || mealLog.imageUrl; else noMealPhoto"><a [href]="mealLog.photoUrl || mealLog.imageUrl" target="_blank" rel="noopener"><img [src]="mealLog.photoUrl || mealLog.imageUrl" [alt]="meal.name || ('MEAL_PHOTO' | translate)"></a><figcaption><i class="far fa-image"></i> {{ 'MEAL_PHOTO' | translate }}</figcaption></figure>
                 <ng-template #noMealPhoto><div class="nutrition-meal__no-photo"><i class="fas fa-camera"></i><small>{{ 'NO_PHOTO' | translate }}</small></div></ng-template>

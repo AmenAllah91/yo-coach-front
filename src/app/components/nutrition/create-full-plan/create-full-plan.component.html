@@ -88,7 +88,7 @@
 <main class="np-main">
       <!-- The plan could not be read: said, with « Réessayer » (nothing is saved meanwhile). -->
       <div class="np-load-error" *ngIf="cal.loadError && !cal.embedded" role="alert">
-        <p>{{ 'NUTRITION_LOAD_ERROR' | translate }}</p>
+        <p>{{ cal.loadErrorKey | translate }}</p>
         <button type="button" class="np-load-error__retry" (click)="retryLoad()">{{ 'RETRY' | translate }}</button>
       </div>
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
@@ -425,6 +425,56 @@
               </span>
             </div>
 
+            <!-- « Objectif du jour » (2026-12-23) : « 1 850 / 2 000 kcal » et une barre pendant qu'on remplit le jour. -->
+            <div class="np-goal" *ngIf="dayGoal as goal; else noDayGoal">
+              <div class="np-goal__row">
+                <span class="np-goal__label">{{ 'NUTRITION_GOAL.TITLE' | translate }}</span>
+                <b class="np-goal__value" [class.is-over]="goalBar(selectedDay.dayTargets?.calories, goal.calories).over">
+                  {{ goalNumber(selectedDay.dayTargets?.calories) }} / {{ goalNumber(goal.calories) }} kcal
+                </b>
+                <button type="button" class="np-goal__edit" *ngIf="!draft.readOnly && !goalForm" (click)="openGoal()">{{ 'NUTRITION_GOAL.EDIT' | translate }}</button>
+              </div>
+              <div class="np-goal__bar" [class.is-over]="goalBar(selectedDay.dayTargets?.calories, goal.calories).over" role="progressbar"
+                   [attr.aria-valuenow]="goalBar(selectedDay.dayTargets?.calories, goal.calories).percent" aria-valuemin="0" aria-valuemax="100"
+                   [attr.aria-label]="'NUTRITION_GOAL.TITLE' | translate">
+                <span [style.width.%]="goalBar(selectedDay.dayTargets?.calories, goal.calories).percent"></span>
+              </div>
+              <div class="np-goal__macros">
+                <ng-container *ngFor="let key of goalMacros">
+                  <span *ngIf="$any(goal)[key] !== null" [class.is-over]="goalBar($any(selectedDay.dayTargets)?.[key], $any(goal)[key]).over">
+                    {{ goalMacroLabel(key) }} {{ goalNumber($any(selectedDay.dayTargets)?.[key]) }} / {{ goalNumber($any(goal)[key]) }} g
+                  </span>
+                </ng-container>
+              </div>
+            </div>
+            <ng-template #noDayGoal>
+              <button type="button" class="np-goal__add" *ngIf="!draft.readOnly && !goalForm" (click)="openGoal()">
+                <span aria-hidden="true">+</span> {{ 'NUTRITION_GOAL.ADD' | translate }}
+              </button>
+            </ng-template>
+            <form class="np-goal__form" *ngIf="goalForm as form" (ngSubmit)="applyGoal()" novalidate>
+              <p class="np-goal__hint">{{ 'NUTRITION_GOAL.HINT' | translate }}</p>
+              <div class="np-goal__fields">
+                <label>
+                  <span>{{ 'CALORIES' | translate }} (kcal)</span>
+                  <input type="number" min="1" step="50" inputmode="numeric" name="goalCalories" [(ngModel)]="form.calories"
+                         [class.is-invalid]="!!goalError('calories')" [attr.aria-invalid]="!!goalError('calories') || null" />
+                </label>
+                <label *ngFor="let key of goalMacros">
+                  <span>{{ goalMacroLabel(key) }} (g)</span>
+                  <input type="number" min="0" step="5" inputmode="numeric" [name]="'goal' + key" [(ngModel)]="$any(form)[key]"
+                         [placeholder]="'OPTIONAL' | translate"
+                         [class.is-invalid]="!!goalError(key)" [attr.aria-invalid]="!!goalError(key) || null" />
+                </label>
+              </div>
+              <p class="np-goal__error" role="alert" *ngIf="goalError('calories') || goalError('proteinG') || goalError('carbsG') || goalError('fatG') as error">{{ error | translate }}</p>
+              <div class="np-goal__actions">
+                <button type="button" class="np-goal__btn np-goal__btn--ghost" *ngIf="dayGoal" (click)="removeGoal()">{{ 'NUTRITION_GOAL.REMOVE' | translate }}</button>
+                <button type="button" class="np-goal__btn np-goal__btn--ghost" (click)="goalForm = null">{{ 'CANCEL' | translate }}</button>
+                <button type="submit" class="np-goal__btn">{{ 'NUTRITION_GOAL.SAVE' | translate }}</button>
+              </div>
+            </form>
+
             <!-- Donut like MyFitnessPal: calories in the middle, each macro's share around it. -->
             <app-macro-chart class="np-day-total__chart"
                              [calories]="selectedDay.dayTargets?.calories" [protein]="selectedDay.dayTargets?.proteinG"
@@ -591,7 +641,6 @@
 
               <div class="np-ingredients-title" *ngIf="meal.foods?.length">
                 {{ (isRecipeMeal(meal) ? 'INGREDIENTS' : 'FOODS') | translate }}
-                <small class="np-ingredients-lock" *ngIf="isRecipeMeal(meal)"><i-feather name="lock"></i-feather>{{ 'RECIPE_INGREDIENTS_LOCKED' | translate }}</small>
               </div>
 
               <!-- Options de repas: the meal's own foods are « Option 1 » once it has other options. -->
@@ -614,9 +663,11 @@
                 <div class="np-emptystate__hint">
                   {{ 'ADD_ITEM_BELOW' | translate }}
                 </div>
+                <!-- 2026-12-23 : un repas vide est gardé mais le client ne le voit pas : dit ici, et après l'enregistrement. -->
+                <div class="np-emptystate__hint">{{ 'MEAL_EMPTY_NOT_SHOWN' | translate }}</div>
               </div>
 
-              <div class="np-center" *ngIf="!isRecipeMeal(meal)">
+              <div class="np-center">
                 <button
                   class="np-btn np-btn--brandsoft"
                   (click)="openFoodModal(meal)"
@@ -849,9 +900,9 @@
     <div>
       <h2 class="duration-confirm__title">{{ 'DELETE_DAYS_FROM_PLAN' | translate }}</h2>
       <p class="duration-confirm__text">
-        {{ 'DURATION_REDUCTION_WARNING' | translate:{weeks: pendingDurationWeeks, days: pendingDurationRemovedDays} }}
+        {{ (durationSavesNow ? 'DURATION_REDUCTION_WARNING' : 'DURATION_REDUCTION_DRAFT') | translate:{weeks: pendingDurationWeeks, days: pendingDurationRemovedDays} }}
       </p>
-      <p class="duration-confirm__hint">{{ 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' | translate }}</p>
+      <p class="duration-confirm__hint">{{ (durationSavesNow ? 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' : 'DURATION_REDUCTION_NOT_SAVED') | translate }}</p>
     </div>
     <div class="duration-confirm__actions">
       <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction(); afterDurationChoice()">
@@ -939,7 +990,7 @@
   <div class="np-foods np-foods--swap">
     <div class="np-foods__head" aria-hidden="true">
       <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
-      <span>{{ 'FOOD_PORTIONS' | translate }}</span>
+      <span>{{ 'FOOD_QUANTITY' | translate }}</span>
       <span>{{ 'PROTEIN' | translate }}</span>
       <span>{{ 'CARBS' | translate }}</span>
       <span>{{ 'FAT' | translate }}</span>
@@ -956,29 +1007,31 @@
       <span class="np-foods__name" [title]="food.name"><i class="np-foods__swappable" *ngIf="clientCanSwap(food)" role="img" [attr.aria-label]="'CLIENT_CAN_SWAP_FOOD' | translate" [title]="'CLIENT_CAN_SWAP_FOOD' | translate">⇄</i>{{ food.name }}<small class="np-foods__replaced" *ngIf="$any(food).replacedFrom">{{ 'FOOD_REPLACED_BY_CLIENT' | translate:{ planned: replacedLabel(food) } }}</small></span>
 
       <div class="np-foods__meta">
-        <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">
+        <div class="np-foods__qty" *ngIf="servingOptions(food).length; else staticFoodQuantity">
+          <!-- 2026-12-23: grams / ml typed as they are (150 g), a piece or a cup as a count (2 × 1 œuf). -->
           <input
             type="number"
             min="0"
-            step="0.25"
+            [step]="lineStep(food)"
             inputmode="decimal"
-            [ngModel]="foodPortions(food)"
-            (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
+            [ngModel]="lineEntry(food)"
+            (ngModelChange)="onFoodEntryChange(food, meal, $event)"
             [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
             [attr.data-fix]="fixPrefix + '-f' + foodIndex"
-            [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
-            [title]="'FOOD_PORTIONS' | translate"
+            [attr.aria-label]="((lineByAmount(food) ? 'FOOD_QUANTITY' : 'FOOD_PORTIONS') | translate) + ' · ' + food.name"
+            [title]="(lineByAmount(food) ? 'FOOD_QUANTITY' : 'FOOD_PORTIONS') | translate"
           />
-          <span class="np-foods__times" aria-hidden="true">×</span>
+          <span class="np-foods__times" aria-hidden="true" *ngIf="!lineByAmount(food)">×</span>
           <select
             (change)="onFoodServingChange(food, meal, $any($event.target).value)"
             [attr.aria-label]="('UNIT' | translate) + ' · ' + food.name"
             [title]="'UNIT' | translate"
           >
             <option *ngFor="let serving of servingOptions(food); let s = index" [value]="s" [selected]="s === servingIndex(food)">
-              {{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}
+              {{ servingLabel(serving, food) }}
             </option>
           </select>
+          <small class="np-foods__amount" *ngIf="lineAmountLabel(food) as amount">= {{ amount }}</small>
         </div>
         <ng-template #staticFoodQuantity>
           <span class="np-foods__qty"><b>{{ food.quantity }}</b> {{ food.unit | servingUnit }}</span>
@@ -1000,7 +1053,7 @@
 
       <span class="np-foods__kcal"><b>{{ getFoodCalories(food) }}</b>kcal</span>
 
-      <span class="np-foods__actions" *ngIf="!isRecipeMeal(meal); else lockedLine">
+      <span class="np-foods__actions">
         <button
           type="button"
           class="np-foods__swap"
@@ -1020,9 +1073,6 @@
           <i-feather name="trash-2"></i-feather>
         </button>
       </span>
-      <ng-template #lockedLine>
-        <span class="np-foods__lock" [title]="'RECIPE_INGREDIENTS_LOCKED' | translate"><i-feather name="lock"></i-feather></span>
-      </ng-template>
       <small class="np-fix" *ngIf="!draft.readOnly && foodFixKey(food) as fixKey">{{ fixKey | translate }}</small>
     </div>
   </div>

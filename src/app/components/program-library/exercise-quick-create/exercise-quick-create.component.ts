@@ -7,7 +7,10 @@ import { Exercise } from '@shared/models/exercice.models';
 import { ExerciseService } from 'app/service/exercise.service';
 import {
   QuickExerciseDraft,
+  exerciseExistsError,
   exerciseTypeHintKey,
+  findSameExercise,
+  sameExerciseName,
   quickExerciseErrors,
   quickExercisePayload,
 } from '../../exercise-library/exercise-library-rules';
@@ -35,7 +38,11 @@ export class ExerciseQuickCreateComponent implements OnInit, AfterViewInit {
   @Input() type = '';
   @Input() muscle = '';
   @Input() equipment = '';
+  /** 2026-12-23: the whole library of the panel (YoCoach's and the coach's): a name already there is not created twice. */
+  @Input() library: Exercise[] = [];
   @Output() created = new EventEmitter<Exercise>();
+  /** « Utiliser cet exercice »: the exercise of the same name, added instead of a copy. */
+  @Output() useExisting = new EventEmitter<Exercise>();
   @Output() cancelled = new EventEmitter<void>();
 
   @ViewChild('nameInput') nameInput?: ElementRef<HTMLInputElement>;
@@ -46,8 +53,10 @@ export class ExerciseQuickCreateComponent implements OnInit, AfterViewInit {
   equipmentList = EQUIPMENT;
   tried = false;
   saving = false;
-  /** Error of the whole form (the name already used, the save refused). */
+  /** Error of the whole form (the save refused). */
   error = '';
+  /** The server found an exercise of the same name (409 EXERCISE_EXISTS) that the panel's list does not hold. */
+  serverExisting: { id: string; name: string } | null = null;
 
   constructor(private exerciseService: ExerciseService) {}
 
@@ -86,6 +95,26 @@ export class ExerciseQuickCreateComponent implements OnInit, AfterViewInit {
 
   changed(): void {
     this.error = '';
+    this.serverExisting = null;
+  }
+
+  /** « Squat existe déjà »: the exercise of the library with the name typed (accents and case ignored). */
+  get existing(): Exercise | null {
+    return findSameExercise(this.draft.name, this.library);
+  }
+
+  /** The name shown in « … existe déjà ». */
+  get existingName(): string {
+    return this.existing?.name || this.serverExisting?.name || '';
+  }
+
+  use(): void {
+    const exercise = this.existing ?? (this.serverExisting ? this.library.find((item) => item.id === this.serverExisting!.id) : null);
+    if (exercise) this.useExisting.emit(exercise);
+  }
+
+  get canUse(): boolean {
+    return !!this.existing || (!!this.serverExisting && this.library.some((item) => item.id === this.serverExisting!.id));
   }
 
   /** Saved as a coach exercise (the library's rule: never twice the same name among his exercises), then added. */
@@ -93,16 +122,17 @@ export class ExerciseQuickCreateComponent implements OnInit, AfterViewInit {
     if (this.saving) return;
     this.tried = true;
     this.error = '';
-    if (Object.keys(this.errors).length) return;
+    if (Object.keys(this.errors).length || this.existing) return;
     this.saving = true;
     try {
-      const name = this.draft.name.trim().toLowerCase();
+      const name = this.draft.name.trim();
       let page = 0;
       let totalPages = 1;
       do {
         const response = await firstValueFrom(this.exerciseService.getMyExercises(page, 100));
-        if ((response?.content || []).some((exercise) => (exercise.name || '').trim().toLowerCase() === name)) {
-          this.error = 'EX_VALID_DUPLICATE';
+        const same = (response?.content || []).find((exercise) => sameExerciseName(exercise.name, name));
+        if (same) {
+          this.serverExisting = { id: String(same.id ?? ''), name: same.name || name };
           return;
         }
         totalPages = response?.totalPages || 1;
@@ -111,7 +141,9 @@ export class ExerciseQuickCreateComponent implements OnInit, AfterViewInit {
       const exercise = await firstValueFrom(this.exerciseService.createExercise(quickExercisePayload(this.draft) as Exercise));
       this.created.emit(exercise);
     } catch (error: any) {
-      this.error = error?.status === 409 ? 'EX_VALID_DUPLICATE' : 'EXERCISE_QUICK_CREATE_ERROR';
+      const exists = exerciseExistsError(error);
+      if (exists) this.serverExisting = { id: exists.id, name: exists.name || this.draft.name.trim() };
+      else this.error = error?.status === 409 ? 'EX_VALID_DUPLICATE' : 'EXERCISE_QUICK_CREATE_ERROR';
     } finally {
       this.saving = false;
     }

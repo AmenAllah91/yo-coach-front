@@ -100,6 +100,38 @@ function copySet(s: ExerciseSet | undefined, setNumber: number): ExerciseSet {
   return { ...(s || { reps: '10', weight: null, type: 'REGULAR' }), setNumber, restMin: s?.restMin ?? 0, restSec: s?.restSec ?? 0 };
 }
 
+function isCardio(ex: Exercise | null | undefined): boolean {
+  return String(ex?.type || '').toUpperCase() === 'CARDIO';
+}
+
+/**
+ * 2026-12-23 : un cardio dans un superset ou un circuit compte en secondes (jamais en répétitions). En entrant
+ * dans le groupe, ses minutes deviennent des secondes (5 min → 300 s) : aucune case rouge après le regroupement.
+ */
+export function enterGroupMeasure(ex: Exercise): void {
+  if (!isCardio(ex) || measureOf(ex) === 'TIME') return;
+  ex.measure = 'TIME';
+  (ex.sets || []).forEach((s) => {
+    const minutes = Number(s.duration);
+    if (Number.isFinite(minutes) && minutes > 0) s.durationSec = Math.round(minutes * 60);
+    else if (!(Number(s.durationSec) > 0)) s.durationSec = 30;
+  });
+}
+
+/** En sortant du groupe, le cardio repasse en minutes : les secondes deviennent des minutes quand le compte est rond. */
+export function leaveGroupMeasure(ex: Exercise): void {
+  if (!isCardio(ex)) return;
+  if (measureOf(ex) === 'TIME') {
+    (ex.sets || []).forEach((s) => {
+      const seconds = Number(s.durationSec);
+      if (!(Number.isFinite(seconds) && seconds > 0)) return;
+      if (seconds % 60 === 0) s.duration = seconds / 60;
+      else if (!(Number(s.duration) > 0)) s.duration = Math.max(1, Math.round(seconds / 60));
+    });
+  }
+  ex.measure = null;
+}
+
 /** Donne à tous les exercices du groupe le même type, le même repos et le même nombre de séries (sans en retirer). */
 export function syncGroup(members: Exercise[], type?: GroupType): void {
   if (!members.length) return;
@@ -107,6 +139,7 @@ export function syncGroup(members: Exercise[], type?: GroupType): void {
   const rest = groupRest(members);
   const count = groupCount(members);
   members.forEach((m) => {
+    enterGroupMeasure(m);
     m.groupType = t;
     m.groupRestSec = rest;
     m.sets = m.sets || [];
@@ -132,6 +165,7 @@ export function setGroupRest(members: Exercise[], seconds: number): void {
 export function ungroup(members: Exercise[]): void {
   const rest = groupRest(members);
   members.forEach((m) => {
+    leaveGroupMeasure(m);
     m.supersetGroupId = null;
     m.groupType = null;
     m.groupRestSec = null;
@@ -182,6 +216,8 @@ export function progressWeight(ex: Exercise, step: number): void {
 
 export function changeMeasure(ex: Exercise, measure: Measure): void {
   if (measureOf(ex) === measure) return;
+  // Un cardio d'un groupe reste en secondes.
+  if (isCardio(ex) && ex.supersetGroupId && measure !== 'TIME') return;
   ex.measure = measure === 'TIME' ? 'TIME' : null;
   (ex.sets || []).forEach((s) => {
     if (measure === 'TIME') {

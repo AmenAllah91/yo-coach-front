@@ -201,10 +201,14 @@ export class AiProgramProposalsComponent implements OnInit, OnChanges {
       },
       error: error => {
         this.busyId = null;
-        const text = String(error?.error?.detail || error?.error?.message || error?.error?.title || '');
-        const key = text.includes('NOTHING_TO_CHANGE') ? 'AIPROG.NOTHING_LEFT'
-          : error?.error?.code === 'PROGRAM_LOCKED' ? 'ASSIGN_FLOW.LOCKED_ERROR'
-          : text.includes('NOT_FOUND') || error?.status === 404 ? 'AIPROG.PROGRAM_GONE'
+        // 2026-12-23: the server answers JSON { code, error }; older servers sent the text « CODE: message ».
+        const body = error?.error;
+        const text = typeof body === 'string' ? body : String(body?.detail || body?.message || body?.title || body?.error || '');
+        const code = String((body && typeof body === 'object' && body.code) || text.match(/^\s*([A-Z][A-Z_]+)\s*:/)?.[1] || '');
+        const has = (name: string) => code === name || text.includes(name);
+        const key = has('NOTHING_TO_CHANGE') ? 'AIPROG.NOTHING_LEFT'
+          : has('PROGRAM_LOCKED') ? 'ASSIGN_FLOW.LOCKED_ERROR'
+          : code.endsWith('NOT_FOUND') || text.includes('NOT_FOUND') || error?.status === 404 ? 'AIPROG.PROGRAM_GONE'
           : 'AIPROG.APPLY_FAILED';
         this.toasts.error(this.translate.instant(key));
       },

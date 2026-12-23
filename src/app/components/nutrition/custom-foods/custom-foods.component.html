@@ -325,7 +325,7 @@
           </button>
         </div>
         </fieldset>
-        <p class="field-error" *ngIf="saveError" role="alert">{{ saveError | translate }}</p>
+        <p class="field-error" *ngIf="saveError" role="alert">{{ saveError | translate:saveErrorParams }}</p>
       </div>
 
       <div class="modal-footer">
