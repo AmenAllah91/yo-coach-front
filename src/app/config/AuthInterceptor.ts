@@ -89,7 +89,9 @@ export class AuthInterceptor implements HttpInterceptor {
             return throwError(() => error);
           }
           if (error.status === 403 && (error.error?.code === 'CLIENT_ARCHIVED' || String(typeof error.error === 'string' ? error.error : error.error?.detail || error.error?.message || '').includes('This client is archived'))) {
-            this.toastService.error('This client is archived. Reactivate the client to continue coaching.');
+            // In the coach's language (it was always in English), 2026-12-23.
+            const notice = this.injector?.get(TranslateService, null)?.instant('ARCHIVED_CLIENT_NOTICE');
+            this.toastService.error(notice && notice !== 'ARCHIVED_CLIENT_NOTICE' ? notice : 'This client is archived. Reactivate the client to continue coaching.');
           } else if (!this.isToastExcluded(request.url) && !skipToast && !this.isMissingRoute(error)) {
             this.showErrorToast(request.method);
           }

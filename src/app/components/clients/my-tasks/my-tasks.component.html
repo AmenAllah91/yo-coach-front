@@ -127,12 +127,19 @@
           <p class="instructions-card__text">{{ instructions(item) }}</p>
         </section>
         <div *ngIf="canComplete(item)" class="detail-footer">
-          <button type="button" class="yc-btn yc-btn--primary" [disabled]="isDone(item) || saving" (click)="markAsDone(item)">
+          <!-- A task of a day to come: done on its day (as in the app), 2026-12-23. -->
+          <button *ngIf="isFuture(item)" type="button" class="yc-btn yc-btn--primary" disabled>
+            <i-feather name="calendar"></i-feather>
+            {{ fr ? 'Disponible le ' + shortDate(item) : enOrAr('Available on ') + shortDate(item) }}
+          </button>
+          <!-- Done by mistake: it can be undone (as in the app), 2026-12-23. -->
+          <button *ngIf="!isFuture(item) && isDone(item)" type="button" class="yc-btn yc-btn--secondary" [disabled]="saving" (click)="setDone(item, false)">
             <span *ngIf="saving" class="yc-spinner"></span>
-            <ng-container *ngIf="!saving">
-              <i-feather [name]="isDone(item) ? 'check-circle' : 'check'"></i-feather>
-              {{ isDone(item) ? (fr ? 'Terminée' : enOrAr('Completed')) : (fr ? 'Marquer comme terminée' : enOrAr('Mark as done')) }}
-            </ng-container>
+            <ng-container *ngIf="!saving"><i-feather name="rotate-ccw"></i-feather>{{ fr ? 'Marquer comme non terminée' : enOrAr('Mark as not done') }}</ng-container>
+          </button>
+          <button *ngIf="!isFuture(item) && !isDone(item)" type="button" class="yc-btn yc-btn--primary" [disabled]="saving" (click)="setDone(item, true)">
+            <span *ngIf="saving" class="yc-spinner"></span>
+            <ng-container *ngIf="!saving"><i-feather name="check"></i-feather>{{ fr ? 'Marquer comme terminée' : enOrAr('Mark as done') }}</ng-container>
           </button>
         </div>
     </ng-container>
