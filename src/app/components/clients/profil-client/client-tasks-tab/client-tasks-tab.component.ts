@@ -302,7 +302,37 @@ export class ClientTasksTabComponent implements OnChanges {
       error: () => { this.toast.error(this.translate.instant('TASK_DELETE_ERROR')); this.refresh(true); },
     });
   }
-  openCreateTask(date?: Date): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = date || this.today; this.modalStep = 'type'; }
+  /**
+   * Two buttons (2026-12-23): « + Tâche » shows the task types only, « + Habitude » the habits at once. The « + » of a
+   * day still offers both.
+   */
+  openCreateTask(date?: Date, withHabit = true): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = date || this.today; this.typesWithHabit = withHabit; this.habitDirect = false; this.modalStep = 'type'; }
+  openCreateHabit(): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = this.today; this.habitDirect = true; this.habitSearch = ''; this.modalStep = 'habits'; }
+  typesWithHabit = true;
+  private habitDirect = false;
+  get shownTaskTypes(): TaskTypeOption[] { return this.typesWithHabit ? this.taskTypes : this.taskTypes.filter(type => type.kind !== 'habit'); }
+
+  /** « Arrêter » is offered while the habit still has days to come (2026-12-23). */
+  canStop(task: CalendarTask): boolean {
+    return task.kind === 'habit' && (!task.source.endDate || task.source.endDate >= toInputDate(this.today));
+  }
+  /** « Arrêter »: no day from today on; the days already lived stay, with their ticks (2026-12-23). */
+  async stopHabit(): Promise<void> { if (!this.canCoach()) return;
+    if (!this.taskMenu) return; const task = this.taskMenu.task; this.closeTaskMenu();
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.STOP_HABIT_TITLE',
+      text: 'CONFIRM_ACTION.STOP_HABIT_TEXT',
+      params: { name: task.title },
+      confirm: 'TASKS_STOP_HABIT',
+      icon: 'pause-circle',
+      tone: 'primary',
+    });
+    if (!confirmed) return;
+    this.api.stopHabit(task.id).subscribe({
+      next: () => this.refresh(true),
+      error: () => { this.toast.error(this.translate.instant('TASK_DELETE_ERROR')); this.refresh(true); },
+    });
+  }
   chooseTaskType(option: TaskTypeOption): void {
     if (option.kind === 'habit') { this.habitSearch = ''; this.modalStep = 'habits'; return; }
     this.selectedTaskType = KIND_TO_TYPE[option.kind] || 'GENERAL'; this.advancedOpen = false;
@@ -320,7 +350,12 @@ export class ClientTasksTabComponent implements OnChanges {
     this.advancedOpen = false; this.editing = false; this.editingId = null; this.modalStep = 'custom';
   }
   toggleRepeatDay(index: number): void { this.habit.repeatDays[index] = !this.habit.repeatDays[index]; }
-  back(): void { if (this.editing) { this.closeModal(); return; } this.modalStep = this.modalStep === 'custom' ? 'habits' : 'type'; }
+  back(): void {
+    if (this.editing) { this.closeModal(); return; }
+    // Opened by « + Habitude »: back from the list closes (there is no type chooser behind it).
+    if (this.modalStep === 'habits' && this.habitDirect) { this.closeModal(); return; }
+    this.modalStep = this.modalStep === 'custom' ? 'habits' : 'type';
+  }
   createGeneralTask(): void { if (!this.canCoach()) return;
     if (!this.generalTask.title.trim() || !this.clientId) return;
     const payload: ClientTaskPayload = { clientId: this.clientId, type: this.selectedTaskType, title: this.generalTask.title.trim(), instructions: this.generalTask.instructions.trim(), date: this.generalTask.date, reminderEnabled: this.generalTask.reminder, reminderTime: this.generalTask.reminder ? this.generalTask.reminderTime : undefined, allowClientComment: this.generalTask.allowComments, formId: this.generalTask.formId || undefined };
