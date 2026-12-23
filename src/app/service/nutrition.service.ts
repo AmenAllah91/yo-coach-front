@@ -396,10 +396,28 @@ export class NutritionService {
   }
 
   /** Replaces the PDF / Excel of a file plan (coach only): the client sees the new file. */
-  replaceNutritionFile(id: string, file: File, onProgress?: (percent: number) => void): Observable<NutritionPlan> {
+  /**
+   * `applyToClients` (library file, 2026-12-23): the clients' copies running or to come get the new file too, and
+   * those clients are told; the answer's `clientsUpdated` says how many.
+   */
+  replaceNutritionFile(id: string, file: File, onProgress?: (percent: number) => void, applyToClients = false): Observable<NutritionPlan & { clientsUpdated?: number }> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.put<NutritionPlan>(`${this.mealPlanUrl}${id}/file/replace`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
+    const query = applyToClients ? '?applyToClients=true' : '';
+    return this.http.put<NutritionPlan & { clientsUpdated?: number }>(`${this.mealPlanUrl}${id}/file/replace${query}`, formData, { reportProgress: true, observe: 'events' })
+      .pipe(withUploadProgress(onProgress));
+  }
+
+  /** Client copies of this library file still running or to come: `{ active: 3 }` (0 when it cannot be read). */
+  fileClientCopies(id: string): Observable<{ active: number }> {
+    return this.http.get<{ active: number }>(`${this.mealPlanUrl}${id}/file/client-copies`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(map(answer => ({ active: Math.max(0, Number(answer?.active) || 0) })), catchError(() => of({ active: 0 })));
+  }
+
+  /** The CLIENT opened the file (« Ouvert par le client le 12 déc. » for the coach): fire and forget. */
+  markFileOpened(id: string): void {
+    if (!id) return;
+    this.http.post(`${this.mealPlanUrl}${id}/file/opened`, {}, { headers: { 'X-Skip-Loader': 'true' } }).subscribe({ error: () => undefined });
   }
 
   createAndAssignFileNutritionPlanOnly(

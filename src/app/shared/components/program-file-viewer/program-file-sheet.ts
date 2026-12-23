@@ -24,7 +24,24 @@ export function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
   return XLSX.read(data, { type: 'array', sheetRows: SHEET_MAX_ROWS + 1, cellDates: false, cellNF: true, cellStyles: false });
 }
 
-export function sheetView(sheet: XLSX.WorkSheet | undefined): SheetView {
+/** The reader's language for dates (« 03/12/2026 » in French and Arabic, « 3 Dec 2026 » in English). */
+export type SheetLang = 'fr' | 'en' | 'ar';
+
+/**
+ * The sheets the coach left visible (audit 2026-12-23): a hidden or « very hidden » sheet (his notes, his formulas)
+ * is never shown to the client. All of them when none is visible (a broken file still shows something).
+ */
+export function visibleSheetNames(workbook: XLSX.WorkBook | null | undefined): string[] {
+  const names = workbook?.SheetNames || [];
+  const props = workbook?.Workbook?.Sheets || [];
+  const visible = names.filter((name, index) => {
+    const prop = props.find(sheet => sheet?.name === name) ?? props[index];
+    return !prop?.Hidden;
+  });
+  return visible.length ? visible : names;
+}
+
+export function sheetView(sheet: XLSX.WorkSheet | undefined, lang: SheetLang = 'fr'): SheetView {
   const empty: SheetView = { columns: [], rows: [], hiddenRows: 0, hiddenColumns: 0 };
   if (!sheet || !sheet['!ref']) return empty;
   const range = XLSX.utils.decode_range(sheet['!ref']);
@@ -58,7 +75,7 @@ export function sheetView(sheet: XLSX.WorkSheet | undefined): SheetView {
       if (covered.has(`${r}:${c}`)) continue;
       const cell = sheet[XLSX.utils.encode_cell({ r, c })] as XLSX.CellObject | undefined;
       const span = spans.get(`${r}:${c}`);
-      cells.push({ text: cellText(cell), colspan: span?.colspan ?? 1, rowspan: span?.rowspan ?? 1 });
+      cells.push({ text: cellText(cell, lang), colspan: span?.colspan ?? 1, rowspan: span?.rowspan ?? 1 });
     }
     rows.push({ number: r + 1, cells });
   }
@@ -74,13 +91,60 @@ export function sheetView(sheet: XLSX.WorkSheet | undefined): SheetView {
   };
 }
 
-/** The text Excel shows: its formatted value (« 12/03/2026 », « 45 % »), else the raw value. */
-export function cellText(cell: XLSX.CellObject | undefined): string {
+/**
+ * The text Excel shows: its formatted value (« 45 % »), else the raw value. A date is written in the reader's language
+ * (« 03/12/2026 », never the American « 12/3/26 » of the file's format).
+ */
+export function cellText(cell: XLSX.CellObject | undefined, lang: SheetLang = 'fr'): string {
   if (!cell || cell.v === undefined || cell.v === null) return '';
+  const date = cellDate(cell);
+  if (date) return formatSheetDate(date, lang);
   if (cell.w !== undefined && cell.w !== null) return String(cell.w);
   try {
     return XLSX.utils.format_cell(cell);
   } catch {
     return String(cell.v);
   }
+}
+
+interface SheetDate { y: number; m: number; d: number; H: number; M: number; time: boolean; }
+
+/** The day (and the time when the format shows one) of a cell whose format is a date; null otherwise (time only too). */
+function cellDate(cell: XLSX.CellObject): SheetDate | null {
+  if (cell.t !== 'n' || typeof cell.v !== 'number') return null;
+  const format = String(cell.z ?? '');
+  if (!format || !XLSX.SSF.is_date(format)) return null;
+  const plain = format.replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\\./g, '');
+  if (!/[dy]/i.test(plain)) return null;
+  const parts = XLSX.SSF.parse_date_code(cell.v);
+  if (!parts || !parts.y) return null;
+  return { y: parts.y, m: parts.m, d: parts.d, H: parts.H, M: parts.M, time: /h/i.test(plain) };
+}
+
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatSheetDate(date: SheetDate, lang: SheetLang): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = lang === 'en' ? `${date.d} ${EN_MONTHS[date.m - 1] || date.m} ${date.y}` : `${two(date.d)}/${two(date.m)}/${date.y}`;
+  return date.time ? `${day} ${two(date.H)}:${two(date.M)}` : day;
+}
+
+/**
+ * The line above a sheet that is cut (audit 2026-12-23): rows, columns or both, said as such (it said « lignes » for
+ * columns too). null when everything is shown.
+ */
+export function sheetLimitNotice(view: SheetView | null | undefined): { key: string; params: Record<string, number> } | null {
+  if (!view) return null;
+  const rows = view.rows.length;
+  const columns = view.columns.length;
+  if (view.hiddenRows && view.hiddenColumns) return { key: 'PROGRAM_FILES.VIEWER_LIMIT_BOTH', params: { rows, columns } };
+  if (view.hiddenRows) return { key: 'PROGRAM_FILES.VIEWER_LIMIT', params: { rows } };
+  if (view.hiddenColumns) return { key: 'PROGRAM_FILES.VIEWER_LIMIT_COLUMNS', params: { columns } };
+  return null;
+}
+
+/** A PDF that asks for a password (pdf.js PasswordException): the message says so instead of « impossible to open ». */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function isPdfPasswordError(error: any): boolean {
+  return error?.name === 'PasswordException' || /password/i.test(String(error?.message || ''));
 }

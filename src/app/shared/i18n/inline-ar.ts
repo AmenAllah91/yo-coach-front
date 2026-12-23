@@ -769,4 +769,8 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "{0}: kept as your client did it.": "{0}: أُبقي كما نفّذه عميلك.",
   "« {0} » planned again on {1}": "تمت إعادة جدولة « {0} » في {1}",
   "from {0} to {1}": "من {0} إلى {1}",
+  "Program in PDF": "البرنامج بصيغة PDF",
+  "Plan in PDF": "البرنامج الغذائي بصيغة PDF",
+  "Print / save as PDF": "طباعة / حفظ بصيغة PDF",
+  "PDF / Excel program": "برنامج PDF / Excel",
 };

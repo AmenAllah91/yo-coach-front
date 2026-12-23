@@ -18,8 +18,9 @@ import { ProgramShiftModalComponent } from '@shared/components/program-shift-mod
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
-import { OverviewItem, addDaysIso, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
-import { PROGRAM_FILE_ACCEPT, REPLACE_CLIENT_FILE_QUESTION, programFileKind, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { PROGRAM_FILE_ACCEPT, REPLACE_CLIENT_FILE_QUESTION, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
@@ -49,7 +50,7 @@ export class WorkoutsClientTabComponent implements OnInit {
   @Output() message = new EventEmitter<string | null>();
   /** « Voir comme mon client » on a file: the profile opens the client's view on its « Fichiers » tab. */
   @Output() previewAsClient = new EventEmitter<void>();
-  /** « Importer un fichier » (the nutrition tab has no window of its own: the profile opens it). */
+  /** « Importer un PDF / Excel »: the profile opens its import window (the same for workout and nutrition). */
   @Output() importFile = new EventEmitter<void>();
   @ViewChild(ClientProgramsComponent) programs?: ClientProgramsComponent;
   /** « Progression par exercice » : lue seulement quand le coach l'ouvre. */
@@ -60,6 +61,7 @@ export class WorkoutsClientTabComponent implements OnInit {
   /** The programs arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
   loaded = false;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly programPdf = inject(ProgramPdfService);
   /** The app's own question window (2026-12-09), instead of the browser's. */
   private readonly confirmDialog = inject(ConfirmDialogService);
   workoutPlan: WorkoutPlan[] = [];
@@ -70,15 +72,6 @@ export class WorkoutsClientTabComponent implements OnInit {
   allVisibleWorkoutPrograms: WorkoutPlan[] = [];
   openedActionsId: string | null = null;
   isAssignMenuOpen = false;
-  showUploadFileModal = false;
-  selectedUploadFile: File | null = null;
-  uploadFileKind: 'pdf' | 'excel' | null = null;
-  uploadProgramName = '';
-  uploadProgramDescription = '';
-  uploadStartDate = '';
-  uploadEndDate = '';
-  uploadSaving = false;
-  uploadError: string | null = null;
 
   replaceTargetProgram: WorkoutPlan | null = null;
   replaceSaving = false;
@@ -95,8 +88,8 @@ export class WorkoutsClientTabComponent implements OnInit {
   dateError: string | null = null;
   workoutFileEnabled = true;
   readonly programFileAccept = PROGRAM_FILE_ACCEPT;
-  /** Upload progress of the file being sent (0-100, audit PDF/Excel 2026-11-23, lot 3). */
-  uploadPercent = 0;
+  /** Upload progress of the replacing file (0-100, audit 2026-12-23), as in the library. */
+  replacePercent = 0;
   /** The file shown in the shared viewer. */
   viewerPlan: WorkoutPlan | null = null;
 
@@ -135,10 +128,14 @@ export class WorkoutsClientTabComponent implements OnInit {
         this.message.emit(action.draft || null);
         return;
       case 'import':
-        this.openUploadFileModal();
+        // One import window for workout and nutrition (audit 2026-12-23): the profile's, with dates and confirmation.
+        this.importFile.emit();
         return;
       case 'preview':
         this.previewAsClient.emit();
+        return;
+      case 'pdf':
+        if (id) this.exportPdf(id);
         return;
       case 'rename':
         if (action.item) void this.renameFile(action.item.id, action.item.name);
@@ -190,6 +187,25 @@ export class WorkoutsClientTabComponent implements OnInit {
       return;
     }
     this.router.navigate(['/clients/create-workout', this.clientId, 'edit', id], dayNumber ? { queryParams: { day: dayNumber } } : {});
+  }
+
+  /**
+   * « Exporter en PDF » of the client's program (2026-12-23): the window opens on the click (else the browser blocks
+   * it), the program is read, then printed in the coach's colors with the client's name.
+   */
+  private exportPdf(id: string): void {
+    const win = this.programPdf.openWindow();
+    if (!win) {
+      this.toast.error(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'));
+      return;
+    }
+    this.workoutService.getWorkoutById(id, true).subscribe({
+      next: (plan: any) => void this.programPdf.print(win, 'workout', plan, { clientName: this.clientName || this.programPdf.clientNameOf(plan), self: true }),
+      error: () => {
+        win.close();
+        this.toast.error(this.translate.instant('PROGRAM_PDF.ERROR'));
+      },
+    });
   }
 
   confirmRemove(): void {
@@ -346,100 +362,6 @@ export class WorkoutsClientTabComponent implements OnInit {
   buildInApp() {
     this.isAssignMenuOpen = false;
     this.assignNew.emit();
-  }
-
-  openUploadFileModal() {
-    if (!this.workoutFileEnabled) {
-      return;
-    }
-
-    this.isAssignMenuOpen = false;
-    this.selectedUploadFile = null;
-    this.uploadFileKind = null;
-    this.uploadProgramName = '';
-    this.uploadProgramDescription = '';
-    // Local date (toISOString gave yesterday between midnight and 1 am in Tunis) and 4 weeks, not 1 day.
-    const today = todayIso();
-    this.uploadStartDate = today;
-    this.uploadEndDate = addDaysIso(today, 27);
-    this.uploadError = null;
-    this.showUploadFileModal = true;
-  }
-
-  onUploadFileSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const problem = programFileProblem(file);
-    if (problem) {
-      this.uploadError = this.translate.instant(problem);
-      input.value = '';
-      return;
-    }
-
-    this.uploadFileKind = programFileKind(file);
-    this.selectedUploadFile = file;
-    this.uploadProgramName = file.name.replace(/\.[^/.]+$/, '');
-    this.uploadProgramDescription = '';
-    this.uploadError = null;
-  }
-
-  closeUploadFileModal() {
-    if (this.uploadSaving) return;
-    this.showUploadFileModal = false;
-    this.selectedUploadFile = null;
-    this.uploadFileKind = null;
-    this.uploadProgramName = '';
-    this.uploadProgramDescription = '';
-    this.uploadStartDate = '';
-    this.uploadEndDate = '';
-    this.uploadError = null;
-  }
-
-  createAndAssignUploadedFile() {
-    if (!this.selectedUploadFile) {
-      this.uploadError = this.translate.instant('PROGRAM_FILES.CHOOSE_FILE');
-      return;
-    }
-
-    if (!this.uploadProgramName.trim()) {
-      this.uploadError = this.translate.instant('PROGRAM_FILES.ENTER_NAME');
-      return;
-    }
-
-    if (!this.uploadStartDate || !this.uploadEndDate || this.uploadEndDate < this.uploadStartDate) {
-      this.uploadError = this.translate.instant('PROGRAM_FILES.ERROR_DATES');
-      return;
-    }
-
-    this.uploadSaving = true;
-    this.uploadError = null;
-    this.uploadPercent = 0;
-
-    this.workoutService
-      .createAndAssignFileWorkoutOnly(
-        this.selectedUploadFile,
-        this.uploadProgramName.trim(),
-        this.uploadProgramDescription.trim(),
-        this.clientId,
-        this.uploadStartDate,
-        this.uploadEndDate,
-        percent => (this.uploadPercent = percent)
-      )
-      .subscribe({
-        next: () => {
-          this.uploadSaving = false;
-          this.closeUploadFileModal();
-          this.activeTab = 'FILES';
-          this.workoutPage = 0;
-          this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
-        },
-        error: (error) => {
-          this.uploadSaving = false;
-          this.uploadError = this.translate.instant(programFileUploadErrorKey(error));
-        },
-      });
   }
 
   /** After a change made here (file, dates): the tab is read again. */
@@ -796,8 +718,9 @@ export class WorkoutsClientTabComponent implements OnInit {
 
     this.replaceSaving = true;
     this.replaceError = null;
+    this.replacePercent = 0;
 
-    this.workoutService.replaceWorkoutFile(this.replaceTargetProgram.id, file).subscribe({
+    this.workoutService.replaceWorkoutFile(this.replaceTargetProgram.id, file, percent => (this.replacePercent = percent)).subscribe({
       next: () => {
         this.replaceSaving = false;
         this.replaceTargetProgram = null;

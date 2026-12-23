@@ -561,6 +561,7 @@
   cursor: pointer;
 
   &:hover { background: light-dark(#f8fafc, #171a1f); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
 
   i-feather { width: 0.875rem; height: 0.875rem; }
 

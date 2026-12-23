@@ -34,7 +34,7 @@ import { intlLocale, pickText } from '@shared/i18n/app-lang';
 
 export type ClientProgramActionType =
   | 'assign' | 'edit' | 'view' | 'dates' | 'remove' | 'duplicate' | 'open' | 'download' | 'replace' | 'calendar'
-  | 'shift' | 'message' | 'import' | 'rename' | 'preview';
+  | 'shift' | 'message' | 'import' | 'rename' | 'preview' | 'pdf';
 
 /** What the coach asked for; the tab that hosts the page does it (it has the windows and the plans). */
 export interface ClientProgramAction {
