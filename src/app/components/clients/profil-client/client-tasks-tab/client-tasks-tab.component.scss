@@ -1490,3 +1490,81 @@ i-feather {
 
 /* Just created: shown at once while the server saves it. */
 .task-chip--pending { opacity: .55; cursor: progress; }
+
+// ---- Lot 3 (2026-12-23): follow-up, streak, « Mes habitudes », « Répéter » ----
+.tasks-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 0 clamp(12px, 1.2vw, 18px) 10px;
+  font-size: 13px;
+
+  strong { font-weight: 700; color: $text; }
+  span { color: $muted; }
+}
+
+.tasks-summary__bar {
+  flex: 1 1 120px;
+  max-width: 240px;
+  height: 6px;
+  border-radius: 99px;
+  background: light-dark(#eef1f4, #2a2f35);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #1e8e4e;
+  }
+}
+
+.task-chip__streak {
+  color: #c2410c;
+  font-weight: 600;
+}
+
+.habit-card--mine {
+  position: relative;
+  padding-inline-end: 34px;
+}
+
+.habit-card__remove {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: $muted;
+  cursor: pointer;
+
+  &:hover { background: light-dark(#f1f3f5, #2a2f35); color: $text; }
+  i-feather { width: 14px; height: 14px; }
+}
+
+.habit-save-mine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: $text;
+  cursor: pointer;
+
+  input { width: 16px; height: 16px; accent-color: $accent; }
+}
+
+.task-repeat__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  select { flex: 1 1 160px; }
+}

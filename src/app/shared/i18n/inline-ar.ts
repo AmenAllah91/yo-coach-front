@@ -776,4 +776,5 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "Plan in PDF": "البرنامج الغذائي بصيغة PDF",
   "Print / save as PDF": "طباعة / حفظ بصيغة PDF",
   "PDF / Excel program": "برنامج PDF / Excel",
+  "{0} days in a row": "{0} أيام متتالية",
 };

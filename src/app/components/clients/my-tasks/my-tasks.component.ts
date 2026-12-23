@@ -305,7 +305,9 @@ export class MyTasksComponent implements OnInit, OnDestroy {
     const previousHistory = this.historyItems;
     const done = isTaskDone(habit);
     const flip = (list: TaskCalendarItem[]): TaskCalendarItem[] => list.map((item): TaskCalendarItem => item.occurrenceId === habit.occurrenceId
-      ? { ...item, status: done ? 'UPCOMING' : 'DONE', completedValue: done ? undefined : item.goalValue } : item);
+      ? { ...item, status: done ? 'UPCOMING' : 'DONE', completedValue: done ? undefined : item.goalValue,
+          // Today's tick adds to the streak at once, an untick takes it back (2026-12-23).
+          streak: item.date === dateKey(new Date()) ? Math.max(0, (item.streak || 0) + (done ? -1 : 1)) : item.streak } : item);
     this.items = flip(this.items);
     this.historyItems = flip(this.historyItems);
     this.subscriptions.add(this.api.setHabitCompletion(habit.id, habit.date, !done, done ? undefined : habit.goalValue).subscribe({
