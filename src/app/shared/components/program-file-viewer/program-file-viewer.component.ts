@@ -3,14 +3,15 @@ import {
   SimpleChanges, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { Observable, Subscription } from 'rxjs';
 import * as XLSX from 'xlsx';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
-import { programFileOpenErrorKey, programFileSaveName, programFileTypeOfPlan } from '@shared/models/program-file-check';
-import { SheetView, readWorkbook, sheetView } from './program-file-sheet';
+import { programFileClientSaveName, programFileOpenErrorKey, programFileSaveName, programFileTypeOfPlan } from '@shared/models/program-file-check';
+import { normalizeLang } from '@shared/i18n/app-lang';
+import { SheetView, isPdfPasswordError, readWorkbook, sheetLimitNotice, sheetView, visibleSheetNames } from './program-file-sheet';
 
 /**
  * The one viewer of a program file (audit PDF/Excel 2026-11-23, lot 2), the same for the coach (profile, libraries,
@@ -66,10 +67,14 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
     private nutritionService: NutritionService,
     private cdr: ChangeDetectorRef,
     private zone: NgZone,
+    private translate: TranslateService,
   ) {}
 
-  get title(): string { return this.plan?.name || this.plan?.originalFileName || ''; }
-  get fileName(): string { return this.plan?.originalFileName || ''; }
+  /** The client never sees the coach's own file name (« prog_Karim_v3_final.pdf »), only the program's name. */
+  get title(): string { return this.plan?.name || (this.client ? '' : this.plan?.originalFileName) || ''; }
+  get fileName(): string { return this.client ? '' : this.plan?.originalFileName || ''; }
+  /** « Seules les 500 premières lignes… » / « … colonnes … » above a cut sheet. */
+  get limitNotice(): { key: string; params: Record<string, number> } | null { return sheetLimitNotice(this.view); }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['plan'] || changes['kind']) this.load();
@@ -77,6 +82,7 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.request?.unsubscribe();
+    this.renderSeq++;
     this.cancelRender();
     if (this.resizeTimer) clearTimeout(this.resizeTimer);
     this.pdfDocument?.destroy?.();
@@ -100,6 +106,7 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
 
   private load(): void {
     this.request?.unsubscribe();
+    this.renderSeq++;
     this.cancelRender();
     this.pdfDocument?.destroy?.();
     this.pdfDocument = null;
@@ -137,7 +144,8 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
 
       if (this.type === 'EXCEL') {
         this.workbook = readWorkbook(data);
-        this.sheets = this.workbook.SheetNames || [];
+        // The sheets the coach hid (his notes, his formulas) are not shown.
+        this.sheets = visibleSheetNames(this.workbook);
         this.loading = false;
         this.showSheet(this.sheets[0] || '');
         if (!this.view?.rows.length && this.sheets.length <= 1) this.error = 'PROGRAM_FILES.VIEWER_EMPTY';
@@ -152,16 +160,19 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
         this.cdr.detectChanges();
         await this.renderPdf();
       }
-    } catch {
+    } catch (error) {
       this.loading = false;
-      this.error = 'PROGRAM_FILES.ERROR_OPEN';
+      // A PDF locked by a password says so (it said « Impossible d'ouvrir ce fichier »).
+      this.error = isPdfPasswordError(error)
+        ? (this.client ? 'PROGRAM_FILES.CLIENT_ERROR_PDF_PASSWORD' : 'PROGRAM_FILES.ERROR_PDF_PASSWORD')
+        : 'PROGRAM_FILES.ERROR_OPEN';
     }
     this.cdr.markForCheck();
   }
 
   showSheet(name: string): void {
     this.sheet = name;
-    this.view = sheetView(this.workbook?.Sheets[name]);
+    this.view = sheetView(this.workbook?.Sheets[name], normalizeLang(this.translate.currentLang));
   }
 
   goToPage(delta: number): void {
@@ -181,14 +192,27 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
     return Math.max(260, (frame?.clientWidth || 800) - 16);
   }
 
-  /** Drawn at the device's pixel density, shown at its CSS size: sharp on a phone (it was blurry). */
+  /**
+   * Drawn at the device's pixel density, shown at its CSS size: sharp on a phone (it was blurry). Quick « page
+   * suivante » clicks: only the last page asked is drawn; the drawing under way is stopped and waited for first (two
+   * drawings on the same canvas mixed two pages).
+   */
+  private renderSeq = 0;
+
   private async renderPdf(): Promise<void> {
     const canvas = this.pdfCanvas?.nativeElement;
     if (!this.pdfDocument || !canvas) return;
+    const seq = ++this.renderSeq;
+    const previous = this.renderTask;
     this.cancelRender();
+    if (previous) {
+      try { await previous.promise; } catch { /* cancelled */ }
+    }
+    if (seq !== this.renderSeq) return;
+    const page = await this.pdfDocument.getPage(this.pdfPage);
+    if (seq !== this.renderSeq) return;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const page = await this.pdfDocument.getPage(this.pdfPage);
     const width = this.frameWidth();
     this.lastWidth = width;
     const base = page.getViewport({ scale: 1 });
@@ -201,9 +225,10 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
     canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
     // Outside Angular: pdf.js draws with many timers.
     await this.zone.runOutsideAngular(async () => {
-      this.renderTask = page.render({ canvasContext: context, viewport });
-      try { await this.renderTask.promise; } catch { /* replaced by a newer drawing */ }
-      this.renderTask = null;
+      const task = page.render({ canvasContext: context, viewport });
+      this.renderTask = task;
+      try { await task.promise; } catch { /* replaced by a newer drawing */ }
+      if (this.renderTask === task) this.renderTask = null;
     });
   }
 
@@ -217,7 +242,7 @@ export class ProgramFileViewerComponent implements OnChanges, OnDestroy {
     const url = URL.createObjectURL(this.blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = programFileSaveName(this.plan, this.type);
+    link.download = this.client ? programFileClientSaveName(this.plan, this.type) : programFileSaveName(this.plan, this.type);
     document.body.appendChild(link);
     link.click();
     link.remove();

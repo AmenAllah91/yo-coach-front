@@ -1372,3 +1372,13 @@ html body app-root app-client-programs .cp .cp-day .cp-day-name[class][class][cl
 .yo-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: light-dark(#eef2f6, #23272c); }
 .yo-ph > img.yo-ph__logo { width: 44% !important; max-width: 72px; height: auto !important; opacity: 0.5; object-fit: contain !important; }
 img.yo-img { box-sizing: border-box; object-fit: contain !important; padding: 18%; background: light-dark(#eef2f6, #23272c); opacity: 0.6; }
+
+/* Envoi d'un fichier PDF / Excel qui remplace l'ancien (2026-12-23) : « Envoi… 42 % » en bas de l'écran, partout pareil. */
+.library-upload-progress {
+  position: fixed; inset-inline-start: 50%; bottom: 24px; z-index: 2000; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; background: #0f1b2d; color: #fff; font-size: 14px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(15, 27, 45, 0.25);
+}
+[dir='rtl'] .library-upload-progress { transform: translateX(50%); }
+/* « Déposez votre fichier ici » pendant qu'un fichier est au-dessus (shared/file-drop.directive.ts). */
+.is-drag-over { outline: 2px dashed #18abe9 !important; outline-offset: -4px; background-color: light-dark(#eaf7fd, #16303d) !important; }

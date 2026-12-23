@@ -227,6 +227,24 @@
   color: light-dark(#475569, #bfc5ce);
 }
 
+/* « Ouvert par le client le 12 déc. » (2026-12-23); muted when never opened. */
+.pfl-opened {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: light-dark(#0f7a4a, #6fd3a0);
+
+  i-feather ::ng-deep svg { width: 14px; height: 14px; }
+}
+
+.pfl-opened--never {
+  font-weight: 500;
+  color: light-dark(#7d889b, #8b929c);
+}
+
 .pfl-actions {
   flex: none;
   display: flex;

@@ -8,6 +8,11 @@
           <h1 class="yc-display">{{ t('Workouts', 'Entraînements') }}</h1>
           <p class="yc-root-subtitle">{{ t('Your training plan, day by day', 'Votre programme, jour après jour') }}</p>
         </div>
+        <!-- The program in PDF: a button of the program, not of one workout (2026-12-23). -->
+        <button *ngIf="pdfProgram" type="button" class="yc-icon-btn" [attr.aria-label]="t('Program in PDF', 'Programme en PDF')"
+                [title]="t('Program in PDF', 'Programme en PDF')" (click)="openPdfPreview()">
+          <i-feather name="printer"></i-feather>
+        </button>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('History', 'Historique')" [title]="t('History', 'Historique')" (click)="openHistory()">
           <i-feather name="clock"></i-feather>
         </button>
@@ -208,7 +213,7 @@
               <span class="yc-icon-tile" style="--tile-size: 44px"><i-feather [name]="file.type === 'EXCEL' ? 'grid' : 'file-text'"></i-feather></span>
               <div class="file-card__copy">
                 <div class="file-card__title-row">
-                  <strong>{{ file.plan.name || t('File program', 'Programme fichier') }}</strong>
+                  <strong>{{ file.plan.name || t('PDF / Excel program', 'Programme PDF / Excel') }}</strong>
                   <span *ngIf="file.isCurrent" class="yc-chip" style="--chip-color: var(--yc-success)">{{ t('Active', 'Actif') }}</span>
                 </div>
                 <span class="yc-caption">{{ fileMeta(file) }}</span>
@@ -239,8 +244,8 @@
       <header class="yc-page-header">
         <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="closeFile()"><i-feather name="arrow-left"></i-feather></button>
         <div class="yc-page-header__copy">
-          <h1 class="yc-page-header__title">{{ file.plan.name || t('File program', 'Programme fichier') }}</h1>
-          <p class="yc-page-header__subtitle">{{ file.plan.originalFileName || file.plan.fileName || file.type }}</p>
+          <h1 class="yc-page-header__title">{{ file.plan.name || t('PDF / Excel program', 'Programme PDF / Excel') }}</h1>
+          <p class="yc-page-header__subtitle">{{ file.type === 'EXCEL' ? 'Excel' : 'PDF' }}</p>
         </div>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('Download', 'Télécharger')" (click)="downloadFile(file)"><i-feather name="download"></i-feather></button>
       </header>
@@ -301,7 +306,6 @@
           </div>
           <p>{{ dayHeaderSubtitle }}</p>
         </div>
-        <button type="button" class="pdf-btn" [disabled]="saving" (click)="openPdfPreview()"><i-feather name="file-text"></i-feather>PDF</button>
       </header>
 
       <div class="progress-strip">
@@ -739,68 +743,19 @@
     </section>
   </div>
 
-  <div *ngIf="showPdfPreview && item" class="yc-sheet-backdrop" (click)="showPdfPreview = false">
+  <div *ngIf="showPdfPreview && pdfPlan" class="yc-sheet-backdrop" (click)="closePdfPreview()">
     <section class="yc-sheet pdf-sheet" (click)="$event.stopPropagation()">
       <header class="yc-sheet-header"><div class="yc-sheet-header__row">
-        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Export PDF', 'Exporter en PDF') }}</h2>
-          <p class="yc-sheet-header__subtitle">{{ capitalize(item.plan?.name) }}</p></div>
-        <button type="button" class="yc-sheet-header__close" (click)="showPdfPreview = false"><i-feather name="x"></i-feather></button>
+        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Program in PDF', 'Programme en PDF') }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ capitalize(pdfPlan?.name) }}</p></div>
+        <button type="button" class="yc-sheet-header__close" [attr.aria-label]="t('Close', 'Fermer')" (click)="closePdfPreview()"><i-feather name="x"></i-feather></button>
       </div></header>
       <div class="yc-sheet__body">
-        <article class="cw-pdf-document">
-          <section class="cw-pdf-cover">
-            <div class="cw-pdf-brand">{{ t('Training program', 'Programme d’entraînement') }}</div>
-            <h1>{{ capitalize(item.plan?.name) }}</h1>
-            <p *ngIf="item.plan?.details || item.plan?.description">{{ item.plan?.details || item.plan?.description }}</p>
-            <div class="cw-pdf-meta">
-              <div><small>Client</small><strong>{{ pdfClientName }}</strong></div>
-              <div><small>Coach</small><strong>{{ pdfCoachName }}</strong></div>
-              <div><small>{{ t('Start date', 'Date de début') }}</small><strong>{{ formatLongDate(planStart()) }}</strong></div>
-              <div><small>{{ t('End date', 'Date de fin') }}</small><strong>{{ formatLongDate(planEnd()) }}</strong></div>
-            </div>
-          </section>
-          <!-- One block per day (audit PDF/Excel 2026-11-23, lot 4): warm-up apart, superset / circuit titled. -->
-          <section *ngFor="let day of pdfPlanDays" class="cw-pdf-day" [class.rest]="day.state !== 'WORKOUT'">
-            <h2>{{ formatLongDate(day.date) }}<ng-container *ngIf="day.title"> · {{ capitalize(day.title) }}</ng-container></h2>
-            <p *ngIf="day.note" class="cw-pdf-note">{{ day.note }}</p>
-            <p *ngIf="day.state === 'REST'" class="cw-pdf-rest">{{ t('Rest day', 'Jour de repos') }}</p>
-            <p *ngIf="day.state === 'EMPTY'" class="cw-pdf-rest">{{ t('Workout to come', 'Séance à venir') }}</p>
-
-            <div *ngIf="day.warmup.length" class="cw-pdf-block cw-pdf-block--warmup">
-              <p class="cw-pdf-block__title">{{ t('Warm-up', 'Échauffement') }}</p>
-              <ng-container *ngFor="let exercise of day.warmup">
-                <ng-container *ngTemplateOutlet="pdfExercise; context: { $implicit: exercise }"></ng-container>
-              </ng-container>
-            </div>
-
-            <div *ngFor="let block of day.blocks" class="cw-pdf-block" [class.cw-pdf-block--group]="block.kind !== 'SINGLE'">
-              <p *ngIf="block.title" class="cw-pdf-block__title">{{ block.title }}</p>
-              <ng-container *ngFor="let exercise of block.exercises">
-                <ng-container *ngTemplateOutlet="pdfExercise; context: { $implicit: exercise }"></ng-container>
-              </ng-container>
-            </div>
-          </section>
-
-          <ng-template #pdfExercise let-exercise>
-            <div class="cw-pdf-ex"><b *ngIf="exercise.label">{{ exercise.label }}</b>{{ capitalize(exercise.name) }}</div>
-            <p *ngIf="exercise.note" class="cw-pdf-ex-note">{{ exercise.note }}</p>
-            <table *ngIf="exercise.rows.length">
-              <thead><tr>
-                <th>{{ t('Set', 'Série') }}</th>
-                <th>{{ exercise.measure === 'REPS' ? t('Reps', 'Répétitions') : t('Duration', 'Durée') }}</th>
-                <th *ngIf="showExerciseWeight && exercise.measure === 'REPS'">{{ weightUnit }}</th>
-                <th>{{ t('Rest', 'Repos') }}</th>
-              </tr></thead>
-              <tbody><tr *ngFor="let row of exercise.rows" [class.cw-pdf-warm]="row.warmup">
-                <td>{{ row.label }}</td><td>{{ row.value }}</td>
-                <td *ngIf="showExerciseWeight && exercise.measure === 'REPS'">{{ row.weight || '—' }}</td>
-                <td>{{ row.rest || '—' }}</td>
-              </tr></tbody>
-            </table>
-          </ng-template>
-        </article>
+        <!-- The very page that is printed (shared/program-pdf), in the coach's colors. -->
+        <iframe *ngIf="pdfPreview; else pdfLoading" class="pdf-frame" [srcdoc]="pdfPreview" [title]="t('Program in PDF', 'Programme en PDF')"></iframe>
+        <ng-template #pdfLoading><div class="yc-loading"><span class="yc-spinner"></span></div></ng-template>
       </div>
-      <div class="yc-sheet__footer"><button type="button" class="yc-btn yc-btn--brand" (click)="downloadPdf()"><i-feather name="download"></i-feather>{{ t('Download PDF', 'Télécharger le PDF') }}</button></div>
+      <div class="yc-sheet__footer"><button type="button" class="yc-btn yc-btn--brand" [disabled]="!pdfHtml" (click)="downloadPdf()"><i-feather name="printer"></i-feather>{{ t('Print / save as PDF', 'Imprimer / enregistrer en PDF') }}</button></div>
     </section>
   </div>
 

@@ -52,7 +52,8 @@ import { AssignScheduleComponent } from '@shared/components/assign-schedule/assi
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, isEmptyWorkoutProgram, isProgramEmptyError, todayIso } from '@shared/models/program-schedule';
-import { PROGRAM_FILE_ACCEPT, programFileProblem, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { FileDropDirective } from '@shared/file-drop.directive';
+import { PROGRAM_FILE_ACCEPT, nameAfterFileChange, programFileBaseName, programFileProblem, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ClientHeaderStatus, ClientProfilePanelComponent } from '../shared/client-profile-panel.component';
 import { ClientActivityDetailComponent } from './client-activity/client-activity-detail.component';
 import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activities/recent-activities.component';
@@ -149,7 +150,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent,
+  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -3098,26 +3099,29 @@ export class ProfilClientComponent {
   onProfileWorkoutFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] || null;
+    // The same file can be chosen again (after an error, or after « Changer »).
+    input.value = '';
+    if (file) this.setProfileWorkoutFile(file);
+  }
 
-    if (!file) return;
-
+  /** A file chosen or dropped on « Déposez votre fichier ici »: the same checks for both (audit 2026-12-23). */
+  setProfileWorkoutFile(file: File): void {
+    if (this.profileImportSaving) return;
     const problem = programFileProblem(file);
     if (problem) {
       this.profileImportError = this.translate.instant(problem);
-      input.value = '';
       return;
     }
-
+    // The name follows the new file unless the coach typed one himself.
+    this.profileImportWorkoutName = nameAfterFileChange(this.profileImportWorkoutName, this.profileImportWorkoutFile, file);
     this.profileImportWorkoutFile = file;
     this.profileImportError = '';
-
-    if (!this.profileImportWorkoutName) {
-      this.profileImportWorkoutName = file.name.replace(/\.(pdf|xls|xlsx)$/i, '');
-    }
   }
 
   clearProfileWorkoutFile(event?: Event): void {
     event?.stopPropagation();
+    // The proposed name goes with the file; a name the coach typed stays.
+    if ((this.profileImportWorkoutName || '').trim() === programFileBaseName(this.profileImportWorkoutFile)) this.profileImportWorkoutName = '';
     this.profileImportWorkoutFile = null;
     const input = document.getElementById('profileWorkoutFileInput') as HTMLInputElement | null;
     if (input) input.value = '';
@@ -3184,26 +3188,29 @@ export class ProfilClientComponent {
   onProfileNutritionFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] || null;
+    // The same file can be chosen again (after an error, or after « Changer »).
+    input.value = '';
+    if (file) this.setProfileNutritionFile(file);
+  }
 
-    if (!file) return;
-
+  /** A file chosen or dropped on « Déposez votre fichier ici »: the same checks for both (audit 2026-12-23). */
+  setProfileNutritionFile(file: File): void {
+    if (this.profileImportNutritionSaving) return;
     const problem = programFileProblem(file);
     if (problem) {
       this.profileImportNutritionError = this.translate.instant(problem);
-      input.value = '';
       return;
     }
-
+    // The name follows the new file unless the coach typed one himself.
+    this.profileImportNutritionName = nameAfterFileChange(this.profileImportNutritionName, this.profileImportNutritionFile, file);
     this.profileImportNutritionFile = file;
     this.profileImportNutritionError = '';
-
-    if (!this.profileImportNutritionName) {
-      this.profileImportNutritionName = file.name.replace(/\.(pdf|xls|xlsx)$/i, '');
-    }
   }
 
   clearProfileNutritionFile(event?: Event): void {
     event?.stopPropagation();
+    // The proposed name goes with the file; a name the coach typed stays.
+    if ((this.profileImportNutritionName || '').trim() === programFileBaseName(this.profileImportNutritionFile)) this.profileImportNutritionName = '';
     this.profileImportNutritionFile = null;
     const input = document.getElementById('profileNutritionFileInput') as HTMLInputElement | null;
     if (input) input.value = '';

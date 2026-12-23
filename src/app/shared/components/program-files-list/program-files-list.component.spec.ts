@@ -52,3 +52,23 @@ describe('ProgramFilesListComponent.doneLabel', () => {
     expect(list.doneLabel(row(0, 'CURRENT', 0))).toBe('Rien');
   });
 });
+
+/** 2026-12-23: « Ouvert par le client le 12 déc. », said only when the server tells it. */
+describe('ProgramFilesListComponent.openedLabel', () => {
+  const translate = {
+    currentLang: 'fr',
+    instant: (key: string, params: Record<string, unknown> = {}) => (key === 'PROGRAM_FILES.OPENED_ON' ? `Ouvert le ${params['date']}` : key),
+  };
+  const list = new ProgramFilesListComponent(null as any, null as any, null as any, null as any, translate as any);
+  const row = (extra: Partial<OverviewItem>) => ({
+    kind: 'WORKOUT' as const,
+    item: { id: 'f', name: 'f', startDate: '2026-12-01', endDate: null, stoppedAt: null, file: true, fileKind: 'PDF',
+      totalDays: 0, readyDays: 0, doneDays: 0, weeks: 4, status: 'CURRENT', ...extra } as OverviewItem,
+  });
+
+  it('says when the client opened it, that he never did, or nothing on an older server', () => {
+    expect(list.openedLabel(row({ fileLastOpenedAt: '2026-12-12T10:00:00Z' }))).toMatch(/^Ouvert le 12 déc/);
+    expect(list.openedLabel(row({ fileLastOpenedAt: null }))).toBe('PROGRAM_FILES.NOT_OPENED_YET');
+    expect(list.openedLabel(row({}))).toBe('');
+  });
+});

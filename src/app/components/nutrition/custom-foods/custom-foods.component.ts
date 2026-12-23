@@ -16,7 +16,7 @@ import { FoodServingFormComponent } from '../food-servings/food-serving-form.com
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { AuthService } from '@config/auth.service';
 import * as XLSX from 'xlsx';
-import { FoodImportPreview, FoodImportReport, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
+import { FoodImportPreview, FoodImportReport, foodImportFailureKey, foodImportFileProblem, foodImportReason, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
 import { FoodToggleComponent } from './food-toggle.component';
 import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
 
@@ -114,6 +114,12 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     this.importPreview = null;
     this.importError = '';
     this.showImportModal = true;
+    // Checked before reading: a 40 MB file no longer freezes the page (5 MB at most, 2026-12-23).
+    const problem = foodImportFileProblem(file);
+    if (problem) {
+      this.importError = problem;
+      return;
+    }
     try {
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -145,11 +151,17 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
         this.importPreview = null;
         this.loadFoods();
       },
-      error: () => {
+      error: (error: unknown) => {
         this.importing = false;
-        this.importError = 'FOOD_IMPORT_FAILED';
+        this.importError = foodImportFailureKey(error);
       },
     });
+  }
+
+  /** Why the server refused a food, in the coach's language (never « Name is required »). */
+  importReason(message: string | null | undefined): string {
+    const reason = foodImportReason(message);
+    return this.translate.instant(reason.key, reason.params);
   }
 
   importEntries(status: 'DUPLICATE' | 'INVALID') {

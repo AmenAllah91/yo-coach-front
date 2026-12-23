@@ -8,6 +8,11 @@
           <h1 class="yc-display">Nutrition</h1>
           <p class="yc-root-subtitle">{{ t('Your nutrition plan, day by day', 'Votre plan nutrition, jour après jour') }}</p>
         </div>
+        <!-- The plan in PDF: a button of the plan, not of one day (2026-12-23). -->
+        <button *ngIf="pdfProgram" type="button" class="yc-icon-btn" [attr.aria-label]="t('Plan in PDF', 'Plan en PDF')"
+                [title]="t('Plan in PDF', 'Plan en PDF')" (click)="openPdfPreview()">
+          <i-feather name="printer"></i-feather>
+        </button>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('History', 'Historique')" [title]="t('History', 'Historique')" (click)="openHistory()">
           <i-feather name="clock"></i-feather>
         </button>
@@ -187,14 +192,13 @@
                 <i-feather [name]="file.type === 'EXCEL' ? 'grid' : 'file-text'"></i-feather>
               </span>
               <div class="file-card__copy">
-                <strong>{{ file.plan.name ? capitalize(file.plan.name) : t('Nutrition file', 'Fichier nutrition') }}</strong>
+                <strong>{{ file.plan.name ? capitalize(file.plan.name) : t('PDF / Excel program', 'Programme PDF / Excel') }}</strong>
                 <div class="file-card__chips">
                   <span class="yc-chip" [style.--chip-color]="file.type === 'EXCEL' ? '#16A34A' : '#EF4444'">{{ file.type === 'EXCEL' ? 'Excel' : 'PDF' }}</span>
                   <span class="yc-chip" [style.--chip-color]="file.isCurrent ? 'var(--yc-primary)' : 'var(--yc-text-hint)'">{{ file.isCurrent ? t('Active', 'Actif') : file.upcoming ? t('Upcoming', 'À venir') : t('History', 'Historique') }}</span>
                 </div>
               </div>
             </div>
-            <p *ngIf="file.plan.originalFileName || file.plan.fileName" class="file-meta"><i-feather name="file-text"></i-feather>{{ file.plan.originalFileName || file.plan.fileName }}</p>
             <p class="file-meta file-meta--row">
               <span><i-feather name="calendar"></i-feather>{{ fileDateRange(file) }}</span>
               <span><i-feather name="file"></i-feather>{{ fileSize(file) }}</span>
@@ -223,8 +227,8 @@
       <header class="yc-page-header">
         <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="closeFile()"><i-feather name="arrow-left"></i-feather></button>
         <div class="yc-page-header__copy">
-          <h1 class="yc-page-header__title">{{ capitalize(file.plan.name) || t('Nutrition file', 'Fichier nutrition') }}</h1>
-          <p class="yc-page-header__subtitle">{{ file.plan.originalFileName || file.plan.fileName || file.type }}</p>
+          <h1 class="yc-page-header__title">{{ capitalize(file.plan.name) || t('PDF / Excel program', 'Programme PDF / Excel') }}</h1>
+          <p class="yc-page-header__subtitle">{{ file.type === 'EXCEL' ? 'Excel' : 'PDF' }}</p>
         </div>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('Download', 'Télécharger')" (click)="downloadFile(file)"><i-feather name="download"></i-feather></button>
       </header>
@@ -242,7 +246,6 @@
           </div>
           <p>{{ headerSubtitle }}</p>
         </div>
-        <button type="button" class="pdf-btn" (click)="showPdfPreview = true"><i-feather name="file-text"></i-feather>PDF</button>
       </header>
 
       <div *ngIf="status === 'COMPLETED'" class="banner" style="--banner-color: light-dark(#1E8E4E, #5fc582); --banner-tint: #E9F6EE">
@@ -604,37 +607,19 @@
     <button type="button" class="photo-viewer__close" [attr.aria-label]="t('Close', 'Fermer')" (click)="viewedPhoto = null"><i-feather name="x"></i-feather></button>
   </div>
 
-  <div *ngIf="showPdfPreview && item" class="yc-sheet-backdrop" (click)="showPdfPreview = false">
+  <div *ngIf="showPdfPreview && pdfPlan" class="yc-sheet-backdrop" (click)="closePdfPreview()">
     <section class="yc-sheet pdf-sheet" (click)="$event.stopPropagation()">
       <header class="yc-sheet-header"><div class="yc-sheet-header__row">
-        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Export PDF', 'Exporter en PDF') }}</h2>
-          <p class="yc-sheet-header__subtitle">{{ capitalize(item.plan?.name) }}</p></div>
-        <button type="button" class="yc-sheet-header__close" (click)="showPdfPreview = false"><i-feather name="x"></i-feather></button>
+        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Plan in PDF', 'Plan en PDF') }}</h2>
+          <p class="yc-sheet-header__subtitle">{{ capitalize(pdfPlan?.name) }}</p></div>
+        <button type="button" class="yc-sheet-header__close" [attr.aria-label]="t('Close', 'Fermer')" (click)="closePdfPreview()"><i-feather name="x"></i-feather></button>
       </div></header>
       <div class="yc-sheet__body">
-        <article class="cn-pdf-document">
-          <div class="cn-pdf-brand">{{ t('Nutrition plan', 'Plan nutrition') }}</div>
-          <h1>{{ capitalize(item.plan?.name) }}</h1>
-          <p *ngIf="item.plan?.details || item.plan?.description" class="cn-pdf-intro">{{ item.plan.details || item.plan.description }}</p>
-          <section *ngFor="let entry of pdfDays" class="cn-pdf-day">
-            <h2>{{ formatLongDate(entry.date) }}{{ entry.day?.name ? ' · ' + capitalize(entry.day.name) : '' }}</h2>
-            <!-- Proteins, carbs, fats: « P · G · L » in French, « P · C · F » in English (audit PDF/Excel 2026-11-23, lot 4). -->
-            <div class="cn-pdf-totals">{{ formatNumber(pdfTarget(entry.day).calories) }} kcal · {{ t('P', 'P') }} {{ pdfTarget(entry.day).protein }} g · {{ t('C', 'G') }} {{ pdfTarget(entry.day).carbs }} g · {{ t('F', 'L') }} {{ pdfTarget(entry.day).fat }} g</div>
-            <p *ngIf="!pdfMeals(entry.day).length" class="cn-pdf-empty">{{ t('No meal planned this day', 'Aucun repas prévu ce jour-là') }}</p>
-            <ng-container *ngFor="let meal of pdfMeals(entry.day)">
-              <div class="cn-pdf-meal">{{ capitalize(meal.name) }}{{ mealTimeLabel(meal) ? ' · ' + mealTimeLabel(meal) : '' }} — {{ macros(meal).calories }} kcal</div>
-              <table *ngIf="meal.foods?.length">
-                <thead><tr><th>{{ t('Food', 'Aliment') }}</th><th>{{ t('Quantity', 'Quantité') }}</th><th>kcal</th><th>{{ t('P', 'P') }}</th><th>{{ t('C', 'G') }}</th><th>{{ t('F', 'L') }}</th></tr></thead>
-                <tbody><tr *ngFor="let food of meal.foods">
-                  <td>{{ capitalize(food.name || food.foodRef?.name) }}</td><td>{{ quantity(food.quantity) }} {{ foodUnit(food) }}</td>
-                  <td>{{ number(foodMacros(food).calories) }}</td><td>{{ number(foodMacros(food).protein) }}</td><td>{{ number(foodMacros(food).carbs) }}</td><td>{{ number(foodMacros(food).fat) }}</td>
-                </tr></tbody>
-              </table>
-            </ng-container>
-          </section>
-        </article>
+        <!-- The very page that is printed (shared/program-pdf), in the coach's colors. -->
+        <iframe *ngIf="pdfPreview; else pdfLoading" class="pdf-frame" [srcdoc]="pdfPreview" [title]="t('Plan in PDF', 'Plan en PDF')"></iframe>
+        <ng-template #pdfLoading><div class="yc-loading"><span class="yc-spinner"></span></div></ng-template>
       </div>
-      <div class="yc-sheet__footer"><button type="button" class="yc-btn yc-btn--brand" (click)="downloadPdf()"><i-feather name="download"></i-feather>{{ t('Download PDF', 'Télécharger le PDF') }}</button></div>
+      <div class="yc-sheet__footer"><button type="button" class="yc-btn yc-btn--brand" [disabled]="!pdfHtml" (click)="downloadPdf()"><i-feather name="printer"></i-feather>{{ t('Print / save as PDF', 'Imprimer / enregistrer en PDF') }}</button></div>
     </section>
   </div>
 
