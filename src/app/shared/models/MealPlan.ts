@@ -171,6 +171,11 @@ export interface MealPlan {
   startDate: string;
   endDate: string;
   trackingMode: MacroTrackingMode | null;
+  /**
+   * « Objectif du jour » (2026-12-23, plan complet) : calories > 0, macros facultatives (≥ 0). Jamais recalculé par
+   * le serveur. Absent d'une mise à jour : l'objectif enregistré reste ; null : il est retiré.
+   */
+  dayGoal?: { calories: number; proteinG?: number | null; carbsG?: number | null; fatG?: number | null } | null;
   mealDays: MealDay[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   coach: any;

@@ -4758,6 +4758,16 @@
   "MEAL_NEW_SERVING": "+ New serving…",
   "FOOD_PORTIONS": "Number of servings",
   "FOOD_QUANTITY": "Quantity",
+  "NUTRITION_GOAL": {
+    "TITLE": "Daily goal",
+    "ADD": "Daily goal",
+    "EDIT": "Edit",
+    "REMOVE": "Remove the goal",
+    "SAVE": "Done",
+    "HINT": "The same goal for every day of the plan. Protein, carbs and fat are optional. Save the plan to keep it.",
+    "CALORIES_REQUIRED": "Enter the calories (above 0).",
+    "MACRO_INVALID": "Enter a number of 0 or more, or leave it empty."
+  },
   "FOOD_REPLACED_BY_CLIENT": "Replaced by the client (planned: {{planned}})",
   "CLIENT_CAN_SWAP_FOOD": "Your client can swap this food",
   "FOOD_IMPORT_TEMPLATE": "Excel template",

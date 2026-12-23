@@ -4759,6 +4759,16 @@
   "MEAL_NEW_SERVING": "+ وحدة جديدة…",
   "FOOD_PORTIONS": "عدد الحصص",
   "FOOD_QUANTITY": "الكمية",
+  "NUTRITION_GOAL": {
+    "TITLE": "هدف اليوم",
+    "ADD": "هدف اليوم",
+    "EDIT": "تعديل",
+    "REMOVE": "إزالة الهدف",
+    "SAVE": "تأكيد",
+    "HINT": "نفس الهدف لكل أيام الخطة. البروتين والكربوهيدرات والدهون اختيارية. احفظ الخطة للاحتفاظ به.",
+    "CALORIES_REQUIRED": "أدخل السعرات (أكثر من 0).",
+    "MACRO_INVALID": "أدخل رقمًا يساوي 0 أو أكثر، أو اتركه فارغًا."
+  },
   "FOOD_REPLACED_BY_CLIENT": "استبدله العميل (المخطط: {{planned}})",
   "CLIENT_CAN_SWAP_FOOD": "يمكن لعميلك تغيير هذا الطعام",
   "FOOD_IMPORT_TEMPLATE": "نموذج Excel",
