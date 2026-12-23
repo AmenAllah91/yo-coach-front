@@ -3842,6 +3842,10 @@
   "MARK_WORKOUT_AS_MISSED": "تحديد الحصة كفائتة",
   "EXPLAIN_MISSED_WORKOUT": "أخبر مدربك لماذا لم تتمكن من إكمال هذه الحصة.",
   "WORKOUT_NAME": "اسم الحصة",
+  "WORKOUT_NAME_OPTIONAL": "اسم الحصة (اختياري)",
+  "SESSION_NUMBER": "الحصة {{number}}",
+  "EXERCISE_PAGES": "صفحات التمارين",
+  "PAGE_NUMBERS": "أرقام الصفحات",
   "SCHEDULED_DATE": "التاريخ المجدول",
   "OPTIONAL": "اختياري",
   "EXPLAIN_WORKOUT_NOT_COMPLETED": "أخبر مدربك لماذا لم تتمكن من إكمال هذه الحصة...",
@@ -4714,6 +4718,12 @@
   "EX_VALID_SAVE_FAILED": "تعذّر حفظ التمرين. يرجى المحاولة مرة أخرى.",
   "EX_VALID_EXISTING_VIDEO": "الفيديو المرفوع الحالي",
   "EX_VALID_REMOVE": "إزالة",
+  "EX_REMOVE_IMAGE": "إزالة الصورة",
+  "EXERCISE_EXISTS": {
+    "TEXT": "«{{name}}» موجود بالفعل.",
+    "USE": "استخدام هذا التمرين",
+    "IN_YOCOACH": "هذا التمرين موجود بالفعل في مكتبة YoCoach: استخدمه."
+  },
   "FOOD_VALID_REQUIRED": "هذا الحقل مطلوب.",
   "FOOD_VALID_NAME_LENGTH": "100 حرف كحد أقصى.",
   "FOOD_VALID_NUMBER": "أدخل رقمًا صالحًا.",
@@ -4748,6 +4758,7 @@
   "FOOD_MACRO_SHORT_F": "د",
   "MEAL_NEW_SERVING": "+ وحدة جديدة…",
   "FOOD_PORTIONS": "عدد الحصص",
+  "FOOD_QUANTITY": "الكمية",
   "FOOD_REPLACED_BY_CLIENT": "استبدله العميل (المخطط: {{planned}})",
   "CLIENT_CAN_SWAP_FOOD": "يمكن لعميلك تغيير هذا الطعام",
   "FOOD_IMPORT_TEMPLATE": "نموذج Excel",
@@ -5097,7 +5108,8 @@
     "NETWORK": "لا يوجد اتصال بالإنترنت. تحقّق من اتصالك ثم أعد المحاولة.",
     "SERVER": "حدثت مشكلة من جهتنا. أعد المحاولة بعد قليل.",
     "INVALID": "بعض المعلومات غير صالحة. تحقّق منها ثم أعد المحاولة.",
-    "OTHER": "حدث خطأ. أعد المحاولة."
+    "OTHER": "حدث خطأ. أعد المحاولة.",
+    "PROGRAM_NOT_FOUND": "هذا البرنامج لم يعد موجودًا."
   },
   "CLOSE_WEEKS": "إغلاق الأسابيع",
   "LANGUAGE": "اللغة",
@@ -6190,7 +6202,9 @@
     "UNLINK_PAYPAL_TITLE": "إزالة حسابك على PayPal؟",
     "UNLINK_PAYPAL_TEXT": "لن يتمكن عملاؤك من الدفع عبر PayPal. يبقى المال المستلم في حسابك على PayPal.",
     "DELETE_OFFER_TITLE": "حذف العرض « {{name}} »؟",
-    "DELETE_OFFER_TEXT": "لا تتغير المدفوعات المطلوبة سابقًا."
+    "DELETE_OFFER_TEXT": "لا تتغير المدفوعات المطلوبة سابقًا.",
+    "CLEAR_SESSION_TEXT": "ستتم إزالة كل تمارين الحصة «{{name}}». تبقى حصص اليوم الأخرى.",
+    "CLEAR_DAY_NOTHING": "لا يحتوي هذا اليوم على أي تمرين لإزالته."
   },
   "REFERRAL_CODE_LABEL": "رمز الإحالة (اختياري)",
   "REFERRAL_CODE_HAVE_ONE": "لديك رمز إحالة؟ اضغط هنا",

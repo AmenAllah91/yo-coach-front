@@ -3841,6 +3841,10 @@
   "MARK_WORKOUT_AS_MISSED": "Mark workout as missed",
   "EXPLAIN_MISSED_WORKOUT": "Let your coach know why you could not complete this workout.",
   "WORKOUT_NAME": "Workout name",
+  "WORKOUT_NAME_OPTIONAL": "Workout name (optional)",
+  "SESSION_NUMBER": "Workout {{number}}",
+  "EXERCISE_PAGES": "Exercise pages",
+  "PAGE_NUMBERS": "Page numbers",
   "SCHEDULED_DATE": "Scheduled date",
   "OPTIONAL": "optional",
   "EXPLAIN_WORKOUT_NOT_COMPLETED": "Tell your coach why you could not complete this workout...",
@@ -4713,6 +4717,12 @@
   "EX_VALID_SAVE_FAILED": "Could not save the exercise. Please try again.",
   "EX_VALID_EXISTING_VIDEO": "Current uploaded video",
   "EX_VALID_REMOVE": "Remove",
+  "EX_REMOVE_IMAGE": "Remove the image",
+  "EXERCISE_EXISTS": {
+    "TEXT": "“{{name}}” already exists.",
+    "USE": "Use this exercise",
+    "IN_YOCOACH": "This exercise already exists in the YoCoach library: use it."
+  },
   "FOOD_VALID_REQUIRED": "This field is required.",
   "FOOD_VALID_NAME_LENGTH": "Maximum 100 characters.",
   "FOOD_VALID_NUMBER": "Enter a valid number.",
@@ -4747,6 +4757,7 @@
   "FOOD_MACRO_SHORT_F": "F",
   "MEAL_NEW_SERVING": "+ New serving…",
   "FOOD_PORTIONS": "Number of servings",
+  "FOOD_QUANTITY": "Quantity",
   "FOOD_REPLACED_BY_CLIENT": "Replaced by the client (planned: {{planned}})",
   "CLIENT_CAN_SWAP_FOOD": "Your client can swap this food",
   "FOOD_IMPORT_TEMPLATE": "Excel template",
@@ -5105,7 +5116,8 @@
     "NETWORK": "No internet connection. Check your connection and try again.",
     "SERVER": "Something went wrong on our side. Try again in a moment.",
     "INVALID": "Some details are not valid. Check them and try again.",
-    "OTHER": "Something went wrong. Try again."
+    "OTHER": "Something went wrong. Try again.",
+    "PROGRAM_NOT_FOUND": "This program no longer exists."
   },
   "CLOSE_WEEKS": "Close weeks",
   "LANGUAGE": "Language",
@@ -6198,7 +6210,9 @@
     "UNLINK_PAYPAL_TITLE": "Remove your PayPal account?",
     "UNLINK_PAYPAL_TEXT": "Your clients will no longer be able to pay with PayPal. The money already received stays in your PayPal account.",
     "DELETE_OFFER_TITLE": "Delete the plan “{{name}}”?",
-    "DELETE_OFFER_TEXT": "Payments already asked do not change."
+    "DELETE_OFFER_TEXT": "Payments already asked do not change.",
+    "CLEAR_SESSION_TEXT": "All the exercises of the workout “{{name}}” will be removed. The day's other workouts stay.",
+    "CLEAR_DAY_NOTHING": "This day has no exercise to remove."
   },
   "REFERRAL_CODE_LABEL": "Referral code (optional)",
   "REFERRAL_CODE_HAVE_ONE": "Have a referral code? Click here",

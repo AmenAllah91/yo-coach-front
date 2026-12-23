@@ -88,8 +88,8 @@ export function workoutDayStatus(day: WorkoutDay | null | undefined): ProgramDay
   if (day.isRestDay || day.restDay) return 'REST';
   const started = sessionsOf(day).filter((session) => !!session?.exercises?.length);
   if (!started.length) return 'EMPTY';
-  const valid = started.every((session) => text(session.name)
-    && session.exercises.every((exercise: any) => exercise && text(exercise.name) && exercise.sets?.length
+  // 2026-12-23: a session needs no name (« Séance 2 » is shown); only its exercises count.
+  const valid = started.every((session) => session.exercises.every((exercise: any) => exercise && text(exercise.name) && exercise.sets?.length
       && exercise.sets.every((set: ExerciseSet) => workoutSetValid(set, setKind(exercise)))));
   return valid ? 'FILLED' : 'INVALID';
 }
@@ -195,7 +195,6 @@ function setIssueKey(set: ExerciseSet | null | undefined, exerciseType?: string 
 export function workoutDayIssue(day: WorkoutDay | null | undefined, dayNumber: number): ProgramIssue | null {
   if (workoutDayStatus(day) !== 'INVALID') return null;
   for (const session of sessionsOf(day!).filter((s) => !!s?.exercises?.length)) {
-    if (!text(session.name)) return { key: 'PROGRAM_ISSUE_SESSION_NAME', params: { day: dayNumber } };
     for (let e = 0; e < session.exercises.length; e++) {
       const exercise = session.exercises[e];
       if (!exercise || !text(exercise.name)) return { key: 'PROGRAM_ISSUE_EXERCISE_NAME', params: { day: dayNumber, exercise: e + 1 } };

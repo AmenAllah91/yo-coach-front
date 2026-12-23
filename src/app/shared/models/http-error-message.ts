@@ -11,3 +11,15 @@ export function httpErrorKey(error: any, fallback = 'HTTP_ERROR.OTHER'): string 
   if (status === 400 || status === 422) return 'HTTP_ERROR.INVALID';
   return fallback;
 }
+
+/**
+ * 2026-12-23: the server's codes for a program (workout or nutrition): PROGRAM_NOT_FOUND (404, « Ce programme n'existe
+ * plus ») and UNEXPECTED_ERROR (500, an error nobody planned). The translation key, or null for another error.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function programErrorKey(error: any): string | null {
+  const code = error?.error?.code;
+  if (code === 'PROGRAM_NOT_FOUND') return 'HTTP_ERROR.PROGRAM_NOT_FOUND';
+  if (code === 'UNEXPECTED_ERROR') return 'HTTP_ERROR.SERVER';
+  return null;
+}

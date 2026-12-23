@@ -88,7 +88,7 @@
 <main class="np-main">
       <!-- The plan could not be read: said, with « Réessayer » (nothing is saved meanwhile). -->
       <div class="np-load-error" *ngIf="cal.loadError && !cal.embedded" role="alert">
-        <p>{{ 'NUTRITION_LOAD_ERROR' | translate }}</p>
+        <p>{{ cal.loadErrorKey | translate }}</p>
         <button type="button" class="np-load-error__retry" (click)="retryLoad()">{{ 'RETRY' | translate }}</button>
       </div>
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
@@ -939,7 +939,7 @@
   <div class="np-foods np-foods--swap">
     <div class="np-foods__head" aria-hidden="true">
       <span class="np-foods__head-food">{{ 'FOOD' | translate }}</span>
-      <span>{{ 'FOOD_PORTIONS' | translate }}</span>
+      <span>{{ 'FOOD_QUANTITY' | translate }}</span>
       <span>{{ 'PROTEIN' | translate }}</span>
       <span>{{ 'CARBS' | translate }}</span>
       <span>{{ 'FAT' | translate }}</span>
@@ -957,28 +957,30 @@
 
       <div class="np-foods__meta">
         <div class="np-foods__qty" *ngIf="!isRecipeMeal(meal) && servingOptions(food).length; else staticFoodQuantity">
+          <!-- 2026-12-23: grams / ml typed as they are (150 g), a piece or a cup as a count (2 × 1 œuf). -->
           <input
             type="number"
             min="0"
-            step="0.25"
+            [step]="lineStep(food)"
             inputmode="decimal"
-            [ngModel]="foodPortions(food)"
-            (ngModelChange)="onFoodPortionsChange(food, meal, $event)"
+            [ngModel]="lineEntry(food)"
+            (ngModelChange)="onFoodEntryChange(food, meal, $event)"
             [class.is-invalid]="!draft.readOnly && foodFixKey(food)"
             [attr.data-fix]="fixPrefix + '-f' + foodIndex"
-            [attr.aria-label]="('FOOD_PORTIONS' | translate) + ' · ' + food.name"
-            [title]="'FOOD_PORTIONS' | translate"
+            [attr.aria-label]="((lineByAmount(food) ? 'FOOD_QUANTITY' : 'FOOD_PORTIONS') | translate) + ' · ' + food.name"
+            [title]="(lineByAmount(food) ? 'FOOD_QUANTITY' : 'FOOD_PORTIONS') | translate"
           />
-          <span class="np-foods__times" aria-hidden="true">×</span>
+          <span class="np-foods__times" aria-hidden="true" *ngIf="!lineByAmount(food)">×</span>
           <select
             (change)="onFoodServingChange(food, meal, $any($event.target).value)"
             [attr.aria-label]="('UNIT' | translate) + ' · ' + food.name"
             [title]="'UNIT' | translate"
           >
             <option *ngFor="let serving of servingOptions(food); let s = index" [value]="s" [selected]="s === servingIndex(food)">
-              {{ serving.size | number:'1.0-2' }} {{ serving.unit | servingUnit }}
+              {{ servingLabel(serving, food) }}
             </option>
           </select>
+          <small class="np-foods__amount" *ngIf="lineAmountLabel(food) as amount">= {{ amount }}</small>
         </div>
         <ng-template #staticFoodQuantity>
           <span class="np-foods__qty"><b>{{ food.quantity }}</b> {{ food.unit | servingUnit }}</span>

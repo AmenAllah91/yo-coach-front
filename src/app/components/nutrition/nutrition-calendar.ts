@@ -1,3 +1,4 @@
+import { programErrorKey } from '@shared/models/http-error-message';
 import { DestroyRef, inject } from '@angular/core';
 import { EMPTY, Observable, catchError } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -153,6 +154,8 @@ export class NutritionCalendar {
 
   /** The plan could not be read: a message and « Réessayer », never an endless « Ouverture du jour… ». */
   loadError = false;
+  /** What the load error says (2026-12-23): « Ce programme n'existe plus » for a removed plan. */
+  loadErrorKey = 'NUTRITION_LOAD_ERROR';
 
   /**
    * The plan to edit: over the client's profile, the one its week card already read (shown at once). A failure sets
@@ -165,6 +168,7 @@ export class NutritionCalendar {
       catchError((error) => {
         console.error('Nutrition plan not loaded:', error);
         this.loadError = true;
+        this.loadErrorKey = programErrorKey(error) || 'NUTRITION_LOAD_ERROR';
         this.editor.draft.loadFailed = true;
         return EMPTY;
       }),

@@ -10,7 +10,8 @@ import { Food as FoodRefDraft, NutritionService } from 'app/service/nutrition.se
 import { ToastService } from 'app/service/toast.service';
 import { FoodServingFormComponent } from '../food-servings/food-serving-form.component';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
-import { NEW_SERVING_OPTION, PlanFoodServing } from '../food-servings/plan-food-serving';
+import { NEW_SERVING_OPTION, PlanFoodServing, servingOptionLabel } from '../food-servings/plan-food-serving';
+import { editableUnit } from '../food-servings/food-serving-rules';
 import { foodPageRange } from '../food-page-range';
 
 /** A food chosen in the modal: a number of servings of one of its units (quantity = servings x serving size). */
@@ -124,6 +125,11 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   addedCount = 0;
   lastAddedName = '';
   readonly serving = new PlanFoodServing(() => this.canEditCatalog);
+
+  /** « g » for a unit typed in grams, « 1 œuf » / « 1 tasse » otherwise. */
+  optionLabel(option: FoodServing): string {
+    return servingOptionLabel(option, this.serving.options, (unit) => editableUnit(unit, this.translate.instant('FOOD_UNIT_PIECE')));
+  }
 
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('quickName') private quickName?: ElementRef<HTMLInputElement>;
