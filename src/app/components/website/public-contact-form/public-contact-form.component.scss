@@ -500,3 +500,165 @@ footer a { color: $muted; }
 // Focus in the coach's color: shown for the keyboard, not after a tap or a click.
 button:focus:not(:focus-visible) { outline: none; }
 button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+
+/* =====================================================================================================
+   Styles of the page (2026-12-23), chosen by the coach so forms do not all look alike.
+   Classic is everything above. Each style keeps the coach's color and the light / dark background.
+   ===================================================================================================== */
+
+/* ----- Side photo: the photo fills one side, the form the other; on a phone, a tall photo on top. ----- */
+.public-page--split {
+  .contact-card { width: min(100%, 1040px); }
+  .cover { height: 240px; }
+  .avatar { top: 202px; }
+}
+
+@container (min-width: 820px) {
+  .public-page--split .contact-card {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+    min-height: 600px;
+  }
+  .public-page--split .cover { grid-column: 1; grid-row: 1 / span 2; height: auto; min-height: 100%; }
+  .public-page--split .cover--photo::after { display: none; }
+  .public-page--split .avatar { position: static; transform: none; grid-column: 2; grid-row: 1; margin: 40px 40px 0; width: 64px; height: 64px; font-size: 21px; }
+  .public-page--split .contact-card .card-body { grid-column: 2; grid-row: 2; padding: 40px 40px 34px; }
+  .public-page--split .contact-card .avatar + .card-body { padding-top: 20px; }
+  .public-page--split h1 { max-width: none; margin: 0 0 8px; font-size: 26px; line-height: 1.25; font-weight: 700; text-align: start; }
+  .public-page--split .intro { max-width: none; margin: 0 0 6px; text-align: start; }
+  .public-page--split .coach-name { text-align: start; }
+  .public-page--split .welcome { text-align: start; }
+  .public-page--split .submit--start { margin: 0; }
+  .public-page--split .trust { justify-content: flex-start; }
+}
+
+@container (max-width: 680px) {
+  .public-page--split .cover { height: 220px; }
+  .public-page--split .avatar { top: 182px; }
+}
+
+/* ----- Full photo: the photo (or the coach's color) behind the whole page, the form on a card. ----- */
+.public-page--immersive {
+  position: relative;
+  isolation: isolate;
+  background: #0d1116;
+
+  /* The card lets the cover reach the page itself: the page holds the photo, not the card. */
+  .contact-card {
+    position: static;
+    width: min(100%, 560px);
+    margin-top: clamp(28px, 10vh, 120px);
+    border: 0;
+    border-radius: 16px;
+    background: light-dark(rgba(255, 255, 255, .96), rgba(29, 33, 37, .95));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  }
+
+  /* One screen high, whatever the form's length (a long form would zoom the photo), fading into the page below. */
+  .contact-card .cover {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: -1;
+    height: max(100vh, 560px);
+    background-position: center top;
+    background-size: cover;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(13, 17, 22, .3) 0%, rgba(13, 17, 22, .6) 65%, #0d1116 100%);
+    }
+  }
+  /* No photo: the coach's color, deep, across the page. */
+  .contact-card .cover:not(.cover--photo) {
+    background: linear-gradient(160deg,
+      color-mix(in srgb, var(--cf-accent, #18abe9) 75%, #000) 0%,
+      color-mix(in srgb, var(--cf-accent, #18abe9) 25%, #06090d) 100%);
+  }
+
+  .avatar { position: static; transform: none; margin: 30px auto 0; }
+  .contact-card .avatar + .card-body { padding-top: 16px; }
+
+  footer, footer a { color: rgba(255, 255, 255, .78); }
+  footer strong { color: #fff; }
+}
+
+/* ----- Minimal: no photo, a big title, a lot of space, underlined fields. ----- */
+.public-page--minimal {
+  background: light-dark(#fff, #14171b);
+
+  .contact-card {
+    width: min(100%, 600px);
+    margin-top: clamp(8px, 6vh, 64px);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .avatar { position: static; transform: none; margin: 0 24px; width: 52px; height: 52px; border: 0; box-shadow: none; font-size: 18px; }
+  .contact-card .card-body { padding: 28px 24px 26px; }
+
+  h1 {
+    max-width: none;
+    margin: 0 0 12px;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -.01em;
+    text-align: start;
+  }
+  .intro { max-width: none; margin: 0 0 10px; font-size: 16px; text-align: start; }
+  .coach-name {
+    margin-bottom: 34px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: start;
+    &::before { content: ''; width: 26px; height: 2px; border-radius: 2px; background: $brand; }
+  }
+
+  .input-wrap > i-feather { display: none; }
+  input[type='text'], input[type='email'], input[type='tel'] {
+    padding-inline: 0;
+    border-width: 0 0 1.5px;
+    border-radius: 0;
+    background: transparent;
+    &:focus { border-color: $brand; box-shadow: none; }
+  }
+  textarea {
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: light-dark(#f4f6f9, #1e2227);
+    &:focus { box-shadow: 0 0 0 2px $brand; }
+  }
+  .submit { border-radius: 999px; }
+
+  .welcome { text-align: start; }
+  .submit--start { margin: 0; }
+  .trust { justify-content: flex-start; }
+}
+/* E-mail and phone in Arabic: no room for an icon here either. */
+.public-page.public-page--minimal[dir] input[type='email'],
+.public-page.public-page--minimal[dir] input[type='tel'] { padding-inline: 0; }
+
+@container (max-width: 680px) {
+  .public-page--minimal h1 { font-size: 30px; }
+  .public-page--minimal .contact-card .card-body { padding: 24px 18px 22px; }
+  .public-page--minimal .avatar { margin: 0 18px; }
+}
+
+/* Phone: the full photo stays visible on top, around a rounded card. */
+@media (max-width: 680px) {
+  .public-page--immersive:not(.public-page--preview) { padding: 0 12px 24px; background: #0d1116; }
+  .public-page--immersive:not(.public-page--preview) .contact-card { margin-top: clamp(110px, 26vh, 220px); border-radius: 16px; }
+  .public-page--minimal:not(.public-page--preview) { background: light-dark(#fff, #14171b); }
+}
+
+/* Inside the coach's editor: the full photo still shows around the card. */
+.public-page--preview.public-page--immersive { padding: 28px 16px; }
+.public-page--preview.public-page--immersive .contact-card { margin-top: 40px; }
