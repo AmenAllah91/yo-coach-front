@@ -73,6 +73,11 @@
       <button type="button" class="afm__create-row" *ngIf="canCreate" (click)="openCreate()">
         <span aria-hidden="true">+</span>{{ 'AFM_CREATE.ROW' | translate:{ name: search.trim() } }}
       </button>
+      <!-- 2026-12-23 : « Riz » existe déjà (accents et majuscules ignorés) : on l'utilise, on ne le crée pas une 2e fois. -->
+      <div class="afm__exists" *ngIf="existingFood as found" role="status">
+        <span>{{ 'FOOD_EXISTS.TEXT' | translate:{ name: found.name } }}</span>
+        <button type="button" class="afm__btn afm__btn--primary" [disabled]="isExcluded(found)" (click)="choose(found)">{{ 'FOOD_EXISTS.USE' | translate }}</button>
+      </div>
 
       <nav class="afm__pager" *ngIf="totalPages > 1" [attr.aria-label]="'PAGE' | translate">
         <button type="button" [attr.aria-label]="'PREVIOUS' | translate" [disabled]="page === 0" (click)="changePage(page - 1)">‹</button>
@@ -132,7 +137,7 @@
     <form class="afm__body afm__quick" *ngIf="step === 'create'" id="afm-quick" (ngSubmit)="saveQuick()" novalidate>
       <label class="afm__field">
         <span>{{ 'AFM_CREATE.NAME' | translate }}</span>
-        <input #quickName type="text" name="quickName" maxlength="100" [(ngModel)]="quick.name" [disabled]="quickSaving" />
+        <input #quickName type="text" name="quickName" maxlength="100" [(ngModel)]="quick.name" (ngModelChange)="serverExisting = null" [disabled]="quickSaving" />
       </label>
       <label class="afm__field">
         <span>{{ 'AFM_CREATE.BASE' | translate }}</span>
@@ -143,29 +148,33 @@
       <div class="afm__grid afm__grid--four">
         <label class="afm__field">
           <span>{{ 'CALORIES' | translate }} (kcal)</span>
-          <input type="number" name="quickKcal" min="0" step="any" inputmode="decimal" [(ngModel)]="quick.calories"
+          <input type="number" name="quickKcal" min="0" max="10000" step="any" inputmode="decimal" [(ngModel)]="quick.calories"
                  [placeholder]="quickCaloriesHint" [disabled]="quickSaving" />
         </label>
         <label class="afm__field">
           <span>{{ 'PROTEIN' | translate }} (g)</span>
-          <input type="number" name="quickProtein" min="0" step="any" inputmode="decimal" [(ngModel)]="quick.protein" [disabled]="quickSaving" />
+          <input type="number" name="quickProtein" min="0" max="10000" step="any" inputmode="decimal" [(ngModel)]="quick.protein" [disabled]="quickSaving" />
         </label>
         <label class="afm__field">
           <span>{{ 'CARBS' | translate }} (g)</span>
-          <input type="number" name="quickCarbs" min="0" step="any" inputmode="decimal" [(ngModel)]="quick.carbs" [disabled]="quickSaving" />
+          <input type="number" name="quickCarbs" min="0" max="10000" step="any" inputmode="decimal" [(ngModel)]="quick.carbs" [disabled]="quickSaving" />
         </label>
         <label class="afm__field">
           <span>{{ 'FAT' | translate }} (g)</span>
-          <input type="number" name="quickFat" min="0" step="any" inputmode="decimal" [(ngModel)]="quick.fat" [disabled]="quickSaving" />
+          <input type="number" name="quickFat" min="0" max="10000" step="any" inputmode="decimal" [(ngModel)]="quick.fat" [disabled]="quickSaving" />
         </label>
       </div>
       <p class="afm__amount">{{ 'AFM_CREATE.KCAL_HINT' | translate }}</p>
       <p class="afm__error" *ngIf="quickTried && quickError" role="alert">{{ quickError | translate }}</p>
+      <div class="afm__exists" *ngIf="quickExisting as found" role="status">
+        <span>{{ 'FOOD_EXISTS.TEXT' | translate:{ name: found.name } }}</span>
+        <button type="button" class="afm__btn afm__btn--primary" (click)="useExisting()">{{ 'FOOD_EXISTS.USE' | translate }}</button>
+      </div>
     </form>
 
     <footer class="afm__foot afm__foot--two" *ngIf="step === 'create'">
       <button type="button" class="afm__btn afm__btn--ghost" [disabled]="quickSaving" (click)="backToList()">{{ 'CANCEL' | translate }}</button>
-      <button type="submit" form="afm-quick" class="afm__btn afm__btn--primary" [disabled]="quickSaving">
+      <button type="submit" form="afm-quick" class="afm__btn afm__btn--primary" [disabled]="quickSaving || !!quickExisting">
         {{ (quickSaving ? 'SAVING' : 'SAVE') | translate }}
       </button>
     </footer>

@@ -21,7 +21,7 @@ import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray } from '@angular/
 import { canMoveExercise, groupMembers, groupTypeOf, isGroupStart, measureOf, warmupCount } from '@shared/models/exercise-groups';
 import { WorkoutPlanFacade } from '../workout-plan.facade';
 import { workoutDayState } from '@shared/models/workout-publication';
-import { ProgramDayState, ProgramSummary, SetField, firstWorkoutIssue, minimumWeeksKept, programDaysError, refusedDaysMessage, setKind, workoutDayStatus, workoutSetProblems, workoutSummary } from '@shared/models/program-days';
+import { MAX_REPS, MAX_SETS, MAX_WEIGHT, ProgramDayState, ProgramSummary, SetField, firstWorkoutIssue, minimumWeeksKept, programDaysError, refusedDaysMessage, setKind, setValueTooHigh, workoutDayStatus, workoutSetProblems, workoutSummary } from '@shared/models/program-days';
 import {
   WorkoutDay,
   WorkoutPlan,
@@ -1576,6 +1576,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   planEditError = '';
   /** La durée réduite attend la confirmation (jours retirés) avant l'enregistrement. */
   private saveAfterDuration = false;
+  /**
+   * 2026-12-23: the days go only when a saved program is saved right after (« Modifier le programme »): « irréversible »
+   * then; otherwise nothing is saved yet and the window says so.
+   */
+  get durationSavesNow(): boolean {
+    return this.saveAfterDuration && !!this.workoutPlan?.id;
+  }
 
   /** Ouvre la fenêtre avec les valeurs actuelles : rien ne change tant que le coach n'enregistre pas. */
   openPlanEdit() {
@@ -2636,9 +2643,15 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   private fieldMessage(exercise: Exercise, set: ExerciseSet | undefined, field: SetField): string {
-    if (field === 'weight') return this.translate.instant('FIX_FIELD_WEIGHT');
+    // 2026-12-23: the server's maximums (1 000 kg, 1 000 reps, 24 h), said on the box before the save.
+    if (field === 'weight') {
+      return this.translate.instant(Number(set?.weight) > MAX_WEIGHT ? 'FIX_FIELD_WEIGHT_MAX' : 'FIX_FIELD_WEIGHT', { max: MAX_WEIGHT });
+    }
     if (field === 'rest') return this.translate.instant('FIX_FIELD_REST');
     const kind = setKind(exercise);
+    if (setValueTooHigh(set, kind)) {
+      return this.translate.instant(kind === 'CARDIO' || kind === 'TIME' ? 'FIX_FIELD_DURATION_MAX' : 'FIX_FIELD_REPS_MAX', { max: MAX_REPS });
+    }
     // Cardio in a superset or a circuit: its field counts reps or seconds, the rule wants seconds (« Secondes »).
     if (kind === 'CARDIO' && exercise.supersetGroupId) return this.translate.instant('FIX_FIELD_CARDIO_GROUP');
     const raw = kind === 'TIME' ? set?.durationSec : kind === 'CARDIO' ? set?.duration : set?.reps;
@@ -2676,6 +2689,9 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
         if (!sets.length) {
           fixes.push({ exerciseId: id, exercise: name, where: '', message: t('FIX_DAY_NO_SET'), field: null });
           continue;
+        }
+        if (sets.length > MAX_SETS) {
+          fixes.push({ exerciseId: id, exercise: name, where: '', message: t('FIX_DAY_TOO_MANY_SETS', { max: MAX_SETS }), field: null });
         }
         const kind = setKind(exercise);
         for (const field of ['value', 'weight', 'rest'] as SetField[]) {

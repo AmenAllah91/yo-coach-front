@@ -540,6 +540,13 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
   planEditError = '';
   /** La durée réduite attend la confirmation (jours retirés) avant l'enregistrement. */
   private saveAfterDuration = false;
+  /**
+   * 2026-12-23: the days go only when a saved program is saved right after (« Modifier le programme »): « irréversible »
+   * then; otherwise nothing is saved yet and the window says so.
+   */
+  get durationSavesNow(): boolean {
+    return this.saveAfterDuration && !!this.draft.currentPlanId;
+  }
 
   /** Ouvre la fenêtre avec les valeurs actuelles : rien ne change tant que le coach n'enregistre pas. */
   openPlanEdit() {
@@ -696,10 +703,20 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
     const cheatMeal = !day.cheatMeal;
     day.cheatMeal = cheatMeal;
     if (cheatMeal) {
+      // « Remettre des repas » gives these meals back (this visit of the editor).
+      this.draft.rememberFreedContent(day);
       day.refeedDay = false;
       day.meals = [];
     } else if (!day.meals?.length) {
-      this.addMeal();
+      // 2026-12-23: the meals it had before « Jour libre », else the meals of a new day (not a single one).
+      const before = this.draft.takeFreedContent(day);
+      if (before?.meals?.length) {
+        day.meals = before.meals;
+        this.updateDayTotals(day);
+      } else {
+        this.addDefaultMeals();
+        this.updateDayTotals(day);
+      }
     }
   }
 

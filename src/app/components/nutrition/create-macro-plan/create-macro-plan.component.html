@@ -669,9 +669,9 @@
     <div>
       <h2 class="duration-confirm__title">{{ 'DELETE_DAYS_FROM_PLAN' | translate }}</h2>
       <p class="duration-confirm__text">
-        {{ 'DURATION_REDUCTION_WARNING' | translate:{weeks: pendingDurationWeeks, days: pendingDurationRemovedDays} }}
+        {{ (durationSavesNow ? 'DURATION_REDUCTION_WARNING' : 'DURATION_REDUCTION_DRAFT') | translate:{weeks: pendingDurationWeeks, days: pendingDurationRemovedDays} }}
       </p>
-      <p class="duration-confirm__hint">{{ 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' | translate }}</p>
+      <p class="duration-confirm__hint">{{ (durationSavesNow ? 'ACTION_CANNOT_BE_UNDONE_AFTER_CONFIRM' : 'DURATION_REDUCTION_NOT_SAVED') | translate }}</p>
     </div>
     <div class="duration-confirm__actions">
       <button type="button" class="duration-confirm__btn duration-confirm__btn--ghost" (click)="cancelDurationReduction(); afterDurationChoice()">

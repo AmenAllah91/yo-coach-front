@@ -1,6 +1,6 @@
 import { MacroTargets, MacroTrackingMode, Meal, MealDay } from '@shared/models/MealPlan';
 import {
-  TargetField, TargetProblem, foodLineProblem, nutritionDayStatus, nutritionMealStatus, targetProblems,
+  MAX_SERVINGS, TargetField, TargetProblem, foodLineProblem, nutritionDayStatus, nutritionMealStatus, targetProblems,
 } from '@shared/models/program-days';
 
 /*
@@ -18,7 +18,7 @@ export interface NutritionFix {
 
 const TARGET_LABELS: Record<TargetField, string> = { proteinG: 'PROTEIN', carbsG: 'CARBS', fatG: 'FAT', calories: 'CALORIES' };
 const TARGET_MESSAGES: Record<TargetProblem, string> = { REQUIRED: 'FIX_FIELD_MACRO_REQUIRED', NEGATIVE: 'FIX_FIELD_NEGATIVE' };
-const FOOD_MESSAGES = { NAME: 'FIX_DAY_FOOD_NAME', QUANTITY: 'FIX_FIELD_ABOVE_ZERO', UNIT: 'FIX_DAY_FOOD_UNIT' } as const;
+const FOOD_MESSAGES = { NAME: 'FIX_DAY_FOOD_NAME', QUANTITY: 'FIX_FIELD_ABOVE_ZERO', QUANTITY_MAX: 'FIX_FIELD_QUANTITY_MAX', UNIT: 'FIX_DAY_FOOD_UNIT' } as const;
 
 /** The message key of a macro box to fix, or ''. */
 export function targetFixKey(targets: MacroTargets | null | undefined, field: TargetField): string {
@@ -60,6 +60,10 @@ export function nutritionDayFixes(
     }
     if (meal.servings !== null && meal.servings !== undefined && Number(meal.servings) <= 0) {
       fixes.push({ key: `m${m}`, where: name, message: t('FIX_DAY_SERVINGS') });
+      return;
+    }
+    if (meal.servings !== null && meal.servings !== undefined && Number(meal.servings) > MAX_SERVINGS) {
+      fixes.push({ key: `m${m}`, where: name, message: t('FIX_DAY_SERVINGS_MAX') });
       return;
     }
     (meal.foods || []).forEach((food, f) => {
