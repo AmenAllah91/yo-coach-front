@@ -9,10 +9,17 @@
       </div>
     </div>
 
-    <button type="button" class="tasks-btn-primary" appWriteAction (click)="openCreateTask()">
-      <i-feather name="plus"></i-feather>
-      {{ 'TASKS_ADD' | translate }}
-    </button>
+    <!-- Two buttons, one for each (2026-12-23): a habit was hidden behind « Ajouter une tâche ». -->
+    <div class="tasks-head__actions">
+      <button type="button" class="tasks-btn-ghost" appWriteAction (click)="openCreateTask(undefined, false)">
+        <i-feather name="plus"></i-feather>
+        {{ 'TASKS_ADD_TASK_ONLY' | translate }}
+      </button>
+      <button type="button" class="tasks-btn-primary" appWriteAction (click)="openCreateHabit()">
+        <i-feather name="plus"></i-feather>
+        {{ 'TASKS_ADD_HABIT_ONLY' | translate }}
+      </button>
+    </div>
   </header>
 
   <!-- « Assigner à plusieurs clients »: sending to the other clients, then who did not get it (2026-12-09). -->
@@ -139,6 +146,10 @@
       <i-feather name="edit-2"></i-feather>
       {{ (taskMenu.task.kind === 'habit' ? 'TASKS_EDIT_HABIT' : 'TASKS_EDIT_TASK') | translate }}
     </button>
+    <button *ngIf="canStop(taskMenu.task)" type="button" role="menuitem" (click)="stopHabit()">
+      <i-feather name="pause-circle"></i-feather>
+      {{ 'TASKS_STOP_HABIT' | translate }}
+    </button>
     <button type="button" role="menuitem" class="danger" (click)="deleteTask()">
       <i-feather name="trash-2"></i-feather>
       {{ (taskMenu.task.kind === 'habit' ? 'TASKS_DELETE_HABIT' : 'TASKS_DELETE_TASK') | translate }}
@@ -164,7 +175,7 @@
       <div class="tasks-modal__body">
         <div class="task-types">
           <button
-            *ngFor="let type of taskTypes"
+            *ngFor="let type of shownTaskTypes"
             type="button"
             class="task-type"
             [ngClass]="'kind-' + type.kind"
@@ -267,7 +278,7 @@
               <select id="habitUnit" name="habitUnit" class="habit-input" [(ngModel)]="habit.unit">
                 <option *ngFor="let unit of units" [value]="unit">{{ ('TASKS_UNIT_' + unit) | translate }}</option>
               </select>
-              <span class="habit-per">{{ 'TASKS_PER_DAY' | translate }}</span>
+              <span class="habit-per">{{ (habit.repeat === 'WEEKLY' ? 'TASKS_PER_CHOSEN_DAY' : 'TASKS_PER_DAY') | translate }}</span>
             </div>
             <input
               *ngIf="habit.unit === 'CUSTOM'"

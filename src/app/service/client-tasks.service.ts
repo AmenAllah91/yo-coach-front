@@ -93,6 +93,8 @@ export class ClientTasksService {
     return this.http.patch<void>(`${this.url}/habits/${id}/occurrences/${date}/comment`, { comment });
   }
   createHabit(value: HabitPayload) { return this.http.post<HabitPayload>(`${this.url}/habits`, value, { headers: { 'X-Skip-Loader': 'true' } }); }
+  /** « Arrêter » (2026-12-23): no day from today on, the days already lived stay. */
+  stopHabit(id: string) { return this.http.post<void>(`${this.url}/habits/${id}/stop`, {}, { headers: { 'X-Skip-Loader': 'true' } }); }
   updateHabit(id: string, value: HabitPayload) { return this.http.put<HabitPayload>(`${this.url}/habits/${id}`, value, { headers: { 'X-Skip-Loader': 'true' } }); }
   deleteHabit(id: string) { return this.http.delete<void>(`${this.url}/habits/${id}`, { headers: { 'X-Skip-Loader': 'true' } }); }
   setHabitCompletion(id: string, date: string, completed: boolean, completedValue?: number) {
