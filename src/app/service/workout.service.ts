@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, Subject, concat, of, tap } from 'rxjs';
+import { Observable, Subject, catchError, concat, map, of, tap } from 'rxjs';
 import { withUploadProgress } from '@shared/models/program-file-check';
 import { environment } from '../../environments/environment';
 import { WorkoutPlan } from '@shared/models/workout.models';
@@ -264,10 +264,28 @@ export class WorkoutService {
     return this.http.patch<WorkoutPlan>(`${this.apiUrl}${id}/file/details`, { name, details: details ?? '' });
   }
 
-  replaceWorkoutFile(id: string, file: File, onProgress?: (percent: number) => void): Observable<WorkoutPlan> {
+  /**
+   * `applyToClients` (library file, 2026-12-23): the clients' copies running or to come get the new file too, and
+   * those clients are told; the answer's `clientsUpdated` says how many.
+   */
+  replaceWorkoutFile(id: string, file: File, onProgress?: (percent: number) => void, applyToClients = false): Observable<WorkoutPlan & { clientsUpdated?: number }> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.put<WorkoutPlan>(`${this.apiUrl}${id}/file/replace`, formData, { reportProgress: true, observe: 'events' }).pipe(withUploadProgress(onProgress));
+    const query = applyToClients ? '?applyToClients=true' : '';
+    return this.http.put<WorkoutPlan & { clientsUpdated?: number }>(`${this.apiUrl}${id}/file/replace${query}`, formData, { reportProgress: true, observe: 'events' })
+      .pipe(withUploadProgress(onProgress));
+  }
+
+  /** Client copies of this library file still running or to come: `{ active: 3 }` (0 when it cannot be read). */
+  fileClientCopies(id: string): Observable<{ active: number }> {
+    return this.http.get<{ active: number }>(`${this.apiUrl}${id}/file/client-copies`, { headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(map(answer => ({ active: Math.max(0, Number(answer?.active) || 0) })), catchError(() => of({ active: 0 })));
+  }
+
+  /** The CLIENT opened the file (« Ouvert par le client le 12 déc. » for the coach): fire and forget. */
+  markFileOpened(id: string): void {
+    if (!id) return;
+    this.http.post(`${this.apiUrl}${id}/file/opened`, {}, { headers: { 'X-Skip-Loader': 'true' } }).subscribe({ error: () => undefined });
   }
 
   /** « Modifier les dates » (backlog-programmes.md CD-01): the next programs are shifted unless `overlap` is REMOVE. */

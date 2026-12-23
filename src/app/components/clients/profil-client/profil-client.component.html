@@ -660,6 +660,7 @@
         (openCalendar)="openCalendarAt('workout', $event)"
         (message)="openChatPanel($event)"
         (previewAsClient)="openClientPreview('workouts', true)"
+        (importFile)="openFileWorkoutImportModal()"
       />
     </div>
 
@@ -1496,7 +1497,7 @@
   <div class="profile-file-import-modal">
     <div class="profile-file-import-header">
       <div>
-        <h3>{{ 'IMPORT_WORKOUT_PROGRAM' | translate }}</h3>
+        <h3>{{ 'PROGRAM_FILES.IMPORT_WORKOUT_TITLE' | translate }}</h3>
         <p>{{ 'IMPORT_FILE_FOR_CLIENT_HINT' | translate }}</p>
       </div>
 
@@ -1523,7 +1524,8 @@
         (change)="onProfileWorkoutFileSelected($event)"
       />
 
-      <div class="profile-file-dropzone" (click)="browseProfileWorkoutFile()" [class.has-file]="profileImportWorkoutFile">
+      <div class="profile-file-dropzone" (click)="browseProfileWorkoutFile()" [class.has-file]="profileImportWorkoutFile"
+           appFileDrop [fileDropDisabled]="profileImportSaving" (fileDropped)="setProfileWorkoutFile($event)">
         <div class="profile-file-upload-icon">↥</div>
 
         <ng-container *ngIf="!profileImportWorkoutFile; else selectedProfileFile">
@@ -1601,7 +1603,7 @@
   <div class="profile-file-import-modal">
     <div class="profile-file-import-header">
       <div>
-        <h3>{{ 'IMPORT_NUTRITION_PROGRAM' | translate }}</h3>
+        <h3>{{ 'PROGRAM_FILES.IMPORT_NUTRITION_TITLE' | translate }}</h3>
         <p>{{ 'IMPORT_FILE_FOR_CLIENT_HINT' | translate }}</p>
       </div>
 
@@ -1628,7 +1630,8 @@
         (change)="onProfileNutritionFileSelected($event)"
       />
 
-      <div class="profile-file-dropzone" (click)="browseProfileNutritionFile()" [class.has-file]="profileImportNutritionFile">
+      <div class="profile-file-dropzone" (click)="browseProfileNutritionFile()" [class.has-file]="profileImportNutritionFile"
+           appFileDrop [fileDropDisabled]="profileImportNutritionSaving" (fileDropped)="setProfileNutritionFile($event)">
         <div class="profile-file-upload-icon">↥</div>
 
         <ng-container *ngIf="!profileImportNutritionFile; else selectedProfileNutritionFile">

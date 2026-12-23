@@ -25,7 +25,7 @@
       <p class="pfl-label">{{ section.title | translate }} <b>{{ section.rows.length }}</b></p>
 
       <article *ngFor="let row of section.rows; trackBy: trackRow" class="pfl-row" [class.pfl-row--current]="section.key === 'current'">
-        <span class="pfl-badge" [class.pfl-badge--excel]="row.item.fileKind === 'EXCEL'">{{ row.item.fileKind === 'EXCEL' ? 'XLS' : 'PDF' }}</span>
+        <span class="pfl-badge" [class.pfl-badge--excel]="row.item.fileKind === 'EXCEL'">{{ row.item.fileKind === 'EXCEL' ? 'Excel' : 'PDF' }}</span>
 
         <div class="pfl-main">
           <strong class="pfl-name">{{ row.item.name }}</strong>
@@ -37,6 +37,10 @@
             <span *ngIf="week(row) as w" class="pfl-week">{{ 'PROGRAM_FILES.DAY_CARD_WEEK' | translate: { week: w.week, weeks: w.weeks } }}</span>
             <span class="pfl-done">{{ doneLabel(row) }}</span>
           </div>
+          <!-- « Ouvert par le client le 12 déc. » (2026-12-23), only when the server tells it. -->
+          <span *ngIf="openedLabel(row) as opened" class="pfl-opened" [class.pfl-opened--never]="!row.item.fileLastOpenedAt">
+            <i-feather [name]="row.item.fileLastOpenedAt ? 'eye' : 'eye-off'"></i-feather>{{ opened }}
+          </span>
         </div>
 
         <div class="pfl-actions">

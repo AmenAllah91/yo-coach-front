@@ -41,11 +41,14 @@ interface ReplacementOption { item: FoodReplacementGroupItem; groupId?: string; 
  * (upcoming / past), nutrition files, the day page (macro charts, meals with recipe, foods and swaps, meal
  * reports and photos, daily feedback, complete day / off-plan).
  */
-import { programFileOpenErrorKey } from '@shared/models/program-file-check';
+import { programFileClientSaveName, programFileOpenErrorKey } from '@shared/models/program-file-check';
 import { clientCanSwapFromIds, swappableIdsFromServer } from 'app/components/nutrition/food-servings/client-swap-mark';
 import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
+import { openPdfWindow, printInWindow, programForDate } from '@shared/program-pdf/program-pdf';
 @Component({
   selector: 'app-client-nutrition',
   standalone: true,
@@ -641,6 +644,12 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
     this.fileReturnView = this.view === 'list' ? 'list' : 'files';
     this.openedFile = file;
     this.view = 'file';
+    this.markFileOpened(file);
+  }
+
+  /** The coach sees « Ouvert par le client le 12 déc. » (2026-12-23). Never for the coach's « Voir comme mon client ». */
+  private markFileOpened(file: FileProgram): void {
+    if (!this.previewMode && file?.plan?.id) this.nutritionService.markFileOpened(file.plan.id);
   }
   closeFile(): void { this.openedFile = null; this.view = this.fileReturnView; }
 
@@ -686,10 +695,11 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = String(file.plan.originalFileName || file.plan.fileName || `${file.plan.name}.${file.type === 'EXCEL' ? 'xlsx' : 'pdf'}`)
-          .replace(/[\\/:*?"<>|]/g, '_');
+        // The program's name, never the coach's own file name (« prog_Karim_v3_final.pdf »).
+        link.download = programFileClientSaveName(file.plan, file.type);
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.markFileOpened(file);
         this.showToast(this.t(`File downloaded: ${link.download}`, `Fichier téléchargé : ${link.download}`), 'success');
       },
       error: (error: any) => this.showToast(this.translate.instant(programFileOpenErrorKey(error, true)), 'error'),
@@ -1247,33 +1257,44 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
 
   closeCelebration(): void { this.celebration = null; }
 
-  // PDF of the plan (web print preview, mobile "Export PDF")
-  get pdfDays(): { date: Date; day: any }[] {
-    if (!this.item) return [];
-    const plan = this.item.plan;
-    return (plan.mealDays || []).map((day: any) => ({ date: this.dayDate(plan, day) || this.today, day }))
-      .sort((a: { date: Date }, b: { date: Date }) => a.date.getTime() - b.date.getTime());
+  /**
+   * The plan in PDF (audit 2026-12-23): the same page as the coach's export (client, coach, dates, P/G/L), in the
+   * coach's colors, printed by the browser. A button of the plan, not of one day.
+   */
+  private readonly programPdf = inject(ProgramPdfService);
+  private readonly pdfSanitizer = inject(DomSanitizer);
+  pdfPlan: any = null;
+  pdfHtml = '';
+  pdfPreview: SafeHtml | null = null;
+
+  /** The plan of the day picked (else the one running today, the next one, the last one). */
+  get pdfProgram(): any {
+    return programForDate(this.builderPlans, 'mealDays', this.selectedDate);
   }
-  pdfMeals(day: any): any[] { return clientVisibleMeals(day); }
-  pdfTarget(day: any): NutritionTotals { return targetTotals(day); }
-  formatLongDate(date: Date | null): string {
-    return date ? new Intl.DateTimeFormat(this.locale, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }).format(date) : '—';
+
+  async openPdfPreview(plan: any = this.pdfProgram): Promise<void> {
+    if (!plan) return;
+    this.pdfPlan = plan;
+    this.pdfHtml = '';
+    this.pdfPreview = null;
+    this.showPdfPreview = true;
+    const html = await this.programPdf.nutritionHtml(plan, { clientName: this.programPdf.clientNameOf(plan) });
+    if (this.pdfPlan !== plan) return;
+    this.pdfHtml = html;
+    this.pdfPreview = this.pdfSanitizer.bypassSecurityTrustHtml(html);
+  }
+
+  closePdfPreview(): void {
+    this.showPdfPreview = false;
+    this.pdfPlan = null;
+    this.pdfPreview = null;
   }
 
   downloadPdf(): void {
-    const preview = document.querySelector('.cn-pdf-document');
-    if (!preview) return;
-    const win = window.open('', '_blank', 'width=960,height=800');
+    if (!this.pdfHtml) return;
+    const win = openPdfWindow();
     if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'), 'error'); return; }
-    const title = String(this.item?.plan?.name || 'nutrition-plan').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
-    win.document.close();
-    win.focus();
-    // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
-    let printed = false;
-    const print = () => { if (!printed) { printed = true; win.print(); } };
-    win.addEventListener('load', () => setTimeout(print, 50));
-    setTimeout(print, 1500);
+    printInWindow(win, this.pdfHtml);
   }
 
   // -------------------------------------------------------------------------
@@ -1288,17 +1309,3 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
   trackByDay = (_: number, item: DayItem) => `${item.plan?.id}-${item.day?.id}-${dateKey(item.date)}`;
   trackByMeal = (index: number, meal: any) => meal?.id || index;
 }
-
-const PDF_PRINT_STYLES = `
-  @page{size:A4;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-  body{margin:0;color:#0f1b2d;font-family:Arial,Helvetica,sans-serif}
-  .cn-pdf-brand{color:#1e9e63;font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-  h1{margin:20px 0 8px;font-size:26px}p{color:#546175;line-height:1.5}
-  .cn-pdf-day{margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;break-inside:avoid}
-  .cn-pdf-day h2{margin:0;padding:9px 12px;background:#1e9e63;color:#fff;font-size:12px}
-  .cn-pdf-totals{padding:8px 12px;font-size:11px;color:#546175;border-bottom:1px solid #eef1f4}
-  .cn-pdf-meal{padding:8px 12px 2px;font-size:12px;font-weight:700}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:5px 12px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
-  .cn-pdf-empty{margin:0;padding:12px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
-  .cn-pdf-intro{color:#546175;line-height:1.5;white-space:pre-line}
-`;
