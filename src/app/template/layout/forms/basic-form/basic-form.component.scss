@@ -266,3 +266,13 @@ label{
   }
 
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.btn-save:hover:not(:disabled),
+.btn-save:active:not(:disabled),
+.btn-save:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

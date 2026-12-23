@@ -225,6 +225,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__btn:disabled { opacity: .5; cursor: not-allowed; }
     .cd__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
     .cd__btn--primary { border: 1px solid #0c86c8; background: #0c86c8; color: #fff; }
+    .cd__btn--primary:hover:not(:disabled), .cd__btn--primary:active:not(:disabled), .cd__btn--primary:focus-visible { background: var(--yc-logo-blue) !important; background-image: none !important; border-color: var(--yc-logo-blue) !important; color: #fff !important; }
     @media (max-width: 520px) {
       .cd { padding: 0; align-items: end; }
       .cd__card { width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0; }

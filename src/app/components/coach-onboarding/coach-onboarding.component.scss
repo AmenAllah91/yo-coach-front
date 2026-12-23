@@ -136,3 +136,13 @@ small { display:block; color:#1597c6; font-size:12px; margin-top:4px; }
 @media (min-width:641px) and (max-width:900px) {
   .ranges { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.primary-btn:hover:not(:disabled),
+.primary-btn:active:not(:disabled),
+.primary-btn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

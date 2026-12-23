@@ -3753,3 +3753,19 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.fb-btn--primary:hover:not(:disabled),
+.fb-btn--primary:active:not(:disabled),
+.fb-btn--primary:focus-visible,
+.btn-black:hover:not(:disabled),
+.btn-black:active:not(:disabled),
+.btn-black:focus-visible,
+.fb-savebtn:hover:not(:disabled),
+.fb-savebtn:active:not(:disabled),
+.fb-savebtn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

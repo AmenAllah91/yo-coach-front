@@ -566,3 +566,19 @@
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.choice-card > button:hover:not(:disabled),
+.choice-card > button:active:not(:disabled),
+.choice-card > button:focus-visible,
+.blue-button:hover:not(:disabled),
+.blue-button:active:not(:disabled),
+.blue-button:focus-visible,
+.button--primary:hover:not(:disabled),
+.button--primary:active:not(:disabled),
+.button--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

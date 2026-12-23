@@ -122,3 +122,13 @@
   background: #22aaf0;
   color: #ffffff;
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.eqc__btn--primary:hover:not(:disabled),
+.eqc__btn--primary:active:not(:disabled),
+.eqc__btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

@@ -52,6 +52,7 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn--danger { border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
     .cd-btn--primary { border: 1px solid light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
+    .cd-btn--primary:hover:not(:disabled), .cd-btn--primary:active:not(:disabled), .cd-btn--primary:focus-visible { background: var(--yc-logo-blue) !important; background-image: none !important; border-color: var(--yc-logo-blue) !important; color: #fff !important; }
     .cd--primary .cd-icon { background: light-dark(#e2e8f0, #2a3038); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 2px; }
   `],

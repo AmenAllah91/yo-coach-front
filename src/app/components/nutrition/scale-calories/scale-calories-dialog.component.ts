@@ -100,6 +100,7 @@ import { intlLocale } from '@shared/i18n/app-lang';
       font-weight: 700; cursor: pointer; }
     .scd__btn--ghost { border-color: light-dark(#e6e9ee, #34383e); color: light-dark(#0f172a, #e8ecf6); background: light-dark(#f1f5f9, #15181d); }
     .scd__btn--primary { color: #fff; background: #0f172a; }
+    .scd__btn--primary:hover:not(:disabled), .scd__btn--primary:active:not(:disabled), .scd__btn--primary:focus-visible { background: var(--yc-logo-blue) !important; background-image: none !important; border-color: var(--yc-logo-blue) !important; color: #fff !important; }
     .scd__btn--primary:disabled { opacity: 0.45; cursor: not-allowed; }
     @media (max-width: 640px) {
       .scd { align-items: flex-end; padding: 0; }
