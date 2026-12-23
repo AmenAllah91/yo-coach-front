@@ -776,4 +776,9 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "Plan in PDF": "البرنامج الغذائي بصيغة PDF",
   "Print / save as PDF": "طباعة / حفظ بصيغة PDF",
   "PDF / Excel program": "برنامج PDF / Excel",
+  "How are you today?": "كيف حالك اليوم؟",
+  "Just for you: your coach does not see it.": "لك وحدك: مدربك لا يراه.",
+  "No connection. Try again.": "لا يوجد اتصال. أعد المحاولة.",
+  "Bad": "سيئ",
+  "So-so": "متوسط",
 };
