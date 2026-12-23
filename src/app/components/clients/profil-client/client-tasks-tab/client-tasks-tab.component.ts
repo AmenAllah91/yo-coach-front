@@ -34,7 +34,31 @@ interface CalendarTask {
 interface CalendarDay { date: Date; key: string; isToday: boolean; isPast: boolean; tasks: CalendarTask[]; }
 interface TaskMenu { day: CalendarDay; task: CalendarTask; top: number; left: number; }
 interface TaskTypeOption { kind: TaskKind; icon: string; titleKey: string; descriptionKey: string; examplesKey: string; }
-interface HabitPreset { name: string; goal: string; icon: string; tone: string; value?: number; unit?: string; }
+/**
+ * A ready-made habit (2026-12-23): its name in the coach's language, and the same 12 habits, goals and days as the
+ * coach app (they were in English, and « 3 times a week » created a habit for every day).
+ */
+interface HabitPreset { key: string; name: string; goal: string; icon: string; tone: string; value: number; unit: string; customUnitKey?: string; days?: string[]; }
+type HabitPresetDef = Omit<HabitPreset, 'name' | 'goal'>;
+const PRESETS: Record<string, HabitPresetDef> = {
+  WATER: { key: 'WATER', icon: 'droplets', tone: 'sky', value: 8, unit: 'CUSTOM', customUnitKey: 'TASKS_PRESET_UNIT_GLASSES' },
+  LOG_MEALS: { key: 'LOG_MEALS', icon: 'utensils', tone: 'amber', value: 3, unit: 'TIMES' },
+  WALK: { key: 'WALK', icon: 'footprints', tone: 'green', value: 8000, unit: 'STEPS' },
+  SLEEP: { key: 'SLEEP', icon: 'moon', tone: 'violet', value: 8, unit: 'HOURS' },
+  CARDIO: { key: 'CARDIO', icon: 'heart-pulse', tone: 'rose', value: 30, unit: 'MINUTES', days: ['MONDAY', 'WEDNESDAY', 'FRIDAY'] },
+  VEGETABLES: { key: 'VEGETABLES', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
+  MORNING_RUN: { key: 'MORNING_RUN', icon: 'person-standing', tone: 'orange', value: 20, unit: 'MINUTES' },
+  STRETCHING: { key: 'STRETCHING', icon: 'accessibility', tone: 'sky', value: 10, unit: 'MINUTES' },
+  YOGA: { key: 'YOGA', icon: 'flower-2', tone: 'violet', value: 20, unit: 'MINUTES', days: ['TUESDAY', 'THURSDAY'] },
+  FRUITS: { key: 'FRUITS', icon: 'apple', tone: 'rose', value: 2, unit: 'SERVINGS' },
+  PROTEIN: { key: 'PROTEIN', icon: 'fish', tone: 'sky', value: 3, unit: 'SERVINGS' },
+  VITAMINS: { key: 'VITAMINS', icon: 'pill', tone: 'amber', value: 1, unit: 'TIMES' },
+};
+const PRESET_GROUPS: { titleKey: string; keys: string[] }[] = [
+  { titleKey: 'TASKS_HABITS_POPULAR', keys: ['WATER', 'LOG_MEALS', 'WALK', 'SLEEP', 'CARDIO', 'VEGETABLES'] },
+  { titleKey: 'TASKS_HABITS_EXERCISE', keys: ['MORNING_RUN', 'WALK', 'STRETCHING', 'CARDIO', 'YOGA'] },
+  { titleKey: 'TASKS_HABITS_NUTRITION', keys: ['WATER', 'VEGETABLES', 'FRUITS', 'PROTEIN', 'VITAMINS', 'LOG_MEALS'] },
+];
 interface HabitCategory { titleKey: string; habits: HabitPreset[]; }
 /** Fields shared by the client progress and body metrics forms, the ones the Tasks backend stores. */
 interface TaskRequestForm { title: string; note: string; date: string; reminder: boolean; reminderTime: string; allowComments: boolean; }
@@ -52,7 +76,7 @@ export class ClientTasksTabComponent implements OnChanges {
   @Input() archived = false;
   private canCoach(): boolean {
     if (!this.archived) return true;
-    this.toast.error('This client is archived. Reactivate the client to continue coaching.');
+    this.toast.error(this.translate.instant('ARCHIVED_CLIENT_NOTICE'));
     return false;
   }
   @Input() clientName = '';
@@ -98,7 +122,16 @@ export class ClientTasksTabComponent implements OnChanges {
   taskSaving = false;
   taskSaveError = '';
   readonly weekOptions: WeeksShown[] = [1, 2, 4];
-  readonly weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  /** Mon … Sun initials in the coach's language (they were English letters). 2026-12-07 was a Monday. */
+  get weekdayInitials(): string[] {
+    const lang = this.translate.currentLang || 'fr';
+    let format: Intl.DateTimeFormat;
+    try { format = new Intl.DateTimeFormat(lang, { weekday: 'narrow' }); } catch { format = new Intl.DateTimeFormat('fr', { weekday: 'narrow' }); }
+    const initials = Array.from({ length: 7 }, (_, i) => format.format(new Date(2026, 11, 7 + i, 12)));
+    if (initials.join() !== this.initials.join()) this.initials = initials;
+    return this.initials;
+  }
+  private initials: string[] = [];
   readonly units = ['TIMES', 'MINUTES', 'HOURS', 'LITERS', 'SERVINGS', 'STEPS', 'CUSTOM'];
   readonly nameMax = 90;
   readonly taskTypes: TaskTypeOption[] = [
@@ -109,23 +142,27 @@ export class ClientTasksTabComponent implements OnChanges {
     // The check-in tasks already sent still show and open as before.
     { kind: 'habit', icon: KIND_ICON.habit, titleKey: 'TASKS_TYPE_HABIT', descriptionKey: 'TASKS_TYPE_HABIT_DESC', examplesKey: 'TASKS_TYPE_HABIT_EXAMPLES' },
   ];
-  readonly habitCategories: HabitCategory[] = [
-    { titleKey: 'TASKS_HABITS_POPULAR', habits: [
-      { name: 'Drink water', goal: '8 cups a day', icon: 'droplets', tone: 'sky', value: 8, unit: 'TIMES' }, { name: 'Log meals', goal: '1 time a day', icon: 'utensils', tone: 'amber', value: 1, unit: 'TIMES' },
-      { name: 'Walk outdoors', goal: '30 minutes a day', icon: 'footprints', tone: 'green', value: 30, unit: 'MINUTES' }, { name: 'Sleep 8+ hours', goal: '5 times a week', icon: 'moon', tone: 'violet', value: 8, unit: 'HOURS' },
-      { name: 'Cardio workout', goal: '3 times a week', icon: 'heart-pulse', tone: 'rose', value: 1, unit: 'TIMES' }, { name: 'Eat vegetables', goal: '3 servings a day', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
-    ] },
-    { titleKey: 'TASKS_HABITS_EXERCISE', habits: [
-      { name: 'Morning run', goal: '15 minutes a day', icon: 'person-standing', tone: 'orange', value: 15, unit: 'MINUTES' }, { name: 'Walk outdoors', goal: '30 minutes a day', icon: 'footprints', tone: 'green', value: 30, unit: 'MINUTES' },
-      { name: 'Daily stretching', goal: '1 time a day', icon: 'accessibility', tone: 'sky', value: 1, unit: 'TIMES' }, { name: 'Cardio workout', goal: '3 times a week', icon: 'heart-pulse', tone: 'rose', value: 1, unit: 'TIMES' },
-      { name: 'Try new yoga pose', goal: '2 times a week', icon: 'flower-2', tone: 'violet', value: 1, unit: 'TIMES' },
-    ] },
-    { titleKey: 'TASKS_HABITS_NUTRITION', habits: [
-      { name: 'Drink water', goal: '8 cups a day', icon: 'droplets', tone: 'sky', value: 8, unit: 'TIMES' }, { name: 'Eat vegetables', goal: '3 servings a day', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
-      { name: 'Eat fruits', goal: '2 servings a day', icon: 'apple', tone: 'rose', value: 2, unit: 'SERVINGS' }, { name: 'Eat low-fat protein', goal: '5 servings a week', icon: 'fish', tone: 'sky', value: 1, unit: 'SERVINGS' },
-      { name: 'Take daily vitamins', goal: '1 time a day', icon: 'pill', tone: 'amber', value: 1, unit: 'TIMES' }, { name: 'Log meals', goal: '1 time a day', icon: 'utensils', tone: 'amber', value: 1, unit: 'TIMES' },
-    ] },
-  ];
+  /** Built in the coach's language each time it is read (the language can change while the page is open). */
+  get habitCategories(): HabitCategory[] {
+    // Kept while the language and its texts stay the same: the same cards, not new ones at each refresh of the page.
+    const stamp = (this.translate.currentLang || '') + '|' + this.translate.instant('TASKS_PRESET_WATER');
+    if (stamp !== this.presetStamp) {
+      this.presetStamp = stamp;
+      this.presetCategories = PRESET_GROUPS.map(group => ({ titleKey: group.titleKey, habits: group.keys.map(key => this.presetOf(PRESETS[key])) }));
+    }
+    return this.presetCategories;
+  }
+  private presetStamp = '';
+  private presetCategories: HabitCategory[] = [];
+  private presetOf(def: HabitPresetDef): HabitPreset {
+    const name = this.translate.instant('TASKS_PRESET_' + def.key);
+    const unit = def.customUnitKey ? this.translate.instant(def.customUnitKey) : this.translate.instant('TASKS_UNIT_' + def.unit).toLowerCase();
+    const value = def.value.toLocaleString(this.translate.currentLang || 'fr');
+    const goal = def.days
+      ? this.translate.instant('TASKS_PRESET_GOAL_WEEK', { value, unit, count: def.days.length })
+      : this.translate.instant('TASKS_PRESET_GOAL_DAY', { value, unit });
+    return { ...def, name, goal };
+  }
 
   constructor(private toast: ToastService, private api: ClientTasksService, private translate: TranslateService, private formsApi: FormsApiService, private router: Router, private route: ActivatedRoute, private confirmDialog: ConfirmDialogService) {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
@@ -210,7 +247,7 @@ export class ClientTasksTabComponent implements OnChanges {
     const kind: TaskKind = item.itemType === 'HABIT' ? 'habit' : TYPE_TO_KIND[item.taskType || 'GENERAL'];
     // « 2 liters », « 8000 steps » in the coach's language, not the stored code (« 2 LITERS », 2026-12-10).
     const unit = item.unit === 'CUSTOM' ? item.customUnit : item.unit ? this.translate.instant('TASKS_UNIT_' + item.unit).toLowerCase() : '';
-    const subtitle = kind === 'habit' ? `${item.goalValue ?? ''} ${unit || ''}`.trim() : kind === 'progress' ? 'Progress Pictures' : kind === 'metrics' ? 'Body Metrics' : kind === 'form' ? 'Form' : 'General task';
+    const subtitle = kind === 'habit' ? `${item.goalValue ?? ''} ${unit || ''}`.trim() : this.translate.instant(kind === 'progress' ? 'TASKS_TYPE_PROGRESS' : kind === 'metrics' ? 'TASKS_TYPE_METRICS' : kind === 'form' ? 'TASKS_TYPE_FORM' : 'TASKS_TYPE_GENERAL');
     return { id: item.id, occurrence: item.occurrenceId, title: item.title, subtitle, kind, icon: KIND_ICON[kind], status: item.status.toLowerCase() as TaskStatus, goalValue: item.goalValue, unit: item.unit, source: item, poses: item.requestedPoses, measurements: item.requestedMeasurements };
   }
   toggleTaskMenu(event: MouseEvent, day: CalendarDay, task: CalendarTask): void {
@@ -276,7 +313,10 @@ export class ClientTasksTabComponent implements OnChanges {
   }
   get filteredHabitCategories(): HabitCategory[] { const term = this.habitSearch.trim().toLowerCase(); if (!term) return this.habitCategories; return this.habitCategories.map(c => ({ ...c, habits: c.habits.filter(h => h.name.toLowerCase().includes(term)) })).filter(c => c.habits.length); }
   openCustomHabit(preset?: HabitPreset): void {
-    this.habit = this.emptyHabitForm(); if (preset) { this.habit.name = preset.name; this.habit.icon = preset.icon; this.habit.tone = preset.tone; this.habit.goalValue = preset.value ?? null; this.habit.unit = preset.unit || 'TIMES'; }
+    this.habit = this.emptyHabitForm(); if (preset) { this.habit.name = preset.name; this.habit.icon = preset.icon; this.habit.tone = preset.tone; this.habit.goalValue = preset.value ?? null; this.habit.unit = preset.unit || 'TIMES';
+      if (preset.customUnitKey) this.habit.customUnit = this.translate.instant(preset.customUnitKey);
+      // « 3 times a week »: weekly, on the days of the preset (it was created for every day).
+      if (preset.days?.length) { this.habit.repeat = 'WEEKLY'; this.habit.repeatDays = WEEK_DAYS.map(day => preset.days!.includes(day)); } }
     this.advancedOpen = false; this.editing = false; this.editingId = null; this.modalStep = 'custom';
   }
   toggleRepeatDay(index: number): void { this.habit.repeatDays[index] = !this.habit.repeatDays[index]; }

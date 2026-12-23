@@ -291,7 +291,10 @@ export class MyTasksComponent implements OnInit, OnDestroy {
 
   /** Habits can be ticked up to today, never in the future (mobile _canToggle). */
   canToggle(task: TaskCalendarItem): boolean {
-    return !this.previewMode && isHabit(task) && task.date <= dateKey(new Date());
+    // From 7 days back to today (the server refuses older days, 2026-12-23).
+    const today = new Date();
+    const oldest = dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+    return !this.previewMode && isHabit(task) && task.date <= dateKey(today) && task.date >= oldest;
   }
 
   /** Optimistic: flipped at once, persisted in the background, rolled back on failure. */
@@ -354,20 +357,32 @@ export class MyTasksComponent implements OnInit, OnDestroy {
       : new Intl.DateTimeFormat(this.locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(item.date + 'T12:00:00'));
   }
 
-  markAsDone(item: TaskCalendarItem): void {
-    if (this.saving || this.isDone(item)) return;
+  /** A day to come: the task is done on its day (the server refuses before), 2026-12-23. */
+  isFuture(item: TaskCalendarItem): boolean { return item.date > dateKey(new Date()); }
+  shortDate(item: TaskCalendarItem): string {
+    return new Intl.DateTimeFormat(this.locale, { month: 'short', day: 'numeric' }).format(new Date(item.date + 'T12:00:00'));
+  }
+
+  /** Done, or undone when it was ticked by mistake (as in the app), 2026-12-23. */
+  setDone(item: TaskCalendarItem, done: boolean): void {
+    if (this.saving || this.isDone(item) === done || this.isFuture(item)) return;
     this.saving = true;
-    this.subscriptions.add(this.api.setTaskCompletion(item.id, true).subscribe({
+    const status: TaskCalendarItem['status'] = done ? 'DONE' : item.date < dateKey(new Date()) ? 'MISSED' : 'UPCOMING';
+    this.subscriptions.add(this.api.setTaskCompletion(item.id, done).subscribe({
       next: () => {
-        const markDone = (list: TaskCalendarItem[]): TaskCalendarItem[] => list.map((value): TaskCalendarItem => value.occurrenceId === item.occurrenceId ? { ...value, status: 'DONE' } : value);
-        this.items = markDone(this.items);
-        this.historyItems = markDone(this.historyItems);
+        const mark = (list: TaskCalendarItem[]): TaskCalendarItem[] => list.map((value): TaskCalendarItem => value.occurrenceId === item.occurrenceId
+          ? { ...value, status } : value);
+        this.items = mark(this.items);
+        this.historyItems = mark(this.historyItems);
         this.rememberWeek();
-        this.closeDetail();
+        this.saving = false;
+        if (done) this.closeDetail(); else if (this.selected?.occurrenceId === item.occurrenceId) this.selected = { ...this.selected, status };
       },
       error: () => {
         this.saving = false;
-        this.showToast(this.fr ? 'Impossible de terminer cette tâche. Réessayez.' : enOrAr('Unable to complete this task. Please try again.'));
+        this.showToast(done
+          ? (this.fr ? 'Impossible de terminer cette tâche. Réessayez.' : enOrAr('Unable to complete this task. Please try again.'))
+          : (this.fr ? 'Impossible de rouvrir cette tâche. Réessayez.' : enOrAr('Unable to reopen this task. Please try again.')));
       },
     }));
   }
