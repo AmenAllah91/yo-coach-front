@@ -117,19 +117,17 @@ export class ProgramFilesListComponent implements OnChanges, OnDestroy {
     return row.item.status === 'CURRENT' ? fileProgramWeek(row.item, todayIso()) : null;
   }
 
-  /** Days of the program up to today (all of them once finished): the base of « X jours faits sur Y ». */
-  daysSoFar(row: ProgramFileRow): number {
-    const start = String(row.item.startDate || '').slice(0, 10);
-    const end = String(row.item.stoppedAt || row.item.endDate || '').slice(0, 10);
-    if (!start) return 0;
-    const last = row.item.status === 'FINISHED' || (end && end < todayIso()) ? end || start : todayIso();
-    const days = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
-    return Math.max(0, row.item.status === 'UPCOMING' ? 0 : days);
-  }
-
-  progress(row: ProgramFileRow): number {
-    const days = this.daysSoFar(row);
-    return days ? Math.min(100, Math.round((row.item.doneDays / days) * 100)) : 0;
+  /**
+   * « 5 jours faits · 2 cette semaine ». A file says nothing of which days are rest days, so there is no « sur Y »
+   * any more: Y counted every day, and a client doing 3 workouts a week looked at 43 % (audit 2026-12-23).
+   */
+  doneLabel(row: ProgramFileRow): string {
+    const done = row.item.doneDays || 0;
+    if (!done) return this.translate.instant('PROGRAM_FILES.NO_DONE_YET');
+    const total = this.translate.instant(done === 1 ? 'PROGRAM_FILES.DONE_ONE' : 'PROGRAM_FILES.DONE_MANY', { done });
+    if (row.item.status !== 'CURRENT') return total;
+    const week = this.translate.instant('PROGRAM_FILES.DONE_THIS_WEEK', { count: row.item.doneThisWeek || 0 });
+    return `${total} · ${week}`;
   }
 
   dates(row: ProgramFileRow): string {

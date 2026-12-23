@@ -35,10 +35,7 @@
 
           <div *ngIf="section.key !== 'upcoming'" class="pfl-progress">
             <span *ngIf="week(row) as w" class="pfl-week">{{ 'PROGRAM_FILES.DAY_CARD_WEEK' | translate: { week: w.week, weeks: w.weeks } }}</span>
-            <span class="pfl-done">
-              {{ row.item.doneDays ? ('PROGRAM_FILES.DONE_OF' | translate: { done: row.item.doneDays, days: daysSoFar(row) }) : ('PROGRAM_FILES.NO_DONE_YET' | translate) }}
-            </span>
-            <span class="pfl-bar" *ngIf="daysSoFar(row)" aria-hidden="true"><span [style.width.%]="progress(row)"></span></span>
+            <span class="pfl-done">{{ doneLabel(row) }}</span>
           </div>
         </div>
 
