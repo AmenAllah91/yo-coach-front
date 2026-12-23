@@ -29,6 +29,8 @@ export interface ConfirmRequest extends ConfirmOptions {
   answer: (confirmed: boolean) => void;
   /** A field under the text: what the coach types is in `input.value`. The button waits for a non-empty value. */
   input?: { value: string };
+  /** A box to tick under the text (i18n key of its label, filled by `params`): its state is in `check.value`. */
+  check?: { label: string; value: boolean };
 }
 
 /**
@@ -56,6 +58,20 @@ export class ConfirmDialogService {
       tone: 'primary',
       input,
       answer: (confirmed) => resolve(confirmed && input.value.trim() ? input.value.trim() : null),
+    }));
+  }
+
+  /**
+   * The question with a box to tick (« Mettre aussi à jour chez les 3 clients », 2026-12-23): `confirmed` on the
+   * button only, `checked` the box as it was then.
+   */
+  askWithCheck(options: ConfirmOptions, label: string, checked = true): Promise<{ confirmed: boolean; checked: boolean }> {
+    this.answer(false);
+    const check = { label, value: checked };
+    return new Promise((resolve) => this.current.next({
+      ...options,
+      check,
+      answer: (confirmed) => resolve({ confirmed, checked: confirmed && check.value }),
     }));
   }
 

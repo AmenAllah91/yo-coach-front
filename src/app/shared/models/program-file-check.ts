@@ -24,6 +24,33 @@ export const REPLACE_CLIENT_FILE_QUESTION: ConfirmOptions = {
   icon: 'upload',
 };
 
+/**
+ * « Remplacer le fichier » of a library file (2026-12-23). `clients`: client copies running or to come; when there
+ * are some, the window offers to update them too (ticked by default).
+ */
+export function replaceLibraryFileQuestion(clients: number): ConfirmOptions {
+  return {
+    title: 'CONFIRM_ACTION.REPLACE_FILE_TITLE',
+    text: clients > 0 ? 'CONFIRM_ACTION.REPLACE_LIBRARY_FILE_TEXT_CLIENTS' : 'CONFIRM_ACTION.REPLACE_LIBRARY_FILE_TEXT',
+    params: { count: clients },
+    confirm: 'CONFIRM_ACTION.REPLACE_FILE_CONFIRM',
+    tone: 'primary',
+    icon: 'upload',
+  };
+}
+
+/** The box of that window: « Mettre aussi à jour chez les 3 clients qui suivent ce programme ». */
+export function replaceLibraryFileCheckKey(clients: number): string {
+  return clients === 1 ? 'PROGRAM_FILES.REPLACE_APPLY_ONE' : 'PROGRAM_FILES.REPLACE_APPLY_MANY';
+}
+
+/** The message after a replacement: « Fichier remplacé · mis à jour chez 3 clients ». */
+export function replaceDoneMessage(clientsUpdated: number | null | undefined): { key: string; params?: Record<string, unknown> } {
+  const count = Math.max(0, Number(clientsUpdated) || 0);
+  if (!count) return { key: 'PROGRAM_FILES.REPLACE_DONE' };
+  return { key: count === 1 ? 'PROGRAM_FILES.REPLACE_DONE_ONE_CLIENT' : 'PROGRAM_FILES.REPLACE_DONE_CLIENTS', params: { count } };
+}
+
 /** null when the file can be sent, else the translation key of the reason. */
 export function programFileProblem(file: File | null | undefined): string | null {
   if (!file) return 'PROGRAM_FILES.CHOOSE_FILE';
@@ -32,6 +59,26 @@ export function programFileProblem(file: File | null | undefined): string | null
   if (!name.endsWith('.pdf') && !name.endsWith('.xlsx')) return 'PROGRAM_FILES.ERROR_TYPE';
   if (file.size > PROGRAM_FILE_MAX_BYTES) return 'PROGRAM_FILES.ERROR_TOO_BIG';
   return null;
+}
+
+/** The name proposed for a chosen file: its name without the extension (« Prise de masse.pdf » → « Prise de masse »). */
+export function programFileBaseName(file: File | null | undefined): string {
+  return String(file?.name || '').trim().replace(/\.[^/.]+$/, '');
+}
+
+/**
+ * The program name after the coach picks another file (audit 2026-12-23): it follows the new file unless the coach
+ * typed a name himself (a name that is not the one proposed for the previous file).
+ */
+export function nameAfterFileChange(current: string | null | undefined, previous: File | null | undefined, next: File): string {
+  const typed = String(current ?? '').trim();
+  if (!typed || typed === programFileBaseName(previous)) return programFileBaseName(next);
+  return String(current);
+}
+
+/** The file dropped on a « Déposez votre fichier ici » zone (the first one), or null. */
+export function droppedFile(event: DragEvent | null | undefined): File | null {
+  return event?.dataTransfer?.files?.[0] ?? null;
 }
 
 /** 'pdf' or 'excel', read from the name of a file that passed {@link programFileProblem}. */
@@ -111,6 +158,24 @@ export function programFileSaveName(plan: any, type: 'PDF' | 'EXCEL' = programFi
   const fits = type === 'PDF' ? original.endsWith('.pdf') : /\.xlsx?$/.test(original);
   if (!fits) base = `${base}.${type === 'PDF' ? 'pdf' : 'xlsx'}`;
   return base;
+}
+
+/**
+ * The name a CLIENT gets for the coach's file (audit 2026-12-23): the program name and the right extension, never the
+ * coach's own file name (« prog_Karim_v3_final.pdf »).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function programFileClientSaveName(plan: any, type: 'PDF' | 'EXCEL' = programFileTypeOfPlan(plan)): string {
+  return programFileSaveName({ name: plan?.name, originalFileName: '' }, type);
+}
+
+/** When the client last opened the file (« Ouvert par le client le 12 déc. »), or null (never, or an older server). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function programFileOpenedAt(item: any): Date | null {
+  const raw = item?.fileLastOpenedAt || item?.fileFirstOpenedAt;
+  if (!raw) return null;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /** « Semaine 2 sur 4 » of a file program on a day (ISO dates), or null when the day is outside the program. */

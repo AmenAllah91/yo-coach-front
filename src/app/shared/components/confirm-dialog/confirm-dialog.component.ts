@@ -22,6 +22,10 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
         <input *ngIf="r.input as field" #textInput class="cd-input" type="text" [value]="field.value"
                aria-labelledby="cd-title" (input)="field.value = textInput.value"
                (keydown.enter)="field.value.trim() && answer(true)">
+        <label *ngIf="r.check as box" class="cd-check">
+          <input type="checkbox" [checked]="box.value" (change)="box.value = $any($event.target).checked">
+          <span>{{ box.label | translate: r.params }}</span>
+        </label>
         <div class="cd-actions">
           <button #cancelButton type="button" class="cd-btn cd-btn--ghost" (click)="answer(false)">{{ (r.cancel || 'CANCEL') | translate }}</button>
           <button type="button" class="cd-btn" [class.cd-btn--danger]="r.tone !== 'primary'" [class.cd-btn--primary]="r.tone === 'primary'"
@@ -40,6 +44,8 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-text:empty { display: none; }
     .cd-input { min-height: 42px; padding: 0 12px; border: 1px solid light-dark(#cbd5e1, #34393f); border-radius: 10px; background: light-dark(#fff, #15181b); color: inherit; font: inherit; font-size: 15px; }
     .cd-input:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 1px; }
+    .cd-check { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 12px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+    .cd-check input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #18abe9; cursor: pointer; }
     .cd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

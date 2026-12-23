@@ -3,7 +3,7 @@ import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { EMPTY, Observable, Subject, Subscription, catchError, concatMap, of, tap } from 'rxjs';
@@ -119,12 +119,12 @@ interface FileProgram { plan: any; type: 'PDF' | 'EXCEL'; isCurrent: boolean; up
  * ExerciseDetailScreen: month list (upcoming / past), program files, the day run (timer, set by set
  * tracking, log as completed, missed) and the exercise page.
  */
-import { programFileOpenErrorKey } from '@shared/models/program-file-check';
+import { programFileClientSaveName, programFileOpenErrorKey } from '@shared/models/program-file-check';
 import { fileProgramWeek, isFilePlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
-import { PdfDay, workoutPdfDays } from '../shared/workout-pdf';
-import { displayFullName } from '@shared/models/display-name';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
+import { openPdfWindow, printInWindow, programForDate } from '@shared/program-pdf/program-pdf';
 @Component({
   selector: 'app-client-workouts',
   standalone: true,
@@ -807,8 +807,8 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   }
 
   fileMeta(file: FileProgram): string {
-    const parts: string[] = [file.type];
-    if (file.plan.originalFileName) parts.push(file.plan.originalFileName);
+    // The coach's own file name is not shown to the client (audit 2026-12-23).
+    const parts: string[] = [file.type === 'EXCEL' ? 'Excel' : 'PDF'];
     const size = Number(file.plan.fileSizeBytes || 0);
     if (size > 0) parts.push(this.formatFileSize(size));
     return parts.join(' · ');
@@ -860,6 +860,12 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
     this.fileReturnView = this.view === 'list' ? 'list' : 'files';
     this.openedFile = file;
     this.view = 'file';
+    this.markFileOpened(file);
+  }
+
+  /** The coach sees « Ouvert par le client le 12 déc. » (2026-12-23). Never for the coach's « Voir comme mon client ». */
+  private markFileOpened(file: FileProgram): void {
+    if (!this.previewMode && file?.plan?.id) this.workoutService.markFileOpened(file.plan.id);
   }
   closeFile(): void { this.openedFile = null; this.view = this.fileReturnView; }
 
@@ -904,12 +910,12 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
       next: blob => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        const extension = file.type === 'EXCEL' ? '.xlsx' : '.pdf';
         link.href = url;
-        link.download = (file.plan.originalFileName || file.plan.fileName || `${file.plan.name || 'workout-file'}${extension}`)
-          .trim().replace(/[\\/:*?"<>|]+/g, '_');
+        // The program's name, never the coach's own file name (« prog_Karim_v3_final.pdf »).
+        link.download = programFileClientSaveName(file.plan, file.type);
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.markFileOpened(file);
         this.showToast(this.t(`Downloaded: ${link.download}`, `Téléchargé : ${link.download}`), 'success');
       },
       error: (error: any) => this.showToast(this.translate.instant(programFileOpenErrorKey(error, true)), 'error'),
@@ -2154,48 +2160,52 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   // -------------------------------------------------------------------------
   // PDF of the program (web print preview, mobile "Export PDF")
   // -------------------------------------------------------------------------
-  /** The days of the PDF, worked out when the preview opens (audit PDF/Excel 2026-11-23, lot 4). */
-  pdfPlanDays: PdfDay[] = [];
+  /**
+   * The program in PDF (audit 2026-12-23): the same page as the coach's export, in the coach's colors, shown here then
+   * printed by the browser (« Imprimer / enregistrer en PDF »). A button of the program, not of one workout.
+   */
+  private readonly programPdf = inject(ProgramPdfService);
+  private readonly pdfSanitizer = inject(DomSanitizer);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pdfPlan: any = null;
+  pdfHtml = '';
+  pdfPreview: SafeHtml | null = null;
 
-  openPdfPreview(): void {
-    if (!this.item) return;
-    const plan = this.item.plan;
-    this.pdfPlanDays = workoutPdfDays(plan, {
-      fr: this.fr,
-      dateOf: day => this.scheduledDate(plan, day),
+  /** The program of the day picked (else the one running today, the next one, the last one). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  get pdfProgram(): any {
+    return programForDate(this.plans.filter(plan => !this.isFileProgram(plan)), 'workoutDays', this.selectedDate);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async openPdfPreview(plan: any = this.pdfProgram): Promise<void> {
+    if (!plan) return;
+    this.pdfPlan = plan;
+    this.pdfHtml = '';
+    this.pdfPreview = null;
+    this.showPdfPreview = true;
+    const html = await this.programPdf.workoutHtml(plan, {
+      clientName: this.programPdf.clientNameOf(plan),
       weight: kg => this.displayWeight(kg),
+      weightUnit: this.weightUnit,
       showWeight: this.showExerciseWeight,
     });
-    this.showPdfPreview = true;
+    if (this.pdfPlan !== plan) return;
+    this.pdfHtml = html;
+    this.pdfPreview = this.pdfSanitizer.bypassSecurityTrustHtml(html);
   }
-  formatLongDate(date: Date | null): string {
-    return date ? new Intl.DateTimeFormat(this.locale, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }).format(date) : '—';
-  }
-  planStart(): Date | null { return planDate(this.item?.plan?.startDate); }
-  planEnd(): Date | null { return planDate(this.item?.plan?.endDate); }
-  get pdfCoachName(): string {
-    const coach = this.item?.plan?.coach || {};
-    return `${coach.firstName || ''} ${coach.lastName || ''}`.trim() || 'Coach';
-  }
-  get pdfClientName(): string {
-    const client = this.item?.plan?.client || {};
-    return displayFullName(client.firstName || client.firstname, client.lastName || client.lastname) || this.t('Client', 'Client');
+
+  closePdfPreview(): void {
+    this.showPdfPreview = false;
+    this.pdfPlan = null;
+    this.pdfPreview = null;
   }
 
   downloadPdf(): void {
-    const preview = document.querySelector('.cw-pdf-document');
-    if (!preview) return;
-    const win = window.open('', '_blank', 'width=960,height=800');
-    if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED')); return; }
-    const title = (this.item?.plan?.name || 'workout-program').replace(/[<>&"']/g, '');
-    win.document.write(`<!doctype html><html lang="${document.documentElement.lang || 'fr'}" dir="${document.documentElement.dir || 'ltr'}"><head><title>${title}</title><style>${PDF_PRINT_STYLES}</style></head><body>${preview.outerHTML}</body></html>`);
-    win.document.close();
-    win.focus();
-    // Printed once the page is drawn (it was printed after 250 ms, sometimes before).
-    let printed = false;
-    const print = () => { if (!printed) { printed = true; win.print(); } };
-    win.addEventListener('load', () => setTimeout(print, 50));
-    setTimeout(print, 1500);
+    if (!this.pdfHtml) return;
+    const win = openPdfWindow();
+    if (!win) { this.showToast(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'), 'error'); return; }
+    printInWindow(win, this.pdfHtml);
   }
 
   // -------------------------------------------------------------------------
@@ -2247,25 +2257,3 @@ export class ClientWorkoutsComponent implements OnInit, OnDestroy {
   trackByDay = (_: number, item: DayItem) => `${item.plan?.id}-${item.day?.id}-${dateKey(item.date)}`;
   trackByRun = (_: number, run: RunExercise) => run.key;
 }
-
-/** Print styles of the program PDF (opened in a new window, then printed / saved as PDF). */
-const PDF_PRINT_STYLES = `
-  @page{size:A4;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-  body{margin:0;color:#0f1b2d;font-family:Arial,Helvetica,sans-serif}
-  .cw-pdf-cover{padding:10mm 4mm}.cw-pdf-brand{color:#0c86c8;font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-  .cw-pdf-cover h1{margin:24px 0 8px;font-size:28px}.cw-pdf-cover p{color:#546175;line-height:1.5}
-  .cw-pdf-meta{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.cw-pdf-meta div{padding:12px;border:1px solid #e5e7eb;border-radius:8px}
-  .cw-pdf-meta small{display:block;color:#7d889b;font-size:9px;text-transform:uppercase}.cw-pdf-meta strong{display:block;margin-top:6px;font-size:12px}
-  .cw-pdf-day{margin-top:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;break-inside:avoid}
-  .cw-pdf-day h2{margin:0;padding:9px 12px;background:#0c86c8;color:#fff;font-size:12px}.cw-pdf-day.rest h2{background:#f4f6f9;color:#0f1b2d}
-  .cw-pdf-rest{padding:14px;text-align:center;color:#7d889b;font-size:11px;font-style:italic}
-  table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:6px 10px;border-top:1px solid #eef1f4;text-align:start}th{color:#7d889b;font-size:9px;text-transform:uppercase}
-  .cw-pdf-note{margin:0;padding:8px 12px 0;color:#546175;font-size:10.5px;line-height:1.45;white-space:pre-line}
-  .cw-pdf-block{padding-bottom:6px}.cw-pdf-block--group{margin:8px 10px;border-inline-start:3px solid #0c86c8;border-radius:4px;background:#f7fbfe}
-  .cw-pdf-block--warmup{margin:8px 10px;border-inline-start:3px solid #d97706;border-radius:4px;background:#fffbeb}
-  .cw-pdf-block__title{margin:0;padding:7px 12px 0;color:#0c86c8;font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-  .cw-pdf-block--warmup .cw-pdf-block__title{color:#b45309}
-  .cw-pdf-ex-note{margin:2px 12px 0;color:#546175;font-size:10px;font-style:italic}
-  tr.cw-pdf-warm td{color:#b45309}
-  .cw-pdf-ex{padding:8px 12px 0;font-size:11px;font-weight:700}.cw-pdf-ex b{display:inline-block;min-width:20px;margin-inline-end:6px;padding:1px 5px;border-radius:4px;background:#e8f3fa;color:#0c86c8;font-size:9px;text-align:center}
-`;

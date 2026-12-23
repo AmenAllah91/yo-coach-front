@@ -15,7 +15,7 @@ import { AuthService } from '../../config/auth.service';
 import { ScrollLoaderComponent } from '../scroll-loader/scroll-loader.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModalAssignToclientComponent } from '../clients/modal-assign-toclient/modal-assign-toclient.component';
-import { ClientService, Client } from 'app/service/client.service';
+import { ClientService } from 'app/service/client.service';
 import { WorkoutPlan } from '@shared/models/workout.models';
 import { EnumResponse, Exercise } from '@shared/models/exercice.models';
 import * as XLSX from 'xlsx';
@@ -28,7 +28,10 @@ import { WorkoutAiDialogComponent } from './workout-ai-dialog/workout-ai-dialog.
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { MAX_PROGRAM_WEEKS, WorkoutAiDraft, workoutDraftWeeks } from 'app/service/workout-ai.service';
 
-import { programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
+import { offerToAssign } from '@shared/created-to-assign';
+import { FileDropDirective } from '@shared/file-drop.directive';
+import { PROGRAM_FILE_ACCEPT, nameAfterFileChange, programFileOpenErrorKey, programFileProblem, replaceDoneMessage, replaceLibraryFileCheckKey, replaceLibraryFileQuestion, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
@@ -39,7 +42,7 @@ import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library
 @Component({
   selector: 'app-program-library',
   standalone: true,
-  imports: [RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
+  imports: [FileDropDirective, RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -123,14 +126,8 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
   importError = '';
   /** Upload progress of the file being sent (0-100, audit PDF/Excel 2026-11-23, lot 3). */
   uploadPercent = 0;
-  assignImportedProgram = false;
-  notifyImportedClients = true;
-  importAssignStartDate = '';
-  importAssignEndDate = '';
-  importClients: Client[] = [];
-  selectedImportClientIds: string[] = [];
-  importClientsLoading = false;
   previewProgram: WorkoutPlan | null = null;
+  readonly programFileAccept = PROGRAM_FILE_ACCEPT;
   selectedLibraryFileProgram: WorkoutPlan | null = null;
   workoutFileEnabled = true;
 
@@ -684,7 +681,6 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
     this.showCreateTypeModal = false;
     this.showImportFileModal = true;
     this.importError = '';
-    this.loadImportClients();
   }
 
   closeImportFileWorkout() {
@@ -694,91 +690,30 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
     this.importProgramDescription = '';
     this.importSaving = false;
     this.importError = '';
-    this.assignImportedProgram = false;
-    this.notifyImportedClients = true;
-    this.importAssignStartDate = '';
-    this.importAssignEndDate = '';
-    this.selectedImportClientIds = [];
-  }
-
-  onImportDragOver(event: DragEvent) {
-    event.preventDefault();
-  }
-
-  onImportDrop(event: DragEvent) {
-    event.preventDefault();
-    const file = event.dataTransfer?.files?.[0] || null;
-    if (file) this.setImportFile(file);
   }
 
   onImportFileSelected(event: Event) {
-    const file = (event.target as HTMLInputElement)?.files?.[0] || null;
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0] || null;
+    // The same file can be chosen again after an error.
+    if (input) input.value = '';
     if (file) this.setImportFile(file);
   }
 
+  /** A file chosen or dropped (« Déposez votre fichier ici »): the same checks for both (audit 2026-12-23). */
   setImportFile(file: File) {
+    if (this.importSaving) return;
     const problem = programFileProblem(file);
     if (problem) {
       this.importError = this.translate.instant(problem);
-      this.importFile = null;
       return;
     }
     this.importError = '';
+    // The name follows the new file unless the coach typed one himself.
+    this.importProgramName = nameAfterFileChange(this.importProgramName, this.importFile, file);
     this.importFile = file;
-    if (!this.importProgramName.trim()) {
-      const base = file.name.replace(/\.[^.]+$/, '');
-      this.importProgramName = base;
-    }
   }
 
-
-  async loadImportClients() {
-    if (this.importClientsLoading) {
-      return;
-    }
-
-    this.importClientsLoading = true;
-    this.importClients = [];
-
-    try {
-      const coachId = await this.authService.extractUserId();
-
-      if (!coachId) {
-        this.importClientsLoading = false;
-        return;
-      }
-
-      const request$ = this.clientService.getActiveClientsForAssignment(coachId);
-
-      request$.subscribe({
-        next: (clients) => {
-          this.importClients = clients;
-          this.selectedImportClientIds = this.selectedImportClientIds.filter(id =>
-            this.importClients.some(client => client.id === id)
-          );
-          this.importClientsLoading = false;
-        },
-        error: (error: any) => {
-          console.error('Error loading clients for import assignment:', error);
-          this.importClientsLoading = false;
-        },
-      });
-    } catch (error) {
-      console.error('Error resolving coach id for import clients:', error);
-      this.importClientsLoading = false;
-    }
-  }
-
-  onImportClientSelection(event: Event) {
-    const select = event.target as HTMLSelectElement;
-    this.selectedImportClientIds = Array.from(select.selectedOptions).map((option) => option.value);
-  }
-
-  getSelectedImportClients(): Client[] {
-    return this.importClients.filter(
-      (client) => !!client.id && this.selectedImportClientIds.includes(client.id)
-    );
-  }
 
   saveImportedFileWorkout() {
     if (!this.importFile || !this.importProgramName.trim()) {
@@ -798,49 +733,12 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (createdProgram: WorkoutPlan) => {
-          const clientsToAssign = this.assignImportedProgram ? this.getSelectedImportClients() : [];
-
-          if (!clientsToAssign.length) {
-            this.importSaving = false;
-            this.closeImportFileWorkout();
-            this.loadPrograms();
-            this.loadAllCounts();
-            return;
-          }
-
-          let remaining = clientsToAssign.length;
-
-          clientsToAssign.forEach((client) => {
-            const item = {
-              ...createdProgram,
-              client,
-              startDate: this.importAssignStartDate || createdProgram.startDate,
-              endDate: this.importAssignEndDate || createdProgram.endDate || this.importAssignStartDate || createdProgram.startDate,
-              workoutDays: [],
-            };
-
-            this.workoutService.assignWorkout(item.id!, item).subscribe({
-              next: () => {
-                remaining -= 1;
-                if (remaining === 0) {
-                  this.importSaving = false;
-                  this.closeImportFileWorkout();
-                  this.loadPrograms();
-                  this.loadAllCounts();
-                }
-              },
-              error: (error) => {
-                console.error('Error assigning imported file workout:', error);
-                remaining -= 1;
-                if (remaining === 0) {
-                  this.importSaving = false;
-                  this.closeImportFileWorkout();
-                  this.loadPrograms();
-                  this.loadAllCounts();
-                }
-              },
-            });
-          });
+          // Saved in the library only; « L'assigner à des clients ? » as after the other creations (audit 2026-12-23).
+          this.importSaving = false;
+          this.closeImportFileWorkout();
+          this.loadPrograms();
+          this.loadAllCounts();
+          if (this.activeTab !== 'templates') offerToAssign({ type: 'workout', item: createdProgram });
         },
         error: (error) => {
           this.importSaving = false;
@@ -927,16 +825,43 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
   /** The app's own question window (2026-12-09), instead of the browser's. */
   private readonly confirmDialog = inject(ConfirmDialogService);
 
+  /** « Exporter en PDF » (2026-12-23): the window opens on the click (else blocked), then the whole program is printed. */
+  private readonly programPdf = inject(ProgramPdfService);
+
+  exportProgramPdf(plan: WorkoutPlan): void {
+    this.openDropdownId = null;
+    if (!plan?.id) return;
+    const win = this.programPdf.openWindow();
+    if (!win) {
+      this.toast.error(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'));
+      return;
+    }
+    this.workoutService.getWorkoutById(plan.id, true).subscribe({
+      next: (full: any) => void this.programPdf.print(win, 'workout', full || plan, { self: true }),
+      error: () => {
+        win.close();
+        this.toast.error(this.translate.instant('PROGRAM_PDF.ERROR'));
+      },
+    });
+  }
+
+  /** Update the clients' copies too (the box of the replace window, 2026-12-23). */
+  private libraryReplaceForClients = false;
+
   async replaceLibraryFile(plan: WorkoutPlan): Promise<void> {
     this.openDropdownId = null;
     if (!plan?.id || this.libraryReplaceSaving) return;
-    const confirmed = await this.confirmDialog.ask({
-      title: 'CONFIRM_ACTION.REPLACE_FILE_TITLE',
-      text: 'CONFIRM_ACTION.REPLACE_LIBRARY_FILE_TEXT',
-      confirm: 'CONFIRM_ACTION.REPLACE_FILE_CONFIRM',
-      tone: 'primary',
-      icon: 'upload',
-    });
+    // Clients who follow this program now or later: the window offers to give them the new file too.
+    const clients = (await firstValueFrom(this.workoutService.fileClientCopies(plan.id))).active;
+    let confirmed: boolean;
+    if (clients > 0) {
+      const answer = await this.confirmDialog.askWithCheck(replaceLibraryFileQuestion(clients), replaceLibraryFileCheckKey(clients), true);
+      confirmed = answer.confirmed;
+      this.libraryReplaceForClients = answer.checked;
+    } else {
+      confirmed = await this.confirmDialog.ask(replaceLibraryFileQuestion(0));
+      this.libraryReplaceForClients = false;
+    }
     if (!confirmed || this.libraryReplaceSaving) return;
     this.libraryReplaceTarget = plan;
     const input = document.getElementById('library-workout-replace-input') as HTMLInputElement | null;
@@ -957,11 +882,12 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
     }
     this.libraryReplaceSaving = true;
     this.libraryReplacePercent = 0;
-    this.workoutService.replaceWorkoutFile(plan.id, file, percent => (this.libraryReplacePercent = percent)).subscribe({
-      next: () => {
+    this.workoutService.replaceWorkoutFile(plan.id, file, percent => (this.libraryReplacePercent = percent), this.libraryReplaceForClients).subscribe({
+      next: (saved) => {
         this.libraryReplaceSaving = false;
         this.libraryReplaceTarget = null;
-        this.toast.success(this.translate.instant('PROGRAM_FILES.REPLACE_DONE'));
+        const done = replaceDoneMessage(saved?.clientsUpdated);
+        this.toast.success(this.translate.instant(done.key, done.params));
         this.loadPrograms();
       },
       error: (error: unknown) => {

@@ -405,6 +405,8 @@ export interface OverviewItem {
   status: OverviewStatus;
   /** File program running: the days done in its running week (« 2 cette semaine »). */
   doneThisWeek?: number;
+  /** File program: when the client last opened it (ISO instant), null when never; missing on an older server. */
+  fileLastOpenedAt?: string | null;
 }
 
 export interface OverviewDay {

@@ -8,7 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'app/config/auth.service';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import {
   NutritionService,
   NutritionPlan,
@@ -35,7 +35,9 @@ const PLAN_KIND_ICONS: Record<NutritionPlanKind, string> = {
   EXCEL: 'file-text',
 };
 
-import { programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
+import { FileDropDirective } from '@shared/file-drop.directive';
+import { PROGRAM_FILE_ACCEPT, nameAfterFileChange, programFileOpenErrorKey, programFileProblem, replaceDoneMessage, replaceLibraryFileCheckKey, replaceLibraryFileQuestion, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { isRowOpen } from '@shared/row-click';
@@ -43,7 +45,7 @@ import { offerToAssign } from '@shared/created-to-assign';
 @Component({
   selector: 'app-nutrition-plans',
   standalone: true,
-  imports: [WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
+  imports: [FileDropDirective, WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -121,6 +123,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
 
   showImportFileModal = false;
   importFile: File | null = null;
+  readonly programFileAccept = PROGRAM_FILE_ACCEPT;
   importFileKind: 'PDF' | 'EXCEL' | null = null;
   importPlanName = '';
   importPlanDescription = '';
@@ -610,16 +613,43 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   /** The app's own question window (2026-12-09), instead of the browser's. */
   private readonly confirmDialog = inject(ConfirmDialogService);
 
+  /** « Exporter en PDF » (2026-12-23): the window opens on the click (else blocked), then the whole program is printed. */
+  private readonly programPdf = inject(ProgramPdfService);
+
+  exportPlanPdf(plan: NutritionPlan): void {
+    this.openDropdownId = null;
+    if (!plan?.id) return;
+    const win = this.programPdf.openWindow();
+    if (!win) {
+      this.toast.error(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'));
+      return;
+    }
+    this.nutritionService.getNutritionPlanById(plan.id, true).subscribe({
+      next: (full: any) => void this.programPdf.print(win, 'nutrition', full || plan, { self: true }),
+      error: () => {
+        win.close();
+        this.toast.error(this.translate.instant('PROGRAM_PDF.ERROR'));
+      },
+    });
+  }
+
+  /** Update the clients' copies too (the box of the replace window, 2026-12-23). */
+  private libraryReplaceForClients = false;
+
   async replaceLibraryFile(plan: NutritionPlan): Promise<void> {
     this.openDropdownId = null;
     if (!plan?.id || this.libraryReplaceSaving) return;
-    const confirmed = await this.confirmDialog.ask({
-      title: 'CONFIRM_ACTION.REPLACE_FILE_TITLE',
-      text: 'CONFIRM_ACTION.REPLACE_LIBRARY_FILE_TEXT',
-      confirm: 'CONFIRM_ACTION.REPLACE_FILE_CONFIRM',
-      tone: 'primary',
-      icon: 'upload',
-    });
+    // Clients who follow this program now or later: the window offers to give them the new file too.
+    const clients = (await firstValueFrom(this.nutritionService.fileClientCopies(plan.id))).active;
+    let confirmed: boolean;
+    if (clients > 0) {
+      const answer = await this.confirmDialog.askWithCheck(replaceLibraryFileQuestion(clients), replaceLibraryFileCheckKey(clients), true);
+      confirmed = answer.confirmed;
+      this.libraryReplaceForClients = answer.checked;
+    } else {
+      confirmed = await this.confirmDialog.ask(replaceLibraryFileQuestion(0));
+      this.libraryReplaceForClients = false;
+    }
     if (!confirmed || this.libraryReplaceSaving) return;
     this.libraryReplaceTarget = plan;
     const input = document.getElementById('library-nutrition-replace-input') as HTMLInputElement | null;
@@ -640,11 +670,12 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     }
     this.libraryReplaceSaving = true;
     this.libraryReplacePercent = 0;
-    this.nutritionService.replaceNutritionFile(plan.id, file, percent => (this.libraryReplacePercent = percent)).subscribe({
-      next: () => {
+    this.nutritionService.replaceNutritionFile(plan.id, file, percent => (this.libraryReplacePercent = percent), this.libraryReplaceForClients).subscribe({
+      next: (saved) => {
         this.libraryReplaceSaving = false;
         this.libraryReplaceTarget = null;
-        this.toast.success(this.translate.instant('PROGRAM_FILES.REPLACE_DONE'));
+        const done = replaceDoneMessage(saved?.clientsUpdated);
+        this.toast.success(this.translate.instant(done.key, done.params));
         NutritionPlansComponent.plansCache.clear();
         this.loadPlans();
       },
@@ -799,38 +830,24 @@ if (this.nutritionFileEnabled === false && type !== 'APP') {
   onImportFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    this.setImportNutritionFile(file);
+    // The same file can be chosen again after an error.
+    input.value = '';
+    if (file) this.setImportNutritionFile(file);
   }
 
-  onImportDragOver(event: DragEvent) {
-    event.preventDefault();
-  }
-
-  onImportDrop(event: DragEvent) {
-    event.preventDefault();
-    const file = event.dataTransfer?.files?.[0];
-
-    if (file) {
-      this.setImportNutritionFile(file);
-    }
-  }
-
-  private setImportNutritionFile(file: File) {
+  /** A file chosen or dropped (« Déposez votre fichier ici »): the same checks for both (audit 2026-12-23). */
+  setImportNutritionFile(file: File) {
+    if (this.importSaving) return;
     const problem = programFileProblem(file);
     if (problem) {
       this.importError = this.translate.instant(problem);
       return;
     }
 
+    // The name follows the new file unless the coach typed one himself.
+    this.importPlanName = nameAfterFileChange(this.importPlanName, this.importFile, file);
     this.importFile = file;
     this.importFileKind = file.name.toLowerCase().trim().endsWith('.pdf') ? 'PDF' : 'EXCEL';
-    // The name typed before choosing another file is kept (same as the workout library).
-    if (!this.importPlanName.trim()) this.importPlanName = file.name.replace(/\.[^/.]+$/, '');
     this.importError = '';
   }
 

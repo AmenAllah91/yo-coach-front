@@ -9,6 +9,7 @@ import { ToastService } from 'app/service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { REPLACE_CLIENT_FILE_QUESTION } from '@shared/models/program-file-check';
 import { isFilePlan, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey, PROGRAM_FILE_ACCEPT } from 'app/shared/models/program-file-check';
+import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
@@ -44,6 +45,8 @@ export class NutritionClientTabComponent implements OnInit {
   /** The file shown in the shared viewer. */
   viewerPlan: any = null;
   replaceSaving = false;
+  /** Upload progress of the replacing file (0-100). */
+  replacePercent = 0;
 
   @Input() clientId!: string;
   @Input() coachId!: string;
@@ -66,6 +69,7 @@ export class NutritionClientTabComponent implements OnInit {
   /** The plans arrived once: later reloads (filters, pages, assignments) keep the list on screen. */
   loaded = false;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly programPdf = inject(ProgramPdfService);
   /** The app's own question window (2026-12-09), instead of the browser's. */
   private readonly confirmDialog = inject(ConfirmDialogService);
 
@@ -131,6 +135,9 @@ export class NutritionClientTabComponent implements OnInit {
       case 'preview':
         this.previewAsClient.emit();
         return;
+      case 'pdf':
+        if (id) this.exportPdf(id);
+        return;
       case 'rename':
         if (action.item) void this.renameFile(action.item.id, action.item.name);
         return;
@@ -169,6 +176,25 @@ export class NutritionClientTabComponent implements OnInit {
         else if (action.type === 'replace') void this.replaceFile(plan);
       },
       error: () => this.toast.show({ type: 'error', title: this.translate.instant('ASSIGN_FLOW.REASON_UNEXPECTED') }),
+    });
+  }
+
+  /**
+   * « Exporter en PDF » of the client's program (2026-12-23): the window opens on the click (else the browser blocks
+   * it), the program is read, then printed in the coach's colors with the client's name.
+   */
+  private exportPdf(id: string): void {
+    const win = this.programPdf.openWindow();
+    if (!win) {
+      this.toast.error(this.translate.instant('PROGRAM_FILES.POPUP_BLOCKED'));
+      return;
+    }
+    this.nutritionService.getNutritionPlanById(id, true).subscribe({
+      next: (plan: any) => void this.programPdf.print(win, 'nutrition', plan, { clientName: this.clientName || this.programPdf.clientNameOf(plan), self: true }),
+      error: () => {
+        win.close();
+        this.toast.error(this.translate.instant('PROGRAM_PDF.ERROR'));
+      },
     });
   }
 
@@ -548,8 +574,9 @@ export class NutritionClientTabComponent implements OnInit {
       return;
     }
     this.replaceSaving = true;
-    this.toast.show({ type: 'info', title: this.translate.instant('PROGRAM_FILES.REPLACING') });
-    this.nutritionService.replaceNutritionFile(plan.id, file).subscribe({
+    this.replacePercent = 0;
+    // « Envoi… 42 % » while it goes, as in the library (audit 2026-12-23).
+    this.nutritionService.replaceNutritionFile(plan.id, file, percent => (this.replacePercent = percent)).subscribe({
       next: () => {
         this.replaceSaving = false;
         this.replaceTargetPlan = null;

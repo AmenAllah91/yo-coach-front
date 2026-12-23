@@ -635,6 +635,16 @@
   max-width: 760px;
 }
 
+/* The program in PDF (2026-12-23): the very page that is printed, shown as a sheet of paper. */
+.pdf-frame {
+  display: block;
+  width: 100%;
+  height: min(70vh, 900px);
+  border: 1px solid var(--yc-border, #e5e7eb);
+  border-radius: 12px;
+  background: #fff;
+}
+
 
 .plan-toast {
   position: fixed;

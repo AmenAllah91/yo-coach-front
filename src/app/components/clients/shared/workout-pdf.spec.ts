@@ -1,4 +1,4 @@
-import { formatSeconds, workoutPdfDays } from './workout-pdf';
+import { formatSeconds, warmupSetLabel, workoutPdfDays } from './workout-pdf';
 
 /** Audit PDF/Excel 2026-11-23, lot 4: the workout program PDF. */
 describe('workoutPdfDays', () => {
@@ -57,5 +57,30 @@ describe('workoutPdfDays', () => {
     expect(formatSeconds(60, true)).toBe('1 min');
     expect(formatSeconds(95, true)).toBe('1 min 35');
     expect(formatSeconds(null, true)).toBe('');
+  });
+});
+
+/** Audit PDF/Excel 2026-12-23: Arabic labels and units, a library program without dates. */
+describe('workoutPdfDays (2026-12-23)', () => {
+  it('writes the warm-up label and the units in Arabic', () => {
+    expect(formatSeconds(45, 'ar')).toBe('45 ث');
+    expect(formatSeconds(90, 'ar')).toBe('1 د 30');
+    expect(warmupSetLabel(1, 'ar')).toBe('إ1');
+    expect(warmupSetLabel(2, 'en')).toBe('W2');
+    const plan = { workoutDays: [{ dayNumber: 1, workoutSessions: [{ exercises: [
+      { name: 'Squat', sets: [{ type: 'WARM_UP', reps: 10 }, { reps: 8, restSec: 45 }] },
+      { name: 'Vélo', type: 'CARDIO', sets: [{ duration: 5 }, { duration: 5 }] },
+    ] }] }] };
+    const [day] = workoutPdfDays(plan, { fr: false, lang: 'ar', dateOf: () => null, weight: kg => `${kg}`, showWeight: false });
+    expect(day.blocks[0].exercises[0].rows.map(r => r.label)).toEqual(['إ1', '1']);
+    expect(day.blocks[0].exercises[0].rows[1].rest).toBe('45 ث');
+    expect(day.blocks[1].exercises[0].rows[0].value).toBe('5 د');
+  });
+
+  it('orders a library program by day number when it has no dates', () => {
+    const plan = { workoutDays: [{ dayNumber: 3, workoutSessions: [] }, { dayNumber: 1, workoutSessions: [] }] };
+    const days = workoutPdfDays(plan, { fr: true, dateOf: () => null, weight: kg => `${kg}`, showWeight: true });
+    expect(days.map(d => d.dayNumber)).toEqual([1, 3]);
+    expect(days[0].date).toBeNull();
   });
 });

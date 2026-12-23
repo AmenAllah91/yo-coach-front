@@ -431,12 +431,16 @@
 
 <!-- The « … » menu of a program -->
 <ng-template #menu let-item let-key="key">
-  <div class="cp-menu-wrap" *ngIf="writable || item.file">
+  <div class="cp-menu-wrap">
     <button type="button" class="cp-btn cp-btn--outline cp-btn--icon" [attr.aria-label]="'CLIENT_PROGRAMS.MORE' | translate"
             [attr.aria-expanded]="openMenuId === key + item.id" (click)="toggleMenu(key + item.id, $event)">
       <i-feather name="more-horizontal" class="cp-ico"></i-feather>
     </button>
     <div class="cp-menu" *ngIf="openMenuId === key + item.id" role="menu" (click)="$event.stopPropagation()">
+      <!-- A program built in YoCoach, in PDF with the coach's colors and logo (2026-12-23). -->
+      <button type="button" role="menuitem" *ngIf="!item.file" (click)="emit({ type: 'pdf', item, programId: item.id })">
+        <i-feather name="printer" class="cp-ico"></i-feather>{{ 'PROGRAM_PDF.EXPORT' | translate }}
+      </button>
       <button type="button" role="menuitem" *ngIf="item.file" (click)="emit({ type: 'download', item, programId: item.id })">
         <i-feather name="download" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.DOWNLOAD' | translate }}
       </button>

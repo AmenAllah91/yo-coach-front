@@ -177,6 +177,12 @@
                     {{ 'DUPLICATE' | translate }}
                   </button>
 
+                  <!-- The program in PDF, in the coach's colors and logo (2026-12-23). -->
+                  <button class="dropdown-item" type="button" (click)="exportProgramPdf(program)">
+                    <i-feather name="printer"></i-feather>
+                    {{ 'PROGRAM_PDF.EXPORT' | translate }}
+                  </button>
+
                   <button class="dropdown-item delete" (click)="deleteProgram(program)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_PROGRAM' | translate }}
@@ -332,14 +338,14 @@
     <div class="import-workout-modal" (click)="$event.stopPropagation()">
       <div class="import-workout-head">
         <div>
-          <h3>{{ 'IMPORT_PROGRAM' | translate }}</h3>
+          <h3>{{ 'PROGRAM_FILES.IMPORT_WORKOUT_TITLE' | translate }}</h3>
           <p>{{ 'IMPORT_PROGRAM_DESCRIPTION' | translate }}</p>
         </div>
         <button type="button" class="modal-x" (click)="closeImportFileWorkout()">×</button>
       </div>
       <div class="import-workout-content">
-        <label class="upload-zone" (drop)="onImportDrop($event)" (dragover)="onImportDragOver($event)">
-          <input type="file" accept=".pdf,.xlsx" (change)="onImportFileSelected($event)" hidden />
+        <label class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportFile($event)">
+          <input type="file" [accept]="programFileAccept" (change)="onImportFileSelected($event)" hidden />
           <div class="upload-icon"><i-feather name="upload-cloud"></i-feather></div>
           <strong>{{ importFile ? importFile.name : ('DROP_OR_BROWSE_FILE' | translate) }}</strong>
           <span>{{ 'WORKOUT_FILE_REQUIREMENTS' | translate }}</span>
@@ -367,7 +373,7 @@
         <button class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
           <i-feather name="save"></i-feather>
           <ng-container *ngIf="importSaving; else importLabel">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</ng-container>
-          <ng-template #importLabel>{{ (assignImportedProgram ? 'SAVE_AND_ASSIGN' : 'SAVE_PROGRAM') | translate }}</ng-template>
+          <ng-template #importLabel>{{ 'SAVE_PROGRAM' | translate }}</ng-template>
         </button>
       </div>
     </div>
@@ -380,7 +386,7 @@
 <app-workout-ai-dialog [language]="aiLanguage" (drafted)="openWorkoutAiDraft($event)"></app-workout-ai-dialog>
 
 <!-- « Remplacer le fichier » of a library file (audit PDF/Excel 2026-11-23, lot 3). -->
-<input id="library-workout-replace-input" type="file" accept=".pdf,.xlsx" hidden (change)="onLibraryReplaceSelected($event)" />
+<input id="library-workout-replace-input" type="file" [accept]="programFileAccept" hidden (change)="onLibraryReplaceSelected($event)" />
 <div class="library-upload-progress" *ngIf="libraryReplaceSaving" role="status">
   {{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: libraryReplacePercent } }}
 </div>

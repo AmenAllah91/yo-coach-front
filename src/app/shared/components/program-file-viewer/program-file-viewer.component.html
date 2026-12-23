@@ -55,8 +55,8 @@
         <button *ngFor="let name of sheets" type="button" role="tab" [attr.aria-selected]="name === sheet"
           [class.active]="name === sheet" (click)="showSheet(name)">{{ name }}</button>
       </div>
-      <p *ngIf="view.hiddenRows || view.hiddenColumns" class="pfv-notice">
-        {{ 'PROGRAM_FILES.VIEWER_LIMIT' | translate: { rows: view.rows.length } }}
+      <p *ngIf="limitNotice as limit" class="pfv-notice">
+        {{ limit.key | translate: limit.params }}
         <button type="button" class="pfv-link" (click)="download()">{{ 'PROGRAM_FILES.VIEWER_DOWNLOAD' | translate }}</button>
       </p>
       <p *ngIf="!view.rows.length" class="pfv-state">{{ 'PROGRAM_FILES.VIEWER_EMPTY_SHEET' | translate }}</p>
