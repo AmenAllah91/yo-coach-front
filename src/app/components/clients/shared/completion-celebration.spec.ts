@@ -11,7 +11,8 @@ import { WorkoutDayService } from 'app/service/workout-day.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
 import { ClientWorkoutsComponent } from '../client-workouts/client-workouts.component';
 import { ClientNutritionComponent } from '../client-nutrition/client-nutrition.component';
-import { CompletionCelebrationComponent } from './completion-celebration.component';
+import { CompletionCelebrationComponent, coachCelebrationColors } from './completion-celebration.component';
+import { ClientThemeService } from '../../../core/service/client-theme.service';
 import { NutritionMacrosSummaryComponent } from './nutrition-macros-summary.component';
 import {
   celebrationDuration, nutritionCelebration, nutritionCelebrationMessage, workoutCelebration, workoutCelebrationMessage,
@@ -134,6 +135,40 @@ describe('CompletionCelebrationComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closed).toBe(1);
     fixture.destroy();
+  });
+});
+
+describe('celebration in the coach\'s colours', () => {
+  afterEach(() => {
+    ClientThemeService.current = null;
+    document.body.style.overflow = '';
+  });
+
+  it('YoCoach blue without a theme; a light colour of the coach gets a readable text', () => {
+    expect(coachCelebrationColors(null, null, null, false).accent).toBe('#0c86c8');
+    const yellow = coachCelebrationColors('#FACC15', '#111827', '#111827', false);
+    expect(yellow.accent).toBe('#facc15');
+    expect(yellow.onAccent).toBe('#111827');
+    expect(yellow.text).not.toBe('#facc15');
+    expect(yellow.confetti).toContain('#111827');
+  });
+
+  it('check-in, nutrition and workout all take the coach\'s colour and logo', async () => {
+    await TestBed.configureTestingModule({ imports: [CompletionCelebrationComponent] }).compileComponents();
+    ClientThemeService.current = { primary: '#E8590C', mobileLogoUrl: 'https://example.test/logo.png' };
+    for (const kind of ['workout', 'nutrition', 'checkin'] as const) {
+      const fixture = TestBed.createComponent(CompletionCelebrationComponent);
+      fixture.componentInstance.view = {
+        ...workoutCelebration({ title: 'T', durationSeconds: 60, doneSets: 1, totalSets: 1, doneExercises: 1, totalExercises: 1, seed: kind }, false),
+        kind,
+      };
+      fixture.detectChanges();
+      const root = fixture.nativeElement.querySelector('.cc') as HTMLElement;
+      expect(root.style.getPropertyValue('--cc-accent')).toBe('#e8590c');
+      expect((fixture.nativeElement.querySelector('.cc__logo') as HTMLImageElement).getAttribute('src'))
+        .toBe('https://example.test/logo.png');
+      fixture.destroy();
+    }
   });
 });
 
