@@ -3489,7 +3489,7 @@
   "CLIENT_INACTIVE_ALERT_SINCE": "A client has done nothing for",
   "CLIENT_INACTIVE_DAYS_OPTION": "{{count}} days",
   "CLIENT_INACTIVE_DAYS_LABEL": "Number of days without activity",
-  "CLIENT_INACTIVE_DAYS_HINT": "The same number of days is used for “Inactive clients” on the Home page and in the client list.",
+  "CLIENT_INACTIVE_DAYS_HINT": "The same number of days is used for “Inactive clients” on the Home page and in the client list. You are also told when a client ticks no habit for 3 days.",
   "PROFILE": "Profile",
   "CHANGE_PHOTO": "Change photo",
   "PROFILE_COMPLETE": "Profile complete",

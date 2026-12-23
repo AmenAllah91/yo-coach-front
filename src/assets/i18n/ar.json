@@ -3490,7 +3490,7 @@
   "CLIENT_INACTIVE_ALERT_SINCE": "عميل لم يقم بأي نشاط منذ",
   "CLIENT_INACTIVE_DAYS_OPTION": "{{count}} يوم",
   "CLIENT_INACTIVE_DAYS_LABEL": "عدد الأيام دون نشاط",
-  "CLIENT_INACTIVE_DAYS_HINT": "يُستخدم عدد الأيام نفسه في «عملاء غير نشطين» في الرئيسية وفي قائمة العملاء.",
+  "CLIENT_INACTIVE_DAYS_HINT": "يُستخدم عدد الأيام نفسه في «عملاء غير نشطين» في الرئيسية وفي قائمة العملاء. وتُنبَّه أيضًا عندما لا يضع العميل علامة على أي عادة لمدة 3 أيام.",
   "PROFILE": "الملف الشخصي",
   "CHANGE_PHOTO": "تغيير الصورة",
   "PROFILE_COMPLETE": "الملف الشخصي مكتمل",
