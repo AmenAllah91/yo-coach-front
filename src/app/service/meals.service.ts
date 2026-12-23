@@ -16,6 +16,9 @@ export interface MealTemplateDto {
   template?: boolean;
   draft?: boolean;
   macrosOnly?: boolean;
+  /** 2026-12-23: the other versions of the meal (options), kept in the library. */
+  optionName?: string | null;
+  options?: { id?: string | null; name?: string | null; foods: any[]; mealTargets?: any }[];
 }
 
 /** Filter of the meals page: every meal, recipes only, or meals with foods only. */

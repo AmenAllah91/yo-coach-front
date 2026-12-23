@@ -1,6 +1,6 @@
 import { programErrorKey } from '@shared/models/http-error-message';
 import { DestroyRef, inject } from '@angular/core';
-import { EMPTY, Observable, catchError } from 'rxjs';
+import { EMPTY, Observable, catchError, timeout } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
@@ -88,6 +88,17 @@ export class NutritionCalendar {
       duration: 15000,
       actions: [{ label: this.translate.instant('RELOAD_PAGE'), run: () => window.location.reload(), icon: 'fa-redo' }],
     });
+    // 2026-12-23: a named meal left empty is kept but never shown to the client: said after the save, not in silence.
+    this.editor.draft.emptyMealsSaved = (meals) => {
+      const first = meals[0];
+      const label = this.translate.instant('DAY_NUMBER', { number: first.day });
+      this.toast.show({
+        type: 'warning',
+        title: this.translate.instant(meals.length === 1 ? 'NUTRITION_EMPTY_MEAL_SAVED_ONE' : 'NUTRITION_EMPTY_MEAL_SAVED_MANY',
+          { name: first.name, day: label, count: meals.length }),
+        duration: 9000,
+      });
+    };
     this.win = new CalendarDayWindow<MealDay>({
       days: () => this.editor.days,
       selected: () => this.editor.selectedDay,
@@ -165,6 +176,8 @@ export class NutritionCalendar {
     this.loadError = false;
     this.editor.draft.loadFailed = false;
     return (this.embedded ? dayWindowPlan(id, read) : read()).pipe(
+      // 2026-12-23: never an endless « Ouverture du jour… »: no answer after 30 s is an error with « Réessayer ».
+      timeout(30_000),
       catchError((error) => {
         console.error('Nutrition plan not loaded:', error);
         this.loadError = true;
@@ -199,7 +212,14 @@ export class NutritionCalendar {
   openFromRoute(open: string | null): void {
     if (open !== '1' && !this.embedded) return;
     const day = this.editor.selectedDay;
-    if (!day) return;
+    if (!day) {
+      // Over the client's profile, a plan without that day (removed meanwhile): the message, not a spinner.
+      if (this.embedded) {
+        this.loadError = true;
+        this.loadErrorKey = 'NUTRITION_CALENDAR.DAY_OPEN_FAILED';
+      }
+      return;
+    }
     if (this.editor.draft.readOnly && !this.embedded) return;
     setTimeout(() => {
       this.viewMode = 'calendar'; // for this visit only: the coach's kept choice does not change
