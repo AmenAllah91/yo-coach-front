@@ -118,6 +118,9 @@
         </section>
       </ng-template>
 
+      <!-- 2026-12-23: « Humeur du jour », for the client only -->
+      <app-mood-of-the-day class="mood-slot" [fr]="fr" (failed)="moodFailed($event)"></app-mood-of-the-day>
+
       <!-- Tasks -->
       <div class="tasks-head">
         <h2>{{ fr ? 'Tâches' : enOrAr('Tasks') }}</h2>

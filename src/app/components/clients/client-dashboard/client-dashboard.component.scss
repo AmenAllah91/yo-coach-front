@@ -515,3 +515,6 @@
     color: var(--yc-primary);
   }
 }
+
+/* 2026-12-23: « Humeur du jour » above the tasks. */
+.mood-slot { display: block; margin-top: 24px; }
