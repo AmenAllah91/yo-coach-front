@@ -54,9 +54,16 @@ export class ClientThemeService {
     });
   }
 
+  /**
+   * The coach's theme the client pages use (colours, logo), null before it is known or without one. Static: the
+   * celebration reads it without injecting this service (and its HTTP client).
+   */
+  static current: Partial<AppThemeColors> | null = null;
+
   apply(theme: Partial<AppThemeColors> | null | undefined): void {
     if (!theme) return;
     this.theme = theme;
+    ClientThemeService.current = theme;
     this.render();
   }
 
