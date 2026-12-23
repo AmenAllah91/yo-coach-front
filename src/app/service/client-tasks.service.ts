@@ -21,12 +21,31 @@ export interface ClientTaskPayload {
   formAssignmentId?: string;
   requestedPoses?: ('FRONT' | 'SIDE' | 'BACK')[];
   requestedMeasurements?: string[];
+  /** « Répéter » (2026-12-23), on creation only: one task per date, 2 to 12 in all. */
+  repeatEvery?: TaskRepeat;
+  repeatCount?: number;
+}
+
+export type TaskRepeat = 'WEEK' | 'TWO_WEEKS' | 'MONTH';
+
+/** « Mes habitudes » of the coach (2026-12-23). */
+export interface HabitTemplate {
+  id?: string;
+  name: string;
+  instructions?: string;
+  goalValue: number;
+  unit: HabitUnit;
+  customUnit?: string;
+  repeatType: 'DAILY' | 'WEEKLY';
+  weekDays: string[];
 }
 
 export interface HabitPayload {
   id?: string;
   clientId: string;
   name: string;
+  /** « Pourquoi / comment » for the client (2026-12-23). */
+  instructions?: string;
   goalValue: number | null;
   unit: HabitUnit;
   customUnit?: string;
@@ -64,6 +83,10 @@ export interface TaskCalendarItem {
   formAssignmentId?: string;
   requestedPoses?: ('FRONT' | 'SIDE' | 'BACK')[];
   requestedMeasurements?: string[];
+  /** A repeated task (2026-12-23). */
+  seriesId?: string;
+  /** A habit: its scheduled days done in a row up to today (2026-12-23). */
+  streak?: number;
 }
 
 export interface TaskCalendarResponse {
@@ -86,7 +109,13 @@ export class ClientTasksService {
   }
   createTask(value: ClientTaskPayload) { return this.http.post<ClientTaskPayload>(this.url, value, { headers: { 'X-Skip-Loader': 'true' } }); }
   updateTask(id: string, value: ClientTaskPayload) { return this.http.put<ClientTaskPayload>(`${this.url}/${id}`, value, { headers: { 'X-Skip-Loader': 'true' } }); }
-  deleteTask(id: string) { return this.http.delete<void>(`${this.url}/${id}`, { headers: { 'X-Skip-Loader': 'true' } }); }
+  /** `following`: a repeated task, this one and the next ones (2026-12-23). */
+  deleteTask(id: string, following = false) {
+    return this.http.delete<void>(`${this.url}/${id}`, { params: following ? { following: 'true' } : {}, headers: { 'X-Skip-Loader': 'true' } });
+  }
+  habitTemplates() { return this.http.get<HabitTemplate[]>(`${this.url}/habit-templates`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } }); }
+  saveHabitTemplate(value: HabitTemplate) { return this.http.post<HabitTemplate>(`${this.url}/habit-templates`, value, { headers: { 'X-Skip-Loader': 'true' } }); }
+  deleteHabitTemplate(id: string) { return this.http.delete<void>(`${this.url}/habit-templates/${id}`, { headers: { 'X-Skip-Loader': 'true' } }); }
   setTaskCompletion(id: string, completed: boolean) { return this.http.patch<void>(`${this.url}/${id}/completion`, { completed }); }
   commentTask(id: string, comment: string) { return this.http.patch<void>(`${this.url}/${id}/comment`, { comment }); }
   commentHabit(id: string, date: string, comment: string) {

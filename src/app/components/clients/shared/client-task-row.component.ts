@@ -4,6 +4,8 @@ import { FeatherModule } from 'angular-feather';
 import { TaskCalendarItem } from 'app/service/client-tasks.service';
 import { capitalizeFirst } from './client-plan-utils';
 import { isHabit, isTaskDone, taskActionLabel, taskColors, taskIcon, taskSubtitle } from './client-task-utils';
+import { capitalizeSentences, dateKey } from './client-plan-utils';
+import { enOrAr } from '@shared/i18n/app-lang';
 
 /**
  * One task / habit line of the client Home and Tasks pages (mobile ClientTaskRow): tinted icon tile,
@@ -20,7 +22,9 @@ import { isHabit, isTaskDone, taskActionLabel, taskColors, taskIcon, taskSubtitl
       </span>
       <span class="task-row__copy">
         <strong [class.done]="done">{{ title }}</strong>
-        <span>{{ subtitle }}</span>
+        <span>{{ subtitle }}<ng-container *ngIf="streak"> · <b class="task-row__streak">🔥 {{ streak }}</b></ng-container></span>
+        <!-- « Pourquoi / comment » of the habit, written by the coach (2026-12-23). -->
+        <small *ngIf="why" class="task-row__why" [title]="why">{{ why }}</small>
       </span>
       <ng-container *ngIf="habit; else taskTrailing">
         <span *ngIf="toggling" class="task-row__spinner"><span class="yc-spinner"></span></span>
@@ -72,6 +76,11 @@ import { isHabit, isTaskDone, taskActionLabel, taskColors, taskIcon, taskSubtitl
       background: color-mix(in srgb, var(--yc-primary) 9%, transparent);
     }
     .task-row__action i-feather { width: 14px; height: 14px; }
+    .task-row__streak { font-weight: 600; color: #c2410c; }
+    .task-row__copy .task-row__why {
+      font-size: 12px; line-height: 1.35; color: var(--yc-text-hint); white-space: normal;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
     .task-row__chevron { flex: none; width: 18px; height: 18px; color: var(--yc-text-hint); }
   `],
 })
@@ -90,6 +99,13 @@ export class ClientTaskRowComponent {
   get title(): string { return capitalizeFirst(this.task.title); }
   get subtitle(): string { return taskSubtitle(this.task, this.fr); }
   get action(): string | null { return taskActionLabel(this.task, this.fr); }
+  /** « 🔥 6 jours de suite » on today's habit (2026-12-23), from 2 days. */
+  get streak(): string {
+    const count = this.task.streak || 0;
+    if (!this.habit || count < 2 || this.task.date !== dateKey(new Date())) return '';
+    return this.fr ? `${count} jours de suite` : enOrAr(`${count} days in a row`);
+  }
+  get why(): string { return this.habit && this.task.instructions?.trim() ? capitalizeSentences(this.task.instructions.trim()) : ''; }
   get icon(): string { return taskIcon(this.task); }
   get colors(): [string, string] { return taskColors(this.task); }
 
