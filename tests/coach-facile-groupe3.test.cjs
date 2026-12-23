@@ -126,3 +126,16 @@ test('erreurs du serveur pour un programme : en mots du coach', () => {
   assert.equal(httpError.programErrorKey({ status: 500, error: { code: 'UNEXPECTED_ERROR' } }), 'HTTP_ERROR.SERVER');
   assert.equal(httpError.programErrorKey({ status: 500, error: 'boom' }), null);
 });
+
+const goal = load('src/app/components/nutrition/day-goal.ts');
+
+test('objectif du jour : calories > 0 obligatoires, macros facultatives ≥ 0, barre plafonnée', () => {
+  assert.deepEqual(plain(goal.dayGoalOf({ calories: '2000', proteinG: '150', carbsG: '', fatG: null })), { calories: 2000, proteinG: 150, carbsG: null, fatG: null });
+  assert.equal(goal.dayGoalOf({ calories: '', proteinG: '150', carbsG: '', fatG: '' }), null);
+  assert.equal(goal.dayGoalOf({ calories: 2000, proteinG: -1, carbsG: '', fatG: '' }), null);
+  assert.deepEqual(Object.keys(goal.dayGoalErrors({ calories: 0, proteinG: 'x', carbsG: '', fatG: '' })), ['calories', 'proteinG']);
+  assert.equal(goal.readDayGoal(null), null);
+  assert.deepEqual(plain(goal.goalProgress(1850, 2000)), { percent: 93, over: false });
+  assert.deepEqual(plain(goal.goalProgress(2300, 2000)), { percent: 100, over: true });
+  assert.deepEqual(plain(goal.goalProgress(500, null)), { percent: 0, over: false });
+});

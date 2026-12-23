@@ -30,6 +30,8 @@ export function nutritionContent(plan: Partial<MealPlan>): string {
     details: plan.details || '',
     template: Boolean((plan as any).isMealPlanTemplate),
     days: plan.mealDays || [],
+    // « Objectif du jour » (plan complet seulement) : un changement est un changement à enregistrer.
+    ...(plan.dayGoal !== undefined ? { goal: plan.dayGoal } : {}),
   }, (key, value) => (DISPLAY_ONLY_KEYS.has(key) ? undefined : value));
 }
 

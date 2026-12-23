@@ -1,3 +1,4 @@
+import { DayGoal, DayGoalForm, GOAL_MACROS, dayGoalErrors, dayGoalOf, emptyGoalForm, goalProgress, readDayGoal } from '../day-goal';
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
@@ -357,7 +358,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     this.clientMode.init(this.draft, () => this.overflow ? this.overflow.askWhenChecked() : false);
     // The same fields as the save.
     this.draft.editedPlan = () => ({ name: this.planName, details: this.planDescription, mealDays: this.days,
-      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate });
+      isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate, dayGoal: this.dayGoal });
 
     if (this.planId) {
       this.loadPlanForEdit(this.planId);
@@ -397,6 +398,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     history.replaceState({ ...history.state, aiDraft: null }, '');
     this.planName = draft.plan.name || this.planName;
     this.planDescription = draft.plan.details || '';
+    this.dayGoal = readDayGoal(draft.plan.dayGoal) ?? this.dayGoal;
     this.days = draft.plan.mealDays;
     this.days.forEach((day) => this.ensureMealUiDefaults(day));
     this.durationWeeks = this.normalizeDurationWeeks(Math.ceil(this.days.length / 7));
@@ -470,6 +472,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
         this.mealPlan = plan;
         this.planName = plan.name;
         this.planDescription = plan.details || '';
+        this.dayGoal = readDayGoal(plan.dayGoal);
         this.isMealPlanTemplate = this.canCreateTemplate
           ? Boolean((plan as any).isMealPlanTemplate)
           : false;
@@ -738,6 +741,50 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
     if (!this.selectedDay) return;
     moveItemInArray(this.selectedDay.meals, event.previousIndex, event.currentIndex);
     this.recalcDayTargets(this.selectedDay);
+  }
+
+  /* ---------- « Objectif du jour » (2026-12-23) : le même pour chaque jour du plan, facultatif ---------- */
+  dayGoal: DayGoal | null = null;
+  goalForm: DayGoalForm | null = null;
+  goalTried = false;
+  readonly goalMacros = GOAL_MACROS;
+
+  openGoal(): void {
+    if (this.draft.readOnly) return;
+    this.goalForm = emptyGoalForm(this.dayGoal);
+    this.goalTried = false;
+  }
+
+  goalError(field: keyof DayGoalForm): string {
+    return this.goalForm && this.goalTried ? dayGoalErrors(this.goalForm)[field] || '' : '';
+  }
+
+  applyGoal(): void {
+    if (!this.goalForm) return;
+    this.goalTried = true;
+    const goal = dayGoalOf(this.goalForm);
+    if (!goal) return;
+    this.dayGoal = goal;
+    this.goalForm = null;
+  }
+
+  removeGoal(): void {
+    this.dayGoal = null;
+    this.goalForm = null;
+  }
+
+  goalBar(total: unknown, goal: unknown) {
+    return goalProgress(total, goal);
+  }
+
+  /** « 1 850 » in the coach's language. */
+  goalNumber(value: unknown): string {
+    const lang = this.translate.currentLang || 'fr';
+    return Math.round(Number(value) || 0).toLocaleString(lang === 'en' ? 'en-US' : lang);
+  }
+
+  goalMacroLabel(key: string): string {
+    return this.translate.instant(key === 'proteinG' ? 'PROTEIN' : key === 'carbsG' ? 'CARBS' : 'FAT');
   }
 
   /* A food of a meal: number of servings of one of its units, as in the Add Food modal (macros follow). */
@@ -1545,6 +1592,8 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
     const plan = {
       name: this.planName, details: this.planDescription, mealDays: this.days,
+      // Toujours envoyé par ce plan : null quand le coach n'en a pas (ou l'a retiré).
+      dayGoal: this.dayGoal,
       trackingMode: null, coach: { id: this.userId }, client: null,
       startDate: '', endDate: '',
       isMealPlanTemplate: this.canCreateTemplate && this.isMealPlanTemplate,

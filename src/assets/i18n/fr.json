@@ -4755,6 +4755,16 @@
   "MEAL_NEW_SERVING": "+ Nouvelle unité…",
   "FOOD_PORTIONS": "Nombre de portions",
   "FOOD_QUANTITY": "Quantité",
+  "NUTRITION_GOAL": {
+    "TITLE": "Objectif du jour",
+    "ADD": "Objectif du jour",
+    "EDIT": "Modifier",
+    "REMOVE": "Retirer l'objectif",
+    "SAVE": "Valider",
+    "HINT": "Le même objectif pour chaque jour du plan. Protéines, glucides et lipides : facultatifs. Enregistrez le plan pour le garder.",
+    "CALORIES_REQUIRED": "Indiquez les calories (plus de 0).",
+    "MACRO_INVALID": "Indiquez un nombre de 0 ou plus, ou laissez vide."
+  },
   "FOOD_REPLACED_BY_CLIENT": "Remplacé par le client (prévu : {{planned}})",
   "CLIENT_CAN_SWAP_FOOD": "Votre client peut changer cet aliment",
   "FOOD_IMPORT_TEMPLATE": "Modèle Excel",
