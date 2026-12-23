@@ -1345,3 +1345,13 @@ textarea.np-input,
 .np-serving-amount { margin: 8px 0 0; font-size: 13px; color: light-dark(#64748b, #a5abb4); }
 .np-serving-form { margin-top: 14px; }
 .np-serving-form__title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: light-dark(#0f172a, #e8ecf6); }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.np-btn--primary:hover:not(:disabled),
+.np-btn--primary:active:not(:disabled),
+.np-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

@@ -464,3 +464,13 @@
 }
 .select-create-new:hover { background: light-dark(#e6f4fd, #1a2d38); }
 .select-create-new span { font-size: 18px; line-height: 1; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

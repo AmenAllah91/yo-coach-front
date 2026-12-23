@@ -29,3 +29,13 @@
 .pe-dialog__btn--primary { border-color: #44b4df; background: #44b4df; color: #fff; }
 .pe-dialog__btn--primary:hover { background: #2ea3d1; }
 .pe-dialog__btn:disabled { opacity: .6; cursor: default; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.pe-dialog__btn--primary:hover:not(:disabled),
+.pe-dialog__btn--primary:active:not(:disabled),
+.pe-dialog__btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

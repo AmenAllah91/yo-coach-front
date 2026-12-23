@@ -677,3 +677,13 @@
     padding: 0 12px;
   }
 }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.rg-btn--primary:hover:not(:disabled),
+.rg-btn--primary:active:not(:disabled),
+.rg-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

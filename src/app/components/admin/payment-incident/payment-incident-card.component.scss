@@ -20,3 +20,13 @@ input[type='number'] { max-width: 120px; }
 .history-toggle { margin-top: 12px; }
 .incident-history { margin: 8px 0 0; padding-inline-start: 18px; font-size: 12px; color: light-dark(#334155, #d1d7e0); li { margin-bottom: 6px; } small { display: block; color: light-dark(#64748b, #a5abb4); overflow-wrap: anywhere; } }
 .incident-error { margin: 10px 0 0; color: light-dark(#a6352c, #ff8b7d); font-size: 13px; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.primary-btn:hover:not(:disabled),
+.primary-btn:active:not(:disabled),
+.primary-btn:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

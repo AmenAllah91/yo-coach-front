@@ -2459,3 +2459,16 @@ textarea.np-input,.np-textarea{min-height:108px!important;height:auto!important;
   padding: 6px 14px; border: 0; border-radius: 8px; background: #44b4df; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
 }
 .np-goal__btn--ghost { background: transparent; color: light-dark(#475569, #cbd3dc); }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.np-btn--save:hover:not(:disabled),
+.np-btn--save:active:not(:disabled),
+.np-btn--save:focus-visible,
+.np-modal--food .np-btn--brandsoft:hover:not(:disabled),
+.np-modal--food .np-btn--brandsoft:active:not(:disabled),
+.np-modal--food .np-btn--brandsoft:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}

@@ -59,3 +59,13 @@ textarea.pp-input { height: 62px; padding: 10px 12px; resize: none; }
 /* 2026-12-09: the required boxes marked, and what is still missing next to the button. */
 .pp-required { color: light-dark(#dc2626, #ff8275); font-weight: 700; }
 .pp-missing { margin: 0; padding: 0 24px; color: light-dark(#b45309, #f0b46b); font-size: 13px; line-height: 18px; font-weight: 600; text-align: end; }
+
+/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
+.pp-btn--primary:hover:not(:disabled),
+.pp-btn--primary:active:not(:disabled),
+.pp-btn--primary:focus-visible {
+  background: var(--yc-logo-blue) !important;
+  background-image: none !important;
+  border-color: var(--yc-logo-blue) !important;
+  color: #fff !important;
+}
