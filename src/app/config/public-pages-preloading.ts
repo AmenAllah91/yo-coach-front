@@ -6,12 +6,15 @@ import { isPublicCoachHostname } from './public-coach-host';
 /** Public pages a visitor opens first (invitation, plans, sign-up, landing pages). */
 const PUBLIC_ENTRY_PAGES = ['/invitation', '/plans-landing', '/register', '/landing-page', '/yosoft-landing-page'];
 
-export function isPublicEntryPage(path: string, host: string = window.location.hostname): boolean {
-  if (isPublicCoachHostname(host)) return true;
-  const clean = path.split('?')[0].replace(/\/+$/, '');
-  // Pages of a coach's visitors (2026-12-24): the public site, the contact form and its terms need none of the
-  // coach's screens (about 80 pieces were downloaded for nothing).
-  return PUBLIC_ENTRY_PAGES.includes(clean) || clean === '/site' || clean.startsWith('/contact/') || clean.startsWith('/terms');
+/**
+ * Pages opened by a coach's visitors, never by the coach (2026-12-24): contact form, offer and payment links, terms,
+ * website. The contact form downloaded about 80 coach screens while the visitor only fills in the form.
+ */
+const VISITOR_PAGE_PREFIXES = ['/contact', '/buy', '/pay', '/terms', '/site'];
+
+export function isPublicEntryPage(path: string): boolean {
+  const page = path.split('?')[0].replace(/\/+$/, '');
+  return PUBLIC_ENTRY_PAGES.includes(page) || VISITOR_PAGE_PREFIXES.some((prefix) => page === prefix || page.startsWith(prefix + '/'));
 }
 
 /**
@@ -22,6 +25,7 @@ export function isPublicEntryPage(path: string, host: string = window.location.h
 @Injectable({ providedIn: 'root' })
 export class PublicPagesPreloading implements PreloadingStrategy {
   preload(_route: Route, load: () => Observable<unknown>): Observable<unknown> {
-    return isPublicEntryPage(window.location.pathname) ? of(null) : load();
+    const visitorPage = isPublicEntryPage(window.location.pathname) || isPublicCoachHostname(window.location.hostname);
+    return visitorPage ? of(null) : load();
   }
 }

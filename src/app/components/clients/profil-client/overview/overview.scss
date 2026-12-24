@@ -143,6 +143,9 @@
   }
 
   &__actions { flex: none; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  // Plans not read: same line, the icon in red.
+  &--error .ov-tile { background: light-dark(#fef3f2, rgba(180, 35, 24, 0.16)); color: light-dark(#d92d20, #f97066); }
 }
 
 .ov-btn {

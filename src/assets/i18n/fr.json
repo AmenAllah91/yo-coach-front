@@ -1977,6 +1977,7 @@
   "TASKS_FORM_QUESTIONS": "{{count}} questions",
   "TASKS_FORM_SCHEDULED_HINT": "Ce check-in a déjà un planning : ses envois récurrents y sont gérés.",
   "TASKS_FORMS_ERROR": "Impossible de charger vos check-ins.",
+  "TASKS_SAVE_ERROR": "Les changements n’ont pas pu être enregistrés. Réessayez.",
   "TASKS_FORM_ONE_OFF_HINT": "Envoyé une seule fois pour cette date. Les envois récurrents se règlent dans l'onglet Planning du check-in.",
   "TASKS_FORM_PUBLISH_ERROR": "Ce check-in n'est pas terminé. Ouvrez-le dans Check-ins, terminez-le, puis réessayez.",
   "MARK_ALL_AS_READ": "Tout marquer comme lu",

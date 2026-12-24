@@ -1,4 +1,5 @@
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
+import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { ClientProgramDatesComponent } from '@shared/components/client-program-dates/client-program-dates.component';
@@ -60,7 +61,7 @@ export class CreateMacroPlanTotalDayComponent implements OnInit, OnDestroy, DoCh
   /** Used by the toolbar "Save" (through the empty-days check of the draft state) and to retry after it. */
   readonly savePlanFn = () => this.savePlan();
 
-  draft = new NutritionDraftState(this.nutritionService, this.route, 'TOTAL_FOR_DAY', () => this.translate.currentLang, this.router, (key, params) => this.translate.instant(key, params));
+  draft = new NutritionDraftState(this.nutritionService, this.route, 'TOTAL_FOR_DAY', () => this.translate.currentLang, this.router, (key, params) => this.translate.instant(key, params), inject(ClientProfileCacheService));
 
   planName = '';
   planDescription = '';
