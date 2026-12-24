@@ -11,14 +11,14 @@
     </div>
 
     <!-- « Créer un exercice » : une action, plus « Exercice personnalisé » (2026-12-09). -->
-    <button class="primary-btn" appWriteAction (click)="openCreateModal()">
+    <button class="primary-btn" appWriteAction="TRAINING" (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
       {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
   </div>
 
   <div class="mobile-library-actions">
-    <button class="mobile-custom-btn" type="button" appWriteAction (click)="openCreateModal()">
+    <button class="mobile-custom-btn" type="button" appWriteAction="TRAINING" (click)="openCreateModal()">
       <i-feather name="plus"></i-feather>
       {{ 'EXERCISE_CREATE_BUTTON' | translate }}
     </button>
@@ -116,7 +116,7 @@
       <div class="no-exercises" *ngIf="filteredExercises.length === 0 && !isLoading">
         <ng-container *ngIf="ownerFilter === 'MINE' && !myExercisesForTemplateFilter.length; else noMatch">
           <p>{{ 'EXERCISE_MINE_EMPTY' | translate }}</p>
-          <button type="button" class="no-exercises__create" appWriteAction (click)="openCreateModal()">
+          <button type="button" class="no-exercises__create" appWriteAction="TRAINING" (click)="openCreateModal()">
             <i-feather name="plus"></i-feather>
             {{ 'EXERCISE_CREATE_BUTTON' | translate }}
           </button>

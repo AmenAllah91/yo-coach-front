@@ -1,13 +1,17 @@
-import { Directive, ElementRef, OnDestroy, OnInit, Renderer2 } from '@angular/core';
+import { Directive, ElementRef, Input, OnDestroy, OnInit, Renderer2, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 
 /**
  * SUB-30: put on a create / edit button. While the coach's account is read-only (subscription EXPIRED, CANCELLED,
  * PENDING), the button is disabled with an explanation. CE refuses these writes anyway (SUB-28), so a button without
  * this directive still ends on the read-only message, never on a technical error.
+ *
+ * Team of coaches (audit équipe 2026-12-24): `appWriteAction="TRAINING"` (or NUTRITION, TRACKING, CHAT, NOTES, PHOTOS)
+ * also disables the button for an assistant whose level for that module is « Lecture », before he fills anything.
  */
 @Directive({
   selector: '[appWriteAction]',
@@ -17,6 +21,9 @@ export class WriteActionDirective implements OnInit, OnDestroy {
   private subscription?: Subscription;
   /** Only what this directive disabled is enabled again (the button may have its own [disabled]). */
   private disabledByUs = false;
+  private readonly teamSpace = inject(TeamSpaceService);
+  /** The module the action writes to; empty = only the subscription rule. */
+  @Input('appWriteAction') module: TeamModule | '' = '';
 
   constructor(
     private element: ElementRef<HTMLElement>,
@@ -27,7 +34,10 @@ export class WriteActionDirective implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Unknown state (CE or YoSales unavailable) = not read-only (SUB-24 policy).
-    this.subscription = this.stateService.states$.subscribe((state) => this.apply(!!state?.readOnly));
+    this.subscription = this.stateService.states$.subscribe((state) =>
+      this.apply(!!state?.readOnly, this.teamReadOnly()));
+    // In a team space the head coach's subscription is never read (states$ may stay silent): the module rule applies now.
+    if (this.teamReadOnly()) this.apply(false, true);
     this.stateService.getState().subscribe();
   }
 
@@ -35,8 +45,14 @@ export class WriteActionDirective implements OnInit, OnDestroy {
     this.subscription?.unsubscribe();
   }
 
-  private apply(readOnly: boolean): void {
+  /** In a team space, the module is open in « Lecture » only. */
+  private teamReadOnly(): boolean {
+    return !!this.module && this.teamSpace.isTeamSpace() && !this.teamSpace.canEdit(this.module);
+  }
+
+  private apply(accountReadOnly: boolean, teamReadOnly = false): void {
     const el = this.element.nativeElement;
+    const readOnly = accountReadOnly || teamReadOnly;
     if (readOnly) {
       if (this.disabledByUs || (el as HTMLButtonElement).disabled) {
         // Already disabled (by us, or by the button's own rule): nothing to take back later.
@@ -44,7 +60,7 @@ export class WriteActionDirective implements OnInit, OnDestroy {
       }
       this.renderer.setAttribute(el, 'disabled', '');
       this.renderer.setAttribute(el, 'aria-disabled', 'true');
-      this.renderer.setAttribute(el, 'title', this.translate.instant('READ_ONLY_ACTION_HINT'));
+      this.renderer.setAttribute(el, 'title', this.translate.instant(teamReadOnly ? 'COACH_TEAM_READ_ONLY_HINT' : 'READ_ONLY_ACTION_HINT'));
       this.renderer.addClass(el, 'is-read-only');
       this.disabledByUs = true;
     } else if (this.disabledByUs) {

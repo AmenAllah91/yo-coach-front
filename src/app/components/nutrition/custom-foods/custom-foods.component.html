@@ -11,12 +11,12 @@
         <span>{{ 'FOOD_IMPORT_TEMPLATE' | translate }}</span>
       </button>
       <!-- A real button (2026-12-23): disabled like « Créer » while the account is read-only. -->
-      <button class="secondary-btn" type="button" appWriteAction (click)="foodImportInput.click()">
+      <button class="secondary-btn" type="button" appWriteAction="NUTRITION" (click)="foodImportInput.click()">
         <i-feather name="upload"></i-feather>
         <span>{{ 'FOOD_IMPORT_BUTTON' | translate }}</span>
       </button>
       <input #foodImportInput type="file" accept=".xlsx,.xls" hidden (change)="onImportFile($any($event.target))" />
-      <button class="primary-btn" appWriteAction (click)="openAddModal()">
+      <button class="primary-btn" appWriteAction="NUTRITION" (click)="openAddModal()">
         <i-feather name="plus"></i-feather>
         {{ 'CREATE_FOOD' | translate }}
       </button>
