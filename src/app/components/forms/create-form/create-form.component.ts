@@ -1,3 +1,4 @@
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -108,6 +109,8 @@ type SaveStatus = 'UNSAVED' | 'DRAFT' | 'PUBLISHED';
 })
 export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
   private api = inject(FormsApiService);
+  /** Team of coaches (audit 2026-12-24): « Suivi » in « Lecture » = the form opens, nothing is saved. */
+  readonly teamReadOnly = !inject(TeamSpaceService).canEdit('TRACKING');
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private location = inject(Location);
@@ -288,7 +291,7 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   triggerAutoSave(): void {
-    if (!this.hasLoadedInitialData || this.lockedForm) return;
+    if (!this.hasLoadedInitialData || this.lockedForm || this.teamReadOnly) return;
     if (this.isSaving) return;
 
     if (this.hasPublishAttempted) {
@@ -1174,7 +1177,7 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   saveForm(): void {
-    if (this.lockedForm) return;
+    if (this.lockedForm || this.teamReadOnly) return;
     this.hasPublishAttempted = true;
     this.refreshValidationIssues();
 

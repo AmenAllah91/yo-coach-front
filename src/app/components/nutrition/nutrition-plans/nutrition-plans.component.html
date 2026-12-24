@@ -10,14 +10,14 @@
 
     <!-- YoCoach templates: only the admin creates them; a coach copies them. -->
     <!-- On the « Fichiers » tab the main button imports a PDF / Excel at once. -->
-    <button class="primary-btn" type="button" appWriteAction
+    <button class="primary-btn" type="button" appWriteAction="NUTRITION"
             *ngIf="!readOnlyTemplates && programTypeFilter === 'FILES' && nutritionFileEnabled !== false; else createNutritionButton"
             (click)="openImportNutritionFile()">
       <i-feather name="upload"></i-feather>
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createNutritionButton>
-      <button class="primary-btn" type="button" appWriteAction *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
+      <button class="primary-btn" type="button" appWriteAction="NUTRITION" *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_NUTRITION_PLAN') | translate }}
       </button>
@@ -143,7 +143,7 @@
               <div class="dropdown-menu dropdown-menu--side" *ngIf="openDropdownId === getProgramId(plan)" (click)="$event.stopPropagation()">
                 <!-- A coach on the YoCoach templates: copy it into his plans (then adapt and assign the copy). -->
                 <ng-container *ngIf="readOnlyTemplates; else ownerMenu">
-                  <button class="dropdown-item" type="button" appWriteAction [disabled]="duplicatingId === plan.id" (click)="duplicatePlan(plan.id)">
+                  <button class="dropdown-item" type="button" appWriteAction="NUTRITION" [disabled]="duplicatingId === plan.id" (click)="duplicatePlan(plan.id)">
                     <i-feather name="copy"></i-feather>
                     {{ 'NUTRITION_TEMPLATE_COPY' | translate }}
                   </button>

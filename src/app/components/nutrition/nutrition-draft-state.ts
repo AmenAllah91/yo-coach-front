@@ -1,6 +1,7 @@
 import { ActivatedRoute, Router } from '@angular/router';
 import type { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { NutritionService } from 'app/service/nutrition.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { MacroTrackingMode, Meal, MealDay, MealPlan } from '@shared/models/MealPlan';
 import { nutritionDayState, nutritionMealState } from '@shared/models/nutrition-publication';
 import { ProgramDayState, firstNutritionIssue, nutritionDayStatus, nutritionMealStatus, nutritionSummary, programDaysError, refusedDaysMessage } from '@shared/models/program-days';
@@ -77,8 +78,10 @@ export class NutritionDraftState {
   error = '';
   private planId: string | null = null;
   private readonly localeProvider?: () => string;
+  /** Team of coaches (audit 2026-12-24): « Nutrition » in « Lecture » = the plan opens, nothing is saved. */
+  readonly teamReadOnly = !TeamSpaceService.storedCanEdit('NUTRITION');
   /** A stopped or finished client program: it opens, it is not saved (backlog-programmes.md A9). */
-  readOnly = false;
+  readOnly = this.teamReadOnly;
   /** The plan could not be read (« Réessayer »): nothing is saved, the empty editor would erase it. */
   loadFailed = false;
   stoppedAt: string | null = null;
@@ -176,7 +179,7 @@ export class NutritionDraftState {
     this.savedEnd = plan.endDate ? String(plan.endDate).slice(0, 10) : null;
     const model = !(plan as any)?.client && !this.route.snapshot.queryParamMap.get('clientId');
     this.libraryItem = model && this.libraryLocked?.(plan) ? { authorId: plan.authorId ?? null } : null;
-    this.readOnly = !!this.libraryItem || isPlanLocked(plan as any, todayIso());
+    this.readOnly = this.teamReadOnly || !!this.libraryItem || isPlanLocked(plan as any, todayIso());
     this.stoppedAt = (plan as any)?.stoppedAt || null;
     this.revision = plan.revision ?? null;
   }

@@ -11,11 +11,11 @@
 
     <!-- Two buttons, one for each (2026-12-23): a habit was hidden behind « Ajouter une tâche ». -->
     <div class="tasks-head__actions">
-      <button type="button" class="tasks-btn-ghost" appWriteAction (click)="openCreateTask(undefined, false)">
+      <button type="button" class="tasks-btn-ghost" appWriteAction="TRACKING" (click)="openCreateTask(undefined, false)">
         <i-feather name="plus"></i-feather>
         {{ 'TASKS_ADD_TASK_ONLY' | translate }}
       </button>
-      <button type="button" class="tasks-btn-primary" appWriteAction (click)="openCreateHabit()">
+      <button type="button" class="tasks-btn-primary" appWriteAction="TRACKING" (click)="openCreateHabit()">
         <i-feather name="plus"></i-feather>
         {{ 'TASKS_ADD_HABIT_ONLY' | translate }}
       </button>

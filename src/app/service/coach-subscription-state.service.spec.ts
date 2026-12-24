@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 
 import { environment } from '@env/environment';
 import { CoachSubscriptionStateService } from './coach-subscription-state.service';
+import { TeamSpaceService } from './team-space.service';
 
 describe('CoachSubscriptionStateService (SUB-21)', () => {
   const url = `${environment.baseApiUrl}/api/billing/subscription-state`;
@@ -19,6 +20,7 @@ describe('CoachSubscriptionStateService (SUB-21)', () => {
 
   it('never reads the head coach\'s subscription in his team space (TEAM-10)', () => {
     localStorage.setItem('yc.teamOwnerId', 'coach-1');
+    TeamSpaceService.resetTabForTests();
     try {
       let state: unknown = 'unset';
       service.getState().subscribe((s) => (state = s));
@@ -26,6 +28,7 @@ describe('CoachSubscriptionStateService (SUB-21)', () => {
       expect(state).toBeNull();
     } finally {
       localStorage.removeItem('yc.teamOwnerId');
+      TeamSpaceService.resetTabForTests();
     }
   });
 
