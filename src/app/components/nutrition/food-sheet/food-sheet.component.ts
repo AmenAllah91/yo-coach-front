@@ -23,6 +23,8 @@ export class FoodSheetComponent implements OnChanges {
   @Input({ required: true }) food: any;
   /** Shows « Modifier » and « Supprimer » (or « Archiver » for an admin on a catalog food). */
   @Input() canManage = false;
+  /** False: changed, not deleted (a food of the team, made by somebody else). */
+  @Input() canDelete = true;
   @Input() isAdmin = false;
   /** Font Awesome icon of the list (fa-egg, fa-fish...) when the food has no picture. */
   @Input() icon = '';

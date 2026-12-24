@@ -46,7 +46,7 @@ export const teamSpaceGuard: CanActivateFn = async () => {
 
 /** Pages of the head coach himself (plan, website, settings, team…): never in a team space. */
 const OWNER_ONLY = ['/team', '/subscription', '/billing', '/payment', '/referral', '/websites', '/grow',
-  '/configuration', '/theme', '/coach-onboarding', '/coach-welcome', '/forms/create-form'];
+  '/configuration', '/theme', '/coach-onboarding', '/coach-welcome'];
 
 /** Pages of each module (TEAM-10): closed to an assistant whose level for it is « None ». */
 const MODULE_PAGES: [string, TeamModule][] = [

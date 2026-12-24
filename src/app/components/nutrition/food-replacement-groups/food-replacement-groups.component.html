@@ -19,6 +19,7 @@
         (input)="onSearch()"
       />
     </div>
+    <app-mine-filter [mine]="mineOnly" (mineChange)="setMineOnly($event)"></app-mine-filter>
   </div>
 
   <div class="groups-loading" *ngIf="loading" aria-live="polite" [attr.aria-label]="'LOADING_FOOD_REPLACEMENT_GROUPS' | translate">
@@ -48,6 +49,7 @@
         </div>
         <div class="group-info">
           <h3>{{ group.name }}</h3>
+          <app-author-tag [item]="group"></app-author-tag>
           <span class="group-description-chip" *ngIf="group.description">{{ group.description }}</span>
         </div>
       </div>
@@ -71,11 +73,15 @@
           </button>
 
           <div class="dropdown-menu" *ngIf="isGroupActionsOpen(group)" (click)="$event.stopPropagation()">
-            <button class="dropdown-item" type="button" (click)="openEditGroup(group); closeGroupActions()">
+            <button class="dropdown-item" type="button" *ngIf="!teamLibrary?.locked(group)" (click)="openEditGroup(group); closeGroupActions()">
               <i-feather name="edit-2"></i-feather>
               {{ 'EDIT' | translate }}
             </button>
-            <button class="dropdown-item delete" type="button" (click)="deleteGroup(group); closeGroupActions()">
+            <button class="dropdown-item" type="button" (click)="duplicateGroup(group); closeGroupActions()">
+              <i-feather name="copy"></i-feather>
+              {{ 'DUPLICATE' | translate }}
+            </button>
+            <button class="dropdown-item delete" type="button" *ngIf="!teamLibrary || teamLibrary.removable(group)" (click)="deleteGroup(group); closeGroupActions()">
               <i-feather name="trash-2"></i-feather>
               {{ 'DELETE_GROUP' | translate }}
             </button>
@@ -88,8 +94,8 @@
 
   <div class="empty-state" *ngIf="!loading && groups.length === 0">
     <i-feather name="shuffle"></i-feather>
-    <h3>{{ 'NO_REPLACEMENT_GROUPS_FOUND' | translate }}</h3>
-    <p>{{ 'CREATE_FIRST_REPLACEMENT_GROUP' | translate }}</p>
+    <h3>{{ (mineOnly && !searchTerm.trim() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_REPLACEMENT_GROUPS_FOUND') | translate }}</h3>
+    <p *ngIf="!mineOnly">{{ 'CREATE_FIRST_REPLACEMENT_GROUP' | translate }}</p>
     <button class="primary-btn" (click)="openCreateGroup()">{{ 'CREATE_GROUP' | translate }}</button>
   </div>
 

@@ -35,7 +35,12 @@ interface Draft {
   scope: TeamScope;
   assignedClientIds: string[];
   permissions: Record<TeamModule, TeamLevel>;
+  /** « Peut modifier la bibliothèque » (2026-12-24): Non unless the head coach says so. */
+  libraryEdit: boolean;
 }
+
+/** The modules that have a library: programs and exercises, nutrition, check-ins and habits. */
+const LIBRARY_MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING'];
 
 /**
  * Team of coaches (TEAM-09): the head coach's team page. Same language as the other list pages (page header, table that
@@ -133,6 +138,11 @@ export class TeamComponent implements OnInit {
     return Object.keys(PROFILES).find((key) => MODULES.every((m) => PROFILES[key][m] === draft.permissions[m])) ?? null;
   }
 
+  /** The question only makes sense for somebody who writes in at least one module of the library. */
+  asksLibrary(draft: Draft): boolean {
+    return LIBRARY_MODULES.some((module) => draft.permissions[module] === 'EDIT');
+  }
+
   toggleMenu(id: string, event: Event): void {
     event.stopPropagation();
     this.menuFor = this.menuFor === id ? null : id;
@@ -178,7 +188,7 @@ export class TeamComponent implements OnInit {
     this.clientSearch = '';
     this.draftError = '';
     this.draft = { memberId: null, email: '', firstName: '', lastName: '', scope: 'ASSIGNED', assignedClientIds: [],
-      permissions: { ...PROFILES['FULL'] } };
+      permissions: { ...PROFILES['FULL'] }, libraryEdit: false };
     setTimeout(() => this.emailField?.nativeElement.focus());
   }
 
@@ -189,7 +199,8 @@ export class TeamComponent implements OnInit {
     const permissions = { ...PROFILES['FULL'] };
     for (const module of MODULES) permissions[module] = member.permissions[module] ?? 'NONE';
     this.draft = { memberId: member.id, email: member.email, firstName: member.firstName, lastName: member.lastName,
-      scope: member.scope, assignedClientIds: [...member.assignedClientIds], permissions };
+      scope: member.scope, assignedClientIds: [...member.assignedClientIds], permissions,
+      libraryEdit: member.libraryEdit === true };
   }
 
   applyProfile(profile: string): void {
@@ -211,10 +222,12 @@ export class TeamComponent implements OnInit {
       if (draft.memberId) {
         await firstValueFrom(this.api.update(draft.memberId, {
           scope: draft.scope, assignedClientIds: draft.assignedClientIds, permissions: draft.permissions,
+          libraryEdit: draft.libraryEdit,
         }));
       } else {
         const invite: TeamInvite = { email: draft.email.trim(), firstName: draft.firstName.trim(), lastName: draft.lastName.trim(),
-          scope: draft.scope, assignedClientIds: draft.assignedClientIds, permissions: draft.permissions };
+          scope: draft.scope, assignedClientIds: draft.assignedClientIds, permissions: draft.permissions,
+          libraryEdit: draft.libraryEdit };
         await firstValueFrom(this.api.invite(invite));
       }
       this.draft = null;

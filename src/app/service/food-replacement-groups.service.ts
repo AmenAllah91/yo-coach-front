@@ -31,6 +31,8 @@ export interface FoodReplacementGroup {
   foods: FoodReplacementGroupItem[];
   coachId?: string;
   createdBy?: string;
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   createdDate?: string;
   lastModifiedDate?: string;
 }
@@ -58,6 +60,8 @@ export class FoodReplacementGroupsService {
     search?: string,
     active?: boolean,
     skipLoader = false,
+    /** « Les miens » of a team (2026-12-24). */
+    mine = false,
   ): Observable<Page<FoodReplacementGroup>> {
     let params = new HttpParams()
       .set('page', page)
@@ -71,7 +75,11 @@ export class FoodReplacementGroupsService {
       params = params.set('active', active);
     }
 
-    const cacheKey = `${page}|${size}|${search?.trim() || ''}|${active ?? 'all'}`;
+    if (mine) {
+      params = params.set('mine', true);
+    }
+
+    const cacheKey = `${page}|${size}|${search?.trim() || ''}|${active ?? 'all'}|${mine ? 'mine' : 'team'}`;
     const request = this.http.get<Page<FoodReplacementGroup>>(this.baseUrl, {
       params,
       headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {},

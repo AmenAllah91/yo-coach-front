@@ -582,3 +582,6 @@
   border-color: var(--yc-logo-blue) !important;
   color: #fff !important;
 }
+
+/* 2026-12-24 : porte seulement `inert` (repas de l'équipe en lecture seule), aucune place à l'écran. */
+.builder__body { display: contents; }

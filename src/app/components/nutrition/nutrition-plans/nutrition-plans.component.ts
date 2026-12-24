@@ -41,6 +41,9 @@ import { PROGRAM_FILE_ACCEPT, nameAfterFileChange, programFileOpenErrorKey, prog
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { isRowOpen } from '@shared/row-click';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { offerToAssign } from '@shared/created-to-assign';
 @Component({
   selector: 'app-nutrition-plans',
@@ -53,6 +56,8 @@ import { offerToAssign } from '@shared/created-to-assign';
     ChoosePlanTypeModalComponent,
     ModalAssignToclientComponent,
     TranslateModule,
+    AuthorTagComponent,
+    MineFilterComponent,
   ],
   templateUrl: './nutrition-plans.component.html',
   styleUrls: ['./nutrition-plans.component.scss'],
@@ -165,6 +170,27 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     return this.publicTemplates && !this.isAdmin;
   }
 
+  /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only uses and copies. */
+  readonly teamLibrary = inject(TeamLibraryService);
+  mineOnly = false;
+
+  setMineOnly(mine: boolean): void {
+    this.mineOnly = mine;
+    this.currentPage = 0;
+    this.openDropdownId = null;
+    this.loadPlans();
+  }
+
+  /** Made by somebody else, in a library the assistant may not change: opened read only, assigned, duplicated. */
+  isLocked(plan: NutritionPlan): boolean {
+    return !this.publicTemplates && this.teamLibrary.locked(plan);
+  }
+
+  /** In a team, only the head coach and the person who created it delete it. */
+  canDelete(plan: NutritionPlan): boolean {
+    return this.publicTemplates || this.teamLibrary.removable(plan);
+  }
+
   goBack(): void {
     window.history.back();
   }
@@ -220,7 +246,8 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   }
 
   loadPlans() {
-    const cacheKey = `${this.activeTab}|ALL|${this.searchTerm.trim().toLowerCase()}`;
+    const mine = this.mineOnly && this.activeTab !== 'templates';
+    const cacheKey = `${this.activeTab}|${mine ? 'MINE' : 'ALL'}|${this.searchTerm.trim().toLowerCase()}`;
     const sessionCacheKey = `yo-coach:nutrition-plans:${cacheKey}`;
     let cachedPlans = NutritionPlansComponent.plansCache.get(cacheKey);
 
@@ -246,7 +273,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     const request$ = this.activeTab === 'templates'
       // The page shows its own loading state (or the cached plans): no full-screen loader.
       ? this.nutritionService.getNutritionPlansTemplates(0, NutritionPlansComponent.initialFetchSize, this.searchTerm, true)
-      : this.nutritionService.getNutritionPlans(0, NutritionPlansComponent.initialFetchSize, 'ALL', this.searchTerm, true);
+      : this.nutritionService.getNutritionPlans(0, NutritionPlansComponent.initialFetchSize, 'ALL', this.searchTerm, true, mine);
 
     request$
       .pipe(takeUntil(this.destroy$))
@@ -284,7 +311,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
 
     const matchingPlans = this.getMatchingPlans();
     // The count of the open tab is the list itself (not filtered by a search or a type).
-    if (!this.searchTerm.trim()) {
+    if (!this.searchTerm.trim() && !this.mineOnly) {
       if (this.activeTab === 'templates') this.templatesCount = this.plans.filter((plan) => this.templateTypeOn(plan)).length;
       else this.myLibraryCount = this.plans.length;
     }
@@ -737,6 +764,10 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
       }
 
       if (this.activeTab === 'templates' && !this.templateTypeOn(plan)) {
+        return false;
+      }
+
+      if (this.mineOnly && this.activeTab !== 'templates' && !this.teamLibrary.isMine(plan)) {
         return false;
       }
 

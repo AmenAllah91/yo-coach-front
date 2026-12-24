@@ -7930,5 +7930,22 @@
   "CF_REMOVE_PAGE": "Remove the page (its questions go to the page before)",
   "CF_PAGE_HEADING": "Title",
   "CF_PAGE_SUBHEADING": "Subtitle",
-  "CF_YOUR_PHOTO": "Your photo"
+  "CF_YOUR_PHOTO": "Your photo",
+  "TEAM_LIBRARY": {
+    "CREATED_BY": "Created by {{name}}",
+    "MINE": "Mine",
+    "TEAM": "Team's",
+    "OPEN": "View",
+    "NONE_MINE": "You haven't created anything here yet.",
+    "READ_ONLY_TITLE": "{{name}}'s template",
+    "READ_ONLY_TITLE_TEAM": "Your team's template",
+    "READ_ONLY_HINT": "You can assign it as it is, or duplicate it and change your copy.",
+    "READ_ONLY_SHORT": "Read only",
+    "MEAL_HINT": "A team meal, read only: duplicate it to change your copy.",
+    "RIGHT_TITLE": "Can edit the library",
+    "RIGHT_NO_HINT": "They see and use the whole library. They can assign a template, or duplicate it and change their copy. Your originals don't change.",
+    "RIGHT_YES_HINT": "They can also edit your templates and everyone else's. They only delete what they created.",
+    "REFUSED": "This template belongs to the team: duplicate it to change your copy.",
+    "DELETE_REFUSED": "Only the head coach or the person who created it can delete it."
+  }
 }

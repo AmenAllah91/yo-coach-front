@@ -118,4 +118,23 @@ describe('ExerciseLibraryComponent: the list kept for the visit', () => {
     expect(component.allExercises.map((e) => e.id)).toEqual(['t1', 't2']);
     expect(service.libraryCache).toBeNull();
   });
+
+  it('a team: an assistant changes only his own exercises, and finds them with « Les miens »', () => {
+    const team = { locked: (e: Exercise) => e.authorId !== 'sami', isMine: (e: Exercise) => e.authorId === 'sami' };
+    const component = new ExerciseLibraryComponent(service, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, team as any);
+    component.currentUserId = 'coach-1';
+    component.loadAllExercises();
+    mine$.next([...mine(), { id: 'm2', name: 'Rowing de Sami', type: 'MUSCULATION', authorId: 'sami' } as Exercise]);
+    mine$.complete();
+    templates$.next(templates());
+    templates$.complete();
+    const byId = (id: string) => component.allExercises.find((e) => e.id === id)!;
+    expect(component.canManageExercise(byId('m1'))).toBeFalse();
+    expect(component.canShowExerciseActions(byId('m1'))).toBeFalse();
+    expect(component.canManageExercise(byId('m2'))).toBeTrue();
+    component.setMadeByMe(true);
+    expect(component.filteredExercises.map((e) => e.id)).toEqual(['m2']);
+    component.setMadeByMe(false);
+    expect(component.filteredExercises.length).toBe(4);
+  });
 });

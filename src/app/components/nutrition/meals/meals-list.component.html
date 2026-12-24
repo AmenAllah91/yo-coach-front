@@ -37,6 +37,7 @@
         {{ option.label | translate }}
       </button>
     </div>
+    <app-mine-filter [mine]="mineOnly" (mineChange)="setMineOnly($event)"></app-mine-filter>
   </div>
 
   <div class="plans-state" *ngIf="!meals?.length && !loading">
@@ -60,7 +61,10 @@
           {{ (m.name || '?').charAt(0).toUpperCase() }}
           <img *ngIf="mealImage(m) as image" [src]="image" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
         </span>
-        <div class="meal-name">{{ m.name }}</div>
+        <div>
+          <div class="meal-name">{{ m.name }}</div>
+          <app-author-tag [item]="m"></app-author-tag>
+        </div>
       </div>
 
       <div class="col-type">
@@ -100,14 +104,14 @@
           </button>
           <div class="dropdown-menu" *ngIf="activeMealMenuId === m.id">
             <button class="dropdown-item" (click)="editMeal(m); activeMealMenuId=null">
-              <i-feather name="edit"></i-feather>
-              {{ 'EDIT' | translate }}
+              <i-feather [name]="teamLibrary.locked(m) ? 'eye' : 'edit'"></i-feather>
+              {{ (teamLibrary.locked(m) ? 'TEAM_LIBRARY.OPEN' : 'EDIT') | translate }}
             </button>
             <button class="dropdown-item" (click)="duplicateMeal(m); activeMealMenuId=null">
               <i-feather name="copy"></i-feather>
               {{ 'DUPLICATE' | translate }}
             </button>
-            <button class="dropdown-item delete" (click)="deleteMeal(m); activeMealMenuId=null">
+            <button class="dropdown-item delete" *ngIf="teamLibrary.removable(m)" (click)="deleteMeal(m); activeMealMenuId=null">
               <i-feather name="trash-2"></i-feather>
               {{ 'DELETE' | translate }}
             </button>

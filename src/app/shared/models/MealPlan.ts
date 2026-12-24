@@ -157,6 +157,8 @@ export interface MealDay {
 export type MacroTrackingMode = 'TOTAL_FOR_DAY' | 'EACH_MEAL';
 
 export interface MealPlan {
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   publishedWeeks?: number[];
   /**
    * Two devices: +1 at each coach save (like WorkoutPlan.revision). Sent back with a save; the server refuses it

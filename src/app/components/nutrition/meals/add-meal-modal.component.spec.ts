@@ -9,6 +9,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { MealsService } from 'app/service/meals.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { defaultServingOf } from '@shared/models/nutrition-math';
+import { TeamApiService } from 'app/service/team-api.service';
 
 const auth = { extractRoles: () => Promise.resolve(['ROLE_COACH']) } as any;
 
@@ -336,6 +337,7 @@ describe('Meals validation messages after interaction', () => {
       imports: [AddMealModalComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         { provide: MealsService, useValue: {} },
+        { provide: TeamApiService, useValue: { authors: () => of([]) } },
         { provide: NutritionService, useValue: { prefetchPickerFoods: () => {} } },
         { provide: AuthService, useValue: auth },
       ],

@@ -10,8 +10,8 @@
     </button>
 
     <div class="iq-heading">
-      <h1 class="iq-title">{{ (isSaved ? 'EDIT_CHECKIN_FORM' : 'ADD_CHECKIN_FORM') | translate }}</h1>
-      <p class="iq-subtitle" *ngIf="!reachesClients">{{ (isSaved ? 'CHECKIN_EDIT_PUBLISHED_HINT' : 'CHECKIN_FORM_BUILDER_SUBTITLE') | translate }}</p>
+      <h1 class="iq-title">{{ lockedForm ? lockedForm.title : ((isSaved ? 'EDIT_CHECKIN_FORM' : 'ADD_CHECKIN_FORM') | translate) }}</h1>
+      <p class="iq-subtitle" *ngIf="!reachesClients && !lockedForm">{{ (isSaved ? 'CHECKIN_EDIT_PUBLISHED_HINT' : 'CHECKIN_FORM_BUILDER_SUBTITLE') | translate }}</p>
     </div>
 
     <div class="iq-actions">
@@ -28,17 +28,27 @@
         </svg>
         {{ 'PREVIEW_FORM' | translate }}
       </button>
-      <button class="fb-savebtn fb-savebtn--desktop" type="button" (click)="saveForm()" [disabled]="isSaving || isLoading">
+      <button class="fb-savebtn fb-savebtn--desktop" type="button" *ngIf="!lockedForm" (click)="saveForm()" [disabled]="isSaving || isLoading">
         {{ (isSaving ? 'SAVING' : 'SAVE') | translate }}
       </button>
     </div>
   </header>
 
+  <!-- A model of the team this assistant may not change: shown, sent, duplicated (2026-12-24). -->
+  <div class="cf-locked" *ngIf="lockedForm" role="status">
+    <i class="fa-solid fa-lock cf-locked__icon" aria-hidden="true"></i>
+    <div class="cf-locked__text">
+      <strong>{{ teamLibrary.lockedTitleKey(lockedForm) | translate: { name: teamLibrary.authorName(lockedForm) } }}</strong>
+      <span>{{ 'TEAM_LIBRARY.READ_ONLY_HINT' | translate }}</span>
+    </div>
+    <button type="button" class="cf-locked__btn" (click)="duplicateLocked()" [disabled]="duplicating">{{ 'DUPLICATE' | translate }}</button>
+  </div>
+
   <!-- CONTENT -->
-  <div class="fb-content">
+  <div class="fb-content" [attr.inert]="lockedForm ? '' : null">
 
       <!-- Check-in in use: who gets the change, and when (the next send and the check-ins not filled in yet) -->
-      <section class="cf-usage" *ngIf="isSaved && usage && reachesClients" role="status">
+      <section class="cf-usage" *ngIf="isSaved && !lockedForm && usage && reachesClients" role="status">
         <i class="fa-solid fa-circle-info cf-usage__icon" aria-hidden="true"></i>
         <div class="cf-usage__text">
           <p class="cf-usage__main">
@@ -231,7 +241,7 @@
   </div><!-- /fb-content -->
 
   <!-- Save bar -->
-  <div class="fb-savebar">
+  <div class="fb-savebar" *ngIf="!lockedForm">
     <button class="fb-savebtn" type="button" (click)="saveForm()" [disabled]="isSaving || isLoading">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
         <path d="M19 21H5a2 2 0 0 1-2-2V7l4-4h9l4 4v12a2 2 0 0 1-2 2z" stroke-width="2"/>
