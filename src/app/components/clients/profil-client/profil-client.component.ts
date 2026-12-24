@@ -7,7 +7,7 @@ import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { DEFAULT_PROGRAM_WEEKS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Component, HostListener, Input, ViewChild, forwardRef, inject } from '@angular/core';
+import { Component, HostListener, Input, OnDestroy, ViewChild, forwardRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -193,11 +193,16 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
   templateUrl: './profil-client.component.html',
   styleUrls: ['./profil-client.component.scss', './client-activity/client-activity.scss'],
 })
-export class ProfilClientComponent {
+export class ProfilClientComponent implements OnDestroy {
   /** Template access (Arabic of the English branch). */
   protected readonly enOrAr = enOrAr;
   protected readonly arLocaleOr = arLocaleOr;
   profileLoading = true;
+  /**
+   * The client could not be read (2026-12-24): « Impossible de charger ce client » + « Réessayer » in place of the page,
+   * never the previous client's file under the new client's address.
+   */
+  clientLoadError = false;
   private seededClientId: string | null = null;
   private clientHeaderLoaded = false;
   private measurementsLoaded = false;
@@ -509,6 +514,11 @@ export class ProfilClientComponent {
     return normalizeLang(this.translate.currentLang) === 'fr';
   }
 
+  /** A text written here as an English / French pair (Arabic looked up by its English). */
+  tr(en: string, fr: string): string {
+    return this.heroFr ? fr : enOrAr(en);
+  }
+
   /**
    * Same as the client list: Active or Archived. « Invited » is only a pending invitation, which has no profile yet:
    * `activated` is the account's block flag, not an invitation state.
@@ -759,6 +769,7 @@ export class ProfilClientComponent {
         this.finishProfileLoading();
       },
       error: (err) => {
+        if (clientId !== this.clientId) return;
         console.error('Failed to load body measurements:', err);
         this.bodyMeasurements = [];
         this.measurementsLoaded = true;
@@ -873,8 +884,21 @@ export class ProfilClientComponent {
   profileImportNutritionError = '';
 
   assignedAssignments: FormAssignment[] = [];
-  loadingAssignments = false;
-  assignmentsError: string | null = null;
+  /** Each request has its own flag: the received list ending first no longer hides the loading of the other one. */
+  private loadingSubmissions = false;
+  private loadingAssigned = false;
+  private assigningForm = false;
+  /** The received or the waiting check-ins could not be read: an error with « Réessayer », never « Aucun check-in ». */
+  submissionsError = false;
+  assignedError = false;
+
+  get loadingAssignments(): boolean {
+    return !!(this.loadingSubmissions || this.loadingAssigned || this.assigningForm);
+  }
+
+  get checkinsLoadError(): boolean {
+    return !!(this.submissionsError || this.assignedError);
+  }
 
   /** Every received check-in of the client (answered), newest first. */
   allSubmissions: FormAssignment[] = [];
@@ -925,7 +949,10 @@ export class ProfilClientComponent {
 
   preselectFormId: string | null = null;
   loadingScheduled = false;
-  scheduledError: string | null = null;
+  /** The automatic sends could not be read (the line above the list). */
+  scheduledError = false;
+  /** Stopping an automatic send failed: said in the confirmation window. */
+  scheduledDeleteError: string | null = null;
   selectedSchedule: ClientScheduleItemDto | null = null;
   confirmScheduledDeleteOpen = false;
   deletingScheduled = false;
@@ -953,7 +980,9 @@ export class ProfilClientComponent {
   private pendingCreatedWorkoutToAssign: any | null = null;
   private pendingCreatedNutritionToAssign: any | null = null;
   loadingDashboardPrograms = false;
-  dashboardProgramsError: string | null = null;
+  /** Programs or plans not read: the overview says so with « Réessayer » instead of « Aucun programme… Assignez ». */
+  workoutProgramsError = false;
+  nutritionProgramsError = false;
 
   get hasTodaysWorkout(): boolean {
     return !!this.todaysWorkout && this.todaysWorkout.exercises.length > 0;
@@ -1307,18 +1336,34 @@ export class ProfilClientComponent {
       }
     });
 
-    const assignAfterCreate = history.state?.assignAfterCreate;
-    if (assignAfterCreate?.type === 'workout' && assignAfterCreate?.item) {
-      this.pendingCreatedWorkoutToAssign = assignAfterCreate.item;
-    }
-    if (assignAfterCreate?.type === 'nutrition' && assignAfterCreate?.item) {
-      this.pendingCreatedNutritionToAssign = assignAfterCreate.item;
-    }
+    this.takePendingAssignAfterCreate();
 
     this.loadWorkoutFileSetting();
     if (this.clientNavOpen) this.loadCoachClients();
   }
 
+
+  /**
+   * A program created from this profile to be assigned (navigation state `assignAfterCreate`): read once, then taken
+   * out of the browser history (2026-12-24), so a refresh (F5) or « Retour » never assigns it a second time.
+   */
+  private takePendingAssignAfterCreate(): void {
+    const state = history.state;
+    const assignAfterCreate = state?.assignAfterCreate;
+    if (!assignAfterCreate) return;
+    if (assignAfterCreate.type === 'workout' && assignAfterCreate.item) {
+      this.pendingCreatedWorkoutToAssign = assignAfterCreate.item;
+    }
+    if (assignAfterCreate.type === 'nutrition' && assignAfterCreate.item) {
+      this.pendingCreatedNutritionToAssign = assignAfterCreate.item;
+    }
+    const { assignAfterCreate: _taken, ...rest } = state;
+    try {
+      history.replaceState(rest, '');
+    } catch {
+      // Without access to the history the state stays: nothing else to do.
+    }
+  }
 
   private loadWorkoutFileSetting(): void {
     this.coachSettingsService.loadConfig(true).subscribe({
@@ -1359,6 +1404,17 @@ export class ProfilClientComponent {
       this.seededClientId = String(this.clientId);
     }
     const hasSeededClient = this.seededClientId === String(this.clientId);
+    // Another client with nothing known about them yet: the previous client's identity is never kept under the new
+    // address (the header, « Assigner »… would act on the wrong person while the new one loads or if it fails).
+    if (!hasSeededClient && this.client && String(this.client.id) !== String(this.clientId)) {
+      this.client = undefined as unknown as Client;
+    }
+    this.clientLoadError = false;
+    this.submissionsError = false;
+    this.assignedError = false;
+    this.scheduledError = false;
+    this.loadingSubmissions = false;
+    this.loadingAssigned = false;
     this.profileLoading = !hasSeededClient;
     this.clientHeaderLoaded = hasSeededClient;
     this.measurementsLoaded = false;
@@ -1440,12 +1496,29 @@ export class ProfilClientComponent {
         this.applyClient(res, id);
       },
       error: (err) => {
+        // An answer for a client the coach already left is dropped.
+        if (String(id) !== String(this.clientId)) return;
         console.error('Failed to load client profile:', err);
-        if (!silent) this.toastService.error(this.translate.instant('FAILED_TO_LOAD_CLIENT'));
-        this.clientHeaderLoaded = true;
-        this.finishProfileLoading();
+        // Identity already shown for this very client (from the list): the page stays, only refreshed later.
+        const known = !!this.client && String(this.client.id) === String(id);
+        if (silent && known) {
+          this.clientHeaderLoaded = true;
+          this.finishProfileLoading();
+          return;
+        }
+        this.client = undefined as unknown as Client;
+        this.clientLoadError = true;
+        this.profileLoading = false;
       },
     });
+  }
+
+  /** « Réessayer » of « Impossible de charger ce client »: the whole file is read again. */
+  retryClientLoad(): void {
+    if (!this.clientId) return;
+    this.clientLoadError = false;
+    this.profileCache.forget('client', this.clientId);
+    this.loadClientData();
   }
 
   private applyClient(res: Client, id: string): void {
@@ -1505,7 +1578,8 @@ export class ProfilClientComponent {
     // Plans changed (or another client): the calendar tab shows them, it is created again on its next visit.
     if (this.activeTab !== 'calendar') this.openedTabs.delete('calendar');
 
-    this.dashboardProgramsError = null;
+    this.workoutProgramsError = false;
+    this.nutritionProgramsError = false;
     if (force) {
       this.profileCache.forget('workouts', clientId);
       this.profileCache.forget('nutrition', clientId);
@@ -1539,7 +1613,7 @@ export class ProfilClientComponent {
           this.assignedWorkoutPrograms = [];
           this.todaysWorkout = null;
           this.workoutActivities = [];
-          this.dashboardProgramsError = 'Failed to load today workout.';
+          this.workoutProgramsError = true;
           this.workoutDashboardLoaded = true;
           this.finishProfileLoading();
         },
@@ -1560,12 +1634,17 @@ export class ProfilClientComponent {
           this.activeNutritionPlan = null;
           this.nutritionActivities = [];
           this.loadingDashboardPrograms = false;
-          this.dashboardProgramsError = 'Failed to load active nutrition plan.';
+          this.nutritionProgramsError = true;
           this.nutritionDashboardLoaded = true;
           this.finishProfileLoading();
         },
       });
     }
+  }
+
+  /** « Réessayer » of the overview when the programs or plans could not be read. */
+  retryDashboardPrograms(): void {
+    this.loadDashboardPrograms(true);
   }
 
   private applyWorkoutPlans(plans: any[]): void {
@@ -2106,8 +2185,8 @@ export class ProfilClientComponent {
   loadSubmissionsPage(): void {
     if (!this.clientId) return;
 
-    this.loadingAssignments = true;
-    this.assignmentsError = null;
+    this.loadingSubmissions = true;
+    this.submissionsError = false;
     const clientId = this.clientId;
     const fetchPage = (index: number) => this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(
       index,
@@ -2137,19 +2216,32 @@ export class ProfilClientComponent {
           this.refreshSubmissionForms();
           // An older server sends no names: they fill in afterwards.
           void this.attachFormNames(this.allSubmissions).then(() => this.refreshSubmissionForms());
-          this.loadingAssignments = false;
+          this.loadingSubmissions = false;
           this.submissionsLoaded = true;
           this.openLinkedCheckin();
           this.chooseDefaultCheckin();
         },
         error: () => {
-          this.assignmentsError = 'Failed to load submissions';
-          this.loadingAssignments = false;
+          if (clientId !== this.clientId) return;
+          this.submissionsError = true;
+          this.loadingSubmissions = false;
           this.submissionsLoaded = true;
           this.openLinkedCheckin();
           this.chooseDefaultCheckin();
         },
       });
+  }
+
+  /** « Réessayer » of the Check-ins tab: only the list(s) that could not be read are asked again. */
+  retryCheckins(): void {
+    if (this.submissionsError) {
+      this.submissionsLoaded = false;
+      this.loadSubmissionsPage();
+    }
+    if (this.assignedError) {
+      this.assignedLoaded = false;
+      this.loadAssignedPage();
+    }
   }
 
   openNutritionActivity(activity: NutritionActivity): void {
@@ -2255,6 +2347,9 @@ export class ProfilClientComponent {
   ngOnDestroy(): void {
     document.body.style.overflow = '';
     clearTimeout(this.checkinsPrefetch);
+    // Stops what still runs for this page (photos of the client panel, a check-in opened from a link, lists).
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   workoutActivityAction(activity: WorkoutActivity): string {
@@ -2310,8 +2405,8 @@ export class ProfilClientComponent {
   loadAssignedPage(_page?: number): void {
     if (!this.clientId) return;
 
-    this.loadingAssignments = true;
-    this.assignmentsError = null;
+    this.loadingAssigned = true;
+    this.assignedError = false;
     const clientId = this.clientId;
     const fetchPage = (index: number) => this.assignmentsApi.pageOwnerAssignmentsByAssigneeIdStatuses(
       index,
@@ -2340,14 +2435,15 @@ export class ProfilClientComponent {
         this.refreshSubmissionForms();
         void this.attachFormNames(rows).then(() => this.refreshSubmissionForms());
         this.groupAssigned();
-        this.loadingAssignments = false;
+        this.loadingAssigned = false;
         this.assignedLoaded = true;
         this.openLinkedCheckin();
         this.chooseDefaultCheckin();
       },
       error: () => {
-        this.assignmentsError = 'Failed to load assigned check-ins';
-        this.loadingAssignments = false;
+        if (clientId !== this.clientId) return;
+        this.assignedError = true;
+        this.loadingAssigned = false;
         this.assignedLoaded = true;
         this.openLinkedCheckin();
         this.chooseDefaultCheckin();
@@ -3360,6 +3456,10 @@ export class ProfilClientComponent {
           return;
         }
         console.error('Failed to assign newly created workout:', err);
+        this.toastService.error(this.tr(
+          'The program was created but could not be assigned. It stays in « Programs »: assign it again from there.',
+          'Le programme a été créé mais n’a pas pu être assigné. Il reste dans « Programmes » : assignez-le de nouveau.',
+        ));
       },
     });
   }
@@ -3412,6 +3512,10 @@ export class ProfilClientComponent {
       },
       error: (err) => {
         console.error('Failed to assign newly created nutrition plan:', err);
+        this.toastService.error(this.tr(
+          'The nutrition plan was created but could not be assigned. It stays in « Nutrition plans »: assign it again from there.',
+          'Le plan nutrition a été créé mais n’a pas pu être assigné. Il reste dans « Plans nutrition » : assignez-le de nouveau.',
+        ));
       },
     });
   }
@@ -3462,7 +3566,7 @@ export class ProfilClientComponent {
     const { form, when } = payload;
 
     this.showFormSelectionModal = false;
-    this.loadingAssignments = true;
+    this.assigningForm = true;
 
     this.formsApi.ensurePublished(form.id).pipe(
       switchMap(() =>
@@ -3470,7 +3574,7 @@ export class ProfilClientComponent {
         this.assignmentsApi.bulkAssign(form.id, { assigneeIds: [this.clientId], ...when })
       ),
       finalize(() => {
-        this.loadingAssignments = false;
+        this.assigningForm = false;
       })
     ).subscribe({
       next: (res) => {
@@ -3490,7 +3594,7 @@ export class ProfilClientComponent {
       },
       error: (err) => {
         console.error(err);
-        this.loadingAssignments = false;
+        this.assigningForm = false;
         this.toastService.error(this.translate.instant('ASSIGN_FAILED'));
       }
     });
@@ -3538,7 +3642,7 @@ export class ProfilClientComponent {
     }
 
     this.deletingScheduled = true;
-    this.scheduledError = null;
+    this.scheduledDeleteError = null;
 
     const req$ =
       item.kind === 'ASSIGNED'
@@ -3559,11 +3663,8 @@ export class ProfilClientComponent {
         },
         error: (err) => {
           console.error(err);
-          this.scheduledError =
-            err?.error?.message ??
-            (item.kind === 'ASSIGNED'
-              ? 'Failed to delete assignment'
-              : 'Failed to delete scheduled item');
+          this.scheduledDeleteError = this.tr('Could not stop it. Try again.', 'Impossible de l’arrêter. Réessayez.');
+          this.toastService.error(this.scheduledDeleteError);
         }
       });
   }
@@ -3576,7 +3677,7 @@ export class ProfilClientComponent {
     if (!this.clientId) return;
 
     this.loadingScheduled = true;
-    this.scheduledError = null;
+    this.scheduledError = false;
     const clientId = this.clientId;
 
     this.formsApi.getClientScheduleItems(clientId, true)
@@ -3588,7 +3689,9 @@ export class ProfilClientComponent {
             .filter(item => item.kind === 'PLANNED')
             .sort((a, b) => new Date(a.dueAt ?? 0).getTime() - new Date(b.dueAt ?? 0).getTime());
         },
-        error: () => (this.scheduledError = 'Failed to load scheduled items'),
+        error: () => {
+          if (clientId === this.clientId) this.scheduledError = true;
+        },
       });
   }
 }
