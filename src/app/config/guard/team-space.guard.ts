@@ -54,7 +54,7 @@ const MODULE_PAGES: [string, TeamModule][] = [
   ['/nutrition', 'NUTRITION'], ['/macro-plan', 'NUTRITION'], ['/macro-day', 'NUTRITION'], ['/full-plan', 'NUTRITION'],
   ['/clients/client-nutrition', 'NUTRITION'], ['/clients/create-macro-plan', 'NUTRITION'],
   ['/clients/create-macro-plan-total-day', 'NUTRITION'], ['/clients/create-full-plan', 'NUTRITION'],
-  ['/forms', 'TRACKING'], ['/tasks', 'TRACKING'], ['/progress-pictures', 'TRACKING'], ['/body-measurements', 'TRACKING'],
+  ['/forms', 'TRACKING'], ['/tasks', 'TRACKING'], ['/progress-pictures', 'PHOTOS'], ['/body-measurements', 'TRACKING'],
   ['/chat', 'CHAT'],
 ];
 

@@ -379,6 +379,8 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "Not logged": "غير مسجل",
   "Not logged by the client": "لم يسجله العميل",
   "Not provided": "غير محدد",
+  "This client now works with another coach: only their past data with you stays visible.": "هذا العميل يتابع الآن مع مدرب آخر: تبقى فقط بياناته السابقة معك ظاهرة.",
+  "You no longer coach this client: only their past data with you stays visible.": "لم تعد تدرب هذا العميل: تبقى فقط بياناته السابقة معك ظاهرة.",
   "Not read by the client yet": "لم يقرأها العميل بعد",
   "Not saved": "غير محفوظ",
   "Not saved yet: click Save.": "لم يُحفظ بعد: انقر على «حفظ».",

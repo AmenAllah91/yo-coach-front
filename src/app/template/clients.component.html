@@ -248,7 +248,7 @@
                           (click)="deleteClient(client); $event.stopPropagation()">
                     <i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}
                   </button></h4>
-                <p>{{ getClientProgram(client) }}</p>
+                <p *ngIf="getClientProgram(client) as program">{{ program }}</p>
                 <div class="client-tags" *ngIf="tagsOf(client).length">
                   <span class="client-tag" *ngFor="let tag of tagsOf(client)">{{ tag }}</span>
                 </div>
