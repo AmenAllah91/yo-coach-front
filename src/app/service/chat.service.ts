@@ -163,21 +163,26 @@ export class ChatService {
       switchMap(({ coachId, result: page$ }) => {
         if (!coachId) return of(this.emptyConversationPage(page, size));
 
-        return of(page$).pipe(
-          map(result => {
-            const content = (result.content || []).filter(conversation =>
-              conversation.isGroup
-                ? conversation.coachId === coachId && !!conversation.memberIds?.includes(clientId)
-                : conversation.clientId === clientId && conversation.coachId === coachId
-            );
+        const scoped = (page$.content || []).filter(conversation =>
+          conversation.isGroup
+            ? conversation.coachId === coachId && !!conversation.memberIds?.includes(clientId)
+            : conversation.clientId === clientId && conversation.coachId === coachId
+        );
+        // 2026-12-24: a new client sees the conversation with their coach at once, before the coach writes
+        // (the list stayed empty until then). The server opens it, or returns the one that exists.
+        const hasDirect = scoped.some(conversation => !conversation.isGroup);
+        const withCoach$ = hasDirect || page !== 0
+          ? of(scoped)
+          : this.coachConversation(coachId, clientId).pipe(
+              map(created => created && !scoped.some(item => item.id === created.id) ? [created, ...scoped] : scoped));
 
-            return {
-              ...result,
-              content,
-              totalElements: content.length,
-              totalPages: content.length ? 1 : 0,
-            };
-          })
+        return withCoach$.pipe(
+          map(content => ({
+            ...page$,
+            content,
+            totalElements: content.length,
+            totalPages: content.length ? 1 : 0,
+          }))
         );
       }),
       catchError(error => {
@@ -203,6 +208,22 @@ export class ChatService {
       request.subscribe({ error: () => { if (this.clientCoach$ === request) this.clientCoach$ = undefined; } });
     }
     return this.clientCoach$;
+  }
+
+  /** A failed opening is tried again only after a while, not on every refresh of the list. */
+  private coachConversationFailedAt = 0;
+
+  private coachConversation(coachId: string, clientId: string): Observable<Conversation | null> {
+    if (Date.now() - this.coachConversationFailedAt < 2 * 60 * 1000) return of(null);
+    return this.http.post<Conversation>(`${this.apiUrl}/conversations`, { coachId, clientId }, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    }).pipe(
+      map(conversation => conversation?.id ? conversation : null),
+      catchError(() => {
+        this.coachConversationFailedAt = Date.now();
+        return of(null);
+      })
+    );
   }
 
   private isClientUser(): boolean {
