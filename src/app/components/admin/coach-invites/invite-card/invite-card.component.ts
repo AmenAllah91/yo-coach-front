@@ -78,6 +78,7 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
       forLabel: tr('INVITE_CARD_FOR'),
       lead: tr('INVITE_CARD_LEAD'),
       founding: tr('INVITE_CARD_FOUNDING'),
+      early: tr('INVITE_CARD_EARLY'),
       offerLabel: tr('INVITE_CARD_OFFER_LABEL'),
       earlyLabel: tr('INVITE_CARD_EARLY_LABEL'),
       earlyValue: tr('INVITE_CARD_EARLY_VALUE'),

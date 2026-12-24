@@ -7936,8 +7936,9 @@
   "INVITE_CARD_FOUNDING": "Founding Coach",
   "INVITE_CARD_OFFER_LABEL": "هديتك",
   "INVITE_CARD_EARLY_LABEL": "وصولك",
-  "INVITE_CARD_EARLY_VALUE": "قبل الجميع",
+  "INVITE_CARD_EARLY_VALUE": "بالدعوة فقط",
   "INVITE_CARD_CODE_LABEL": "الرمز الشخصي",
   "INVITE_CARD_CODE_HIDDEN": "أُرسل بشكل خاص",
-  "INVITE_CARD_FOOTER": "قبل الإطلاق · بالدعوة فقط"
+  "INVITE_CARD_FOOTER": "قبل الإطلاق · بالدعوة فقط",
+  "INVITE_CARD_EARLY": "قبل الجميع"
 }
