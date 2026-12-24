@@ -40,7 +40,7 @@ describe('TeamComponent: the library box', () => {
   it('asked only of somebody who writes in a module that has a library', () => {
     page.openInvite();
     expect(page.asksLibrary(page.draft!)).toBeTrue();
-    page.draft!.permissions = { TRAINING: 'READ', NUTRITION: 'NONE', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' };
+    page.draft!.permissions = { TRAINING: 'READ', NUTRITION: 'NONE', TRACKING: 'READ', PHOTOS: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' };
     expect(page.asksLibrary(page.draft!)).toBeFalse();
   });
 });
