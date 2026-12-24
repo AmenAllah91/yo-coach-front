@@ -152,8 +152,8 @@
 
           <div class="field-group">
             <label class="field-label">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE' | translate }}</label>
-            <div class="field-value" [class.text-muted]="!userData.mainObjective">
-              {{ objectiveLabel(userData.mainObjective) || ('NOT_PROVIDED' | translate) }}
+            <div class="field-value" [class.text-muted]="!objectivesLabel">
+              {{ objectivesLabel || ('NOT_PROVIDED' | translate) }}
             </div>
           </div>
 
@@ -201,10 +201,12 @@
 
           <div class="field-group">
             <label class="field-label-dark">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE' | translate }}</label>
-            <select class="form-input" [(ngModel)]="editData.mainObjective" name="mainObjective">
-              <option value="" disabled>{{ objectiveLabel(editData.mainObjective) || ('NOT_PROVIDED' | translate) }}</option>
-              <option *ngFor="let objective of objectives" [value]="objective.code">{{ objectiveLabel(objective.code) }}</option>
-            </select>
+            <div class="objective-checks">
+              <label *ngFor="let objective of objectives" class="objective-check">
+                <input type="checkbox" [checked]="editHasObjective(objective.code)" (change)="toggleEditObjective(objective.code)" />
+                <span>{{ objectiveLabel(objective.code) }}</span>
+              </label>
+            </div>
           </div>
 
           <div class="field-group">

@@ -18,6 +18,8 @@ export interface ClientOnboardingState {
   currentWeight?: number;
   goalWeight?: number;
   mainObjective?: string;
+  /** Several goals since 2026-12-24. */
+  mainObjectives?: string[];
   weightUnit: 'kg' | 'lbs';
   distanceUnit: 'km' | 'miles';
   measurementUnit: 'cm' | 'in';

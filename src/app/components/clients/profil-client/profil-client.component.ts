@@ -80,7 +80,7 @@ import {
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity/client-activity';
-import { clientObjectiveLabel } from '../../../models/client-objective';
+import { clientObjectivesLabel } from '../../../models/client-objective';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { WorkoutAiDialogComponent, workoutPrefillFromClient } from '../../program-library/workout-ai-dialog/workout-ai-dialog.component';
 import { WorkoutAiDraft, workoutDraftWeeks } from '../../../service/workout-ai.service';
@@ -722,7 +722,7 @@ export class ProfilClientComponent implements OnDestroy {
 
   get clientObjective(): string {
     return (
-      clientObjectiveLabel((this.client as any)?.mainObjective, this.heroFr) ||
+      clientObjectivesLabel(this.client as any, this.heroFr) ||
       (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
     );
   }
