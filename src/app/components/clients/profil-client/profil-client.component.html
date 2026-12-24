@@ -24,7 +24,8 @@
       <button type="button" (click)="fileActions?.ask('ACTIVE')">{{ 'REACTIVATE_CLIENT' | translate }}</button>
     </ng-container>
     <ng-template #formerClientNotice>
-      {{ (client.leftForAnotherCoach ? 'CLIENT_LEFT_FOR_ANOTHER_COACH' : 'CLIENT_LEFT_YOUR_COACHING') | translate }}
+      <!-- 2026-12-24: the server sends a former coach the name and what was kept only (no e-mail, phone, weight…). -->
+      {{ (client.leftForAnotherCoach ? 'CLIENT_FORMER_DATA_NOTE_OTHER_COACH' : 'CLIENT_FORMER_DATA_NOTE') | translate }}
     </ng-template>
   </aside>
   <!-- Who the client is and where they are (status, current program, this week); the rest of their profile is in
@@ -157,6 +158,7 @@
     [startWeight]="panelStartWeight"
     [currentWeight]="headerCurrentWeight !== null ? formatWeight(headerCurrentWeight) : '--'"
     [goalWeight]="clientTargetWeight !== null ? formatWeight(clientTargetWeight) : '--'"
+    [limited]="clientFormer"
     [fr]="heroFr"
     (closed)="profilePanelOpen = false"
     (message)="profilePanelOpen = false; openChatPanel()"
@@ -165,7 +167,8 @@
   <!-- Progress summary (weight + objective): web only, hidden on small screens where the page is already full. -->
   <div class="progress-summary" *ngIf="showClientStats">
   <div class="client-stats-grid">
-    <div class="client-stat-card">
+    <!-- A former client: only the cards with a value (the server no longer sends the goal or the objective). -->
+    <div class="client-stat-card" *ngIf="!clientFormer || startWeight !== null">
       <div class="stat-icon stat-icon--start">
         <i class="fas fa-balance-scale"></i>
       </div>
@@ -175,7 +178,7 @@
       </div>
     </div>
 
-    <div class="client-stat-card">
+    <div class="client-stat-card" *ngIf="!clientFormer || currentWeight !== null">
       <div class="stat-icon stat-icon--current">
         <i class="fas fa-balance-scale-right"></i>
       </div>
@@ -190,7 +193,7 @@
       </div>
     </div>
 
-    <div class="client-stat-card">
+    <div class="client-stat-card" *ngIf="!clientFormer || clientTargetWeight !== null">
       <div class="stat-icon stat-icon--goal">
         <i class="far fa-flag"></i>
       </div>
@@ -203,7 +206,7 @@
       </div>
     </div>
 
-    <div class="client-stat-card client-stat-card--objective">
+    <div class="client-stat-card client-stat-card--objective" *ngIf="!clientFormer || clientObjective">
       <div class="stat-icon stat-icon--objective">
         <i class="fas fa-bullseye"></i>
       </div>
@@ -214,7 +217,7 @@
     </div>
   </div>
 
-  <section class="weight-progress-card">
+  <section class="weight-progress-card" *ngIf="!clientFormer || clientTargetWeight !== null">
     <div class="weight-progress-heading">
       <span>{{ 'WEIGHT_PROGRESS' | translate }}</span>
       <strong>{{ 'PERCENT_TO_GOAL' | translate:{ percent: weightProgress } }}</strong>
@@ -244,7 +247,7 @@
         <button type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
           {{ 'NUTRITION' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="isProgressTab" (click)="openProgress()">
+        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING') || teamSpace.canRead('PHOTOS')" [class.active]="isProgressTab" (click)="openProgress()">
           {{ 'PROFILE_PROGRESS_TAB' | translate }}
         </button>
         <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
@@ -270,14 +273,14 @@
     </div>
 
     <nav class="profile-subtabs" *ngIf="isProgressTab" [attr.aria-label]="'PROFILE_PROGRESS_TAB' | translate">
-      <button type="button" class="subtab-link" [class.active]="activeTab === 'measurements'" (click)="setTab('measurements')">
+      <button type="button" class="subtab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'measurements'" (click)="setTab('measurements')">
         {{ 'MEASUREMENTS' | translate }}
       </button>
-      <button type="button" class="subtab-link" [class.active]="activeTab === 'pictures'" (click)="setTab('pictures')">
+      <button type="button" class="subtab-link" *ngIf="teamSpace.canRead('PHOTOS')" [class.active]="activeTab === 'pictures'" (click)="setTab('pictures')">
         {{ 'PROGRESS_PICTURES' | translate }}
       </button>
       <!-- Progression par exercice : à côté des mesures et des photos (le corps), ici la force. -->
-      <button type="button" class="subtab-link" [class.active]="activeTab === 'progress'" (click)="setTab('progress')">
+      <button type="button" class="subtab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'progress'" (click)="setTab('progress')">
         {{ 'PROFILE_PROGRESS_EXERCISES' | translate }}
       </button>
     </nav>
@@ -314,8 +317,10 @@
         <!-- Right column: weight and pictures, then the coach's private notes. -->
         <div class="dashboard-overview__side dashboard-overview__side-stack" *ngIf="clientId">
         <app-client-progress-glance
-          *ngIf="clientId"
+          *ngIf="clientId && (teamSpace.canRead('TRACKING') || teamSpace.canRead('PHOTOS'))"
           [clientId]="clientId"
+          [showWeight]="teamSpace.canRead('TRACKING')"
+          [showPictures]="teamSpace.canRead('PHOTOS')"
           [fr]="heroFr"
           [weights]="bodyweightMeasurements"
           [targetWeight]="clientTargetWeight"
@@ -329,7 +334,7 @@
 
         <!-- « Compare »: the same comparison window as the Pictures tab, opened here (the coach stays on the overview). -->
         <app-progress-pictures
-          *ngIf="showPicturesComparison && clientId"
+          *ngIf="showPicturesComparison && clientId && teamSpace.canRead('PHOTOS')"
           [clientId]="clientId"
           [compareOnly]="true"
           [allowAddPicture]="false"
@@ -989,12 +994,12 @@
 
     <div
       class="tab-pane progress-pictures-pane"
-      *ngIf="isTabOpened('pictures')"
+      *ngIf="isTabOpened('pictures') && teamSpace.canRead('PHOTOS')"
       [class.active]="activeTab === 'pictures'"
     >
       <app-progress-pictures
         [clientId]="clientId"
-        [allowAddPicture]="true"
+        [allowAddPicture]="teamSpace.canEdit('PHOTOS')"
       ></app-progress-pictures>
     </div>
 
@@ -1100,7 +1105,7 @@
             </div>
             <!-- Read only, as the rest of the preview: no « Ajouter » that would save a measure or a photo for the client. -->
             <app-body-measurements *ngIf="clientPreviewSection === 'measurements'" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
-            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures'" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
+            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures' && teamSpace.canRead('PHOTOS')" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
           </div>
         </main>
       </div>
