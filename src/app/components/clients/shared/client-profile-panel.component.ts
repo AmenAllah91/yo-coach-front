@@ -45,6 +45,8 @@ interface ProfileRow {
             <p class="cpp__meta" *ngIf="clientSince">
               <span>{{ t('Client depuis', 'Client since') }} {{ clientSince }}</span>
             </p>
+            <!-- A former client (2026-12-24): the server sends the name and what was kept only. -->
+            <p class="cpp__limited" *ngIf="limited">{{ limitedNote }}</p>
             <div class="cpp__actions">
               <button type="button" class="cpp-btn cpp-btn--dark" (click)="message.emit()">
                 <i-feather name="message-circle"></i-feather>{{ t('Message', 'Message') }}
@@ -59,12 +61,12 @@ interface ProfileRow {
           </section>
 
           <section class="cpp__weights" *ngIf="startWeight !== '--' || currentWeight !== '--' || goalWeight !== '--'">
-            <div><small>{{ t('Départ', 'Start') }}</small><strong>{{ startWeight }}</strong></div>
-            <div class="is-now"><small>{{ t('Actuel', 'Current') }}</small><strong>{{ currentWeight }}</strong></div>
-            <div><small>{{ t('Cible', 'Goal') }}</small><strong>{{ goalWeight }}</strong></div>
+            <div *ngIf="!limited || startWeight !== '--'"><small>{{ t('Départ', 'Start') }}</small><strong>{{ startWeight }}</strong></div>
+            <div class="is-now" *ngIf="!limited || currentWeight !== '--'"><small>{{ t('Actuel', 'Current') }}</small><strong>{{ currentWeight }}</strong></div>
+            <div *ngIf="!limited || goalWeight !== '--'"><small>{{ t('Cible', 'Goal') }}</small><strong>{{ goalWeight }}</strong></div>
           </section>
 
-          <section *ngFor="let group of groups" class="cpp-group">
+          <section *ngFor="let group of shownGroups" class="cpp-group">
             <h3>{{ group.title }}</h3>
             <div class="cpp-card">
               <div *ngFor="let row of group.rows" class="cpp-row" [class.is-empty]="!row.value">
@@ -116,6 +118,7 @@ interface ProfileRow {
     .cpp__avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
     .cpp__hero h2 { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 6px; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.2px; }
     .cpp__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+    .cpp__limited { margin: 12px 0 0; max-width: 340px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
     .cpp__actions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .cpp-btn { height: 38px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 10px; background: light-dark(#fff, #1d2125); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s; }
     .cpp-btn:hover { border-color: light-dark(#b9dcf0, #2d4c5d); background: light-dark(#f5fbff, #171b1e); }
@@ -127,7 +130,7 @@ interface ProfileRow {
     .cpp-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .cpp-status[data-status='ARCHIVED'] { background: light-dark(#eef2f6, #14171b); color: light-dark(#5b6b80, #acb3bb); }
 
-    .cpp__weights { margin: 16px 18px 0; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fff, #1d2125); }
+    .cpp__weights { margin: 16px 18px 0; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fff, #1d2125); }
     .cpp__weights div { padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .cpp__weights div + div { border-inline-start: 1px solid var(--line); }
     .cpp__weights small { color: var(--muted); font-size: 11.5px; }
@@ -180,6 +183,8 @@ export class ClientProfilePanelComponent {
   @Input() currentWeight = '--';
   @Input() goalWeight = '--';
   @Input() fr = true;
+  /** A former client: the empty lines are left out (no « Non renseigné » for data the server no longer sends). */
+  @Input() limited = false;
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
 
@@ -257,6 +262,21 @@ export class ClientProfilePanelComponent {
         ],
       },
     ];
+  }
+
+  /** Every line for a client; for a former client, only the lines with a value (and no empty group). */
+  get shownGroups(): { title: string; rows: ProfileRow[] }[] {
+    if (!this.limited) return this.groups;
+    return this.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => !!row.value) }))
+      .filter((group) => group.rows.length > 0);
+  }
+
+  get limitedNote(): string {
+    return this.client?.leftForAnotherCoach
+      ? this.t('Ce client suit maintenant un autre coach : seules ses anciennes données avec vous restent visibles.',
+        'This client now works with another coach: only their past data with you stays visible.')
+      : this.t('Ce client n’est plus suivi par vous : seules ses anciennes données avec vous restent visibles.',
+        'You no longer coach this client: only their past data with you stays visible.');
   }
 
   copy(row: ProfileRow): void {

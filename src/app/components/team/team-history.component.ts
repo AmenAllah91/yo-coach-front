@@ -178,7 +178,7 @@ export class TeamHistoryComponent implements OnChanges {
 
   moduleLabel(module: string | null): string | null {
     switch (module) {
-      case 'TRAINING': case 'NUTRITION': case 'TRACKING': case 'CHAT': case 'NOTES': return `COACH_TEAM_MODULE_${module}`;
+      case 'TRAINING': case 'NUTRITION': case 'TRACKING': case 'PHOTOS': case 'CHAT': case 'NOTES': return `COACH_TEAM_MODULE_${module}`;
       case 'CLIENTS': return 'COACH_TEAM_HISTORY_MODULE_CLIENTS';
       case 'TEAM': return 'COACH_TEAM_MENU';
       default: return null;

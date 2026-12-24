@@ -1,3 +1,4 @@
+import { moduleLevel } from '../../service/team-space.service';
 import { teamPageOpen } from './team-space.guard';
 
 describe('teamPageOpen (TEAM-10)', () => {
@@ -23,5 +24,20 @@ describe('teamPageOpen (TEAM-10)', () => {
   it('reads the menu paths written without a leading slash', () => {
     expect(teamPageOpen('nutrition/plans', canRead)).toBeFalse();
     expect(teamPageOpen('clients', canRead)).toBeTrue();
+  });
+
+  it('opens the progress pictures with « Photos », apart from « Tracking » (2026-12-24)', () => {
+    const photosOnly = (module: string) => module === 'PHOTOS';
+    expect(teamPageOpen('/progress-pictures', photosOnly)).toBeTrue();
+    expect(teamPageOpen('/body-measurements', photosOnly)).toBeFalse();
+    const trackingOnly = (module: string) => module === 'TRACKING';
+    expect(teamPageOpen('/progress-pictures', trackingOnly)).toBeFalse();
+  });
+
+  it('gives « Photos » the level of « Tracking » when the server has not sent it yet', () => {
+    expect(moduleLevel({ TRACKING: 'READ' }, 'PHOTOS')).toBe('READ');
+    expect(moduleLevel({ TRACKING: 'EDIT', PHOTOS: 'NONE' }, 'PHOTOS')).toBe('NONE');
+    expect(moduleLevel({}, 'PHOTOS')).toBe('NONE');
+    expect(moduleLevel({ PHOTOS: 'EDIT' }, 'TRACKING')).toBe('NONE');
   });
 });

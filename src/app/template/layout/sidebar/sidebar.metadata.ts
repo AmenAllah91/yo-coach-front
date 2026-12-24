@@ -15,7 +15,7 @@ export interface RouteInfo {
   isExpanded?: boolean;
   isActive?: boolean;
   /** Team of coaches (TEAM-10): shown in a team space only when this module is opened to the assistant. */
-  module?: 'TRAINING' | 'NUTRITION' | 'TRACKING' | 'CHAT' | 'NOTES';
+  module?: 'TRAINING' | 'NUTRITION' | 'TRACKING' | 'CHAT' | 'NOTES' | 'PHOTOS';
   /** Team of coaches (TEAM-10): the head coach's own page, never shown in a team space. */
   ownerOnly?: boolean;
 }
