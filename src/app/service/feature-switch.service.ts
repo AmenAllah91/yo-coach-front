@@ -17,6 +17,7 @@ export type FeatureSwitchCode =
   | 'feature.contact_form'
   | 'feature.referral'
   | 'feature.video_call'
+  | 'feature.client_payments'
   | 'signup.open'
   | 'founding.coach'
   | 'app.force_update';

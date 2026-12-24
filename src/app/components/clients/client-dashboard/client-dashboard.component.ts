@@ -1,3 +1,4 @@
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -62,7 +63,7 @@ let HOME_SNAPSHOT: {
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [PaymentBannerComponent, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent, MoodOfTheDayComponent],
+  imports: [PaymentBannerComponent, IfFeatureOnDirective, CommonModule, FeatherModule, ClientTaskRowComponent, CoachProfileSheetComponent, NutritionMacrosSummaryComponent, CoachFeedbackCardComponent, MoodOfTheDayComponent],
   templateUrl: './client-dashboard.component.html',
   styleUrl: './client-dashboard.component.scss',
 })

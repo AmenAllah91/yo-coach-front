@@ -128,7 +128,8 @@ export class PayPageComponent implements OnInit, OnDestroy {
           this.refreshAfterRefusal();
           return;
         }
-        this.error = this.translate.instant('PAY_PUBLIC_START_ERROR');
+        // 2026-12-24: the admin turned the clients' payments off for now.
+        this.error = this.translate.instant(err?.status === 403 ? 'PAY_PUBLIC_PAUSED' : 'PAY_PUBLIC_START_ERROR');
       },
     });
   }
