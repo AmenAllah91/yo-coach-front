@@ -105,18 +105,32 @@ export class ClientNotesComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['clientId'] && this.clientId) this.load();
+    if (!changes['clientId']) return;
+    // Another client (2026-12-24): nothing of the previous one stays on screen, not even a note being written,
+    // so « Ajouter » can never save it on the wrong client.
+    this.notes = [];
+    this.draft = '';
+    this.editingId = null;
+    this.editText = '';
+    this.saving = false;
+    this.error = false;
+    this.loading = false;
+    this.shown = 3;
+    if (this.clientId) this.load();
   }
 
   load(): void {
+    const clientId = this.clientId;
     this.loading = true;
     this.error = false;
-    this.service.notes(this.clientId).subscribe({
+    this.service.notes(clientId).subscribe({
       next: (notes) => {
+        if (clientId !== this.clientId) return;
         this.notes = notes || [];
         this.loading = false;
       },
       error: () => {
+        if (clientId !== this.clientId) return;
         this.loading = false;
         this.error = true;
       },
@@ -125,15 +139,17 @@ export class ClientNotesComponent implements OnChanges {
 
   add(): void {
     const text = this.draft.trim();
-    if (!text || this.saving) return;
+    const clientId = this.clientId;
+    if (!text || this.saving || !clientId) return;
     this.saving = true;
-    this.service.addNote(this.clientId, text).subscribe({
+    this.service.addNote(clientId, text).subscribe({
       next: (note) => {
+        if (clientId !== this.clientId) return;
         this.notes = [note, ...this.notes];
         this.draft = '';
         this.saving = false;
       },
-      error: () => this.failed(),
+      error: () => this.failed(clientId),
     });
   }
 
@@ -144,27 +160,30 @@ export class ClientNotesComponent implements OnChanges {
 
   saveEdit(note: ClientNote): void {
     const text = this.editText.trim();
+    const clientId = this.clientId;
     if (!text || this.saving) return;
     this.saving = true;
     this.service.updateNote(note.id, text).subscribe({
       next: (saved) => {
+        if (clientId !== this.clientId) return;
         this.notes = this.notes.map((item) => (item.id === saved.id ? saved : item));
         this.editingId = null;
         this.saving = false;
       },
-      error: () => this.failed(),
+      error: () => this.failed(clientId),
     });
   }
 
   async remove(note: ClientNote): Promise<void> {
+    const clientId = this.clientId;
     const ok = await this.confirm.ask({ title: 'CLIENT_NOTES_DELETE_TITLE', text: 'CLIENT_NOTES_DELETE_TEXT', confirm: 'DELETE', icon: 'trash-2' });
-    if (!ok) return;
-    // Removed at once, put back if the server refuses.
+    if (!ok || clientId !== this.clientId || !this.notes.some((item) => item.id === note.id)) return;
+    // Removed at once, put back if the server refuses (only while the same client is shown).
     const before = this.notes;
     this.notes = this.notes.filter((item) => item.id !== note.id);
     this.service.deleteNote(note.id).subscribe({
       error: () => {
-        this.notes = before;
+        if (clientId === this.clientId) this.notes = before;
         this.toast.error(this.translate.instant('CLIENT_NOTES_SAVE_ERROR'));
       },
     });
@@ -174,8 +193,9 @@ export class ClientNotesComponent implements OnChanges {
     return note.id;
   }
 
-  private failed(): void {
-    this.saving = false;
+  private failed(clientId: string): void {
+    // A save for the previous client still says it failed, without touching the client shown now.
+    if (clientId === this.clientId) this.saving = false;
     this.toast.error(this.translate.instant('CLIENT_NOTES_SAVE_ERROR'));
   }
 }

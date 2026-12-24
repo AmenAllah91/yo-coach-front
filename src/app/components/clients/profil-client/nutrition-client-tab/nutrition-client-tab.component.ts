@@ -11,7 +11,7 @@ import { REPLACE_CLIENT_FILE_QUESTION } from '@shared/models/program-file-check'
 import { isFilePlan, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey, PROGRAM_FILE_ACCEPT } from 'app/shared/models/program-file-check';
 import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
-import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, isoDate, localDate, todayIso } from '@shared/models/program-schedule';
 import { ClientProgramAction, ClientProgramsComponent } from '@shared/components/client-programs/client-programs.component';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
@@ -298,15 +298,15 @@ export class NutritionClientTabComponent implements OnInit {
             return program;
           }
 
-          const start = program.startDate ? new Date(program.startDate) : null;
+          const start = localDate(program.startDate);
           const totalDays = program.mealDays?.length || 0;
 
-          let end = program.endDate ? new Date(program.endDate) : null;
+          let end = localDate(program.endDate);
 
           if (start && !end) {
             end = new Date(start);
             end.setDate(end.getDate() + Math.max(totalDays - 1, 0));
-            program.endDate = end;
+            program.endDate = isoDate(end);
           }
 
           const today = new Date();
@@ -322,7 +322,7 @@ export class NutritionClientTabComponent implements OnInit {
           let daysPassed = 0;
           if (program.status === 'active' && start) {
             const diffTime = today.getTime() - start.getTime();
-            daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            daysPassed = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
           } else if (program.status === 'completed') {
             daysPassed = totalDays;
           }
@@ -374,8 +374,8 @@ export class NutritionClientTabComponent implements OnInit {
 
 
   decorateFilePlan(program: any): void {
-    const start = program.startDate ? new Date(program.startDate) : null;
-    const end = program.endDate ? new Date(program.endDate) : null;
+    const start = localDate(program.startDate);
+    const end = localDate(program.endDate);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -460,17 +460,6 @@ export class NutritionClientTabComponent implements OnInit {
     this.openActionsPlanId = null;
   }
 
-  removeProgram(plan: any): void {
-    this.closeActions();
-    if (!plan?.id) return;
-    this.nutritionService.deleteNutritionPlan(plan.id).subscribe({
-      next: () => {
-        this.getMealPlanByCoachAndClient(this.coachId, this.clientId);
-      },
-      error: (err) => console.error('Error removing nutrition plan:', err),
-    });
-  }
-
   changeDates(plan: any): void {
     this.closeActions();
     if (!this.canMoveDates(plan)) return;
@@ -505,11 +494,8 @@ export class NutritionClientTabComponent implements OnInit {
     if (!value) return '';
     if (typeof value === 'string') return value.slice(0, 10);
 
-    try {
-      return new Date(value).toISOString().slice(0, 10);
-    } catch {
-      return '';
-    }
+    // The day here (toISOString gives the UTC day: the day before for a local midnight in Tunisia).
+    return this.toDateOnlyString(value) || '';
   }
 
 
@@ -612,8 +598,8 @@ export class NutritionClientTabComponent implements OnInit {
     }
 
     if (!plan?.startDate) return 0;
-    const start = new Date(plan.startDate);
-    if (Number.isNaN(start.getTime())) return 0;
+    const start = localDate(plan.startDate);
+    if (!start) return 0;
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -621,7 +607,7 @@ export class NutritionClientTabComponent implements OnInit {
 
     if (today < start) return 1;
 
-    const diffDays = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const diffDays = Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     return Math.max(1, Math.ceil(diffDays / 7));
   }
 
@@ -687,7 +673,8 @@ export class NutritionClientTabComponent implements OnInit {
   getCurrentFileDay(plan: any): number {
     if (!plan.startDate) return 0;
 
-    const start = new Date(plan.startDate);
+    const start = localDate(plan.startDate);
+    if (!start) return 0;
     const today = new Date();
 
     start.setHours(0, 0, 0, 0);
@@ -696,7 +683,7 @@ export class NutritionClientTabComponent implements OnInit {
     if (today < start) return 0;
 
     const diff = today.getTime() - start.getTime();
-    const currentDay = Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
+    const currentDay = Math.round(diff / (1000 * 60 * 60 * 24)) + 1;
 
     return plan.totalDays ? Math.min(currentDay, plan.totalDays) : currentDay;
   }

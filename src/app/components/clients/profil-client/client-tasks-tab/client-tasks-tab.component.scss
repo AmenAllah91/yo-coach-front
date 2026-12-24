@@ -1568,3 +1568,17 @@ i-feather {
 
   select { flex: 1 1 160px; }
 }
+
+/* The calendar could not be read: said in place of the days. */
+.tasks-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: light-dark(#fef2f2, rgba(239, 68, 68, 0.12));
+  color: light-dark(#b91c1c, #ff8a7d);
+  font-size: 14px;
+}

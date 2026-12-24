@@ -9,7 +9,14 @@
   ></app-client-nav-panel>
 
   <div class="client-workspace__main">
-<section *ngIf="!profileLoading" class="main-content" [class.progress-summary-collapsed]="!showClientStats">
+<!-- The client could not be read (2026-12-24): said plainly, never the previous client's page under this address -->
+<section *ngIf="clientLoadError" class="client-load-error" role="alert">
+  <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+  <h2>{{ tr('Unable to load this client', 'Impossible de charger ce client') }}</h2>
+  <p>{{ tr('Check your connection, then try again.', 'Vérifiez votre connexion, puis réessayez.') }}</p>
+  <button type="button" class="client-load-error__retry" (click)="retryClientLoad()">{{ tr('Retry', 'Réessayer') }}</button>
+</section>
+<section *ngIf="!profileLoading && !clientLoadError" class="main-content" [class.progress-summary-collapsed]="!showClientStats">
   <aside *ngIf="clientArchived" role="status" class="archived-client-notice">
     <!-- 2026-11-23: a former client (joined another coach...) cannot be reactivated, only removed from the list -->
     <ng-container *ngIf="!clientFormer; else formerClientNotice">
@@ -293,6 +300,9 @@
           [nutrition]="activeNutritionPlan"
           [nutritionStatus]="todayNutritionStatus"
           [hasNutritionPlan]="assignedNutritionPrograms.length > 0"
+          [workoutError]="workoutProgramsError"
+          [nutritionError]="nutritionProgramsError"
+          (retry)="retryDashboardPrograms()"
           (openWorkout)="openTodayWorkout()"
           (assignWorkout)="openAssignProgramModal('WORKOUT')"
           (createWorkout)="openClientWorkoutCreateModal()"
@@ -707,10 +717,21 @@
         </button>
       </div>
 
+      <p class="checkins-error" *ngIf="scheduledError" role="alert">
+        {{ tr('The automatic sends could not be loaded.', 'Les envois automatiques n’ont pas pu être chargés.') }}
+        <button type="button" class="ck-link" (click)="loadScheduledItems()">{{ tr('Retry', 'Réessayer') }}</button>
+      </p>
+
       <app-section-loader *ngIf="!submissionsLoaded || !assignedLoaded"></app-section-loader>
 
       <ng-container *ngIf="submissionsLoaded && assignedLoaded">
-        <p class="checkins-empty" *ngIf="!hasAnyCheckin">{{ 'PROFILE_CHECKINS.EMPTY' | translate }}</p>
+        <!-- A list not read is an error with « Réessayer », never « Aucun check-in » (2026-12-24) -->
+        <div class="checkins-error checkins-error--block" *ngIf="checkinsLoadError" role="alert">
+          <strong>{{ tr('Loading error', 'Erreur de chargement') }}</strong>
+          <span>{{ tr('Some check-ins could not be loaded.', 'Une partie des check-ins n’a pas pu être chargée.') }}</span>
+          <button type="button" class="ck-link" (click)="retryCheckins()">{{ tr('Retry', 'Réessayer') }}</button>
+        </div>
+        <p class="checkins-empty" *ngIf="!hasAnyCheckin && !checkinsLoadError">{{ 'PROFILE_CHECKINS.EMPTY' | translate }}</p>
 
         <div class="ck-layout" *ngIf="hasAnyCheckin" [class.ck-layout--detail]="checkinDetailOpen">
           <!-- One list: late, waiting, to review, reviewed; the signup answers last -->
@@ -731,7 +752,6 @@
                 class="ck-form-select"
                 [attr.aria-label]="'PROFILE_CHECKINS.FORM_FILTER' | translate"
                 [(ngModel)]="submissionFormFilter"
-                (ngModelChange)="onSubmissionFormFilterChange()"
               >
                 <option value="">{{ 'PROFILE_CHECKINS.ALL_FORMS' | translate }}</option>
                 <option *ngFor="let f of submissionForms" [value]="f.id">{{ f.name || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</option>
@@ -1037,7 +1057,7 @@
         [class.client-preview-app--mobile]="clientPreviewDevice === 'mobile'"
         [class.client-preview-app--sidebar-closed]="!clientPreviewSidebarOpen"
       >
-        <button class="client-preview-drawer-backdrop" type="button" *ngIf="clientPreviewDevice === 'mobile' && clientPreviewSidebarOpen" (click)="clientPreviewSidebarOpen = false" aria-label="Close menu"></button>
+        <button class="client-preview-drawer-backdrop" type="button" *ngIf="clientPreviewDevice === 'mobile' && clientPreviewSidebarOpen" (click)="clientPreviewSidebarOpen = false" [attr.aria-label]="tr('Close menu', 'Fermer le menu')"></button>
         <aside
           class="client-preview-sidebar"
           [class.client-preview-sidebar--mobile]="clientPreviewDevice === 'mobile'"
@@ -1230,9 +1250,10 @@
   (click)="$event.stopPropagation()"
 >
   <div class="pc-confirm-content">
-    <button class="pc-confirm-close" type="button" (click)="closeScheduledDelete()">✕</button>
+    <button class="pc-confirm-close" type="button" (click)="closeScheduledDelete()" [attr.aria-label]="tr('Close', 'Fermer')">✕</button>
 
-    <div class="pc-confirm-title">{{ 'ARE_YOU_SURE' | translate }}</div>
+    <!-- Names the check-in: the coach knows which one goes (2026-12-24). -->
+    <div class="pc-confirm-title">{{ scheduledDeleteTitle }}</div>
 
     <div class="pc-confirm-body">
       <div class="pc-confirm-warn-icon">
@@ -1244,18 +1265,20 @@
         </svg>
       </div>
       <p class="pc-confirm-text">
-        {{ 'DELETE_SCHEDULED_CHECKIN_WARNING' | translate }}
+        {{ scheduledDeleteText }}
       </p>
     </div>
+
+    <p class="pc-confirm-error" role="alert" *ngIf="scheduledDeleteError">{{ scheduledDeleteError }}</p>
 
     <div class="pc-confirm-actions">
       <button class="pc-confirm-btn pc-confirm-btn--no" type="button"
               (click)="closeScheduledDelete()" [disabled]="deletingScheduled">
-        {{ 'NO' | translate }}
+        {{ 'CANCEL' | translate }}
       </button>
       <button class="pc-confirm-btn pc-confirm-btn--yes" type="button"
               (click)="confirmScheduledDelete()" [disabled]="deletingScheduled">
-        <span *ngIf="!deletingScheduled">{{ 'YES' | translate }}</span>
+        <span *ngIf="!deletingScheduled">{{ tr('Delete', 'Supprimer') }}</span>
         <span *ngIf="deletingScheduled">{{ 'DELETING' | translate }}</span>
       </button>
     </div>

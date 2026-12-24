@@ -3,6 +3,7 @@ import { currentLang } from '@shared/i18n/app-lang';
 import { totalMacros } from '@shared/models/nutrition-math';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { plannedMeals } from '@shared/models/calendar-day';
+import { localDate } from '@shared/models/program-schedule';
 import { playableSessions, sessionStatus, sessionTitle } from '../../shared/workout-session-log';
 
 /**
@@ -115,10 +116,9 @@ function startOfDay(date: Date): Date {
 }
 
 function safeDate(value: any): Date | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return startOfDay(date);
+  // « 2026-12-24 » is that day for the coach, wherever they are (not the day before west of London).
+  const date = localDate(value);
+  return date ? startOfDay(date) : null;
 }
 
 function resolveProgramDayDate(day: any, planStart: Date | null, index: number): Date | null {

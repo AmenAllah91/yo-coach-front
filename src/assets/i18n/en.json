@@ -2013,6 +2013,7 @@
   "TASKS_FORM_QUESTIONS": "{{count}} questions",
   "TASKS_FORM_SCHEDULED_HINT": "This check-in already has a Schedule: its recurring sends are managed there.",
   "TASKS_FORMS_ERROR": "Your check-ins could not be loaded.",
+  "TASKS_SAVE_ERROR": "The changes could not be saved. Try again.",
   "TASKS_FORM_ONE_OFF_HINT": "Sent once for this date. Recurring sends are set in the check-in's Schedule tab.",
   "TASKS_FORM_PUBLISH_ERROR": "This check-in is not finished. Open it in Check-ins, finish it, then try again.",
   "MARK_ALL_AS_READ": "Mark all as read",
