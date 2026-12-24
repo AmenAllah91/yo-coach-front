@@ -9,6 +9,7 @@ import {
   CoachContactForm,
   CoachContactFormPayload,
   CONTACT_PICKER_TYPES,
+  ContactFormAssistantDraft,
   ContactFormService,
   ContactFormTemplate,
   ContactFormTemplates,
@@ -161,6 +162,12 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   private removedTimer?: ReturnType<typeof setTimeout>;
 
   private previewCache: { key: string; value: CoachContactForm } | null = null;
+
+  /** Contact form by ChatGPT / Claude (2026-12-24): the form it prepared, until applied or ignored. */
+  assistantDraft: ContactFormAssistantDraft | null = null;
+  /** The prepared form is in the editor: saving it clears it on the server. */
+  assistantApplied = false;
+  private appliedDraft: ContactFormAssistantDraft | null = null;
 
   constructor(
     private contactFormService: ContactFormService,
@@ -567,12 +574,61 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
         this.resetDraft();
         this.loading = false;
         this.loadTemplates();
+        this.loadAssistantDraft();
       },
       error: () => {
         this.error = this.translate.instant('LOAD_CONTACT_FORM_ERROR');
         this.loading = false;
       },
     });
+  }
+
+  // ----- Prepared by ChatGPT / Claude -----
+
+  loadAssistantDraft(): void {
+    this.contactFormService.getAssistantDraft().subscribe({
+      next: (draft) => (this.assistantDraft = draft && Array.isArray(draft.questions) ? draft : null),
+      error: () => (this.assistantDraft = null),
+    });
+  }
+
+  /** Puts the prepared form in the editor; nothing is online before « Enregistrer ». */
+  applyAssistantDraft(): void {
+    const prepared = this.assistantDraft;
+    if (!prepared || this.saving) return;
+    this.pendingTemplate = null;
+    this.draft.layout = prepared.layout === 'STEPS' ? 'STEPS' : 'ONE_PAGE';
+    this.draft.questions = cloneQuestions(prepared.questions);
+    firstOpensPage(this.draft.questions, this.draft.layout);
+    this.draft.message = prepared.title || this.draft.message;
+    this.draft.intro = prepared.intro || '';
+    this.setPhoneMode(prepared.phoneMode || 'off');
+    if (prepared.style) this.draft.style = prepared.style;
+    if (prepared.theme) this.draft.theme = prepared.theme === 'DARK' ? 'DARK' : 'LIGHT';
+    this.draft.accentColor = prepared.accentColor ? prepared.accentColor.toUpperCase() : '';
+    if (prepared.language) this.setLanguage(pageLanguage(prepared.language));
+    this.editingId = null;
+    this.addMenuAt = null;
+    this.removed = null;
+    this.helpOpen.clear();
+    this.appliedDraft = prepared;
+    this.assistantDraft = null;
+    this.assistantApplied = true;
+  }
+
+  /** « Annuler »: back to the saved form; a prepared form that was applied is offered again. */
+  cancelChanges(): void {
+    this.resetDraft();
+    if (this.assistantApplied) {
+      this.assistantDraft = this.appliedDraft;
+      this.assistantApplied = false;
+      this.appliedDraft = null;
+    }
+  }
+
+  ignoreAssistantDraft(): void {
+    this.assistantDraft = null;
+    this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
   }
 
   resetDraft(): void {
@@ -683,6 +739,11 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
         this.resetDraft();
         this.saving = false;
         this.saved = true;
+        if (this.assistantApplied) {
+          this.assistantApplied = false;
+          this.appliedDraft = null;
+          this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
+        }
         setTimeout(() => (this.saved = false), 2500);
       },
       error: (err) => {

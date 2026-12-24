@@ -118,6 +118,22 @@ export interface CoachContactFormPayload {
   style?: ContactFormStyle;
 }
 
+/** Contact form by ChatGPT / Claude (2026-12-24): the whole form the coach's linked AI prepared. */
+export interface ContactFormAssistantDraft {
+  template: 'SIMPLE' | 'APPLICATION';
+  layout: ContactFormLayout;
+  title: string;
+  intro?: string;
+  questions: ContactQuestion[];
+  phoneMode: 'off' | 'optional' | 'required';
+  style: ContactFormStyle;
+  theme: ContactFormTheme;
+  /** Null: the coach's Branding color. */
+  accentColor?: string | null;
+  language?: PageLanguage | null;
+  createdAt?: string;
+}
+
 export interface ContactLeadAnswerPayload {
   questionId: string;
   values: string[];
@@ -160,6 +176,18 @@ export class ContactFormService {
       headers: { 'X-Skip-Loader': 'true' },
       params: { language },
     });
+  }
+
+  /** The form ChatGPT / Claude prepared, or null. */
+  getAssistantDraft(): Observable<ContactFormAssistantDraft | null> {
+    return this.http.get<ContactFormAssistantDraft | null>(`${this.baseUrl}/me/assistant-draft`, {
+      headers: { 'X-Skip-Loader': 'true' },
+    });
+  }
+
+  /** The coach ignored it, or applied and saved it. */
+  deleteAssistantDraft(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/me/assistant-draft`, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   getPublic(slug: string): Observable<CoachContactForm> {
