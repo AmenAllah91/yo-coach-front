@@ -99,6 +99,78 @@ $error: #c0344a;
 
 .cf-alert--inline { margin-top: 14px; }
 
+.cf-assistant {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid $brand-line;
+  border-radius: 12px;
+  background: $brand-soft;
+  color: $ink;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.cf-assistant__icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: $brand-strong;
+  color: #fff;
+
+  i-feather { width: 18px; height: 18px; }
+}
+
+.cf-assistant__text {
+  flex: 1 1 240px;
+  min-width: 0;
+
+  strong { display: block; }
+}
+
+.cf-assistant__apply,
+.cf-assistant__ignore {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cf-assistant__apply {
+  border: 1px solid $dark;
+  background: $dark;
+  color: $on-dark;
+
+  &:hover { background: $dark-hover; border-color: $dark-hover; }
+}
+
+.cf-assistant__ignore {
+  border: 1px solid $line;
+  background: light-dark(#fff, #1d2125);
+  color: $ink;
+}
+
+.cf-assistant--done .cf-assistant__icon { background: #16a34a; }
+
+.cf-assistant__actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .cf-assistant__actions { flex: 1 1 100%; }
+  .cf-assistant__apply,
+  .cf-assistant__ignore { flex: 1 1 0; }
+}
+
 .cf-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
