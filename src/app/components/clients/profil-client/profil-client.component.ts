@@ -366,7 +366,8 @@ export class ProfilClientComponent implements OnDestroy {
 
   /** "Progress" opens on the measurements; clicking it again keeps the current sub-tab. */
   openProgress(): void {
-    if (!this.isProgressTab) this.setTab('measurements');
+    // Team of coaches: an assistant with « Photos » but not « Tracking » lands on the pictures.
+    if (!this.isProgressTab) this.setTab(this.teamSpace.canRead('TRACKING') ? 'measurements' : 'pictures');
   }
 
   /** « Show progress summary »: weight + objective above the tabs (web only, the button is hidden on mobile). */

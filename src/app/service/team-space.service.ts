@@ -1,7 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 /** Team of coaches (TEAM-10, 2026-11-29). */
-export type TeamModule = 'TRAINING' | 'NUTRITION' | 'TRACKING' | 'CHAT' | 'NOTES';
+/** PHOTOS (2026-12-24): the progress pictures, apart from TRACKING (check-ins, tasks, measurements). */
+export type TeamModule = 'TRAINING' | 'NUTRITION' | 'TRACKING' | 'CHAT' | 'NOTES' | 'PHOTOS';
 export type TeamLevel = 'NONE' | 'READ' | 'EDIT';
 export type TeamScope = 'ALL' | 'ASSIGNED';
 
@@ -18,6 +19,17 @@ export interface TeamSpace {
 export interface TeamMe {
   ownSpace: boolean;
   teams: TeamSpace[];
+}
+
+/**
+ * Level of a module in a set of permissions. A team read before PHOTOS existed (server not updated yet, or kept in the
+ * browser) has no PHOTOS: it follows TRACKING, as the server does for the members it moves to PHOTOS.
+ */
+export function moduleLevel(permissions: Partial<Record<TeamModule, TeamLevel>> | null | undefined,
+                            module: TeamModule): TeamLevel {
+  const level = permissions?.[module];
+  if (level) return level;
+  return module === 'PHOTOS' ? permissions?.TRACKING ?? 'NONE' : 'NONE';
 }
 
 const OWNER_KEY = 'yc.teamOwnerId';
@@ -52,7 +64,7 @@ export class TeamSpaceService {
   /** Level of a module in the open space: everything in one's own space. */
   level(module: TeamModule): TeamLevel {
     if (!this.isTeamSpace()) return 'EDIT';
-    return this.active()?.permissions?.[module] ?? 'NONE';
+    return moduleLevel(this.active()?.permissions, module);
   }
 
   canRead(module: TeamModule): boolean {

@@ -15,7 +15,7 @@ export interface HistoryClient {
 
 const PAGE_SIZE = 30;
 /** Modules a change can belong to, in the order of the filter. */
-const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'NOTES', 'CLIENTS', 'TEAM'];
+const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'NOTES', 'CLIENTS', 'TEAM'];
 
 /**
  * Team of coaches (TEAM-16, 2026-11-29): who changed what in the head coach's space, newest first. Every change is kept
@@ -178,7 +178,7 @@ export class TeamHistoryComponent implements OnChanges {
 
   moduleLabel(module: string | null): string | null {
     switch (module) {
-      case 'TRAINING': case 'NUTRITION': case 'TRACKING': case 'CHAT': case 'NOTES': return `COACH_TEAM_MODULE_${module}`;
+      case 'TRAINING': case 'NUTRITION': case 'TRACKING': case 'PHOTOS': case 'CHAT': case 'NOTES': return `COACH_TEAM_MODULE_${module}`;
       case 'CLIENTS': return 'COACH_TEAM_HISTORY_MODULE_CLIENTS';
       case 'TEAM': return 'COACH_TEAM_MENU';
       default: return null;
