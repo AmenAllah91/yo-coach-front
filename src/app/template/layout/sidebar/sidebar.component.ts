@@ -566,7 +566,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /** « Payments » (2026-12-15, moved from « Business »): the coach's own payment accounts, never in a team space. */
   get showPayments(): boolean {
-    return this.showTeam;
+    return this.showTeam && this.featureSwitches.isOn('feature.client_payments'); // admin switch (2026-12-24)
   }
 
   openPayments(): void {

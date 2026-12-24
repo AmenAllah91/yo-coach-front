@@ -177,7 +177,7 @@
       <app-checkins-widget *ngIf="isVisible('CHECK_INS')" [lang]="lang" [refreshKey]="refreshKey"
                            [counts]="summary?.checkIns ?? null"></app-checkins-widget>
       <app-messages-widget *ngIf="isVisible('MESSAGES')" [lang]="lang"></app-messages-widget>
-      <app-payments-widget *ngIf="isVisible('PAYMENTS')"></app-payments-widget>
+      <ng-container *ifFeatureOn="'feature.client_payments'"><app-payments-widget *ngIf="isVisible('PAYMENTS')"></app-payments-widget></ng-container>
     </aside>
   </div>
 
