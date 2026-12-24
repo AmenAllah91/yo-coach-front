@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { BehaviorSubject, tap } from 'rxjs';
 
 import { ExerciseService, LIBRARY_PAGE_SIZE, allPages } from 'app/service/exercise.service';
 import { BodyFilter, BodyMapExercise, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
 import { filterExercises, isOwnExercise } from '../exercise-library/exercise-library-rules';
 import { WorkoutService } from 'app/service/workout.service';
+import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { restParts } from '@shared/models/coach-defaults';
 
@@ -135,6 +136,8 @@ export class WorkoutPlanFacade {
     private exerciseRefService: ExerciseService,
     private workoutService: WorkoutService,
     private coachSettingsService: CoachSettingsService,
+    // Optional: tests build the facade by hand.
+    @Optional() private profileCache?: ClientProfileCacheService,
   ) {}
 
   shouldShowWeightField(): boolean {
@@ -312,13 +315,19 @@ export class WorkoutPlanFacade {
   createPlan() {
     const payload = this.buildSavePayload();
     return this.workoutService.createWorkout(payload, true) // the toolbar shows the saving state
-      .pipe(tap((saved) => this.rememberRevision(saved)));
+      .pipe(tap((saved) => { this.rememberRevision(saved); this.forgetClientProfile(saved, payload); }));
   }
 
   updatePlan(overlap?: 'SHIFT' | 'REMOVE' | null) {
     const payload = this.buildSavePayload();
     return this.workoutService.updateWorkout(payload.id!, payload, true, overlap)
-      .pipe(tap((saved) => this.rememberRevision(saved)));
+      .pipe(tap((saved) => { this.rememberRevision(saved); this.forgetClientProfile(saved, payload); }));
+  }
+
+  /** A client's own program saved: back on their profile, « Aujourd'hui » and the lists are read again (not 60 s old). */
+  private forgetClientProfile(saved: WorkoutPlan | null | undefined, sent: WorkoutPlan): void {
+    const clientId = (saved as any)?.client?.id || (sent as any)?.client?.id;
+    if (clientId) this.profileCache?.forget('workouts', String(clientId));
   }
 
   /** The next save sends the revision the server gave this one (two devices: 409 PLAN_CHANGED otherwise). */

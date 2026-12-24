@@ -18,7 +18,7 @@ import { ProgramShiftModalComponent } from '@shared/components/program-shift-mod
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
-import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import { OverviewItem, canChangeDates, isHasActivityError, isPlanLocked, localDate, todayIso } from '@shared/models/program-schedule';
 import { PROGRAM_FILE_ACCEPT, REPLACE_CLIENT_FILE_QUESTION, programFileOpenErrorKey, programFileProblem, programFileSaveName, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ProgramPdfService } from '@shared/program-pdf/program-pdf.service';
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
@@ -266,8 +266,8 @@ export class WorkoutsClientTabComponent implements OnInit {
     }
 
     if (!program?.startDate) return 0;
-    const start = new Date(program.startDate);
-    if (Number.isNaN(start.getTime())) return 0;
+    const start = localDate(program.startDate);
+    if (!start) return 0;
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -275,7 +275,7 @@ export class WorkoutsClientTabComponent implements OnInit {
 
     if (today < start) return 1;
 
-    const diffDays = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const diffDays = Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     return Math.max(1, Math.ceil(diffDays / 7));
   }
 
@@ -411,8 +411,8 @@ export class WorkoutsClientTabComponent implements OnInit {
   }
 
   private applyProgramStatusAndProgress(program: WorkoutPlan, totalDays: number): void {
-    const start = program.startDate ? new Date(program.startDate) : null;
-    const end = program.endDate ? new Date(program.endDate) : null;
+    const start = localDate(program.startDate);
+    const end = localDate(program.endDate);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -427,7 +427,7 @@ export class WorkoutsClientTabComponent implements OnInit {
     let daysPassed = 0;
     if (program.status === 'active' && start) {
       const diffTime = today.getTime() - start.getTime();
-      daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      daysPassed = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
     } else if (program.status === 'completed') {
       daysPassed = totalDays;
     }
@@ -767,11 +767,8 @@ export class WorkoutsClientTabComponent implements OnInit {
     if (!value) return '';
     if (typeof value === 'string') return value.slice(0, 10);
 
-    try {
-      return new Date(value).toISOString().slice(0, 10);
-    } catch {
-      return '';
-    }
+    // The day here (toISOString gives the UTC day: the day before for a local midnight in Tunisia).
+    return this.toDateOnlyString(value) || '';
   }
 
 
@@ -809,14 +806,6 @@ export class WorkoutsClientTabComponent implements OnInit {
     this.dateTargetProgram = null;
     this.workoutPage = 0;
     this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
-  }
-
-  removeProgram(program: WorkoutPlan) {
-    this.openedActionsId = null;
-    if (!program.id) return;
-    this.workoutService.deleteWorkout(program.id).subscribe(() => {
-      this.getWorkOutPlanByCoachAndClient(this.coachId, this.clientId);
-    });
   }
 
   // ton HTML appelle ça

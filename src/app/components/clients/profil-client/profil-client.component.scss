@@ -1186,6 +1186,17 @@ body.client-preview-open { overflow: hidden; }
   padding-top: 6px;
 }
 
+/* The delete failed: said in the window, which stays open. */
+.pc-confirm-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: light-dark(#fef2f2, rgba(239, 68, 68, 0.12));
+  color: light-dark(#b91c1c, #ff8a7d);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* Which check-in goes (withdrawn from its row, without opening it), above the usual text. */
 .pc-confirm-stack { min-width: 0; }
 .pc-confirm-what {
@@ -2939,6 +2950,51 @@ body.client-preview-open { overflow: hidden; }
 }
 
 .checkins-empty { margin: 18px 0 6px; font-size: 14px; color: light-dark(#7d889b, #979ca4); }
+
+/* A list not read (2026-12-24): an error with « Réessayer », not the empty state. */
+.checkins-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: light-dark(#b42318, #fda29b);
+}
+.checkins-error--block {
+  padding: 12px 14px;
+  border: 1px solid light-dark(#fecdca, #7a271a);
+  border-radius: 10px;
+  background: light-dark(#fef3f2, rgba(180, 35, 24, 0.12));
+}
+
+/* The client could not be read: in place of the whole page. */
+.client-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 48px auto;
+  max-width: 420px;
+  padding: 28px 24px;
+  text-align: center;
+  border: 1px solid light-dark(#e4e7ec, #2f3542);
+  border-radius: 14px;
+  background: light-dark(#fff, #1b1f27);
+}
+.client-load-error > i { font-size: 28px; color: light-dark(#d92d20, #f97066); }
+.client-load-error h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.client-load-error p { margin: 0; font-size: 14px; color: light-dark(#667085, #98a2b3); }
+.client-load-error__retry {
+  margin-top: 6px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #18abe9;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* =========================================
    CLIENT HEADER (« client-hero »): identity, status, current program, this week.

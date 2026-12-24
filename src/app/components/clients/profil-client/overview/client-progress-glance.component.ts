@@ -8,6 +8,7 @@ import { DocumentService } from 'app/service/document.service';
 import { ProgressPicture, ProgressPicturesService } from 'app/service/progress-pictures.service';
 import { cachedClientPictures, loadClientPictures } from 'app/components/progress-pictures-module/progress-pictures/client-pictures-loader';
 import { isOtherYear, yearIfOther } from '@shared/models/date-year';
+import { localDate } from '@shared/models/program-schedule';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
 
 registerLocaleData(localeFr);
@@ -240,15 +241,15 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
       ? this.t('1 session', '1 séance')
       : `${this.sessionCount} ${this.t('sessions', 'séances')}`;
     if (!last) return count;
-    const lastDate = new Date(last);
+    const lastDate = localDate(last) || new Date(last);
     const date = new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(lastDate) }).format(lastDate);
     return `${count} · ${this.t('last on', 'dernière le')} ${date}`;
   }
 
   /** « 20 juil. », with the year when the date is not in this one (« 20 juil. 2025 »). */
   dayFormat(date: Date | string | null | undefined): string {
-    const value = date ? new Date(date) : null;
-    return value && !Number.isNaN(value.getTime()) && isOtherYear(value) ? 'd MMM y' : 'd MMM';
+    const value = date ? localDate(date) : null;
+    return !!value && isOtherYear(value) ? 'd MMM y' : 'd MMM';
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -274,7 +275,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
 
   private buildWeight(): void {
     const all = (this.weights || [])
-      .map((item) => ({ date: new Date(item.date), kg: Number(item.value) }))
+      .map((item) => ({ date: localDate(item.date) || new Date(NaN), kg: Number(item.value) }))
       .filter((item) => Number.isFinite(item.kg) && item.kg > 0 && !Number.isNaN(item.date.getTime()))
       .sort((a, b) => a.date.getTime() - b.date.getTime());
 
