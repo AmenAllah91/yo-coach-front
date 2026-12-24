@@ -9,12 +9,12 @@
     </div>
     <!-- Public templates: only the admin creates them; a coach copies them. -->
     <!-- On the « Fichiers » tab the main button imports a PDF / Excel at once. -->
-    <button class="primary-btn" appWriteAction *ngIf="!readOnlyTemplates && programTypeFilter === 'FILES' && workoutFileEnabled; else createButton" (click)="openImportFileWorkout()">
+    <button class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates && programTypeFilter === 'FILES' && workoutFileEnabled; else createButton" (click)="openImportFileWorkout()">
       <i-feather name="upload"></i-feather>
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createButton>
-      <button class="primary-btn" appWriteAction *ngIf="!readOnlyTemplates" (click)="createProgram()">
+      <button class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_PROGRAM') | translate }}
       </button>
@@ -119,7 +119,7 @@
                     <i-feather name="eye"></i-feather>
                     {{ 'TEMPLATE_PREVIEW' | translate }}
                   </button>
-                  <button class="dropdown-item" appWriteAction [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
+                  <button class="dropdown-item" appWriteAction="TRAINING" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'TEMPLATE_COPY_TO_MY_PROGRAMS' | translate }}
                   </button>

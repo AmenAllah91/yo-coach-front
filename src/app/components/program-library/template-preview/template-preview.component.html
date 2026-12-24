@@ -41,7 +41,7 @@
 
     <footer class="tp__foot">
       <button type="button" class="tp__btn" (click)="close()">{{ 'CLOSE' | translate }}</button>
-      <button type="button" class="tp__btn tp__btn--primary" appWriteAction [disabled]="copying" (click)="copy.emit()">
+      <button type="button" class="tp__btn tp__btn--primary" appWriteAction="TRAINING" [disabled]="copying" (click)="copy.emit()">
         <i-feather name="copy"></i-feather>
         {{ 'TEMPLATE_COPY_TO_MY_PROGRAMS' | translate }}
       </button>

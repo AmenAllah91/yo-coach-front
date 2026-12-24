@@ -105,7 +105,7 @@
         </p>
       </div>
       <!-- A finished or stopped client program (A9): read-only, « Dupliquer » to reuse it. -->
-      <div class="np-locked" *ngIf="readOnly" role="status">
+      <div class="np-locked" *ngIf="readOnly && !teamReadOnly" role="status">
         <i-feather name="lock" class="np-locked__icon"></i-feather>
         <div class="np-locked__text">
           <strong>{{ stoppedAt ? ('ASSIGN_FLOW.LOCKED_STOPPED' | translate: { date: programSchedule.formatDate(stoppedAt) }) : ('ASSIGN_FLOW.LOCKED_FINISHED' | translate) }}</strong>

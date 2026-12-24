@@ -10,6 +10,7 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { SubscriptionNoticeComponent } from 'app/components/subscription-notice/subscription-notice.component';
 import { SubscriptionBannerComponent } from 'app/components/subscription-banner/subscription-banner.component';
+import { TeamReadOnlyBannerComponent } from 'app/components/team/team-read-only-banner.component';
 import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
 import { SupportDialogComponent } from '@shared/components/support-dialog/support-dialog.component';
 import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feedback-dialog.component';
@@ -30,6 +31,7 @@ import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-c
     TranslateModule,
     SubscriptionNoticeComponent,
     SubscriptionBannerComponent,
+    TeamReadOnlyBannerComponent,
     AnnouncementBannerComponent,
     ConfirmDialogComponent,
     SupportDialogComponent,

@@ -60,6 +60,12 @@ const MODULE_PAGES: [string, TeamModule][] = [
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/');
 
+/** The module of a page (null = not a module page). */
+export function teamModuleOfUrl(url: string): TeamModule | null {
+  const path = '/' + url.split(/[?#]/)[0].replace(/^\/+/, '');
+  return MODULE_PAGES.find(([prefix]) => under(path, prefix))?.[1] ?? null;
+}
+
 /** A page opens in a team space: not the head coach's own, and its module granted (the sidebar offers the same pages). */
 export function teamPageOpen(url: string, canRead: (module: TeamModule) => boolean): boolean {
   const path = '/' + url.split(/[?#]/)[0].replace(/^\/+/, '');

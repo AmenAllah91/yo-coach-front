@@ -6999,6 +6999,8 @@
   "COACH_TEAM_REFUSED_UNAVAILABLE": "لم يعد لديك وصول إلى هذا الفريق.",
   "COACH_TEAM_REFUSED_SPACE": "اختر الفريق الذي تعمل فيه.",
   "COACH_TEAM_REFUSED_READ_ONLY": "لديك صلاحية القراءة فقط لهذه الوحدة.",
+  "COACH_TEAM_READ_ONLY_HINT": "قراءة فقط: لم يمنحك المدرب الرئيسي صلاحية التعديل.",
+  "COACH_TEAM_READ_ONLY_BANNER": "قراءة فقط: يمكنك الاطلاع على هذا القسم دون تعديله. المدرب الرئيسي وحده يستطيع تغيير صلاحياتك.",
   "COACH_TEAM_REFUSED": "لم يمنحك المدرب الرئيسي هذا الوصول.",
   "COACH_TEAM_ROLE_ASSISTANT": "مدرب مساعد",
   "COACH_TEAM_HISTORY_TITLE": "سجل التغييرات",

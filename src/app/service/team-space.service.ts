@@ -32,6 +32,11 @@ export function moduleLevel(permissions: Partial<Record<TeamModule, TeamLevel>> 
 
 const OWNER_KEY = 'yc.teamOwnerId';
 const ME_KEY = 'yc.teamMe';
+/**
+ * The space of THIS tab, read once when the page loads (audit équipe 2026-12-24): the browser keeps one choice for
+ * every tab, so a space opened in another tab must not move the calls of this one into it. undefined = not read yet.
+ */
+let tabOwnerId: string | null | undefined;
 /** Roles never carried into a head coach's space (same list as the server's TeamAccessFilter). */
 const DROPPED_ROLES = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_SUPPORT', 'ROLE_FINANCE', 'ROLE_CLIENT', 'ROLE_GYM_ADMIN'];
 
@@ -85,6 +90,7 @@ export class TeamSpaceService {
 
   /** Opens a space. The whole app loads again, so nothing read in the other space stays in memory. */
   open(ownerId: string | null, path = '/clients'): void {
+    tabOwnerId = ownerId;
     try {
       if (ownerId) localStorage.setItem(OWNER_KEY, ownerId);
       else localStorage.removeItem(OWNER_KEY);
@@ -96,6 +102,7 @@ export class TeamSpaceService {
 
   /** Sign-out: the next account starts in its own space. */
   static clear(): void {
+    tabOwnerId = null;
     try {
       localStorage.removeItem(OWNER_KEY);
       localStorage.removeItem(ME_KEY);
@@ -104,7 +111,18 @@ export class TeamSpaceService {
     }
   }
 
+  /** The space of this tab (see tabOwnerId): the one kept in the browser when the page loaded, or opened since. */
   static storedOwnerId(): string | null {
+    if (tabOwnerId === undefined) tabOwnerId = TeamSpaceService.readStoredOwnerId();
+    return tabOwnerId;
+  }
+
+  /** Tests only: forget the space read by this tab, as a new page load would. */
+  static resetTabForTests(): void {
+    tabOwnerId = undefined;
+  }
+
+  private static readStoredOwnerId(): string | null {
     try {
       const value = localStorage.getItem(OWNER_KEY);
       return value && value.trim() ? value.trim() : null;
@@ -120,6 +138,17 @@ export class TeamSpaceService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Level check for code that cannot inject the service (plain classes such as the nutrition draft): same answer as
+   * {@link canEdit}, from what this tab and the browser keep.
+   */
+  static storedCanEdit(module: TeamModule): boolean {
+    const owner = TeamSpaceService.storedOwnerId();
+    if (!owner) return true;
+    const team = TeamSpaceService.storedMe()?.teams.find((t) => t.ownerId === owner);
+    return moduleLevel(team?.permissions, module) === 'EDIT';
   }
 
   /** Roles the app works with: in a team space, those of a coach (never admin or client). */

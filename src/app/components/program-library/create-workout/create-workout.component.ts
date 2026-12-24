@@ -1,3 +1,4 @@
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { programErrorKey } from '@shared/models/http-error-message';
 import { sessionDisplayName } from '@shared/models/session-name';
 import { workoutSessionName } from '../../clients/shared/client-plan-utils';
@@ -173,8 +174,13 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   client: Client | null = null;
   startDate = todayIso();
   endDate = '';
+  /**
+   * Team of coaches (audit 2026-12-24): an assistant whose « Entraînement » is « Lecture » opens the program without
+   * changing it (the banner above the page says why).
+   */
+  readonly teamReadOnly = !inject(TeamSpaceService).canEdit('TRAINING');
   /** A stopped or finished client program: it opens, it is not changed (backlog-programmes.md A9). */
-  readOnly = false;
+  readOnly = this.teamReadOnly;
   stoppedAt: string | null = null;
   /** The end saved on the server: a longer program is checked against the next one (backlog-programmes.md P9). */
   savedEnd: string | null = null;
@@ -975,7 +981,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     // Its real length, even above the cap: a longer program never loses weeks without a confirmation.
     this.durationWeeks = weeksOfDays(this.days.length || 28);
     if (this.clientId) {
-      this.readOnly = isPlanLocked(plan as any, todayIso());
+      this.readOnly = this.teamReadOnly || isPlanLocked(plan as any, todayIso());
       this.stoppedAt = (plan as any)?.stoppedAt || null;
       if (plan.startDate) this.startDate = String(plan.startDate).slice(0, 10);
       this.refreshDates();
@@ -3495,7 +3501,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   private persistDraft(navigateAfterSave: boolean) {
-    if (this.savingDraft) return;
+    if (this.savingDraft || this.readOnly) return;
     if (!this.validateBeforeSave()) return;
     if (this.clientId) {
       this.persistClientPlan();
