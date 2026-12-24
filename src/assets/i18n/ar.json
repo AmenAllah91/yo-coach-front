@@ -7930,11 +7930,12 @@
   "INVITE_CARD_TIP": "نصيحة: أرسل للمدرّب الصورتين، التي فيها الرمز للتسجيل، والتي بدونه للستوري.",
   "INVITE_CARD_ERROR": "تعذّر إنشاء الصورة. أعد المحاولة.",
   "INVITE_CARD_EYEBROW": "دعوة خاصة",
-  "INVITE_CARD_FOR": "مخصّصة لـ",
-  "INVITE_CARD_LEAD": "أنت من المدرّبين المختارين لإطلاق YoCoach: المنصة التي ترفع تدريبك إلى مستوى أعلى.",
+  "INVITE_CARD_FOR": "دعوة خاصة مخصّصة لـ",
+  "INVITE_CARD_LEAD": "أنت من المدرّبين المختارين لكتابة الصفحات الأولى من قصة YoCoach.",
   "INVITE_CARD_FOUNDING": "Founding Coach",
   "INVITE_CARD_CODE_LABEL": "الرمز الشخصي",
   "INVITE_CARD_CODE_HIDDEN": "أُرسل بشكل خاص",
   "INVITE_CARD_FOOTER": "قبل الإطلاق · بالدعوة فقط",
-  "INVITE_CARD_EARLY": "قبل الجميع"
+  "INVITE_CARD_EARLY": "قبل الجميع",
+  "INVITE_CARD_HEADLINE": "المستقبل يُبنى مع من يجرؤون على الذهاب أبعد."
 }
