@@ -9,17 +9,17 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../config/auth.service';
 import { ClientService } from '../../service/client.service';
 import { TeamApiService, TeamInvite, TeamMember, TeamView } from '../../service/team-api.service';
-import { TeamLevel, TeamModule, TeamScope } from '../../service/team-space.service';
+import { TeamLevel, TeamModule, TeamScope, moduleLevel } from '../../service/team-space.service';
 import { TeamHistoryComponent } from './team-history.component';
 
-const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'CHAT', 'NOTES'];
+const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'CHAT', 'NOTES'];
 const LEVELS: TeamLevel[] = ['NONE', 'READ', 'EDIT'];
 
 /** Ready-made access, then adjusted module by module (spec, « Accès par module »). */
 const PROFILES: Record<string, Record<TeamModule, TeamLevel>> = {
-  FULL: { TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' },
-  NUTRITION: { TRAINING: 'READ', NUTRITION: 'EDIT', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
-  TRAINER: { TRAINING: 'EDIT', NUTRITION: 'READ', TRACKING: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
+  FULL: { TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', PHOTOS: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' },
+  NUTRITION: { TRAINING: 'READ', NUTRITION: 'EDIT', TRACKING: 'READ', PHOTOS: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
+  TRAINER: { TRAINING: 'EDIT', NUTRITION: 'READ', TRACKING: 'READ', PHOTOS: 'READ', CHAT: 'EDIT', NOTES: 'EDIT' },
 };
 
 interface ClientChoice {
@@ -59,7 +59,8 @@ export class TeamComponent implements OnInit {
   readonly levels = LEVELS;
   /** Same icons as the menu of the app. */
   readonly moduleIcons: Record<TeamModule, string> = {
-    TRAINING: 'dumbbell', NUTRITION: 'apple', TRACKING: 'clipboard-list', CHAT: 'message-square', NOTES: 'file-text',
+    TRAINING: 'dumbbell', NUTRITION: 'apple', TRACKING: 'clipboard-list', PHOTOS: 'camera', CHAT: 'message-square',
+    NOTES: 'file-text',
   };
   /** Member whose « Actions » menu is open. */
   menuFor: string | null = null;
@@ -124,7 +125,7 @@ export class TeamComponent implements OnInit {
 
   /** The modules the coach was given, in the order of the form. */
   granted(member: TeamMember): { module: TeamModule; level: TeamLevel }[] {
-    return MODULES.map((module) => ({ module, level: member.permissions[module] ?? 'NONE' as TeamLevel }))
+    return MODULES.map((module) => ({ module, level: moduleLevel(member.permissions, module) }))
       .filter((g) => g.level !== 'NONE');
   }
 
@@ -187,7 +188,7 @@ export class TeamComponent implements OnInit {
     this.clientSearch = '';
     this.draftError = '';
     const permissions = { ...PROFILES['FULL'] };
-    for (const module of MODULES) permissions[module] = member.permissions[module] ?? 'NONE';
+    for (const module of MODULES) permissions[module] = moduleLevel(member.permissions, module);
     this.draft = { memberId: member.id, email: member.email, firstName: member.firstName, lastName: member.lastName,
       scope: member.scope, assignedClientIds: [...member.assignedClientIds], permissions };
   }

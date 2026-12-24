@@ -45,7 +45,7 @@ const BOTTOM = 22;
   template: `
     <div class="pg">
       <!-- Weight: last value and change, the curve, then the way to the goal. -->
-      <article class="ov-card pg-card" #weightCard>
+      <article class="ov-card pg-card" #weightCard *ngIf="showWeight">
         <header class="ov-head ov-head--main">
           <span class="ov-tile ov-tile--violet"><i class="fas fa-weight-scale"></i></span>
           <span class="ov-head__titles">
@@ -124,7 +124,7 @@ const BOTTOM = 22;
       </article>
 
       <!-- Progress pictures: the 4 last photo sessions, then « Compare » (opens the comparison right here). -->
-      <article class="ov-card pg-card">
+      <article class="ov-card pg-card" *ngIf="showPictures">
         <header class="ov-head ov-head--main">
           <span class="ov-tile ov-tile--amber"><i class="fas fa-images"></i></span>
           <span class="ov-head__titles">
@@ -158,6 +158,9 @@ const BOTTOM = 22;
 })
 export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() clientId = '';
+  /** Team of coaches: an assistant without « Tracking » does not see the weight, without « Photos » the pictures. */
+  @Input() showWeight = true;
+  @Input() showPictures = true;
   @Input() fr = false;
   /** Body weights (kg), oldest first. */
   @Input() weights: BodyMeasurement[] = [];
@@ -254,7 +257,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['weights'] || changes['targetWeight'] || changes['fr']) this.buildWeight();
-    if (changes['clientId']) this.loadPictures();
+    if (changes['clientId'] || changes['showPictures']) this.loadPictures();
   }
 
   ngOnDestroy(): void {
@@ -376,7 +379,7 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
   private loadPictures(): void {
     this.picturesSub?.unsubscribe();
     this.applyPictures(this.clientId ? cachedClientPictures(this.clientId) || [] : []);
-    if (!this.clientId) return;
+    if (!this.clientId || !this.showPictures) return;
     const clientId = this.clientId;
     this.loadingPictures = !this.pictureCount;
     this.picturesSub = loadClientPictures(this.picturesService, this.documents, clientId).subscribe({
