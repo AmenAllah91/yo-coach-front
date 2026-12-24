@@ -4857,7 +4857,7 @@
     "GOALS_SUBTITLE": "أخبر مدربك أين أنت اليوم وإلى أين تريد الوصول.",
     "CURRENT_WEIGHT": "الوزن الحالي",
     "GOAL_WEIGHT": "الوزن المستهدف",
-    "MAIN_OBJECTIVE": "الهدف الرئيسي",
+    "MAIN_OBJECTIVE": "الأهداف",
     "UNITS_HINT": "تُحدَّد الوحدات مسبقًا عند الإمكان، ويمكن تغييرها لاحقًا من الإعدادات.",
     "FORM_SUBTITLE": "يرغب مدربك في معرفة المزيد عنك قبل أن تبدأ.",
     "YES": "نعم",
@@ -4883,7 +4883,8 @@
     "WEIGHT_UNIT": "وحدة الوزن",
     "CURRENT_WEIGHT_REQUIRED": "أدخل وزنك، مثلًا {{example}}.",
     "GOAL_WEIGHT_INVALID": "أدخل وزنًا مستهدفًا واقعيًا، مثلًا {{example}}، أو اتركه فارغًا.",
-    "MAIN_OBJECTIVE_REQUIRED": "اختر هدفك الرئيسي.",
+    "MAIN_OBJECTIVE_REQUIRED": "اختر هدفًا واحدًا على الأقل.",
+    "SEVERAL_CHOICES": "يمكنك اختيار أكثر من خيار",
     "ANSWER_REQUIRED": "أجب عن هذا السؤال.",
     "OBJECTIVES": {
       "LOSE_WEIGHT": "خسارة الوزن",

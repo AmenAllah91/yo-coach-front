@@ -1142,3 +1142,8 @@ $blue-dark: #3a9cc2;
     grid-template-columns: 1fr;
   }
 }
+
+/* Goals: several choices (2026-12-24). */
+.objective-checks { display: grid; gap: 8px; }
+.objective-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; }
+.objective-check input { width: 18px; height: 18px; accent-color: #20afe0; margin: 0; }

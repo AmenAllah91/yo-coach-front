@@ -4865,7 +4865,7 @@
     "GOALS_SUBTITLE": "Indiquez à votre coach où vous en êtes et où vous souhaitez aller.",
     "CURRENT_WEIGHT": "Poids actuel",
     "GOAL_WEIGHT": "Poids cible",
-    "MAIN_OBJECTIVE": "Objectif principal",
+    "MAIN_OBJECTIVE": "Objectifs",
     "UNITS_HINT": "Les unités sont présélectionnées lorsque possible et modifiables plus tard dans les paramètres.",
     "FORM_SUBTITLE": "Votre coach souhaite en savoir un peu plus avant de commencer.",
     "YES": "Oui",
@@ -4891,7 +4891,8 @@
     "WEIGHT_UNIT": "Unité de poids",
     "CURRENT_WEIGHT_REQUIRED": "Indiquez votre poids, par exemple {{example}}.",
     "GOAL_WEIGHT_INVALID": "Indiquez un poids cible réaliste, par exemple {{example}}, ou laissez vide.",
-    "MAIN_OBJECTIVE_REQUIRED": "Choisissez votre objectif principal.",
+    "MAIN_OBJECTIVE_REQUIRED": "Choisissez au moins un objectif.",
+    "SEVERAL_CHOICES": "Plusieurs choix possibles",
     "ANSWER_REQUIRED": "Répondez à cette question.",
     "OBJECTIVES": {
       "LOSE_WEIGHT": "Perdre du poids",

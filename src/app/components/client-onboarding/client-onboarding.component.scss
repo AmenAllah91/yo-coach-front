@@ -63,3 +63,7 @@ textarea.field-control { resize:vertical; }
 :host-context([data-theme="dark"]) .weight-unit button { color:#c0c6ce; }
 .weight-unit button.selected { background:#fff; color:#087fa9; box-shadow:0 0 0 1px #20afe0 inset; font-weight:600; }
 :host-context([data-theme="dark"]) .weight-unit button.selected { background:#1d3139; color:#5abae6; }
+/* Goals: several choices (2026-12-24), a tick on the chosen ones. */
+.group-hint { display:block; margin:-2px 0 8px; font-size:13px; color:#667085; }
+.choice-stack .check { width:20px; height:20px; border:1px solid #c5ced9; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-size:13px; color:transparent; flex:none; }
+.choice-stack button.selected .check { background:#20afe0; border-color:#20afe0; color:#fff; }
