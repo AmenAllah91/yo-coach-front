@@ -22,7 +22,7 @@ import {
 import { CoachWebsiteLeadSummary, WebsiteService } from 'app/service/website.service';
 import { DocumentService } from 'app/service/document.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { PublicContactFormComponent } from '../public-contact-form/public-contact-form.component';
+import { PublicContactFormComponent, pagesOf } from '../public-contact-form/public-contact-form.component';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 
 export const CONTACT_MESSAGE_MAX = 500;
@@ -53,7 +53,19 @@ function questionsKey(questions: ContactQuestion[]): string {
     hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
     !!question.required, !!question.highlight, question.role || null,
     question.type === 'SCALE' && question.scaleMax === 5 ? 5 : null,
+    question.pageTitle == null ? null : question.pageTitle.trim(),
   ]));
+}
+
+/** Page by page, the first question always opens a page (the one after name and e-mail). */
+function firstOpensPage(questions: ContactQuestion[], layout: string | undefined): void {
+  if (layout === 'STEPS' && questions.length && questions[0].pageTitle == null) questions[0].pageTitle = '';
+}
+
+/** One page of questions in the editor: where it starts in the list, and its questions. */
+export interface EditorPage {
+  start: number;
+  questions: ContactQuestion[];
 }
 
 function newQuestionId(): string {
@@ -134,11 +146,16 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   private templatesLanguage = '';
   /** The question open for editing (one at a time). */
   editingId: string | null = null;
-  addMenuOpen = false;
+  /** Where the « Add a question » menu is open: a page (its index), 'new' for a new page, 'end' on one page. */
+  addMenuAt: number | 'new' | 'end' | null = null;
+  /** « Change the look » is closed until the coach opens it. */
+  lookOpen = false;
+  /** Questions whose « help » line is shown (it is optional and hidden at first). */
+  helpOpen = new Set<string>();
   /** A ready-made form waiting for « Replace my questions? ». */
   pendingTemplate: ContactFormTemplate | null = null;
-  /** The last question removed, for « Undo ». */
-  removed: { question: ContactQuestion; index: number } | null = null;
+  /** The last question removed, for « Undo » (and the question that took its page title, if any). */
+  removed: { question: ContactQuestion; index: number; pageTo?: ContactQuestion } | null = null;
   /** A question just added, lit up for a moment. */
   flashId: string | null = null;
   private removedTimer?: ReturnType<typeof setTimeout>;
@@ -198,7 +215,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.previewOpen) this.closePreview();
-    else if (this.addMenuOpen) this.addMenuOpen = false;
+    else if (this.addMenuAt !== null) this.addMenuAt = null;
     else if (this.pendingTemplate) this.pendingTemplate = null;
   }
 
@@ -277,19 +294,23 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** The ready-made form the draft is exactly (same questions in the same order, same layout), if any. */
-  get currentTemplateKey(): string | null {
-    const draftKey = questionsKey(this.draft.questions || []);
-    return this.templates?.templates.find((template) =>
-      questionsKey(template.questions) === draftKey && template.layout === (this.draft.layout || 'ONE_PAGE'))?.key ?? null;
+  /** « Simple » (everything on one page) or « Candidature » (pages of questions): the layout tells which. */
+  get currentTemplateKey(): string {
+    return this.draft.layout === 'STEPS' ? 'APPLICATION' : 'SIMPLE';
+  }
+
+  get steps(): boolean {
+    return this.draft.layout === 'STEPS';
   }
 
   pickTemplate(template: ContactFormTemplate): void {
     if (this.saving || this.currentTemplateKey === template.key) return;
     // Questions the coach wrote or changed are never replaced without asking.
     const questions = this.draft.questions || [];
+    const key = questionsKey(questions);
     const onlyTheMessage = questions.length <= 1 && questions.every((question) => question.role === 'MESSAGE');
-    if (this.currentTemplateKey || onlyTheMessage) this.applyTemplate(template);
+    const untouched = this.templates?.templates.some((item) => questionsKey(item.questions) === key);
+    if (untouched || onlyTheMessage) this.applyTemplate(template);
     else this.pendingTemplate = template;
   }
 
@@ -297,17 +318,19 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     this.pendingTemplate = null;
     this.draft.questions = cloneQuestions(template.questions);
     this.draft.layout = template.layout;
+    firstOpensPage(this.draft.questions, this.draft.layout);
     this.draft.message = template.title;
     this.draft.intro = template.intro || '';
     // « Simple » does not take the phone away from a coach who asks it.
     if (template.phoneMode !== 'off') this.setPhoneMode(template.phoneMode);
     this.editingId = null;
-    this.addMenuOpen = false;
+    this.addMenuAt = null;
   }
 
   // ----- Questions -----
 
   trackQuestion = (_: number, question: ContactQuestion) => question.id;
+  trackPage = (_: number, page: EditorPage) => page.questions[0]?.id;
   trackIndex = (index: number) => index;
 
   questionError(question: ContactQuestion): string {
@@ -319,8 +342,32 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     return '';
   }
 
-  get highlightCount(): number {
-    return (this.draft.questions || []).filter((question) => question.highlight).length;
+  // ----- Pages -----
+
+  /** The questions page by page, with where each page starts in the list. */
+  get editorPages(): EditorPage[] {
+    let start = 0;
+    return pagesOf(this.draft.questions || []).map((questions) => {
+      const page = { start, questions };
+      start += questions.length;
+      return page;
+    });
+  }
+
+  /** The page's title is kept on its first question. */
+  pageTitleOf(page: EditorPage): string {
+    return page.questions[0]?.pageTitle || '';
+  }
+
+  setPageTitle(page: EditorPage, title: string): void {
+    if (page.questions[0]) page.questions[0].pageTitle = title;
+  }
+
+  /** The page goes away: its questions join the page before. */
+  removePage(page: EditorPage): void {
+    if (this.saving || page.start === 0 || !page.questions[0]) return;
+    page.questions[0].pageTitle = null;
+    this.flash(page.questions[0].id);
   }
 
   /** Ready-made questions not yet in the form. */
@@ -336,20 +383,27 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   toggleEdit(question: ContactQuestion): void {
     this.editingId = this.editingId === question.id ? null : question.id;
-    this.addMenuOpen = false;
+    this.addMenuAt = null;
   }
 
-  toggleAddMenu(): void {
-    this.addMenuOpen = !this.addMenuOpen;
-    if (this.addMenuOpen) this.loadTemplates();
+  /** Opens the « Add a question » menu for a page, a new page ('new') or the one-page form ('end'). */
+  toggleAddMenu(at: number | 'new' | 'end'): void {
+    this.addMenuAt = this.addMenuAt === at ? null : at;
+    if (this.addMenuAt !== null) this.loadTemplates();
+  }
+
+  showHelp(question: ContactQuestion): boolean {
+    return !!(question.help || '').trim() || this.helpOpen.has(question.id);
   }
 
   addReady(ready: ContactQuestion): void {
     if (!this.canAddQuestion) return;
     const question = cloneQuestions([ready])[0];
+    question.pageTitle = null;
     if ((this.draft.questions || []).some((item) => item.id === question.id)) question.id = newQuestionId();
     // Never more than three on the contacts list.
-    if (question.highlight && this.highlightCount >= this.maxHighlights) question.highlight = false;
+    const highlighted = (this.draft.questions || []).filter((item) => item.highlight).length;
+    if (question.highlight && highlighted >= this.maxHighlights) question.highlight = false;
     this.insertQuestion(question);
     this.editingId = null;
     this.flash(question.id);
@@ -359,20 +413,36 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     if (!this.canAddQuestion) return;
     const question: ContactQuestion = {
       id: newQuestionId(), type, label: '', help: '', options: hasChoices(type) ? ['', ''] : [],
-      required: false, highlight: false, role: null, scaleMax: type === 'SCALE' ? 5 : null,
+      required: false, highlight: false, role: null, scaleMax: type === 'SCALE' ? 5 : null, pageTitle: null,
     };
+    const newPage = this.addMenuAt === 'new';
     this.insertQuestion(question);
     this.editingId = question.id;
-    this.focusSoon(`#cf-q-label-${question.id}`);
+    // A new page: its title first; otherwise the question.
+    this.focusSoon(newPage ? `#cf-page-title-${question.id}` : `#cf-q-label-${question.id}`);
   }
 
-  /** A new question goes before the closing « Message », so the message stays last. */
+  /**
+   * Where the menu was opened: at the end of a page, as the first question of a new page, or on one page before
+   * the closing « Message », so the message stays last.
+   */
   private insertQuestion(question: ContactQuestion): void {
     const questions = this.draft.questions || (this.draft.questions = []);
-    const last = questions[questions.length - 1];
-    if (last?.role === 'MESSAGE' && question.role !== 'MESSAGE') questions.splice(questions.length - 1, 0, question);
-    else questions.push(question);
-    this.addMenuOpen = false;
+    const at = this.addMenuAt;
+    if (at === 'new') {
+      question.pageTitle = '';
+      questions.push(question);
+    } else if (typeof at === 'number' && this.steps) {
+      const page = this.editorPages[at];
+      const index = page ? page.start + page.questions.length : questions.length;
+      questions.splice(index, 0, question);
+    } else {
+      const last = questions[questions.length - 1];
+      if (last?.role === 'MESSAGE' && question.role !== 'MESSAGE') questions.splice(questions.length - 1, 0, question);
+      else questions.push(question);
+    }
+    firstOpensPage(questions, this.draft.layout);
+    this.addMenuAt = null;
   }
 
   removeQuestion(question: ContactQuestion): void {
@@ -380,8 +450,16 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     const index = questions.indexOf(question);
     if (index < 0) return;
     questions.splice(index, 1);
+    // The first question of a page gives the page (and its title) to the next one on the same page.
+    let pageTo: ContactQuestion | undefined;
+    const next = questions[index];
+    if (question.pageTitle != null && next && next.pageTitle == null) {
+      next.pageTitle = question.pageTitle;
+      pageTo = next;
+    }
+    firstOpensPage(questions, this.draft.layout);
     if (this.editingId === question.id) this.editingId = null;
-    this.removed = { question, index };
+    this.removed = { question, index, pageTo };
     clearTimeout(this.removedTimer);
     this.removedTimer = setTimeout(() => (this.removed = null), 8000);
   }
@@ -389,6 +467,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   undoRemove(): void {
     if (!this.removed) return;
     const questions = this.draft.questions || (this.draft.questions = []);
+    if (this.removed.pageTo) this.removed.pageTo.pageTitle = null;
     questions.splice(Math.min(this.removed.index, questions.length), 0, this.removed.question);
     this.flash(this.removed.question.id);
     this.removed = null;
@@ -399,6 +478,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     const target = index + delta;
     if (target < 0 || target >= questions.length) return;
     [questions[index], questions[target]] = [questions[target], questions[index]];
+    // Page starts stay where they are: a question moved past one changes page.
+    [questions[index].pageTitle, questions[target].pageTitle] = [questions[target].pageTitle, questions[index].pageTitle];
     this.flash(questions[target].id);
   }
 
@@ -442,11 +523,6 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     event.preventDefault();
     if (index === question.options.length - 1) this.addOption(question);
     else this.focusSoon(`#cf-q-${question.id}-opt-${index + 1}`);
-  }
-
-  toggleHighlight(question: ContactQuestion): void {
-    if (!question.highlight && this.highlightCount >= this.maxHighlights) return;
-    question.highlight = !question.highlight;
   }
 
   private flash(id: string): void {
@@ -501,6 +577,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   resetDraft(): void {
     if (!this.form) return;
+    firstOpensPage(this.form.questions || [], this.form.layout);
     this.draft = {
       slug: this.form.slug,
       coverImage: this.form.coverImage || '',
@@ -516,9 +593,11 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
       theme: (this.form.theme === 'DARK' ? 'DARK' : 'LIGHT') as ContactFormTheme,
       style: this.form.style || 'CLASSIC',
     };
+    firstOpensPage(this.draft.questions || [], this.draft.layout);
     this.editingId = null;
     this.pendingTemplate = null;
     this.removed = null;
+    this.helpOpen.clear();
     if (this.templates && this.templatesLanguage !== this.draftLanguage) this.loadTemplates();
     this.uploadError = '';
     if (this.coverInput) this.coverInput.nativeElement.value = '';
@@ -594,7 +673,9 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
         label: question.label.trim(),
         help: (question.help || '').trim() || null,
         options: hasChoices(question.type) ? question.options.map((option) => option.trim()).filter(Boolean) : [],
+        pageTitle: question.pageTitle == null ? null : question.pageTitle.trim(),
       })),
+      pagesSent: true,
       published: this.form?.published !== false,
     }).subscribe({
       next: (saved) => {

@@ -129,21 +129,43 @@ describe('PublicContactFormComponent questions', () => {
     fillContact(component);
     component.next();
     expect(component.step).toBe(2);
-    expect(component.stepQuestion?.id).toBe('age');
+    expect(component.stepQuestions[0]?.id).toBe('age');
     component.next();
     expect(component.step).toBe(2); // required
     component.answers['age'] = '30';
     component.next();
-    expect(component.stepQuestion?.id).toBe('goal');
+    expect(component.stepQuestions[0]?.id).toBe('goal');
     component.back();
-    expect(component.stepQuestion?.id).toBe('age');
+    expect(component.stepQuestions[0]?.id).toBe('age');
 
     component.step = component.stepCount;
     fixture.detectChanges();
     expect(page.querySelector('.submit[type=submit]')).not.toBeNull();
     component.submit();
     expect(submitLead).not.toHaveBeenCalled();
-    expect(component.stepQuestion?.id).toBe('goal'); // back to the first unanswered one
+    expect(component.stepQuestions[0]?.id).toBe('goal'); // back to the first unanswered one
+  });
+
+  it('page by page: the questions of one page are shown together, under its title', async () => {
+    const paged = questions.map((question) => ({ ...question }));
+    paged[0].pageTitle = 'Vous';
+    paged[3].pageTitle = 'Votre coaching';
+    const fixture = await create({ ...form, layout: 'STEPS', questions: paged });
+    const component = fixture.componentInstance;
+    expect(component.stepCount).toBe(3); // contact, then 2 pages
+    component.start();
+    fillContact(component);
+    component.next();
+    fixture.detectChanges();
+    expect(component.stepQuestions.map((question) => question.id)).toEqual(['age', 'goal', 'blockers']);
+    expect(fixture.nativeElement.querySelector('.step-title').textContent).toContain('Vous');
+    component.answers['age'] = '30';
+    component.next();
+    expect(component.step).toBe(2); // « goal » is required, on the same page
+    component.answers['goal'] = 'Muscle';
+    component.next();
+    expect(component.stepQuestions.map((question) => question.id)).toEqual(['motivation', 'ready', 'message']);
+    expect(component.isLastStep).toBeTrue();
   });
 
   it('uses the coach color and background', async () => {
