@@ -73,6 +73,7 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
     return {
       eyebrow: tr('INVITE_CARD_EYEBROW'),
       forLabel: tr('INVITE_CARD_FOR'),
+      headline: tr('INVITE_CARD_HEADLINE'),
       lead: tr('INVITE_CARD_LEAD'),
       founding: tr('INVITE_CARD_FOUNDING'),
       early: tr('INVITE_CARD_EARLY'),

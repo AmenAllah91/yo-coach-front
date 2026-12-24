@@ -7972,11 +7972,12 @@
   "INVITE_CARD_TIP": "Conseil : envoyez au coach les deux images, celle avec le code pour s'inscrire, celle sans le code pour sa story.",
   "INVITE_CARD_ERROR": "L'image n'a pas pu être créée. Réessayez.",
   "INVITE_CARD_EYEBROW": "Invitation privée",
-  "INVITE_CARD_FOR": "Réservée à",
-  "INVITE_CARD_LEAD": "Tu fais partie des coachs choisis pour lancer YoCoach : la plateforme qui fait passer ton coaching au niveau supérieur.",
+  "INVITE_CARD_FOR": "Invitation privée réservée à",
+  "INVITE_CARD_LEAD": "Tu fais partie des coachs sélectionnés pour écrire les premières pages de l'histoire de YoCoach.",
   "INVITE_CARD_FOUNDING": "Founding Coach",
   "INVITE_CARD_CODE_LABEL": "Code personnel",
   "INVITE_CARD_CODE_HIDDEN": "Envoyé en privé",
   "INVITE_CARD_FOOTER": "Pré-lancement · Sur invitation uniquement",
-  "INVITE_CARD_EARLY": "Avant-première"
+  "INVITE_CARD_EARLY": "Avant-première",
+  "INVITE_CARD_HEADLINE": "L'avenir se construit avec ceux qui osent aller plus loin."
 }

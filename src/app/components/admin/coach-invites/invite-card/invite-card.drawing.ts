@@ -13,6 +13,8 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 /** The words of the card, already translated. */
 export interface InviteCardTexts {
   eyebrow: string;
+  /** The title above the sentence. */
+  headline: string;
   forLabel: string;
   lead: string;
   founding: string;
@@ -143,8 +145,8 @@ export function drawInviteCard(ctx: CanvasRenderingContext2D, data: InviteCardDa
   ctx.font = `700 30px ${FONT}`;
   spaced(ctx, 9);
   ctx.fillStyle = '#7fd3f7';
-  ctx.fillText(t.eyebrow.toUpperCase(), cx, 420);
-  const ew = ctx.measureText(t.eyebrow.toUpperCase()).width;
+  ctx.fillText(t.early.toUpperCase(), cx, 420);
+  const ew = ctx.measureText(t.early.toUpperCase()).width;
   spaced(ctx, 0);
   for (const side of [-1, 1]) {
     const x0 = cx + side * (ew / 2 + 30);
@@ -183,57 +185,50 @@ export function drawInviteCard(ctx: CanvasRenderingContext2D, data: InviteCardDa
   ctx.shadowColor = 'transparent';
   y = y - lineH + 30;
 
-  // Pills under the name: « Avant-première » (blue) always, « Founding Coach » (gold) when the code gives it.
-  {
+  // Founding Coach: a gold pill under the name (« Avant-première » is the line at the top).
+  if (data.founding) {
     ctx.font = `700 28px ${FONT}`;
     spaced(ctx, 6);
-    const pills: { label: string; gold: boolean }[] = [{ label: t.early.toUpperCase(), gold: false }];
-    if (data.founding) pills.push({ label: `★  ${t.founding.toUpperCase()}`, gold: true });
-    if (data.rtl) pills.reverse();
-    const gap = 20;
-    const widths = pills.map((p) => ctx.measureText(p.label).width + 64);
-    const total = widths.reduce((a, b) => a + b, 0) + gap * (pills.length - 1);
+    const label = `★  ${t.founding.toUpperCase()}`;
+    const w = ctx.measureText(label).width + 64;
     const py = y + 30;
-    let x = cx - total / 2;
-    pills.forEach((p, i) => {
-      const w = widths[i];
-      const stroke = ctx.createLinearGradient(x, 0, x + w, 0);
-      if (p.gold) {
-        stroke.addColorStop(0, '#f7dd8f');
-        stroke.addColorStop(0.5, '#d4a640');
-        stroke.addColorStop(1, '#f7dd8f');
-      } else {
-        stroke.addColorStop(0, '#7fd3f7');
-        stroke.addColorStop(0.5, BLUE);
-        stroke.addColorStop(1, '#7fd3f7');
-      }
-      ctx.fillStyle = p.gold ? 'rgba(212,166,64,0.12)' : 'rgba(24,171,233,0.16)';
-      roundRect(ctx, x, py, w, 64, 32);
-      ctx.fill();
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = p.gold ? '#f3d27c' : '#bfe9fb';
-      ctx.fillText(p.label, x + w / 2, py + 43);
-      x += w + gap;
-    });
+    const x = cx - w / 2;
+    const gold = ctx.createLinearGradient(x, 0, x + w, 0);
+    gold.addColorStop(0, '#f7dd8f');
+    gold.addColorStop(0.5, '#d4a640');
+    gold.addColorStop(1, '#f7dd8f');
+    ctx.fillStyle = 'rgba(212,166,64,0.12)';
+    roundRect(ctx, x, py, w, 64, 32);
+    ctx.fill();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#f3d27c';
+    ctx.fillText(label, cx, py + 43);
     spaced(ctx, 0);
     y = py + 64;
   }
 
-  // The message.
-  ctx.font = `400 44px ${FONT}`;
-  ctx.fillStyle = 'rgba(255,255,255,0.84)';
-  let ly = Math.max(y + 110, 930);
-  for (const l of wrapLines(ctx, t.lead, 860).slice(0, 5)) {
+  // The message: a short title, then the sentence (2026-12-25, the admin's own words).
+  ctx.font = `${data.rtl ? "" : "italic "}600 50px ${FONT}`;
+  ctx.fillStyle = '#ffffff';
+  let ly = Math.max(y + 120, 940);
+  for (const l of wrapLines(ctx, t.headline, 860).slice(0, 3)) {
     ctx.fillText(l, cx, ly);
-    ly += 64;
+    ly += 66;
+  }
+  ly += 26;
+  ctx.font = `400 42px ${FONT}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (const l of wrapLines(ctx, t.lead, 860).slice(0, 4)) {
+    ctx.fillText(l, cx, ly);
+    ly += 60;
   }
 
   // The pass: only the personal code (2026-12-25: no gift on the card), two notches like a ticket.
   const px = 130;
   const pw = W - 260;
-  const py = Math.max(ly + 70, 1290);
+  const py = Math.max(ly + 40, 1300);
   const ph = 260;
   ctx.fillStyle = 'rgba(255,255,255,0.06)';
   roundRect(ctx, px, py, pw, ph, 40);
