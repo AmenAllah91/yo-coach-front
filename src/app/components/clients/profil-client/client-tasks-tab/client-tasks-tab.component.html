@@ -72,7 +72,7 @@
   </div>
 
   <!-- Follow-up of the coach (2026-12-23): how much of the days shown is done. -->
-  <div class="tasks-summary" *ngIf="loaded && hasSummary" role="status">
+  <div class="tasks-summary" *ngIf="loaded && hasSummary && !calendarError" role="status">
     <strong>{{ 'TASKS_SUMMARY_PERCENT' | translate: { percent: summary.completionPercent } }}</strong>
     <span>{{ 'TASKS_SUMMARY_COUNTS' | translate: { done: summary.done, missed: summary.missed } }}</span>
     <span class="tasks-summary__bar" aria-hidden="true"><span [style.width.%]="summary.completionPercent"></span></span>
@@ -80,7 +80,12 @@
 
   <!-- Calendar view -->
   <app-section-loader *ngIf="!loaded"></app-section-loader>
-  <div class="tasks-calendar" *ngIf="loaded" [class.compact]="compactCards" (scroll)="closeTaskMenu()">
+  <!-- Not read (2026-12-24): said, with « Réessayer », instead of empty days that look like « nothing planned ». -->
+  <div class="tasks-load-error" *ngIf="loaded && calendarError" role="alert">
+    <span>{{ 'CALENDAR_TASKS_LOAD_ERROR' | translate }}</span>
+    <button type="button" class="tasks-btn-ghost" (click)="retryCalendar()">{{ 'RETRY' | translate }}</button>
+  </div>
+  <div class="tasks-calendar" *ngIf="loaded && !calendarError" [class.compact]="compactCards" (scroll)="closeTaskMenu()">
     <div class="tasks-weekdays" aria-hidden="true">
       <span *ngFor="let day of weeks[0]">{{ day.date | date: 'EEE' }}</span>
     </div>
@@ -378,9 +383,10 @@
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
           [(picked)]="otherClients"></app-task-other-clients>
 
+        <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary">{{ 'TASKS_SAVE_HABIT' | translate }}</button>
+          <button type="submit" class="tasks-btn-primary" [disabled]="taskSaving">{{ 'TASKS_SAVE_HABIT' | translate }}</button>
         </footer>
       </form>
     </ng-container>
@@ -438,9 +444,10 @@
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
           [(picked)]="otherClients"></app-task-other-clients>
 
+        <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary" [disabled]="!generalTask.title.trim()">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
+          <button type="submit" class="tasks-btn-primary" [disabled]="!generalTask.title.trim() || taskSaving">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
         </footer>
       </form>
     </ng-container>
@@ -521,9 +528,10 @@
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
           [(picked)]="otherClients"></app-task-other-clients>
 
+        <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary" [disabled]="!canCreateProgressTask">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
+          <button type="submit" class="tasks-btn-primary" [disabled]="!canCreateProgressTask || taskSaving">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
         </footer>
       </form>
     </ng-container>
@@ -703,10 +711,11 @@
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: generalTask, offKey: 'TASKS_REMINDER_OFF_TASK' }"></ng-container>
 
         <small *ngIf="formAssignError" class="habit-hint habit-hint--error">{{ 'TASKS_FORM_PUBLISH_ERROR' | translate }}</small>
+        <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
 
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary" [disabled]="!canAssignForm">{{ (editing ? 'SAVE_CHANGES' : 'ASSIGN_FORM') | translate }}</button>
+          <button type="submit" class="tasks-btn-primary" [disabled]="!canAssignForm || taskSaving">{{ (editing ? 'SAVE_CHANGES' : 'ASSIGN_FORM') | translate }}</button>
         </footer>
       </form>
     </ng-container>

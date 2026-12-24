@@ -8,6 +8,7 @@ import { CheckinWhenComponent } from '../../../forms/checkin-when/checkin-when.c
 import { CheckinWhen, CheckinWhenRequest, defaultWhen, whenError, whenFromSchedule, whenLine, whenRequest } from '../../../forms/checkin-when/checkin-when';
 import { ClientScheduleItemDto } from '../../../../models/client-schedule.model';
 import { TranslateService } from '@ngx-translate/core';
+import { pickText } from '@shared/i18n/app-lang';
 
 export interface CheckinFormItem {
   id: string;
@@ -62,6 +63,11 @@ export class FormSelectionModalComponent implements OnChanges {
   forms: CheckinFormItem[] = [];
   constructor(private formsApi: FormsApiService, private translate: TranslateService) {}
 
+  /** Always in the coach's language (the server's message is in English). */
+  private loadErrorText(): string {
+    return pickText(this.translate.currentLang, 'The check-ins could not be loaded. Try again.', 'Les check-ins n’ont pas pu être chargés. Réessayez.');
+  }
+
   /** « Chaque lundi à 8 h » when this client already gets the chosen check-in on a rhythm. */
   get replaces(): string {
     const id = this.selectedForm?.id;
@@ -102,7 +108,7 @@ export class FormSelectionModalComponent implements OnChanges {
 
           const item: CheckinFormItem = {
             id: String(f.id),
-            name: f.title ?? f.name ?? '(Untitled)',
+            name: f.title ?? f.name ?? pickText(this.translate.currentLang, '(Untitled)', '(Sans titre)'),
             questionCount: Array.isArray(f.questions) ? f.questions.length : (f.questionsCount ?? 0),
             raw: f,
           };
@@ -113,7 +119,7 @@ export class FormSelectionModalComponent implements OnChanges {
         },
         error: (err) => {
           this.loading = false;
-          this.error = err?.error?.message ?? 'Failed to load created form';
+          this.error = this.loadErrorText();
         }
       });
 
@@ -126,7 +132,7 @@ export class FormSelectionModalComponent implements OnChanges {
 
         this.forms = content.map((f: any) => ({
           id: String(f.id),
-          name: f.title ?? f.name ?? '(Untitled)',
+          name: f.title ?? f.name ?? pickText(this.translate.currentLang, '(Untitled)', '(Sans titre)'),
           questionCount: Array.isArray(f.questions) ? f.questions.length : (f.questionsCount ?? 0),
           raw: f,
         }));
@@ -135,7 +141,7 @@ export class FormSelectionModalComponent implements OnChanges {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err?.error?.message ?? 'Failed to load forms';
+        this.error = this.loadErrorText();
       },
     });
   }

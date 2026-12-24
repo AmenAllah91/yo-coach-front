@@ -118,6 +118,18 @@ export function parseIso(value: string): Date {
   return new Date(year, (month || 1) - 1, day || 1);
 }
 
+/**
+ * A date as the coach sees it (2026-12-24): « 2026-12-24 » (a day, no hour) is that day here. `new Date('2026-12-24')`
+ * reads it in UTC, the day before for a coach in Canada or the USA. Other values (a moment with its hour, a Date) are
+ * read as they are. null when empty or not a date.
+ */
+export function localDate(value: unknown): Date | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return parseIso(value.trim());
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value as any);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function addDaysIso(value: string, days: number): string {
   const date = parseIso(value);
   date.setDate(date.getDate() + days);

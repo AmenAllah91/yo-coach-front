@@ -51,7 +51,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
-import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, isEmptyWorkoutProgram, isProgramEmptyError, todayIso } from '@shared/models/program-schedule';
+import { ClientSchedulePreview, ProgramOverview, addDaysIso, changeSentence, isEmptyWorkoutProgram, isProgramEmptyError, localDate, todayIso } from '@shared/models/program-schedule';
 import { FileDropDirective } from '@shared/file-drop.directive';
 import { PROGRAM_FILE_ACCEPT, nameAfterFileChange, programFileBaseName, programFileProblem, programFileUploadErrorKey } from '@shared/models/program-file-check';
 import { ClientHeaderStatus, ClientProfilePanelComponent } from '../shared/client-profile-panel.component';
@@ -575,10 +575,6 @@ export class ProfilClientComponent implements OnDestroy {
     this.onProfilePhotoError();
   }
 
-  getClientInitials(client: Client): string {
-    return `${client.firstName?.[0] || ''}${client.lastName?.[0] || ''}`.toUpperCase() || '--';
-  }
-
   getClientPickerPhoto(client: Client): string {
     const url = String(client.avatarUrl || client.image || '').trim();
     return url && url.toLowerCase() !== 'not found' ? url : '';
@@ -728,16 +724,6 @@ export class ProfilClientComponent implements OnDestroy {
       clientObjectiveLabel((this.client as any)?.mainObjective, this.heroFr) ||
       (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
     );
-  }
-
-  formatNumber(value: number | null | undefined): string {
-    if (value === null || value === undefined) {
-      return '--';
-    }
-
-    return Number(value).toLocaleString('fr-FR', {
-      maximumFractionDigits: 1,
-    });
   }
 
   formatWeight(valueKg: number | null | undefined): string {
@@ -978,7 +964,6 @@ export class ProfilClientComponent implements OnDestroy {
   nutritionActivityVisibleCount = 10;
   assignedNutritionPrograms: any[] = [];
   private pendingCreatedWorkoutToAssign: any | null = null;
-  private pendingCreatedNutritionToAssign: any | null = null;
   loadingDashboardPrograms = false;
   /** Programs or plans not read: the overview says so with « Réessayer » instead of « Aucun programme… Assignez ». */
   workoutProgramsError = false;
@@ -1354,9 +1339,6 @@ export class ProfilClientComponent implements OnDestroy {
     if (assignAfterCreate.type === 'workout' && assignAfterCreate.item) {
       this.pendingCreatedWorkoutToAssign = assignAfterCreate.item;
     }
-    if (assignAfterCreate.type === 'nutrition' && assignAfterCreate.item) {
-      this.pendingCreatedNutritionToAssign = assignAfterCreate.item;
-    }
     const { assignAfterCreate: _taken, ...rest } = state;
     try {
       history.replaceState(rest, '');
@@ -1483,10 +1465,6 @@ export class ProfilClientComponent implements OnDestroy {
     }
   }
 
-  getLetter(index: number): string {
-    return String.fromCharCode(65 + index);
-  }
-
   getClientById(id: string, silent = false) {
     // Silent (identity already shown): shared with a prefetch from the list and kept for the next opening.
     // Kept for the next opening and shared with the tabs (measurements units) and a prefetch from the list.
@@ -1529,7 +1507,6 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientHeaderLoaded = true;
     this.finishProfileLoading();
     this.assignPendingCreatedWorkoutIfNeeded();
-    this.assignPendingCreatedNutritionIfNeeded();
   }
 
   private enrichProfilePhoto(id: string): void {
@@ -1711,7 +1688,7 @@ export class ProfilClientComponent implements OnDestroy {
         const totalDays = days.length || currentDay;
 
         return {
-          programName: plan?.name || 'Workout program',
+          programName: plan?.name || this.tr('Workout program', 'Programme d’entraînement'),
           currentWeek: Math.max(1, Math.ceil(currentDay / 7)),
           totalWeeks: Math.max(1, Math.ceil(totalDays / 7)),
           name: capitalizeFirst(day?.title || day?.name || day?.dayOfWeek) || `${this.heroFr ? 'Jour' : enOrAr('Day')} ${currentDay}`,
@@ -1776,7 +1753,7 @@ export class ProfilClientComponent implements OnDestroy {
         const meals = plannedMeals(day);
 
         return {
-          name: plan?.name || 'Nutrition plan',
+          name: plan?.name || this.tr('Nutrition plan', 'Plan nutrition'),
           dailyCalories: Number(targets.calories || 0),
           protein: Number(targets.proteinG || 0),
           carbs: Number(targets.carbsG || 0),
@@ -1806,7 +1783,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   getProgramDisplayName(program: any): string {
-    return program?.name || program?.programName || 'Program';
+    return program?.name || program?.programName || this.tr('Program', 'Programme');
   }
 
   getProgramDateRange(program: any): string {
@@ -1814,10 +1791,10 @@ export class ProfilClientComponent implements OnDestroy {
     const end = this.formatShortDate(program?.endDate);
 
     if (start && end) return `${start} - ${end}`;
-    if (start) return `From ${start}`;
-    if (end) return `Until ${end}`;
+    if (start) return this.heroFr ? `À partir du ${start}` : enOrAr(`From ${start}`);
+    if (end) return this.heroFr ? `Jusqu’au ${end}` : enOrAr(`Until ${end}`);
 
-    return 'No dates set';
+    return this.tr('No dates set', 'Sans dates');
   }
 
   private formatShortDate(value: any): string {
@@ -1843,10 +1820,9 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private safeDate(value: any): Date | null {
-    if (!value) return null;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return this.startOfDay(date);
+    // « 2026-12-24 » is that day for the coach, wherever they are (not the day before west of London).
+    const date = localDate(value);
+    return date ? this.startOfDay(date) : null;
   }
 
   private startOfDay(date: Date): Date {
@@ -2145,10 +2121,6 @@ export class ProfilClientComponent implements OnDestroy {
       ? this.translate.instant('PROFILE_CHECKINS.LATE_ONE')
       : this.translate.instant('PROFILE_CHECKINS.LATE_MANY', { count: days });
     return `${time} · ${late}`;
-  }
-
-  onSubmissionFormFilterChange(): void {
-    // The list reads the filter; the chosen check-in stays.
   }
 
   async loadClientAssignments(): Promise<void> {
@@ -2741,23 +2713,6 @@ export class ProfilClientComponent implements OnDestroy {
       },
       error: () => this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true),
     });
-  }
-
-  private buildCompactPages(current: number, total: number): Array<number | 'ellipsis'> {
-    if (total <= 5) return Array.from({ length: total }, (_, index) => index);
-
-    const pages = new Set<number>([0, total - 1, current - 1, current, current + 1]);
-    const visible = Array.from(pages)
-      .filter(page => page >= 0 && page < total)
-      .sort((a, b) => a - b);
-    const result: Array<number | 'ellipsis'> = [];
-
-    visible.forEach((page, index) => {
-      if (index > 0 && page - visible[index - 1] > 1) result.push('ellipsis');
-      result.push(page);
-    });
-
-    return result;
   }
 
   /**
@@ -3380,13 +3335,6 @@ export class ProfilClientComponent implements OnDestroy {
     else this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
   }
 
-  private daysBetweenInclusive(startDate: string, endDate: string): number {
-    const start = new Date(`${startDate}T00:00:00`).getTime();
-    const end = new Date(`${endDate}T00:00:00`).getTime();
-    if (Number.isNaN(start) || Number.isNaN(end) || end < start) return 1;
-    return Math.floor((end - start) / 86400000) + 1;
-  }
-
   private addDays(value: string, days: number): string {
     const date = new Date(`${value}T00:00:00`);
     date.setDate(date.getDate() + days);
@@ -3417,14 +3365,13 @@ export class ProfilClientComponent implements OnDestroy {
       return;
     }
 
-    const startDate = program.startDate || new Date().toISOString().slice(0, 10);
+    // Today here (not in UTC: the day before between midnight and 1 am in Tunisia).
+    const startDate = program.startDate || todayIso();
     const workoutDays = program.workoutDays || [];
     let endDate = program.endDate || startDate;
 
     if (!program.endDate && workoutDays.length) {
-      const end = new Date(startDate);
-      end.setDate(end.getDate() + workoutDays.length - 1);
-      endDate = end.toISOString().slice(0, 10);
+      endDate = addDaysIso(startDate, workoutDays.length - 1);
     }
 
     const item = {
@@ -3459,62 +3406,6 @@ export class ProfilClientComponent implements OnDestroy {
         this.toastService.error(this.tr(
           'The program was created but could not be assigned. It stays in « Programs »: assign it again from there.',
           'Le programme a été créé mais n’a pas pu être assigné. Il reste dans « Programmes » : assignez-le de nouveau.',
-        ));
-      },
-    });
-  }
-
-  private assignPendingCreatedNutritionIfNeeded(): void {
-    if (!this.pendingCreatedNutritionToAssign || !this.client) return;
-
-    const program = this.pendingCreatedNutritionToAssign;
-    this.pendingCreatedNutritionToAssign = null;
-
-    const startDate = program.startDate || this.clientNutritionStartDate || new Date().toISOString().slice(0, 10);
-    const mealDays = (program.mealDays || []).map((day: any, index: number) => {
-      const current = new Date(`${startDate}T00:00:00`);
-      current.setDate(current.getDate() + index);
-
-      return {
-        ...day,
-        date: current.toISOString().slice(0, 10),
-        dayOfWeek: current.toLocaleDateString('en-US', { weekday: 'long' }),
-      };
-    });
-
-    let endDate = program.endDate || startDate;
-    if (!program.endDate && mealDays.length) {
-      endDate = this.addDays(startDate, mealDays.length - 1);
-    }
-
-    const item = {
-      ...program,
-      startDate,
-      endDate,
-      mealDays,
-      client: this.client,
-      isMealPlanTemplate: false,
-    };
-
-    this.nutritionService.assignNutritionPlan(item).subscribe({
-      next: (assigned: any) => {
-        this.programSchedule.announceChanges(assigned?.scheduleChanges, this.fullName);
-        this.nutritionService.deleteNutritionPlan(program.id).subscribe({
-          next: () => {
-            this.loadDashboardPrograms();
-            this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
-          },
-          error: () => {
-            this.loadDashboardPrograms();
-            this.nutritionTab?.getMealPlanByCoachAndClient(this.userid, this.clientId);
-          },
-        });
-      },
-      error: (err) => {
-        console.error('Failed to assign newly created nutrition plan:', err);
-        this.toastService.error(this.tr(
-          'The nutrition plan was created but could not be assigned. It stays in « Nutrition plans »: assign it again from there.',
-          'Le plan nutrition a été créé mais n’a pas pu être assigné. Il reste dans « Plans nutrition » : assignez-le de nouveau.',
         ));
       },
     });
@@ -3624,6 +3515,7 @@ export class ProfilClientComponent implements OnDestroy {
     if (!item?.id) return;
 
     this.selectedScheduledToDelete = item;
+    this.scheduledDeleteError = null;
     this.confirmScheduledDeleteOpen = true;
   }
 
@@ -3631,6 +3523,30 @@ export class ProfilClientComponent implements OnDestroy {
     if (this.deletingScheduled) return;
     this.confirmScheduledDeleteOpen = false;
     this.selectedScheduledToDelete = null;
+    this.scheduledDeleteError = null;
+  }
+
+  /** « Supprimer le check-in « Bilan de la semaine » ? »: the window names the one that goes. */
+  get scheduledDeleteTitle(): string {
+    const name = (this.selectedScheduledToDelete?.formTitle || '').trim();
+    if (!name) return this.tr('Delete this check-in?', 'Supprimer ce check-in ?');
+    return this.heroFr ? `Supprimer le check-in « ${name} » ?` : enOrAr(`Delete the check-in « ${name} »?`);
+  }
+
+  /** A planned send stops every next one; a check-in already sent (due later) only leaves the client's list. */
+  get scheduledDeleteText(): string {
+    const item = this.selectedScheduledToDelete;
+    if (item?.kind === 'ASSIGNED') {
+      const due = this.shortDate(item.dueAt);
+      if (due) {
+        return this.heroFr
+          ? `Le check-in à remplir pour le ${due} est retiré de la liste du client. Cela ne peut pas être annulé.`
+          : enOrAr(`The check-in due on ${due} is removed from the client's list. This can not be undone.`);
+      }
+      return this.tr('The check-in is removed from the client\'s list. This can not be undone.',
+        'Le check-in est retiré de la liste du client. Cela ne peut pas être annulé.');
+    }
+    return this.translate.instant('DELETE_SCHEDULED_CHECKIN_WARNING');
   }
 
   confirmScheduledDelete(): void {
@@ -3663,8 +3579,8 @@ export class ProfilClientComponent implements OnDestroy {
         },
         error: (err) => {
           console.error(err);
-          this.scheduledDeleteError = this.tr('Could not stop it. Try again.', 'Impossible de l’arrêter. Réessayez.');
-          this.toastService.error(this.scheduledDeleteError);
+          // Said in the window, which stays open with its buttons usable again.
+          this.scheduledDeleteError = this.tr('Could not delete it. Try again.', 'La suppression a échoué. Réessayez.');
         }
       });
   }
