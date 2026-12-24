@@ -27,14 +27,6 @@
           </span>
         </label>
 
-        <label class="ic-switch" *ngIf="offer">
-          <input type="checkbox" [(ngModel)]="showOffer" (ngModelChange)="draw()">
-          <span>
-            <strong>{{ 'INVITE_CARD_SHOW_OFFER' | translate }}</strong>
-            <small>{{ offer }}</small>
-          </span>
-        </label>
-
         <div class="ic-actions">
           <button type="button" class="primary-btn" (click)="download()" [disabled]="busy">
             <i-feather name="download"></i-feather>{{ (hideCode ? 'INVITE_CARD_DOWNLOAD_STORY' : 'INVITE_CARD_DOWNLOAD') | translate }}

@@ -18,9 +18,6 @@ export interface InviteCardTexts {
   founding: string;
   /** « Avant-première », the pill under the name. */
   early: string;
-  offerLabel: string;
-  earlyLabel: string;
-  earlyValue: string;
   codeLabel: string;
   codeHidden: string;
   footer: string;
@@ -30,8 +27,6 @@ export interface InviteCardTexts {
 export interface InviteCardData {
   name: string;
   code: string;
-  /** « Pro · 3 mois »; null: the offer is not shown. */
-  offer: string | null;
   founding: boolean;
   hideCode: boolean;
   rtl: boolean;
@@ -230,17 +225,16 @@ export function drawInviteCard(ctx: CanvasRenderingContext2D, data: InviteCardDa
   ctx.font = `400 44px ${FONT}`;
   ctx.fillStyle = 'rgba(255,255,255,0.84)';
   let ly = Math.max(y + 110, 930);
-  for (const l of wrapLines(ctx, t.lead, 840).slice(0, 4)) {
+  for (const l of wrapLines(ctx, t.lead, 860).slice(0, 5)) {
     ctx.fillText(l, cx, ly);
     ly += 64;
   }
 
-  // The pass: offer on top, code below a dashed line, two notches.
-  const px = 110;
-  const pw = W - 220;
-  const py = Math.max(ly + 50, 1200);
-  const ph = 400;
-  const split = py + 175;
+  // The pass: only the personal code (2026-12-25: no gift on the card), two notches like a ticket.
+  const px = 130;
+  const pw = W - 260;
+  const py = Math.max(ly + 70, 1290);
+  const ph = 260;
   ctx.fillStyle = 'rgba(255,255,255,0.06)';
   roundRect(ctx, px, py, pw, ph, 40);
   ctx.fill();
@@ -254,45 +248,26 @@ export function drawInviteCard(ctx: CanvasRenderingContext2D, data: InviteCardDa
   ctx.fillStyle = '#040d1d';
   for (const nx of [px, px + pw]) {
     ctx.beginPath();
-    ctx.arc(nx, split, 26, 0, Math.PI * 2);
+    ctx.arc(nx, py + ph / 2, 24, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.setLineDash([14, 12]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(px + 44, split);
-  ctx.lineTo(px + pw - 44, split);
-  ctx.stroke();
-  ctx.setLineDash([]);
 
   ctx.font = `600 26px ${FONT}`;
   spaced(ctx, 6);
   ctx.fillStyle = 'rgba(127,211,247,0.95)';
-  ctx.fillText((data.offer ? t.offerLabel : t.earlyLabel).toUpperCase(), cx, py + 70);
-  spaced(ctx, 0);
-  ctx.font = `700 52px ${FONT}`;
-  ctx.fillStyle = '#ffffff';
-  let offer = data.offer || t.earlyValue;
-  while (ctx.measureText(offer).width > pw - 80 && offer.length > 4) offer = offer.slice(0, -2).trimEnd() + '…';
-  ctx.fillText(offer, cx, py + 140);
-
-  ctx.font = `600 26px ${FONT}`;
-  spaced(ctx, 6);
-  ctx.fillStyle = 'rgba(127,211,247,0.95)';
-  ctx.fillText(t.codeLabel.toUpperCase(), cx, split + 72);
+  ctx.fillText(t.codeLabel.toUpperCase(), cx, py + 74);
   spaced(ctx, 0);
   ctx.direction = 'ltr';
   ctx.font = `700 78px ${MONO}`;
   spaced(ctx, 4);
   ctx.fillStyle = data.hideCode ? 'rgba(255,255,255,0.55)' : '#ffffff';
-  ctx.fillText(data.hideCode ? maskCode(data.code) : data.code, cx, split + 160);
+  ctx.fillText(data.hideCode ? maskCode(data.code) : data.code, cx, py + (data.hideCode ? 162 : 176));
   spaced(ctx, 0);
   ctx.direction = data.rtl ? 'rtl' : 'ltr';
   if (data.hideCode) {
     ctx.font = `500 28px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillText(`🔒 ${t.codeHidden}`, cx, split + 205);
+    ctx.fillText(`🔒 ${t.codeHidden}`, cx, py + 214);
   }
 
   // Footer.
