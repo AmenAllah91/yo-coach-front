@@ -318,4 +318,49 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
     c.assignPendingCreatedWorkoutIfNeeded();
     expect(c.toastService.error).toHaveBeenCalledWith(jasmine.stringContaining('n’a pas pu être assigné'));
   });
+
+  /* 2026-12-24: « 2026-12-24 » is that day for the coach (it was the day before in Canada / the USA). */
+  it('reads a day without hour as that day here', () => {
+    const c = page();
+    const day: Date = c.safeDate('2026-12-24');
+    expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2026, 11, 24]);
+    expect(c.getProgramDateRange({ startDate: '2026-12-24' })).toBe('À partir du 24/12/2026');
+    expect(c.getProgramDateRange({})).toBe('Sans dates');
+  });
+
+  it('a program assigned without a start starts today here (not the UTC day, the day before after midnight in Tunisia)', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(2026, 11, 24, 0, 30));
+    try {
+      let sent: any = null;
+      const c = page({
+        client: { id: 'c2', firstName: 'Julie' },
+        pendingCreatedWorkoutToAssign: { id: 'w1', workoutDays: [{ workoutSessions: [{ exercises: [{ id: 'e1' }] }] }, {}, {}] },
+        workoutService: { assignWorkout: (_id: string, item: any) => { sent = item; return new Subject<void>(); } },
+      });
+      c.assignPendingCreatedWorkoutIfNeeded();
+      expect(sent.startDate).toBe('2026-12-24');
+      expect(sent.endDate).toBe('2026-12-26');
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('the window to delete a scheduled check-in names it, and says it when the delete fails', () => {
+    const c = page({
+      formsApi: { deleteClientScheduleItem: () => throwError(() => ({ status: 500 })) },
+      assignmentsApi: { hardDelete: () => throwError(() => ({ status: 500 })) },
+    });
+    spyOn(console, 'error');
+    c.openDeleteScheduled({ id: 's1', kind: 'PLANNED', formTitle: 'Bilan hebdo', dueAt: '2026-12-28T08:00:00' });
+    expect(c.scheduledDeleteTitle).toBe('Supprimer le check-in « Bilan hebdo » ?');
+
+    c.confirmScheduledDelete();
+    expect(c.confirmScheduledDeleteOpen).toBeTrue();
+    expect(c.deletingScheduled).toBeFalse();
+    expect(c.scheduledDeleteError).toContain('La suppression a échoué');
+
+    c.closeScheduledDelete();
+    expect(c.scheduledDeleteError).toBeNull();
+  });
 });

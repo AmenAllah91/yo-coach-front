@@ -1186,6 +1186,17 @@ body.client-preview-open { overflow: hidden; }
   padding-top: 6px;
 }
 
+/* The delete failed: said in the window, which stays open. */
+.pc-confirm-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: light-dark(#fef2f2, rgba(239, 68, 68, 0.12));
+  color: light-dark(#b91c1c, #ff8a7d);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* Which check-in goes (withdrawn from its row, without opening it), above the usual text. */
 .pc-confirm-stack { min-width: 0; }
 .pc-confirm-what {

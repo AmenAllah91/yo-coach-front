@@ -1,4 +1,5 @@
 import { ActivatedRoute, Router } from '@angular/router';
+import type { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { MacroTrackingMode, Meal, MealDay, MealPlan } from '@shared/models/MealPlan';
 import { nutritionDayState, nutritionMealState } from '@shared/models/nutrition-publication';
@@ -127,6 +128,8 @@ export class NutritionDraftState {
     localeProvider: (() => string) | undefined,
     private router: Router,
     private translator?: DraftTranslator,
+    /** A client's own plan saved: their profile reads it again (optional: tests). */
+    private profileCache?: Pick<ClientProfileCacheService, 'forget'>,
   ) { this.localeProvider = localeProvider; }
 
   /** Translated text, or the English fallback when no translator is given (tests). */
@@ -359,6 +362,9 @@ export class NutritionDraftState {
       next: saved => {
         this.planId = saved.id || payload.id || this.planId;
         if (!payload.id && this.planId) this.createdId = this.planId;
+        // Back on the client's profile, « Aujourd'hui » and the lists show this save (not a copy up to 60 s old).
+        const clientId = (saved as any)?.client?.id || (payload as any)?.client?.id;
+        if (clientId) this.profileCache?.forget('nutrition', String(clientId));
         this.lastSent = sent;
         // The next save sends the revision the server gave this one.
         if (saved?.revision != null) this.revision = saved.revision;

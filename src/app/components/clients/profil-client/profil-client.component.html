@@ -752,7 +752,6 @@
                 class="ck-form-select"
                 [attr.aria-label]="'PROFILE_CHECKINS.FORM_FILTER' | translate"
                 [(ngModel)]="submissionFormFilter"
-                (ngModelChange)="onSubmissionFormFilterChange()"
               >
                 <option value="">{{ 'PROFILE_CHECKINS.ALL_FORMS' | translate }}</option>
                 <option *ngFor="let f of submissionForms" [value]="f.id">{{ f.name || ('PROFILE_CHECKINS.UNNAMED_FORM' | translate) }}</option>
@@ -1058,7 +1057,7 @@
         [class.client-preview-app--mobile]="clientPreviewDevice === 'mobile'"
         [class.client-preview-app--sidebar-closed]="!clientPreviewSidebarOpen"
       >
-        <button class="client-preview-drawer-backdrop" type="button" *ngIf="clientPreviewDevice === 'mobile' && clientPreviewSidebarOpen" (click)="clientPreviewSidebarOpen = false" aria-label="Close menu"></button>
+        <button class="client-preview-drawer-backdrop" type="button" *ngIf="clientPreviewDevice === 'mobile' && clientPreviewSidebarOpen" (click)="clientPreviewSidebarOpen = false" [attr.aria-label]="tr('Close menu', 'Fermer le menu')"></button>
         <aside
           class="client-preview-sidebar"
           [class.client-preview-sidebar--mobile]="clientPreviewDevice === 'mobile'"
@@ -1251,9 +1250,10 @@
   (click)="$event.stopPropagation()"
 >
   <div class="pc-confirm-content">
-    <button class="pc-confirm-close" type="button" (click)="closeScheduledDelete()">✕</button>
+    <button class="pc-confirm-close" type="button" (click)="closeScheduledDelete()" [attr.aria-label]="tr('Close', 'Fermer')">✕</button>
 
-    <div class="pc-confirm-title">{{ 'ARE_YOU_SURE' | translate }}</div>
+    <!-- Names the check-in: the coach knows which one goes (2026-12-24). -->
+    <div class="pc-confirm-title">{{ scheduledDeleteTitle }}</div>
 
     <div class="pc-confirm-body">
       <div class="pc-confirm-warn-icon">
@@ -1265,18 +1265,20 @@
         </svg>
       </div>
       <p class="pc-confirm-text">
-        {{ 'DELETE_SCHEDULED_CHECKIN_WARNING' | translate }}
+        {{ scheduledDeleteText }}
       </p>
     </div>
+
+    <p class="pc-confirm-error" role="alert" *ngIf="scheduledDeleteError">{{ scheduledDeleteError }}</p>
 
     <div class="pc-confirm-actions">
       <button class="pc-confirm-btn pc-confirm-btn--no" type="button"
               (click)="closeScheduledDelete()" [disabled]="deletingScheduled">
-        {{ 'NO' | translate }}
+        {{ 'CANCEL' | translate }}
       </button>
       <button class="pc-confirm-btn pc-confirm-btn--yes" type="button"
               (click)="confirmScheduledDelete()" [disabled]="deletingScheduled">
-        <span *ngIf="!deletingScheduled">{{ 'YES' | translate }}</span>
+        <span *ngIf="!deletingScheduled">{{ tr('Delete', 'Supprimer') }}</span>
         <span *ngIf="deletingScheduled">{{ 'DELETING' | translate }}</span>
       </button>
     </div>

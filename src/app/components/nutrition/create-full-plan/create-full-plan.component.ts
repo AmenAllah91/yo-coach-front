@@ -1,4 +1,5 @@
 import { DayGoal, DayGoalForm, GOAL_MACROS, dayGoalErrors, dayGoalOf, emptyGoalForm, goalProgress, readDayGoal } from '../day-goal';
+import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
@@ -80,7 +81,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   /** Used by the toolbar "Save" (through the empty-days check of the draft state) and to retry after it. */
   readonly savePlanFn = () => this.savePlan();
 
-  draft = new NutritionDraftState(this.nutritionService, this.route, null, () => this.translate.currentLang, this.router, (key, params) => this.translate.instant(key, params));
+  draft = new NutritionDraftState(this.nutritionService, this.route, null, () => this.translate.currentLang, this.router, (key, params) => this.translate.instant(key, params), inject(ClientProfileCacheService));
 
   userId = sessionStorage.getItem('userId');
 

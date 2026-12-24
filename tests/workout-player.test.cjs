@@ -85,9 +85,10 @@ test('warm-up block: the warm-up exercises at the top of the workout', () => {
 test('coach activity: warm-up sets are out of the set totals, a skipped warm-up is flagged', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/app/components/clients/profil-client/client-activity/client-activity.ts'), 'utf8');
   const groups = load('src/app/shared/models/exercise-groups.ts');
+  const schedule = load('src/app/shared/models/program-schedule.ts');
   const activity = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText,
-    { exports: activity, require: name => (name.endsWith('exercise-groups') ? groups : {}) });
+    { exports: activity, require: name => (name.endsWith('exercise-groups') ? groups : name.endsWith('program-schedule') ? schedule : {}) });
   const day = (logs, sets) => ({
     startDate: '2026-11-01',
     workoutDays: [{
