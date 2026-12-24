@@ -1,3 +1,4 @@
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { Component, DestroyRef, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -151,6 +152,7 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly coachSettings = inject(CoachSettingsService);
+  private readonly teamSpace = inject(TeamSpaceService);
 
   constructor(public schedule: ProgramScheduleService, private translate: TranslateService,
               private subscriptionState: CoachSubscriptionStateService, private toast: ToastService,
@@ -370,7 +372,9 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
   }
 
   get writable(): boolean {
-    return this.canWrite && !this.readOnlyAccount;
+    // Team of coaches (audit 2026-12-24): an assistant in « Lecture » sees the programs without the write buttons.
+    const module = this.kind === 'NUTRITION' ? 'NUTRITION' : 'TRAINING';
+    return this.canWrite && !this.readOnlyAccount && this.teamSpace.canEdit(module);
   }
 
   /**

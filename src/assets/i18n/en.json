@@ -6966,6 +6966,8 @@
   "COACH_TEAM_REFUSED_UNAVAILABLE": "You no longer have access to this team.",
   "COACH_TEAM_REFUSED_SPACE": "Choose the team you work in.",
   "COACH_TEAM_REFUSED_READ_ONLY": "You have read-only access to this module.",
+  "COACH_TEAM_READ_ONLY_HINT": "Read only: the head coach has not given you the right to edit.",
+  "COACH_TEAM_READ_ONLY_BANNER": "Read only: you can view this part, not change it. Only the head coach can change your access.",
   "COACH_TEAM_REFUSED": "Access not granted by the head coach.",
   "COACH_TEAM_ROLE_ASSISTANT": "Assistant coach",
   "COACH_TEAM_HISTORY_TITLE": "Change history",

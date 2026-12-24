@@ -97,7 +97,7 @@
       <!-- Library plan: clients who got it have their own copy, changes here do not reach them. -->
       <app-nutrition-copies *ngIf="!clientMode.active && draft.currentPlanId" [planId]="draft.currentPlanId" editorPath="clients/create-macro-plan-total-day"></app-nutrition-copies>
       <!-- A finished or stopped client plan (A9): read-only, « Dupliquer » to reuse it. -->
-      <app-locked-program-banner *ngIf="draft.readOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [libraryItem]="draft.libraryItem" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
+      <app-locked-program-banner *ngIf="draft.readOnly && !draft.teamReadOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [libraryItem]="draft.libraryItem" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
       <!-- A longer client plan that reaches the next one (P9): banner now, « Décaler » / « Retirer » at the save. -->
       <app-program-overflow
         *ngIf="clientMode.active && !draft.readOnly && draft.currentPlanId"
