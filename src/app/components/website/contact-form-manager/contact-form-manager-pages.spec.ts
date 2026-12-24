@@ -36,7 +36,7 @@ describe('ContactFormManagerComponent pages', () => {
       imports: [ContactFormManagerComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         provideHttpClient(), provideRouter([]),
-        { provide: ContactFormService, useValue: { getMine: () => of(value), getTemplates: () => of(templates), saveMine, getPublic: () => of(value) } },
+        { provide: ContactFormService, useValue: { getMine: () => of(value), getTemplates: () => of(templates), getAssistantDraft: () => of(null), saveMine, getPublic: () => of(value) } },
         { provide: WebsiteService, useValue: { getMyLeadsSummary: () => of({ contactForm: 2 }) } },
         { provide: DocumentService, useValue: {} },
         { provide: FeatureSwitchService, useValue: { isOn: () => true } },

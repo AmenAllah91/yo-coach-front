@@ -16,6 +16,22 @@
   </div>
 
   <ng-container *ngIf="form && !loading">
+    <!-- Prepared by ChatGPT / Claude: nothing changes for visitors before « Enregistrer ». -->
+    <div class="cf-assistant" *ngIf="assistantDraft" role="status">
+      <span class="cf-assistant__icon" aria-hidden="true"><i-feather name="zap"></i-feather></span>
+      <span class="cf-assistant__text">
+        <strong>{{ 'CF_ASSISTANT_DRAFT' | translate }}</strong>
+        {{ (assistantDraft.layout === 'STEPS' ? 'CF_ASSISTANT_DRAFT_HINT_PAGES' : 'CF_ASSISTANT_DRAFT_HINT') | translate: { title: assistantDraft.title, n: assistantDraft.questions.length } }}
+      </span>
+      <span class="cf-assistant__actions">
+        <button type="button" class="cf-assistant__apply" (click)="applyAssistantDraft()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
+        <button type="button" class="cf-assistant__ignore" (click)="ignoreAssistantDraft()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
+      </span>
+    </div>
+    <div class="cf-assistant cf-assistant--done" *ngIf="assistantApplied && !assistantDraft" role="status">
+      <span class="cf-assistant__icon" aria-hidden="true"><i-feather name="check"></i-feather></span>
+      <span class="cf-assistant__text">{{ 'CF_ASSISTANT_APPLIED' | translate }}</span>
+    </div>
     <div class="cf-layout">
       <div class="cf-column">
         <!-- 1. The link: the one thing to do on this page. -->
@@ -384,7 +400,7 @@
             <ng-container *ngIf="!dirty && saved"><i-feather name="check-circle"></i-feather>{{ 'CHANGES_SAVED' | translate }}</ng-container>
           </span>
           <div class="cf-savebar__actions">
-            <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="resetDraft()">{{ 'CANCEL' | translate }}</button>
+            <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="cancelChanges()">{{ 'CANCEL' | translate }}</button>
             <button class="cf-button cf-button--primary" type="button" (click)="save()" [disabled]="!canSave">
               {{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}
             </button>
