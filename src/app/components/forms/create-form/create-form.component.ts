@@ -30,6 +30,7 @@ import {
   validateCheckInParts,
 } from './check-in-form-validation';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { LeavesUnsavedChanges, warnBeforeUnload } from '../../../config/guard/unsaved-changes.guard';
 import {
   availableStarters,
@@ -130,6 +131,10 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   isLoading = false;
   isSaving = false;
   isAutoSaving = false;
+  /** The library a team shares: a model this assistant may not change opens read only (2026-12-24). */
+  readonly teamLibrary = inject(TeamLibraryService);
+  lockedForm: FormDetails | null = null;
+  duplicating = false;
   /** Something changed since the last save (or autosave). */
   pendingChanges = false;
   hasLoadedInitialData = false;
@@ -286,7 +291,7 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   triggerAutoSave(): void {
-    if (!this.hasLoadedInitialData || this.teamReadOnly) return;
+    if (!this.hasLoadedInitialData || this.lockedForm || this.teamReadOnly) return;
     if (this.isSaving) return;
 
     if (this.hasPublishAttempted) {
@@ -298,7 +303,7 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   private autoSave(): void {
-    if (this.isSaving || this.isAutoSaving || this.isSaved) return;
+    if (this.isSaving || this.isAutoSaving || this.isSaved || this.lockedForm) return;
 
     // Only a check-in never saved is autosaved: it stays "to finish" (UNSAVED) until the coach clicks Save.
     const payload = this.buildPayload('UNSAVED');
@@ -949,6 +954,8 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   }
 
   private patchFromBackend(form: FormDetails): void {
+    this.lockedForm = !form.clientOnlyFor && this.teamLibrary.locked(form) ? form : null;
+    if (this.lockedForm) this.teamLibrary.load();
     this.formTitle = form.title || this.translate.instant('FORM_TITLE');
     this.detailsTitle = form.title || this.translate.instant('FORM_TITLE');
     this.description = form.description ?? '';
@@ -1150,8 +1157,27 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
     }
   }
 
+  /** « Dupliquer » on a model that opens read only: the copy is the assistant's, it opens in this editor. */
+  duplicateLocked(): void {
+    if (!this.lockedForm || this.duplicating) return;
+    this.duplicating = true;
+    const title = `${this.lockedForm.title || this.translate.instant('FORM_TITLE')} (${this.translate.instant('COPY')})`;
+    const status: SaveStatus = this.lockedForm.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT';
+    this.api.createForm({ ...this.buildPayload(status), title, showInSignup: false })
+      .pipe(takeUntil(this.destroy$), finalize(() => (this.duplicating = false)))
+      .subscribe({
+        next: (copy) => {
+          this.toastr.success(this.translate.instant('ASSIGN_FLOW.DUPLICATED'));
+          // Through the list: the editor of this route reads its check-in once, on opening.
+          void this.router.navigateByUrl('/forms', { skipLocationChange: true })
+            .then(() => this.router.navigate(copy?.id ? ['/forms', copy.id, 'edit'] : ['/forms']));
+        },
+        error: () => this.toastr.error(this.translate.instant('DUPLICATE_FORM_ERROR')),
+      });
+  }
+
   saveForm(): void {
-    if (this.teamReadOnly) return;
+    if (this.lockedForm || this.teamReadOnly) return;
     this.hasPublishAttempted = true;
     this.refreshValidationIssues();
 

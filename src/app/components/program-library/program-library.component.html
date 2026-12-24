@@ -52,6 +52,8 @@
           {{ 'PROGRAM_FILES.TAB_FILES' | translate }}
         </button>
       </div>
+      <!-- A team (2026-12-24): only what I made. -->
+      <app-mine-filter *ngIf="!publicTemplates" [mine]="mineOnly" (mineChange)="setMineOnly($event)"></app-mine-filter>
     </div>
 
     <div class="programs-table programs-table--cap" [class.programs-table--without-type]="!workoutFileEnabled">
@@ -79,6 +81,7 @@
               <div class="program-copy">
                 <div class="program-name">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
                 <div class="program-meta">{{ getProgramDescription(program) }}</div>
+                <app-author-tag *ngIf="!publicTemplates" [item]="program"></app-author-tag>
                 <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
                 <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
                 <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
@@ -145,6 +148,12 @@
                     {{ 'DOWNLOAD_FILE' | translate }}
                   </button>
 
+                  <button class="dropdown-item" type="button" *ngIf="isLocked(program)" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
+                    <i-feather name="copy"></i-feather>
+                    {{ 'DUPLICATE' | translate }}
+                  </button>
+
+                  <ng-container *ngIf="!isLocked(program)">
                   <button class="dropdown-item" type="button" (click)="renameLibraryFile(program)">
                     <i-feather name="edit-2"></i-feather>
                     {{ 'PROGRAM_FILES.RENAME' | translate }}
@@ -155,10 +164,11 @@
                     {{ 'PROGRAM_FILES.REPLACE' | translate }}
                   </button>
 
-                  <button class="dropdown-item delete" (click)="deleteProgram(program)">
+                  <button class="dropdown-item delete" *ngIf="canDelete(program)" (click)="deleteProgram(program)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_PROGRAM' | translate }}
                   </button>
+                  </ng-container>
                 </ng-container>
 
                 <ng-template #appProgramMenu>
@@ -168,8 +178,9 @@
                   </button>
 
                   <button class="dropdown-item" (click)="editProgram(program.id)">
-                    <i-feather name="edit"></i-feather>
-                    {{ 'EDIT_PROGRAM' | translate }}
+                    <!-- Somebody else's model, for an assistant who may not change the library: it opens read only. -->
+                    <i-feather [name]="isLocked(program) ? 'eye' : 'edit'"></i-feather>
+                    {{ (isLocked(program) ? 'TEAM_LIBRARY.OPEN' : 'EDIT_PROGRAM') | translate }}
                   </button>
 
                   <button class="dropdown-item" (click)="duplicateProgram(program)">
@@ -183,7 +194,7 @@
                     {{ 'PROGRAM_PDF.EXPORT' | translate }}
                   </button>
 
-                  <button class="dropdown-item delete" (click)="deleteProgram(program)">
+                  <button class="dropdown-item delete" *ngIf="canDelete(program)" (click)="deleteProgram(program)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_PROGRAM' | translate }}
                   </button>
@@ -211,20 +222,21 @@
 
       <div class="no-programs" *ngIf="filteredPrograms.length === 0 && !isLoading">
         <app-empty-state
-          *ngIf="!publicTemplates && !searchTerm && programTypeFilter !== 'FILES'"
+          *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter !== 'FILES'"
           icon="folder"
           title="EMPTY_PROGRAMS_TITLE"
           text="EMPTY_PROGRAMS_TEXT"
           actionLabel="CREATE_PROGRAM"
           (action)="createProgram()"></app-empty-state>
         <app-empty-state
-          *ngIf="!publicTemplates && !searchTerm && programTypeFilter === 'FILES'"
+          *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter === 'FILES'"
           icon="file-text"
           title="PROGRAM_FILES.LIBRARY_EMPTY_TITLE"
           text="PROGRAM_FILES.LIBRARY_EMPTY_TEXT"
           actionLabel="PROGRAM_FILES.IMPORT_PDF_EXCEL"
           (action)="openImportFileWorkout()"></app-empty-state>
         <p *ngIf="searchTerm">{{ 'NO_PROGRAMS_FOUND' | translate }}</p>
+        <p *ngIf="!publicTemplates && !searchTerm && mineOnly">{{ 'TEAM_LIBRARY.NONE_MINE' | translate }}</p>
         <p *ngIf="publicTemplates && !searchTerm">{{ (isAdmin ? 'PUBLIC_TEMPLATES_EMPTY_ADMIN' : 'PUBLIC_TEMPLATES_EMPTY') | translate }}</p>
       </div>
     </div>

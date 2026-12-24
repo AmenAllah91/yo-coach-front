@@ -55,13 +55,15 @@
           {{ 'PROGRAM_FILES.TAB_FILES' | translate }}
         </button>
       </div>
+      <!-- A team (2026-12-24): only what I made. -->
+      <app-mine-filter *ngIf="!publicTemplates" [mine]="mineOnly" (mineChange)="setMineOnly($event)"></app-mine-filter>
     </div>
 
     <div class="plans-state" *ngIf="loading">{{ 'LOADING_NUTRITION_PLANS' | translate }}</div>
     <div class="plans-state plans-state--error" *ngIf="!loading && error">{{ error }}</div>
     <ng-container *ngIf="!loading && !error && filteredPlans.length === 0">
       <app-empty-state
-        *ngIf="activeTab === 'my-library' && !searchTerm.trim() && programTypeFilter !== 'FILES'; else noPlanFound"
+        *ngIf="activeTab === 'my-library' && !searchTerm.trim() && !mineOnly && programTypeFilter !== 'FILES'; else noPlanFound"
         icon="book-open"
         title="EMPTY_NUTRITION_PLANS_TITLE"
         text="EMPTY_NUTRITION_PLANS_TEXT"
@@ -69,7 +71,7 @@
         (action)="openChooseModal()"></app-empty-state>
       <ng-template #noPlanFound>
         <app-empty-state
-          *ngIf="activeTab === 'my-library' && !searchTerm.trim() && programTypeFilter === 'FILES'; else noPlanText"
+          *ngIf="activeTab === 'my-library' && !searchTerm.trim() && !mineOnly && programTypeFilter === 'FILES'; else noPlanText"
           icon="file-text"
           title="PROGRAM_FILES.LIBRARY_EMPTY_TITLE"
           text="PROGRAM_FILES.LIBRARY_EMPTY_TEXT"
@@ -77,7 +79,7 @@
           (action)="openImportNutritionFile()"></app-empty-state>
       </ng-template>
       <ng-template #noPlanText>
-        <div class="plans-state" *ngIf="!publicTemplates || searchTerm.trim(); else noTemplate">{{ 'NO_NUTRITION_PLANS_FOUND' | translate }}</div>
+        <div class="plans-state" *ngIf="!publicTemplates || searchTerm.trim(); else noTemplate">{{ (mineOnly && !searchTerm.trim() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_NUTRITION_PLANS_FOUND') | translate }}</div>
         <ng-template #noTemplate><div class="plans-state">{{ (isAdmin ? 'NUTRITION_TEMPLATES_EMPTY_ADMIN' : 'NUTRITION_TEMPLATES_EMPTY') | translate }}</div></ng-template>
       </ng-template>
     </ng-container>
@@ -105,6 +107,7 @@
               <div class="program-copy">
                 <div class="program-name">{{ plan.name || ('UNNAMED_NUTRITION_PLAN' | translate) }}</div>
                 <div class="program-meta">{{ getProgramDescription(plan) }}</div>
+                <app-author-tag *ngIf="!publicTemplates" [item]="plan"></app-author-tag>
                 <div class="program-week-meta" *ngIf="!isFilePlan(plan)">
                   <app-program-days-badge [plan]="plan" kind="nutrition"></app-program-days-badge>
                   <span *ngIf="getPlanTotalWeeks(plan) > 0">
@@ -166,6 +169,12 @@
                     {{ 'DOWNLOAD_FILE' | translate }}
                   </button>
 
+                  <button class="dropdown-item" type="button" *ngIf="isLocked(plan)" [disabled]="duplicatingId === plan.id" (click)="duplicatePlan(plan.id)">
+                    <i-feather name="copy"></i-feather>
+                    {{ 'DUPLICATE' | translate }}
+                  </button>
+
+                  <ng-container *ngIf="!isLocked(plan)">
                   <button class="dropdown-item" type="button" (click)="renameLibraryFile(plan)">
                     <i-feather name="edit-2"></i-feather>
                     {{ 'PROGRAM_FILES.RENAME' | translate }}
@@ -176,10 +185,11 @@
                     {{ 'PROGRAM_FILES.REPLACE' | translate }}
                   </button>
 
-                  <button class="dropdown-item delete" type="button" (click)="openDeleteModal(plan)">
+                  <button class="dropdown-item delete" type="button" *ngIf="canDelete(plan)" (click)="openDeleteModal(plan)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE_FILE' | translate }}
                   </button>
+                  </ng-container>
                 </ng-container>
 
                 <ng-template #appPlanMenu>
@@ -189,8 +199,9 @@
                   </button>
 
                   <button class="dropdown-item" type="button" (click)="editPlan(plan)">
-                    <i-feather name="edit"></i-feather>
-                    {{ 'EDIT_PROGRAM' | translate }}
+                    <!-- Somebody else's model, for an assistant who may not change the library: it opens read only. -->
+                    <i-feather [name]="isLocked(plan) ? 'eye' : 'edit'"></i-feather>
+                    {{ (isLocked(plan) ? 'TEAM_LIBRARY.OPEN' : 'EDIT_PROGRAM') | translate }}
                   </button>
 
                   <button class="dropdown-item" type="button" (click)="duplicatePlan(plan.id)">
@@ -204,7 +215,7 @@
                     {{ 'PROGRAM_PDF.EXPORT' | translate }}
                   </button>
 
-                  <button class="dropdown-item delete" type="button" (click)="openDeleteModal(plan)">
+                  <button class="dropdown-item delete" type="button" *ngIf="canDelete(plan)" (click)="openDeleteModal(plan)">
                     <i-feather name="trash-2"></i-feather>
                     {{ 'DELETE' | translate }}
                   </button>

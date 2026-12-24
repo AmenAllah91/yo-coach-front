@@ -18,12 +18,14 @@ import { AuthService } from '@config/auth.service';
 import * as XLSX from 'xlsx';
 import { FoodImportPreview, FoodImportReport, foodImportFailureKey, foodImportFileProblem, foodImportReason, foodImportTemplate, importFieldLabel, parseFoodRows } from './food-import';
 import { FoodToggleComponent } from './food-toggle.component';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent],
+  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })
@@ -62,6 +64,8 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
 
   /** « Tous / Mes aliments » (2026-12-09): the whole catalogue by default, or only the coach's own foods. */
   customOnly = false;
+  /** « Les miens » of a team: with customOnly, only the ones the signed-in person made. */
+  madeByMe = false;
 
   // Form fields
   foodName = '';
@@ -100,6 +104,8 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     private translate: TranslateService,
     private authService: AuthService,
     private confirmDialog: ConfirmDialogService,
+    /** The library a team shares (2026-12-24). */
+    readonly teamLibrary?: TeamLibraryService,
   ) {}
 
   downloadImportTemplate(): void {
@@ -197,7 +203,12 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
   }
 
   canManage(food: Food): boolean {
-    return this.isAdmin ? !!food.isGeneral : !food.isGeneral;
+    return this.isAdmin ? !!food.isGeneral : !food.isGeneral && !this.teamLibrary?.locked(food);
+  }
+
+  /** In a team, only the head coach and the person who created it delete it. */
+  canDelete(food: Food): boolean {
+    return this.canManage(food) && (this.isAdmin || (this.teamLibrary?.removable(food) ?? true));
   }
 
   get unitSuggestions(): string[] {
@@ -364,7 +375,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
     this.loadRequest?.unsubscribe();
     this.loadError=false;
     this.loading = true;
-    this.loadRequest=this.nutritionService.getFoods(this.currentPage, this.pageSize, this.searchTerm.trim() || undefined, this.customOnly).subscribe({
+    this.loadRequest=this.nutritionService.getFoods(this.currentPage, this.pageSize, this.searchTerm.trim() || undefined, this.customOnly, false, this.madeByMe).subscribe({
       next: (response) => {
         this.foods = response.content || [];
         this.totalElements = response.totalElements || 0;
@@ -385,6 +396,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
 
   onMineChange(customOnly: boolean) {
     this.customOnly = customOnly;
+    if (!customOnly) this.madeByMe = false;
     this.currentPage = 0;
     this.loadFoods();
   }
@@ -549,7 +561,7 @@ export class CustomFoodsComponent implements OnInit, OnDestroy, LeavesUnsavedCha
   }
 
   deleteFood(food: Food) {
-    if (this.deleting || !this.canManage(food)) return;
+    if (this.deleting || !this.canDelete(food)) return;
 
     this.deleteError='';
     this.foodToDelete = food;

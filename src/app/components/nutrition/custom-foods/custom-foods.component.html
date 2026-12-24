@@ -33,7 +33,8 @@
           [(ngModel)]="searchTerm"
           (input)="onSearch()">
       </div>
-      <app-food-toggle *ngIf="!isAdmin" [customOnly]="customOnly" (toggleChange)="onMineChange($event)"></app-food-toggle>
+      <app-food-toggle *ngIf="!isAdmin" [customOnly]="customOnly" [team]="!!teamLibrary?.shared()" [mine]="madeByMe"
+        (mineChange)="madeByMe = $event" (toggleChange)="onMineChange($event)"></app-food-toggle>
     </div>
 
     <p *ngIf="loading" class="food-status" role="status">{{'LOADING_FOODS'|translate}}</p>
@@ -56,7 +57,10 @@
                   <i class="fas" [ngClass]="getFoodIcon(food.name)"></i>
                 </ng-template>
               </span>
-              <h4>{{ food.name }}<span class="food-mine" *ngIf="!isAdmin && !food.isGeneral">{{ 'FOOD_MINE_BADGE' | translate }}</span></h4>
+              <h4>{{ food.name }}<ng-container *ngIf="!isAdmin && !food.isGeneral">
+                <span class="food-mine" *ngIf="!teamLibrary?.authorName(food); else madeBy">{{ 'FOOD_MINE_BADGE' | translate }}</span>
+                <ng-template #madeBy><app-author-tag class="food-author" [item]="food"></app-author-tag></ng-template>
+              </ng-container></h4>
             </div>
           </div>
           <div class="col-weight">
@@ -83,7 +87,7 @@
                     <i-feather name="edit"></i-feather>
                     {{ 'EDIT' | translate }}
                   </button>
-                  <button class="dropdown-item delete" (click)="deleteFood(food); $event.stopPropagation()">
+                  <button class="dropdown-item delete" *ngIf="canDelete(food)" (click)="deleteFood(food); $event.stopPropagation()">
                     <i-feather name="trash-2"></i-feather>
                     {{ (food.isGeneral?'ARCHIVE':'DELETE') | translate }}
                   </button>
@@ -91,7 +95,7 @@
                 <ng-container *ngIf="!canManage(food)">
                   <span class="dropdown-item disabled">
                     <i-feather name="lock"></i-feather>
-                    {{ 'GENERAL_FOOD' | translate }}
+                    {{ (food.isGeneral ? 'GENERAL_FOOD' : 'TEAM_LIBRARY.READ_ONLY_SHORT') | translate }}
                   </span>
                 </ng-container>
               </div>
@@ -136,7 +140,7 @@
     </div>
   </div>
   <!-- Add/Edit Food Modal -->
-  <app-food-sheet *ngIf="sheetFood" [food]="sheetFood" [canManage]="canManage(sheetFood)" [isAdmin]="isAdmin" [icon]="getFoodIcon(sheetFood.name)"
+  <app-food-sheet *ngIf="sheetFood" [food]="sheetFood" [canManage]="canManage(sheetFood)" [canDelete]="canDelete(sheetFood)" [isAdmin]="isAdmin" [icon]="getFoodIcon(sheetFood.name)"
     (closed)="sheetFood = null" (edit)="editFromSheet()" (remove)="removeFromSheet()"></app-food-sheet>
 
   <div class="modal-overlay" [class.show]="showAddModal" (click)="requestCloseAddModal()">

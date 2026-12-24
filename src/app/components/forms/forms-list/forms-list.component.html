@@ -62,6 +62,7 @@
         </span>
       </button>
     </div>
+    <app-mine-filter [mine]="mineOnly()" (mineChange)="setMineOnly($event)"></app-mine-filter>
 
   </div>
 
@@ -78,7 +79,7 @@
 
       <div class="mobile-form-list" [attr.aria-label]="'FORMS_LIST' | translate">
         <div class="mobile-form-state" *ngIf="loading()">{{ 'LOADING' | translate }}</div>
-        <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ('NO_FORMS_FOUND' | translate) }}</div>
+        <div class="mobile-form-state" *ngIf="!loading() && shownForms().length === 0">{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</div>
 
         <article class="mobile-form-row" *ngFor="let f of shownForms(); trackBy: trackById"
                  [class.is-openable]="canOpenForm()" [attr.tabindex]="canOpenForm() ? 0 : null"
@@ -89,6 +90,7 @@
               <span class="badge badge--unsaved" *ngIf="isUnfinished(f)">{{ 'CHECKIN_TO_FINISH' | translate }}</span>
             </div>
             <div class="mobile-form-description" *ngIf="f.description">{{ f.description }}</div>
+            <app-author-tag [item]="f"></app-author-tag>
             <div class="form-meta" *ngIf="viewMode() === 'active' && !isUnfinished(f)">
               <span class="form-meta__item" *ngIf="rhythm(f) as rhythmLabel"><i-feather name="repeat" class="form-meta__icon"></i-feather>{{ rhythmLabel }}</span>
               <span class="form-meta__item" *ngIf="clientsLabel(f) as clients" [class.form-meta__item--none]="!hasClients(f)"><i-feather name="users" class="form-meta__icon"></i-feather>{{ clients }}</span>
@@ -104,19 +106,20 @@
               <ng-container [ngSwitch]="viewMode()">
                 <ng-container *ngSwitchCase="'active'">
                  <ng-container *ngIf="isUnfinished(f); else mobileReadyActions">
-                   <button class="dropdown-item" type="button" (click)="continueCreating(f); closeActions()"><i-feather name="play"></i-feather>{{ 'CONTINUE_CREATING' | translate }}</button>
-                   <button class="dropdown-item delete" type="button" (click)="openDelete(f); closeActions()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
+                   <button class="dropdown-item" type="button" (click)="continueCreating(f); closeActions()"><i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'play'"></i-feather>{{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'CONTINUE_CREATING') | translate }}</button>
+                   <button class="dropdown-item delete" type="button" *ngIf="teamLibrary.removable(f)" (click)="openDelete(f); closeActions()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
                  </ng-container>
                  <ng-template #mobileReadyActions>
-                  <button class="dropdown-item" type="button" (click)="onEditGuarded(f); closeActions()"><i-feather name="edit-2"></i-feather>{{ 'EDIT' | translate }}</button>
+                  <button class="dropdown-item" type="button" (click)="onEditGuarded(f); closeActions()"><i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'edit-2'"></i-feather>{{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'EDIT') | translate }}</button>
                   <button class="dropdown-item" type="button" (click)="openAssign(f); closeActions()"><i-feather name="users"></i-feather>{{ 'ASSIGN' | translate }}</button>
                   <button class="dropdown-item" type="button" (click)="onDuplicate(f, $event); closeActions()" [disabled]="duplicating()"><i-feather name="copy"></i-feather>{{ 'DUPLICATE' | translate }}</button>
-                  <button class="dropdown-item" type="button" (click)="archiveForm(f, $event); closeActions()"><i-feather name="archive"></i-feather>{{ 'ARCHIVE' | translate }}</button>
-                  <button class="dropdown-item delete" type="button" (click)="openDelete(f); closeActions()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
+                  <button class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()"><i-feather name="archive"></i-feather>{{ 'ARCHIVE' | translate }}</button>
+                  <button class="dropdown-item delete" type="button" *ngIf="teamLibrary.removable(f)" (click)="openDelete(f); closeActions()"><i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}</button>
                  </ng-template>
                 </ng-container>
                 <ng-container *ngSwitchCase="'archived'">
-                   <button class="dropdown-item" type="button" (click)="unarchiveForm(f, $event); closeActions()"><i-feather name="rotate-ccw"></i-feather>{{ 'UNARCHIVE' | translate }}</button>
+                   <button class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f); else mobileArchivedLocked" (click)="unarchiveForm(f, $event); closeActions()"><i-feather name="rotate-ccw"></i-feather>{{ 'UNARCHIVE' | translate }}</button>
+                   <ng-template #mobileArchivedLocked><button class="dropdown-item" type="button" (click)="onDuplicate(f, $event); closeActions()" [disabled]="duplicating()"><i-feather name="copy"></i-feather>{{ 'DUPLICATE' | translate }}</button></ng-template>
                 </ng-container>
               </ng-container>
             </div>
@@ -142,13 +145,13 @@
           <tr *ngIf="!loading() && shownForms().length === 0">
             <td colspan="3" class="empty-row">
               <app-empty-state
-                *ngIf="viewMode() === 'active' && !searching(); else noFormFound"
+                *ngIf="viewMode() === 'active' && !searching() && !mineOnly(); else noFormFound"
                 icon="clipboard"
                 title="EMPTY_CHECKINS_TITLE"
                 text="EMPTY_CHECKINS_TEXT"
                 actionLabel="CREATE_FORM"
                 (action)="onAdd()"></app-empty-state>
-              <ng-template #noFormFound>{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ('NO_FORMS_FOUND' | translate) }}</ng-template>
+              <ng-template #noFormFound>{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</ng-template>
             </td>
           </tr>
 
@@ -161,6 +164,7 @@
                 <span class="badge badge--unsaved" *ngIf="isUnfinished(f)">{{ 'CHECKIN_TO_FINISH' | translate }}</span>
               </div>
               <div class="form-desc" *ngIf="f.description">{{ f.description }}</div>
+              <app-author-tag [item]="f"></app-author-tag>
               <div class="form-meta" *ngIf="viewMode() === 'active' && !isUnfinished(f)">
                 <span class="form-meta__item" *ngIf="rhythm(f) as rhythmLabel"><i-feather name="repeat" class="form-meta__icon"></i-feather>{{ rhythmLabel }}</span>
                 <span class="form-meta__item" *ngIf="clientsLabel(f) as clients" [class.form-meta__item--none]="!hasClients(f)"><i-feather name="users" class="form-meta__icon"></i-feather>{{ clients }}</span>
@@ -196,10 +200,10 @@
                     <ng-container *ngSwitchCase="'active'">
                       <ng-container *ngIf="isUnfinished(f); else readyActions">
                         <button class="dropdown-item" type="button" (click)="continueCreating(f); closeActions()">
-                          <i-feather name="play"></i-feather>
-                          {{ 'CONTINUE_CREATING' | translate }}
+                          <i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'play'"></i-feather>
+                          {{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'CONTINUE_CREATING') | translate }}
                         </button>
-                        <button class="dropdown-item delete" type="button" (click)="openDelete(f); closeActions()">
+                        <button class="dropdown-item delete" type="button" *ngIf="teamLibrary.removable(f)" (click)="openDelete(f); closeActions()">
                           <i-feather name="trash-2"></i-feather>
                           {{ 'DELETE' | translate }}
                         </button>
@@ -207,8 +211,8 @@
 
                       <ng-template #readyActions>
                         <button class="dropdown-item" type="button" (click)="onEditGuarded(f); closeActions()">
-                          <i-feather name="edit-2"></i-feather>
-                          {{ 'EDIT' | translate }}
+                          <i-feather [name]="teamLibrary.locked(f) ? 'eye' : 'edit-2'"></i-feather>
+                          {{ (teamLibrary.locked(f) ? 'TEAM_LIBRARY.OPEN' : 'EDIT') | translate }}
                         </button>
                         <button class="dropdown-item" type="button" (click)="openAssign(f); closeActions()">
                           <i-feather name="users"></i-feather>
@@ -218,11 +222,11 @@
                           <i-feather name="copy"></i-feather>
                           {{ 'DUPLICATE' | translate }}
                         </button>
-                        <button class="dropdown-item" type="button" (click)="archiveForm(f, $event); closeActions()">
+                        <button class="dropdown-item" type="button" *ngIf="!teamLibrary.locked(f)" (click)="archiveForm(f, $event); closeActions()">
                           <i-feather name="archive"></i-feather>
                           {{ 'ARCHIVE' | translate }}
                         </button>
-                        <button class="dropdown-item delete" type="button" (click)="openDelete(f); closeActions()">
+                        <button class="dropdown-item delete" type="button" *ngIf="teamLibrary.removable(f)" (click)="openDelete(f); closeActions()">
                           <i-feather name="trash-2"></i-feather>
                           {{ 'DELETE' | translate }}
                         </button>
@@ -232,6 +236,7 @@
                     <!-- ARCHIVED -->
                     <ng-container *ngSwitchCase="'archived'">
                       <button
+                        *ngIf="!teamLibrary.locked(f); else archivedLocked"
                         class="dropdown-item"
                         type="button"
                         (click)="unarchiveForm(f, $event); closeActions()"
@@ -239,6 +244,12 @@
                         <i-feather name="rotate-ccw"></i-feather>
                         {{ 'UNARCHIVE' | translate }}
                       </button>
+                      <ng-template #archivedLocked>
+                        <button class="dropdown-item" type="button" (click)="onDuplicate(f, $event); closeActions()" [disabled]="duplicating()">
+                          <i-feather name="copy"></i-feather>
+                          {{ 'DUPLICATE' | translate }}
+                        </button>
+                      </ng-template>
                     </ng-container>
                   </ng-container>
                 </div>

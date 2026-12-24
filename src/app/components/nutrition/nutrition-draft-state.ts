@@ -85,6 +85,10 @@ export class NutritionDraftState {
   /** The plan could not be read (« Réessayer »): nothing is saved, the empty editor would erase it. */
   loadFailed = false;
   stoppedAt: string | null = null;
+  /** The team's library (2026-12-24), given by NutritionCalendar: is this model one an assistant may not change? */
+  libraryLocked?: (plan: MealPlan) => boolean;
+  /** The model, when it opens read only for that reason (it can still be assigned and duplicated). */
+  libraryItem: { authorId?: string | null } | null = null;
   /** Says what the save changed on the client's other programs (new dates, backlog-programmes.md A8). */
   scheduleAnnouncer?: (changes: any[] | null | undefined, undoId?: string | null) => void;
   /** The end saved on the server: a longer plan is checked against the next one (backlog-programmes.md P9). */
@@ -148,7 +152,7 @@ export class NutritionDraftState {
 
   /** « Assigner » dans l'éditeur (2026-12-09) : un plan de la bibliothèque déjà enregistré (pas un modèle public). */
   canAssign(clientActive: boolean, embedded: boolean): boolean {
-    return !!this.currentPlanId && !this.readOnly && !clientActive && !embedded && !(this.editedPlan?.() as any)?.isMealPlanTemplate;
+    return !!this.currentPlanId && (!this.readOnly || !!this.libraryItem) && !clientActive && !embedded && !(this.editedPlan?.() as any)?.isMealPlanTemplate;
   }
 
   /** Le plan montré dans la fenêtre « Assigner à des clients » (pris une fois, à l'ouverture). */
@@ -173,7 +177,9 @@ export class NutritionDraftState {
   load(plan: MealPlan): void {
     this.planId = plan.id || this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId');
     this.savedEnd = plan.endDate ? String(plan.endDate).slice(0, 10) : null;
-    this.readOnly = this.teamReadOnly || isPlanLocked(plan as any, todayIso());
+    const model = !(plan as any)?.client && !this.route.snapshot.queryParamMap.get('clientId');
+    this.libraryItem = model && this.libraryLocked?.(plan) ? { authorId: plan.authorId ?? null } : null;
+    this.readOnly = this.teamReadOnly || !!this.libraryItem || isPlanLocked(plan as any, todayIso());
     this.stoppedAt = (plan as any)?.stoppedAt || null;
     this.revision = plan.revision ?? null;
   }

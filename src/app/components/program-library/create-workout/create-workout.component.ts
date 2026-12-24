@@ -66,6 +66,7 @@ import { libraryCopiesInProgress } from './library-copies';
 import { ExerciseQuickCreateComponent } from '../exercise-quick-create/exercise-quick-create.component';
 import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info-modal.component';
 import { findSameExercise, quickExerciseName } from '../../exercise-library/exercise-library-rules';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
@@ -181,6 +182,8 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   readonly teamReadOnly = !inject(TeamSpaceService).canEdit('TRAINING');
   /** A stopped or finished client program: it opens, it is not changed (backlog-programmes.md A9). */
   readOnly = this.teamReadOnly;
+  /** Read only because the model is the team's and this assistant may not change the library (2026-12-24). */
+  libraryLocked = false;
   stoppedAt: string | null = null;
   /** The end saved on the server: a longer program is checked against the next one (backlog-programmes.md P9). */
   savedEnd: string | null = null;
@@ -394,7 +397,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** « Assigner » dans l'éditeur (2026-12-09) : un programme de la bibliothèque déjà enregistré (pas un modèle public). */
   get canAssign(): boolean {
-    return !!this.workoutPlan?.id && this.isEditMode && !this.isClientMode && !this.embedded && !this.readOnly
+    return !!this.workoutPlan?.id && this.isEditMode && !this.isClientMode && !this.embedded && (!this.readOnly || this.libraryLocked)
       && !this.planLoading && !this.planLoadError && !this.isVisibleToOthers && !this.workoutPlan.isWorkoutPlanTemplate;
   }
 
@@ -987,6 +990,11 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
       this.refreshDates();
       this.facade.syncPlanDays();
       this.savedEnd = this.endDate || null;
+    }
+    this.libraryLocked = !this.clientId && !(plan as any)?.client && this.teamLibrary.locked(plan);
+    if (this.libraryLocked) {
+      this.readOnly = true;
+      this.teamLibrary.load();
     }
     this.openRequestedDay();
     this.savedContent.rememberAfterDisplay(() => this.content());
@@ -2029,6 +2037,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   sortSpacerBottom = 0;
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly documents = inject(DocumentService);
+  readonly teamLibrary = inject(TeamLibraryService);
 
   private get dayExercises(): Exercise[] {
     return this.selectedWorkoutSession?.exercises ?? [];

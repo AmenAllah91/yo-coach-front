@@ -34,6 +34,8 @@ export interface WorkoutDay {
 export type WorkoutStatus = 'upcoming' | 'active' | 'completed';
 
 export interface WorkoutPlan {
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   id?: string;
   name: string;
   details: string;

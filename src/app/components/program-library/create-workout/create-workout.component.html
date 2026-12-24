@@ -108,11 +108,12 @@
       <div class="np-locked" *ngIf="readOnly && !teamReadOnly" role="status">
         <i-feather name="lock" class="np-locked__icon"></i-feather>
         <div class="np-locked__text">
-          <strong>{{ stoppedAt ? ('ASSIGN_FLOW.LOCKED_STOPPED' | translate: { date: programSchedule.formatDate(stoppedAt) }) : ('ASSIGN_FLOW.LOCKED_FINISHED' | translate) }}</strong>
-          <span>{{ 'ASSIGN_FLOW.LOCKED_HINT' | translate }}</span>
+          <strong *ngIf="libraryLocked">{{ teamLibrary.lockedTitleKey(workoutPlan) | translate: { name: teamLibrary.authorName(workoutPlan) } }}</strong>
+          <strong *ngIf="!libraryLocked">{{ stoppedAt ? ('ASSIGN_FLOW.LOCKED_STOPPED' | translate: { date: programSchedule.formatDate(stoppedAt) }) : ('ASSIGN_FLOW.LOCKED_FINISHED' | translate) }}</strong>
+          <span>{{ (libraryLocked ? 'TEAM_LIBRARY.READ_ONLY_HINT' : 'ASSIGN_FLOW.LOCKED_HINT') | translate }}</span>
         </div>
         <button type="button" class="np-locked__btn" (click)="duplicateLocked()" [disabled]="duplicating">
-          <i-feather name="copy" class="np-ico"></i-feather>{{ 'ASSIGN_FLOW.DUPLICATE' | translate }}
+          <i-feather name="copy" class="np-ico"></i-feather>{{ (libraryLocked ? 'DUPLICATE' : 'ASSIGN_FLOW.DUPLICATE') | translate }}
         </button>
       </div>
       <!-- A longer client program that reaches the next one (P9): banner now, « Décaler » / « Retirer » at the save. -->
@@ -1195,7 +1196,7 @@
           </div>
 
           <!-- Rangée de filtres (2026-12-19) : Corps, Muscles, Matériel, Mes exercices, comme la bibliothèque et l'app. -->
-          <app-exercise-filter-bar class="wkdrawer__filters" *ngIf="!loading" [exercises]="facade.drawerBase" [filter]="facade.bodyFilter"
+          <app-exercise-filter-bar class="wkdrawer__filters" [team]="teamLibrary.shared()" *ngIf="!loading" [exercises]="facade.drawerBase" [filter]="facade.bodyFilter"
                                    [mine]="facade.mineOnly" [mineCount]="facade.myExerciseCount"
                                    (filterChange)="facade.setBodyFilter($event)" (mineChange)="facade.setMineOnly($event)"></app-exercise-filter-bar>
 

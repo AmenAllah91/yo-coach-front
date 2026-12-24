@@ -102,4 +102,16 @@ describe('Replacement groups with servings', () => {
     await component.requestCloseEditor();
     expect(component.view).toBe('LIST');
   });
+
+  it('« Dupliquer » opens a copy, saved as a new group', () => {
+    component.duplicateGroup({ id: 'g1', name: 'Féculents', active: true, foods: [
+      { foodRefId: 'rice', quantity: 100, unit: 'g' }, { foodRefId: 'eggs', quantity: 1, unit: 'œuf', servingId: 'egg' },
+    ] });
+    expect(component.view).toBe('EDITOR');
+    expect(component.groupName).toBe('Féculents (COPY)');
+    component.saveGroup();
+    expect(groups.updateGroup).not.toHaveBeenCalled();
+    expect(groups.createGroup.calls.mostRecent().args[0].id).toBeUndefined();
+    expect(groups.createGroup.calls.mostRecent().args[0].foods.length).toBe(2);
+  });
 });
