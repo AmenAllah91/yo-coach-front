@@ -247,8 +247,9 @@
               <span class="habit-card__text">
                 <strong>{{ mine.name }}</strong>
                 <small>{{ myHabitGoal(mine) }}</small>
+                <app-author-tag [item]="mine"></app-author-tag>
               </span>
-              <button type="button" class="habit-card__remove" (click)="removeMyHabit($event, mine)" [attr.aria-label]="'TASKS_MY_HABIT_REMOVE_TITLE' | translate">
+              <button type="button" class="habit-card__remove" *ngIf="teamLibrary.removable(mine)" (click)="removeMyHabit($event, mine)" [attr.aria-label]="'TASKS_MY_HABIT_REMOVE_TITLE' | translate">
                 <i-feather name="x"></i-feather>
               </button>
             </div>

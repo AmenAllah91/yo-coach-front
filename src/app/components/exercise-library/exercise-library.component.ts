@@ -22,6 +22,9 @@ import { ToastService } from 'app/service/toast.service';
 import { ExerciseOwnerFilter, exerciseEquipment, exerciseExistsError, exerciseTypeHintKey, filterExercises, sameExerciseName } from './exercise-library-rules';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 @Component({
   selector: 'app-exercise-library',
@@ -34,6 +37,8 @@ import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../con
     YouTubePlayerModule,
     ScrollLoaderComponent,
     TranslateModule,
+    AuthorTagComponent,
+    MineFilterComponent,
   ],
   templateUrl: './exercise-library.component.html',
   styleUrls: [
@@ -214,7 +219,17 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     private confirmDialog: ConfirmDialogService,
     private toast: ToastService,
     private translate: TranslateService,
+    /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », what an assistant may not change. */
+    readonly teamLibrary?: TeamLibraryService,
   ) {}
+
+  /** « Les miens » of a team: only the exercises the signed-in person made. */
+  madeByMe = false;
+
+  setMadeByMe(mine: boolean) {
+    this.madeByMe = mine;
+    this.applyFilters();
+  }
 
   ngOnInit() {
     this.layoutBackButtonTimer = setTimeout(() => this.hideLayoutBackButton());
@@ -897,7 +912,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   deleteExercise(exercise: Exercise) {
-    if (!this.canManageExercise(exercise)) {
+    if (!this.canDeleteExercise(exercise)) {
       console.warn('Delete blocked: current user is not the owner of this exercise');
       return;
     }
@@ -909,7 +924,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
 
   confirmDelete() {
     if (this.exerciseToDelete && !this.deleting) {
-      if (!this.canManageExercise(this.exerciseToDelete)) {
+      if (!this.canDeleteExercise(this.exerciseToDelete)) {
         console.warn('Delete blocked: current user is not the owner of this exercise');
         this.closeDeleteModal();
         return;
@@ -961,7 +976,8 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
       muscle: '',
       type: '',
       owner: this.ownerFilter,
-    }, (exercise) => this.isCustomExercise(exercise));
+    }, (exercise) => this.isCustomExercise(exercise))
+      .filter((exercise) => !this.madeByMe || (this.isCustomExercise(exercise) && !!this.teamLibrary?.isMine(exercise)));
     this.filteredExercises = this.filterBase.filter((exercise) => matchesBodyFilter(exercise as BodyMapExercise, this.bodyFilter));
 
     this.clearSelectionIfFilteredOut();
@@ -991,12 +1007,17 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   canShowExerciseActions(exercise: Exercise): boolean {
-    return this.isCustomExercise(exercise);
+    return this.canManageExercise(exercise);
   }
 
   canManageExercise(exercise: Exercise | null): boolean {
     if (!exercise) return false;
-    return this.isCustomExercise(exercise);
+    return this.isCustomExercise(exercise) && !this.teamLibrary?.locked(exercise);
+  }
+
+  /** In a team, only the head coach and the person who created it delete it. */
+  canDeleteExercise(exercise: Exercise | null): boolean {
+    return this.canManageExercise(exercise) && (this.teamLibrary?.removable(exercise) ?? true);
   }
 
   isCustomExercise(exercise: Exercise): boolean {

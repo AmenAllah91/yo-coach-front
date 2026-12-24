@@ -105,6 +105,10 @@ export interface FormDetails {
   sections?: FormSectionBE[] | null;
   schedule?: FormSchedule;
   showInSignup?: boolean;
+  /** Made for this client only (not a model of the library). */
+  clientOnlyFor?: string | null;
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
 }
 
 /** ====== LIST MODEL (ta liste actuelle) ====== */
@@ -118,7 +122,8 @@ export interface Form {
   updatedAt?: string;
   createdAt?: string;
   schedule?: FormSchedule | null;
-
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
 }
 
 export interface PageResponse<T> {
@@ -142,7 +147,7 @@ export class FormsApiService {
   constructor(private http: HttpClient) {}
 
   /** includeUnfinished: with excludeArchived, also lists the check-ins still "to finish" (UNSAVED); pickers that send leave it off. */
-  getMyFormsPage(page: number, size: number, status?: FormStatus, excludeArchived?: boolean, clientId?: string | null, skipLoader = false, includeUnfinished = false) {
+  getMyFormsPage(page: number, size: number, status?: FormStatus, excludeArchived?: boolean, clientId?: string | null, skipLoader = false, includeUnfinished = false, mine = false) {
     let params = new HttpParams()
       .set('page', page)
       .set('size', size)
@@ -153,6 +158,7 @@ export class FormsApiService {
     if (excludeArchived) params = params.set('excludeArchived', 'true');
     if (includeUnfinished) params = params.set('includeUnfinished', 'true');
     if (clientId) params = params.set('clientId', clientId);
+    if (mine) params = params.set('mine', 'true'); // « Les miens » of a team (2026-12-24)
     return this.http.get<PageResponse<Form>>(`${this.baseUrl}/page`, { params, headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {} });
   }
 

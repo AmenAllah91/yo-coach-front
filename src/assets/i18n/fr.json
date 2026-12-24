@@ -7934,5 +7934,22 @@
   "CF_REMOVE_PAGE": "Retirer la page (ses questions vont sur la page d’avant)",
   "CF_PAGE_HEADING": "Titre",
   "CF_PAGE_SUBHEADING": "Sous-titre",
-  "CF_YOUR_PHOTO": "Votre photo"
+  "CF_YOUR_PHOTO": "Votre photo",
+  "TEAM_LIBRARY": {
+    "CREATED_BY": "Créé par {{name}}",
+    "MINE": "Les miens",
+    "TEAM": "De l'équipe",
+    "OPEN": "Voir",
+    "NONE_MINE": "Vous n'avez encore rien créé ici.",
+    "READ_ONLY_TITLE": "Modèle de {{name}}",
+    "READ_ONLY_TITLE_TEAM": "Modèle de votre équipe",
+    "READ_ONLY_HINT": "Vous pouvez l'assigner tel quel, ou le dupliquer et changer votre copie.",
+    "READ_ONLY_SHORT": "Lecture seule",
+    "MEAL_HINT": "Repas de l'équipe, en lecture seule : dupliquez-le pour changer votre copie.",
+    "RIGHT_TITLE": "Peut modifier la bibliothèque",
+    "RIGHT_NO_HINT": "Voit et utilise toute la bibliothèque. Peut assigner un modèle, ou le dupliquer et changer sa copie. Vos originaux ne changent pas.",
+    "RIGHT_YES_HINT": "Peut aussi modifier vos modèles et ceux des autres. Il ne supprime que ce qu'il a créé.",
+    "REFUSED": "Ce modèle appartient à l'équipe : dupliquez-le pour changer votre copie.",
+    "DELETE_REFUSED": "Seul le coach principal ou la personne qui l'a créé peut le supprimer."
+  }
 }

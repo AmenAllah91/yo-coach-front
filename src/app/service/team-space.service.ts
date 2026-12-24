@@ -11,6 +11,8 @@ export interface TeamSpace {
   ownerName: string | null;
   scope: TeamScope;
   permissions: Partial<Record<TeamModule, TeamLevel>>;
+  /** « Peut modifier la bibliothèque » (2026-12-24); absent from an older server. */
+  libraryEdit?: boolean;
 }
 
 /** GET /api/team/me: the account's own space (a coach) and the teams it works in. */

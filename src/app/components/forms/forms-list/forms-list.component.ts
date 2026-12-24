@@ -1,7 +1,7 @@
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, computed, effect, signal, untracked } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsApiService, Form, FormStatus, PageResponse, UserDto } from '../services/forms-api.service';
 import { AssignmentsApiService } from '../services/assignments-api.service';
@@ -19,6 +19,9 @@ import { CheckinWhenComponent } from '../checkin-when/checkin-when.component';
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -41,6 +44,8 @@ export function formSearchText(value: string | null | undefined): string {
     OverlayModule,
     TranslateModule,
     CheckinWhenComponent,
+    AuthorTagComponent,
+    MineFilterComponent,
   ],
   templateUrl: './forms-list.component.html',
   styleUrls: ['./forms-list.component.css'],
@@ -154,6 +159,18 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
   readonly duplicating = signal(false);
 
+  /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only sends and copies. */
+  readonly teamLibrary = inject(TeamLibraryService);
+  readonly mineOnly = signal(false);
+
+  setMineOnly(mine: boolean): void {
+    this.mineOnly.set(mine);
+    this.searchPool.set(null);
+    this.pageIndex.set(0);
+    this.closeActions();
+    this.loadPage();
+  }
+
   assignSelectAll = false;
   /** « Quand ? » (2026-12-22): each chosen client gets their own copy of this rhythm. */
   when: CheckinWhen = defaultWhen();
@@ -260,7 +277,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
     const size = searching ? SEARCH_POOL_SIZE : this.pageSize();
 
     this.api
-      .getMyFormsPage(page, size, status, !archived, undefined, true, !archived) // the page shows its own loading state
+      .getMyFormsPage(page, size, status, !archived, undefined, true, !archived, this.mineOnly()) // the page shows its own loading state
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
@@ -449,7 +466,8 @@ export class FormsListComponent implements OnInit, OnDestroy {
       ...(details.schedule ? { schedule: details.schedule } : {}),
       // A copy of a saved check-in is ready to send right away (the server checks it is complete).
       status: String(details.status ?? '').toUpperCase() === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
-      showInSignup: !!details.showInSignup,
+      // The sign-up check-in is the head coach's choice: an assistant's copy does not take its place.
+      showInSignup: !!details.showInSignup && !this.teamLibrary.locked(details),
     };
   }
 

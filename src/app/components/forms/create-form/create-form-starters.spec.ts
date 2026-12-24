@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { FormsApiService } from '../services/forms-api.service';
 import { CHECK_IN_STARTERS } from './check-in-starters';
 import { CreateFormComponent } from './create-form.component';
+import { TeamApiService } from 'app/service/team-api.service';
 
 /** Ready-made check-in questions (2026-12-03): the coach ticks them instead of writing them. */
 describe('CreateFormComponent ready-made questions', () => {
@@ -30,6 +31,7 @@ describe('CreateFormComponent ready-made questions', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } } },
         { provide: FormsApiService, useValue: api },
+        { provide: TeamApiService, useValue: { authors: () => of([]) } },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'error', 'info', 'warning']) },
       ],
     }).compileComponents();

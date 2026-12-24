@@ -30,6 +30,8 @@ export class ExerciseFilterBarComponent implements OnChanges {
   @Input() mine = false;
   /** Le nombre d'exercices du coach ; null : pas de bouton « Mes exercices ». */
   @Input() mineCount: number | null = null;
+  /** Dans une équipe (2026-12-24), ces exercices sont ceux de toute l'équipe ; « Les miens » dit autre chose. */
+  @Input() team = false;
   @Output() filterChange = new EventEmitter<BodyFilter>();
   @Output() mineChange = new EventEmitter<boolean>();
 
@@ -54,6 +56,10 @@ export class ExerciseFilterBarComponent implements OnChanges {
 
   get bodyActive(): boolean {
     return hasBodyFilter(this.filter);
+  }
+
+  get mineLabel(): string {
+    return this.team ? 'TEAM_LIBRARY.TEAM' : 'EXERCISE_FILTER_MINE';
   }
 
   get hasChoice(): boolean {

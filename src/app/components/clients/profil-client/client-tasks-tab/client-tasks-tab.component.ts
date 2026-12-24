@@ -1,7 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { ToastService } from 'app/service/toast.service';
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,6 +17,8 @@ import { MANUAL_MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measur
 import { Form, FormsApiService } from 'app/components/forms/services/forms-api.service';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 type TaskKind = 'general' | 'progress' | 'metrics' | 'form' | 'habit';
 type TaskStatus = 'done' | 'missed' | 'upcoming';
@@ -70,7 +72,7 @@ const TYPE_TO_KIND: Record<ClientTaskType, TaskKind> = { GENERAL: 'general', CLI
 const KIND_TO_TYPE: Partial<Record<TaskKind, ClientTaskType>> = { general: 'GENERAL', progress: 'CLIENT_PROGRESS', metrics: 'BODY_METRICS', form: 'FORM' };
 const WEEK_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent, TaskOtherClientsComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
+@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent, TaskOtherClientsComponent, AuthorTagComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
 export class ClientTasksTabComponent implements OnChanges {
   @Input() clientId = '';
   @Input() archived = false;
@@ -337,6 +339,8 @@ export class ClientTasksTabComponent implements OnChanges {
 
   // ---- « Mes habitudes » (2026-12-23) ----
   myHabits: HabitTemplate[] = [];
+  /** The habits a team shares (2026-12-24): « Créé par Sami »; the ones an assistant may not remove. */
+  readonly teamLibrary = inject(TeamLibraryService);
   saveAsMine = false;
   private loadMyHabits(): void {
     this.api.habitTemplates().subscribe({ next: list => this.myHabits = list || [], error: () => this.myHabits = [] });

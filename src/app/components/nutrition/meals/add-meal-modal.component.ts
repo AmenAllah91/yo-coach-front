@@ -27,6 +27,7 @@ import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.
 import { ToastService } from 'app/service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { LEAVE_UNSAVED, LeavesUnsavedChanges, SavedContent } from '@config/guard/unsaved-changes.guard';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 type BuilderStep = 'choice' | 'foods' | 'recipe';
 type NutritionView = 'whole' | 'serving';
@@ -132,14 +133,20 @@ export class AddMealModalComponent implements OnChanges, OnInit, LeavesUnsavedCh
     private toast?: ToastService,
     private host?: ElementRef<HTMLElement>,
     private confirmDialog?: ConfirmDialogService,
+    private teamLibrary?: TeamLibraryService,
   ) {}
+
+  /** A meal of the team an assistant may not change (2026-12-24): shown, never saved. */
+  get locked(): boolean {
+    return this.isEditing && !!this.teamLibrary?.locked(this.meal);
+  }
 
   async ngOnInit(): Promise<void> {
     this.isAdmin = (await this.authService.extractRoles()).includes('ROLE_ADMIN');
   }
 
   canAddServing(item: IngredientRow): boolean {
-    return this.isAdmin || !(item.foodRef?.general ?? item.foodRef?.isGeneral);
+    return this.isAdmin || (!(item.foodRef?.general ?? item.foodRef?.isGeneral) && !this.teamLibrary?.locked(item.foodRef));
   }
 
   ngOnChanges(changes: SimpleChanges): void {

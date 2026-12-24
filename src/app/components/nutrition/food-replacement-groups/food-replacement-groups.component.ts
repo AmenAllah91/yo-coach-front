@@ -29,6 +29,9 @@ import { DeleteConfirmModalComponent } from '../delete-confirm-modal/delete-conf
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { LEAVE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 type ViewMode = 'LIST' | 'EDITOR';
 
@@ -41,7 +44,7 @@ interface FoodSelection {
 @Component({
   selector: 'app-food-replacement-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ServingUnitPipe, DeleteConfirmModalComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ServingUnitPipe, DeleteConfirmModalComponent, AuthorTagComponent, MineFilterComponent],
   templateUrl: './food-replacement-groups.component.html',
   styleUrls: ['./food-replacement-groups.component.scss', './_replacement-add-modal.scss', './_replacement-editor.scss'],
 })
@@ -99,7 +102,17 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
     private translate: TranslateService,
     private toast?: ToastService,
     private confirmDialog?: ConfirmDialogService,
+    /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », what an assistant only copies. */
+    readonly teamLibrary?: TeamLibraryService,
   ) {}
+
+  mineOnly = false;
+
+  setMineOnly(mine: boolean): void {
+    this.mineOnly = mine;
+    this.currentPage = 0;
+    this.loadGroups();
+  }
 
   ngOnInit(): void {
     this.loadGroups();
@@ -254,7 +267,7 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
     // No « Actif / Inactif » filter (2026-12-09): a group cannot be switched off, every group is listed.
     this.groupsRequest?.unsubscribe();
     this.groupsRequest = this.replacementGroupsService
-      .getGroups(this.currentPage, this.pageSize, this.searchTerm, undefined, true)
+      .getGroups(this.currentPage, this.pageSize, this.searchTerm, undefined, true, this.mineOnly)
       .subscribe({
         next: (page) => {
           this.groups = page.content || [];
@@ -325,6 +338,14 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
     this.view = 'EDITOR';
     this.rememberEditor();
     setTimeout(() => this.hideLayoutBackButton());
+  }
+
+  /** « Dupliquer » (2026-12-24): the editor opens on a copy, saved as a new group. */
+  duplicateGroup(group: FoodReplacementGroup): void {
+    this.openEditGroup(group);
+    this.editingGroup = null;
+    const suffix = ` (${this.translate.instant('COPY')})`;
+    this.groupName = group.name.slice(0, REPLACEMENT_GROUP_NAME_MAX_LENGTH - suffix.length) + suffix;
   }
 
   openEditGroup(group: FoodReplacementGroup): void {
