@@ -186,11 +186,6 @@ export class AdminCoachInvitesComponent implements OnInit {
     this.cardInvite = invite;
   }
 
-  /** « Pro · 3 mois » on the card. */
-  offer(invite: CoachInvite): string {
-    return [invite.planName, this.period(invite)].filter(Boolean).join(' · ');
-  }
-
   async copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);

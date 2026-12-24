@@ -12,7 +12,7 @@ import { CARD_HEIGHT, CARD_WIDTH, InviteCardTexts, drawInviteCard } from './invi
 
 /**
  * 2026-12-24: the invitation card of a coach, as a story image. The admin types the first and last name shown on it,
- * can hide the code (to post in a story) and the offer, then downloads or shares the picture.
+ * can hide the code (to post in a story), then downloads or shares the picture.
  */
 @Component({
   selector: 'app-invite-card',
@@ -23,8 +23,6 @@ import { CARD_HEIGHT, CARD_WIDTH, InviteCardTexts, drawInviteCard } from './invi
 })
 export class InviteCardComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) invite!: CoachInvite;
-  /** « Pro · 3 mois », made by the list screen. */
-  @Input() offer = '';
   /** The private message (link + code) to send with the card. */
   @Input() message = '';
   @Output() closed = new EventEmitter<void>();
@@ -35,7 +33,6 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
   readonly height = CARD_HEIGHT;
   name = '';
   hideCode = false;
-  showOffer = true;
   busy = false;
   private logo: HTMLImageElement | null = null;
 
@@ -79,9 +76,6 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
       lead: tr('INVITE_CARD_LEAD'),
       founding: tr('INVITE_CARD_FOUNDING'),
       early: tr('INVITE_CARD_EARLY'),
-      offerLabel: tr('INVITE_CARD_OFFER_LABEL'),
-      earlyLabel: tr('INVITE_CARD_EARLY_LABEL'),
-      earlyValue: tr('INVITE_CARD_EARLY_VALUE'),
       codeLabel: tr('INVITE_CARD_CODE_LABEL'),
       codeHidden: tr('INVITE_CARD_CODE_HIDDEN'),
       footer: tr('INVITE_CARD_FOOTER'),
@@ -96,7 +90,6 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
     drawInviteCard(ctx, {
       name: this.name,
       code: this.invite.code,
-      offer: this.showOffer && this.offer ? this.offer : null,
       founding: !!this.invite.foundingCoach,
       hideCode: this.hideCode,
       rtl: document.documentElement.dir === 'rtl' || this.translate.currentLang === 'ar',
