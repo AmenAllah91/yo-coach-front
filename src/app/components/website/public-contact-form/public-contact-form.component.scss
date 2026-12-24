@@ -465,6 +465,10 @@ footer a { color: $muted; }
 .progress__bar { display: block; height: 100%; border-radius: inherit; background: $brand; transition: width .25s ease; }
 .step-count { margin: 8px 0 18px; color: $muted; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .step-title { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+/* A page of questions (2026-12-24): its title on top, the questions a little smaller under it. */
+.step-title--page { margin-bottom: 18px; font-size: 22px; font-weight: 700; }
+.cf-step--group .question-label { font-size: 15.5px; margin-bottom: 8px; }
+.cf-step--group .field + .field { margin-top: 18px; }
 
 .step-nav { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .submit--next { width: auto; min-width: 150px; padding: 0 22px; }
@@ -494,7 +498,7 @@ footer a { color: $muted; }
   .scale__marks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scale__marks--ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .scale__marks--stars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cf-step .question-label { font-size: 17px; }
+  .cf-step:not(.cf-step--group) .question-label { font-size: 17px; }
 }
 
 // Focus in the coach's color: shown for the keyboard, not after a tap or a click.
