@@ -86,6 +86,19 @@ export interface TodayStatus {
         </ng-container>
 
         <ng-template #noWorkout>
+          <!-- Programs not read (2026-12-24): said as such, never « Aucun programme » with « Assigner » -->
+          <div class="ov-empty ov-empty--error" *ngIf="workoutError; else workoutEmpty" role="alert">
+            <span class="ov-tile"><i class="fas fa-triangle-exclamation"></i></span>
+            <span class="ov-empty__copy">
+              <strong>{{ t('Loading error', 'Erreur de chargement') }}</strong>
+              <span>{{ t('The workout programs could not be loaded.', 'Les programmes d’entraînement n’ont pas pu être chargés.') }}</span>
+            </span>
+            <span class="ov-empty__actions">
+              <button type="button" class="ov-btn" (click)="retry.emit()">{{ t('Retry', 'Réessayer') }}</button>
+            </span>
+          </div>
+        </ng-template>
+        <ng-template #workoutEmpty>
           <div class="ov-empty">
             <span class="ov-tile"><i class="fas fa-dumbbell"></i></span>
             <span class="ov-empty__copy">
@@ -137,6 +150,18 @@ export interface TodayStatus {
         </ng-container>
 
         <ng-template #noNutrition>
+          <div class="ov-empty ov-empty--error" *ngIf="nutritionError; else nutritionEmpty" role="alert">
+            <span class="ov-tile ov-tile--green"><i class="fas fa-triangle-exclamation"></i></span>
+            <span class="ov-empty__copy">
+              <strong>{{ t('Loading error', 'Erreur de chargement') }}</strong>
+              <span>{{ t('The nutrition plans could not be loaded.', 'Les plans nutrition n’ont pas pu être chargés.') }}</span>
+            </span>
+            <span class="ov-empty__actions">
+              <button type="button" class="ov-btn" (click)="retry.emit()">{{ t('Retry', 'Réessayer') }}</button>
+            </span>
+          </div>
+        </ng-template>
+        <ng-template #nutritionEmpty>
           <div class="ov-empty">
             <span class="ov-tile ov-tile--green"><i class="fas fa-apple-alt"></i></span>
             <span class="ov-empty__copy">
@@ -166,6 +191,9 @@ export class ClientTodayComponent {
   @Input() nutrition: TodayNutritionView | null = null;
   @Input() nutritionStatus: TodayStatus | null = null;
   @Input() hasNutritionPlan = false;
+  /** The plans could not be read: an error with « Réessayer » instead of « Aucun programme » + « Assigner ». */
+  @Input() workoutError = false;
+  @Input() nutritionError = false;
 
   @Output() openWorkout = new EventEmitter<void>();
   @Output() assignWorkout = new EventEmitter<void>();
@@ -173,6 +201,7 @@ export class ClientTodayComponent {
   @Output() openNutrition = new EventEmitter<void>();
   @Output() assignNutrition = new EventEmitter<void>();
   @Output() createNutrition = new EventEmitter<void>();
+  @Output() retry = new EventEmitter<void>();
 
   /** Exercises listed before « +N autres exercices ». */
   readonly shownExercises = 4;

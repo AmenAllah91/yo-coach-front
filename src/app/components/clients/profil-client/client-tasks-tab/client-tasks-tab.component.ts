@@ -97,6 +97,8 @@ export class ClientTasksTabComponent implements OnChanges {
   formAssignError = false;
   taskSaving = false;
   taskSaveError = '';
+  /** The calendar could not be read: said instead of empty days (which would look like « nothing planned »). */
+  calendarError = false;
   readonly weekOptions: WeeksShown[] = [1, 2, 4];
   readonly weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   readonly units = ['TIMES', 'MINUTES', 'HOURS', 'LITERS', 'SERVINGS', 'STEPS', 'CUSTOM'];
@@ -152,14 +154,20 @@ export class ClientTasksTabComponent implements OnChanges {
   trackByKey(_: number, day: CalendarDay): string { return day.key; }
 
   private refreshVersion = 0;
+  retryCalendar(): void { this.refresh(); }
   /** silent: after a change, the calendar stays on screen and is replaced when the new one arrives (no flicker). */
   private refresh(silent = false): void {
     if (!silent) this.buildEmptyDays(); if (!this.clientId) return; this.loading = !silent;
     const version = ++this.refreshVersion;
-    this.api.calendar(this.clientId, toInputDate(this.rangeStart), toInputDate(this.rangeEnd), true).pipe(finalize(() => { if (version === this.refreshVersion) { this.loading = false; this.loaded = true; } })).subscribe(response => {
-      if (version !== this.refreshVersion) return;
-      if (silent) this.buildEmptyDays();
-      this.applyCalendar(response);
+    this.api.calendar(this.clientId, toInputDate(this.rangeStart), toInputDate(this.rangeEnd), true).pipe(finalize(() => { if (version === this.refreshVersion) { this.loading = false; this.loaded = true; } })).subscribe({
+      next: response => {
+        if (version !== this.refreshVersion) return;
+        this.calendarError = false;
+        if (silent) this.buildEmptyDays();
+        this.applyCalendar(response);
+      },
+      // Not read: an error with « Réessayer », never empty days that look like « nothing planned ».
+      error: () => { if (version === this.refreshVersion) this.calendarError = true; },
     });
   }
 
@@ -227,7 +235,7 @@ export class ClientTasksTabComponent implements OnChanges {
     this.editCalendarTask(day, task);
   }
   editCalendarTask(day: CalendarDay, task: CalendarTask): void { if (!this.canCoach()) return;
-    this.closeTaskMenu(); this.modalDate = day.date; this.editing = true; this.editingId = task.id; const s = task.source;
+    this.closeTaskMenu(); this.modalDate = day.date; this.editing = true; this.editingId = task.id; this.taskSaveError = ''; this.taskSaving = false; const s = task.source;
     if (task.kind === 'habit') {
       this.habit = { name: s.title, icon: task.icon, tone: 'sky', goalValue: s.goalValue ?? null, unit: s.unit || 'TIMES', customUnit: s.customUnit || '', startDate: s.startDate || s.date, endDate: s.endDate || '', repeat: s.repeatType || 'DAILY', repeatDays: WEEK_DAYS.map(d => !!s.weekDays?.includes(d)), reminder: s.reminderEnabled, reminderTime: s.reminderTime || '08:00', allowComments: s.allowClientComment };
       this.modalStep = 'custom';
@@ -290,7 +298,18 @@ export class ClientTasksTabComponent implements OnChanges {
       this.createInBackground(this.api.createTask(payload), this.showPending(payload.title, kind, kind === 'form' ? 'Form' : 'General task', [payload.date]));
       return;
     }
-    this.api.updateTask(this.editingId, payload).subscribe(() => { this.closeModal(); this.refresh(true); });
+    this.saveEdit(this.api.updateTask(this.editingId, payload));
+  }
+
+  /** A change to a task or habit: the window stays open with its button usable again when the server refuses it. */
+  private saveEdit(request: Observable<unknown>): void {
+    if (this.taskSaving) return;
+    this.taskSaving = true;
+    this.taskSaveError = '';
+    request.pipe(finalize(() => this.taskSaving = false)).subscribe({
+      next: () => { this.closeModal(); this.refresh(true); },
+      error: () => this.taskSaveError = this.translate.instant('TASKS_SAVE_ERROR'),
+    });
   }
 
   isPoseSelected(pose: ProgressPose): boolean {
@@ -447,7 +466,7 @@ export class ClientTasksTabComponent implements OnChanges {
         next: () => { this.closeModal(); this.refresh(true); },
         error: (error) => {
           const message = typeof error?.error === 'string' ? error.error.trim() : '';
-          this.taskSaveError = message || 'Unable to create this task. Please try again.';
+          this.taskSaveError = message || this.translate.instant('TASKS_SAVE_ERROR');
         },
       });
   }
@@ -467,9 +486,9 @@ export class ClientTasksTabComponent implements OnChanges {
       this.createInBackground(this.api.createHabit(payload), this.showPending(payload.name, 'habit', `${payload.goalValue ?? ''} ${payload.unit === 'CUSTOM' ? payload.customUnit || '' : payload.unit}`.trim(), dates));
       return;
     }
-    this.api.updateHabit(this.editingId, payload).subscribe(() => { this.closeModal(); this.refresh(true); });
+    this.saveEdit(this.api.updateHabit(this.editingId, payload));
   }
-  closeModal(): void { this.modalStep = null; this.editingId = null; }
+  closeModal(): void { this.modalStep = null; this.editingId = null; this.taskSaveError = ''; this.taskSaving = false; }
   sendCheckinFromTasks(): void { this.closeModal(); this.sendCheckin.emit(); }
 
   /** The same task or habit for the other clients ticked: one creation per client, one after the other. */

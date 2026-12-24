@@ -1,3 +1,4 @@
+import { Subject, throwError } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -154,5 +155,212 @@ describe('ProfilClientComponent (names and dates shown)', () => {
     expect(next).toContain(String(year + 1));
     const soon = sendDate.call({ currentLang: 'fr' }, { dueAt: `${year}-06-15T09:00:00` } as any);
     expect(soon).not.toContain(String(year));
+  });
+});
+
+/**
+ * 2026-12-24: another client never shows the previous one's file, an answer for a client already left is dropped, and a
+ * program created to be assigned is assigned once only. Checked on the component's own logic.
+ */
+describe('ProfilClientComponent (changing client, errors, assign after create)', () => {
+  function page(extra: Record<string, unknown> = {}): any {
+    const c: any = Object.create(ProfilClientComponent.prototype);
+    Object.assign(c, {
+      clientId: 'c2', userid: 'coach', activeTab: 'dashboard', seededClientId: 'c1',
+      client: { id: 'c1', firstName: 'Ancien', lastName: 'Client' },
+      profileLoading: false, clientLoadError: false, openedTabs: new Set(),
+      programSchedule: { prefetchOverviews: () => {} },
+      profileCache: { snapshot: () => null, isFresh: () => false, forget: () => {} },
+      toastService: jasmine.createSpyObj('ToastService', ['show', 'success', 'error']),
+      translate: { instant: (key: string) => key, currentLang: 'fr' },
+      destroy$: new Subject<void>(),
+      ...extra,
+    });
+    return c;
+  }
+
+  function silenceLoads(c: any): void {
+    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins']) {
+      spyOn(c, name);
+    }
+  }
+
+  it('opening another client with nothing known about them does not keep the previous identity', () => {
+    const c = page();
+    silenceLoads(c);
+    spyOn(c, 'getClientById');
+
+    c.loadClientData();
+
+    expect(c.client).toBeUndefined();
+    expect(c.profileLoading).toBeTrue();
+    expect(c.getClientById).toHaveBeenCalledWith('c2', false);
+  });
+
+  it('a client chosen in the list keeps its identity while it is read', () => {
+    const c = page({ seededClientId: 'c2', client: { id: 'c2', firstName: 'Julie' } });
+    silenceLoads(c);
+    spyOn(c, 'getClientById');
+
+    c.loadClientData();
+
+    expect(c.client.id).toBe('c2');
+    expect(c.profileLoading).toBeFalse();
+  });
+
+  it('a client that cannot be read shows « Impossible de charger ce client », and « Réessayer » reads it again', () => {
+    const answer = new Subject<any>();
+    const c = page({ client: undefined, profileCache: { snapshot: () => null, isFresh: () => false, forget: jasmine.createSpy('forget'), load: () => answer } });
+    c.getClientById('c2');
+    answer.error({ status: 500 });
+
+    expect(c.clientLoadError).toBeTrue();
+    expect(c.client).toBeUndefined();
+    expect(c.profileLoading).toBeFalse();
+
+    const load = spyOn(c, 'loadClientData');
+    c.retryClientLoad();
+    expect(c.clientLoadError).toBeFalse();
+    expect(c.profileCache.forget).toHaveBeenCalledWith('client', 'c2');
+    expect(load).toHaveBeenCalled();
+  });
+
+  it('a failed answer for a client already left changes nothing', () => {
+    const answer = new Subject<any>();
+    const c = page({ client: { id: 'c2', firstName: 'Julie' }, profileCache: { load: () => answer } });
+    c.getClientById('c1');
+    answer.error({ status: 500 });
+
+    expect(c.clientLoadError).toBeFalse();
+    expect(c.client.id).toBe('c2');
+  });
+
+  it('the received check-ins failing for a previous client do not touch the new list', () => {
+    const answer = new Subject<any>();
+    const c = page({
+      clientId: 'c1', allSubmissions: [], submissionsLoaded: false,
+      assignmentsApi: { pageOwnerAssignmentsByAssigneeIdStatuses: () => answer },
+      SUBMISSIONS_FETCH_SIZE: 200, SUBMISSIONS_MAX_EXTRA_PAGES: 4,
+    });
+    c.loadSubmissionsPage();
+    c.clientId = 'c2';
+    answer.error({ status: 500 });
+
+    expect(c.submissionsError).toBeFalsy();
+    expect(c.submissionsLoaded).toBeFalse();
+  });
+
+  it('the check-ins stay « loading » until both lists are read, and a failed one offers « Réessayer »', () => {
+    const received = new Subject<any>();
+    const waiting = new Subject<any>();
+    const c = page({
+      clientId: 'c1', allSubmissions: [], assignedAssignments: [], submissionForms: [], submissionFormFilter: '',
+      SUBMISSIONS_FETCH_SIZE: 200, SUBMISSIONS_MAX_EXTRA_PAGES: 4, MISSED_AFTER_DAYS: 7,
+      assignmentsApi: {
+        pageOwnerAssignmentsByAssigneeIdStatuses: (_p: number, _s: number, sortBy: string) => (sortBy === 'submittedAt' ? received : waiting),
+      },
+    });
+    spyOn(c, 'chooseDefaultCheckin');
+    spyOn(c, 'attachFormNames').and.returnValue(Promise.resolve());
+    c.loadSubmissionsPage();
+    c.loadAssignedPage();
+
+    received.next({ content: [], totalPages: 1 });
+    received.complete();
+    expect(c.loadingAssignments).toBeTrue();
+
+    waiting.error({ status: 500 });
+    expect(c.loadingAssignments).toBeFalse();
+    expect(c.checkinsLoadError).toBeTrue();
+    expect(c.assignedLoaded).toBeTrue();
+
+    const reload = spyOn(c, 'loadAssignedPage');
+    const reloadReceived = spyOn(c, 'loadSubmissionsPage');
+    c.retryCheckins();
+    expect(reload).toHaveBeenCalled();
+    expect(reloadReceived).not.toHaveBeenCalled();
+    expect(c.assignedLoaded).toBeFalse();
+  });
+
+  it('leaving the page stops what still runs for it', () => {
+    const c = page();
+    let stopped = false;
+    c.destroy$.subscribe({ complete: () => (stopped = true) });
+    c.ngOnDestroy();
+    expect(stopped).toBeTrue();
+  });
+
+  it('a program to assign is read once, then taken out of the history (F5 / Retour do not assign it again)', () => {
+    const before = history.state;
+    history.replaceState({ navigationId: 7, assignAfterCreate: { type: 'workout', item: { id: 'w1' } } }, '');
+    try {
+      const c = page();
+      c.takePendingAssignAfterCreate();
+      expect(c.pendingCreatedWorkoutToAssign).toEqual({ id: 'w1' });
+      expect(history.state.assignAfterCreate).toBeUndefined();
+      expect(history.state.navigationId).toBe(7);
+
+      const again = page();
+      again.takePendingAssignAfterCreate();
+      expect(again.pendingCreatedWorkoutToAssign).toBeUndefined();
+    } finally {
+      history.replaceState(before, '');
+    }
+  });
+
+  it('an automatic assignment that fails tells the coach', () => {
+    const c = page({
+      client: { id: 'c2', firstName: 'Julie' },
+      pendingCreatedWorkoutToAssign: { id: 'w1', startDate: '2026-12-24', workoutDays: [{ workoutSessions: [{ exercises: [{ id: 'e1' }] }] }] },
+      workoutService: { assignWorkout: () => throwError(() => ({ status: 500 })) },
+    });
+    spyOn(console, 'error');
+    c.assignPendingCreatedWorkoutIfNeeded();
+    expect(c.toastService.error).toHaveBeenCalledWith(jasmine.stringContaining('n’a pas pu être assigné'));
+  });
+
+  /* 2026-12-24: « 2026-12-24 » is that day for the coach (it was the day before in Canada / the USA). */
+  it('reads a day without hour as that day here', () => {
+    const c = page();
+    const day: Date = c.safeDate('2026-12-24');
+    expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2026, 11, 24]);
+    expect(c.getProgramDateRange({ startDate: '2026-12-24' })).toBe('À partir du 24/12/2026');
+    expect(c.getProgramDateRange({})).toBe('Sans dates');
+  });
+
+  it('a program assigned without a start starts today here (not the UTC day, the day before after midnight in Tunisia)', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(2026, 11, 24, 0, 30));
+    try {
+      let sent: any = null;
+      const c = page({
+        client: { id: 'c2', firstName: 'Julie' },
+        pendingCreatedWorkoutToAssign: { id: 'w1', workoutDays: [{ workoutSessions: [{ exercises: [{ id: 'e1' }] }] }, {}, {}] },
+        workoutService: { assignWorkout: (_id: string, item: any) => { sent = item; return new Subject<void>(); } },
+      });
+      c.assignPendingCreatedWorkoutIfNeeded();
+      expect(sent.startDate).toBe('2026-12-24');
+      expect(sent.endDate).toBe('2026-12-26');
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('the window to delete a scheduled check-in names it, and says it when the delete fails', () => {
+    const c = page({
+      formsApi: { deleteClientScheduleItem: () => throwError(() => ({ status: 500 })) },
+      assignmentsApi: { hardDelete: () => throwError(() => ({ status: 500 })) },
+    });
+    spyOn(console, 'error');
+    c.openDeleteScheduled({ id: 's1', kind: 'PLANNED', formTitle: 'Bilan hebdo', dueAt: '2026-12-28T08:00:00' });
+    expect(c.scheduledDeleteTitle).toBe('Supprimer le check-in « Bilan hebdo » ?');
+
+    c.confirmScheduledDelete();
+    expect(c.confirmScheduledDeleteOpen).toBeTrue();
+    expect(c.deletingScheduled).toBeFalse();
+    expect(c.scheduledDeleteError).toContain('La suppression a échoué');
+
+    c.closeScheduledDelete();
+    expect(c.scheduledDeleteError).toBeNull();
   });
 });
