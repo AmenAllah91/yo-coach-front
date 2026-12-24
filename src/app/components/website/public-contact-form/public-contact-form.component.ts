@@ -246,7 +246,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     this.answers[question.id] = value;
     this.touchedQuestions.add(question.id);
     // One question at a time: a single answer moves on by itself (not on the last screen, which sends).
-    if (this.steps && !this.isLastStep && this.stepQuestion?.id === question.id) {
+    if (this.steps && !this.isLastStep && this.stepQuestions.length === 1 && this.stepQuestions[0].id === question.id) {
       clearTimeout(this.autoNextTimer);
       this.autoNextTimer = setTimeout(() => this.next(), AUTO_NEXT_MS);
     }
@@ -317,15 +317,24 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
       && !this.termsError && !this.submitting && !this.submitted;
   }
 
-  // ----- One question at a time -----
+  // ----- Page by page -----
 
-  /** Screens after the welcome page: name and e-mail, then one per question. */
-  get stepCount(): number {
-    return 1 + this.questions.length;
+  /** The questions, page by page: a question with a page title opens a new page (the first always does). */
+  get pages(): ContactQuestion[][] {
+    return pagesOf(this.questions);
   }
 
-  get stepQuestion(): ContactQuestion | null {
-    return this.step >= 2 ? this.questions[this.step - 2] ?? null : null;
+  /** Screens after the welcome page: name and e-mail, then one per page of questions. */
+  get stepCount(): number {
+    return 1 + this.pages.length;
+  }
+
+  get stepQuestions(): ContactQuestion[] {
+    return this.step >= 2 ? this.pages[this.step - 2] ?? [] : [];
+  }
+
+  get stepTitle(): string {
+    return this.stepQuestions[0]?.pageTitle?.trim() || '';
   }
 
   get isLastStep(): boolean {
@@ -358,9 +367,9 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
         this.touched = { ...this.touched, fullName: true, email: true, phone: true };
         return;
       }
-    } else if (this.stepQuestion) {
-      this.touchedQuestions.add(this.stepQuestion.id);
-      if (this.questionError(this.stepQuestion)) return;
+    } else if (this.stepQuestions.length) {
+      this.stepQuestions.forEach((question) => this.touchedQuestions.add(question.id));
+      if (this.stepQuestions.some((question) => !!this.questionError(question))) return;
     }
     if (!this.isLastStep) {
       this.step++;
@@ -391,7 +400,8 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
   /** The editor shows the question being edited; with none, the welcome page. */
   private showFocusedQuestion(): void {
     if (!this.steps) return;
-    const index = this.focusQuestionId ? this.questions.findIndex((question) => question.id === this.focusQuestionId) : -1;
+    const index = this.focusQuestionId
+      ? this.pages.findIndex((page) => page.some((question) => question.id === this.focusQuestionId)) : -1;
     if (index >= 0) this.step = index + 2;
     else if (!this.interactive) this.step = 0;
   }
@@ -444,7 +454,7 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
   /** Back to the first screen with something to fix (terms are on the last one). */
   private goToFirstProblem(): void {
     if (!this.contactOk) { this.step = 1; return; }
-    const index = this.questions.findIndex((question) => !!this.questionError(question));
+    const index = this.pages.findIndex((page) => page.some((question) => !!this.questionError(question)));
     this.step = index >= 0 ? index + 2 : this.stepCount;
   }
 
@@ -457,4 +467,18 @@ export class PublicContactFormComponent implements OnInit, OnChanges, OnDestroy 
     this.touched = { fullName: false, email: false, phone: false, terms: false };
     this.touchedQuestions.clear();
   }
+}
+
+/**
+ * The questions cut into pages: a question with a page title (even empty) opens a new page, the first always does.
+ * A form saved before pages existed (no page title at all) showed one question per page: it still does.
+ */
+export function pagesOf(questions: ContactQuestion[]): ContactQuestion[][] {
+  const anyPage = questions.some((question) => question.pageTitle != null);
+  const pages: ContactQuestion[][] = [];
+  questions.forEach((question, index) => {
+    if (index === 0 || !anyPage || question.pageTitle != null) pages.push([question]);
+    else pages[pages.length - 1].push(question);
+  });
+  return pages;
 }

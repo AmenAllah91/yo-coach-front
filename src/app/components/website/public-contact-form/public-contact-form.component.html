@@ -189,11 +189,11 @@
             <button type="button" class="submit submit--start" (click)="start()">
               {{ 'CF_START' | translate }}<i-feather name="arrow-right" class="flip-rtl"></i-feather>
             </button>
-            <p class="welcome__meta"><i-feather name="clock"></i-feather>{{ 'CF_MINUTES' | translate:{ count: questions.length + 1, minutes: minutes } }}</p>
+            <p class="welcome__meta"><i-feather name="clock"></i-feather>{{ 'CF_MINUTES' | translate:{ count: stepCount, minutes: minutes } }}</p>
           </div>
 
           <!-- One question at a time: one screen per step. -->
-          <form class="cf-step" *ngIf="steps && step > 0" (ngSubmit)="submit()" novalidate>
+          <form class="cf-step" [class.cf-step--group]="stepQuestions.length > 1" *ngIf="steps && step > 0" (ngSubmit)="submit()" novalidate>
             <div class="progress" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100">
               <span class="progress__bar" [style.width.%]="progress"></span>
             </div>
@@ -203,8 +203,11 @@
               <h2 class="step-title">{{ 'CF_ABOUT_YOU' | translate }}</h2>
               <ng-container *ngTemplateOutlet="contactFields"></ng-container>
             </ng-container>
-            <ng-container *ngIf="stepQuestion as question">
-              <ng-container *ngTemplateOutlet="questionField; context: { $implicit: question }"></ng-container>
+            <ng-container *ngIf="stepQuestions.length">
+              <h2 class="step-title step-title--page" *ngIf="stepTitle" dir="auto">{{ stepTitle }}</h2>
+              <ng-container *ngFor="let question of stepQuestions; trackBy: trackQuestion">
+                <ng-container *ngTemplateOutlet="questionField; context: { $implicit: question }"></ng-container>
+              </ng-container>
             </ng-container>
 
             <ng-container *ngIf="isLastStep">
