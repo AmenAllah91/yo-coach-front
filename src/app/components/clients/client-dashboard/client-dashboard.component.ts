@@ -5,11 +5,12 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription, catchError, forkJoin, map, of, timeout } from 'rxjs';
+import { Subscription, catchError, forkJoin, map, of, switchMap, timeout } from 'rxjs';
 import { AuthService } from '@config/auth.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { ChatService } from 'app/service/chat.service';
+import { UsersService } from 'app/service/users.service';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { ClientTasksService, TaskCalendarItem } from 'app/service/client-tasks.service';
 import { CoachPublicProfile, CoachSettingsService } from 'app/service/coach-settings.service';
@@ -113,6 +114,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     private documents: DocumentService,
     private assignments: AssignmentsApiService,
     private theme: ClientThemeService,
+    private users: UsersService,
   ) {}
 
   get fr(): boolean { return this.translate.currentLang?.startsWith('fr') ?? false; }
@@ -172,11 +174,22 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
         return { item: findPlanDay(list, 'mealDays', today), file: todayFileOf(list, today) };
       }));
     const checkIn$ = this.assignments.pageMyAssignments(0, 20, 'assignedAt', 'DESC', undefined, true).pipe(map(page => this.checkInDueToday(page?.content || [])));
+    // 2026-12-24: the client's own conversation with the coach, not a group (its name is the group's). A new client
+    // has one from the first day (the chat service opens it); its name may be empty: the coach's name is then read.
     const coach$ = this.chatService.getConversations(0, 10).pipe(
-      map(page => {
-        const conversation = page?.content?.[0];
+      switchMap(page => {
+        const content = page?.content || [];
+        const conversation = content.find(item => !item.isGroup) || null;
+        const coachId = conversation?.coachId || content[0]?.coachId || '';
         const name = conversation?.name?.trim() || '';
-        return name ? { id: conversation!.coachId || '', name } as HomeCoach : null;
+        if (name) return of({ id: coachId, name } as HomeCoach);
+        if (!coachId) return of(null);
+        return this.users.getUserById(coachId, true, true).pipe(
+          map(user => {
+            const full = `${user?.firstName || ''} ${user?.lastName || ''}`.trim();
+            return full ? { id: coachId, name: full } as HomeCoach : null;
+          }),
+          catchError(() => of(null)));
       }),
       catchError(() => of(null)));
 
