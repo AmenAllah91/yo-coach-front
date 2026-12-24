@@ -29,6 +29,11 @@ export interface ContactQuestion {
   role?: string | null;
   /** A rating's top, like the check-ins: 5 (stars) or 10. Null: saved before 2026-12-22, from 0 to 10. */
   scaleMax?: number | null;
+  /**
+   * Page by page (layout STEPS, 2026-12-24): not null when this question opens a new page, with the page's title
+   * (may be empty). The first question always opens a page.
+   */
+  pageTitle?: string | null;
 }
 
 export interface ContactFormTemplate {
@@ -102,6 +107,8 @@ export interface CoachContactFormPayload {
   phoneShown?: boolean;
   phoneRequired?: boolean;
   questions?: ContactQuestion[];
+  /** The questions carry their page titles (a server from before ignores it). */
+  pagesSent?: boolean;
   layout?: ContactFormLayout;
   /** Blank removes it. */
   intro?: string;
