@@ -246,7 +246,7 @@
         <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
           {{ 'TASKS' | translate }}
         </button>
-        <button type="button" class="tab-link" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
+        <button *ifFeatureOn="'feature.client_payments'" type="button" class="tab-link" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
           {{ 'PAY_TAB' | translate }}
         </button>
       </nav>
@@ -986,9 +986,11 @@
       <app-client-tasks-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName" (sendCheckin)="openCheckinModal()"></app-client-tasks-tab>
     </div>
 
+    <ng-container *ifFeatureOn="'feature.client_payments'">
     <div class="tab-pane" *ngIf="isTabOpened('payments')" [class.active]="activeTab === 'payments'">
       <app-client-payments-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName"></app-client-payments-tab>
     </div>
+    </ng-container>
 
     <div class="tab-pane" *ngIf="isTabOpened('calendar')" [class.active]="activeTab === 'calendar'">
       <app-calendar-clients

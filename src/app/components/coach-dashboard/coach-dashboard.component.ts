@@ -1,3 +1,4 @@
+import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { TeamSpaceService } from '../../service/team-space.service';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -49,6 +50,7 @@ const STALE_AFTER_MS = 60_000;
   selector: 'app-coach-dashboard',
   standalone: true,
   imports: [
+    IfFeatureOnDirective,
     AiProgramProposalsComponent,
     CommonModule,
     RouterLink,

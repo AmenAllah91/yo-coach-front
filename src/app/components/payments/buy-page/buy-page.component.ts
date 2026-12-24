@@ -49,7 +49,7 @@ export class BuyPageComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading = false;
         if (err?.status === 404) this.notFound = true;
-        else this.error = this.translate.instant('PAY_ERROR');
+        else this.error = this.translate.instant(err?.status === 403 ? 'PAY_PUBLIC_PAUSED' : 'PAY_ERROR'); // 2026-12-24
       },
     });
   }
@@ -82,7 +82,8 @@ export class BuyPageComponent implements OnInit, OnDestroy {
           this.notFound = true;
           return;
         }
-        this.error = this.translate.instant(err?.status === 429 ? 'PAY_PUBLIC_TOO_MANY' : 'PAY_PUBLIC_START_ERROR');
+        this.error = this.translate.instant(err?.status === 429 ? 'PAY_PUBLIC_TOO_MANY'
+          : err?.status === 403 ? 'PAY_PUBLIC_PAUSED' : 'PAY_PUBLIC_START_ERROR');
       },
     });
   }

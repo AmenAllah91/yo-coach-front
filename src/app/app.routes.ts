@@ -303,12 +303,12 @@ export const APP_ROUTE: Route[] = [
       },
       {
         // A client's payments to their coach (2026-11-30): paid until when, the one waiting, the history.
-        path: 'my-payments',
+        path: 'my-payments', canActivate: [featureOnGuard('feature.client_payments', '/client-dashboard')],
         loadComponent: () => import('./components/payments/my-payments/my-payments.component').then((m) => m.MyPaymentsComponent)
       },
       {
         // Clients pay their coach (2026-11-30): Stripe / PayPal of the coach, offers, payments asked.
-        path: 'payments',
+        path: 'payments', canActivate: [featureOnGuard('feature.client_payments')],
         loadComponent: () => import('./components/payments/coach-payments/coach-payments.component').then((m) => m.CoachPaymentsComponent)
       },
       {
