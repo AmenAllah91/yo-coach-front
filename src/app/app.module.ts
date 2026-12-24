@@ -13,7 +13,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
-import { PreloadAllModules, provideRouter, RouterModule, withPreloading } from '@angular/router';
+import { provideRouter, RouterModule, withPreloading } from '@angular/router';
 import { AuthInterceptor } from '@config/AuthInterceptor';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
@@ -41,6 +41,8 @@ import { UserLanguageSyncService } from './service/user-language-sync.service';
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
+import { PublicPagesPreloading } from './config/public-pages-preloading';
+import { skipsSignInCheck } from './config/keycloak-config';
 import { storedLang } from './shared/i18n/app-lang';
 import { AppDirectionality } from './shared/i18n/app-directionality';
 import { Directionality } from '@angular/cdk/bidi';
@@ -77,7 +79,7 @@ function initializeKeycloakAndSync(
       path.startsWith(publicPath)
     );
 
-    if (isPublicPath) {
+    if (isPublicPath || skipsSignInCheck(path)) {
       console.log('Public page detected, skipping Keycloak init:', path);
       return true;
     }
@@ -172,7 +174,7 @@ function initializeKeycloakAndSync(
   providers: [
     KeycloakService,
     provideHttpClient(withInterceptorsFromDi()),
-    provideRouter(APP_ROUTE, withPreloading(PreloadAllModules)),
+    provideRouter(APP_ROUTE, withPreloading(PublicPagesPreloading)),
     provideToastr(),
     provideAnimations(),
     // {provide: LocationStrategy, useClass: HashLocationStrategy},
