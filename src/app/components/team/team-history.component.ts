@@ -15,7 +15,7 @@ export interface HistoryClient {
 
 const PAGE_SIZE = 30;
 /** Modules a change can belong to, in the order of the filter. */
-const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'NOTES', 'CLIENTS', 'TEAM'];
+const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'NOTES', 'CLIENTS', 'TEAM'];
 
 /**
  * Team of coaches (TEAM-16, 2026-11-29): who changed what in the head coach's space, newest first. Every change is kept
