@@ -9,7 +9,7 @@ import { QuestionBE } from '../forms/services/forms-api.service';
 import { ClientOnboardingService } from '../../service/client-onboarding.service';
 import { LanguageService } from '../../service/language.service';
 import { APP_STORE_URL, PLAY_STORE_URL, mobilePlatform } from '../../config/app-store-links';
-import { CLIENT_OBJECTIVES, isClientObjective } from '../../models/client-objective';
+import { CLIENT_OBJECTIVES, clientObjectives } from '../../models/client-objective';
 import { httpErrorKey } from '../../shared/models/http-error-message';
 
 /** Remembered for the tab: the client chose to go on with the onboarding on the web. */
@@ -83,7 +83,8 @@ export class ClientOnboardingComponent implements OnInit {
       phoneNumber: ['', [phoneValidator]],
       currentWeight: [null, [Validators.required, this.weightRange]],
       goalWeight: [null, [this.weightRange]],
-      mainObjective: ['', Validators.required],
+      // Several goals since 2026-12-24 (mainObjectives); the server keeps the first in mainObjective for older apps.
+      mainObjectives: [[] as string[], Validators.required],
     });
     const locale = String(navigator.language || '').toUpperCase();
     const imperial = locale.endsWith('-US');
@@ -108,6 +109,16 @@ export class ClientOnboardingComponent implements OnInit {
     this.onboarding.load(force).pipe(finalize(() => this.loading = false)).subscribe({ next: state => this.apply(state), error: () => this.loadError = true });
   }
   selectUnit(field: string, value: string): void { this.unitsForm.get(field)?.setValue(value); }
+  /** Adds or removes a goal: the client can choose several. */
+  toggleObjective(code: string): void {
+    const control = this.profileForm.get('mainObjectives');
+    const goals: string[] = control?.value || [];
+    control?.setValue(goals.includes(code) ? goals.filter(g => g !== code) : [...goals, code]);
+    control?.markAsTouched();
+  }
+
+  hasObjective(code: string): boolean { return (this.profileForm.value.mainObjectives || []).includes(code); }
+
   selectProfile(field: string, value: string): void { this.profileForm.get(field)?.setValue(value); this.profileForm.get(field)?.markAsTouched(); }
   /** A missing field shows its message once « Continuer » was pressed; a wrong value as soon as the field is left. */
   invalid(field: string): boolean {
@@ -150,7 +161,7 @@ export class ClientOnboardingComponent implements OnInit {
     this.submitError = ''; this.currentForm?.markAllAsTouched();
     if (this.currentForm ? this.currentForm.invalid : !this.formValid()) { this.submitted = true; this.showFirstMissing(); return; }
     let payload: any = this.currentForm?.getRawValue() || { answers: this.questions.filter(q => this.answer(q) !== undefined).map(q => this.toAnswer(q, this.answer(q))) };
-    if (this.step === 'profile') payload = { ...payload, currentWeight: this.toKg(payload.currentWeight), goalWeight: this.toKg(payload.goalWeight) };
+    if (this.step === 'profile') payload = { ...payload, currentWeight: this.toKg(payload.currentWeight), goalWeight: this.toKg(payload.goalWeight), mainObjective: (payload.mainObjectives || [])[0] };
     const savingStep = this.step as Exclude<ClientOnboardingStep, 'completed'>;
     this.saving = true;
     this.onboarding.saveStep(savingStep, payload).pipe(finalize(() => this.saving = false)).subscribe({ next: state => {
@@ -219,7 +230,7 @@ export class ClientOnboardingComponent implements OnInit {
     this.profileForm.patchValue({
       birthDate: state.birthDate || '', gender: state.gender || '', phoneNumber: state.phoneNumber || '',
       currentWeight: this.fromKg(state.currentWeight), goalWeight: this.fromKg(state.goalWeight),
-      mainObjective: isClientObjective(state.mainObjective) ? state.mainObjective : '',
+      mainObjectives: clientObjectives(state),
     });
   }
 }

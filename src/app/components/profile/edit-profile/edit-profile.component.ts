@@ -9,12 +9,14 @@ import { DocumentService } from '../../../service/document.service';
 import { CoachBillingService } from '../../../service/coach-billing.service';
 import { CoachInvoice, InvoicePaymentGateway } from '../../../models/coach-invoice.model';
 import { User } from '../../../template/core';
-import { CLIENT_OBJECTIVES, clientObjectiveLabel } from '../../../models/client-objective';
+import { CLIENT_OBJECTIVES, clientObjectiveLabel, clientObjectives, clientObjectivesLabel } from '../../../models/client-objective';
 import { normalizeLang } from '@shared/i18n/app-lang';
 
 type ProfileUser = Partial<User> & {
   targetWeight?: number | null;
   mainObjective?: string | null;
+  /** Several goals since 2026-12-24. */
+  mainObjectives?: string[] | null;
 };
 
 @Component({
@@ -65,7 +67,8 @@ export class EditProfileComponent implements OnInit {
     avatarUrl: '',
     bio: '',
     targetWeight: null,
-    mainObjective: ''
+    mainObjective: '',
+    mainObjectives: []
   };
 
   editData: ProfileUser = {
@@ -78,7 +81,8 @@ export class EditProfileComponent implements OnInit {
     avatarUrl: '',
     bio: '',
     targetWeight: null,
-    mainObjective: ''
+    mainObjective: '',
+    mainObjectives: []
   };
 
   readonly objectives = CLIENT_OBJECTIVES;
@@ -300,7 +304,8 @@ export class EditProfileComponent implements OnInit {
       phoneNumber: this.editData.phoneNumber || '',
       bio: this.editData.bio || '',
       targetWeight: this.normalizeTargetWeight(this.editData.targetWeight),
-      mainObjective: this.editData.mainObjective || ''
+      mainObjectives: clientObjectives(this.editData),
+      mainObjective: clientObjectives(this.editData)[0] || ''
     };
 
     this.usersService.updateUser(this.userData.id, payload).subscribe({
@@ -415,6 +420,17 @@ export class EditProfileComponent implements OnInit {
 
   get frLabels(): boolean { return normalizeLang(this.translate.currentLang) === 'fr'; }
   objectiveLabel(value: unknown): string { return clientObjectiveLabel(value, this.frLabels); }
+
+  /** The client's goals, joined (several since 2026-12-24). */
+  get objectivesLabel(): string { return clientObjectivesLabel(this.userData, this.frLabels); }
+
+  editHasObjective(code: string): boolean { return clientObjectives(this.editData).includes(code); }
+
+  toggleEditObjective(code: string): void {
+    const goals = clientObjectives(this.editData);
+    this.editData.mainObjectives = goals.includes(code) ? goals.filter(g => g !== code) : [...goals, code];
+    this.editData.mainObjective = this.editData.mainObjectives[0] || '';
+  }
 
   get fullName(): string {
     return `${this.userData.firstName || ''} ${this.userData.lastName || ''}`.trim();

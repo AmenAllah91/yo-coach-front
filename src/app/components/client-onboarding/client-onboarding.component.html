@@ -71,10 +71,11 @@
           <label [class.has-error]="invalid('goalWeight')">{{ 'CLIENT_ONBOARDING.GOAL_WEIGHT' | translate }} ({{ weightUnitLabel }}, {{ 'OPTIONAL' | translate }})<input class="field-control" type="number" min="1" [max]="maxWeight" step="0.1" inputmode="decimal" formControlName="goalWeight" [attr.aria-invalid]="invalid('goalWeight')" />
             <span class="field-error" *ngIf="invalid('goalWeight')">{{ 'CLIENT_ONBOARDING.GOAL_WEIGHT_INVALID' | translate: { example: weightExample(true) } }}</span></label>
         </div>
-        <div class="profile-group" [class.has-error]="invalid('mainObjective')">
+        <div class="profile-group" [class.has-error]="invalid('mainObjectives')">
           <span class="group-label">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE' | translate }} <span class="required-mark" aria-hidden="true">*</span></span>
-          <div class="choice-stack" role="radiogroup"><button *ngFor="let objective of objectives" type="button" role="radio" [attr.aria-checked]="profileForm.value.mainObjective === objective.code" [class.selected]="profileForm.value.mainObjective === objective.code" (click)="selectProfile('mainObjective', objective.code)">{{ ('CLIENT_ONBOARDING.OBJECTIVES.' + objective.code) | translate }}<i class="radio"></i></button></div>
-          <span class="field-error" *ngIf="invalid('mainObjective')">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE_REQUIRED' | translate }}</span>
+          <span class="group-hint">{{ 'CLIENT_ONBOARDING.SEVERAL_CHOICES' | translate }}</span>
+          <div class="choice-stack" role="group"><button *ngFor="let objective of objectives" type="button" role="checkbox" [attr.aria-checked]="hasObjective(objective.code)" [class.selected]="hasObjective(objective.code)" (click)="toggleObjective(objective.code)">{{ ('CLIENT_ONBOARDING.OBJECTIVES.' + objective.code) | translate }}<i class="check" aria-hidden="true">✓</i></button></div>
+          <span class="field-error" *ngIf="invalid('mainObjectives')">{{ 'CLIENT_ONBOARDING.MAIN_OBJECTIVE_REQUIRED' | translate }}</span>
         </div>
       </form>
       <form *ngIf="step === 'units'" [formGroup]="unitsForm">
