@@ -4904,7 +4904,7 @@
     "GOALS_SUBTITLE": "Tell your coach where you are today and where you want to go.",
     "CURRENT_WEIGHT": "Current weight",
     "GOAL_WEIGHT": "Goal weight",
-    "MAIN_OBJECTIVE": "Main objective / Goal",
+    "MAIN_OBJECTIVE": "Goals",
     "UNITS_HINT": "Units are preselected when possible and can be changed later in Settings.",
     "FORM_SUBTITLE": "Your coach would like to know a little more before you begin.",
     "YES": "Yes",
@@ -4930,7 +4930,8 @@
     "WEIGHT_UNIT": "Weight unit",
     "CURRENT_WEIGHT_REQUIRED": "Enter your weight, for example {{example}}.",
     "GOAL_WEIGHT_INVALID": "Enter a realistic goal weight, for example {{example}}, or leave it empty.",
-    "MAIN_OBJECTIVE_REQUIRED": "Choose your main goal.",
+    "MAIN_OBJECTIVE_REQUIRED": "Choose at least one goal.",
+    "SEVERAL_CHOICES": "You can choose several",
     "ANSWER_REQUIRED": "Answer this question.",
     "OBJECTIVES": {
       "LOSE_WEIGHT": "Lose weight",

@@ -2,7 +2,7 @@ import { Component, EventEmitter, HostListener, Input, Output } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { ProgramOverview } from '@shared/models/program-schedule';
-import { clientObjectiveLabel } from '../../../models/client-objective';
+import { clientObjectivesLabel } from '../../../models/client-objective';
 import { displayFullName } from '@shared/models/display-name';
 import { arLocaleOr, enOrAr, rangeArrow } from '@shared/i18n/app-lang';
 
@@ -250,7 +250,7 @@ export class ClientProfilePanelComponent {
       {
         title: this.t('Objectifs', 'Goals'),
         rows: [
-          { icon: 'target', label: this.t('Objectif principal', 'Main goal'), value: clientObjectiveLabel(this.client?.mainObjective, this.fr) },
+          { icon: 'target', label: this.t('Objectifs', 'Goals'), value: clientObjectivesLabel(this.client, this.fr) },
         ],
       },
       {
