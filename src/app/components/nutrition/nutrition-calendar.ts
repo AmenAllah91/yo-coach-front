@@ -4,6 +4,7 @@ import { EMPTY, Observable, catchError, timeout } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { closeDayOutlet, inDayOutlet, openFullEditor, startingEditorView } from '@shared/program-calendar/day-outlet';
 import { dayWindowPlan, forgetDayWindowPlan } from '@shared/program-calendar/day-window-prefetch';
@@ -79,6 +80,8 @@ export class NutritionCalendar {
     inject(DestroyRef).onDestroy(() => {
       if (this.embedded && this.editor.draft.savedAt) forgetDayWindowPlan(this.route.snapshot.paramMap.get('id'));
     });
+    const library = inject(TeamLibraryService);
+    this.editor.draft.libraryLocked = (plan) => library.locked(plan);
     this.editor.draft.clientDaysKept = (saved) => this.takeClientDays(saved?.mealDays);
     this.editor.draft.serverTotals = (saved) => this.takeServerTotals(saved?.mealDays);
     // Saved meanwhile elsewhere: the same message as the workout editor, with « Recharger » (never overwritten).

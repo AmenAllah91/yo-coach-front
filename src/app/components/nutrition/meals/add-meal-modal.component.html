@@ -23,8 +23,8 @@
           <i-feather name="arrow-left"></i-feather>
         </button>
         <div>
-          <h2>{{ modalTitle }}</h2>
-          <p>{{ modalSubtitle }}</p>
+          <h2>{{ locked ? meal.name : modalTitle }}</h2>
+          <p>{{ locked ? ('TEAM_LIBRARY.MEAL_HINT' | translate) : modalSubtitle }}</p>
         </div>
       </div>
       <button class="meal-modal__close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="close()">
@@ -82,6 +82,8 @@
 
     <!-- One editor for both kinds: a recipe adds servings, time and steps to a meal. -->
     <main class="builder" *ngIf="step !== 'choice'">
+      <!-- inert on the content, not on <main>: a meal only read still scrolls. -->
+      <div class="builder__body" [attr.inert]="locked ? '' : null">
       <section class="builder-card essentials">
         <div class="essentials__grid">
           <div class="photo-field">
@@ -524,14 +526,15 @@
 
       <p class="save-error" *ngIf="saveError">{{ saveError }}</p>
       <!-- The plans already made hold a copy of this meal: it does not change there. -->
-      <p class="meal-copies-note" *ngIf="isEditing" role="note">{{ 'LIBRARY_COPIES_MEAL' | translate }}</p>
+      <p class="meal-copies-note" *ngIf="isEditing && !locked" role="note">{{ 'LIBRARY_COPIES_MEAL' | translate }}</p>
+      </div>
     </main>
 
     <footer class="meal-modal__footer" [class.meal-modal__footer--choice]="step === 'choice'">
       <button class="button button--secondary" type="button" (click)="close()">
-        {{ 'CANCEL' | translate }}
+        {{ (locked ? 'CLOSE' : 'CANCEL') | translate }}
       </button>
-      <ng-container *ngIf="step !== 'choice'">
+      <ng-container *ngIf="step !== 'choice' && !locked">
         <span class="meal-modal__footer-spacer"></span>
         <div class="meal-modal__footer-actions">
           <button

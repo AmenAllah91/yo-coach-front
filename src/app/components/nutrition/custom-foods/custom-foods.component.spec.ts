@@ -178,6 +178,16 @@ describe('CustomFoodsComponent servings', () => {
     expect(component.importReport).toBeNull();
   });
 
+  it('an assistant who may change the library changes the food of another, never deletes it (2026-12-24)', () => {
+    const food = { ...eggsWithServings(), isGeneral: false };
+    expect(component.canDelete(food)).toBeTrue(); // the coach himself
+    (component as any).teamLibrary = { locked: () => false, removable: () => false, shared: () => true, authorName: () => 'Karim' };
+    expect(component.canManage(food)).toBeTrue();
+    expect(component.canDelete(food)).toBeFalse();
+    component.deleteFood(food);
+    expect(component.foodToDelete).toBeFalsy();
+  });
+
   it('shows the main serving and the number of extra servings in the list', () => {
     expect(component.mainServingOf(eggsWithServings()).id).toBe('initial');
     expect(component.servingCount(eggsWithServings())).toBe(2);
@@ -209,5 +219,19 @@ describe('CustomFoodsComponent servings', () => {
     await component.requestCloseAddModal();
     expect(confirmDialog.ask).not.toHaveBeenCalled();
     expect(component.showAddModal).toBeFalse();
+  });
+
+  it('a team: a food made by somebody else is read only on « Non », « Les miens » asks the server', () => {
+    const team: any = { locked: (food: Food) => food.authorId !== 'sami', authorName: () => 'Karim', shared: () => true };
+    const auth = jasmine.createSpyObj('AuthService', ['extractRoles']);
+    const page = new CustomFoodsComponent(service as any, translate, auth, confirmDialog as any, team);
+    expect(page.canManage(legacyEggs())).toBeFalse();
+    expect(page.canManage({ ...legacyEggs(), authorId: 'sami' } as Food)).toBeTrue();
+    page.madeByMe = true;
+    page.onMineChange(true);
+    expect(service.getFoods.calls.mostRecent().args).toEqual([0, 10, undefined, true, false, true]);
+    page.onMineChange(false);
+    expect(page.madeByMe).toBeFalse();
+    expect(service.getFoods.calls.mostRecent().args).toEqual([0, 10, undefined, false, false, false]);
   });
 });

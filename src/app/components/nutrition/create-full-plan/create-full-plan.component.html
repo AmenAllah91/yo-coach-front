@@ -102,7 +102,7 @@
           <ng-container *ngFor="let w of aiWarnings"> · {{ ('AI_WORKOUT_WARNING_' + w) | translate }}</ng-container>
         </p>
       </div>
-      <app-locked-program-banner *ngIf="draft.readOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
+      <app-locked-program-banner *ngIf="draft.readOnly" class="np-locked-banner" [stoppedAt]="draft.stoppedAt" [libraryItem]="draft.libraryItem" [busy]="clientMode.duplicating" (duplicate)="duplicateLocked()"></app-locked-program-banner>
       <!-- A longer client plan that reaches the next one (P9): banner now, « Décaler » / « Retirer » at the save. -->
       <app-program-overflow
         *ngIf="clientMode.active && !draft.readOnly && draft.currentPlanId"

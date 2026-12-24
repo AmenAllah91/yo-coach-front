@@ -22,6 +22,8 @@ const TEAM_REFUSALS: Record<string, [string, string]> = {
   TEAM_ACCESS_UNAVAILABLE: ['COACH_TEAM_REFUSED_UNAVAILABLE', 'You no longer have access to this team.'],
   TEAM_SPACE_REQUIRED: ['COACH_TEAM_REFUSED_SPACE', 'Choose the team you work in.'],
   TEAM_MODULE_READ_ONLY: ['COACH_TEAM_REFUSED_READ_ONLY', 'You have read-only access to this module.'],
+  TEAM_LIBRARY_READ_ONLY: ['TEAM_LIBRARY.REFUSED', 'This template belongs to the team: duplicate it to change your copy.'],
+  TEAM_LIBRARY_DELETE_DENIED: ['TEAM_LIBRARY.DELETE_REFUSED', 'Only the head coach or the person who created it can delete it.'],
   TEAM_ACCESS_DENIED: ['COACH_TEAM_REFUSED', 'Access not granted by the head coach.'],
 };
 

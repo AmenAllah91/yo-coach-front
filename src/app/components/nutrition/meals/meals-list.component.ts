@@ -1,7 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { intlLocale } from '@shared/i18n/app-lang';
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -14,6 +14,9 @@ import { totalMacros } from '@shared/models/nutrition-math';
 import { ToastService } from 'app/service/toast.service';
 import { LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
 import { isRowOpen } from '@shared/row-click';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 @Component({
   selector: 'app-meals-list',
@@ -26,6 +29,8 @@ import { isRowOpen } from '@shared/row-click';
     DeleteMealModalComponent,
     AddMealModalComponent,
     TranslateModule,
+    AuthorTagComponent,
+    MineFilterComponent,
   ],
   templateUrl: './meals-list.component.html',
   styleUrls: ['./meals-list.component.scss'],
@@ -77,6 +82,16 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
     window.history.back();
   }
 
+  /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only uses and copies. */
+  readonly teamLibrary = inject(TeamLibraryService);
+  mineOnly = false;
+
+  setMineOnly(mine: boolean): void {
+    this.mineOnly = mine;
+    this.currentPage = 0;
+    this.load();
+  }
+
   /** The meal editor open over the list, with something typed. */
   hasUnsavedChanges(): boolean {
     return !!this.mealEditor?.hasUnsavedChanges();
@@ -114,7 +129,7 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   /** quiet: refresh after a change, the list stays on screen (no skeleton). */
   load(quiet = false): void {
     this.loading = !quiet;
-    this.mealsService.getMeals(this.currentPage, this.pageSize, this.search, this.kind).subscribe({
+    this.mealsService.getMeals(this.currentPage, this.pageSize, this.search, this.kind, this.mineOnly).subscribe({
       next: (response: any) => {
         this.meals = Array.isArray(response) ? response : response?.content || [];
         this.totalElements = Array.isArray(response)

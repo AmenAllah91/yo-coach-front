@@ -19,6 +19,18 @@ describe('Nutrition builder: unsaved changes and free days', () => {
     draft.editedPlan = () => ({ name: 'Sèche', details: '', mealDays: days });
   });
 
+  it('a model of the team an assistant may not change opens read only, and can still be assigned', () => {
+    draft.libraryLocked = () => true;
+    draft.load({ id: 'p1', name: 'Sèche', mealDays: days } as any);
+    expect(draft.readOnly).toBeTrue();
+    expect(draft.libraryItem).toEqual({ authorId: null });
+    expect(draft.canAssign(false, false)).toBeTrue();
+    // A client's program is not a model of the library.
+    draft.load({ id: 'p2', name: 'Sèche', client: { id: 'c1' }, mealDays: days } as any);
+    expect(draft.libraryItem).toBeNull();
+    expect(draft.readOnly).toBeFalse();
+  });
+
   it('is unchanged after a load, whatever the display fills in (photo links, dates)', fakeAsync(() => {
     draft.rememberContent();
     days[0].date = '2026-11-02';

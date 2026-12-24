@@ -21,6 +21,15 @@ export interface TeamMember {
   invitationExpiresAt: string | null;
   acceptedAt: string | null;
   suspendedAt: string | null;
+  /** « Peut modifier la bibliothèque » (2026-12-24). */
+  libraryEdit?: boolean;
+}
+
+/** GET /api/team/authors: who writes in the shared library, the head coach first. */
+export interface TeamAuthor {
+  id: string;
+  name: string;
+  owner: boolean;
 }
 
 export interface TeamView {
@@ -35,6 +44,7 @@ export interface TeamInvite {
   scope: TeamScope;
   assignedClientIds: string[];
   permissions: Record<TeamModule, TeamLevel>;
+  libraryEdit: boolean;
 }
 
 export interface TeamInvitationView {
@@ -96,6 +106,11 @@ export class TeamApiService {
     return this.http.get<TeamView>(this.api, quiet ? { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } } : {});
   }
 
+  /** The names behind « Créé par … » (2026-12-24): an extra on the library pages, quiet. */
+  authors(): Observable<TeamAuthor[]> {
+    return this.http.get<TeamAuthor[]>(`${this.api}/authors`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
+  }
+
   invite(invite: TeamInvite): Observable<TeamMember> {
     return this.http.post<TeamMember>(`${this.api}/invitations`, invite, { headers: { 'X-Skip-Toast': '1' } });
   }
@@ -108,7 +123,7 @@ export class TeamApiService {
     return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`);
   }
 
-  update(id: string, change: Partial<Pick<TeamInvite, 'scope' | 'assignedClientIds' | 'permissions'>>): Observable<TeamMember> {
+  update(id: string, change: Partial<Pick<TeamInvite, 'scope' | 'assignedClientIds' | 'permissions' | 'libraryEdit'>>): Observable<TeamMember> {
     return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change);
   }
 

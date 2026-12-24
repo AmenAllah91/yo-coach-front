@@ -15,7 +15,11 @@ export class PlanFoodServing {
   error = '';
   private canEditCatalog = false;
 
-  constructor(private readonly isAdmin: () => boolean) {}
+  constructor(
+    private readonly isAdmin: () => boolean,
+    /** A food of the team this assistant may not change (2026-12-24): no new unit on it. */
+    private readonly isLocked: (food: any) => boolean = () => false,
+  ) {}
 
   get options(): FoodServing[] {
     return this.food ? servingsOf(this.food) : [];
@@ -26,7 +30,7 @@ export class PlanFoodServing {
   }
 
   get canAdd(): boolean {
-    return !!this.food?.id && (!(this.food.general ?? this.food.isGeneral) || this.canEditCatalog);
+    return !!this.food?.id && (this.canEditCatalog || (!(this.food.general ?? this.food.isGeneral) && !this.isLocked(this.food)));
   }
 
   get quantity(): number {

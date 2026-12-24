@@ -220,6 +220,20 @@
         </div>
       </section>
 
+      <!-- 2026-12-24: one box for the whole library (programs, nutrition, check-ins), « Non » at the start. -->
+      <section class="form-section" *ngIf="asksLibrary(draft)">
+        <h3>{{ 'TEAM_LIBRARY.RIGHT_TITLE' | translate }}</h3>
+        <div class="segmented" role="radiogroup" [attr.aria-label]="'TEAM_LIBRARY.RIGHT_TITLE' | translate">
+          <label [class.on]="!draft.libraryEdit">
+            <input type="radio" name="libraryEdit" [value]="false" [(ngModel)]="draft.libraryEdit">{{ 'NO' | translate }}
+          </label>
+          <label [class.on]="draft.libraryEdit">
+            <input type="radio" name="libraryEdit" [value]="true" [(ngModel)]="draft.libraryEdit">{{ 'YES' | translate }}
+          </label>
+        </div>
+        <p class="hint">{{ (draft.libraryEdit ? 'TEAM_LIBRARY.RIGHT_YES_HINT' : 'TEAM_LIBRARY.RIGHT_NO_HINT') | translate }}</p>
+      </section>
+
       <p class="error" *ngIf="draftError" role="alert">{{ draftError | translate }}</p>
     </div>
 
