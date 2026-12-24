@@ -8,6 +8,7 @@ import { Food, FoodServing } from '@shared/models/MealPlan';
 import { nutritionFoodValidationKey } from '@shared/models/nutrition-publication';
 import { Food as FoodRefDraft, NutritionService } from 'app/service/nutrition.service';
 import { ToastService } from 'app/service/toast.service';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { FoodServingFormComponent } from '../food-servings/food-serving-form.component';
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { NEW_SERVING_OPTION, PlanFoodServing, servingOptionLabel } from '../food-servings/plan-food-serving';
@@ -135,7 +136,7 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   addedIds: string[] = [];
   addedCount = 0;
   lastAddedName = '';
-  readonly serving = new PlanFoodServing(() => this.canEditCatalog);
+  readonly serving = new PlanFoodServing(() => this.canEditCatalog, (food) => !!this.teamLibrary?.locked(food));
 
   /** « g » for a unit typed in grams, « 1 œuf » / « 1 tasse » otherwise. */
   optionLabel(option: FoodServing): string {
@@ -150,7 +151,8 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
   private subscriptions = new Subscription();
   private request?: Subscription;
 
-  constructor(private nutritionService: NutritionService, private translate: TranslateService, private toast: ToastService) {}
+  constructor(private nutritionService: NutritionService, private translate: TranslateService, private toast: ToastService,
+    private teamLibrary?: TeamLibraryService) {}
 
   ngOnInit(): void {
     this.subscriptions.add(

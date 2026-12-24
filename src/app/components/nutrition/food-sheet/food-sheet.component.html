@@ -51,7 +51,7 @@
     </div>
 
     <footer class="fs__foot" *ngIf="canManage">
-      <button type="button" class="fs-btn fs-btn--danger" (click)="remove.emit()">
+      <button type="button" class="fs-btn fs-btn--danger" *ngIf="canDelete" (click)="remove.emit()">
         <i-feather name="trash-2"></i-feather>{{ (isCatalog ? 'ARCHIVE' : 'DELETE') | translate }}
       </button>
       <button type="button" class="fs-btn fs-btn--primary" (click)="edit.emit()">

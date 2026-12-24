@@ -2,7 +2,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 
-/** « Tous / Mes aliments » on the coach's food page (used since 2026-12-09). */
+/**
+ * « Tous / Mes aliments » on the coach's food page (used since 2026-12-09). When a team shares the library
+ * (2026-12-24): « Tous / De l'équipe / Les miens ».
+ */
 @Component({
   selector: 'app-food-toggle',
   standalone: true,
@@ -20,10 +23,19 @@ import { TranslateModule } from '@ngx-translate/core';
       <button
         type="button"
         class="toggle-option"
-        [class.active]="customOnly"
-        [attr.aria-pressed]="customOnly"
+        [class.active]="customOnly && !(team && mine)"
+        [attr.aria-pressed]="customOnly && !(team && mine)"
         (click)="onToggle(true)">
-        {{ 'FOODS_FILTER_MINE' | translate }}
+        {{ (team ? 'TEAM_LIBRARY.TEAM' : 'FOODS_FILTER_MINE') | translate }}
+      </button>
+      <button
+        *ngIf="team"
+        type="button"
+        class="toggle-option"
+        [class.active]="customOnly && mine"
+        [attr.aria-pressed]="customOnly && mine"
+        (click)="onMine()">
+        {{ 'TEAM_LIBRARY.MINE' | translate }}
       </button>
     </div>
   `,
@@ -66,11 +78,28 @@ import { TranslateModule } from '@ngx-translate/core';
 })
 export class FoodToggleComponent {
   @Input() customOnly = false;
+  /** Several people write in the library. */
+  @Input() team = false;
+  /** With customOnly, in a team: only the ones I made. */
+  @Input() mine = false;
   @Output() toggleChange = new EventEmitter<boolean>();
+  @Output() mineChange = new EventEmitter<boolean>();
 
   onToggle(customOnly: boolean) {
-    if (customOnly === this.customOnly) return;
+    if (customOnly === this.customOnly && !(this.team && this.mine)) return;
     this.customOnly = customOnly;
+    if (this.mine) {
+      this.mine = false;
+      this.mineChange.emit(false);
+    }
     this.toggleChange.emit(customOnly);
+  }
+
+  onMine() {
+    if (this.customOnly && this.mine) return;
+    this.customOnly = true;
+    this.mine = true;
+    this.mineChange.emit(true);
+    this.toggleChange.emit(true);
   }
 }

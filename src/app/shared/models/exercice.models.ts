@@ -30,6 +30,8 @@ export interface ExerciseRef {
   /** Other equipment the exercise also needs (never the main one). */
   secondaryEquipment?: string[];
   createdBy?: string;
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   isTemplate?: boolean;
 }
 
@@ -69,6 +71,8 @@ export interface Exercise {
   secondaryMuscles?: string[];
   isTemplate?: boolean;
   createdBy?: string;
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
 }
 
 export interface WorkoutSession {

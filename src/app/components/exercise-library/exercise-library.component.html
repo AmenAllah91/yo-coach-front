@@ -40,9 +40,13 @@
       </div>
 
       <!-- Rangée de filtres (2026-12-19) : Corps, Muscles, Matériel, Mes exercices, comme dans l'éditeur et l'app. -->
-      <app-exercise-filter-bar class="library-filters" [exercises]="filterBase" [filter]="bodyFilter"
+      <app-exercise-filter-bar class="library-filters" [team]="!!teamLibrary?.shared()" [exercises]="filterBase" [filter]="bodyFilter"
                                [mine]="ownerFilter === 'MINE'" [mineCount]="myExercisesForTemplateFilter.length"
                                (filterChange)="setBodyFilter($event)" (mineChange)="setOwnerFilter($event ? 'MINE' : 'ALL')"></app-exercise-filter-bar>
+      <!-- A team (2026-12-24): « Mes exercices » are the team's; « Les miens », only the ones I made. -->
+      <div class="library-team" *ngIf="teamLibrary?.shared()">
+        <app-mine-filter [mine]="madeByMe" (mineChange)="setMadeByMe($event)"></app-mine-filter>
+      </div>
 
       <div class="exercises-section" *ngIf="filteredExercises.length > 0">
         <h3>{{ 'EXERCISES' | translate }} ({{ filteredExercises.length }})</h3>
@@ -79,6 +83,7 @@
                 <span class="custom-badge" *ngIf="isCustomExercise(exercise)">
                   {{ 'CUSTOM' | translate }}
                 </span>
+                <app-author-tag *ngIf="isCustomExercise(exercise)" [item]="exercise"></app-author-tag>
               </div>
             </div>
 
@@ -92,6 +97,7 @@
 
               <button
                 class="delete-btn"
+                *ngIf="canDeleteExercise(exercise)"
                 (click)="deleteExercise(exercise); $event.stopPropagation()"
               >
                 <i-feather name="trash-2"></i-feather>
@@ -237,7 +243,7 @@
         <i-feather name="search"></i-feather>
         <input type="text" [placeholder]="'SEARCH_EXERCISES' | translate" [(ngModel)]="searchTerm" (input)="onSearch()" />
       </div>
-      <app-exercise-filter-bar class="library-filters library-filters--picker" [exercises]="filterBase" [filter]="bodyFilter"
+      <app-exercise-filter-bar class="library-filters library-filters--picker" [team]="!!teamLibrary?.shared()" [exercises]="filterBase" [filter]="bodyFilter"
                                [mine]="ownerFilter === 'MINE'" [mineCount]="myExercisesForTemplateFilter.length"
                                (filterChange)="setBodyFilter($event)" (mineChange)="setOwnerFilter($event ? 'MINE' : 'ALL')"></app-exercise-filter-bar>
       <div class="mobile-exercise-picker__label">{{ 'ALL_EXERCISES' | translate }}</div>

@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { FormDetails, FormsApiService } from '../services/forms-api.service';
 import { isQuestionValid } from './check-in-form-validation';
 import { CreateFormComponent } from './create-form.component';
+import { TeamApiService } from 'app/service/team-api.service';
 
 /** Three more question kinds in the editor (2026-12-03): several answers, a score from 1 to 10, progress photos. */
 describe('CreateFormComponent question kinds', () => {
@@ -27,6 +28,7 @@ describe('CreateFormComponent question kinds', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}), queryParamMap: convertToParamMap({}) } } },
         { provide: FormsApiService, useValue: api },
+        { provide: TeamApiService, useValue: { authors: () => of([]) } },
         { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'error', 'info', 'warning']) },
       ],
     }).compileComponents();

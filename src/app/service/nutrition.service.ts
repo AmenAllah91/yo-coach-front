@@ -8,6 +8,8 @@ import { Page } from 'app/models/Page.model';
 import { localizeFood, toServerLanguage } from '@shared/models/food-language';
 
 export interface Food {
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   id?: string;
   name: string;
   /** 2026-11-13: English name of a base catalog food; nameFr = the French one while the app is in English. */
@@ -72,6 +74,8 @@ export interface FoodRef {
 }
 
 export interface NutritionPlan {
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   publishedWeeks?: number[];
   durationWeeks?: number;
   publicationWorkflow?: boolean;
@@ -169,13 +173,15 @@ export class NutritionService {
     search?: string,
     customOnly: boolean = false,
     skipLoader: boolean = false,
+    /** With customOnly: only the ones the signed-in person made (« Les miens » of a team, 2026-12-24). */
+    mine = false,
   ): Observable<any> {
     let params = `page=${page}&size=${size}`;
     if (search) {
       params += `&search=${encodeURIComponent(search)}`;
     }
     if (customOnly) {
-      params += `&customOnly=true`;
+      params += mine ? `&customOnly=true&mine=true` : `&customOnly=true`;
     }
     return this.http.get<any>(
       `${environment.baseApiUrl}/api/food-ref?${params}`,
@@ -332,10 +338,13 @@ export class NutritionService {
     size: number = 10,
     planType: 'ALL' | 'APP' | 'FILES' | 'PDF' | 'EXCEL' = 'ALL',
     search: string = '',
-    skipLoader = false
+    skipLoader = false,
+    /** « Les miens » of a team (2026-12-24). */
+    mine = false,
   ): Observable<Page<NutritionPlan>> {
     // light: no meal photos nor full food references (audit 2026-11-23, M4); the editors read a plan by its id.
     const params: any = { page, size, planType, light: true };
+    if (mine) params.mine = true;
 
     if (search?.trim()) {
       params.search = search.trim();

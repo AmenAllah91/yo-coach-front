@@ -33,9 +33,10 @@ export class MealsService {
 
   constructor(private http: HttpClient) {}
 
-  getMeals(page = 0, size = 10, search?: string, kind: MealKindFilter = 'all'): Observable<any> {
+  getMeals(page = 0, size = 10, search?: string, kind: MealKindFilter = 'all', mine = false): Observable<any> {
     const params: Record<string, string | number> = { page, size };
     if (search?.trim()) params['search'] = search.trim();
+    if (mine) params['mine'] = 'true'; // « Les miens » of a team (2026-12-24)
     if (kind !== 'all') params['recipe'] = String(kind === 'recipe');
     return this.http.get<any>(this.base, { params });
   }

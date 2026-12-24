@@ -36,6 +36,9 @@ import { ProgramFileViewerComponent } from '@shared/components/program-file-view
 import { isFilePlan } from '@shared/models/program-file-check';
 import { arLocaleOr, intlLocale } from '@shared/i18n/app-lang';
 import { isRowOpen } from '@shared/row-click';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 import { TemplatePreviewComponent } from './template-preview/template-preview.component';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library-copies';
@@ -54,6 +57,8 @@ import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library
     WorkoutAiDialogComponent,
     AiQuotaComponent,
     TemplatePreviewComponent,
+    AuthorTagComponent,
+    MineFilterComponent,
   ],
   templateUrl: './program-library.component.html',
   styleUrls: [
@@ -160,6 +165,26 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
 
   get readOnlyTemplates(): boolean {
     return this.publicTemplates && !this.isAdmin;
+  }
+
+  /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only uses and copies. */
+  readonly teamLibrary = inject(TeamLibraryService);
+  mineOnly = false;
+
+  setMineOnly(mine: boolean): void {
+    this.mineOnly = mine;
+    this.currentPage = 0;
+    this.applyProgramFilters();
+  }
+
+  /** Made by somebody else, in a library the assistant may not change: opened read only, assigned, duplicated. */
+  isLocked(program: WorkoutPlan): boolean {
+    return !this.publicTemplates && this.teamLibrary.locked(program);
+  }
+
+  /** In a team, only the head coach and the person who created it delete it. */
+  canDelete(program: WorkoutPlan): boolean {
+    return this.publicTemplates || this.teamLibrary.removable(program);
   }
 
   /** Program being duplicated / deleted (one at a time; the list updates without being reloaded). */
@@ -331,6 +356,10 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
       }
 
       if (!this.workoutFileEnabled && this.isFileProgram(program)) {
+        return false;
+      }
+
+      if (this.mineOnly && !this.publicTemplates && !this.teamLibrary.isMine(program)) {
         return false;
       }
 

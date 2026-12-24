@@ -19,7 +19,7 @@
   </button>
 
   <button type="button" class="xf-btn" *ngIf="mineCount !== null" [class.active]="mine" [attr.aria-pressed]="mine" (click)="setMine(!mine)">
-    {{ 'EXERCISE_FILTER_MINE' | translate }}
+    {{ mineLabel | translate }}
     <span class="xf-count xf-count--plain">{{ mineCount }}</span>
   </button>
 
@@ -61,7 +61,7 @@
   <button type="button" class="xf-tag" *ngIf="filter.type" (click)="removeType()">{{ 'EXERCISE_TYPE_' + filter.type | translate }} <span aria-hidden="true">×</span></button>
   <button type="button" class="xf-tag" *ngFor="let m of filter.muscles" (click)="removeMuscle(m)">{{ 'EXERCISE_MUSCLE_' + m | translate }} <span aria-hidden="true">×</span></button>
   <button type="button" class="xf-tag" *ngFor="let e of filter.equipment" (click)="removeEquipment(e)">{{ 'EXERCISE_EQUIPMENT_' + e | translate }} <span aria-hidden="true">×</span></button>
-  <button type="button" class="xf-tag" *ngIf="mine" (click)="setMine(false)">{{ 'EXERCISE_FILTER_MINE' | translate }} <span aria-hidden="true">×</span></button>
+  <button type="button" class="xf-tag" *ngIf="mine" (click)="setMine(false)">{{ mineLabel | translate }} <span aria-hidden="true">×</span></button>
   <button type="button" class="xf-clear" (click)="clearAll()">{{ 'BODY_FILTER.CLEAR_ALL' | translate }}</button>
 </div>
 

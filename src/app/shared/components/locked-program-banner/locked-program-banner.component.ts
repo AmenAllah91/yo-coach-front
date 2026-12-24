@@ -1,12 +1,14 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { TeamLibraryItem, TeamLibraryService } from 'app/service/team-library.service';
 
 /**
  * Top of an editor opened on a stopped or finished client program (backlog-programmes.md A9): it can be looked at,
  * not changed; « Dupliquer » makes a full copy in the library to reuse or assign again.
+ * Also a model of the team's library an assistant may not change (libraryItem, 2026-12-24).
  */
 @Component({
   selector: 'app-locked-program-banner',
@@ -16,13 +18,19 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
     <div class="lpb" role="status">
       <span class="lpb-icon" aria-hidden="true"><i-feather name="lock"></i-feather></span>
       <div class="lpb-text">
+        <ng-container *ngIf="libraryItem; else programOver">
+          <strong>{{ library.lockedTitleKey(libraryItem) | translate: { name: library.authorName(libraryItem) } }}</strong>
+          <span>{{ 'TEAM_LIBRARY.READ_ONLY_HINT' | translate }}</span>
+        </ng-container>
+        <ng-template #programOver>
         <strong>{{ stoppedAt
           ? ('ASSIGN_FLOW.LOCKED_STOPPED' | translate: { date: schedule.formatDate(stoppedAt) })
           : ('ASSIGN_FLOW.LOCKED_FINISHED' | translate) }}</strong>
         <span>{{ 'ASSIGN_FLOW.LOCKED_HINT' | translate }}</span>
+        </ng-template>
       </div>
       <button type="button" class="lpb-btn" (click)="duplicate.emit()" [disabled]="busy">
-        <i-feather name="copy"></i-feather>{{ 'ASSIGN_FLOW.DUPLICATE' | translate }}
+        <i-feather name="copy"></i-feather>{{ (libraryItem ? 'DUPLICATE' : 'ASSIGN_FLOW.DUPLICATE') | translate }}
       </button>
     </div>
   `,
@@ -43,10 +51,16 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
     @media (max-width: 640px) { .lpb { flex-wrap: wrap; } .lpb-btn { width: 100%; justify-content: center; } }
   `],
 })
-export class LockedProgramBannerComponent {
+export class LockedProgramBannerComponent implements OnInit {
   @Input() stoppedAt: string | null = null;
   @Input() busy = false;
+  /** Set: the lock comes from the team's library, not from a finished program. */
+  @Input() libraryItem: TeamLibraryItem | null = null;
   @Output() duplicate = new EventEmitter<void>();
 
-  constructor(public schedule: ProgramScheduleService) {}
+  constructor(public schedule: ProgramScheduleService, readonly library: TeamLibraryService) {}
+
+  ngOnInit(): void {
+    this.library.load();
+  }
 }
