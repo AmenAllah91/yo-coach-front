@@ -16,6 +16,7 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
+import { InviteCardComponent } from './invite-card/invite-card.component';
 
 export interface InviteForm {
   name: string;
@@ -37,7 +38,7 @@ export interface InviteForm {
 @Component({
   selector: 'app-admin-coach-invites',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, RouterLink, FoundingBadgeComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, RouterLink, FoundingBadgeComponent, InviteCardComponent],
   templateUrl: './admin-coach-invites.component.html',
   styleUrl: './admin-coach-invites.component.scss',
 })
@@ -54,6 +55,8 @@ export class AdminCoachInvitesComponent implements OnInit {
   form: InviteForm = AdminCoachInvitesComponent.emptyForm();
   /** The code just made: shown with its link to copy. */
   lastCreated: CoachInvite | null = null;
+  /** 2026-12-24: the invitation whose card (story image) is open. */
+  cardInvite: CoachInvite | null = null;
 
   constructor(
     private api: CoachInvitesService,
@@ -173,9 +176,14 @@ export class AdminCoachInvitesComponent implements OnInit {
     return inviteLink(invite.code);
   }
 
-  /** The message to send to the tester: the link and the code. */
+  /** The message to send to the tester: the link and the code (2026-12-24: with the first name and the card). */
   message(invite: CoachInvite): string {
-    return this.translate.instant('INVITE_MESSAGE', { link: this.link(invite), code: invite.code });
+    const firstName = (invite.name ?? '').split(/[,\s]+/).filter(Boolean)[0] ?? '';
+    return this.translate.instant('INVITE_MESSAGE', { name: firstName, link: this.link(invite), code: invite.code }).replace(/\s+([!,])/, '$1');
+  }
+
+  openCard(invite: CoachInvite): void {
+    this.cardInvite = invite;
   }
 
   async copy(text: string): Promise<void> {

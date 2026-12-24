@@ -1,0 +1,55 @@
+<div class="ic-overlay" (click)="close()">
+  <div class="ic-modal" role="dialog" aria-modal="true" aria-labelledby="ic-title" (click)="$event.stopPropagation()">
+    <header class="ic-head">
+      <div>
+        <h2 id="ic-title">{{ 'INVITE_CARD_TITLE' | translate }}</h2>
+        <p>{{ 'INVITE_CARD_SUBTITLE' | translate }}</p>
+      </div>
+      <button type="button" class="ic-close" (click)="close()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+    </header>
+
+    <div class="ic-body">
+      <div class="ic-preview">
+        <canvas #canvas [width]="width" [height]="height" [attr.aria-label]="'INVITE_CARD_TITLE' | translate" role="img"></canvas>
+      </div>
+
+      <div class="ic-controls">
+        <label class="ic-field">
+          <span>{{ 'INVITE_CARD_NAME' | translate }}</span>
+          <input type="text" maxlength="40" [(ngModel)]="name" (ngModelChange)="draw()" [placeholder]="'INVITE_CARD_NAME_PLACEHOLDER' | translate">
+        </label>
+
+        <label class="ic-switch">
+          <input type="checkbox" [(ngModel)]="hideCode" (ngModelChange)="draw()">
+          <span>
+            <strong>{{ 'INVITE_CARD_HIDE_CODE' | translate }}</strong>
+            <small>{{ 'INVITE_CARD_HIDE_CODE_HINT' | translate }}</small>
+          </span>
+        </label>
+
+        <div class="ic-actions">
+          <button type="button" class="primary-btn" (click)="download()" [disabled]="busy">
+            <i-feather name="download"></i-feather>{{ (hideCode ? 'INVITE_CARD_DOWNLOAD_STORY' : 'INVITE_CARD_DOWNLOAD') | translate }}
+          </button>
+          <button type="button" class="secondary-btn" *ngIf="canShare" (click)="share()" [disabled]="busy">
+            <i-feather name="share-2"></i-feather>{{ 'INVITE_CARD_SHARE' | translate }}
+          </button>
+        </div>
+
+        <div class="ic-text">
+          <span class="ic-text-label">{{ 'INVITE_CARD_MESSAGE_LABEL' | translate }}</span>
+          <p>{{ privateMessage }}</p>
+          <button type="button" class="secondary-btn" (click)="copy(privateMessage)"><i-feather name="copy"></i-feather>{{ 'INVITE_COPY_MESSAGE' | translate }}</button>
+        </div>
+
+        <div class="ic-text">
+          <span class="ic-text-label">{{ 'INVITE_CARD_CAPTION_LABEL' | translate }}</span>
+          <p>{{ caption }}</p>
+          <button type="button" class="secondary-btn" (click)="copy(caption)"><i-feather name="copy"></i-feather>{{ 'INVITE_CARD_COPY_CAPTION' | translate }}</button>
+        </div>
+
+        <small class="ic-tip">{{ 'INVITE_CARD_TIP' | translate }}</small>
+      </div>
+    </div>
+  </div>
+</div>
