@@ -13,6 +13,7 @@ export const KEYCLOAK_CONFIG: KeycloakConfig = {
  * starts when « Sign in » is clicked or on the sign-up page (AuthService.login).
  */
 export function skipsSignInCheck(path: string): boolean {
-  // The contact form of a coach (2026-12-24): opened by visitors only, it never needs the sign-in.
-  return path === '/invitation' || path === '/invitation/' || path.startsWith('/contact/');
+  const clean = path.replace(/\/+$/, '');
+  // 2026-12-24: also the pages of a coach's visitors (public site, contact form): they loaded twice too.
+  return clean === '/invitation' || clean === '/site' || clean.startsWith('/contact/');
 }
