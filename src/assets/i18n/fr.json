@@ -7978,8 +7978,9 @@
   "INVITE_CARD_FOUNDING": "Founding Coach",
   "INVITE_CARD_OFFER_LABEL": "Ton cadeau",
   "INVITE_CARD_EARLY_LABEL": "Ton accès",
-  "INVITE_CARD_EARLY_VALUE": "Avant-première",
+  "INVITE_CARD_EARLY_VALUE": "Sur invitation",
   "INVITE_CARD_CODE_LABEL": "Code personnel",
   "INVITE_CARD_CODE_HIDDEN": "Envoyé en privé",
-  "INVITE_CARD_FOOTER": "Pré-lancement · Sur invitation uniquement"
+  "INVITE_CARD_FOOTER": "Pré-lancement · Sur invitation uniquement",
+  "INVITE_CARD_EARLY": "Avant-première"
 }

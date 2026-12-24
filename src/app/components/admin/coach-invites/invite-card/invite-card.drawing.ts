@@ -16,6 +16,8 @@ export interface InviteCardTexts {
   forLabel: string;
   lead: string;
   founding: string;
+  /** « Avant-première », the pill under the name. */
+  early: string;
   offerLabel: string;
   earlyLabel: string;
   earlyValue: string;
@@ -186,25 +188,40 @@ export function drawInviteCard(ctx: CanvasRenderingContext2D, data: InviteCardDa
   ctx.shadowColor = 'transparent';
   y = y - lineH + 30;
 
-  // Founding Coach: a gold pill.
-  if (data.founding) {
+  // Pills under the name: « Avant-première » (blue) always, « Founding Coach » (gold) when the code gives it.
+  {
     ctx.font = `700 28px ${FONT}`;
     spaced(ctx, 6);
-    const label = `★  ${t.founding.toUpperCase()}`;
-    const pw = ctx.measureText(label).width + 70;
+    const pills: { label: string; gold: boolean }[] = [{ label: t.early.toUpperCase(), gold: false }];
+    if (data.founding) pills.push({ label: `★  ${t.founding.toUpperCase()}`, gold: true });
+    if (data.rtl) pills.reverse();
+    const gap = 20;
+    const widths = pills.map((p) => ctx.measureText(p.label).width + 64);
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (pills.length - 1);
     const py = y + 30;
-    const gold = ctx.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
-    gold.addColorStop(0, '#f7dd8f');
-    gold.addColorStop(0.5, '#d4a640');
-    gold.addColorStop(1, '#f7dd8f');
-    ctx.fillStyle = 'rgba(212,166,64,0.12)';
-    roundRect(ctx, cx - pw / 2, py, pw, 64, 32);
-    ctx.fill();
-    ctx.strokeStyle = gold;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#f3d27c';
-    ctx.fillText(label, cx, py + 43);
+    let x = cx - total / 2;
+    pills.forEach((p, i) => {
+      const w = widths[i];
+      const stroke = ctx.createLinearGradient(x, 0, x + w, 0);
+      if (p.gold) {
+        stroke.addColorStop(0, '#f7dd8f');
+        stroke.addColorStop(0.5, '#d4a640');
+        stroke.addColorStop(1, '#f7dd8f');
+      } else {
+        stroke.addColorStop(0, '#7fd3f7');
+        stroke.addColorStop(0.5, BLUE);
+        stroke.addColorStop(1, '#7fd3f7');
+      }
+      ctx.fillStyle = p.gold ? 'rgba(212,166,64,0.12)' : 'rgba(24,171,233,0.16)';
+      roundRect(ctx, x, py, w, 64, 32);
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = p.gold ? '#f3d27c' : '#bfe9fb';
+      ctx.fillText(p.label, x + w / 2, py + 43);
+      x += w + gap;
+    });
     spaced(ctx, 0);
     y = py + 64;
   }
