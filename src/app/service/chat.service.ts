@@ -354,6 +354,12 @@ export class ChatService {
     );
   }
 
+  /** One conversation by its id (403 when the person is not in it): links to a conversation not in the list read. */
+  getConversation(conversationId: string): Observable<Conversation> {
+    return this.http.get<Conversation>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}`,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
   // ── Groups (the coach of the group only) ─────────────────────────────────
   renameGroup(conversationId: string, name: string): Observable<Conversation> {
     return this.http.patch<Conversation>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}`, { name },

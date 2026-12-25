@@ -754,13 +754,30 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       .subscribe((added) => { if (added) this.enrichConversationsInBackground(); });
   }
 
-  /** A conversation by its id: in the list, else in the next pages (at most 20 pages more), else null. */
-  private findConversation(conversationId: string, pagesLeft = 20): Observable<Conversation | null> {
+  /**
+   * A conversation by its id: in the list, else read from the server (GET /api/chat/conversations/{id}) and added to
+   * the list; null when it cannot be opened (not a member, deleted group, network).
+   */
+  private findConversation(conversationId: string): Observable<Conversation | null> {
     const found = this.conversations.find((conv) => conv.id === conversationId);
     if (found) return of(found);
-    if (pagesLeft <= 0 || !this.conversationsHasMore) return of(null);
-    return this.loadNextConversationsPage().pipe(
-      switchMap((added) => added ? this.findConversation(conversationId, pagesLeft - 1) : of(null))
+    return this.chatService.getConversation(conversationId).pipe(
+      takeUntil(this.destroy$),
+      map((conv) => {
+        if (!conv?.id) return null;
+        // A client sees only the conversations with their coach (same rule as the list).
+        if (this.isClientUser) {
+          const mine = conv.isGroup ? !!conv.memberIds?.includes(this.currentUserId) : conv.clientId === this.currentUserId;
+          if (!mine) return null;
+        }
+        const already = this.conversations.find((item) => item.id === conv.id);
+        if (already) return already;
+        this.conversations = this.dedupeConversations([...this.conversations, conv]);
+        this.filteredConversationsCache = this.conversations;
+        this.subscribeToAllConversations([conv]);
+        return this.conversations.find((item) => item.id === conv.id) || conv;
+      }),
+      catchError(() => of(null))
     );
   }
 
