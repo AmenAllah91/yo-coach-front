@@ -229,7 +229,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__btn:disabled { opacity: .5; cursor: not-allowed; }
     .cd__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
     .cd__btn--primary { border: 1px solid #0c86c8; background: #0c86c8; color: #fff; }
-    .cd__btn--primary:hover:not(:disabled), .cd__btn--primary:active:not(:disabled), .cd__btn--primary:focus-visible { background: var(--yc-logo-blue) !important; background-image: none !important; border-color: var(--yc-logo-blue) !important; color: #fff !important; }
+    /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .cd__btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .cd__btn--primary:hover:not(:disabled), .cd__btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .cd__btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .cd__btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .cd__btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
     @media (max-width: 520px) {
       .cd { padding: 0; align-items: end; }
       .cd__card { width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0; }

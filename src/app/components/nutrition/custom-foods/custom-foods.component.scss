@@ -969,12 +969,30 @@
 .foods-table .food-row--open:focus-visible { outline: 2px solid #44b4df; outline-offset: -2px; }
 .foods-table .food-row--open .col-actions { cursor: default; }
 
-/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
-.modal-footer .confirm-btn.primary:hover:not(:disabled),
-.modal-footer .confirm-btn.primary:active:not(:disabled),
-.modal-footer .confirm-btn.primary:focus-visible {
-  background: var(--yc-logo-blue) !important;
-  background-image: none !important;
-  border-color: var(--yc-logo-blue) !important;
+/* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
+   every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */
+.modal-footer .confirm-btn.primary {
+  background: var(--yc-btn-night) !important;
+  border-color: transparent !important;
   color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow) !important;
+}
+.modal-footer .confirm-btn.primary:hover:not(:disabled),
+.modal-footer .confirm-btn.primary:focus-visible {
+  background: var(--yc-btn-night-hover) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow-hover) !important;
+}
+.modal-footer .confirm-btn.primary:focus-visible {
+  outline: 2px solid #5cc6ff !important;
+  outline-offset: 2px;
+}
+.modal-footer .confirm-btn.primary:active:not(:disabled) {
+  box-shadow: var(--yc-btn-night-shadow-active) !important;
+}
+.modal-footer .confirm-btn.primary:disabled {
+  opacity: .55 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
 }
