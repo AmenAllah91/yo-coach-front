@@ -76,11 +76,13 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   /** MCP lot 4: the "ChatGPT / Claude" tab is for coaches only. */
   isCoach = false;
 
+  // 2026-12-25: names and e-mail come from the account only (they were kept in the browser, so on a shared computer
+  // the next person saw the previous account's ones, and a missing last name kept the previous one).
   profile = {
-    username: sessionStorage.getItem('username') || localStorage.getItem('username') || '',
-    firstName: localStorage.getItem('firstName') || '',
-    lastName: localStorage.getItem('lastName') || '',
-    email: localStorage.getItem('email') || '',
+    username: sessionStorage.getItem('username') || '',
+    firstName: '',
+    lastName: '',
+    email: '',
     photoName: '',
   };
   savedProfile = { ...this.profile };
@@ -1164,8 +1166,6 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       map(() => {
         this.profile = { ...this.profile, firstName, lastName };
         this.savedProfile = { ...this.savedProfile, firstName, lastName };
-        localStorage.setItem('firstName', firstName);
-        localStorage.setItem('lastName', lastName);
         return true;
       }),
       catchError(() => of(false)),
@@ -1247,7 +1247,6 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
         const email = (user?.email || step.email).trim();
         this.profile = { ...this.profile, email };
         this.savedProfile = { ...this.savedProfile, email };
-        localStorage.setItem('email', email);
         this.closeEmailChange(false);
         this.showPopup('success', 'ACCOUNT_EMAIL_CHANGED');
       },

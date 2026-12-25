@@ -491,7 +491,7 @@
                 [class.unit-segment__option--active]="config.defaults.weightUnit !== 'lbs'"
                 (click)="config.defaults.weightUnit = 'kg'"
               >
-                Kg
+                {{ 'UNIT_KG' | translate }}
               </button>
               <button
                 type="button"
@@ -499,7 +499,7 @@
                 [class.unit-segment__option--active]="config.defaults.weightUnit === 'lbs'"
                 (click)="config.defaults.weightUnit = 'lbs'"
               >
-                Lbs
+                {{ 'UNIT_LBS' | translate }}
               </button>
             </div>
           </div>
@@ -513,7 +513,7 @@
                 [class.unit-segment__option--active]="config.defaults.measurementUnit !== 'in'"
                 (click)="config.defaults.measurementUnit = 'cm'"
               >
-                Cm
+                {{ 'UNIT_CM' | translate }}
               </button>
               <button
                 type="button"
@@ -521,7 +521,7 @@
                 [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'"
                 (click)="config.defaults.measurementUnit = 'in'"
               >
-                In
+                {{ 'UNIT_IN' | translate }}
               </button>
             </div>
           </div>
@@ -1013,23 +1013,23 @@
             <div class="units-setting">
               <label class="select-label">{{ 'WEIGHT' | translate }}</label>
               <div class="unit-segment">
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.weightUnit !== 'lbs'" (click)="config.defaults.weightUnit = 'kg'">Kg</button>
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.weightUnit === 'lbs'" (click)="config.defaults.weightUnit = 'lbs'">Lbs</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.weightUnit !== 'lbs'" (click)="config.defaults.weightUnit = 'kg'">{{ 'UNIT_KG' | translate }}</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.weightUnit === 'lbs'" (click)="config.defaults.weightUnit = 'lbs'">{{ 'UNIT_LBS' | translate }}</button>
               </div>
             </div>
             <div class="units-setting">
               <label class="select-label">{{ 'MEASUREMENTS' | translate }}</label>
               <div class="unit-segment">
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.measurementUnit !== 'in'" (click)="config.defaults.measurementUnit = 'cm'">Cm</button>
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'" (click)="config.defaults.measurementUnit = 'in'">In</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.measurementUnit !== 'in'" (click)="config.defaults.measurementUnit = 'cm'">{{ 'UNIT_CM' | translate }}</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.measurementUnit === 'in'" (click)="config.defaults.measurementUnit = 'in'">{{ 'UNIT_IN' | translate }}</button>
               </div>
             </div>
             <!-- 2026-12-09: chosen at sign-up, nowhere to change it afterwards. Saved with the page's « Enregistrer ». -->
             <div class="units-setting">
               <label class="select-label">{{ 'CLIENT_DISTANCE_UNIT' | translate }}</label>
               <div class="unit-segment">
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit !== 'miles'" (click)="config.defaults.distanceUnit = 'km'">Km</button>
-                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit === 'miles'" (click)="config.defaults.distanceUnit = 'miles'">Miles</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit !== 'miles'" (click)="config.defaults.distanceUnit = 'km'">{{ 'UNIT_KM' | translate }}</button>
+                <button type="button" class="unit-segment__option" [class.unit-segment__option--active]="config.defaults.distanceUnit === 'miles'" (click)="config.defaults.distanceUnit = 'miles'">{{ 'UNIT_MILES' | translate }}</button>
               </div>
             </div>
           </div>

@@ -54,6 +54,11 @@ export class JoinComponent implements OnInit {
     return 'join-message:' + this.token;
   }
 
+  /** The click that sent the person to sign in, kept in this tab for an hour (2026-12-25). */
+  private get clickKey(): string {
+    return 'join-click:' + this.token;
+  }
+
   ngOnInit(): void {
     this.token = this.route.snapshot.paramMap.get('token') || '';
     if (!this.token) {
@@ -67,7 +72,10 @@ export class JoinComponent implements OnInit {
         this.link = link;
         this.loading = false;
         this.loadError = !link?.available;
-        if (link?.available && this.route.snapshot.queryParamMap.get('request') === '1' && this.authService.isLoggedIn()) {
+        // 2026-12-25: « ?request=1 » alone sends nothing (any link could make a signed-in client ask this coach): only a
+        // click on « Demander à rejoindre » made in this tab before signing in is sent on the way back.
+        if (link?.available && this.route.snapshot.queryParamMap.get('request') === '1' && this.authService.isLoggedIn()
+          && this.takeClick()) {
           void this.sendRequest();
         }
       },
@@ -83,10 +91,12 @@ export class JoinComponent implements OnInit {
     this.errorKey = '';
     this.rememberMessage();
     if (!this.authService.isLoggedIn()) {
+      this.rememberClick();
       await this.router.navigate(['/register'], { queryParams: { joinToken: this.token } });
       return;
     }
     if (!(await this.authService.getId())) {
+      this.rememberClick();
       const back = new URL(`/join/${encodeURIComponent(this.token)}?request=1`, window.location.origin).toString();
       await this.authService.login(back);
       return;
@@ -129,5 +139,20 @@ export class JoinComponent implements OnInit {
 
   private forgetMessage(): void {
     try { sessionStorage.removeItem(this.messageKey); } catch { /* storage unavailable */ }
+  }
+
+  private rememberClick(): void {
+    try { sessionStorage.setItem(this.clickKey, String(Date.now())); } catch { /* storage unavailable */ }
+  }
+
+  /** True once, when this tab clicked « Demander à rejoindre » less than an hour ago. */
+  private takeClick(): boolean {
+    try {
+      const at = Number(sessionStorage.getItem(this.clickKey));
+      sessionStorage.removeItem(this.clickKey);
+      return at > 0 && Date.now() - at < 60 * 60 * 1000;
+    } catch {
+      return false;
+    }
   }
 }
