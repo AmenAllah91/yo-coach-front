@@ -193,8 +193,10 @@
       [attr.title]="'CALENDAR_HELP' | translate"
       (click)="toggleHelp()"
     ><span class="material-icons" aria-hidden="true">help_outline</span></button>
-    <!-- « Copier une semaine »: the workout week or the nutrition week (both in the week shown: a small menu asks). -->
-    <div class="copy-week" *ngIf="currentView !== 'month' && (canWrite('workout') || canWrite('nutrition'))" (click)="$event.stopPropagation()">
+    <!-- « Copier une semaine »: the workout week or the nutrition week (both in the week shown: a small menu asks).
+         S28: in the week view only, when a program built in the app covers the week shown and can still change (not
+         while the week could not be read, S6). -->
+    <div class="copy-week" *ngIf="copyWeekKinds.length && !periodFailed" (click)="$event.stopPropagation()">
       <button type="button" class="dp-button" aria-haspopup="menu" [attr.aria-expanded]="copyWeekMenu" (click)="onCopyWeekClick($event)">
         <span class="material-icons" aria-hidden="true">content_copy</span>{{ 'CALENDAR_COPY_WEEK' | translate }}
       </button>
@@ -220,9 +222,17 @@
     The month as a follow-up map (lot C, C3): both types at once, each day one line per subject (workout, nutrition,
     tasks, check-ins) whose symbol says how it went, each week its follow-up rate. A click on a day opens it.
   -->
-  <!-- « Fichiers »: the client's PDF / Excel programs, never among the days of the calendar. -->
+  <!-- « Fichiers »: the client's PDF / Excel programs, never among the days of the calendar. S27: « Importer un PDF /
+       Excel » for the kinds the coach may change, the import window of the client profile. -->
   <section class="cal-files" *ngIf="hasSelectedClient() && currentView === 'files' && filesEnabled">
-    <app-program-files-list [clientId]="selectedClient" [kinds]="fileKinds"></app-program-files-list>
+    <app-program-files-list
+      [clientId]="selectedClient"
+      [kinds]="fileKinds"
+      [writable]="importKinds.length > 0"
+      [actions]="fileListActions"
+      [importKinds]="importKinds"
+      (action)="onFileListAction($event)"
+    ></app-program-files-list>
   </section>
 
   <div class="calendar-month month-follow" [class.is-narrow]="narrow" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month'">
@@ -1046,6 +1056,47 @@
 </ng-template>
 
 <!-- MODALS (reste identique) -->
+
+<!-- Calendar check 2026-12-25 (S26): « + » on a day without program, two choices: the library or an empty program. -->
+<div class="modal-overlay" *ngIf="addChoice" (click)="addChoice = null">
+  <div class="modal-container calendar-add-choice" role="dialog" aria-modal="true" aria-labelledby="calendar-add-choice-title"
+       (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="calendar-add-choice-title">{{ 'CALENDAR_ADD_CHOICE_TITLE' | translate }}</h2>
+        <p class="modal-date">{{ addChoice.label }}</p>
+      </div>
+      <button type="button" class="icon-button-circle" (click)="addChoice = null" [attr.aria-label]="'CLOSE' | translate">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="calendar-create-kinds">
+        <button type="button" class="calendar-create-kind" (click)="chooseAdd('library')">
+          <span class="material-icons calendar-create-kind__icon" aria-hidden="true">library_books</span>
+          <span class="calendar-create-kind__title">{{ 'CALENDAR_ADD_FROM_LIBRARY' | translate }}</span>
+          <span class="calendar-create-kind__text">{{ 'CALENDAR_ADD_FROM_LIBRARY_HINT' | translate }}</span>
+        </button>
+        <button type="button" class="calendar-create-kind" (click)="chooseAdd('empty')">
+          <span class="material-icons calendar-create-kind__icon" aria-hidden="true">add_circle_outline</span>
+          <span class="calendar-create-kind__title">{{ 'CALENDAR_ADD_EMPTY' | translate }}</span>
+          <span class="calendar-create-kind__text">{{ 'CALENDAR_ADD_EMPTY_HINT' | translate }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- « Assigner un programme de la bibliothèque »: the one assignment window (libraries, client profile), from the day clicked. -->
+<app-modal-assign-toclient
+  *ngIf="libraryAssign"
+  [assignmentType]="libraryAssign.kind"
+  [chooseProgram]="true"
+  [presetClients]="[libraryAssign.client]"
+  [presetStartDate]="libraryAssign.start"
+  [includeFilePrograms]="libraryAssign.kind === 'workout' ? workoutFileEnabled : nutritionFileEnabled"
+  (assigned)="onLibraryAssigned()"
+  (closeModal)="libraryAssign = null"
+  (cancel)="libraryAssign = null"
+></app-modal-assign-toclient>
 
 <div class="modal-overlay" *ngIf="showCreateProgramModal">
   <div class="modal-container calendar-create-program-modal">

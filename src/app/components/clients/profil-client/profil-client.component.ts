@@ -305,11 +305,20 @@ export class ProfilClientComponent implements OnDestroy {
     this.setTab(file.type === 'workout' ? 'workouts' : 'nutrition');
   }
 
-  /** From the calendar's day panel (lot C): « Envoyer un message » opens the Discussion tab, a check-in its answers. */
+  /**
+   * From the calendar's day panel (lot C): « Envoyer un message » opens the Discussion tab, a check-in its answers; its
+   * « Fichiers » view (calendar check 2026-12-25, S27): the tab of that kind with its import window.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onCalendarAction(action: { type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }): void {
+  onCalendarAction(action: { type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }
+    | { type: 'import'; kind: 'workout' | 'nutrition' }): void {
     if (action.type === 'chat') {
       this.openChatPanel();
+      return;
+    }
+    if (action.type === 'import') {
+      this.setTab(action.kind === 'workout' ? 'workouts' : 'nutrition');
+      this.openFileImport(action.kind);
       return;
     }
     // A check-in not sent yet (2026-12-09): the Check-ins tab, where its line says when it leaves.
@@ -1301,6 +1310,14 @@ export class ProfilClientComponent implements OnDestroy {
         Promise.resolve().then(() => this.openAssignProgramModal(openProgramAssign));
       }
 
+      // The calendar's « Fichiers » view (calendar check 2026-12-25, S27): the import window of that kind (its tab comes
+      // with `tab`), the one of the « Fichiers » of the tab.
+      const openImport = params['openImport'] === 'workout' || params['openImport'] === 'nutrition'
+        ? params['openImport'] as 'workout' | 'nutrition' : null;
+      if (openImport) {
+        Promise.resolve().then(() => this.openFileImport(openImport));
+      }
+
       if (typeof preselectFormId === 'string' && preselectFormId.trim() !== '') {
         this.preselectFormId = preselectFormId;
       }
@@ -1314,10 +1331,10 @@ export class ProfilClientComponent implements OnDestroy {
         });
       }
 
-      if (openAssign || openProgramAssign || openAi || preselectFormId) {
+      if (openAssign || openProgramAssign || openAi || preselectFormId || openImport) {
         this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { openAssign: null },
+          queryParams: { openAssign: null, openImport: null },
           queryParamsHandling: 'merge',
           replaceUrl: true
         });
@@ -3161,6 +3178,12 @@ export class ProfilClientComponent implements OnDestroy {
     // Open the import modal and save+assign ONLY to this client.
     this.showWorkoutTypeModal = false;
     this.openFileWorkoutImportModal();
+  }
+
+  /** The import window of a PDF / Excel program of that kind (from the calendar's « Fichiers » view, S27). */
+  openFileImport(kind: 'workout' | 'nutrition'): void {
+    if (kind === 'workout') this.openFileWorkoutImportModal();
+    else this.openImportNutritionFileFromProfile();
   }
 
   openFileWorkoutImportModal(): void {
