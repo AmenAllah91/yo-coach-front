@@ -3916,3 +3916,84 @@
   border-color: color-mix(in srgb, var(--yc-primary) 25%, transparent);
   box-shadow: none;
 }
+
+/* ── Messages audit 2026-12-25: « See more », search in the messages, read only, managing a group ── */
+.chat-list__more {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 8px 12px 12px;
+  padding: 9px 12px;
+  border: 1px solid light-dark(#e2e8f0, #283342);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-list__more:disabled { opacity: 0.6; cursor: default; }
+
+.chat-search-hits__title {
+  margin: 12px 14px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: light-dark(#64748b, #94a3b8);
+}
+.chat-search-hits__empty { margin: 0 14px 10px; font-size: 13px; color: light-dark(#64748b, #94a3b8); }
+.chat-search-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid light-dark(#f1f5f9, #1f2630);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.chat-search-hit:hover { background: light-dark(#f8fafc, #171a1f); }
+.chat-search-hit__top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.chat-search-hit__top small { color: light-dark(#64748b, #94a3b8); white-space: nowrap; }
+.chat-search-hit__text {
+  font-size: 13px;
+  color: light-dark(#475569, #cbd5e1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-read-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid light-dark(#e2e8f0, #283342);
+  font-size: 13px;
+  color: light-dark(#475569, #cbd5e1);
+}
+.chat-read-only i-feather { width: 16px; height: 16px; }
+
+.gm-row { display: flex; gap: 8px; align-items: center; }
+.gm-row .cm-group-name { flex: 1; min-width: 0; }
+.gm-label { padding: 12px 16px 4px; }
+.gm-remove { margin-inline-start: auto; padding: 6px 10px; font-size: 12px; }
+.gm-delete { background: transparent; border: 1px solid #fca5a5; color: #dc2626; }
+.gm-delete:disabled { opacity: 0.6; }
+
+.am-save-error { display: block; margin: 0 20px 8px; }
+
+.auto-sequence-card--stopped { opacity: 0.75; cursor: default; }
+.auto-sequence-card__stopped {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b45309;
+}
+.auto-sequence-card__stopped i-feather { width: 14px; height: 14px; }
