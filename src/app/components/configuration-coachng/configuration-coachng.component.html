@@ -92,7 +92,7 @@
     <div class="account-part__actions">
       <span class="unsaved-label" *ngIf="hasPasswordChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
       <button class="btn btn--outline" type="button" [disabled]="isChangingPassword || !hasPasswordChanges" (click)="cancelPassword()">{{ 'CANCEL' | translate }}</button>
-      <button class="btn btn--save-dark" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'CHANGE_PASSWORD') | translate }}</button>
+      <button class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'CHANGE_PASSWORD') | translate }}</button>
     </div>
 
     <!-- Help (2026-12-09): the same links as the phone app's settings. -->
@@ -1087,7 +1087,7 @@
   </div>
   <div class="settings-save-bar__actions">
     <button class="btn btn--outline" type="button" [disabled]="saving" (click)="cancelAll()">{{ 'CANCEL' | translate }}</button>
-    <button class="btn btn--save-dark" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
+    <button class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
       {{ (saving ? 'SAVING' : 'SAVE') | translate }}
     </button>
   </div>
@@ -1115,7 +1115,7 @@
       </button>
       <div class="delete-account-modal__actions">
         <button class="btn btn--outline" type="button" [disabled]="step.busy === 'confirming'" (click)="closeEmailChange()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn btn--save-dark" type="submit" [disabled]="!!step.busy">{{ (step.busy === 'confirming' ? 'SAVING' : 'ACCOUNT_EMAIL_CODE_CONFIRM') | translate }}</button>
+        <button class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="submit" [disabled]="!!step.busy">{{ (step.busy === 'confirming' ? 'SAVING' : 'ACCOUNT_EMAIL_CODE_CONFIRM') | translate }}</button>
       </div>
     </form>
   </section>
