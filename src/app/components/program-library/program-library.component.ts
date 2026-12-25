@@ -12,6 +12,7 @@ import {
   PageResponse as ExercisePageResponse,
 } from '../../service/exercise.service';
 import { AuthService } from '../../config/auth.service';
+import { AssistantSignalService } from '../../service/assistant-signal.service';
 import { ScrollLoaderComponent } from '../scroll-loader/scroll-loader.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModalAssignToclientComponent } from '../clients/modal-assign-toclient/modal-assign-toclient.component';
@@ -193,8 +194,12 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
 
   private libraryChanges?: Subscription;
 
+  private assistantLibrary?: Subscription;
+  private readonly assistantSignals = inject(AssistantSignalService);
+
   ngOnDestroy(): void {
     this.libraryChanges?.unsubscribe();
+    this.assistantLibrary?.unsubscribe();
   }
 
   goBack(): void {
@@ -224,6 +229,8 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
     this.loadPrograms();
     // A new program left empty in the editor is being removed: the list reloads once it is gone (or kept).
     this.libraryChanges = this.workoutService.libraryChanged.subscribe(() => this.loadPrograms());
+    // ChatGPT / Claude created a program (2026-12-25): the server tells this page, the list shows it without a reload.
+    this.assistantLibrary = this.assistantSignals.on('LIBRARY').subscribe(() => { this.loadPrograms(); this.loadAllCounts(); });
     this.loadEnums();
     this.loadAllCounts();
     this.coachSettingsService.loadConfig(true).subscribe({

@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Optional, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
+import { AssistantSignalService } from '../../../service/assistant-signal.service';
 import {
   ProgramAssistantChange,
   ProgramAssistantDraft,
@@ -75,7 +76,7 @@ export function changeLine(change: ProgramAssistantChange): ChangeLine {
   templateUrl: './ai-program-proposals.component.html',
   styleUrls: ['./ai-program-proposals.component.scss'],
 })
-export class AiProgramProposalsComponent implements OnInit, OnChanges {
+export class AiProgramProposalsComponent implements OnInit, OnChanges, OnDestroy {
   /** Read again when the dashboard refreshes. */
   @Input() refreshKey = 0;
   @Input() lang = 'fr';
@@ -95,10 +96,19 @@ export class AiProgramProposalsComponent implements OnInit, OnChanges {
     private nutrition: NutritionService,
     private toasts: ToastService,
     private translate: TranslateService,
+    @Optional() private assistantSignals?: AssistantSignalService,
   ) {}
+
+  private assistantSignal?: Subscription;
 
   ngOnInit(): void {
     this.load();
+    // ChatGPT / Claude prepared a program to assign or a change (2026-12-25): the card shows it without a reload.
+    this.assistantSignal = this.assistantSignals?.on('PROGRAMS').subscribe(() => this.load());
+  }
+
+  ngOnDestroy(): void {
+    this.assistantSignal?.unsubscribe();
   }
 
   ngOnChanges(): void {

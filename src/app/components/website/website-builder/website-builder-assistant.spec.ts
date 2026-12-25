@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
+import { AssistantSignalService } from 'app/service/assistant-signal.service';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 import { WebsiteBuilderComponent } from './website-builder.component';
@@ -18,6 +19,7 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
   let fixture: ComponentFixture<WebsiteBuilderComponent>;
   let component: WebsiteBuilderComponent;
   let websites: jasmine.SpyObj<WebsiteService>;
+  let signal: Subject<void>;
 
   const draft: WebsiteAssistantDraft = {
     title: 'Coach perte de poids', slogan: 'Perdre sans régime triste.',
@@ -37,6 +39,7 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
   };
 
   async function create(site: any, waiting: WebsiteAssistantDraft | null, query: Record<string, string> = {}): Promise<void> {
+    signal = new Subject<void>();
     websites = jasmine.createSpyObj<WebsiteService>('WebsiteService',
       ['getMyWebsite', 'getAssistantDraft', 'deleteAssistantDraft', 'saveMyWebsite']);
     websites.getMyWebsite.and.returnValue(of(site ? JSON.parse(JSON.stringify(site)) : site));
@@ -52,6 +55,7 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
         { provide: CoachSettingsService, useValue: { loadConfig: () => of({}) } },
         { provide: CoachSubscriptionStateService, useValue: { websiteLocked: () => of(false) } },
         { provide: AiQuotaService, useValue: { overview: () => of({}) } },
+        { provide: AssistantSignalService, useValue: { on: () => signal } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       ],
     }).compileComponents();
@@ -79,6 +83,13 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     component.saveWebsite();
     const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
     expect(payload.profile.title).toBe('Coach perte de poids');
+  });
+
+  it('the server\'s live signal puts a new draft in the open page at once', async () => {
+    await create(savedSite, null);
+    websites.getAssistantDraft.and.returnValue(of(JSON.parse(JSON.stringify(draft))));
+    signal.next();
+    expect(component.profile.title).toBe('Coach perte de poids');
   });
 
   it('the same draft is not put twice (the coach\'s edits after it stay)', async () => {
