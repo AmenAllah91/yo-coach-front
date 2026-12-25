@@ -11,11 +11,14 @@ import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /**
  * Test 15 (2026-12-19): « Continuer gratuitement ». The trial or the paid period ended without payment: the account is
  * on the free plan, which allows fewer active clients than the coach has. The coach ticks the ones they keep (at most
  * the limit); the others are archived (nothing is erased, they can be reactivated later). Or a plan keeps them all.
+ * Audit 2026-12-25 (point 5): archiving always asks first, with the number of clients archived; with nothing ticked
+ * the question says that every active client goes, and only then the server is told to archive them all.
  */
 @Component({
   selector: 'app-free-plan-keep-clients',
@@ -39,6 +42,7 @@ export class FreePlanKeepClientsComponent implements OnInit, OnDestroy {
     private billing: CoachBillingService,
     private states: CoachSubscriptionStateService,
     private router: Router,
+    private confirmDialog: ConfirmDialogService,
   ) {}
 
   ngOnInit(): void {
@@ -99,12 +103,29 @@ export class FreePlanKeepClientsComponent implements OnInit, OnDestroy {
     return `${client.firstName ?? ''} ${client.lastName ?? ''}`.trim() || client.email || '';
   }
 
-  keep(): void {
+  /** Nothing ticked: every active client would be archived. */
+  get archivesAll(): boolean {
+    return this.kept.size === 0 && this.clients.length > 0;
+  }
+
+  async keep(): Promise<void> {
     if (this.saving || this.kept.size > this.max) return;
+    const archived = this.archivedCount;
+    if (archived > 0) {
+      const all = this.archivesAll;
+      const confirmed = await this.confirmDialog.ask({
+        title: archived === 1 ? 'FREE_PLAN_KEEP_ASK_TITLE_ONE' : 'FREE_PLAN_KEEP_ASK_TITLE_MANY',
+        text: all ? 'FREE_PLAN_KEEP_ASK_ALL_TEXT' : 'FREE_PLAN_KEEP_ASK_TEXT',
+        params: { archived, kept: this.kept.size, total: this.clients.length },
+        confirm: 'FREE_PLAN_KEEP_ASK_CONFIRM',
+        icon: 'archive',
+      });
+      if (!confirmed || this.saving) return;
+    }
     this.saving = true;
     this.saveError = false;
     this.billing
-      .keepClientsOnFreePlan([...this.kept])
+      .keepClientsOnFreePlan([...this.kept], this.archivesAll)
       .pipe(switchMap(() => this.states.refresh()), takeUntil(this.destroy$))
       .subscribe({
         next: () => {
