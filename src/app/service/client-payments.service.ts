@@ -108,6 +108,8 @@ export interface PublicPayment {
   /** Bought from the offer's public link: once paid, `joinUrl` is where they create their account with the coach. */
   newClient: boolean;
   joinUrl: string | null;
+  /** 2026-12-25: CANCELLED because the coach no longer coaches the client (archived, removed, another coach). */
+  closedReason?: 'CLIENT_LEFT' | null;
 }
 
 /** The public buying page of an offer (no sign-in). */
