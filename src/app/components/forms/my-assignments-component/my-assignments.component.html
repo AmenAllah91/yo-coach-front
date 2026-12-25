@@ -432,7 +432,7 @@
                 <span *ngIf="photoSlot(question, pose).uploading" class="photo-slot__busy"><span class="photo-slot__spinner"></span></span>
               </label>
               <span class="photo-slot__pose">{{ poseKey(pose) | translate }}</span>
-              <span *ngIf="photoSlot(question, pose).error" class="photo-slot__error">{{ t('Not sent, try again', 'Non envoyée, réessayez') }}</span>
+              <span *ngIf="photoSlot(question, pose).error" class="photo-slot__error">{{ photoSlot(question, pose).tooBig ? t('Photo too large (10 MB max)', 'Photo trop lourde (10 Mo max)') : t('Not sent, try again', 'Non envoyée, réessayez') }}</span>
               <button *ngIf="photoOf(i, pose) && !photoSlot(question, pose).uploading" type="button" class="photo-slot__remove"
                       [attr.aria-label]="t('Remove', 'Retirer')" (click)="removePhoto(question, i, pose)">✕</button>
             </div>
