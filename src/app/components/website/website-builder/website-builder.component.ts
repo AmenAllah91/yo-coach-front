@@ -329,6 +329,10 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
+    // YoMate (2026-12-25): the photos the coach sent in the chat, in their places.
+    if (draft.profileImage) this.profile = { ...this.profile, image: draft.profileImage };
+    if (draft.logo) this.profile = { ...this.profile, logo: draft.logo };
+    if (draft.heroImage) this.design = normalizeDesign({ ...this.design, heroImage: draft.heroImage });
   }
 
   /** « Annuler »: what was on screen before comes back, and ChatGPT / Claude's draft is thrown away. */

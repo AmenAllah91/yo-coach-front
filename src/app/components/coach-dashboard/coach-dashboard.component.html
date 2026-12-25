@@ -63,6 +63,9 @@
     </div>
   </header>
 
+  <!-- YoMate (2026-12-25): the chat of YoCoach, put forward on the dashboard (the account owner only). -->
+  <app-yomate-card *ngIf="!teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')"></app-yomate-card>
+
   <!-- First steps of a new coach (discover with the example client, then start for real). -->
   <!-- Team of coaches (TEAM-10): the first-steps guide is the head coach's account, not shown to an assistant. -->
   <app-first-steps *ngIf="!teamSpace.isTeamSpace()" class="cdash-first-steps" (exampleChanged)="refresh()" (startAction)="onFirstStep($event)"></app-first-steps>

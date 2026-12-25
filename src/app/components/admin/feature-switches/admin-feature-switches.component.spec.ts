@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
@@ -32,6 +34,7 @@ describe('AdminFeatureSwitchesComponent (2026-12-11)', () => {
       providers: [
         { provide: FeatureSwitchService, useValue: api },
         { provide: ConfirmDialogService, useValue: confirm },
+        provideHttpClient(), provideHttpClientTesting(),
         { provide: ToastService, useValue: jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']) },
       ],
     });

@@ -42,5 +42,10 @@
 <app-support-dialog></app-support-dialog>
 <app-feedback-dialog></app-feedback-dialog>
 
+<!-- YoMate (2026-12-25): the chat of YoCoach, always at hand (the account owner only, while YoCoach has it on). -->
+@if (!teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')) {
+  <app-yomate-chat></app-yomate-chat>
+}
+
 <!-- « Bienvenue, Founding Coach » (2026-12-18): once, after the sign-up or when an admin gave the badge. -->
 <app-founding-welcome></app-founding-welcome>
