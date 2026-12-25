@@ -163,11 +163,21 @@ export class ClientOnboardingComponent implements OnInit {
     let payload: any = this.currentForm?.getRawValue() || { answers: this.questions.filter(q => this.answer(q) !== undefined).map(q => this.toAnswer(q, this.answer(q))) };
     if (this.step === 'profile') payload = { ...payload, currentWeight: this.toKg(payload.currentWeight), goalWeight: this.toKg(payload.goalWeight), mainObjective: (payload.mainObjectives || [])[0] };
     const savingStep = this.step as Exclude<ClientOnboardingStep, 'completed'>;
+    // « Retour » then « Continuer »: a step already done is corrected (2026-12-25); the server keeps the step reached.
+    const reachedIndex = this.state ? this.steps.indexOf(this.state.currentStep) : -1;
+    const correction = reachedIndex > this.index;
+    const nextStep = this.steps[this.index + 1];
     this.saving = true;
     this.onboarding.saveStep(savingStep, payload).pipe(finalize(() => this.saving = false)).subscribe({ next: state => {
       if (savingStep === 'language') this.languages.setLanguage(this.languages.languageNameToCode(payload.language));
       if (state.completed && this.state?.profileUpdate) { this.goToDashboard(); return; }
       if (state.completed) { this.appOffer = 'done'; window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+      if (correction && nextStep && state.currentStep !== savingStep) {
+        // The next step as the client left it (what was typed there and not saved yet is kept).
+        this.state = state; this.step = nextStep; this.submitted = false;
+        window.scrollTo({top: 0, behavior: 'smooth'});
+        return;
+      }
       this.apply(state); window.scrollTo({top: 0, behavior: 'smooth'});
     }, error: error => {
       // The steps moved on elsewhere (in the app, another tab): resume at the right step.
