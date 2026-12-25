@@ -13,7 +13,7 @@ import { UsersService } from '../../../service/users.service';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import {
   AssignmentsApiService, AssignmentStatus, CheckinBulkResult, CheckinPreview, CheckinPreviewItem,
-  FormAssignment, PageResponse,
+  FormAssignment, PageResponse, checkinHasAnswers,
 } from '../services/assignments-api.service';
 import { CheckinInboxService } from '../../../service/checkin-inbox.service';
 import { FormsApiService, SendingPaused } from '../services/forms-api.service';
@@ -51,6 +51,10 @@ export interface CheckinRow {
   days: number;
   /** A send not made yet (« Programmés »): {@code id} is the plan's, {@code dueAt} when it leaves. */
   planned?: ClientScheduleItemDto;
+  /**
+   * G5 2026-12-25: holds the client's answers (sent back for a correction): never withdrawn, the server refuses it.
+   */
+  hasAnswers?: boolean;
 }
 
 /** A client in the client filter (id '' = all clients). */
@@ -330,6 +334,7 @@ export class ManageCheckinsComponent implements OnInit {
       feedbackSeenAt: a.feedbackSeenAt ?? undefined,
       nudgedAt: a.nudgedAt ?? undefined,
       days,
+      hasAnswers: checkinHasAnswers(a),
     };
   }
 
@@ -827,16 +832,26 @@ export class ManageCheckinsComponent implements OnInit {
     void this.confirmBulk('review', ids);
   }
 
+  /** A late check-in the coach may withdraw: never one holding the client's answers (G5 2026-12-25). */
+  canWithdraw(row: CheckinRow | null | undefined): boolean {
+    return !!row && (row.status === 'overdue' || row.status === 'missed') && !row.hasAnswers;
+  }
+
   /** Withdraws the ticked late check-ins. */
   bulkRemoveSelected(): void {
-    const ids = this.rows.filter(r => this.selectedIds.has(r.id) && (r.status === 'overdue' || r.status === 'missed')).map(r => r.id);
+    const ids = this.rows.filter(r => this.selectedIds.has(r.id) && this.canWithdraw(r)).map(r => r.id);
     void this.confirmBulk('cancel', ids);
   }
 
   /** « Remove all » on the missed fold. */
   removeRows(rows: CheckinRow[], event?: Event): void {
     event?.stopPropagation();
-    void this.confirmBulk('cancel', rows.filter(r => r.status === 'overdue' || r.status === 'missed').map(r => r.id));
+    void this.confirmBulk('cancel', rows.filter(r => this.canWithdraw(r)).map(r => r.id));
+  }
+
+  /** « Tout retirer » is offered when at least one missed check-in can go. */
+  get missedWithdrawable(): boolean {
+    return this.missedRows.some(r => this.canWithdraw(r));
   }
 
   private async confirmBulk(kind: 'review' | 'cancel', ids: string[]): Promise<void> {
@@ -858,9 +873,15 @@ export class ManageCheckinsComponent implements OnInit {
     this.bulkMessage = null;
     this.runBulk(kind, ids).pipe(finalize(() => (this.bulkBusy = false))).subscribe({
       next: (res) => {
-        this.bulkMessage = res.failed.length
-          ? this.translate.instant('CHK_BULK_PARTIAL', { done: res.done, failed: res.failed.length })
-          : this.translate.instant('CHK_BULK_DONE', { n: res.done });
+        // G5: the check-ins holding answers are kept by the server, and said apart.
+        const kept = res.kept ?? [];
+        const failed = res.failed.filter(id => !kept.includes(id));
+        this.bulkMessage = [
+          failed.length
+            ? this.translate.instant('CHK_BULK_PARTIAL', { done: res.done, failed: failed.length })
+            : this.translate.instant('CHK_BULK_DONE', { n: res.done }),
+          kept.length ? this.translate.instant('CHK_BULK_KEPT', { n: kept.length }) : '',
+        ].filter(Boolean).join(' ');
         const done = new Set(ids.filter(id => !res.failed.includes(id)));
         this.selectedIds = new Set(Array.from(this.selectedIds).filter(id => !done.has(id)));
         this.loadAssignments();
@@ -1222,6 +1243,19 @@ export class ManageCheckinsComponent implements OnInit {
   /** Something is being saved for the opened check-in: it stays open. */
   get busy(): boolean {
     return this.saving || !!this.detailView?.saving;
+  }
+
+  /**
+   * « Annuler la demande de correction » in the detail (G5 2026-12-25): the check-in is answered again; its row moves
+   * to its list (to review, or reviewed) and stays open.
+   */
+  onCorrectionCanceled(updated: FormAssignment): void {
+    const back: FormAssignment = { ...updated, correctionRequestedAt: null, correctionNote: null, correctedAt: null };
+    this.assignments.set(back.id, back);
+    this.rows = this.rows.map(r => r.id === back.id ? this.toRow(back) : r);
+    this.selectedIds.delete(back.id);
+    if (this.selected?.id === back.id) this.selected = this.rows.find(r => r.id === back.id) ?? this.selected;
+    this.publishCounts();
   }
 
   /** Reviewed (or its comment saved) in the detail: the lists follow, then the next one or the list. */
