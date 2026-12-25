@@ -273,11 +273,14 @@ export function whenProblem(translate: TranslateService, res: { created?: unknow
   const count = (reason: string) => errors.filter((e) => e?.reason === reason).length;
   const open = count('ALREADY_OPEN');
   const same = count('ALREADY_ASSIGNED');
-  const other = errors.length - open - same;
+  // n° 18 2026-12-25: « Une fois » on a day this questionnaire already reaches the client (planned, or sent today).
+  const day = count('SAME_DAY');
+  const other = errors.length - open - same - day;
   const one = errors.length === 1 && !!who;
   const parts: string[] = [];
   if (open) parts.push(translate.instant(one ? 'CIWHEN.P_OPEN_ONE' : 'CIWHEN.P_OPEN', { who, count: open }));
   if (same) parts.push(translate.instant(one ? 'CIWHEN.P_SAME_ONE' : 'CIWHEN.P_SAME', { who, count: same }));
+  if (day) parts.push(translate.instant(one ? 'CIWHEN.P_DAY_ONE' : 'CIWHEN.P_DAY', { who, count: day }));
   if (other) parts.push(translate.instant('CIWHEN.P_OTHER', { count: other }));
   return parts.join(' ');
 }
