@@ -3586,6 +3586,34 @@
 .question-type-sep { height: 1px; margin: 5px 8px; background: light-dark(#e8edf3, #30353a); }
 
 .starter-panel { padding: 18px 16px 20px; }
+
+/* Empty questionnaire (2026-12-25): our model or a blank page, two cards. */
+.start-choice { padding: 22px 16px 24px; }
+.start-choice__title { margin: 0 0 14px; color: light-dark(#111827, #e8ecf6); font-size: 16px; font-weight: 750; }
+.start-choice__cards { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+.start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px;
+  border: 1.5px solid light-dark(#e5e9ef, #34393f);
+  border-radius: 14px;
+  background: light-dark(#fff, #1d2125);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.start-card:hover, .start-card:focus-visible { border-color: #18aae8; box-shadow: 0 0 0 3px light-dark(rgba(24, 170, 232, .14), rgba(24, 170, 232, .22)); outline: none; }
+.start-card__name { color: light-dark(#111827, #e8ecf6); font-size: 15px; font-weight: 750; }
+.start-card__text { color: light-dark(#6b7280, #a7abb4); font-size: 13px; }
+.start-card__list { margin: 6px 0 4px; padding-inline-start: 18px; color: light-dark(#374151, #c9ced6); font-size: 13px; line-height: 1.6; }
+.start-card__go { margin-top: auto; padding-top: 8px; color: light-dark(#0f8fc7, #52b8e4); font-size: 14px; font-weight: 700; }
+@media (max-width: 768px) {
+  .start-choice__cards { grid-template-columns: 1fr; }
+}
 .starter-panel__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .starter-panel__head h3 { margin: 0; color: light-dark(#111827, #e8ecf6); font-size: 15px; font-weight: 750; }
 .starter-panel__head p { margin: 4px 0 0; color: light-dark(#6b7280, #a7abb4); font-size: 13px; }
