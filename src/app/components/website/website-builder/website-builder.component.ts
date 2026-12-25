@@ -31,6 +31,7 @@ import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readIm
 import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { WebsiteWizardComponent, WizardResult } from '../website-wizard/website-wizard.component';
+import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
@@ -1337,7 +1338,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     return url ? `url("${url.replace(/"/g, '%22')}")` : '';
   }
 
-  /** The selected file when it is an image of at most 5 MB; the input is cleared so the same file can be picked again. */
+  /** The selected file when it is an image of at most 20 MB (made lighter before it is sent); the input is cleared so the same file can be picked again. */
   private pickImage(event: Event): File | null {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] || null;
@@ -1348,14 +1349,22 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
       this.uploadError = this.translate.instant('CONTACT_IMAGE_TYPE_ERROR');
       return null;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > WEBSITE_PHOTO_PICK_LIMIT) {
       this.uploadError = this.translate.instant('CONTACT_IMAGE_SIZE_ERROR');
       return null;
     }
     return file;
   }
 
-  private uploadWebsiteImage(file: File, onUploaded: (url: string) => void): void {
+  private async uploadWebsiteImage(picked: File, onUploaded: (url: string) => void): Promise<void> {
+    // Counted from now: « Enregistrer » waits while the photo is made lighter, then sent.
+    this.uploadingCount++;
+    const file = await shrinkWebsitePhoto(picked);
+    if (file.size > WEBSITE_PHOTO_SEND_LIMIT) {
+      this.uploadingCount--;
+      this.uploadError = this.translate.instant('CONTACT_IMAGE_SIZE_ERROR');
+      return;
+    }
     const extension = file.name.includes('.') ? `.${file.name.split('.').pop()}` : '';
     const storedFile = new File(
       [file],
@@ -1363,7 +1372,6 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
       { type: file.type, lastModified: file.lastModified }
     );
     const ownerId = sessionStorage.getItem('userId') || 'coach';
-    this.uploadingCount++;
     this.documentService.uploadFileInPath(storedFile, `coach-websites/${ownerId}`).subscribe({
       next: (url) => {
         this.uploadingCount--;
