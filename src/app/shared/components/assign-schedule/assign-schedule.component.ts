@@ -7,11 +7,13 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import {
   ClientSchedulePreview,
   DateShortcut,
+  OverlapChoice,
   ProgramKind,
   addDaysIso,
   changeSentence,
   daysBetween,
   dateShortcuts,
+  hasPlannedConflict,
   moveShortcuts,
   sameWeekdayAround,
   todayIso,
@@ -52,6 +54,14 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
    * and today, and another weekday proposes the program's own weekday.
    */
   @Input() moveFrom: string | null = null;
+  /**
+   * The assignment window (audit 2026-12-25, G9): a program already planned on the new dates starts after it by default;
+   * « Retirer à la place » is offered here, and the choice goes with the assignment ({@link plannedConflict}). The
+   * windows that create a program for the client do not offer it: the server shifts.
+   */
+  @Input() offerRemove = false;
+  @Input() plannedConflict: OverlapChoice = 'SHIFT';
+  @Output() plannedConflictChange = new EventEmitter<OverlapChoice>();
 
   @Input() startDate = '';
   @Output() startDateChange = new EventEmitter<string>();
@@ -66,6 +76,8 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
   previews: Record<string, ClientSchedulePreview> = {};
   checking = false;
   failed = false;
+  /** The last answer moved or removed a program already planned: « Retirer à la place » is shown (kept while checking). */
+  plannedConflictSeen = false;
   /** The coach picked a date himself: the continuity shortcut no longer takes over. */
   private touched = false;
   private continuityApplied = false;
@@ -78,7 +90,12 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
 
   private get requestKey(): string {
     return [this.kind, this.programId, this.durationDays, this.startDate, this.isFile ? this.endDate : '',
-      this.excludePlanId, this.clientIds.join(',')].join('|');
+      this.excludePlanId, this.clientIds.join(','), this.conflictChoice].join('|');
+  }
+
+  /** What is asked for the programs already planned: only an assignment offers the choice, the others get the default. */
+  private get conflictChoice(): OverlapChoice {
+    return this.offerRemove && this.plannedConflict === 'REMOVE' ? 'REMOVE' : 'SHIFT';
   }
 
   constructor(public schedule: ProgramScheduleService) {}
@@ -110,6 +127,7 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
           endDate: this.isFile ? this.endDate : null,
           clientIds: this.clientIds,
           excludePlanId: this.excludePlanId,
+          plannedConflict: this.conflictChoice,
         }).pipe(
           tap(rows => this.cache.set(key, rows)),
           map(rows => ({ rows: rows as ClientSchedulePreview[] | null, failed: false })),
@@ -121,10 +139,12 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
       this.setChecking(false);
       if (!rows) {
         this.previews = {};
+        if (!failed) this.plannedConflictSeen = false;
         this.previewsChange.emit(this.previews);
         return;
       }
       this.previews = Object.fromEntries(rows.map(row => [row.clientId, row]));
+      this.plannedConflictSeen = hasPlannedConflict(this.previews, this.clientIds);
       this.applyContinuity(rows);
       const end = rows.find(row => row.endDate)?.endDate;
       if (!this.isFile && end && end !== this.endDate) {
@@ -178,6 +198,19 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
     this.endDate = value;
     this.endDateChange.emit(value);
     this.refresh$.next();
+  }
+
+  /** « Retirer à la place » ticked or not: the lines are asked again with the choice (G9). */
+  setRemoveInstead(remove: boolean): void {
+    const choice: OverlapChoice = remove ? 'REMOVE' : 'SHIFT';
+    if (choice === this.plannedConflict) return;
+    this.plannedConflict = choice;
+    this.plannedConflictChange.emit(choice);
+    this.refresh$.next();
+  }
+
+  get showRemoveInstead(): boolean {
+    return this.offerRemove && !this.excludePlanId && this.plannedConflictSeen;
   }
 
   /** The check failed: try again. */
@@ -256,7 +289,7 @@ export class AssignScheduleComponent implements OnInit, OnChanges, OnDestroy {
   /** A new check: the lines of other dates go at once (never shown next to dates they were not computed for). */
   private beginCheck(): void {
     const key = [this.kind, this.programId, this.durationDays, this.startDate, this.isFile ? this.endDate : '',
-      this.excludePlanId].join('|');
+      this.excludePlanId, this.conflictChoice].join('|');
     if (key !== this.lastKey) {
       this.lastKey = key;
       if (Object.keys(this.previews).length) {
