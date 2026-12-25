@@ -128,9 +128,8 @@ export class ClientService {
     } : {});
   }
 
-  createClient(client: Client): Observable<Client> {
-    return this.http.post<Client>(this.apiUrl, client);
-  }
+  // 2026-12-25 (audit n° 3): no more « createClient »: the server no longer makes a client account by hand (unused
+  // here; a client always comes through an invitation).
 
   updateClient(id: string, client: Client): Observable<Client> {
     return this.http.put<Client>(`${this.apiUrl}/${id}`, client);
