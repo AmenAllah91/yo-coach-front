@@ -26,6 +26,7 @@ import { isHabit, isTaskDone, openClientTask } from '../shared/client-task-utils
 import { fileProgramWeek, isFilePlan, programFileTypeOfPlan } from '@shared/models/program-file-check';
 import { isoDate } from '@shared/models/program-schedule';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { loadErrorText } from '@shared/models/http-error-message';
 
 /** A file program covering today (audit PDF/Excel 2026-11-23, G3). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -220,7 +221,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       error: error => {
         if (request !== this.loadRequest) return;
         this.status = 'error';
-        this.errorMessage = error?.message || this.somethingWentWrong;
+        // 2026-12-25: never Angular's technical text (« Http failure response for … »).
+        this.errorMessage = loadErrorText(error, this.somethingWentWrong);
       },
     }));
   }

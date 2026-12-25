@@ -21,6 +21,7 @@ import {
   mealMacros, mealPortion, mealReportStatus, planDate, portionLabel, programWeek, targetTotals,
 } from '../shared/client-plan-utils';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { loadErrorText } from '@shared/models/http-error-message';
 
 /** A day with only macros (no meal): one free photo of the day, sent as the meal « day » (CE MealDayServiceImpl.DAY_PHOTO_ID). */
 const DAY_PHOTO = { id: 'day', name: '' };
@@ -189,7 +190,8 @@ export class ClientNutritionComponent implements OnInit, OnDestroy {
           this.openInitialTarget();
         }));
       },
-      error: err => { this.loading = false; this.error = err?.message || this.somethingWentWrong; },
+      // 2026-12-25: never Angular's technical text (« Http failure response for … »).
+      error: err => { this.loading = false; this.error = loadErrorText(err, this.somethingWentWrong); },
     });
   }
 
