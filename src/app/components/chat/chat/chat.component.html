@@ -124,7 +124,7 @@
         <button *ngIf="isMobile" class="chat-icon-btn app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="backToList()">
           <i-feather name="arrow-left"></i-feather>
         </button>
-        <div class="chat-header__info" [class.chat-header__info--clickable]="selectedConv && !selectedConv.isGroup" (click)="openClientProfilePage()">
+        <div class="chat-header__info" [class.chat-header__info--clickable]="selectedConv && !selectedConv.isGroup && selectedClientId !== selectedConv.coachId" (click)="openClientProfilePage()">
           <ng-container *ngIf="selectedConv.isGroup; else singleHeader">
             <div class="chat-avatar chat-avatar--group chat-avatar--sm"><i-feather name="users"></i-feather></div>
             <div>

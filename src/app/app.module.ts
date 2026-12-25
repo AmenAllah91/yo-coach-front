@@ -15,7 +15,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterModule, withPreloading } from '@angular/router';
 import { PublicPagesPreloading } from './config/public-pages-preloading';
-import { AuthInterceptor } from '@config/AuthInterceptor';
+import { AuthInterceptor, sendsTokenTo } from '@config/AuthInterceptor';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { FeatherModule } from 'angular-feather';
@@ -60,7 +60,8 @@ export function HttpLoaderFactory(http: HttpClient) {
   return createTranslateLoader(http);
 }
 
-function initializeKeycloakAndSync(
+/** Exported for its test (2026-12-25): the token rule given to Keycloak's own interceptor. */
+export function initializeKeycloakAndSync(
   keycloak: KeycloakService,
   authService: AuthService,
   http: HttpClient,
@@ -99,6 +100,9 @@ function initializeKeycloakAndSync(
         onLoad: 'check-sso',
         checkLoginIframe: false,
       },
+      // 2026-12-25: Keycloak's own interceptor (KeycloakAngularModule) added the token to every request, whatever the
+      // site; like ours (AuthInterceptor), it now adds it only for this site and the YoCoach servers.
+      shouldAddToken: (request) => sendsTokenTo(request.url),
     }).catch(err => {
       console.error('Keycloak initialization failed:', err);
       return false;

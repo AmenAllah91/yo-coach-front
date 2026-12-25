@@ -49,7 +49,18 @@ export class ChatWebsocketService {
       },
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
-      heartbeatOutgoing: 4000
+      heartbeatOutgoing: 4000,
+      // 2026-12-25: the server refuses an expired token at CONNECT (it accepted one before): take a fresh one at
+      // each (re)connection, like the notifications socket; the one read above expires after a few minutes.
+      beforeConnect: async () => {
+        try {
+          await this.authService.updateToken(); // renewed if it expires within 20 s (no HTTP call may have done it)
+          const fresh = await this.authService.getToken();
+          if (fresh && this.stompClient) this.stompClient.connectHeaders = { Authorization: `Bearer ${fresh}` };
+        } catch (error) {
+          console.error('[CHAT] token refresh failed', error);
+        }
+      }
     });
 
     this.stompClient.onConnect = () => {
