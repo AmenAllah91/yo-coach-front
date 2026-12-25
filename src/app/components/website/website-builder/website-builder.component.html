@@ -5,15 +5,18 @@
       <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
       <div class="wb-topbar__copy">
         <h1>{{ 'COACH_WEBSITE' | translate }}</h1>
-        <button type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainEnabled && customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
+        <!-- 2026-12-25: while the coach's site is on its way, no « https://….yo-coach.app » nor « Non enregistré ». -->
+        <span class="wb-address wb-address--loading" *ngIf="loading" aria-hidden="true"></span>
+        <button *ngIf="!loading" type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainEnabled && customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
           <i-feather name="globe"></i-feather><span>{{ publicSiteUrl }}</span>
         </button>
       </div>
     </div>
 
     <div class="wb-topbar__actions">
-      <span class="wb-state wb-state--preview" *ngIf="brandingLocked">{{ 'PRO_PREVIEW_STATE' | translate }}</span>
-      <span class="wb-state" *ngIf="!brandingLocked" [ngClass]="{
+      <span class="wb-state wb-state--preview" *ngIf="brandingLocked && !loading">{{ 'PRO_PREVIEW_STATE' | translate }}</span>
+      <span class="wb-state wb-state--saving" *ngIf="loading" role="status">{{ 'LOADING' | translate }}</span>
+      <span class="wb-state" *ngIf="!brandingLocked && !loading" [ngClass]="{
         'wb-state--saving': saving,
         'wb-state--dirty': !saving && (dirty || !hasSavedSite),
         'wb-state--ok': !saving && !dirty && hasSavedSite
@@ -31,10 +34,10 @@
       <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading">
         <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
       </button>
-      <button type="button" class="wb-button" (click)="openPreview()">
+      <button type="button" class="wb-button" (click)="openPreview()" [disabled]="loading">
         <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
       </button>
-      <button *ngIf="!brandingLocked" type="button" class="wb-button" (click)="openPublicSite()" [disabled]="!hasSavedSite || !published" [title]="hasSavedSite ? '' : ('WB_SAVE_FIRST' | translate)">
+      <button *ngIf="!brandingLocked" type="button" class="wb-button" (click)="openPublicSite()" [disabled]="loading || !hasSavedSite || !published" [title]="loading || hasSavedSite ? '' : ('WB_SAVE_FIRST' | translate)">
         <i-feather name="external-link"></i-feather><span>{{ 'WB_OPEN_SITE' | translate }}</span>
       </button>
       <button *ngIf="brandingLocked" type="button" class="wb-button wb-button--primary" (click)="goPublishWithPro()" [disabled]="loading">
