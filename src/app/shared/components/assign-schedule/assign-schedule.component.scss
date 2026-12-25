@@ -249,6 +249,25 @@
   ::ng-deep svg { width: 16px; height: 16px; }
 }
 
+/* « Retirer à la place » (audit 2026-12-25, G9): a program already planned starts after the new one by default. */
+.as-remove-instead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid light-dark(#e2e8f0, #283342);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.45;
+  color: light-dark(#0f172a, #e8ecf6);
+
+  input { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; accent-color: #0c86c8; cursor: pointer; }
+}
+
+.as-remove-instead-title { display: block; font-weight: 600; }
+.as-remove-instead-hint { display: block; color: light-dark(#64748b, #94a3b8); font-size: 12px; }
+
 @media (max-width: 520px) {
   .as-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

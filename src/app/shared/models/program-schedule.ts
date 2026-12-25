@@ -303,9 +303,20 @@ export function changeSentence(change: ScheduleChange, formatDate: (iso: string)
     return { key: 'ASSIGN_FLOW.CHANGE_PAUSED', params: { name: change.programName || '', date: formatDate(change.newStartDate || ''), end: formatDate(change.newEndDate || change.endDate) } };
   }
   if (change.kind === 'SHIFTED') {
-    return { key: 'ASSIGN_FLOW.CHANGE_SHIFTED', params: { name: change.programName || '', date: formatDate(change.newStartDate || change.startDate) } };
+    // « X » (prévu le 20 janv.) sera décalé au 29 janv. (audit 2026-12-25, G9)
+    return {
+      key: 'ASSIGN_FLOW.CHANGE_SHIFTED_TO',
+      params: { name: change.programName || '', date: formatDate(change.startDate), newDate: formatDate(change.newStartDate || change.startDate) },
+    };
   }
   if (change.kind === 'REMOVED') {
+    // What goes with it, said before the click (G9): « X » sera retiré : 105 jours préparés seront supprimés.
+    if (change.preparedDaysLost > 0) {
+      return {
+        key: change.preparedDaysLost === 1 ? 'ASSIGN_FLOW.CHANGE_REMOVED_LOST_ONE' : 'ASSIGN_FLOW.CHANGE_REMOVED_LOST',
+        params: { name: change.programName || '', date: formatDate(change.startDate), count: change.preparedDaysLost },
+      };
+    }
     return { key: 'ASSIGN_FLOW.CHANGE_REMOVED', params: { name: change.programName || '', date: formatDate(change.startDate) } };
   }
   const date = formatDate(change.newEndDate || change.endDate);
@@ -378,6 +389,14 @@ export function movedChanges(preview: ClientSchedulePreview | null | undefined, 
   const shifts = overlap === 'SHIFT' ? preview?.shifts || [] : [];
   const shifted = new Set(shifts.map(change => change.programId));
   return [...shifts, ...changes.filter(change => !shifted.has(change.programId))];
+}
+
+/**
+ * A new program would move (SHIFT) or remove (REMOVE) a program already planned on its dates, for one of these clients:
+ * the assignment window offers « Retirer à la place » (audit 2026-12-25, G9).
+ */
+export function hasPlannedConflict(previews: Record<string, ClientSchedulePreview | undefined>, clientIds: string[]): boolean {
+  return clientIds.some(id => (previews[id]?.changes || []).some(change => change.kind === 'SHIFTED' || change.kind === 'REMOVED'));
 }
 
 /** A program removed or cut: the coach confirms first; a shift or a pause loses nothing and saves at once. */

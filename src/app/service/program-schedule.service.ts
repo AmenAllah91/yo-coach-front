@@ -8,6 +8,7 @@ import { forgetAllDayWindowPlans } from '@shared/program-calendar/day-window-pre
 import {
   AssignResult,
   ClientSchedulePreview,
+  OverlapChoice,
   ShiftPreview,
   ShiftResult,
   ProgramKind,
@@ -32,6 +33,11 @@ export interface SchedulePreviewRequest {
   clientIds: string[];
   /** The client program whose dates change ("Modifier les dates"). */
   excludePlanId?: string | null;
+  /**
+   * A new program: what happens to the programs already planned on its dates (audit 2026-12-25, G9). SHIFT (the
+   * server's default): they start after it; REMOVE: they are removed, with their days prepared.
+   */
+  plannedConflict?: OverlapChoice | null;
 }
 
 export interface AssignRequest {
@@ -40,6 +46,8 @@ export interface AssignRequest {
   startDate: string;
   endDate?: string | null;
   clientIds: string[];
+  /** As in the preview: SHIFT (default) or REMOVE. */
+  plannedConflict?: OverlapChoice | null;
 }
 
 /**
@@ -118,6 +126,7 @@ export class ProgramScheduleService {
       endDate: request.endDate || null,
       clientIds: request.clientIds,
       excludePlanId: request.excludePlanId || null,
+      plannedConflict: request.plannedConflict || null,
     }, { headers: SKIP_LOADER });
   }
 
@@ -128,6 +137,7 @@ export class ProgramScheduleService {
       startDate: request.startDate,
       endDate: request.endDate || null,
       clientIds: request.clientIds,
+      plannedConflict: request.plannedConflict || null,
     }, { headers: SKIP_LOADER });
   }
 
