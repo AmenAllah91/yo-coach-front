@@ -1,0 +1,374 @@
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, effect, inject, untracked } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+import { DocumentService } from 'app/service/document.service';
+import {
+  YoMateConversation, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
+} from 'app/service/yomate.service';
+import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
+import { YoMateMarkComponent } from './yomate-mark.component';
+
+/** A photo chosen in the box, before it is sent. */
+interface PickedPhoto {
+  file: File;
+  thumb: string;
+}
+
+/** Largest side of the preview YoMate looks at (the site gets the full photo). */
+const PREVIEW_SIDE = 1024;
+const POLL_MS = 2500;
+/** After this, the chat stops waiting and tells the coach to come back. */
+const POLL_LIMIT_MS = 4 * 60 * 1000;
+const MAX_PHOTOS = 4;
+
+/**
+ * YoMate (2026-12-25): the chat of YoCoach, always at hand. A button at the bottom right opens it over any page; the
+ * dashboard card opens it too. The coach writes and sends photos, YoMate answers and prepares (step 1: the website, as
+ * a draft that « Voir mon site » opens in the builder).
+ */
+@Component({
+  selector: 'app-yomate-chat',
+  standalone: true,
+  imports: [CommonModule, FormsModule, TranslateModule, YoMateMarkComponent],
+  templateUrl: './yomate-chat.component.html',
+  styleUrls: ['./yomate-chat.component.scss'],
+})
+export class YoMateChatComponent implements OnDestroy {
+  readonly yomate = inject(YoMateService);
+  private readonly documents = inject(DocumentService);
+  private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
+
+  @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
+  @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
+
+  status: YoMateStatus | null = null;
+  conversation: YoMateConversation | null = null;
+  history: YoMateSummary[] = [];
+  showHistory = false;
+  text = '';
+  photos: PickedPhoto[] = [];
+  sending = false;
+  error = '';
+  /** The coach's message shown at once, while it is sent. */
+  outgoing: YoMateTurn | null = null;
+
+  readonly suggestions = ['YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_DESIGN', 'YOMATE.SUGGEST_PHOTOS'];
+
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private pollStarted = 0;
+
+  constructor() {
+    // Only « open » is watched; what the opening does (the suggestion taken from the card...) is not.
+    effect(() => {
+      if (this.yomate.open()) {
+        untracked(() => this.onOpen());
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  get isOpen(): boolean {
+    return this.yomate.open();
+  }
+
+  /** YoMate can be used now (switched on and in the plan). Unknown plan: the server decides at the first message. */
+  get usable(): boolean {
+    return !!this.status && this.status.enabled && (!this.status.reason || this.status.reason === 'UNKNOWN');
+  }
+
+  /** No credit left at all: nothing can be sent until the month's credits come back or a pack is bought. */
+  get noCredits(): boolean {
+    return !!this.status && this.status.total !== null && this.status.total <= 0;
+  }
+
+  /** The cost of a message, shown under the box. */
+  get messageCost(): number {
+    return this.status?.prices?.['MESSAGE'] ?? 1;
+  }
+
+  get turns(): YoMateTurn[] {
+    const turns = this.conversation?.turns ?? [];
+    return this.outgoing ? [...turns, this.outgoing] : turns;
+  }
+
+  get waiting(): boolean {
+    return this.sending || !!this.conversation?.pending;
+  }
+
+  get canSend(): boolean {
+    return this.usable && !this.waiting && !this.conversation?.full && !this.noCredits
+      && (!!this.text.trim() || this.photos.length > 0);
+  }
+
+  toggle(): void {
+    this.yomate.open.set(!this.yomate.open());
+  }
+
+  close(): void {
+    this.yomate.open.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen) this.close();
+  }
+
+  private onOpen(): void {
+    const suggestion = this.yomate.draft();
+    if (suggestion) {
+      this.text = suggestion;
+      this.yomate.draft.set('');
+      if (this.conversation && !this.conversation.pending) this.newConversation(false);
+    }
+    this.loadStatus();
+    setTimeout(() => this.box?.nativeElement.focus(), 50);
+  }
+
+  private loadStatus(): void {
+    this.yomate.status().subscribe({
+      next: (status) => (this.status = status),
+      error: () => (this.status = {
+        enabled: true, reason: 'UNKNOWN', monthlyLimit: null, monthlyLeft: 0, bought: 0, total: null, resetAt: null, prices: {},
+      }),
+    });
+  }
+
+  // ------------------------------------------------------------------ conversations
+
+  openHistory(): void {
+    this.showHistory = !this.showHistory;
+    if (this.showHistory) {
+      this.yomate.list().subscribe({ next: (list) => (this.history = list), error: () => (this.history = []) });
+    }
+  }
+
+  newConversation(focus = true): void {
+    this.stopPolling();
+    this.conversation = null;
+    this.showHistory = false;
+    this.error = '';
+    if (focus) setTimeout(() => this.box?.nativeElement.focus(), 0);
+  }
+
+  openConversation(item: YoMateSummary): void {
+    this.showHistory = false;
+    this.error = '';
+    this.yomate.get(item.id).subscribe({
+      next: (c) => {
+        this.conversation = c;
+        this.scrollDown();
+        if (c.pending) this.poll();
+      },
+      error: () => (this.error = this.translate.instant('YOMATE.ERROR_GENERIC')),
+    });
+  }
+
+  deleteConversation(item: YoMateSummary, event: Event): void {
+    event.stopPropagation();
+    this.yomate.delete(item.id).subscribe({
+      next: () => {
+        this.history = this.history.filter((h) => h.id !== item.id);
+        if (this.conversation?.id === item.id) this.newConversation(false);
+      },
+    });
+  }
+
+  useSuggestion(key: string): void {
+    this.text = this.translate.instant(key);
+    this.box?.nativeElement.focus();
+  }
+
+  // ------------------------------------------------------------------ photos
+
+  pickPhotos(): void {
+    this.fileInput?.nativeElement.click();
+  }
+
+  async onFiles(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.error = '';
+    for (const file of files) {
+      if (this.photos.length >= MAX_PHOTOS) {
+        this.error = this.translate.instant('YOMATE.ERROR_TOO_MANY_PHOTOS', { max: MAX_PHOTOS });
+        break;
+      }
+      if (!file.type.startsWith('image/') || file.size > WEBSITE_PHOTO_PICK_LIMIT) {
+        this.error = this.translate.instant('YOMATE.ERROR_PHOTO');
+        continue;
+      }
+      this.photos.push({ file, thumb: URL.createObjectURL(file) });
+    }
+  }
+
+  removePhoto(index: number): void {
+    URL.revokeObjectURL(this.photos[index].thumb);
+    this.photos.splice(index, 1);
+  }
+
+  /** Each photo: the full one goes to the coach's files (for the site), a small one goes to YoMate's eyes. */
+  private async uploadPhotos(): Promise<YoMatePhotoInput[]> {
+    const ownerId = sessionStorage.getItem('userId') || 'coach';
+    const sent: YoMatePhotoInput[] = [];
+    for (const picked of this.photos) {
+      const full = await shrinkWebsitePhoto(picked.file);
+      if (full.size > WEBSITE_PHOTO_SEND_LIMIT) throw new Error('PHOTO_TOO_BIG');
+      const extension = full.name.includes('.') ? `.${full.name.split('.').pop()}` : '';
+      const stored = new File([full], `yomate-${Date.now()}-${Math.random().toString(36).slice(2, 10)}${extension}`,
+        { type: full.type });
+      const url = await firstValueFrom(this.documents.uploadFileInPath(stored, `coach-websites/${ownerId}`, true));
+      let preview: string | null = null;
+      let mediaType: string | null = null;
+      try {
+        const small = await shrinkWebsitePhoto(picked.file, PREVIEW_SIDE);
+        if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(small.type)) {
+          preview = await fileToBase64(small);
+          mediaType = small.type;
+        }
+      } catch {
+        preview = null; // YoMate then only knows the file name
+      }
+      sent.push({ url, name: picked.file.name, preview, mediaType });
+    }
+    return sent;
+  }
+
+  // ------------------------------------------------------------------ send
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      this.send();
+    }
+  }
+
+  async send(): Promise<void> {
+    if (!this.canSend) return;
+    const text = this.text.trim();
+    this.sending = true;
+    this.error = '';
+    this.outgoing = {
+      role: 'coach', text, actions: [], error: false, at: new Date().toISOString(),
+      photos: this.photos.map((p, i) => ({ id: `new${i}`, url: p.thumb, name: p.file.name })),
+    };
+    this.text = '';
+    this.scrollDown();
+    let photos: YoMatePhotoInput[];
+    try {
+      photos = await this.uploadPhotos();
+    } catch {
+      this.failSend(text, this.translate.instant('YOMATE.ERROR_UPLOAD'));
+      return;
+    }
+    const request = this.conversation
+      ? this.yomate.send(this.conversation.id, text, photos)
+      : this.yomate.start(text, photos);
+    request.subscribe({
+      next: (c) => {
+        this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+        this.photos = [];
+        this.outgoing = null;
+        this.sending = false;
+        this.conversation = c;
+        if (this.status && this.status.total !== null) {
+          this.status = { ...this.status, total: Math.max(0, this.status.total - this.messageCost) };
+        }
+        this.scrollDown();
+        this.poll();
+      },
+      error: (e) => this.failSend(text, this.messageOf(e)),
+    });
+  }
+
+  private failSend(text: string, message: string): void {
+    this.outgoing = null;
+    this.sending = false;
+    this.text = text;
+    this.error = message;
+  }
+
+  /** The answer is written in the background: read the conversation again until it is there. */
+  private poll(): void {
+    this.stopPolling();
+    this.pollStarted = Date.now();
+    const tick = () => {
+      const id = this.conversation?.id;
+      if (!id || !this.conversation?.pending) return;
+      if (Date.now() - this.pollStarted > POLL_LIMIT_MS) {
+        this.error = this.translate.instant('YOMATE.ERROR_SLOW');
+        return;
+      }
+      this.yomate.get(id).subscribe({
+        next: (c) => {
+          if (this.conversation?.id !== id) return;
+          const before = this.conversation.turns.length;
+          this.conversation = c;
+          if (c.turns.length !== before) this.scrollDown();
+          if (c.pending) this.pollTimer = setTimeout(tick, POLL_MS);
+          else this.loadStatus(); // the credits YoMate's actions took
+        },
+        error: () => (this.pollTimer = setTimeout(tick, POLL_MS * 2)),
+      });
+    };
+    this.pollTimer = setTimeout(tick, POLL_MS);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  private messageOf(e: any): string {
+    const code = e?.error?.code;
+    switch (code) {
+      case 'YOMATE_NOT_ENOUGH_CREDITS':
+        this.loadStatus();
+        return this.noCreditsText(e?.error?.resetAt ?? this.status?.resetAt ?? null);
+      case 'AI_QUOTA_REACHED':
+        return this.translate.instant(e?.error?.reason === 'READ_ONLY' ? 'YOMATE.LOCK_READ_ONLY' : 'YOMATE.ERROR_GENERIC');
+      case 'YOMATE_CONVERSATION_FULL':
+        return this.translate.instant('YOMATE.FULL');
+      case 'AI_DISABLED':
+        return this.translate.instant('YOMATE.LOCK_OFF');
+      case 'AI_BUDGET_REACHED':
+        return this.translate.instant('YOMATE.PAUSE');
+      case 'AI_RATE_LIMITED':
+        return this.translate.instant('YOMATE.ERROR_RATE');
+      case 'AI_INPUT_TOO_LONG':
+        return this.translate.instant('YOMATE.ERROR_TOO_LONG');
+      default:
+        return this.translate.instant(e?.status === 409 ? 'YOMATE.ERROR_BUSY' : 'YOMATE.ERROR_GENERIC');
+    }
+  }
+
+  /** The gentle message when no credit is left, with the day the month's credits come back when known. */
+  noCreditsText(resetAt: string | null): string {
+    if (!resetAt) return this.translate.instant('YOMATE.NO_CREDITS');
+    const date = new Date(resetAt).toLocaleDateString(this.translate.currentLang || 'fr', { day: 'numeric', month: 'long' });
+    return this.translate.instant('YOMATE.NO_CREDITS_UNTIL', { date });
+  }
+
+  // ------------------------------------------------------------------ actions
+
+  openWebsite(): void {
+    this.close();
+    this.router.navigate(['/websites/create']);
+  }
+
+  private scrollDown(): void {
+    setTimeout(() => {
+      const el = this.scroller?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 0);
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
+    this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+  }
+}

@@ -17,6 +17,8 @@ import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feed
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/founding-welcome.component';
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
+import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -38,6 +40,7 @@ import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-c
     FeedbackDialogComponent,
     PostCreateAssignComponent,
     FoundingWelcomeComponent,
+    YoMateChatComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit {
@@ -48,7 +51,8 @@ export class MainLayoutComponent implements OnInit {
   constructor(
     private coachSettingsService: CoachSettingsService,
     private languageService: LanguageService,
-    private featureSwitches: FeatureSwitchService,
+    readonly featureSwitches: FeatureSwitchService,
+    readonly teamSpace: TeamSpaceService,
   ) {}
 
   ngOnInit(): void {

@@ -209,6 +209,10 @@ export interface WebsiteAssistantDraft extends WebsiteAiDraft {
   language?: string | null;
   slug?: string | null;
   createdAt?: string | null;
+  /** YoMate (2026-12-25): photos the coach sent in the chat, put in their places (null = the page's photo stays). */
+  profileImage?: string | null;
+  logo?: string | null;
+  heroImage?: string | null;
 }
 
 @Injectable({

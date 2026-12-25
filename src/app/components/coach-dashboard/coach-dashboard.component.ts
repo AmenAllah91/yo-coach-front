@@ -33,6 +33,8 @@ import { PaymentsWidgetComponent } from './payments-widget/payments-widget.compo
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
 import { AiProgramProposalsComponent } from './ai-program-proposals/ai-program-proposals.component';
+import { YoMateCardComponent } from '../yomate/yomate-card.component';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ClientPickerComponent } from './client-picker/client-picker.component';
 import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsAction, FirstStepsComponent } from './first-steps/first-steps.component';
@@ -52,6 +54,7 @@ const STALE_AFTER_MS = 60_000;
   imports: [
     IfFeatureOnDirective,
     AiProgramProposalsComponent,
+    YoMateCardComponent,
     CommonModule,
     RouterLink,
     TranslateModule,
@@ -77,6 +80,7 @@ const STALE_AFTER_MS = 60_000;
 export class CoachDashboardComponent implements OnInit {
   /** Team of coaches (TEAM-10). */
   readonly teamSpace = inject(TeamSpaceService);
+  readonly featureSwitches = inject(FeatureSwitchService);
   /** 2026-12-18: the small Founding Coach tag under « Hello » (never in a head coach's team space). */
   readonly founding = inject(FoundingWelcomeService).isFoundingCoach;
   readonly widgets = DASHBOARD_WIDGETS;
