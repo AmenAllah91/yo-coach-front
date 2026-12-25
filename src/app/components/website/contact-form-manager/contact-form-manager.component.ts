@@ -25,6 +25,7 @@ import { DocumentService } from 'app/service/document.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PublicContactFormComponent, pagesOf } from '../public-contact-form/public-contact-form.component';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
+import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
 
 export const CONTACT_MESSAGE_MAX = 500;
 
@@ -706,21 +707,29 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   async onCoverSelected(event: Event): Promise<void> {
     if (this.saving || this.processingCover) return;
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
+    const picked = input.files?.[0];
+    if (!picked) return;
     this.uploadError = '';
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name) ||
-        !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!/\.(jpe?g|png|webp)$/i.test(picked.name) ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(picked.type)) {
       this.uploadError = this.translate.instant('CONTACT_IMAGE_TYPE_ERROR');
       input.value = '';
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (picked.size > WEBSITE_PHOTO_PICK_LIMIT) {
       this.uploadError = this.translate.instant('CONTACT_IMAGE_SIZE_ERROR');
       input.value = '';
       return;
     }
     this.processingCover = true;
+    // The cover is made lighter before it is sent (a phone photo of 4000 px slowed the public form down).
+    const file = await shrinkWebsitePhoto(picked);
+    if (file.size > WEBSITE_PHOTO_SEND_LIMIT) {
+      this.uploadError = this.translate.instant('CONTACT_IMAGE_SIZE_ERROR');
+      input.value = '';
+      this.processingCover = false;
+      return;
+    }
     const objectUrl = URL.createObjectURL(file);
     try {
       await new Promise<void>((resolve, reject) => {
