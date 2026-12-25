@@ -204,7 +204,6 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   starterPicks = new Set<string>(defaultStarterPicks(availableStarters([], () => '')));
   showStarterModal = false;
   /** The coach chose a blank page: the empty check-in shows the add-question button again. */
-  starterSkipped = false;
 
   ngOnInit(): void {
     this.formId = this.route.snapshot.paramMap.get('id');
@@ -456,22 +455,6 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
     return availableStarters(this.questions.map(q => q.text), this.tr);
   }
 
-  /** Our model: the usual ready-made questions, shown as a plain list on an empty questionnaire. */
-  get modelStarters(): CheckInStarter[] {
-    return this.starters.filter(s => s.picked);
-  }
-
-  /** « Use this model »: the usual questions go straight in, the coach edits them afterwards. */
-  useModel(): void {
-    this.starterPicks = defaultStarterPicks(this.starters);
-    this.addStarters();
-  }
-
-  /** An empty check-in opens on the ready-made questions (not while an existing one is still loading). */
-  get showStarterInline(): boolean {
-    return this.hasLoadedInitialData && !this.isLoading && !this.starterSkipped && this.questions.length === 0;
-  }
-
   startersOf(block: StarterBlock): CheckInStarter[] {
     return this.starters.filter(s => s.block === block);
   }
@@ -526,16 +509,6 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
 
   closeStarterModal(): void {
     this.showStarterModal = false;
-  }
-
-  skipStarters(): void {
-    this.starterSkipped = true;
-  }
-
-  /** « Blank page »: the editor opens with the add-question menu already open, so the coach picks a kind straight away. */
-  startBlank(): void {
-    this.skipStarters();
-    setTimeout(() => document.getElementById('add-question-button')?.click());
   }
 
   /** The ticked questions become ordinary questions, at the end (of the chosen part, when there are parts). */

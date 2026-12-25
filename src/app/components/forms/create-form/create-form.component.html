@@ -125,26 +125,9 @@
           </div>
         </div>
 
-      <!-- Empty state (2026-12-25): two plain choices, our model or a blank page; no ticks -->
+      <!-- Empty state (2026-12-25): a blank page; the ready-made questions only when the coach asks for them -->
       <ng-container *ngIf="questions.length === 0; else hasQuestions">
-        <div class="start-choice" *ngIf="showStarterInline && modelStarters.length; else blankState">
-          <h3 class="start-choice__title">{{ 'CHECKIN_START_TITLE' | translate }}</h3>
-          <div class="start-choice__cards">
-            <button type="button" class="start-card start-card--model" (click)="useModel()">
-              <span class="start-card__name">{{ 'CHECKIN_START_MODEL' | translate }}</span>
-              <span class="start-card__text">{{ 'CHECKIN_START_MODEL_TEXT' | translate: { count: modelStarters.length } }}</span>
-              <ul class="start-card__list">
-                <li *ngFor="let s of modelStarters; trackBy: trackByStarter">{{ s.label | translate }}</li>
-              </ul>
-              <span class="start-card__go">{{ 'CHECKIN_START_MODEL_GO' | translate }}</span>
-            </button>
-            <button type="button" class="start-card start-card--blank" (click)="startBlank()">
-              <span class="start-card__name">{{ 'CHECKIN_START_BLANK' | translate }}</span>
-              <span class="start-card__text">{{ 'CHECKIN_START_BLANK_TEXT' | translate }}</span>
-              <span class="start-card__go">{{ 'CHECKIN_START_BLANK_GO' | translate }}</span>
-            </button>
-          </div>
-        </div>
+        <ng-container *ngTemplateOutlet="blankState"></ng-container>
       </ng-container>
 
       <ng-template #blankState>
@@ -166,6 +149,9 @@
             </button>
             <ng-container *ngTemplateOutlet="questionTypeMenu"></ng-container>
           </div>
+          <button *ngIf="starters.length" type="button" class="starter-open" (click)="openStarterModal()">
+            {{ 'CHECKIN_STARTER_OPEN' | translate }}
+          </button>
         </div>
       </ng-template>
 
