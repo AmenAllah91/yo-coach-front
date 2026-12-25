@@ -85,28 +85,28 @@ const FR: Lang = {
     PREMIUM: ['Un suivi sur mesure pour {goal}.', 'Un accompagnement exclusif pour {goal}, en toute sérénité.'],
   },
   bios: [
-    'Je suis {name}, {title} {where}. {years}J\'aide {who} à {goal}. Chaque programme est fait pour vous : vos objectifs, votre niveau et votre emploi du temps. Je vous suis chaque semaine dans l\'app YoCoach : séances, repas et check-in.',
+    'Je suis {name}, {title} {where}. {years}J\'aide {who} à {goal}. Chaque programme est fait pour vous : vos objectifs, votre niveau et votre emploi du temps. Je vous suis chaque semaine dans l\'app YoCoach : séances, repas et questionnaire.',
     'Bonjour, je m\'appelle {name}. {years}Mon métier : aider {who} à {goal}, {where}. Pas de programme tout fait : je pars de votre quotidien pour construire un plan simple, que vous pouvez tenir. Vous me retrouvez chaque semaine dans l\'app YoCoach.',
   ],
   years: (y) => `J'accompagne des clients depuis ${y} ans. `,
   method: [
-    'Comment ça marche ? D\'abord, nous faisons le point sur vos objectifs et votre niveau. Ensuite, je prépare votre programme dans l\'app YoCoach. Puis nous avançons ensemble : chaque semaine, un check-in pour ajuster ce qu\'il faut.',
+    'Comment ça marche ? D\'abord, nous faisons le point sur vos objectifs et votre niveau. Ensuite, je prépare votre programme dans l\'app YoCoach. Puis nous avançons ensemble : chaque semaine, un questionnaire pour ajuster ce qu\'il faut.',
     'Ma méthode tient en trois étapes : un bilan pour bien vous connaître, un programme fait pour vous dans l\'app YoCoach, et un suivi chaque semaine pour garder le cap.',
   ],
   offers: {
     WEIGHT_LOSS: [
       { title: 'Bilan découverte', price: '', description: 'Un premier échange pour faire le point sur vos objectifs.' },
-      { title: 'Suivi perte de poids', price: '', description: 'Programme, repas et check-in chaque semaine dans l\'app.' },
+      { title: 'Suivi perte de poids', price: '', description: 'Programme, repas et questionnaire chaque semaine dans l\'app.' },
       { title: 'Transformation 3 mois', price: '', description: 'Le suivi complet sur 3 mois, avec un point chaque semaine.' },
     ],
     MUSCLE: [
       { title: 'Bilan découverte', price: '', description: 'Votre niveau, vos objectifs et un premier plan.' },
       { title: 'Programme musculation', price: '', description: 'Vos séances détaillées, mises à jour selon vos progrès.' },
-      { title: 'Suivi complet', price: '', description: 'Séances, nutrition et check-in chaque semaine.' },
+      { title: 'Suivi complet', price: '', description: 'Séances, nutrition et questionnaire chaque semaine.' },
     ],
     FITNESS: [
       { title: 'Séance découverte', price: '', description: 'Un premier rendez-vous pour faire connaissance.' },
-      { title: 'Suivi en ligne', price: '', description: 'Programme et check-in chaque semaine dans l\'app.' },
+      { title: 'Suivi en ligne', price: '', description: 'Programme et questionnaire chaque semaine dans l\'app.' },
       { title: 'Coaching 3 mois', price: '', description: 'Trois mois pour retrouver la forme, avec un suivi régulier.' },
     ],
     SPORT: [
@@ -117,7 +117,7 @@ const FR: Lang = {
     NUTRITION: [
       { title: 'Bilan nutrition', price: '', description: 'Vos habitudes, vos goûts et vos objectifs.' },
       { title: 'Plan de repas', price: '', description: 'Des repas simples, adaptés à votre quotidien.' },
-      { title: 'Suivi nutrition', price: '', description: 'Plan de repas et check-in chaque semaine.' },
+      { title: 'Suivi nutrition', price: '', description: 'Plan de repas et questionnaire chaque semaine.' },
     ],
     YOGA_PILATES: [
       { title: 'Cours découverte', price: '', description: 'Une première séance pour découvrir la méthode.' },
@@ -126,7 +126,7 @@ const FR: Lang = {
     ],
     OTHER: [
       { title: 'Séance découverte', price: '', description: 'Un premier échange pour faire le point.' },
-      { title: 'Suivi en ligne', price: '', description: 'Programme et check-in chaque semaine dans l\'app.' },
+      { title: 'Suivi en ligne', price: '', description: 'Programme et questionnaire chaque semaine dans l\'app.' },
       { title: 'Accompagnement 3 mois', price: '', description: 'Trois mois de suivi pour atteindre vos objectifs.' },
     ],
   },
@@ -138,7 +138,7 @@ const FR: Lang = {
     PREMIUM: ['Réserver mon bilan', 'Demander mon programme'],
   },
   faq: (a, where) => [
-    { question: 'Comment se passe le suivi ?', answer: `Tout se passe ${where}. Votre programme est dans l'app YoCoach, et nous faisons le point chaque semaine avec un check-in.` },
+    { question: 'Comment se passe le suivi ?', answer: `Tout se passe ${where}. Votre programme est dans l'app YoCoach, et nous faisons le point chaque semaine avec un questionnaire.` },
     { question: 'Et si je débute complètement ?', answer: 'Aucun problème : le programme part de votre niveau et avance avec vous.' },
     { question: 'Comment je vous contacte pendant le programme ?', answer: 'Par la messagerie de l\'app YoCoach, directement depuis votre téléphone.' },
     { question: 'Puis-je arrêter quand je veux ?', answer: 'Parlons-en lors du premier échange : je vous explique tout avant de commencer.' },

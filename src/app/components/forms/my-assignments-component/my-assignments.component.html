@@ -6,7 +6,7 @@
       <header class="yc-root-header">
         <div class="yc-root-header__copy">
           <h1 class="yc-display">Check-ins</h1>
-          <p class="yc-root-subtitle">{{ t('Check-ins from your coach', 'Check-ins de votre coach') }}</p>
+          <p class="yc-root-subtitle">{{ t('Check-ins from your coach', 'Questionnaires de votre coach') }}</p>
         </div>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="t('History', 'Historique')" [title]="t('History', 'Historique')" (click)="openHistory()">
           <i-feather name="clock"></i-feather>
@@ -14,7 +14,7 @@
       </header>
 
       <p *ngIf="!previewMode && streak >= 2" class="streak-pill">
-        <i-feather name="zap"></i-feather>{{ fr ? streak + ' check-ins d’affilée' : streak + ' check-ins in a row' }}
+        <i-feather name="zap"></i-feather>{{ fr ? streak + ' questionnaires d’affilée' : streak + ' check-ins in a row' }}
       </p>
 
       <app-week-strip [weekStart]="weekStart" [selected]="selectedDate" [marks]="weekMarks" [fr]="fr"
@@ -23,7 +23,7 @@
       <!-- The next check-in not sent yet (2026-12-09): the client knows when it comes -->
       <p *ngIf="!previewMode && nextUpcoming as next" class="next-checkin">
         <i-feather name="calendar"></i-feather>
-        <span>{{ t('Next check-in:', 'Prochain check-in :') }} <strong>{{ next.title }}</strong> · {{ upcomingDate(next.sendAt) }}<ng-container *ngIf="upcoming.length > 1"> · {{ upcoming.length === 2 ? t('+1 more', '+1 autre') : t('+' + (upcoming.length - 1) + ' more', '+' + (upcoming.length - 1) + ' autres') }}</ng-container></span>
+        <span>{{ t('Next check-in:', 'Prochain questionnaire :') }} <strong>{{ next.title }}</strong> · {{ upcomingDate(next.sendAt) }}<ng-container *ngIf="upcoming.length > 1"> · {{ upcoming.length === 2 ? t('+1 more', '+1 autre') : t('+' + (upcoming.length - 1) + ' more', '+' + (upcoming.length - 1) + ' autres') }}</ng-container></span>
       </p>
 
       <div *ngIf="loading" class="yc-loading"><span class="yc-spinner"></span></div>
@@ -38,7 +38,7 @@
           <button *ngIf="late.length" type="button" class="late-line" (click)="goToLatestLate(late)">
             <i-feather name="alert-circle"></i-feather>
             <span>{{ fr
-              ? late.length + (late.length > 1 ? ' check-ins en retard avant cette semaine' : ' check-in en retard avant cette semaine')
+              ? late.length + (late.length > 1 ? ' questionnaires en retard avant cette semaine' : ' questionnaire en retard avant cette semaine')
               : late.length + (late.length > 1 ? ' late check-ins before this week' : ' late check-in before this week') }}</span>
             <strong>{{ t('See the latest', 'Voir le dernier') }}</strong>
           </button>
@@ -47,7 +47,7 @@
         <ng-container *ngIf="weekDays as week">
           <div *ngIf="weekIsEmpty(week)" class="empty">
             <span class="yc-icon-tile" style="--tile-color: var(--yc-success); --tile-size: 64px"><i-feather name="check-circle"></i-feather></span>
-            <h3>{{ t('No check-in this week', 'Aucun check-in cette semaine') }}</h3>
+            <h3>{{ t('No check-in this week', 'Aucun questionnaire cette semaine') }}</h3>
             <p class="yc-subtitle">{{ t('Your coach will send you one when needed', 'Votre coach vous en enverra un quand il le faudra') }}</p>
           </div>
 
@@ -58,7 +58,7 @@
                 <span>{{ focusLabel(focus) }}</span>
                 <span *ngIf="focus.items.length" class="wk-label__count">{{ sentCount(focus.items) }}/{{ focus.items.length }} {{ t('sent', 'envoyés') }}</span>
               </div>
-              <p *ngIf="!focus.items.length" class="yc-card wk-none">{{ t('No check-in this day', 'Aucun check-in ce jour-là') }}</p>
+              <p *ngIf="!focus.items.length" class="yc-card wk-none">{{ t('No check-in this day', 'Aucun questionnaire ce jour-là') }}</p>
               <ng-container *ngFor="let item of focus.items; trackBy: trackById">
                 <ng-container *ngTemplateOutlet="card; context: { $implicit: item, submitted: isSubmitted(item), today: focus.today }"></ng-container>
               </ng-container>
@@ -99,7 +99,7 @@
         <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')" (click)="closeHistory()"><i-feather name="arrow-left"></i-feather></button>
         <div class="yc-page-header__copy">
           <h1 class="yc-page-header__title">{{ t('History', 'Historique') }}</h1>
-          <p class="yc-page-header__subtitle">{{ t('Your check-ins, day by day', 'Vos check-ins, jour par jour') }}</p>
+          <p class="yc-page-header__subtitle">{{ t('Your check-ins, day by day', 'Vos questionnaires, jour par jour') }}</p>
         </div>
       </header>
 
@@ -128,8 +128,8 @@
 
         <div *ngIf="!h.total" class="empty">
           <span class="yc-icon-tile" style="--tile-color: light-dark(#7455D9, #ac9eff); --tile-size: 64px"><i-feather name="clipboard-list"></i-feather></span>
-          <h3>{{ t('No check-in yet', 'Pas encore de check-in') }}</h3>
-          <p class="yc-subtitle">{{ t('Your check-ins will show here, day by day', 'Vos check-ins apparaîtront ici, jour par jour') }}</p>
+          <h3>{{ t('No check-in yet', 'Pas encore de questionnaire') }}</h3>
+          <p class="yc-subtitle">{{ t('Your check-ins will show here, day by day', 'Vos questionnaires apparaîtront ici, jour par jour') }}</p>
         </div>
 
         <!-- Only the days with a check-in: a row for every empty day only made the list long. -->
@@ -139,7 +139,7 @@
           <ng-container *ngFor="let item of h.byDay[key] || []; trackBy: trackById">
             <ng-container *ngTemplateOutlet="card; context: { $implicit: item, submitted: isSubmitted(item), history: true }"></ng-container>
           </ng-container>
-          <p *ngIf="!(h.byDay[key] || []).length" class="hist-none">{{ t('No check-in this day', 'Aucun check-in ce jour-là') }}</p>
+          <p *ngIf="!(h.byDay[key] || []).length" class="hist-none">{{ t('No check-in this day', 'Aucun questionnaire ce jour-là') }}</p>
         </ng-template>
       </ng-container>
     </ng-container>
@@ -169,7 +169,7 @@
           <button type="button" class="yc-back" [attr.aria-label]="t('Back', 'Retour')"
                   (click)="stage === 'part' ? previousPage() : closeForm()"><i-feather name="arrow-left"></i-feather></button>
           <div class="ck-top__copy">
-            <strong>{{ title(selected) || 'Check-in' }}</strong>
+            <strong>{{ title(selected) || t('Check-in', 'Questionnaire') }}</strong>
             <small *ngIf="form && stage !== 'intro' && hasParts">
               {{ t('Part', 'Partie') }} {{ pageIndex2 + 1 }}/{{ shownPages.length }} · {{ overallPercent }} %
             </small>
@@ -196,7 +196,7 @@
         <div *ngIf="opening" class="yc-loading"><span class="yc-spinner"></span></div>
         <div *ngIf="!opening && !form" class="form-error">
           <span class="yc-icon-tile" style="--tile-color: var(--yc-error); --tile-size: 60px"><i-feather name="alert-circle"></i-feather></span>
-          <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le check-in') }}</h3>
+          <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le questionnaire') }}</h3>
           <p *ngIf="formError" class="yc-caption">{{ formError }}</p>
           <button type="button" class="yc-link" (click)="retryOpen()"><i-feather name="refresh-cw"></i-feather>{{ t('Retry', 'Réessayer') }}</button>
         </div>
@@ -211,7 +211,7 @@
               <span class="ck-intro__wave">👋</span>
             </div>
             <p *ngIf="coachDisplayName" class="ck-intro__from">{{ t('Sent by', 'Envoyé par') }} <strong>{{ ownerName }}</strong></p>
-            <h1 class="ck-intro__title">{{ title(selected) || 'Check-in' }}</h1>
+            <h1 class="ck-intro__title">{{ title(selected) || t('Check-in', 'Questionnaire') }}</h1>
             <p class="ck-intro__text">{{ introText }}</p>
             <div class="ck-intro__chips">
               <span *ngIf="hasParts" class="ck-chip"><i-feather name="layers"></i-feather>{{ partsLabel(shownPages.length) }}</span>
@@ -310,7 +310,7 @@
                     [class.is-waiting]="pageRequiredLeft > 0" [disabled]="submitting || photoUploading" (click)="nextPage()">
               <span *ngIf="submitting" class="yc-spinner"></span>
               <ng-container *ngIf="!submitting">
-                {{ isLastPage ? t('Send my check-in', 'Envoyer mon check-in') : t('Next part', 'Partie suivante') }}
+                {{ isLastPage ? t('Send my check-in', 'Envoyer mon questionnaire') : t('Next part', 'Partie suivante') }}
                 <i-feather [name]="isLastPage ? 'send' : 'arrow-right'"></i-feather>
               </ng-container>
             </button>
@@ -327,7 +327,7 @@
     <section class="yc-sheet answers-sheet" (click)="$event.stopPropagation()">
       <header class="yc-sheet-header"><div class="yc-sheet-header__row">
         <div class="yc-sheet-header__copy">
-          <h2 class="yc-sheet-header__title">{{ title(selected) || 'Check-in' }}</h2>
+          <h2 class="yc-sheet-header__title">{{ title(selected) || t('Check-in', 'Questionnaire') }}</h2>
           <p *ngIf="formSubtitle" class="yc-sheet-header__subtitle">{{ formSubtitle }}</p>
         </div>
         <button type="button" class="yc-sheet-header__close" (click)="closeSheet()"><i-feather name="x"></i-feather></button>
@@ -340,7 +340,7 @@
     <div *ngIf="opening" class="yc-loading"><span class="yc-spinner"></span></div>
     <div *ngIf="!opening && !form" class="form-error">
       <span class="yc-icon-tile" style="--tile-color: var(--yc-error); --tile-size: 60px"><i-feather name="alert-circle"></i-feather></span>
-      <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le check-in') }}</h3>
+      <h3 class="yc-card-title">{{ t('Unable to load form', 'Impossible de charger le questionnaire') }}</h3>
       <p *ngIf="formError" class="yc-caption">{{ formError }}</p>
       <button type="button" class="yc-link" (click)="retryOpen()"><i-feather name="refresh-cw"></i-feather>{{ t('Retry', 'Réessayer') }}</button>
     </div>

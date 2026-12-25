@@ -735,7 +735,7 @@
         <!-- A list not read is an error with « Réessayer », never « Aucun check-in » (2026-12-24) -->
         <div class="checkins-error checkins-error--block" *ngIf="checkinsLoadError" role="alert">
           <strong>{{ tr('Loading error', 'Erreur de chargement') }}</strong>
-          <span>{{ tr('Some check-ins could not be loaded.', 'Une partie des check-ins n’a pas pu être chargée.') }}</span>
+          <span>{{ tr('Some check-ins could not be loaded.', 'Une partie des questionnaires n’a pas pu être chargée.') }}</span>
           <button type="button" class="ck-link" (click)="retryCheckins()">{{ tr('Retry', 'Réessayer') }}</button>
         </div>
         <p class="checkins-empty" *ngIf="!hasAnyCheckin && !checkinsLoadError">{{ 'PROFILE_CHECKINS.EMPTY' | translate }}</p>

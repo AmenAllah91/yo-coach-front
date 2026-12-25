@@ -4,7 +4,7 @@
       <header class="yc-root-header">
         <div class="yc-root-header__copy">
           <h1 class="yc-display">{{ fr ? 'Tâches' : enOrAr('Tasks') }}</h1>
-          <p class="yc-root-subtitle">{{ fr ? 'Habitudes, check-ins et mensurations' : enOrAr('Habits, check-ins and measurements') }}</p>
+          <p class="yc-root-subtitle">{{ fr ? 'Habitudes, questionnaires et mensurations' : enOrAr('Habits, check-ins and measurements') }}</p>
         </div>
         <button type="button" class="yc-icon-btn" [attr.aria-label]="fr ? 'Historique' : enOrAr('History')" [title]="fr ? 'Historique' : enOrAr('History')" (click)="openHistory()">
           <i-feather name="clock"></i-feather>
