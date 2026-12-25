@@ -38,4 +38,19 @@ describe('AuthInterceptor — token only for YoCoach', () => {
     expect(sent[0].headers.has('Authorization')).toBeFalse();
     expect(sent[1].headers.get('Authorization')).toBe('Bearer secret-token');
   }));
+
+  it('Keycloak\'s own interceptor gets the same rule (it added the token to every request)', async () => {
+    // The legacy SockJS dependency requires a global alias in the browser test environment.
+    (window as any).global = window;
+    const { initializeKeycloakAndSync } = await import('../app.module');
+    const keycloak = jasmine.createSpyObj('KeycloakService', ['init']);
+    keycloak.init.and.resolveTo(false); // not signed in: nothing else runs
+    await initializeKeycloakAndSync(keycloak, {} as any, {} as any, { start: () => {} } as any)();
+
+    expect(keycloak.init).toHaveBeenCalledTimes(1);
+    const shouldAddToken = keycloak.init.calls.mostRecent().args[0].shouldAddToken;
+    expect(shouldAddToken).toEqual(jasmine.any(Function));
+    expect(shouldAddToken(new HttpRequest('GET', 'https://pirate.example/programme.pdf'))).toBeFalse();
+    expect(shouldAddToken(new HttpRequest('GET', `${environment.baseApiUrl}/api/workouts/1`))).toBeTrue();
+  });
 });

@@ -18,6 +18,7 @@ import { CompletionCelebrationComponent } from 'app/components/clients/shared/co
 import { CelebrationView, celebrationHash, checkinCelebration } from 'app/components/clients/shared/celebration';
 import { PagePart, orderedQuestions, pageOf, pagesOf, selectedOptionIds, visibleQuestionIds } from '../checkin-pages';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { loadErrorText } from '@shared/models/http-error-message';
 import { DocumentService } from 'app/service/document.service';
 import { ProgressPicturesService } from 'app/service/progress-pictures.service';
 import { AnswerPhoto } from '../../../models/forms.model';
@@ -88,9 +89,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
   loading = false;
   loadingMore = false;
   error = '';
-  private pageIndex = 0;
   private readonly pageSize = 10;
-  private totalPages = 0;
   private hasMore = true;
 
   // Week view (same as the client Workouts page): week strip, the picked day in full, then « This week ».
@@ -216,21 +215,29 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       : this.assignmentsApi.pageMyAssignments(page, ALL_PAGE_SIZE, 'assignedAt', 'DESC', undefined, true);
   }
 
-  /** Every check-in of the client (newest first), then placed on the day it is due. */
-  loadPage(_reset = true): void {
-    this.loading = !this.assignments.length;
-    this.error = '';
-    this.hasMore = false;
-    this.page$(0).pipe(
+  /**
+   * Every check-in of the client (all pages, newest first), without the ones the coach cancelled.
+   * 2026-12-25: the refresh after a send read page 0 as it came: the cancelled check-ins came back, in red as missed.
+   */
+  private all$(): Observable<FormAssignment[]> {
+    return this.page$(0).pipe(
       expand((page, index) => {
         const next = index + 1;
         return next < (page?.totalPages ?? 0) && next < ALL_MAX_PAGES && (page?.content || []).length ? this.page$(next) : EMPTY;
       }),
       reduce((all, page) => [...all, ...(page?.content || [])], [] as FormAssignment[]),
-      takeUntil(this.destroy$),
-    ).subscribe({
+      map(content => content.filter(item => item.status !== 'CANCELED')),
+    );
+  }
+
+  /** Every check-in of the client (newest first), then placed on the day it is due. */
+  loadPage(_reset = true): void {
+    this.loading = !this.assignments.length;
+    this.error = '';
+    this.hasMore = false;
+    this.all$().pipe(takeUntil(this.destroy$)).subscribe({
       next: content => {
-        this.attachFormNames(content.filter(item => item.status !== 'CANCELED')).subscribe(named => {
+        this.attachFormNames(content).subscribe(named => {
           this.assignments = named;
           this.loading = false;
           this.loadingMore = false;
@@ -239,7 +246,8 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || err?.message || this.t('Something went wrong', 'Une erreur est survenue');
+        // 2026-12-25: the server's own words, never Angular's technical text (« Http failure response for … »).
+        this.error = loadErrorText(err, this.t('Something went wrong', 'Une erreur est survenue'));
       },
     });
   }
@@ -1124,13 +1132,12 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     });
   }
 
+  /** The same list as on opening (all pages, no cancelled check-in), without the loader. */
   private refreshSilently(): void {
-    this.page$(0).pipe(takeUntil(this.destroy$)).subscribe({
-      next: page => this.attachFormNames(page?.content || []).subscribe(named => {
+    this.all$().pipe(takeUntil(this.destroy$)).subscribe({
+      next: content => this.attachFormNames(content).subscribe(named => {
         this.assignments = named;
-        this.pageIndex = 0;
-        this.totalPages = page?.totalPages ?? 0;
-        this.hasMore = this.totalPages > 1;
+        this.hasMore = false;
       }),
       error: () => {},
     });
