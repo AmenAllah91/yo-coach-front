@@ -386,11 +386,8 @@ export const APP_ROUTE: Route[] = [
         path: 'chat',
         loadComponent: () => import('./components/chat/chat/chat.component').then((m) => m.ChatComponent),
       },{
-        // The old profile page (audit client 2026-12-25): a copy of « Réglages » linked from nowhere, showing the
-        // signed-in account (the id in the address was never read). An old bookmark opens the settings.
         path: 'edit-profile/:id',
-        pathMatch: 'full',
-        redirectTo: 'configuration',
+        loadComponent: () => import('./components/profile/edit-profile/edit-profile.component').then((m) => m.EditProfileComponent),
       },{
         path: 'subscriptions',
         redirectTo: 'admin/subscriptions', pathMatch: 'full',
