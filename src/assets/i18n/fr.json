@@ -3594,6 +3594,7 @@
   "VIDEO_CALL": "Appel vidéo",
   "VIDEO_CALL_CONNECTING": "Connexion à l'appel…",
   "VIDEO_CALL_ERROR": "Impossible de rejoindre l'appel",
+  "VIDEO_CALL_NOT_FOR_YOU": "Vous ne faites pas partie de cet appel : seules les personnes appelées peuvent le rejoindre.",
   "VIDEO_CALL_MIC": "Micro",
   "VIDEO_CALL_CAMERA": "Caméra",
   "VIDEO_CALL_HANGUP": "Raccrocher",
