@@ -85,6 +85,12 @@ describe('Coach and administration pages closed to a client', () => {
     expect(panel.canOpenProfile).toBeTrue();
     panel.navigateTouserprofile();
     expect(router.navigate).toHaveBeenCalledWith(['/clients/profil-client', 'client-1']);
+    // An assistant working in the coach's team opens the client file too (not the coach as a client).
+    router.navigate.calls.reset();
+    panel.currentUserId = 'assistant-1';
+    expect(panel.canOpenProfile).toBeTrue();
+    panel.navigateTouserprofile();
+    expect(router.navigate).toHaveBeenCalledWith(['/clients/profil-client', 'client-1']);
   });
 
   it('is set on the layout, before the other checks, and on the coach welcome page', async () => {
