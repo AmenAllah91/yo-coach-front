@@ -634,7 +634,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
             this.opening = false;
           }
         },
-        error: () => { this.opening = false; this.formError = this.t('Unable to load the form', 'Impossible de charger le check-in'); },
+        error: () => { this.opening = false; this.formError = this.t('Unable to load the form', 'Impossible de charger le questionnaire'); },
       });
     });
   }
@@ -941,7 +941,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       ? new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short' }).format(date) : '';
     const name = this.title(this.selected);
     const draft = this.fr
-      ? `À propos de mon check-in « ${name} »${when ? ' du ' + when : ''} : `
+      ? `À propos de mon questionnaire « ${name} »${when ? ' du ' + when : ''} : `
       : enOrAr(`About my check-in "${name}"${when ? ' of ' + when : ''}: `);
     this.closeSheet();
     void this.router.navigate(['/chat'], { queryParams: { coach: 1, draft } });
@@ -1137,7 +1137,7 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
       },
       error: err => {
         this.submitting = false;
-        this.submitError = err?.error?.error || err?.error?.message || this.t('Unable to submit the check-in.', "Impossible d'envoyer le check-in.");
+        this.submitError = err?.error?.error || err?.error?.message || this.t('Unable to submit the check-in.', "Impossible d'envoyer le questionnaire.");
       },
     });
   }

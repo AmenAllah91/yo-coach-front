@@ -135,9 +135,9 @@ const CHECKIN_EN: CelebrationMessage[] = [
 const CHECKIN_FR: CelebrationMessage[] = [
   { headline: 'Votre coach a tout ce qu’il faut.', body: 'Vos réponses l’aident à ajuster votre programme. Merci d’avoir pris ce temps.' },
   { headline: 'C’est fait, et bien fait.', body: 'Des réponses sincères, c’est un meilleur suivi. Votre coach va vous répondre.' },
-  { headline: 'Check-in terminé !', body: 'C’est comme ça qu’on mesure les progrès. À la prochaine.' },
+  { headline: 'Questionnaire terminé !', body: 'C’est comme ça qu’on mesure les progrès. À la prochaine.' },
   { headline: 'Un pas de plus, ensemble.', body: 'Votre coach sait maintenant comment s’est passée votre semaine. Continuez.' },
-  { headline: 'Merci pour votre régularité.', body: 'Chaque check-in rend votre programme un peu plus le vôtre.' },
+  { headline: 'Merci pour votre régularité.', body: 'Chaque questionnaire rend votre programme un peu plus le vôtre.' },
 ];
 
 /** A numeric answer compared with the previous check-in of the same form (CE). */
@@ -168,7 +168,7 @@ export function checkinInsightLines(insights: CheckinInsights | null | undefined
   if (!insights) return [];
   const lines = (insights.deltas || []).slice(0, 3).map(delta => checkinDeltaLine(delta, fr));
   if (insights.late) lines.push(fr ? 'Merci de l’avoir envoyé, même après l’échéance.' : enOrAr('Thanks for sending it, even after the due date.'));
-  else if (insights.streak >= 2) lines.push(fr ? `${insights.streak} check-ins d’affilée` : enOrAr(`${insights.streak} check-ins in a row`));
+  else if (insights.streak >= 2) lines.push(fr ? `${insights.streak} questionnaires d’affilée` : enOrAr(`${insights.streak} check-ins in a row`));
   return lines;
 }
 
@@ -183,7 +183,7 @@ export function checkinCelebration(input: {
   if (duration) stats.push({ icon: 'timer', value: duration, label: fr ? 'Durée' : enOrAr('Time') });
   return {
     kind: 'checkin',
-    title: fr ? 'Check-in envoyé !' : enOrAr('Check-in sent!'),
+    title: fr ? 'Questionnaire envoyé !' : enOrAr('Check-in sent!'),
     message: pick(input.seed, fr ? CHECKIN_FR : CHECKIN_EN),
     summaryTitle: input.title,
     summaryIcon: 'clipboard-check',

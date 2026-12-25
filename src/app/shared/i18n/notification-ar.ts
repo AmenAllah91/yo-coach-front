@@ -15,11 +15,13 @@ const TITLES: Record<string, string> = {
   'Workout terminé': 'حصة تدريبية مكتملة',
   'Workout manqué': 'حصة تدريبية فائتة',
   'Nouveau check-in': 'متابعة جديدة',
+  'Nouveau questionnaire': 'متابعة جديدة',
   'Programme à compléter': 'برنامج يحتاج إلى استكمال',
   'Programme bientôt terminé': 'برنامج يقترب من نهايته',
   'Nouveau programme assigné': 'برنامج جديد',
   'Programme modifié': 'تم تعديل البرنامج',
   'Check-in à remplir': 'متابعة للتعبئة',
+  'Questionnaire à remplir': 'متابعة للتعبئة',
   'Habitude en retard': 'عادة متأخرة',
   'Tâche en retard': 'مهمة متأخرة',
   'Rappel d’habitude': 'تذكير بعادة',
@@ -39,7 +41,9 @@ const TITLES: Record<string, string> = {
   'Séance en retard': 'حصة متأخرة',
   'Journée nutrition non terminée': 'يوم تغذية غير مكتمل',
   'Votre coach attend votre check-in': 'مدربك ينتظر متابعتك',
+  'Votre coach attend votre questionnaire': 'مدربك ينتظر متابعتك',
   'Check-in en retard': 'متابعة متأخرة',
+  'Questionnaire en retard': 'متابعة متأخرة',
   'Nouveau filleul': 'مدرب جديد عبر الإحالة',
   'Filleul devenu client': 'مدرب مُحال أصبح مشتركًا',
   'Récompense validée': 'تم تأكيد المكافأة',
@@ -66,7 +70,7 @@ const FRENCH_MONTHS = [
 type Rule = [RegExp, (...groups: string[]) => string];
 
 const TITLE_RULES: Rule[] = [
-  [/^(.+) a répondu à votre check-in$/, (name) => `${name} ردّ على متابعتك`],
+  [/^(.+) a répondu à votre (?:check-in|questionnaire)$/, (name) => `${name} ردّ على متابعتك`],
 ];
 
 const MESSAGE_RULES: Rule[] = [
@@ -80,8 +84,8 @@ const MESSAGE_RULES: Rule[] = [
   [/^(.+) a ajouté ou mis à jour ses mensurations\.$/, (name) => `${name} أضاف قياسات جديدة أو حدّثها.`],
   [/^(.+) a terminé « (.+) »\.$/, (name, workout) => `${name} أكمل الحصة التدريبية «${workout}».`],
   [/^(.+) n’a pas réalisé le workout prévu aujourd’hui\.$/, (name) => `${name} لم يُنجز الحصة المبرمجة اليوم.`],
-  [/^(.+) a envoyé son check-in « (.+) »\.$/, (name, form) => `${name} أرسل متابعته «${form}».`],
-  [/^(.+) a envoyé son check-in\.$/, (name) => `${name} أرسل متابعته.`],
+  [/^(.+) a envoyé son (?:check-in|questionnaire) « (.+) »\.$/, (name, form) => `${name} أرسل متابعته «${form}».`],
+  [/^(.+) a envoyé son (?:check-in|questionnaire)\.$/, (name) => `${name} أرسل متابعته.`],
   [/^Le programme (nutritionnel )?de (.+) n'a plus que (\d+) jours remplis : il reste (\d+) jours? à remplir\.$/,
     (nutrition, name, filled, left) =>
       `${programOf(nutrition, name)} لم يعد فيه سوى ${days(+filled)} معبّأة: بقي ${days(+left)} للتعبئة.`],
@@ -91,7 +95,7 @@ const MESSAGE_RULES: Rule[] = [
     `أسند إليك مدربك ${nutrition ? 'البرنامج الغذائي' : 'البرنامج'} «${title}».`],
   [/^Votre coach a modifié le programme (nutritionnel )?« (.+) »\.$/, (nutrition, title) =>
     `عدّل مدربك ${nutrition ? 'البرنامج الغذائي' : 'البرنامج'} «${title}».`],
-  [/^Votre coach vous a envoyé le check-in « (.+) »(?: avant le (.+?))?\.$/, (form, due) =>
+  [/^Votre coach vous a envoyé le (?:check-in|questionnaire) « (.+) »(?: avant le (.+?))?\.$/, (form, due) =>
     `أرسل لك مدربك المتابعة «${form}»${due ? ` لتعبئتها قبل ${arabicDate(due)}` : ''}.`],
   [/^« (.+) » prévu\(e\) le (.+) reste à compléter\.$/, (title, date) =>
     `«${title}» المبرمج يوم ${arabicDate(date)} لم يكتمل بعد.`],
@@ -102,9 +106,9 @@ const MESSAGE_RULES: Rule[] = [
     `حصتك «${workout}» المبرمجة يوم ${arabicDate(date)} لم تُنجز. حدّث حالتها.`],
   [/^Votre journée nutrition du (.+) n’est pas terminée\. Vérifiez vos repas et mettez la journée à jour\.$/, (date) =>
     `يوم التغذية ${arabicDate(date)} غير مكتمل. راجع وجباتك وحدّث اليوم.`],
-  [/^N’oubliez pas de compléter votre check-in\.$/, () => 'لا تنسَ إكمال متابعتك.'],
-  [/^Pensez à remplir votre check-in « (.+) »\.$/, (form) => `تذكّر تعبئة متابعتك «${form}».`],
-  [/^Votre check-in « (.+) » était à rendre le (.+)\. Remplissez-le pour que votre coach suive vos progrès\.$/,
+  [/^N’oubliez pas de compléter votre (?:check-in|questionnaire)\.$/, () => 'لا تنسَ إكمال متابعتك.'],
+  [/^Pensez à remplir votre (?:check-in|questionnaire) « (.+) »\.$/, (form) => `تذكّر تعبئة متابعتك «${form}».`],
+  [/^Votre (?:check-in|questionnaire) « (.+) » était à rendre le (.+)\. Remplissez-le pour que votre coach suive vos progrès\.$/,
     (form, date) => `كان موعد متابعتك «${form}» يوم ${arabicDate(date)}. املأها ليتابع مدربك تقدّمك.`],
   [/^(.+) s’est inscrit grâce à vous\.$/, (name) => `${referred(name)} سجّل عبر رابط الإحالة الخاص بك.`],
   [/^(.+) est devenu client : ses paiements vous rapportent maintenant\.$/, (name) =>
@@ -119,7 +123,7 @@ const MESSAGE_RULES: Rule[] = [
     `${who(name)} لم يقم بأي نشاط منذ انضمامه. ما رأيك في رسالة قصيرة لتحفيزه؟`],
   [/^(.+) n'a rien fait depuis (\d+) jours\. Un petit message pour le relancer \?$/, (name, count) =>
     `${who(name)} لم يقم بأي نشاط منذ ${days(+count)}. ما رأيك في رسالة قصيرة لتحفيزه؟`],
-  [/^(.+) a soumis son check-in hebdomadaire\.?$/, (name) => `${name} أرسل متابعته الأسبوعية.`],
+  [/^(.+) a soumis son (?:check-in|questionnaire) hebdomadaire\.?$/, (name) => `${name} أرسل متابعته الأسبوعية.`],
   [/^Votre coach a déplacé le programme (nutritionnel )?« (.+) » : du (.+) au (.+)\.$/, (nutrition, title, from, to) =>
     `نقل مدربك ${nutrition ? 'البرنامج الغذائي' : 'البرنامج'} «${title}»: من ${arabicDate(from)} إلى ${arabicDate(to)}.`],
   [/^Votre coach a décalé la suite (?:de le|du) programme (nutritionnel )?« (.+) » : reprise le (.+)\.$/,

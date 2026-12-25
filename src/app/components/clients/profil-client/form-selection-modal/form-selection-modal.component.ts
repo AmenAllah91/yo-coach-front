@@ -65,7 +65,7 @@ export class FormSelectionModalComponent implements OnChanges {
 
   /** Always in the coach's language (the server's message is in English). */
   private loadErrorText(): string {
-    return pickText(this.translate.currentLang, 'The check-ins could not be loaded. Try again.', 'Les check-ins n’ont pas pu être chargés. Réessayez.');
+    return pickText(this.translate.currentLang, 'The check-ins could not be loaded. Try again.', 'Les questionnaires n’ont pas pu être chargés. Réessayez.');
   }
 
   /** « Chaque lundi à 8 h » when this client already gets the chosen check-in on a rhythm. */

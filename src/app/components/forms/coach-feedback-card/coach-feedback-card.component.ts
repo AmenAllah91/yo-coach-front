@@ -16,7 +16,7 @@ import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
     <button type="button" class="yc-card cf-card" (click)="open()">
       <span class="cf-avatar" aria-hidden="true">{{ initials(latest) }}<i class="cf-dot"></i></span>
       <span class="cf-card__copy">
-        <strong>{{ fr ? 'Votre coach a répondu à votre check-in' : enOrAr('Your coach replied to your check-in') }}</strong>
+        <strong>{{ fr ? 'Votre coach a répondu à votre questionnaire' : enOrAr('Your coach replied to your check-in') }}</strong>
         <small>{{ subtitle }}</small>
       </span>
       <span class="cf-new">{{ fr ? 'Nouveau' : enOrAr('New') }}</span>

@@ -146,7 +146,7 @@
         <span class="yc-icon-tile" style="--tile-color: var(--yc-success); --tile-size: 44px"><i-feather name="check-circle"></i-feather></span>
         <div>
           <h3 class="yc-card-title">{{ fr ? 'Aucune tâche prévue aujourd’hui' : enOrAr('No tasks scheduled for today') }}</h3>
-          <p class="yc-subtitle">{{ fr ? 'Votre coach n’a assigné aucun check-in, entraînement ou nutrition pour aujourd’hui' : enOrAr('Your coach hasn’t assigned any check-in, workout, or nutrition for today') }}</p>
+          <p class="yc-subtitle">{{ fr ? 'Votre coach n’a assigné aucun questionnaire, entraînement ou nutrition pour aujourd’hui' : enOrAr('Your coach hasn’t assigned any check-in, workout, or nutrition for today') }}</p>
         </div>
       </section>
       <ng-template #taskList>
@@ -163,8 +163,8 @@
           <button *ngIf="showCheckInRow" type="button" class="checkin-row" (click)="openCheckIn()">
             <span class="checkin-row__tile"><i-feather name="clipboard-list"></i-feather></span>
             <span class="checkin-row__copy">
-              <strong>{{ fr ? 'Check-in' : enOrAr('Check-In') }}</strong>
-              <span>{{ fr ? 'Votre check-in est aujourd’hui' : enOrAr('Your check-in is today') }}</span>
+              <strong>{{ fr ? 'Questionnaire' : enOrAr('Check-In') }}</strong>
+              <span>{{ fr ? 'Votre questionnaire est aujourd’hui' : enOrAr('Your check-in is today') }}</span>
             </span>
             <span class="checkin-row__action">{{ fr ? 'Remplir' : enOrAr('Fill in') }}<i-feather name="chevron-right"></i-feather></span>
           </button>
