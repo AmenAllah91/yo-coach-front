@@ -171,6 +171,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
   private markBuilderReady(): void {
     this.builderReady = true;
     this.applyPreviewDraft();
+    this.applyAssistantDraft(); // ChatGPT / Claude's draft arrived before the site was on screen
   }
 
   private applyPreviewDraft(): void {
@@ -210,6 +211,9 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.draftTimer);
+    clearInterval(this.assistantPollTimer);
+    window.removeEventListener('focus', this.onPageBack);
+    document.removeEventListener('visibilitychange', this.onPageBack);
     this.saveDraftNow();
   }
 
@@ -241,29 +245,61 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Website by ChatGPT / Claude (2026-12-20): the draft prepared by the coach's linked AI, shown in a banner. */
+  /**
+   * Website by ChatGPT / Claude (2026-12-20). Since 2026-12-25 there is no « Appliquer » step any more: as soon as the
+   * coach's linked AI prepares the site, it is put in the page by itself (even with the page already open, no reload),
+   * and « Enregistrer le site » puts it online. « Annuler » gives back what was on screen before.
+   */
   assistantDraft: WebsiteAssistantDraft | null = null;
   /** The draft is in the page: it is deleted once the coach saves. */
   assistantApplied = false;
+  /** createdAt (or title) of the last draft put in the page: the same draft is never put twice. */
+  private assistantDraftKey = '';
+  /** What was on screen before the draft, for « Annuler » (lost after the preview: the button then hides). */
+  assistantUndo: Record<string, any> | null = null;
+  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantChecking = false;
+  private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
 
+  private draftKey(draft: WebsiteAssistantDraft): string {
+    return draft.createdAt || draft.title || '';
+  }
+
+  /** Looks for a new draft: when the page opens, when the coach comes back to it, and every few seconds while open. */
   private loadAssistantDraft(): void {
+    if (this.assistantChecking) return;
+    this.assistantChecking = true;
     this.websiteService.getAssistantDraft().subscribe({
-      // Already in the page (back from the preview): not offered again.
       next: (draft) => {
-        this.assistantDraft = draft?.title && !this.assistantApplied ? draft : null;
-        // ChatGPT / Claude already prepared the site: its banner shows instead of the assistant that opened by itself.
-        if (this.assistantDraft && this.wizardOpen && !this.wizardPhotosOnly && !this.route?.snapshot?.queryParamMap?.get('assistant')) {
+        this.assistantChecking = false;
+        if (!draft?.title) return;
+        const key = this.draftKey(draft);
+        if (this.assistantApplied && !this.assistantDraftKey) this.assistantDraftKey = key; // back from the preview
+        if (key === this.assistantDraftKey) return;
+        this.assistantDraft = draft;
+        // ChatGPT / Claude already prepared the site: it shows instead of the assistant that opened by itself.
+        if (this.wizardOpen && !this.wizardPhotosOnly && !this.route?.snapshot?.queryParamMap?.get('assistant')) {
           this.wizardOpen = false;
         }
+        this.applyAssistantDraft();
       },
-      error: () => (this.assistantDraft = null),
+      error: () => (this.assistantChecking = false),
     });
   }
 
-  /** Same merge as the AI website: texts and design change, photos, name, testimonials... stay. */
+  /** Puts the waiting draft in the page, once the site is on screen (else at markBuilderReady). */
   applyAssistantDraft(): void {
     const draft = this.assistantDraft;
-    if (!draft) return;
+    if (!draft || !this.builderReady || this.loading || this.saving) return;
+    this.assistantUndo = { ...this.payload(), videoUrl: this.video.url };
+    this.putAssistantDraftInPage(draft);
+    this.assistantDraftKey = this.draftKey(draft);
+    this.assistantDraft = null;
+    this.assistantApplied = true;
+  }
+
+  /** Same merge as the AI website: texts and design change, photos, name, testimonials... stay. */
+  private putAssistantDraftInPage(draft: WebsiteAssistantDraft): void {
     this.putDraftInPage({
       ...draft,
       slogan: draft.slogan || '',
@@ -289,12 +325,16 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
-    this.assistantDraft = null;
-    this.assistantApplied = true;
   }
 
-  ignoreAssistantDraft(): void {
-    this.assistantDraft = null;
+  /** « Annuler »: what was on screen before comes back, and ChatGPT / Claude's draft is thrown away. */
+  undoAssistantDraft(): void {
+    if (this.assistantUndo) {
+      this.populateCommon(this.assistantUndo);
+      this.video.url = this.assistantUndo['videoUrl'] || '';
+    }
+    this.assistantUndo = null;
+    this.assistantApplied = false;
     this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
   }
 
@@ -538,6 +578,10 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
     this.loadAiQuota();
     this.loadAssistantDraft();
+    // The coach asks ChatGPT / Claude in another tab or window: its site comes into this page without a reload.
+    window.addEventListener('focus', this.onPageBack);
+    document.addEventListener('visibilitychange', this.onPageBack);
+    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
   }
 
   goBack(): void { window.history.back(); }
@@ -553,6 +597,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
       this.published = saved.published !== false;
       this.activeSection = saved.activeSection || this.activeSection;
       this.assistantApplied = !!saved.assistantApplied;
+      this.assistantDraftKey = saved.assistantDraftKey || '';
       this.previewDraftLoaded = !!saved.previewDraftLoaded;
       this.builderState.clearDraft();
       this.loading = false;
@@ -1037,6 +1082,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
       hasSavedSite: this.hasSavedSite,
       activeSection: this.activeSection,
       assistantApplied: this.assistantApplied,
+      assistantDraftKey: this.assistantDraftKey,
       previewDraftLoaded: this.previewDraftLoaded,
       previewOnly: this.brandingLocked,
       savedCustomDomain: this.savedCustomDomain,
@@ -1093,6 +1139,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
         }
         if (this.assistantApplied) { // the draft of ChatGPT / Claude is now the coach's saved site
           this.assistantApplied = false;
+          this.assistantUndo = null;
           this.websiteService.deleteAssistantDraft().subscribe({ error: () => {} });
         }
         clearTimeout(this.savedTimer);
