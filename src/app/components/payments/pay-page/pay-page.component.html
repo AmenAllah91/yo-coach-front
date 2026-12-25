@@ -29,10 +29,10 @@
           </ng-container>
         </div>
 
-        <!-- Withdrawn by the coach -->
+        <!-- Withdrawn by the coach; 2026-12-25: or the coach no longer coaches the client (archived, removed, another coach) -->
         <div class="pp-center" *ngIf="p.status === 'CANCELLED'">
           <i-feather name="slash" class="pp-big-icon pp-big-icon--muted"></i-feather>
-          <p>{{ 'PAY_PUBLIC_CLOSED' | translate }}</p>
+          <p>{{ (p.closedReason === 'CLIENT_LEFT' ? 'PAY_PUBLIC_CLIENT_LEFT' : 'PAY_PUBLIC_CLOSED') | translate: { coach: p.coachName } }}</p>
         </div>
 
         <!-- To pay -->

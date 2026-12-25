@@ -7315,6 +7315,7 @@
   "PAY_PUBLIC_NOT_YET": "Le paiement n'est pas encore confirmé. Si vous venez de payer, patientez un instant.",
   "PAY_PUBLIC_CANCELLED_BACK": "Paiement interrompu. Vous pouvez réessayer quand vous voulez.",
   "PAY_PUBLIC_CLOSED": "Ce lien de paiement n'est plus valable. Demandez un nouveau lien à votre coach.",
+  "PAY_PUBLIC_CLIENT_LEFT": "{{coach}} ne vous suit plus : ce lien de paiement n'est plus valable et vous n'avez rien à payer. Contactez votre coach si c'est une erreur.",
   "PAY_PUBLIC_NOT_FOUND": "Ce lien de paiement n'existe pas.",
   "PAY_PUBLIC_NO_METHOD": "Votre coach n'a pas encore activé le paiement en ligne. Contactez-le.",
   "PAY_PUBLIC_REDIRECTING": "Ouverture de la page de paiement…",
