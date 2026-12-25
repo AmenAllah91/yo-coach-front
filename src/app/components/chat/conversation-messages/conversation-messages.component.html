@@ -6,7 +6,7 @@
   <button
     type="button"
     class="chat-user"
-    [class.chat-user--clickable]="!selectedConversation?.isGroup"
+    [class.chat-user--clickable]="canOpenProfile"
     (click)="navigateTouserprofile()"
   >
     <img *ngIf="selectedConversation?.avatar && selectedConversation?.avatar !== 'not found'"

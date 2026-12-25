@@ -827,12 +827,16 @@ export class ConversationMessagesComponent implements OnInit, OnDestroy{
     return decodeURIComponent(parts[parts.length - 1] || 'document');
   }
 
-  navigateTouserprofile(){
-    if (this.selectedConversation?.isGroup) return;
+  /** 2026-12-25: the client file opens for the coach only (a client's tap on their coach opened a coach page, empty). */
+  get canOpenProfile(): boolean {
+    return !!this.selectedConversation && !this.selectedConversation.isGroup
+      && this.selectedConversation.coachId === this.currentUserId;
+  }
 
-    const clientId = this.selectedConversation.coachId === this.currentUserId
-      ? this.selectedConversation.clientId
-      : this.selectedConversation.coachId;
+  navigateTouserprofile(){
+    if (!this.canOpenProfile) return;
+
+    const clientId = this.selectedConversation.clientId;
 
     if (clientId) {
       this.router.navigate(['/clients/profil-client', clientId]);

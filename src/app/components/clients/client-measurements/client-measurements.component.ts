@@ -14,6 +14,7 @@ import { yearIfOther } from '@shared/models/date-year';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/weigh-in-check';
 import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
+import { loadErrorText } from '@shared/models/http-error-message';
 import { inMeasurementPeriod } from '@shared/models/measurement-period';
 
 const KG_TO_LBS = 2.2046226218;
@@ -112,7 +113,8 @@ export class ClientMeasurementsComponent implements OnInit, OnDestroy {
         this.historyLimit = HISTORY_PAGE;
         if (openAddFlow && this.taskDate) this.openAdd();
       },
-      error: err => { this.loading = false; this.error = err?.message || this.t('Something went wrong', 'Une erreur est survenue'); },
+      // 2026-12-25: never Angular's technical text (« Http failure response for … »).
+      error: err => { this.loading = false; this.error = loadErrorText(err, this.t('Something went wrong', 'Une erreur est survenue')); },
     }));
     this.subscriptions.add(this.api.getClientProfile(this.clientId, true).pipe(catchError(() => of(null))).subscribe(profile => {
       const target = Number((profile as any)?.targetWeight ?? (profile as any)?.goal_weight);

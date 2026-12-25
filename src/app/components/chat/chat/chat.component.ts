@@ -220,7 +220,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
     const clientId = this.selectedClientId;
 
-    if (!clientId || this.selectedConv?.isGroup) {
+    // 2026-12-25: never the coach himself as a client file (a client's tap on their coach opened a coach page, empty).
+    if (!clientId || this.selectedConv?.isGroup || clientId === this.selectedConv?.coachId) {
       return;
     }
 
