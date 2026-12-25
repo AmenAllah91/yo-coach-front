@@ -35,7 +35,7 @@ import {
   ClientSchedulePreview, OverviewItem, ScheduleChange, changeSentence, doneLine, isHasActivityError, isPlanLocked, todayIso,
 } from '@shared/models/program-schedule';
 import { mealDayActive, workoutDayActive } from '@shared/models/client-day-activity';
-import { CalendarFile, FileBand, arrangeFiles, weekBands } from '@shared/models/calendar-files';
+import { CalendarFile, FileBand, FileDayState, arrangeFiles, fileDayState, weekBands } from '@shared/models/calendar-files';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClientService, Client as AssignClient } from 'app/service/client.service';
@@ -392,11 +392,35 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * or both), and not before the settings are known, so a coach without files never sees it flash.
    */
   get filesEnabled(): boolean {
-    return this.settingsKnown && (this.workoutFileEnabled || this.nutritionFileEnabled);
+    return this.settingsKnown && this.fileKinds.length > 0;
   }
 
-  /** The kinds the « Fichiers » view lists: those the settings turned on (a new list only when they change). */
+  /**
+   * The kinds the « Fichiers » view lists: those the settings turned on, and (audit PDF/Excel du calendrier 2026-12-25,
+   * point 3) those of which the client still has a file, even when the coach turned files off since: before, the view
+   * vanished while the days still showed « Programme PDF : … », and the coach could no longer find the file. A new
+   * list only when it changes.
+   */
   fileKinds: ('WORKOUT' | 'NUTRITION')[] = ['WORKOUT', 'NUTRITION'];
+
+  /** The kinds the coach may import: only those the settings turned on (a kind kept for a client's file is not offered). */
+  private get enabledFileKinds(): ('WORKOUT' | 'NUTRITION')[] {
+    return [
+      ...(this.workoutFileEnabled ? ['WORKOUT' as const] : []),
+      ...(this.nutritionFileEnabled ? ['NUTRITION' as const] : []),
+    ];
+  }
+
+  private refreshFileKinds(): void {
+    if (!this.settingsKnown) return;
+    const kinds = [
+      ...(this.workoutFileEnabled || this.workoutFiles.length ? ['WORKOUT' as const] : []),
+      ...(this.nutritionFileEnabled || this.nutritionFiles.length ? ['NUTRITION' as const] : []),
+    ];
+    if (kinds.join() !== this.fileKinds.join()) this.fileKinds = kinds;
+    // Files turned off while their view is open, and no file of the client: back to the week.
+    if (this.currentView === 'files' && !this.filesEnabled) this.setView('week');
+  }
 
   /**
    * Calendar check 2026-12-25 (S27): the « Fichiers » view offers « Importer un PDF / Excel » for the kinds listed that
@@ -404,7 +428,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * action at all. A new list only when it changes (the files list reads it).
    */
   get importKinds(): ('WORKOUT' | 'NUTRITION')[] {
-    const kinds = this.fileKinds.filter((kind) => this.canWrite(kind === 'WORKOUT' ? 'workout' : 'nutrition'));
+    const kinds = this.enabledFileKinds.filter((kind) => this.canWrite(kind === 'WORKOUT' ? 'workout' : 'nutrition'));
     if (!this.cachedImportKinds || kinds.join() !== this.cachedImportKinds.join()) this.cachedImportKinds = kinds;
     return this.cachedImportKinds;
   }
@@ -539,13 +563,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.workoutFileEnabled = this.coachSettingsService.shouldUseWorkoutFiles();
       this.nutritionFileEnabled = this.coachSettingsService.shouldUseNutritionFiles();
       this.settingsKnown = true;
-      const kinds = [
-        ...(this.workoutFileEnabled ? ['WORKOUT' as const] : []),
-        ...(this.nutritionFileEnabled ? ['NUTRITION' as const] : []),
-      ];
-      if (kinds.join() !== this.fileKinds.join()) this.fileKinds = kinds;
-      // Files turned off while their view is open: back to the week.
-      if (this.currentView === 'files' && !this.filesEnabled) this.setView('week');
+      this.refreshFileKinds();
       this.updateMonthGrid();
     };
     this.coachSettingsService.loadConfig(this.embedded).subscribe({ next: applySettings, error: applySettings });
@@ -1294,6 +1312,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       (plan) => this.getBackendFileWorkoutResourceType(plan),
       'workout',
     );
+    this.refreshFileKinds();
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1306,6 +1325,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       (plan) => this.getBackendFileWorkoutResourceType(plan),
       'nutrition',
     );
+    this.refreshFileKinds();
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2961,9 +2981,31 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.translate.instant(file.resourceType === 'EXCEL' ? 'EXCEL_PROGRAM' : 'PDF_PROGRAM');
   }
 
-  /** The band's hint: what it is, its dates, what a click does. */
-  fileHint(file: CalendarFile): string {
-    return this.translate.instant('CALENDAR_FILE_HINT', { name: file.name, kind: this.fileKind(file), dates: this.fileDates(file) });
+  /** The band's hint: what it is, its dates, what a click does; on a day, whether the client ticked it. */
+  fileHint(file: CalendarFile, date?: string): string {
+    const hint = this.translate.instant('CALENDAR_FILE_HINT', { name: file.name, kind: this.fileKind(file), dates: this.fileDates(file) });
+    const state = date ? this.fileDayText(file, date) : '';
+    return state ? `${state} · ${hint}` : hint;
+  }
+
+  /**
+   * Audit PDF/Excel du calendrier 2026-12-25 (point 1): whether the client ticked « J'ai fait » that day in his app
+   * (the client's today). Before, a day of a file read the same, followed or not.
+   */
+  fileDay(file: CalendarFile, date: string): FileDayState {
+    return fileDayState(file.plan, date, this.ruleToday);
+  }
+
+  /** « Fait (coché par le client) », « Non coché par le client », « Pas encore coché aujourd'hui »; nothing for a day to come. */
+  fileDayText(file: CalendarFile, date: string): string {
+    const state = this.fileDay(file, date);
+    return state === 'coming' ? '' : this.translate.instant('CALENDAR_FILE_DAY_' + state.toUpperCase());
+  }
+
+  /** The small mark after the file's name on a day. */
+  fileDayIcon(file: CalendarFile, date: string): string {
+    const state = this.fileDay(file, date);
+    return state === 'done' ? 'check_circle' : state === 'unticked' ? 'remove_circle_outline' : '';
   }
 
   /**
