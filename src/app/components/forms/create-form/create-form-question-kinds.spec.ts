@@ -41,7 +41,6 @@ describe('CreateFormComponent question kinds', () => {
     translate.use('fr');
     fixture = TestBed.createComponent(CreateFormComponent);
     component = fixture.componentInstance;
-    component.skipStarters();
     fixture.detectChanges();
   });
 

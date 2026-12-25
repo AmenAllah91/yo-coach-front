@@ -7475,6 +7475,7 @@
   "CHECKIN_STARTER_ADD_MANY": "إضافة {{count}} أسئلة",
   "CHECKIN_STARTER_ADD_NONE": "حدّد سؤالًا واحدًا على الأقل",
   "CHECKIN_STARTER_SKIP": "البدء بصفحة فارغة",
+  "CHECKIN_STARTER_OPEN": "اختيار أسئلة جاهزة",
   "CHECKIN_STARTER_Q_WEEK": "كيف كان أسبوعك؟",
   "CHECKIN_STARTER_Q_NUTRITION": "هل التزمت بخطتك الغذائية؟",
   "CHECKIN_STARTER_OPT_PERFECT": "تمامًا",
