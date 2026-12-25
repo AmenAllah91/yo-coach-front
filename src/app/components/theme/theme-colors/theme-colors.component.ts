@@ -215,6 +215,10 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     window.addEventListener('message', this.onWindowMessage);
     this.loadTheme(true);
     this.loadAssistantDraft();
+    // The coach asks ChatGPT / Claude in another tab or window: its colors come on the phone without a reload.
+    window.addEventListener('focus', this.onPageBack);
+    document.addEventListener('visibilitychange', this.onPageBack);
+    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
     this.loadPreviewDraft();
     this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
   }
@@ -234,6 +238,9 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     window.removeEventListener('message', this.onWindowMessage);
     if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
     clearInterval(this.draftTimer);
+    clearInterval(this.assistantPollTimer);
+    window.removeEventListener('focus', this.onPageBack);
+    document.removeEventListener('visibilitychange', this.onPageBack);
     this.saveDraftNow();
   }
 
@@ -451,30 +458,56 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   // --- ChatGPT / Claude ---------------------------------------------------------------------------------------------
 
+  /**
+   * Since 2026-12-25 there is no « Appliquer » any more: the colors of ChatGPT / Claude go on the phone by themselves,
+   * even with the page already open (checked when the coach comes back to it and every few seconds), and
+   * « Publier pour mes clients » gives them to the clients. « Annuler » puts back the colors from before.
+   */
+  private assistantDraftKey = '';
+  /** The theme on screen before the AI's colors, for « Annuler ». */
+  assistantUndo: AppThemeColors | null = null;
+  /** The AI's colors now on the phone (the swatches of the banner). */
+  assistantShown: string[] = [];
+  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantChecking = false;
+  private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
+
   private loadAssistantDraft(): void {
+    if (this.assistantChecking) return;
+    this.assistantChecking = true;
     this.themeService.getAssistantDraft().subscribe({
       next: (draft) => {
+        this.assistantChecking = false;
         const color = (draft?.primary || '').trim();
-        this.assistantColor = /^#[0-9A-Fa-f]{6}$/.test(color) ? color.toUpperCase() : null;
+        if (!/^#[0-9A-Fa-f]{6}$/.test(color)) return;
+        const key = JSON.stringify(draft);
+        if (key === this.assistantDraftKey) return; // already on the phone: the coach's changes after it stay
+        this.assistantColor = color.toUpperCase();
         const keys = this.controls.map((control) => control.key);
         this.assistantColors = {};
-        for (const [key, value] of Object.entries(draft?.colors || {})) {
-          if (keys.includes(key as ColorField) && /^#[0-9A-Fa-f]{6}$/.test((value || '').trim())) {
-            this.assistantColors[key as ColorField] = value.trim().toUpperCase();
+        for (const [field, value] of Object.entries(draft?.colors || {})) {
+          if (keys.includes(field as ColorField) && /^#[0-9A-Fa-f]{6}$/.test((value || '').trim())) {
+            this.assistantColors[field as ColorField] = (value as string).trim().toUpperCase();
           }
         }
+        this.assistantKeyWaiting = key;
+        this.applyAssistantColor();
       },
-      error: () => (this.assistantColor = null),
+      error: () => (this.assistantChecking = false),
     });
   }
+  private assistantKeyWaiting = '';
 
-  /** The AI's color goes on the phone preview; the clients see it after « Publier ». */
+  /** The AI's colors go on the phone preview (once the coach's theme is there); the clients see them after « Publier ». */
   applyAssistantColor(): void {
-    if (!this.assistantColor) return;
+    if (!this.assistantColor || !this.themeLoaded || this.saving) return;
+    this.assistantShown = this.assistantPreview;
+    this.assistantUndo = { ...this.selectedTheme };
     this.pickColor(this.assistantColor);
     // The AI's other colors come after the ones worked out from the brand color.
     if (this.assistantHasMore) this.selectedTheme = { ...this.selectedTheme, ...this.assistantColors };
     this.sendThemeToFlutter();
+    this.assistantDraftKey = this.assistantKeyWaiting;
     this.assistantColor = null;
     this.assistantColors = {};
     this.assistantApplied = true;
@@ -503,9 +536,14 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
       .catch(() => undefined);
   }
 
-  ignoreAssistantColor(): void {
-    this.assistantColor = null;
-    this.assistantColors = {};
+  /** « Annuler »: the colors from before come back on the phone, and the AI's draft is thrown away. */
+  undoAssistantColor(): void {
+    if (this.assistantUndo) {
+      this.selectedTheme = { ...this.assistantUndo };
+      this.sendThemeToFlutter();
+    }
+    this.assistantUndo = null;
+    this.assistantShown = [];
     this.assistantApplied = false;
     this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
   }
@@ -542,6 +580,8 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
         }
         if (this.assistantApplied) {
           this.assistantApplied = false;
+          this.assistantUndo = null;
+          this.assistantShown = [];
           this.themeService.deleteAssistantDraft().subscribe({ error: () => undefined });
         }
       },
@@ -714,6 +754,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     if (this.themeLoaded) return;
     this.themeLoaded = true;
     this.applyPreviewDraft();
+    this.applyAssistantColor(); // the AI's colors arrived before the coach's theme
   }
 
   /** The color of a logo saved before: offered among the round buttons when the storage lets the browser read it. */
