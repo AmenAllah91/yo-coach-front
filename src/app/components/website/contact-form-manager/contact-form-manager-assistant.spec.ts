@@ -11,7 +11,7 @@ import { WebsiteService } from 'app/service/website.service';
 import { DocumentService } from 'app/service/document.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 
-/** Contact form by ChatGPT / Claude (2026-12-24): « Appliquer » fills the editor, saving clears the draft. */
+/** Contact form by ChatGPT / Claude (2026-12-24): goes in the editor by itself (2026-12-25), saving clears the draft. */
 describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
   const q = (id: string, pageTitle: string | null = null): ContactQuestion =>
     ({ id, type: 'SHORT_TEXT', label: id, help: '', options: [], required: false, highlight: false, role: null, pageTitle });
@@ -25,7 +25,10 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
   let saveMine: jasmine.Spy;
   let deleteAssistantDraft: jasmine.Spy;
 
+  let current: ContactFormAssistantDraft | null = null;
+
   async function create(draft: ContactFormAssistantDraft | null) {
+    current = draft;
     const value = { slug: 'coach', coachName: 'Julie Martin', message: 'Bonjour', language: 'fr', published: true,
       questions: [{ ...q('message'), type: 'LONG_TEXT', role: 'MESSAGE' }], layout: 'ONE_PAGE' } as CoachContactForm;
     saveMine = jasmine.createSpy('saveMine').and.callFake((payload) => of({ ...value, ...payload }));
@@ -36,7 +39,7 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
         provideHttpClient(), provideRouter([]),
         { provide: ContactFormService, useValue: {
           getMine: () => of(value), getTemplates: () => of({ templates: [], readyQuestions: [] }),
-          getAssistantDraft: () => of(draft), deleteAssistantDraft, saveMine, getPublic: () => of(value) } },
+          getAssistantDraft: () => of(current), deleteAssistantDraft, saveMine, getPublic: () => of(value) } },
         { provide: WebsiteService, useValue: { getMyLeadsSummary: () => of({ contactForm: 0 }) } },
         { provide: DocumentService, useValue: {} },
         { provide: FeatureSwitchService, useValue: { isOn: () => true } },
@@ -47,13 +50,13 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
     return fixture;
   }
 
-  it('shows the banner, applies everything, and clears the draft only after saving', async () => {
+  it('puts the prepared form in the editor by itself, and clears the draft only after saving', async () => {
     const fixture = await create(prepared);
     const page = fixture.componentInstance;
-    expect(fixture.nativeElement.querySelector('.cf-assistant')).not.toBeNull();
-
-    (fixture.nativeElement.querySelector('.cf-assistant__apply') as HTMLButtonElement).click();
     fixture.detectChanges();
+    const banner: HTMLElement = fixture.nativeElement.querySelector('.cf-assistant');
+    expect(banner).not.toBeNull();
+    expect(banner.querySelectorAll('button').length).toBe(1); // only « Annuler »
     expect(page.draft.layout).toBe('STEPS');
     expect(page.draft.message).toBe('Rejoindre mon coaching');
     expect(page.draft.intro).toBe('3 minutes');
@@ -72,27 +75,28 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
     expect(page.assistantApplied).toBeFalse();
   });
 
-  it('« Ignorer » removes it without touching the form', async () => {
+  it('a form prepared while the page is open comes in when the coach comes back, only once', async () => {
+    const fixture = await create(null);
+    const page = fixture.componentInstance;
+    expect(page.draft.layout).toBe('ONE_PAGE');
+    current = prepared;
+    window.dispatchEvent(new Event('focus'));
+    expect(page.draft.message).toBe('Rejoindre mon coaching');
+    page.draft.message = 'Mon titre';
+    window.dispatchEvent(new Event('focus'));
+    expect(page.draft.message).toBe('Mon titre');
+  });
+
+  it('« Annuler » of the banner gives back the form from before and removes the draft', async () => {
     const fixture = await create(prepared);
     const page = fixture.componentInstance;
+    fixture.detectChanges();
     (fixture.nativeElement.querySelector('.cf-assistant__ignore') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(deleteAssistantDraft).toHaveBeenCalledTimes(1);
     expect(page.draft.layout).toBe('ONE_PAGE');
     expect(page.draft.message).toBe('Bonjour');
     expect(fixture.nativeElement.querySelector('.cf-assistant')).toBeNull();
-  });
-
-  it('« Annuler » after « Appliquer » brings the saved form and the banner back', async () => {
-    const fixture = await create(prepared);
-    const page = fixture.componentInstance;
-    page.applyAssistantDraft();
-    page.cancelChanges();
-    fixture.detectChanges();
-    expect(page.draft.layout).toBe('ONE_PAGE');
-    expect(page.assistantDraft).toBe(prepared);
-    expect(fixture.nativeElement.querySelector('.cf-assistant__apply')).not.toBeNull();
-    expect(deleteAssistantDraft).not.toHaveBeenCalled();
   });
 
   it('no banner without a prepared form', async () => {
