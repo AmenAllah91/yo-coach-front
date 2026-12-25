@@ -256,7 +256,7 @@ interface WeekRowDay {
   checkIns: CalendarCheckIn[];
   /** The client wrote something recent the coach has not opened yet (blue dot on the day). */
   unreadNote: boolean;
-  /** A file band covers the day (nothing else to add under it). */
+  /** A PDF / Excel program covers the day: its label, nothing to add under it (S5). */
   workoutCovered: boolean;
   nutritionCovered: boolean;
   /** The files of the day (a narrow window lists them, it has no bands). */
@@ -617,11 +617,20 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.pickDay(kind, item);
       return;
     }
-    if (!item.programId || (kind === 'nutrition' && date < todayIso())) {
-      this.selectDay(date, kind);
+    if (!item.programId || (kind === 'nutrition' && date < this.ruleToday)) {
+      this.showDay(date, kind);
       return;
     }
     this.openDayWindow(kind, item);
+  }
+
+  /**
+   * Calendar check 2026-12-25 (S4): the day panel is drawn in the week and day views only; in the month, the day
+   * opens in the day view (as a click on its cell). Before, « Voir la journée » and a past nutrition card did nothing.
+   */
+  private showDay(date: string, focus: DaySubject | null): void {
+    if (this.currentView === 'month') this.openDayView(date);
+    else this.selectDay(date, focus);
   }
 
   toggleCardMenu(kind: CalendarType, item: WorkoutProgram | NutritionProgram, event: Event): void {
@@ -673,7 +682,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.cardMenu = null;
     switch (type) {
       case 'edit': this.openDayWindow(kind, item); break;
-      case 'day': this.selectDay(date, kind); break;
+      case 'day': this.showDay(date, kind); break;
       case 'move': this.startPick('MOVE', kind, item, date); break;
       case 'copyTo': this.startPick('COPY_TO', kind, item, date); break;
       case 'copyHere': this.startPick('COPY_FROM', kind, item, date); break;
@@ -796,18 +805,18 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.helpOpen = !this.helpOpen;
   }
 
-  /** « Aujourd'hui »: the period of the view that holds today. */
+  /** « Aujourd'hui »: the period of the view that holds today (the client's day, as the rules: S7). */
   goToday(): void {
-    this.currentDate = new Date();
+    this.currentDate = this.parseCalendarDate(this.ruleToday) || new Date();
     this.showPeriod();
   }
 
   /** Today is already on the screen: « Aujourd'hui » has nothing to do. */
   get showsToday(): boolean {
-    const today = todayIso();
+    const today = this.ruleToday;
     if (this.currentView === 'day') return this.currentDayString === today;
     if (this.currentView === 'week') return this.getWeekDates().some((date) => this.formatDateToYYYYMMDD(date) === today);
-    return this.monthKey(this.currentDate) === this.monthKey(new Date());
+    return this.monthKey(this.currentDate) === today.slice(0, 7);
   }
 
   goBack(): void { window.history.back(); }
@@ -1013,6 +1022,16 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private monthsReading = new Set<string>();
   /** Months whose read failed: not read again in the background (no loop), only when shown again or « Réessayer ». */
   private monthsFailed = new Set<string>();
+  /**
+   * Calendar check 2026-12-25 (S6): months whose tasks could not be read. They are not counted as read (shown later,
+   * they are read again: the Tasks row stayed empty without a word) and not read again in the background (no loop).
+   */
+  private tasksFailed = new Set<string>();
+  /**
+   * Calendar check 2026-12-25 (S6): a month on the screen could not be read. The grid keeps an error box with
+   * « Réessayer » and offers no « + »: an empty grid read as « no program » and the coach could create a second one.
+   */
+  periodFailed = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private workoutPlansById = new Map<string, any>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1029,9 +1048,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private freshPlans: { workout: Map<string, any>; meal: Map<string, any> } | null = null;
   /** A month on the screen is being read (after the first one): a thin bar says it, the grid stays. */
   periodLoading = false;
-  /** The error messages shown now (one of each at most). */
+  /** The error message of the tasks shown now (one at most; the calendar's own error is a box in the grid, S6). */
   private tasksErrorToast: string | null = null;
-  private calendarErrorToast: string | null = null;
 
   /** Everything again from the server, screen emptied first: another client (or the first load). */
   loadCalendar(): void {
@@ -1040,6 +1058,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.monthsRead.clear();
     this.monthsReading.clear();
     this.monthsFailed.clear();
+    this.tasksFailed.clear();
+    // Another client: their own day comes with the first read (S7); the computer's day until then.
+    this.serverToday = null;
     this.workoutPlansById.clear();
     this.mealPlansById.clear();
     this.tasksByMonth.clear();
@@ -1063,6 +1084,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.monthsRead.clear();
     this.monthsReading.clear();
     this.monthsFailed.clear();
+    this.tasksFailed.clear();
     this.freshPlans = { workout: new Map(), meal: new Map() };
     this.readPeriod();
   }
@@ -1082,6 +1104,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.periodLoading = missing.length > 0;
     if (missing.length) missing.forEach((month) => this.readMonth(month));
     else this.readNeighbours();
+    this.checkPeriodFailed();
+  }
+
+  /** S6: a month on the screen failed (a month read again is not failed while it is being read). */
+  private checkPeriodFailed(): void {
+    this.periodFailed = this.monthsOnScreen().some((month) => this.monthsFailed.has(month));
   }
 
   /** The month of the view (month and day views), or the one or two months of the week. */
@@ -1102,7 +1130,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   private readMonth(month: string, neighbour = false): void {
     if (this.monthsRead.has(month) || this.monthsReading.has(month)) return;
-    if (neighbour && this.monthsFailed.has(month)) return;
+    if (neighbour && (this.monthsFailed.has(month) || this.tasksFailed.has(month))) return;
+    // Read again (shown, or « Réessayer »): not failed while it is being read, its error box goes away (S6).
+    this.monthsFailed.delete(month);
+    this.tasksFailed.delete(month);
     this.monthsReading.add(month);
     const generation = this.readGeneration;
     const [year, monthNumber] = month.split('-').map(Number);
@@ -1120,8 +1151,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       },
       error: (err) => {
         console.error('Error loading the client tasks', err);
+        if (generation !== this.readGeneration) return;
+        // S6: the month is not read until its tasks are (its calendar may already have arrived).
+        this.tasksFailed.add(month);
+        this.monthsRead.delete(month);
         // An empty Tasks row would read « no tasks »: say it could not be read, with « Réessayer ».
-        if (neighbour || generation !== this.readGeneration) return;
+        if (neighbour) return;
         // One message at a time: a week over two months (or a « Réessayer » that fails again) must not pile them up.
         if (this.tasksErrorToast) this.toast.remove(this.tasksErrorToast);
         this.tasksErrorToast = this.toast.show({
@@ -1137,7 +1172,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         if (generation !== this.readGeneration) return;
         this.monthsReading.delete(month);
         this.monthsFailed.delete(month);
-        this.monthsRead.add(month);
+        if (!this.tasksFailed.has(month)) this.monthsRead.add(month);
         const workoutPlans = this.freshPlans?.workout || this.workoutPlansById;
         const mealPlans = this.freshPlans?.meal || this.mealPlansById;
         (period?.workoutPlans || []).forEach((plan) => plan?.id && workoutPlans.set(plan.id, plan));
@@ -1152,16 +1187,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.monthsReading.delete(month);
         this.monthsFailed.add(month);
         console.error('Error loading the client calendar', err);
-        if (!neighbour) {
-          if (this.calendarErrorToast) this.toast.remove(this.calendarErrorToast);
-          this.calendarErrorToast = this.toast.show({
-            type: 'error',
-            title: this.translate.instant('CALENDAR_LOAD_ERROR'),
-            actions: [{ label: this.translate.instant('RETRY'), run: () => this.refreshCalendar() }],
-            duration: 10000,
-          });
-        }
+        // S6: no 10 s message that goes away over an empty grid: the grid keeps the error box (« Réessayer »).
         this.afterRead();
+        this.updateMonthGrid();
       },
     });
   }
@@ -1383,7 +1411,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     if (status === 'MISSED') return { tone: 'missed', text: t(`STATUS_MISSED_${kind}`) };
     // Started but not finished: never « Manquée ».
     if ((item as { done?: boolean }).done) return { tone: 'partial', text: t(`STATUS_PARTIAL_${kind}`) };
-    const today = this.toCalendarDateOnly(new Date()) || '';
+    // Calendar check 2026-12-25 (S7): the rules' day (the client's), not the computer's: « Aujourd'hui » and « Manquée »
+    // then agree with what the ⋮ and « + » allow.
+    const today = this.ruleToday;
     if (date === today) return { tone: 'today', text: t('STATUS_TODAY') };
     if (date && today && date < today) return { tone: 'missed', text: t(`STATUS_MISSED_${kind}`) };
     return { tone: 'planned', text: t(`STATUS_PLANNED_${kind}`) };
@@ -1632,8 +1662,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   isToday(date: Date): boolean {
-    const today = new Date();
-    return this.formatDateToYYYYMMDD(today) === this.formatDateToYYYYMMDD(date);
+    return this.ruleToday === this.formatDateToYYYYMMDD(date);
   }
 
   getMonthLabel(): string {
@@ -1732,6 +1761,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * (the template reads fields, not getters run at each check).
    */
   updateMonthGrid(): void {
+    this.checkPeriodFailed();
     this.indexItems();
     this.monthWeeks = [];
     this.weekPlan = null;
@@ -1796,8 +1826,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const workout = weekBands(dates, this.visibleFilesOf('workout'), new Set<string>());
     const nutrition = weekBands(dates, this.visibleFilesOf('nutrition'), new Set<string>());
     days.forEach((day, col) => {
-      day.workoutCovered = workout.covered[col];
-      day.nutritionCovered = nutrition.covered[col];
+      day.workoutCovered = day.workoutCovered || workout.covered[col];
+      day.nutritionCovered = day.nutritionCovered || nutrition.covered[col];
     });
     const rows = (lanes: number) => [...Array.from({ length: lanes }, () => '30px'), 'minmax(64px, auto)'].join(' ');
     // Another week: an empty nutrition row opened by « + Nutrition » folds again.
@@ -1811,7 +1841,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       nutritionBands: nutrition.bands,
       workoutRows: rows(workout.lanes),
       nutritionRows: rows(nutrition.lanes),
-      emptyNutrition: !nutrition.bands.length && days.every((day) => !day.nutrition.length),
+      emptyNutrition: !nutrition.bands.length && days.every((day) => !day.nutrition.length && !day.nutritionCovered),
       emptyTasks: days.every((day) => !day.tasks.length),
       emptyCheckIns: days.every((day) => !day.checkIns.length),
     };
@@ -1840,6 +1870,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       .filter((task) => !isCheckInTask(task, checkIns));
     const workout = (this.workoutByDate.get(dateString) || []).map((item) => this.workoutCell(item, dateString));
     const nutrition = (this.nutritionByDate.get(dateString) || []).map((item) => this.nutritionCell(item, dateString));
+    // S5: a file's days are covered (its label, no « + »).
+    const files = this.filesOn(dateString);
     return {
       date,
       dateString,
@@ -1853,10 +1885,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       tasksDone: tasks.filter((task) => task.status === 'DONE').length,
       tasksTone: tasksTone(tasks),
       checkIns,
-      workoutCovered: false,
-      nutritionCovered: false,
-      files: [...this.visibleFilesOf('workout'), ...this.visibleFilesOf('nutrition')]
-        .filter((file) => file.start <= dateString && dateString <= file.end),
+      workoutCovered: files.some((file) => file.kind === 'workout'),
+      nutritionCovered: files.some((file) => file.kind === 'nutrition'),
+      files,
     };
   }
 
@@ -1945,7 +1976,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** A note of the last 14 days the coach has not opened in the day panel yet. */
   private notesUnread(date: string, notes: ClientNote[]): boolean {
-    if (!notes.length || date > todayIso() || date < this.addDays(todayIso(), -NEW_NOTE_DAYS)) return false;
+    if (!notes.length || date > this.ruleToday || date < this.addDays(this.ruleToday, -NEW_NOTE_DAYS)) return false;
     return notes.some((note) => !this.seenNotes.has(this.noteKey(date, note)));
   }
 
@@ -1981,19 +2012,34 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** The files of one type, when the coach's settings use them for it (K4). */
   private visibleFilesOf(type: CalendarType): CalendarFile[] {
     // The PDF / Excel programs have their own tab « Fichiers » (audit PDF/Excel 2026-11-23, lot 3, the coach's choice):
-    // they are no longer drawn in the cells, the week list or the day panel, among the programs built in the app.
+    // they are no longer drawn as bands over the cells, among the programs built in the app (see `filesOn`).
     void type;
     return [];
+  }
+
+  /**
+   * Calendar check 2026-12-25 (S5): the PDF / Excel programs that cover a date (the subjects the coach may read). No
+   * band: a small label in the day's row, no « + », the day panel says it. Before, these days looked empty and « + »
+   * created a second program over the file's dates.
+   */
+  private filesOn(date: string, kind?: CalendarType): CalendarFile[] {
+    return [...this.workoutFiles, ...this.nutritionFiles].filter((file) => (!kind || file.kind === kind)
+      && this.readsSubject(file.kind || 'workout') && file.start <= date && date <= file.end);
+  }
+
+  /** « Programme PDF : Prise de masse », on the days a file covers. */
+  fileLabel(file: CalendarFile): string {
+    return this.translate.instant('CALENDAR_FILE_COVERS', { kind: this.fileKind(file), name: file.name });
   }
 
   /** « Ce jour-là » (lot C, L2-L3): every program day, file, task and check-in of that date, with what the client did. */
   private buildDayDetail(date: string): DayDetail {
     const checkIns = this.checkInsByDate.get(date) || [];
     const parsed = this.parseCalendarDate(date) || new Date();
-    const files = (['workout', 'nutrition'] as CalendarType[]).flatMap((kind) => this.visibleFilesOf(kind)
-      .filter((file) => file.start <= date && date <= file.end)
-      .map((file) => ({ file, kind, day: this.daysBetween(file.start, date) + 1, total: this.daysBetween(file.start, file.end) + 1 })));
-    const past = date < todayIso();
+    const files = this.filesOn(date).map((file) => ({
+      file, kind: file.kind || 'workout', day: this.daysBetween(file.start, date) + 1, total: this.daysBetween(file.start, file.end) + 1,
+    }));
+    const past = date < this.ruleToday;
     // The row clicked in the week: only its subject (the day view and a click on the day itself: everything).
     const focus = this.currentView === 'week' ? this.dayFocus : null;
     const shows = (subject: DaySubject) => !focus || focus === subject;
@@ -2025,8 +2071,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       tasks: (shows('tasks') ? this.tasksByDate.get(date) || [] : [])
         .filter((task) => !isCheckInTask(task, checkIns)),
       checkIns: shows('checkins') ? checkIns : [],
-      addWorkout: shows('workout') && this.canWrite('workout') && !past && !this.workoutByDate.get(date)?.length && !files.some((entry) => entry.kind === 'workout'),
-      addNutrition: shows('nutrition') && this.canWrite('nutrition') && !past && !this.nutritionByDate.get(date)?.length
+      // Nothing to add over a month that could not be read (S6) nor over a file's days (S5).
+      addWorkout: shows('workout') && this.canWrite('workout') && !past && !this.periodFailed && !this.workoutByDate.get(date)?.length
+        && !files.some((entry) => entry.kind === 'workout'),
+      addNutrition: shows('nutrition') && this.canWrite('nutrition') && !past && !this.periodFailed && !this.nutritionByDate.get(date)?.length
         && !files.some((entry) => entry.kind === 'nutrition'),
     };
   }
@@ -2058,18 +2106,19 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return pickText(this.translate.currentLang, en, fr);
   }
 
-  /** yyyy-MM-dd of today (past days drawn paler). */
+  /** yyyy-MM-dd of today (past days drawn paler): the rules' day (S7). */
   get todayString(): string {
-    return todayIso();
+    return this.ruleToday;
   }
 
-  /** Today for the server, sent with each month read (null: an older server). */
+  /** Today for the server, sent with each month read (null: an older server, or before the first read). */
   private serverToday: string | null = null;
 
   /**
    * Today for the rules of the days (a past day no longer moves, receives a copy nor rests): the server's day, since
-   * the server decides. On the coach's computer it may be another day around midnight (another time zone): the screen
-   * then offered a move the server refused. « Aujourd'hui » on the screen stays the coach's own day.
+   * the server decides; since 2026-12-25 the server sends the client's own day (their time zone). On the coach's
+   * computer it may be another day around midnight (another time zone): the screen then offered a move the server
+   * refused. Calendar check 2026-12-25 (S7): the screen's « Aujourd'hui » is this day too, so both always agree.
    */
   private get ruleToday(): string {
     return this.serverToday || todayIso();
@@ -2958,7 +3007,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * that day. `type`: the row clicked in the week (else the type shown).
    */
   addItem(dateStr: string, type: CalendarType = this.calendarType): void {
-    if (!this.canWrite(type)) return;
+    // S6: the month could not be read, an empty day may not be empty (its box offers « Réessayer »).
+    if (!this.canWrite(type) || this.periodFailed) return;
     if (!this.canManageWorkoutDays()) {
       this.toast.warning(this.translate.instant('SELECT_CLIENT_FIRST'));
       return;
@@ -2975,6 +3025,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
     const program = this.planCovering(this.calendarType === 'workout' ? this.workoutRanges : this.nutritionRanges, dateStr);
     if (!program) {
+      // S5: a PDF / Excel program already covers that day: it is said and opened, no second program over its dates.
+      const [file] = this.filesOn(dateStr, this.calendarType);
+      if (file) {
+        this.toast.info(this.translate.instant('CALENDAR_FILE_COVERS_DAY', { kind: this.fileKind(file), name: file.name }));
+        this.openFileProgram(file, this.calendarType);
+        return;
+      }
       this.openCreateProgramModal(dateStr);
       return;
     }
@@ -3006,8 +3063,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     // Réglages › Préférences › « Durée d'un nouveau programme » (2026-12-09; 4 weeks unless chosen), workout and
     // nutrition alike, as in the library.
     this.createProgramDurationWeeks = this.coachSettingsService.getProgramWeeks();
-    // A day in the past cannot start a program (A2): it starts today.
-    this.createProgramStartDate = dateStr && dateStr >= todayIso() ? dateStr : todayIso();
+    // A day in the past cannot start a program (A2): it starts today (the client's day, S7).
+    this.createProgramStartDate = dateStr && dateStr >= this.ruleToday ? dateStr : this.ruleToday;
     this.createProgramSaving = false;
     this.createProgramKind = this.createProgramKinds[0]?.kind || 'FOODS';
     this.createProgramPreviews = {};

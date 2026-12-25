@@ -209,6 +209,13 @@
     </div>
   </div>
 
+  <!-- Calendar check 2026-12-25 (S6): a month on the screen could not be read; the box stays until it is (no « + » meanwhile). -->
+  <div class="calendar-load-error" role="alert" *ngIf="hasSelectedClient() && programsLoaded && periodFailed && currentView !== 'files'">
+    <span class="material-icons" aria-hidden="true">error_outline</span>
+    <span class="calendar-load-error__text">{{ 'CALENDAR_LOAD_FAILED' | translate }}</span>
+    <button type="button" class="dp-button" (click)="refreshCalendar()">{{ 'RETRY' | translate }}</button>
+  </div>
+
   <!--
     The month as a follow-up map (lot C, C3): both types at once, each day one line per subject (workout, nutrition,
     tasks, check-ins) whose symbol says how it went, each week its follow-up rate. A click on a day opens it.
@@ -259,6 +266,7 @@
             </div>
 
             <div class="cell-content" *ngIf="!narrow && day.plan as plan">
+              <ng-container *ngFor="let file of plan.files"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container>
               <!-- The same as the week: a card opens its window, its ⋮ carries the quick changes; beside the cards: the day. -->
               <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
                 <div class="wr-card" role="button" tabindex="0" [ngClass]="'st-' + cell.status.tone"
@@ -328,7 +336,7 @@
       </button>
     </header>
     <button type="button" class="wl-file" *ngFor="let file of plan.files" (click)="openFileProgram(file, file.kind)">
-      <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ file.name }}
+      <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
     </button>
     <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
       <button type="button" class="wr-card" [ngClass]="'st-' + cell.status.tone" (click)="onCardClick('workout', monthDay!.dateString, cell.item)">
@@ -397,6 +405,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'workout')"
       >
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'workout'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
         <button
           type="button"
@@ -417,7 +426,7 @@
         </div>
         <button
           type="button"
-          *ngIf="canWrite('workout') && !day.workout.length && !day.workoutCovered"
+          *ngIf="canWrite('workout') && !periodFailed && !day.workout.length && !day.workoutCovered"
           class="wr-add"
           [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
           (click)="addItem(day.dateString, 'workout')"
@@ -442,6 +451,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'nutrition')"
       >
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'nutrition'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
         <button
           type="button"
@@ -462,7 +472,7 @@
         </div>
         <button
           type="button"
-          *ngIf="canWrite('nutrition') && !day.nutrition.length && !day.nutritionCovered"
+          *ngIf="canWrite('nutrition') && !periodFailed && !day.nutrition.length && !day.nutritionCovered"
           class="wr-add"
           [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
           (click)="addItem(day.dateString, 'nutrition')"
@@ -543,7 +553,7 @@
         <span class="material-icons rtl-mirror wl-day__more" aria-hidden="true">chevron_right</span>
       </button>
       <button type="button" class="wl-file" *ngFor="let file of day.files" (click)="openFileProgram(file, file.kind)">
-        <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ file.name }}
+        <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
       </button>
       <!-- The same actions as the wide week: a click opens the day's window, the ⋮ carries the quick changes. -->
       <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
@@ -899,6 +909,13 @@
       </button>
     </div>
   </div>
+</ng-template>
+
+<!-- Calendar check 2026-12-25 (S5): a day of a PDF / Excel program (« Programme PDF : nom », no band); a click opens the file. -->
+<ng-template #fileChip let-file>
+  <button type="button" class="wr-file" [attr.title]="fileHint(file)" (click)="$event.stopPropagation(); openFileProgram(file, file.kind)">
+    <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span><span class="wr-file__text">{{ fileLabel(file) }}</span>
+  </button>
 </ng-template>
 
 <!-- « Relancer » under a missed card of the last 7 days: the chat opens with a message ready to edit. -->
