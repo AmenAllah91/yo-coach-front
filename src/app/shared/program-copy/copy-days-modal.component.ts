@@ -29,7 +29,10 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
           <div class="cd__headText">
             <h2 id="cd-title" class="cd__title">
               <ng-container [ngSwitch]="mode">
-                <ng-container *ngSwitchCase="'week'">{{ 'COPY_DAYS.TITLE_WEEK_TO' | translate:{ week: sourceWeek } }}</ng-container>
+                <ng-container *ngSwitchCase="'week'">
+                  <ng-container *ngIf="startDate; else weekNumberTitle">{{ 'COPY_DAYS.TITLE_WEEK_DATES_TO' | translate:{ from: weekDay(sourceWeek, 0), to: weekDay(sourceWeek, 6) } }}</ng-container>
+                  <ng-template #weekNumberTitle>{{ 'COPY_DAYS.TITLE_WEEK_TO' | translate:{ week: sourceWeek } }}</ng-template>
+                </ng-container>
                 <ng-container *ngSwitchCase="'paste'">{{ 'COPY_DAYS.TITLE_PASTE' | translate }}</ng-container>
                 <ng-container *ngSwitchCase="'meal'">{{ 'COPY_DAYS.TITLE_MEAL' | translate:{ meal: mealName } }}</ng-container>
                 <ng-container *ngSwitchDefault>{{ 'COPY_DAYS.TITLE_DAY' | translate:{ week: weekOf(sourceIndex ?? 0), day: ((sourceIndex ?? 0) % 7) + 1 } }}</ng-container>
@@ -78,7 +81,8 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
               (click)="toggle(week)"
             >
               <span class="cd__check"><i-feather name="check"></i-feather></span>
-              <strong>{{ 'WEEK_NUMBER' | translate:{ number: week } }}</strong>
+              <strong *ngIf="startDate; else weekNumber">{{ weekDay(week, 0) }} – {{ weekDay(week, 6) }}</strong>
+              <ng-template #weekNumber><strong>{{ 'WEEK_NUMBER' | translate:{ number: week } }}</strong></ng-template>
               <small *ngIf="week === sourceWeek; else weekInfo">{{ 'COPY_DAYS.SOURCE_WEEK' | translate }}</small>
               <ng-template #weekInfo>
                 <small *ngIf="weekLocked(week); else weekFill">{{ 'COPY_DAYS.PAST_WEEK' | translate }}</small>
@@ -245,6 +249,14 @@ export class CopyDaysModalComponent implements OnChanges {
   @Input() sourceIndex: number | null = null;
   /** Week copied, 1-based (mode week). */
   @Input() sourceWeek = 1;
+  /**
+   * Calendar (check 2026-12-25): the weeks are the calendar's (the 7 days shown, Monday to Sunday), not the program's.
+   * `weekOffset` is the day index where week 1 starts (0, or negative when the program starts in the middle of a week);
+   * `startDate` (day 1 of the program) shows each week by its dates instead of « Semaine 3 ».
+   */
+  @Input() weekOffset = 0;
+  @Input() startDate: string | null = null;
+  @Input() locale = 'fr-FR';
   /** Days that already have content (replaced by the copy; an empty source day is not copied). */
   @Input() filled: boolean[] = [];
   /** Past days of a client's program: never targets. */
@@ -277,7 +289,15 @@ export class CopyDaysModalComponent implements OnChanges {
   selected = new Set<number>();
 
   get weekCount(): number {
-    return Math.ceil(this.dayCount / DAYS_PER_WEEK);
+    return Math.ceil((this.dayCount - this.weekOffset) / DAYS_PER_WEEK);
+  }
+
+  /** A day of a week, as « lun. 5 janv. » (`offset`: 0 = its first day, 6 = its last). */
+  weekDay(week: number, offset: number): string {
+    const [year, month, day] = (this.startDate || '').slice(0, 10).split('-').map(Number);
+    if (!year || !month || !day) return '';
+    const date = new Date(year, month - 1, day + this.weekOffset + (week - 1) * DAYS_PER_WEEK + offset);
+    return date.toLocaleDateString(this.locale, { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
   get weeks(): number[] {
@@ -303,7 +323,7 @@ export class CopyDaysModalComponent implements OnChanges {
     const sorted = [...this.selected].sort((a, b) => a - b);
     if (this.mode === 'week') {
       // Empty days of the copied week are skipped: they would only erase the target days.
-      return weekCopies(this.sourceWeek, sorted, this.dayCount).filter(
+      return weekCopies(this.sourceWeek, sorted, this.dayCount, this.weekOffset).filter(
         (copy) => this.filled[copy.from as number] && !this.isLocked(copy.to),
       );
     }
@@ -360,8 +380,10 @@ export class CopyDaysModalComponent implements OnChanges {
   }
 
   daysOf(week: number): number[] {
-    const start = (week - 1) * DAYS_PER_WEEK;
-    return Array.from({ length: Math.min(DAYS_PER_WEEK, this.dayCount - start) }, (_, i) => start + i);
+    const start = this.weekOffset + (week - 1) * DAYS_PER_WEEK;
+    const first = Math.max(0, start);
+    const end = Math.min(start + DAYS_PER_WEEK, this.dayCount);
+    return Array.from({ length: Math.max(0, end - first) }, (_, i) => first + i);
   }
 
   daysInWeek(week: number): number {
@@ -373,7 +395,7 @@ export class CopyDaysModalComponent implements OnChanges {
   }
 
   weekOf(index: number): number {
-    return Math.floor(index / DAYS_PER_WEEK) + 1;
+    return Math.floor((index - this.weekOffset) / DAYS_PER_WEEK) + 1;
   }
 
   toggle(value: number): void {

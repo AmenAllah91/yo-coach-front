@@ -94,6 +94,31 @@ test('weekCopies: each day of the week onto the same weekday of the targets, exi
   sameAs(copy.weekCopies(2, [2], 14), []); // never onto itself
 });
 
+test('calendrier 2026-12-25 : « Copier une semaine » copie les 7 jours affichés, lundi sur lundi', () => {
+  // Programme de 21 jours commencé un mercredi (7 janv. 2026) : le calendrier affiche lun. 12 → dim. 18 janv.
+  // Jours du programme : index 0 = mer. 7, index 5 = lun. 12. La semaine 1 du calendrier commence au lundi 5 (index -2).
+  const copies = copy.weekCopies(2, [3], 21, -2);
+  sameAs(copies[0], { from: 5, to: 12 }); // lun. 12 → lun. 19
+  sameAs(copies.at(-1), { from: 11, to: 18 }); // dim. 18 → dim. 25
+  assert.equal(copies.length, 7);
+  // La 1re semaine affichée (lun. 5 → dim. 11) n'a que 5 jours du programme : lun. et mar. n'existent pas.
+  sameAs(copy.weekCopies(1, [2], 21, -2), [0, 1, 2, 3, 4].map((from) => ({ from, to: from + 7 })));
+  // Sans décalage (éditeur) : inchangé.
+  sameAs(copy.weekCopies(1, [2], 14)[0], { from: 0, to: 7 });
+
+  const filled = Array.from({ length: 21 }, (_, i) => i >= 5 && i <= 11);
+  const m = modal({ mode: 'week', dayCount: 21, sourceWeek: 2, weekOffset: -2, startDate: '2026-01-07', locale: 'fr-FR',
+    filled, locked: [] });
+  assert.equal(m.weekCount, 4); // 5 → 11, 12 → 18, 19 → 25, 26 → 27 janv.
+  sameAs(m.daysOf(1), [0, 1, 2, 3, 4]);
+  sameAs(m.daysOf(4), [19, 20]);
+  assert.match(m.weekDay(2, 0), /12/);
+  assert.match(m.weekDay(2, 6), /18/);
+  assert.match(m.weekDay(1, 0), /5/);
+  sameAs([...m.selected], [3]); // la semaine suivante cochée à l'ouverture
+  sameAs(m.copies.map((c) => [c.from, c.to]), [[5, 12], [6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18]]);
+});
+
 test('copyWorkoutDayContent: content only, the target keeps its place; a default title stays', () => {
   const source = { title: 'Push', name: 'Push', description: 'heavy', workoutSessions: [{ exercises: [{ id: 'e1' }] }], isRestDay: false };
   const target = { id: 't', date: '2026-11-05', dayNumber: 5, title: 'Day 5', name: 'Day 5', status: 'COMPLETED', clientExerciseLogs: [1] };

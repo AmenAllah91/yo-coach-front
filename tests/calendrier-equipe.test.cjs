@@ -88,3 +88,26 @@ test('un refus d\'équipe est dit comme tel, pas « Réessayez »', () => {
   assert.equal(c.calendarChangeError({ error: { code: 'TEAM_MODULE_DENIED' } }), 'COACH_TEAM_REFUSED');
   assert.equal(c.calendarChangeError({ error: { code: 'DAY_DONE' } }), 'CALENDAR_DAY_DONE');
 });
+
+test('« Copier une semaine » part des 7 jours affichés (grave 3), même si le programme commence un mercredi', () => {
+  const c = calendar(null);
+  const week = (monday) => Array.from({ length: 7 }, (_, i) => new Date(2026, 0, monday + i));
+  c.copyWeekProgram = () => ({ programId: 'p', start: '2026-01-07', end: '2026-01-27' });
+  c.workoutPlansById = new Map([['p', { workoutDays: [] }]]);
+  c.serverToday = '2026-01-01';
+  c.getWeekDates = () => week(12); // lun. 12 → dim. 18 janv.
+  c.openCopyWeek('workout');
+  assert.equal(c.copyWeek.weekOffset, -2); // la semaine 1 commence le lundi 5
+  assert.equal(c.copyWeek.sourceWeek, 2);
+  assert.equal(c.copyWeek.startDate, '2026-01-07');
+  assert.equal(c.copyWeek.dayCount, 21);
+  c.getWeekDates = () => week(5); // la semaine où il commence
+  c.openCopyWeek('workout');
+  assert.equal(c.copyWeek.sourceWeek, 1);
+  // Un programme qui commence un lundi : les semaines du programme et du calendrier sont les mêmes.
+  c.copyWeekProgram = () => ({ programId: 'p', start: '2026-01-05', end: '2026-01-25' });
+  c.getWeekDates = () => week(19);
+  c.openCopyWeek('workout');
+  assert.equal(c.copyWeek.weekOffset, 0);
+  assert.equal(c.copyWeek.sourceWeek, 3);
+});

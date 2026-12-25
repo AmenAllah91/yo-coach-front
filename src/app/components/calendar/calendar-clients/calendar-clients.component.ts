@@ -1597,6 +1597,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     });
   }
 
+  /** Days from one date to another, negative when the second is earlier. */
+  private signedDaysBetween(from: string, to: string): number {
+    const a = this.parseCalendarDate(from);
+    const b = this.parseCalendarDate(to);
+    return a && b ? Math.round((b.getTime() - a.getTime()) / 86400000) : 0;
+  }
+
   private daysBetween(startDate: string, endDate: string): number {
     const start = this.parseCalendarDate(startDate);
     const end = this.parseCalendarDate(endDate);
@@ -1605,7 +1612,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       return 0;
     }
 
-    return Math.floor((end.getTime() - start.getTime()) / 86400000);
+    // Rounded: a day of a change of time (heure d'été) lasts 23 h, and the days after it were counted one short.
+    return Math.round((end.getTime() - start.getTime()) / 86400000);
   }
 
   formatDateToYYYYMMDD(date: Date): string {
@@ -2239,7 +2247,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /* « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window, onto empty days only (the user's choice). */
-  copyWeek: { kind: CalendarType; programId: string; dayCount: number; sourceWeek: number; filled: boolean[]; locked: boolean[] } | null = null;
+  copyWeek: {
+    kind: CalendarType; programId: string; dayCount: number; sourceWeek: number; weekOffset: number; startDate: string;
+    filled: boolean[]; locked: boolean[];
+  } | null = null;
   /** A workout program and a nutrition plan in the week shown: the button asks which one to copy. */
   copyWeekMenu = false;
 
@@ -2300,12 +2311,19 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       locked = Array.from({ length: dayCount }, (_, index) =>
         this.addDays(program.start, index) < today || !!dayAt(index)?.done);
     }
-    const first = days[0] < program.start ? program.start : days[0];
+    // Calendar check 2026-12-25 (G3): the 7 days shown are copied, Monday on Monday. Before, the program's own week
+    // (counted from its first day) was copied: a program started on a Wednesday copied Wednesday to Tuesday, and the
+    // window said only « Semaine 2 ». Week 1 now starts on the first day shown on or before the program's start.
+    const shown = this.signedDaysBetween(program.start, days[0]);
+    const intoWeek = ((shown % 7) + 7) % 7;
+    const weekOffset = intoWeek ? intoWeek - 7 : 0;
     this.copyWeek = {
       kind,
       programId: program.programId,
       dayCount,
-      sourceWeek: Math.floor(this.daysBetween(program.start, first) / 7) + 1,
+      sourceWeek: (shown - weekOffset) / 7 + 1,
+      weekOffset,
+      startDate: program.start,
       filled,
       locked,
     };
