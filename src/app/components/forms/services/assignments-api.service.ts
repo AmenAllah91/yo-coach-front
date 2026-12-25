@@ -122,6 +122,25 @@ export interface CheckinPhotosBefore {
 export interface CheckinBulkResult {
   done: number;
   failed: string[];
+  /** Withdraw (G5 2026-12-25): the check-ins kept because they hold the client's answers (also in `failed`). */
+  kept?: string[];
+}
+
+/** Server refusal (G5 2026-12-25): this check-in holds the client's answers, it is never withdrawn. */
+export const CHECKIN_HAS_ANSWERS = 'CHECKIN_HAS_ANSWERS';
+
+/**
+ * « Demander une correction » is waiting (G5 2026-12-25): the check-in is to fill again, but the client's answers are
+ * kept (the coach still reads them, and « Annuler la demande de correction » puts it back answered).
+ */
+export function correctionPending(a: FormAssignment | null | undefined): boolean {
+  return !!a?.correctionRequestedAt && !a.correctedAt && (a.status === 'ASSIGNED' || a.status === 'OPENED');
+}
+
+/** The check-in holds the client's answers: never offered to « Retirer » (the server refuses it too). */
+export function checkinHasAnswers(a: FormAssignment | null | undefined): boolean {
+  if (!a) return false;
+  return a.status === 'SUBMITTED' || a.status === 'REVIEWED' || !!a.submittedAt || !!a.correctionRequestedAt;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -175,8 +194,21 @@ export class AssignmentsApiService {
     });
   }
 
+  /** « Retirer ». Refused (409 CHECKIN_HAS_ANSWERS, with its message) on a check-in holding answers: said by the page. */
   cancel(assignmentId: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${assignmentId}`);
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}`, {
+      headers: { 'X-Skip-Toast': 'true' },
+    });
+  }
+
+  /**
+   * « Annuler la demande de correction » (G5 2026-12-25): while the client has not sent the corrected answers, the
+   * check-in is answered again (or reviewed) as before. 409 CORRECTION_ALREADY_SENT once they did.
+   */
+  cancelCorrection(assignmentId: string): Observable<FormAssignment> {
+    return this.http.post<FormAssignment>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/cancel-correction`, null, {
+      headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    });
   }
 
   /** « Changer la date » (2026-12-08): a check-in not answered yet is due on `dueDate` (« 2026-12-12 »). */
@@ -339,6 +371,9 @@ export class AssignmentsApiService {
   }
 
   hardDelete(assignmentId: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/hard`);
+    // The page says what went wrong (G5: a check-in holding answers is refused with its message).
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(assignmentId)}/hard`, {
+      headers: { 'X-Skip-Toast': 'true' },
+    });
   }
 }

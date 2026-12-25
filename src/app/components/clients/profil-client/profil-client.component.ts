@@ -22,7 +22,9 @@ import { ModalAssignToclientComponent } from '../modal-assign-toclient/modal-ass
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
 import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
-import { AssignmentsApiService, FormAssignment } from '../../forms/services/assignments-api.service';
+import {
+  AssignmentsApiService, CHECKIN_HAS_ANSWERS, checkinHasAnswers, CheckinBulkResult, correctionPending, FormAssignment,
+} from '../../forms/services/assignments-api.service';
 import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
 import { FormsApiService, Form, SendingPaused } from '../../forms/services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
@@ -2623,6 +2625,35 @@ export class ProfilClientComponent implements OnDestroy {
     return '';
   }
 
+  /** G5 2026-12-25: a check-in holding the client's answers (sent back for a correction) is never withdrawn. */
+  hasAnswers(a: FormAssignment | null | undefined): boolean {
+    return checkinHasAnswers(a);
+  }
+
+  isCorrectionPending(a: FormAssignment | null | undefined): boolean {
+    return correctionPending(a);
+  }
+
+  /** « Tout retirer »: the missed check-ins without answers only. */
+  get withdrawableMissed(): FormAssignment[] {
+    return this.assignedMissed.filter(a => !checkinHasAnswers(a));
+  }
+
+  /**
+   * « Annuler la demande de correction » (G5 2026-12-25): the check-in is answered again (or reviewed), still chosen.
+   * It leaves « waiting » for « received », the reverse of the request.
+   */
+  onCorrectionCanceled(updated: FormAssignment): void {
+    const back: FormAssignment = { ...updated, correctionRequestedAt: null, correctionNote: null, correctedAt: null };
+    this.assignedAssignments = this.assignedAssignments.filter(x => x.id !== back.id);
+    this.allSubmissions = [back, ...this.allSubmissions.filter(x => x.id !== back.id)];
+    this.groupAssigned();
+    this.refreshSubmissionForms();
+    if (this.linkedCheckin?.id === back.id) this.linkedCheckin = back;
+    this.checkinEdit = null;
+    this.showCheckinNotice('PROFILE_CHECKINS.CORRECTION_CANCELED');
+  }
+
   /** Asks before withdrawing one check-in (« Retirer ») or every missed one (« Tout retirer »). */
   askWithdraw(target: FormAssignment | 'missed', event: Event): void {
     event.stopPropagation();
@@ -2647,23 +2678,32 @@ export class ProfilClientComponent implements OnDestroy {
     const target = this.withdrawTarget;
     if (!target || this.withdrawing) return;
     this.withdrawing = true;
+    const missed = target === 'missed' ? this.withdrawableMissed.map(a => a.id) : [];
     const req$: Observable<unknown> = target === 'missed'
-      ? this.assignmentsApi.bulkCancel(this.assignedMissed.map(a => a.id))
+      ? this.assignmentsApi.bulkCancel(missed)
       : this.assignmentsApi.cancel(target.id);
     req$.pipe(finalize(() => (this.withdrawing = false)), takeUntil(this.destroy$)).subscribe({
-      next: () => {
+      next: (result) => {
         this.withdrawTarget = null;
-        this.showCheckinNotice('PROFILE_CHECKINS.WITHDRAWN');
-        const gone = target === 'missed' ? this.assignedMissed.map(a => a.id) : [target.id];
+        // G5: the server keeps a check-in holding answers, and says how many.
+        const kept = (result as CheckinBulkResult | null)?.kept ?? [];
+        if (kept.length) {
+          this.toastService.error(this.translate.instant('PROFILE_CHECKINS.WITHDRAW_KEPT', { count: kept.length }));
+        } else {
+          this.showCheckinNotice('PROFILE_CHECKINS.WITHDRAWN');
+        }
+        const gone = (target === 'missed' ? missed : [target.id]).filter(id => !kept.includes(id));
         if (this.selectedCheckinKey && gone.includes(this.selectedCheckinKey)) {
           this.selectedCheckinKey = null;
           this.checkinDetailOpen = false;
         }
         this.loadAssignedPage();
       },
-      error: () => {
+      error: (err) => {
         this.withdrawTarget = null;
-        this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true);
+        // G5: « Ce check-in contient déjà des réponses du client : il ne peut pas être retiré. »
+        if (err?.error?.code === CHECKIN_HAS_ANSWERS && err?.error?.message) this.toastService.error(err.error.message);
+        else this.showCheckinNotice('PROFILE_CHECKINS.ACTION_FAILED', true);
         this.loadAssignedPage();
       },
     });
@@ -3580,8 +3620,11 @@ export class ProfilClientComponent implements OnDestroy {
         },
         error: (err) => {
           console.error(err);
-          // Said in the window, which stays open with its buttons usable again.
-          this.scheduledDeleteError = this.tr('Could not delete it. Try again.', 'La suppression a échoué. Réessayez.');
+          // Said in the window, which stays open with its buttons usable again. G5: a check-in holding answers is
+          // refused with its own message.
+          this.scheduledDeleteError = err?.error?.code === CHECKIN_HAS_ANSWERS && err?.error?.message
+            ? err.error.message
+            : this.tr('Could not delete it. Try again.', 'La suppression a échoué. Réessayez.');
         }
       });
   }

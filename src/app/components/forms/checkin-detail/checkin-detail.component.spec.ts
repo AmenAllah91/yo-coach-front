@@ -69,7 +69,8 @@ describe('CheckinDetailComponent', () => {
     } as FormAssignment;
 
     beforeEach(async () => {
-      assignments = jasmine.createSpyObj<AssignmentsApiService>('AssignmentsApiService', ['ownerPreviews', 'reviewAssignment']);
+      assignments = jasmine.createSpyObj<AssignmentsApiService>('AssignmentsApiService',
+        ['ownerPreviews', 'reviewAssignment', 'cancelCorrection']);
       assignments.ownerPreviews.and.returnValue(of({
         a1: { assignmentId: 'a1', items: [], note: null, alert: false,
           deltas: [{ questionId: 'w', label: 'Poids', kind: 'NUMBER', current: 72.4, previous: 73.2, previousAt: '2026-11-24T10:00:00Z', maxStars: null }],
@@ -163,6 +164,29 @@ describe('CheckinDetailComponent', () => {
       expect(assignments.reviewAssignment).toHaveBeenCalledWith('a1', 'Bravo');
       expect(done?.goNext).toBeTrue();
       expect(done?.updated.status).toBe('REVIEWED');
+    });
+
+    // G5 2026-12-25: « Demander une correction » no longer hides the answers the client sent.
+    it('keeps showing the answers sent while a correction is asked, and cancels the request', () => {
+      const sentBack = { ...sent, id: 'a4', status: 'ASSIGNED', submittedAt: undefined,
+        correctionRequestedAt: '2026-12-08T10:00:00Z', correctionNote: 'Il manque la photo' } as FormAssignment;
+      assignments.cancelCorrection.and.returnValue(of({ ...sentBack, status: 'SUBMITTED', submittedAt: sent.submittedAt,
+        correctionRequestedAt: null, correctionNote: null } as FormAssignment));
+      let back: FormAssignment | undefined;
+      component.correctionCanceled.subscribe(a => (back = a));
+      component.assignment = sentBack;
+      component.ngOnChanges({ assignment: { currentValue: sentBack } as any });
+      fixture.detectChanges();
+
+      const banner = el().querySelector('[data-testid="checkin-correction-pending"]');
+      expect(banner).not.toBeNull();
+      expect(el().textContent).toContain('72,4');
+      expect(el().textContent).toContain('Il manque la photo');
+      expect(el().querySelectorAll('.cd-waiting').length).toBe(1); // not « Pas encore rempli »
+      banner!.querySelector<HTMLButtonElement>('button')!.click();
+
+      expect(assignments.cancelCorrection).toHaveBeenCalledWith('a4');
+      expect(back?.status).toBe('SUBMITTED');
     });
 
     it('shows the questions only when the check-in is not answered yet', () => {
