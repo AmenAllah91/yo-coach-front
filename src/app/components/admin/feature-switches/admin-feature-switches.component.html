@@ -6,6 +6,8 @@
         <p class="muted">{{ 'FEATURE_SWITCH_INTRO' | translate }}</p>
       </header>
 
+      <app-ai-budget-card></app-ai-budget-card>
+
       <p *ngIf="loading" class="muted">{{ 'LOADING' | translate }}</p>
       <div *ngIf="error" class="load-error">
         <span>{{ 'FEATURE_SWITCH_LOAD_ERROR' | translate }}</span>

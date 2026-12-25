@@ -1,0 +1,154 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { of, throwError } from 'rxjs';
+import { DocumentService } from 'app/service/document.service';
+import { YoMateConversation, YoMateService, YoMateStatus } from 'app/service/yomate.service';
+import { YoMateChatComponent } from './yomate-chat.component';
+
+describe('YoMateChatComponent', () => {
+  let fixture: ComponentFixture<YoMateChatComponent>;
+  let component: YoMateChatComponent;
+  let api: jasmine.SpyObj<YoMateService>;
+  let router: jasmine.SpyObj<Router>;
+
+  const status = (over: Partial<YoMateStatus> = {}): YoMateStatus =>
+    ({
+      enabled: true, reason: null, monthlyLimit: 50, monthlyLeft: 20, bought: 8, total: 28, resetAt: '2027-01-01T00:00:00Z',
+      prices: { MESSAGE: 1, WEBSITE_CREATE: 10, WEBSITE_CHANGE: 5, PHOTOS: 1 }, ...over,
+    });
+
+  const conversation = (over: Partial<YoMateConversation> = {}): YoMateConversation => ({
+    id: 'c1', title: 'Mon site', pending: false, full: false, updatedAt: '2026-12-25T10:00:00Z',
+    turns: [{ role: 'coach', text: 'Fais mon site', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' }],
+    ...over,
+  });
+
+  beforeEach(async () => {
+    api = jasmine.createSpyObj<YoMateService>('YoMateService', ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat']);
+    (api as any).open = signal(false);
+    (api as any).draft = signal('');
+    api.status.and.returnValue(of(status()));
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    await TestBed.configureTestingModule({
+      imports: [YoMateChatComponent, TranslateModule.forRoot()],
+      providers: [
+        { provide: YoMateService, useValue: api },
+        { provide: Router, useValue: router },
+        { provide: DocumentService, useValue: jasmine.createSpyObj('DocumentService', ['uploadFileInPath']) },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(YoMateChatComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  function open(): void {
+    api.open.set(true);
+    fixture.detectChanges();
+    TestBed.flushEffects?.();
+    fixture.detectChanges();
+  }
+
+  it('shows the button everywhere and opens the chat with the conversations left', () => {
+    expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-panel')).toBeNull();
+    open();
+    expect(api.status).toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(3);
+  });
+
+  it('starts a conversation, then reads it again until YoMate has answered', fakeAsync(() => {
+    open();
+    api.start.and.returnValue(of(conversation({ pending: true })));
+    api.get.and.returnValue(of(conversation({
+      turns: [
+        ...conversation().turns,
+        { role: 'yomate', text: 'Votre site est prêt.', photos: [], actions: ['WEBSITE'], error: false, credits: 11, at: '2026-12-25T10:01:00Z' },
+      ],
+    })));
+    component.text = 'Fais mon site';
+    component.send();
+    tick();
+    expect(api.start).toHaveBeenCalledWith('Fais mon site', []);
+    expect(component.waiting).toBeTrue();
+    expect(component.status?.total).toBe(27); // the message's credit, at once
+    tick(2500);
+    fixture.detectChanges();
+    expect(api.get).toHaveBeenCalledWith('c1');
+    expect(component.waiting).toBeFalse();
+    expect(api.status).toHaveBeenCalledTimes(2); // the credits the website took are read again
+    expect(fixture.nativeElement.querySelector('.ym-cost').textContent).toContain('YOMATE.COST');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.ym-action');
+    expect(button).toBeTruthy();
+    button.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/websites/create']);
+    expect(api.open()).toBeFalse();
+    tick(10000); // nothing more is read once the answer is there
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    flush();
+  }));
+
+  it('sends the next messages in the same conversation', fakeAsync(() => {
+    open();
+    component.conversation = conversation();
+    api.send.and.returnValue(of(conversation()));
+    component.text = 'Plus de bleu';
+    component.send();
+    tick();
+    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', []);
+    expect(api.start).not.toHaveBeenCalled();
+
+    flush();
+  }));
+
+  it('gives the message back and explains gently when the credits are used up', fakeAsync(() => {
+    open();
+    api.start.and.returnValue(throwError(() => ({ status: 402, error: { code: 'YOMATE_NOT_ENOUGH_CREDITS', resetAt: '2027-01-01T00:00:00Z' } })));
+    component.text = 'Fais mon site';
+    component.send();
+    tick();
+    expect(component.text).toBe('Fais mon site');
+    expect(component.error).toBe('YOMATE.NO_CREDITS_UNTIL');
+    expect(component.outgoing).toBeNull();
+
+    flush();
+  }));
+
+  it('says gently that YoMate pauses, without blaming the coach', () => {
+    api.status.and.returnValue(of(status({ reason: 'PAUSE' })));
+    open();
+    expect(component.usable).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.PAUSE');
+  });
+
+  it('shows the credits and blocks the box when none is left', () => {
+    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    open();
+    expect(component.noCredits).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS_UNTIL');
+    expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
+  });
+
+  it('sends with Enter and keeps Shift+Enter for a new line', () => {
+    open();
+    const send = spyOn(component, 'send');
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true }));
+    expect(send).not.toHaveBeenCalled();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(send).toHaveBeenCalled();
+  });
+
+  it('puts a suggestion of the dashboard card in the box', () => {
+    api.draft.set('Crée mon site de coach');
+    open();
+    expect(component.text).toBe('Crée mon site de coach');
+    expect(api.draft()).toBe('');
+  });
+});

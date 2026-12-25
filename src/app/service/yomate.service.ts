@@ -1,0 +1,134 @@
+import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '@env/environment';
+
+/**
+ * YoMate (2026-12-25): the chat of YoCoach (CE /api/yomate). The coach writes, sends photos, and YoMate answers in
+ * the background: the chat reads the conversation again until the answer is there.
+ */
+
+/**
+ * OFF: switched off by YoCoach; PAUSE: YoMate pauses for everyone (back soon); READ_ONLY: subscription not active;
+ * UNKNOWN: plan unreadable.
+ */
+export type YoMateLock = 'OFF' | 'PAUSE' | 'READ_ONLY' | 'UNKNOWN' | null;
+
+/** Credits (2026-12-25): the plan's monthly credits are used first, then the bought ones (they never expire). */
+export interface YoMateStatus {
+  enabled: boolean;
+  reason: YoMateLock;
+  /** Credits the plan gives each month; null = no limit. */
+  monthlyLimit: number | null;
+  monthlyLeft: number;
+  bought: number;
+  /** All the credits left; null = no limit. */
+  total: number | null;
+  /** When the month's credits come back. */
+  resetAt: string | null;
+  /** The price of each action: MESSAGE, WEBSITE_CREATE, WEBSITE_CHANGE, PHOTOS. */
+  prices: Record<string, number>;
+}
+
+export interface YoMatePhoto {
+  id: string;
+  url: string;
+  name: string | null;
+}
+
+export interface YoMateTurn {
+  role: 'coach' | 'yomate';
+  text: string | null;
+  photos: YoMatePhoto[];
+  /** What YoMate prepared in this answer: WEBSITE; CREDITS = not enough credits for an action. */
+  actions: string[];
+  error: boolean;
+  /** Why the answer did not come: PAUSE (YoMate pauses for everyone). */
+  errorKind?: string | null;
+  /** Credits this answer cost. */
+  credits?: number;
+  at: string;
+}
+
+export interface YoMateConversation {
+  id: string;
+  title: string;
+  turns: YoMateTurn[];
+  /** YoMate is writing its answer. */
+  pending: boolean;
+  /** The conversation is long: a new one must be started. */
+  full: boolean;
+  updatedAt: string;
+}
+
+export interface YoMateSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+/** A photo sent with a message: the coach's upload, and a small preview (base64, no prefix) for YoMate's eyes. */
+export interface YoMatePhotoInput {
+  url: string;
+  name: string;
+  preview: string | null;
+  mediaType: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class YoMateService {
+  private readonly base = `${environment.baseApiUrl}/api/yomate`;
+
+  /** The chat window is open (the floating button, the dashboard card and the menu open it). */
+  readonly open = signal(false);
+  /** A first message to put in the box when the chat opens (a suggestion of the dashboard card). */
+  readonly draft = signal('');
+
+  constructor(private http: HttpClient) {}
+
+  openChat(suggestion = ''): void {
+    if (suggestion) this.draft.set(suggestion);
+    this.open.set(true);
+  }
+
+  status(): Observable<YoMateStatus> {
+    return this.http.get<YoMateStatus>(`${this.base}/status`);
+  }
+
+  list(): Observable<YoMateSummary[]> {
+    return this.http.get<YoMateSummary[]>(`${this.base}/conversations`);
+  }
+
+  get(id: string): Observable<YoMateConversation> {
+    return this.http.get<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}`,
+      { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** A new conversation with its first message (one of the plan's conversations). */
+  start(text: string, photos: YoMatePhotoInput[]): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos },
+      { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  send(id: string, text: string, photos: YoMatePhotoInput[]): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
+      { text, photos }, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/conversations/${encodeURIComponent(id)}`);
+  }
+}
+
+/** The base64 of a file, without the « data:...;base64, » prefix. */
+export function fileToBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const value = String(reader.result || '');
+      resolve(value.slice(value.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}

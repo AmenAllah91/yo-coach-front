@@ -1,0 +1,137 @@
+<!-- YoMate (2026-12-25): the button always at hand, bottom right. -->
+<button type="button" class="ym-launcher" [class.ym-launcher--open]="isOpen" (click)="toggle()"
+        [attr.aria-expanded]="isOpen" [attr.aria-label]="(isOpen ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate">
+  <app-yomate-mark [size]="34"></app-yomate-mark>
+  <span class="ym-launcher-label">YoMate</span>
+</button>
+
+<section class="ym-panel" *ngIf="isOpen" role="dialog" aria-modal="false" [attr.aria-label]="'YoMate'">
+  <header class="ym-head">
+    <app-yomate-mark [size]="38"></app-yomate-mark>
+    <div class="ym-head-text">
+      <h2>YoMate</h2>
+      <p>{{ 'YOMATE.TAGLINE' | translate }}</p>
+    </div>
+    <button type="button" class="ym-icon" (click)="openHistory()" [class.ym-icon--on]="showHistory"
+            [attr.aria-label]="'YOMATE.HISTORY' | translate" [title]="'YOMATE.HISTORY' | translate">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="ym-icon" (click)="newConversation()" [attr.aria-label]="'YOMATE.NEW' | translate" [title]="'YOMATE.NEW' | translate">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="ym-icon" (click)="close()" [attr.aria-label]="'YOMATE.CLOSE' | translate" [title]="'YOMATE.CLOSE' | translate">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <!-- The coach's credits: the month's first, then the bought ones. -->
+  <p class="ym-count" *ngIf="status && usable && status.reason !== 'UNKNOWN'">
+    <span class="ym-credits" [class.ym-credits--empty]="noCredits">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>
+      <ng-container *ngIf="status.total !== null; else unlimited">{{ 'YOMATE.CREDITS' | translate: { count: status.total } }}</ng-container>
+      <ng-template #unlimited>{{ 'YOMATE.CREDITS_UNLIMITED' | translate }}</ng-template>
+    </span>
+    <span class="ym-credits-detail" *ngIf="status.total !== null">
+      <ng-container *ngIf="status.monthlyLimit">{{ 'YOMATE.CREDITS_MONTH' | translate: { count: status.monthlyLeft, date: (status.resetAt | date: 'd MMM') } }}</ng-container>
+      <ng-container *ngIf="status.monthlyLimit && status.bought"> · </ng-container>
+      <ng-container *ngIf="status.bought">{{ 'YOMATE.CREDITS_BOUGHT' | translate: { count: status.bought } }}</ng-container>
+    </span>
+  </p>
+
+  <!-- Past conversations. -->
+  <div class="ym-history" *ngIf="showHistory">
+    <p class="ym-history-empty" *ngIf="!history.length">{{ 'YOMATE.HISTORY_EMPTY' | translate }}</p>
+    <button type="button" class="ym-history-item" *ngFor="let item of history" (click)="openConversation(item)"
+            [class.ym-history-item--on]="item.id === conversation?.id">
+      <span class="ym-history-title">{{ item.title }}</span>
+      <span class="ym-history-date">{{ item.updatedAt | date: 'd MMM, HH:mm' }}</span>
+      <span class="ym-history-delete" role="button" tabindex="0" (click)="deleteConversation(item, $event)"
+            (keydown.enter)="deleteConversation(item, $event)" [attr.aria-label]="'YOMATE.DELETE' | translate"
+            [title]="'YOMATE.DELETE' | translate">×</span>
+    </button>
+  </div>
+
+  <div class="ym-body" #scroller *ngIf="!showHistory">
+    <!-- YoMate cannot be used: why, and what to do. -->
+    <div class="ym-lock" *ngIf="status && !usable">
+      <app-yomate-mark [size]="48"></app-yomate-mark>
+      <p *ngIf="status.reason === 'OFF' || !status.enabled">{{ 'YOMATE.LOCK_OFF' | translate }}</p>
+      <p *ngIf="status.enabled && status.reason === 'PAUSE'">{{ 'YOMATE.PAUSE' | translate }}</p>
+      <p *ngIf="status.enabled && status.reason === 'READ_ONLY'">{{ 'YOMATE.LOCK_READ_ONLY' | translate }}</p>
+    </div>
+
+    <!-- Welcome: what YoMate does, and ideas to start. -->
+    <div class="ym-welcome" *ngIf="usable && !turns.length">
+      <app-yomate-mark [size]="56"></app-yomate-mark>
+      <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
+      <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
+      <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
+        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'] } }}
+      </p>
+      <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
+      <div class="ym-chips" *ngIf="!noCredits">
+        <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">
+          {{ key | translate }}
+        </button>
+      </div>
+    </div>
+
+    <!-- The conversation. -->
+    <ng-container *ngFor="let turn of turns">
+      <div class="ym-turn" [class.ym-turn--coach]="turn.role === 'coach'" [class.ym-turn--yomate]="turn.role === 'yomate'">
+        <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="26" class="ym-turn-mark"></app-yomate-mark>
+        <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
+          <div class="ym-photos" *ngIf="turn.photos.length">
+            <img *ngFor="let p of turn.photos" [src]="p.url" [alt]="p.name || ''" loading="lazy" />
+          </div>
+          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
+          <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
+          <button type="button" class="ym-primary ym-action" *ngIf="turn.actions.includes('WEBSITE')" (click)="openWebsite()">
+            {{ 'YOMATE.SEE_WEBSITE' | translate }}
+          </button>
+          <span class="ym-cost" *ngIf="turn.role === 'yomate' && !turn.error && turn.credits">
+            {{ 'YOMATE.COST' | translate: { count: turn.credits } }}
+          </span>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="ym-turn ym-turn--yomate" *ngIf="waiting">
+      <app-yomate-mark [size]="26" class="ym-turn-mark"></app-yomate-mark>
+      <div class="ym-bubble ym-typing" [attr.aria-label]="'YOMATE.WRITING' | translate">
+        <span></span><span></span><span></span>
+        <em>{{ 'YOMATE.WRITING' | translate }}</em>
+      </div>
+    </div>
+
+    <p class="ym-full" *ngIf="conversation?.full">
+      {{ 'YOMATE.FULL' | translate }}
+      <button type="button" class="ym-link" (click)="newConversation()">{{ 'YOMATE.NEW' | translate }}</button>
+    </p>
+  </div>
+
+  <p class="ym-error" *ngIf="error" role="alert">{{ error }}</p>
+
+  <!-- The box. -->
+  <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">
+    <div class="ym-picked" *ngIf="photos.length">
+      <span class="ym-picked-item" *ngFor="let p of photos; let i = index">
+        <img [src]="p.thumb" [alt]="p.file.name" />
+        <button type="button" (click)="removePhoto(i)" [attr.aria-label]="'YOMATE.REMOVE_PHOTO' | translate">×</button>
+      </span>
+    </div>
+    <div class="ym-compose-row">
+      <button type="button" class="ym-icon ym-attach" (click)="pickPhotos()" [disabled]="waiting"
+              [attr.aria-label]="'YOMATE.ADD_PHOTOS' | translate" [title]="'YOMATE.ADD_PHOTOS' | translate">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M21 12.5l-8.3 8.3a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <input #fileInput type="file" accept="image/png,image/jpeg,image/webp" multiple hidden (change)="onFiles($event)" />
+      <textarea #box name="text" rows="1" [(ngModel)]="text" (keydown)="onKeydown($event)" maxlength="2000"
+                [placeholder]="'YOMATE.PLACEHOLDER' | translate" [disabled]="!!conversation?.full || noCredits"></textarea>
+      <button type="submit" class="ym-send" [disabled]="!canSend" [attr.aria-label]="'YOMATE.SEND' | translate" [title]="'YOMATE.SEND' | translate">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12l16-8-6 16-3-7-7-1Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <p class="ym-note">{{ 'YOMATE.NOTE' | translate }}</p>
+  </form>
+</section>

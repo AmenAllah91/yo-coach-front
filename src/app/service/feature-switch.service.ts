@@ -11,6 +11,7 @@ export type FeatureSwitchCode =
   | 'ai.workout'
   | 'ai.nutrition'
   | 'ai.website'
+  | 'ai.yomate'
   | 'feature.ai_connect'
   | 'feature.website'
   | 'feature.branding'
