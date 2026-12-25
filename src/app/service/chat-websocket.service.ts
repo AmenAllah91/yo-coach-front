@@ -1,5 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
-import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { Client, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { AuthService } from '@config/auth.service';
@@ -23,7 +23,9 @@ export class ChatWebsocketService {
   private topicHandlers = new Map<string, (body: string) => void>();
   private topicSubscriptions = new Map<string, StompSubscription>();
 
-  private messageSubject = new BehaviorSubject<ChatMessage | null>(null);
+  // Messages audit 2026-12-25 (moyen 1): a plain Subject. The BehaviorSubject gave the last message again to every new
+  // messages screen, which counted it as new: « 1 unread » came back, +1 at each return to Messages.
+  private messageSubject = new Subject<ChatMessage | null>();
   public readonly messages$: Observable<ChatMessage | null> =
     this.messageSubject.asObservable();
 
@@ -64,7 +66,6 @@ export class ChatWebsocketService {
     });
 
     this.stompClient.onConnect = () => {
-      console.log('[CHAT] STOMP connected');
       // A reconnection drops every subscription: the conversations and the other topics are subscribed again.
       this.conversationSubscriptions.clear();
       this.topicSubscriptions.clear();
@@ -83,13 +84,11 @@ export class ChatWebsocketService {
     this.trackedConversationIds.add(conversationId);
 
     if (!this.stompClient?.connected) {
-      console.log('[CHAT SERVICE] STOMP not connected, pending subscription for conversation:', conversationId);
       return;
     }
 
     if (this.conversationSubscriptions.has(conversationId)) return;
 
-    console.log('[CHAT SERVICE] subscribing to conversation:', conversationId);
 
     this.conversationSubscriptions.set(
       conversationId,
@@ -106,7 +105,6 @@ export class ChatWebsocketService {
     for (const conversationId of this.trackedConversationIds) {
       if (this.conversationSubscriptions.has(conversationId)) continue;
 
-      console.log('[CHAT SERVICE] subscribing to conversation:', conversationId);
 
       this.conversationSubscriptions.set(
         conversationId,
@@ -155,11 +153,13 @@ export class ChatWebsocketService {
       attachmentName: backendMessage.attachmentName,
       attachmentType: backendMessage.attachmentType,
       attachmentSize: backendMessage.attachmentSize,
-      durationSeconds: backendMessage.durationSeconds
+      durationSeconds: backendMessage.durationSeconds,
+      senderName: backendMessage.senderName,
+      senderRole: backendMessage.senderRole,
+      removed: backendMessage.removed === true,
     };
 
     this.ngZone.run(() => {
-      console.log('[CHAT SERVICE] emitting message:', JSON.stringify(chatMessage));
       this.messageSubject.next(chatMessage);
     });
   }

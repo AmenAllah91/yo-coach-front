@@ -540,10 +540,9 @@ this.translate.use(lang);}
     }
 
     if (item.notificationType === 'PUSH_NOTIF_MESSAGE' && item.entityId) {
-      this.chatService.getConversations(0, 100).subscribe(page => {
-        const conversation = page.content.find(conv => conv.id === item.entityId);
-        if (conversation) this.openConversation(conversation);
-      });
+      // Audit 2026-12-25 (14): the panel opens on the conversation by its id (it looks beyond the 100 latest ones),
+      // even when it is already open (it did nothing then).
+      this.openConversationById(String(item.entityId));
       return;
     }
 
@@ -589,9 +588,10 @@ this.translate.use(lang);}
     (document.querySelector('app-root') ?? document.body).appendChild(domElem);
   }
 
-  private openConversation(conversation: Conversation): void {
-    if (this.chatPanelOpen) return;
-    this.openChatPanel(panel => panel.openConversation(conversation));
+  /** An open panel is replaced, so that it shows this conversation. */
+  private openConversationById(conversationId: string): void {
+    this.chatPanelRef?.instance.close();
+    this.openChatPanel(panel => panel.openConversationId(conversationId));
   }
 
   /** An open panel is replaced, so that it shows this client's conversation. */
