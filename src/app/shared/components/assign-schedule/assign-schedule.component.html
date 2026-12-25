@@ -86,6 +86,22 @@
     </div>
   </div>
 
+  <!-- A program already planned on these dates starts after the new one; the coach can remove it instead (G9). -->
+  <label class="as-remove-instead" *ngIf="showRemoveInstead">
+    <input
+      type="checkbox"
+      [checked]="plannedConflict === 'REMOVE'"
+      [disabled]="checking"
+      (change)="setRemoveInstead($any($event.target).checked)"
+    />
+    <span>
+      <span class="as-remove-instead-title">{{ 'ASSIGN_FLOW.REMOVE_INSTEAD' | translate }}</span>
+      <span class="as-remove-instead-hint">
+        {{ (plannedConflict === 'REMOVE' ? 'ASSIGN_FLOW.REMOVE_INSTEAD_ON_HINT' : 'ASSIGN_FLOW.REMOVE_INSTEAD_HINT') | translate }}
+      </span>
+    </span>
+  </label>
+
   <!-- Without the check the coach would assign without seeing what changes: nothing goes until it works. -->
   <div class="as-line as-line--error as-failed" *ngIf="failed && !checking" role="alert">
     <i-feather name="wifi-off" class="as-line-icon"></i-feather>
