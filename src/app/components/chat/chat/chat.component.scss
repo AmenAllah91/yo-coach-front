@@ -3897,3 +3897,22 @@
   border-color: rgba(24, 170, 232, 0.25);
   box-shadow: none;
 }
+
+/* Client composer: the same soft halo, in the coach's Branding color (--yc-primary, set by ClientThemeService),
+   stronger while the client types (2026-12-25). */
+.cc-field {
+  border: 1.5px solid color-mix(in srgb, var(--yc-primary) 45%, transparent);
+  background: var(--yc-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--yc-primary) 8%, transparent),
+    0 6px 18px color-mix(in srgb, var(--yc-primary) 12%, transparent);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.cc-field:focus {
+  border-color: color-mix(in srgb, var(--yc-primary) 90%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--yc-primary) 16%, transparent),
+    0 8px 26px color-mix(in srgb, var(--yc-primary) 22%, transparent);
+}
+.cc-field:disabled {
+  border-color: color-mix(in srgb, var(--yc-primary) 25%, transparent);
+  box-shadow: none;
+}
