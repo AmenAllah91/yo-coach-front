@@ -270,6 +270,7 @@
     "DECLINED_TOAST": "Request declined",
     "DECLINE_CONFIRM": "Decline {{name}}’s request? They will be told, without a reason.",
     "ERROR_CLIENT_HAS_COACH": "This client has joined another coach since their request.",
+    "ERROR_CLIENT_MUST_CONFIRM": "This client is still coached by another coach: they must confirm the change themselves. Resend the invitation from “Invitations sent”.",
     "ERROR_REQUEST_GONE": "This request is no longer pending.",
     "NO_REQUESTS": "No pending requests.",
     "SHARE_MY_LINK": "Share my sign-up link"
@@ -982,7 +983,7 @@
   "INVITATION_OPEN_MY_SPACE": "Go to my space",
   "INVITATION_NOT_FOR_COACH_ACCOUNT": "This invitation is for a client account. Sign out, then sign in with your client account (or create it).",
   "INVITATION_CHANGE_COACH_TITLE": "Change coach?",
-  "INVITATION_CHANGE_COACH_TEXT": "Accepting this invitation ends your current coaching, and your current coach moves to your archives.",
+  "INVITATION_CHANGE_COACH_TEXT": "Accepting this invitation ends your current coaching as soon as you join this coach, and your current coach moves to your archives.",
   "INVITATION_CHANGE_COACH_CONFIRM": "Change coach",
   "REGISTER_USERNAME_INVALID": "The username may contain only letters, digits and . _ - @ (no spaces).",
   "INVITE_NEW_CLIENTS": "Invite new clients",
