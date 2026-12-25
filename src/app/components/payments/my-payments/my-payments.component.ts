@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ClientPayments, ClientPaymentsService } from 'app/service/client-payments.service';
-import { PaymentFormat } from '../payment-format';
+import { ClientPayment, ClientPayments, ClientPaymentsService } from 'app/service/client-payments.service';
+import { PaymentFormat, paymentStatusClass, paymentStatusKey } from '../payment-format';
 
 /** « Mes paiements » of a client (2026-11-30): paid until when, the payment waiting (with « Payer »), the history. */
 @Component({
@@ -18,6 +18,8 @@ export class MyPaymentsComponent implements OnInit {
   loading = true;
   error = '';
   readonly format: PaymentFormat;
+  readonly statusKey = (p: ClientPayment): string => paymentStatusKey(p, true);
+  readonly statusClass = (p: ClientPayment): string => paymentStatusClass(p, true);
 
   constructor(private payments: ClientPaymentsService, private translate: TranslateService) {
     this.format = new PaymentFormat(translate);
@@ -42,6 +44,7 @@ export class MyPaymentsComponent implements OnInit {
     switch (data.state) {
       case 'PAID': return this.translate.instant('PAY_STATE_PAID', { date: this.format.date(data.paidUntil) });
       case 'PENDING': return this.translate.instant('PAY_STATE_PENDING');
+      case 'PROCESSING': return this.translate.instant('PAY_STATE_PROCESSING');
       case 'EXPIRED': return this.translate.instant('PAY_STATE_EXPIRED', { date: this.format.date(data.paidUntil) });
       default: return this.translate.instant('PAY_MY_NONE');
     }

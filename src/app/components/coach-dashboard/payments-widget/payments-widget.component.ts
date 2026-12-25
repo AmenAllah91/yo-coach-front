@@ -9,7 +9,7 @@ import { ClientPaymentsService, PaymentsSummary } from '../../../service/client-
 import { PaymentAccountLinks, paymentsWidgetMode } from '../shared/dashboard-features';
 import { WidgetStatus } from '../../../models/coach-dashboard.model';
 import { WidgetStateComponent } from '../shared/widget-state.component';
-import { PaymentFormat } from '../../payments/payment-format';
+import { PaymentFormat, paymentStatusKey } from '../../payments/payment-format';
 
 /**
  * « Paiements » block of the coach's dashboard (2026-11-30): received this month, who must pay (waiting) and whose
@@ -30,6 +30,8 @@ export class PaymentsWidgetComponent implements OnInit {
   /** Stripe / PayPal linked (null: unknown, the list is shown as before). */
   account: PaymentAccountLinks | null = null;
   readonly format: PaymentFormat;
+  /** 2026-12-25: « En attente », « En cours de traitement » or « À vérifier ». */
+  readonly statusKey = paymentStatusKey;
 
   private readonly destroyRef = inject(DestroyRef);
 

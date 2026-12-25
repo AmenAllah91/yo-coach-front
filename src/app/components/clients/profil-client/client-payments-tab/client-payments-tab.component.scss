@@ -55,6 +55,8 @@
 .cp-pending__text { flex: 1 1 200px; min-width: 0; }
 .cp-pending__meta { font-size: 13px; color: $muted; }
 .cp-pending__actions { display: flex; gap: 6px; flex-wrap: wrap; }
+/* 2026-12-25: the payment is on its way, or to check in Stripe or PayPal. */
+.cp-pending__note { flex: 1 1 100%; order: 3; margin: 0; font-size: 13px; line-height: 1.5; color: $muted; }
 
 .cp-title { font-size: 15px; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; }
 .cp-empty {

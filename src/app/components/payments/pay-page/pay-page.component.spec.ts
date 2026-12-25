@@ -30,6 +30,19 @@ describe('PayPageComponent: a page left open', () => {
     router = jasmine.createSpyObj('Router', ['navigate']);
   });
 
+  it('2026-12-25: a link of a client the coach no longer follows is refused and the page says why', () => {
+    const left = { ...payment('CANCELLED'), closedReason: 'CLIENT_LEFT' } as PublicPayment;
+    payments.publicPayment.and.returnValues(of(payment('PENDING')), of(left));
+    payments.startStripe.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
+    const c = create();
+
+    c.pay('card');
+
+    expect(c.payment?.closedReason).toBe('CLIENT_LEFT');
+    expect(c.open).toBeFalse();
+    expect(c.error).toBe('');
+  });
+
   it('a link withdrawn meanwhile says it is no longer valid, not « try again »', () => {
     payments.publicPayment.and.returnValues(of(payment('PENDING')), of(payment('CANCELLED')));
     payments.startStripe.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400 })));

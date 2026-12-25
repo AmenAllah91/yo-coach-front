@@ -12,7 +12,7 @@ import {
   CoachOffer,
   PaymentAccount,
 } from 'app/service/client-payments.service';
-import { PaymentFormat, copyText } from '../../../payments/payment-format';
+import { PaymentFormat, copyText, paymentStatusClass, paymentStatusKey } from '../../../payments/payment-format';
 import { CANCEL_PAYMENT_REQUEST_QUESTION } from '../../../payments/payment-questions';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
@@ -34,6 +34,8 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
   @Input() archived = false;
 
   readonly format: PaymentFormat;
+  readonly statusKey = paymentStatusKey;
+  readonly statusClass = paymentStatusClass;
 
   data: ClientPayments | null = null;
   offers: CoachOffer[] = [];
@@ -104,6 +106,7 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
     switch (data.state) {
       case 'PAID': return this.translate.instant('PAY_STATE_PAID', { date: this.format.date(data.paidUntil) });
       case 'PENDING': return this.translate.instant('PAY_STATE_PENDING');
+      case 'PROCESSING': return this.translate.instant('PAY_STATE_PROCESSING');
       case 'EXPIRED': return this.translate.instant('PAY_STATE_EXPIRED', { date: this.format.date(data.paidUntil) });
       default: return this.translate.instant('PAY_STATE_NONE');
     }

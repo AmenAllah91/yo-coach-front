@@ -230,3 +230,8 @@ a.pay-open { text-decoration: none; &:hover { color: #fff; } }
   .pay-table td.pay-row-actions { grid-area: actions; text-align: start; margin-inline-start: -8px; }
   .pay-table td.pay-row-actions:empty, .pay-table td.pay-cell--none { display: none; }
 }
+
+/* 2026-12-25: the warning of a test key (no real money), under the linked key. */
+.pay-test-warning { margin: 12px 0 0; }
+/* 2026-12-25: payments YoCoach cannot read, above the accounts. */
+.pay-to-verify { margin: 0 0 16px; }

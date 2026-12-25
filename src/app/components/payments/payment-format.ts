@@ -1,6 +1,28 @@
 import { TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
-import { formatMoney } from 'app/service/client-payments.service';
+import { ClientPayment, formatMoney } from 'app/service/client-payments.service';
+
+type StatusOf = Pick<ClientPayment, 'status' | 'test' | 'progress'>;
+
+/**
+ * The label of a payment in the lists (2026-12-25): « Payé », « En attente », « Paiement test » for a payment made in
+ * test mode (no real money: never counted), « En cours de traitement » for money on its way (a bank debit), and
+ * « À vérifier » when YoCoach cannot read it (`forClient`: « En cours de vérification », the coach checks).
+ */
+export function paymentStatusKey(p: StatusOf, forClient = false): string {
+  if (p.status === 'PAID') return p.test ? 'PAY_STATUS_TEST' : 'PAY_STATUS_PAID';
+  if (p.status === 'PENDING' && p.progress === 'PROCESSING') return 'PAY_STATUS_PROCESSING';
+  if (p.status === 'PENDING' && p.progress === 'TO_VERIFY') return forClient ? 'PAY_STATUS_CHECKING' : 'PAY_STATUS_TO_VERIFY';
+  return 'PAY_STATUS_PENDING';
+}
+
+/** The colour of that label: `pay-status--paid`, `--pending`, `--test`, `--processing`, `--verify`. */
+export function paymentStatusClass(p: StatusOf, forClient = false): string {
+  if (p.status === 'PAID') return p.test ? 'pay-status--test' : 'pay-status--paid';
+  if (p.status === 'PENDING' && p.progress === 'PROCESSING') return 'pay-status--processing';
+  if (p.status === 'PENDING' && p.progress === 'TO_VERIFY') return forClient ? 'pay-status--processing' : 'pay-status--verify';
+  return 'pay-status--pending';
+}
 
 /** Shared wording of the payment screens (2026-11-30). */
 export class PaymentFormat {
