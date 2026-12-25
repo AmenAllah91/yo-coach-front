@@ -28,6 +28,7 @@ import { ToastService } from 'app/service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { LEAVE_UNSAVED, LeavesUnsavedChanges, SavedContent } from '@config/guard/unsaved-changes.guard';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { cleanImageFile } from '@shared/image-metadata';
 
 type BuilderStep = 'choice' | 'foods' | 'recipe';
 type NutritionView = 'whole' | 'serving';
@@ -529,6 +530,15 @@ export class AddMealModalComponent implements OnChanges, OnInit, LeavesUnsavedCh
 
     this.imageReading = true;
     const version = ++this.coverReadVersion;
+    // 2026-12-25: the cover is saved as it is read (a data URL in the meal), so it is cleaned first: without its EXIF
+    // data (GPS position included), XMP and comments. Before, a light JPEG (not redrawn below) kept the phone's position.
+    void cleanImageFile(file).then((clean) => {
+      if (version !== this.coverReadVersion) return;
+      this.readCleanCover(clean, file, version);
+    });
+  }
+
+  private readCleanCover(clean: Blob, file: File, version: number): void {
     const reader = new FileReader();
     reader.onload = () => {
       if (version !== this.coverReadVersion) return;
@@ -547,7 +557,8 @@ export class AddMealModalComponent implements OnChanges, OnInit, LeavesUnsavedCh
       this.coverImage = data;
       this.coverImageName = file.name;
       // 2026-11-23: a big photo is redrawn at 1024 px, JPEG 0.8: it is copied into every plan day using the meal.
-      if (file.size > 300 * 1024) {
+      // The copy kept when the drawing is not smaller is the cleaned one.
+      if ((clean.size ?? file.size) > 300 * 1024) {
         void this.shrinkCover(data).then((small) => {
           if (version === this.coverReadVersion && this.coverImage === data) this.coverImage = small;
         });
@@ -558,7 +569,7 @@ export class AddMealModalComponent implements OnChanges, OnInit, LeavesUnsavedCh
       this.imageReading = false;
       this.imageError = this.translate.instant('IMAGE_READ_ERROR');
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(clean);
   }
 
   private shrinkCover(data: string): Promise<string> {
