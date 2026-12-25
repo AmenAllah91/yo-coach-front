@@ -1,5 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
-import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { Client, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { AuthService } from '@config/auth.service';
@@ -23,7 +23,9 @@ export class ChatWebsocketService {
   private topicHandlers = new Map<string, (body: string) => void>();
   private topicSubscriptions = new Map<string, StompSubscription>();
 
-  private messageSubject = new BehaviorSubject<ChatMessage | null>(null);
+  // Messages audit 2026-12-25 (moyen 1): a plain Subject. The BehaviorSubject gave the last message again to every new
+  // messages screen, which counted it as new: « 1 unread » came back, +1 at each return to Messages.
+  private messageSubject = new Subject<ChatMessage | null>();
   public readonly messages$: Observable<ChatMessage | null> =
     this.messageSubject.asObservable();
 
@@ -155,11 +157,13 @@ export class ChatWebsocketService {
       attachmentName: backendMessage.attachmentName,
       attachmentType: backendMessage.attachmentType,
       attachmentSize: backendMessage.attachmentSize,
-      durationSeconds: backendMessage.durationSeconds
+      durationSeconds: backendMessage.durationSeconds,
+      senderName: backendMessage.senderName,
+      senderRole: backendMessage.senderRole,
+      removed: backendMessage.removed === true,
     };
 
     this.ngZone.run(() => {
-      console.log('[CHAT SERVICE] emitting message:', JSON.stringify(chatMessage));
       this.messageSubject.next(chatMessage);
     });
   }

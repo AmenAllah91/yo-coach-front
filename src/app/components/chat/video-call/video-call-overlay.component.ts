@@ -184,6 +184,12 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
       }
     } catch (error: any) {
       if (this.closing) return;
+      // Messages audit 2026-12-25 (moyen 3): the server had already made the other person ring (camera or microphone
+      // refused, no camera): the call is cancelled at once, or they rang up to 45 s and joined an empty call.
+      if (this.outgoing && this.invited && !this.hadPeer) {
+        this.videoCallService.cancel(this.conversationId).subscribe({ error: () => undefined });
+      }
+      this.teardown();
       this.state = 'error';
       this.errorMessage = error?.message || 'connection failed';
       this.errorKey = error?.error?.code === 'CALL_NOT_FOR_YOU' ? 'VIDEO_CALL_NOT_FOR_YOU' : 'VIDEO_CALL_ERROR';

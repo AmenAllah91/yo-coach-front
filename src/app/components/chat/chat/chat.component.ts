@@ -494,6 +494,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       .pipe(takeUntil(this.destroy$))
       .subscribe(counts => {
         this.unreadCounts = counts;
+        this.reloadListForUnknownConversations(counts);
       });
 
   }
@@ -583,6 +584,26 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   // ── Load Conversations ────────────────────────────────────────────────────
   /** Conversations as stored: shown at once, named from the contacts list (see enrichConversationsInBackground). */
+  /** Conversation ids with unread messages that the list did not have when it was last read again. */
+  private unknownConversationsAsked = new Set<string>();
+
+  /**
+   * Messages audit 2026-12-25 (moyen 2): a new client who writes for the first time has a conversation the page does
+   * not know (the live connection only listens to the known ones): it showed only after a reload of the page. The
+   * unread messages come from the notifications (checked every 5 s): one of an unknown conversation reads the list again,
+   * once per conversation.
+   */
+  private reloadListForUnknownConversations(counts: Map<string, number>): void {
+    if (!this.conversationsLoaded) return;
+    const known = new Set(this.conversations.map(c => c.id));
+    const unknown = [...counts.entries()]
+      .filter(([id, count]) => count > 0 && !!id && !known.has(id) && !this.unknownConversationsAsked.has(id))
+      .map(([id]) => id);
+    if (!unknown.length) return;
+    unknown.forEach(id => this.unknownConversationsAsked.add(id));
+    this.loadConversations().pipe(takeUntil(this.destroy$)).subscribe(() => this.enrichConversationsInBackground());
+  }
+
   private loadConversations(): Observable<any> {
     return this.chatService.getConversations(0, 100).pipe(
       takeUntil(this.destroy$),
