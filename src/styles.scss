@@ -1443,3 +1443,53 @@ body .page-header.page-header.page-header .btn-primary.btn-primary:disabled {
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* Empty lists (2026-12-25): the button that starts a list (« Nouvelle conversation », « Inviter un coach »,
+   « Créer un exercice », « Ajouter un client »…) is the main button of the page, so it is « Nuit lumineuse » too.
+   The shared <app-empty-state> button has the same style in its own component. */
+body .chat-empty .chat-empty__btn.chat-empty__btn,
+body .empty-state .primary-action.primary-action,
+body .empty-state > .primary-btn.primary-btn,
+body .no-exercises .no-exercises__create.no-exercises__create,
+body .empty-calendar__button.empty-calendar__button,
+body .leads-empty .leads-button--primary.leads-button--primary {
+  background: var(--yc-btn-night) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow) !important;
+}
+body .chat-empty .chat-empty__btn.chat-empty__btn:hover:not(:disabled),
+body .empty-state .primary-action.primary-action:hover:not(:disabled),
+body .empty-state > .primary-btn.primary-btn:hover:not(:disabled),
+body .no-exercises .no-exercises__create.no-exercises__create:hover:not(:disabled),
+body .empty-calendar__button.empty-calendar__button:hover:not(:disabled),
+body .leads-empty .leads-button--primary.leads-button--primary:hover:not(:disabled),
+body .chat-empty .chat-empty__btn.chat-empty__btn:focus-visible,
+body .empty-state .primary-action.primary-action:focus-visible,
+body .empty-state > .primary-btn.primary-btn:focus-visible,
+body .no-exercises .no-exercises__create.no-exercises__create:focus-visible,
+body .empty-calendar__button.empty-calendar__button:focus-visible,
+body .leads-empty .leads-button--primary.leads-button--primary:focus-visible {
+  background: var(--yc-btn-night-hover) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow-hover) !important;
+  filter: none !important;
+}
+body .chat-empty .chat-empty__btn.chat-empty__btn:focus-visible,
+body .empty-state .primary-action.primary-action:focus-visible,
+body .empty-state > .primary-btn.primary-btn:focus-visible,
+body .no-exercises .no-exercises__create.no-exercises__create:focus-visible,
+body .empty-calendar__button.empty-calendar__button:focus-visible,
+body .leads-empty .leads-button--primary.leads-button--primary:focus-visible {
+  outline: 2px solid #5cc6ff !important;
+  outline-offset: 2px;
+}
+body .chat-empty .chat-empty__btn.chat-empty__btn:active:not(:disabled),
+body .empty-state .primary-action.primary-action:active:not(:disabled),
+body .empty-state > .primary-btn.primary-btn:active:not(:disabled),
+body .no-exercises .no-exercises__create.no-exercises__create:active:not(:disabled),
+body .empty-calendar__button.empty-calendar__button:active:not(:disabled),
+body .leads-empty .leads-button--primary.leads-button--primary:active:not(:disabled) {
+  box-shadow: var(--yc-btn-night-shadow-active) !important;
+}
