@@ -791,7 +791,8 @@
                     <i class="fas" [class.fa-bell]="!nudgedToday(item.assignment)" [class.fa-check]="nudgedToday(item.assignment)"></i>
                     {{ (nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
                   </button>
-                  <button type="button" class="ck-withdraw"
+                  <!-- G5 2026-12-25: never on a check-in holding the client's answers (sent back for a correction) -->
+                  <button *ngIf="!hasAnswers(item.assignment)" type="button" class="ck-withdraw"
                           [title]="'PROFILE_CHECKINS.WITHDRAW' | translate"
                           (click)="askWithdraw(item.assignment, $event)">
                     <i class="fas fa-trash-alt" aria-hidden="true"></i>
@@ -823,7 +824,7 @@
                     <ng-container *ngTemplateOutlet="checkinRow; context: { $implicit: item }"></ng-container>
                   </ng-container>
                 </div>
-                <button type="button" class="ck-link ck-link--danger" (click)="askWithdraw('missed', $event)">
+                <button *ngIf="withdrawableMissed.length" type="button" class="ck-link ck-link--danger" (click)="askWithdraw('missed', $event)">
                   {{ 'PROFILE_CHECKINS.WITHDRAW_ALL' | translate }}
                 </button>
               </ng-container>
@@ -881,7 +882,7 @@
                   <button type="button" class="ck-withdraw ck-action" (click)="openDateEdit(current)" [class.is-on]="checkinEdit === 'date'">
                     <i class="far fa-calendar-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.CHANGE_DATE' | translate }}
                   </button>
-                  <button type="button" class="ck-withdraw" (click)="askWithdraw(current, $event)">
+                  <button *ngIf="!hasAnswers(current)" type="button" class="ck-withdraw" (click)="askWithdraw(current, $event)">
                     <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.WITHDRAW' | translate }}
                   </button>
                 </div>
@@ -897,7 +898,8 @@
                 </div>
               </header>
 
-              <p class="ck-correction" *ngIf="correctionLine(current) as line">
+              <!-- Waiting for a correction: said with the answers below (G5), with « Annuler la demande de correction » -->
+              <p class="ck-correction" *ngIf="!isCorrectionPending(current) && correctionLine(current) as line">
                 <i class="fas fa-undo-alt" aria-hidden="true"></i>
                 <span><b>{{ line }}</b><ng-container *ngIf="(current.status === 'ASSIGNED' || current.status === 'OPENED') && current.correctionNote"> : {{ current.correctionNote }}</ng-container></span>
               </p>
@@ -935,6 +937,7 @@
                 [hasNext]="!!nextToReview"
                 (reviewed)="onCheckinReviewed($event)"
                 (next)="selectNextToReview()"
+                (correctionCanceled)="onCorrectionCanceled($event)"
               ></app-checkin-detail>
             </ng-container>
 
@@ -1297,7 +1300,7 @@
   <div class="pc-confirm-content">
     <button class="pc-confirm-close" type="button" (click)="closeWithdraw()">✕</button>
     <div class="pc-confirm-title">
-      {{ (withdrawTarget === 'missed' ? 'PROFILE_CHECKINS.WITHDRAW_ALL_TITLE' : 'PROFILE_CHECKINS.WITHDRAW_TITLE') | translate: { count: assignedMissed.length } }}
+      {{ (withdrawTarget === 'missed' ? 'PROFILE_CHECKINS.WITHDRAW_ALL_TITLE' : 'PROFILE_CHECKINS.WITHDRAW_TITLE') | translate: { count: withdrawableMissed.length } }}
     </div>
     <div class="pc-confirm-body">
       <div class="pc-confirm-stack">

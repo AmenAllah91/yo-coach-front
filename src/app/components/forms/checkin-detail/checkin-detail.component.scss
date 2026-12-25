@@ -42,6 +42,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .cd-waiting__title { margin: 0 0 2px; font-size: 14px; font-weight: 700; }
 .cd-waiting__text { margin: 0; font-size: 13px; line-height: 1.45; }
+// G5 2026-12-25: sent back for a correction, the answers below are the ones sent.
+.cd-waiting--correction {
+  border-color: light-dark(#fcd34d, #6b5313);
+  background: light-dark(#fffbeb, #2a2310);
+  color: light-dark(#92400e, #f5c66b);
+}
+.cd-waiting__note { margin-top: 4px; font-style: italic; }
+.cd-waiting__action { margin-top: 10px; }
 
 .cd-questions { display: flex; flex-direction: column; }
 

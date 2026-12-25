@@ -2,8 +2,23 @@
 <div *ngIf="error" class="cd-notice cd-notice--error" role="alert">{{ error }}</div>
 
 <ng-container *ngIf="detail && !loading">
+  <!-- Sent back for a correction (G5 2026-12-25): the answers sent stay readable, and the request can be cancelled -->
+  <div *ngIf="correctionPending" class="cd-waiting cd-waiting--correction" data-testid="checkin-correction-pending">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 010 11H11"></path></svg>
+    <div>
+      <p class="cd-waiting__title">{{ 'CHK_CORRECTION_PENDING_TITLE' | translate }}</p>
+      <p class="cd-waiting__text">{{ 'CHK_CORRECTION_PENDING_TEXT' | translate: { date: correctionAskedOn } }}</p>
+      <p *ngIf="assignment.correctionNote" class="cd-waiting__text cd-waiting__note">
+        {{ 'CHK_CORRECTION_PENDING_NOTE' | translate: { note: assignment.correctionNote } }}
+      </p>
+      <button type="button" class="cd-btn cd-waiting__action" [disabled]="cancelingCorrection" (click)="cancelCorrection()">
+        {{ 'CHK_CANCEL_CORRECTION' | translate }}
+      </button>
+    </div>
+  </div>
+
   <!-- Not answered yet: its questions only -->
-  <div *ngIf="!isSubmitted" class="cd-waiting">
+  <div *ngIf="!showsAnswers" class="cd-waiting">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path></svg>
     <div>
       <p class="cd-waiting__title">{{ 'CHK_NOT_ANSWERED_TITLE' | translate }}</p>
@@ -18,7 +33,7 @@
       </div>
 
       <!-- Answers -->
-      <ng-container *ngIf="isSubmitted; else questionPreview">
+      <ng-container *ngIf="showsAnswers; else questionPreview">
         <div class="cd-q__answer">
           <ng-container *ngIf="getAnswer(q.id) as a; else noAnswer">
             <ng-container *ngIf="hasValue(a); else noAnswer">

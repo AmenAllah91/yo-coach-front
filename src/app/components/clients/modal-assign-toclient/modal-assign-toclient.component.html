@@ -71,6 +71,8 @@
           [clientIds]="selectedIds"
           [showLines]="locked"
           [offerContinuity]="!presetStartDate"
+          [offerRemove]="true"
+          [(plannedConflict)]="plannedConflict"
           [(startDate)]="startDate"
           [(endDate)]="endDate"
           (previewsChange)="previews = $event"
