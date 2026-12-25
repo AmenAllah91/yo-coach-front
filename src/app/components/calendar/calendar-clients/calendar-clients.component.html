@@ -77,7 +77,7 @@
         <button type="button" class="client-picker__action" (click)="openClientProfile()" [title]="'CALENDAR_OPEN_PROFILE' | translate" [attr.aria-label]="'CALENDAR_OPEN_PROFILE' | translate">
           <span class="material-icons" aria-hidden="true">person_outline</span><span class="client-picker__action-text">{{ 'CALENDAR_PROFILE_SHORT' | translate }}</span>
         </button>
-        <button type="button" class="client-picker__action" (click)="messageClient()" [title]="'CALENDAR_MESSAGE_CLIENT' | translate" [attr.aria-label]="'CALENDAR_MESSAGE_CLIENT' | translate">
+        <button type="button" class="client-picker__action" *ngIf="canMessage" (click)="messageClient()" [title]="'CALENDAR_MESSAGE_CLIENT' | translate" [attr.aria-label]="'CALENDAR_MESSAGE_CLIENT' | translate">
           <span class="material-icons" aria-hidden="true">chat_bubble_outline</span><span class="client-picker__action-text">{{ 'CALENDAR_MESSAGE_SHORT' | translate }}</span>
         </button>
 
@@ -194,7 +194,7 @@
       (click)="toggleHelp()"
     ><span class="material-icons" aria-hidden="true">help_outline</span></button>
     <!-- « Copier une semaine »: the workout week or the nutrition week (both in the week shown: a small menu asks). -->
-    <div class="copy-week" *ngIf="currentView !== 'month'" (click)="$event.stopPropagation()">
+    <div class="copy-week" *ngIf="currentView !== 'month' && (canWrite('workout') || canWrite('nutrition'))" (click)="$event.stopPropagation()">
       <button type="button" class="dp-button" aria-haspopup="menu" [attr.aria-expanded]="copyWeekMenu" (click)="onCopyWeekClick($event)">
         <span class="material-icons" aria-hidden="true">content_copy</span>{{ 'CALENDAR_COPY_WEEK' | translate }}
       </button>
@@ -304,7 +304,7 @@
             <strong class="month-rate__value">{{ week.rate }} %</strong>
             <span class="month-rate__bar" aria-hidden="true"><span [style.width.%]="week.rate"></span></span>
             <!-- A recent week at 0 %: one click to write to the client, the message ready. -->
-            <button type="button" class="nudge-button nudge-button--week" *ngIf="canNudgeWeek(week)" (click)="$event.stopPropagation(); nudgeWeek()"
+            <button type="button" class="nudge-button nudge-button--week" *ngIf="canMessage && canNudgeWeek(week)" (click)="$event.stopPropagation(); nudgeWeek()"
               [title]="('CALENDAR_NUDGE' | translate) + ' : ' + ('CALENDAR_NUDGE_HINT' | translate)" [attr.aria-label]="'CALENDAR_NUDGE' | translate">
               <span class="material-icons rtl-mirror" aria-hidden="true">send</span>
             </button>
@@ -381,8 +381,8 @@
       <button type="button" class="cal-pick__cancel" (click)="pick = null">{{ 'CANCEL' | translate }}</button>
     </div>
 
-    <!-- Entraînement -->
-    <div class="wr-grid wr-section" [style.grid-template-rows]="weekPlan.workoutRows">
+    <!-- Entraînement (team space: with the « Entraînement » module only) -->
+    <div class="wr-grid wr-section" *ngIf="readsSubject('workout')" [style.grid-template-rows]="weekPlan.workoutRows">
       <div class="wr-label" style="grid-row: 1 / -1"><span class="material-icons" aria-hidden="true">fitness_center</span>{{ 'CALENDAR_ROW_WORKOUT' | translate }}</div>
       <div
         *ngFor="let day of weekPlan.days; let col = index; trackBy: trackDay"
@@ -417,7 +417,7 @@
         </div>
         <button
           type="button"
-          *ngIf="!day.workout.length && !day.workoutCovered"
+          *ngIf="canWrite('workout') && !day.workout.length && !day.workoutCovered"
           class="wr-add"
           [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
           (click)="addItem(day.dateString, 'workout')"
@@ -427,7 +427,7 @@
     </div>
 
     <!-- Nutrition (a week without any: folded into the line under the grid, « + Nutrition » opens it) -->
-    <div class="wr-grid wr-section" *ngIf="!weekPlan.emptyNutrition || nutritionRowOpened" [style.grid-template-rows]="weekPlan.nutritionRows">
+    <div class="wr-grid wr-section" *ngIf="readsSubject('nutrition') && (!weekPlan.emptyNutrition || nutritionRowOpened)" [style.grid-template-rows]="weekPlan.nutritionRows">
       <div class="wr-label" style="grid-row: 1 / -1"><span class="material-icons" aria-hidden="true">restaurant</span>{{ 'CALENDAR_ROW_NUTRITION' | translate }}</div>
       <div
         *ngFor="let day of weekPlan.days; let col = index; trackBy: trackDay"
@@ -462,7 +462,7 @@
         </div>
         <button
           type="button"
-          *ngIf="!day.nutrition.length && !day.nutritionCovered"
+          *ngIf="canWrite('nutrition') && !day.nutrition.length && !day.nutritionCovered"
           class="wr-add"
           [attr.title]="'ADD_WORKOUT_OR_MEAL' | translate"
           (click)="addItem(day.dateString, 'nutrition')"
@@ -517,7 +517,7 @@
     <div class="wr-empty-rows" *ngIf="emptyRowsText(weekPlan) as emptyText">
       <span class="material-icons" aria-hidden="true">unfold_less</span>
       <span>{{ emptyText }}</span>
-      <button type="button" class="dp-link" *ngIf="weekPlan.emptyNutrition && !nutritionRowOpened" (click)="nutritionRowOpened = true">
+      <button type="button" class="dp-link" *ngIf="readsSubject('nutrition') && canWrite('nutrition') && weekPlan.emptyNutrition && !nutritionRowOpened" (click)="nutritionRowOpened = true">
         <span class="material-icons" aria-hidden="true">add</span>{{ 'CALENDAR_ROW_NUTRITION' | translate }}
       </button>
     </div>
@@ -620,7 +620,7 @@
         </p>
       </div>
       <div class="day-panel__actions">
-        <button type="button" class="dp-button" (click)="sendMessage()">
+        <button type="button" class="dp-button" *ngIf="canMessage" (click)="sendMessage()">
           <span class="material-icons" aria-hidden="true">chat_bubble_outline</span>{{ 'SEND_MESSAGE' | translate }}
         </button>
         <button *ngIf="closable" type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
@@ -716,13 +716,13 @@
 
       <div class="dp-actions">
         <button type="button" class="dp-button dp-button--main" (click)="openWorkoutEditor(entry.item)">
-          {{ (entry.locked ? 'CALENDAR_SEE_IN_EDITOR' : 'CALENDAR_OPEN_EDITOR') | translate }}
+          {{ (entry.locked || !canWrite('workout') ? 'CALENDAR_SEE_IN_EDITOR' : 'CALENDAR_OPEN_EDITOR') | translate }}
         </button>
         <span class="dp-kebab"><ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'workout', date: detail.date, item: entry.item, inDay: true }"></ng-container></span>
-        <button type="button" class="dp-button" *ngIf="canShift(entry.item)" (click)="shiftFrom('workout', entry.item)">
+        <button type="button" class="dp-button" *ngIf="canWrite('workout') && canShift(entry.item)" (click)="shiftFrom('workout', entry.item)">
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
-        <button type="button" class="dp-button dp-button--danger" *ngIf="entry.item.programId" (click)="removeFrom('workout', entry.item)">
+        <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('workout') && entry.item.programId" (click)="removeFrom('workout', entry.item)">
           <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
         </button>
       </div>
@@ -763,12 +763,12 @@
       </div>
 
       <div class="dp-actions">
-        <button type="button" class="dp-button dp-button--main" (click)="viewNutrition(entry.item)">{{ 'CALENDAR_OPEN_EDITOR' | translate }}</button>
+        <button type="button" class="dp-button dp-button--main" (click)="viewNutrition(entry.item)">{{ (canWrite('nutrition') ? 'CALENDAR_OPEN_EDITOR' : 'CALENDAR_SEE_IN_EDITOR') | translate }}</button>
         <span class="dp-kebab"><ng-container *ngTemplateOutlet="cardKebab; context: { kind: 'nutrition', date: detail.date, item: entry.item, inDay: true }"></ng-container></span>
-        <button type="button" class="dp-button" *ngIf="canShift(entry.item)" (click)="shiftFrom('nutrition', entry.item)">
+        <button type="button" class="dp-button" *ngIf="canWrite('nutrition') && canShift(entry.item)" (click)="shiftFrom('nutrition', entry.item)">
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
-        <button type="button" class="dp-button dp-button--danger" *ngIf="entry.item.programId" (click)="removeFrom('nutrition', entry.item)">
+        <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('nutrition') && entry.item.programId" (click)="removeFrom('nutrition', entry.item)">
           <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
         </button>
       </div>
@@ -900,7 +900,7 @@
 
 <!-- « Relancer » under a missed card of the last 7 days: the chat opens with a message ready to edit. -->
 <ng-template #nudgeButton let-kind="kind" let-date="date" let-cell="cell">
-  <button type="button" class="nudge-button" *ngIf="canNudge(cell, date)" (click)="$event.stopPropagation(); nudgeDay(kind, date, cell)"
+  <button type="button" class="nudge-button" *ngIf="canMessage && canNudge(cell, date)" (click)="$event.stopPropagation(); nudgeDay(kind, date, cell)"
     [title]="'CALENDAR_NUDGE_HINT' | translate">
     <span class="material-icons rtl-mirror" aria-hidden="true">send</span>{{ 'CALENDAR_NUDGE' | translate }}
   </button>
@@ -970,7 +970,7 @@
       <span class="note-msg__text">{{ text }}</span>
     </span>
     <!-- « Répondre »: the chat opens on the client with this note quoted. -->
-    <button type="button" class="note-msg__reply" *ngIf="date" [attr.title]="'CALENDAR_REPLY' | translate"
+    <button type="button" class="note-msg__reply" *ngIf="date && canMessage" [attr.title]="'CALENDAR_REPLY' | translate"
       (click)="replyToNote(date, text, label || '')">
       <span class="material-icons" aria-hidden="true">reply</span><span class="note-msg__reply-text">{{ 'CALENDAR_REPLY' | translate }}</span>
     </button>
