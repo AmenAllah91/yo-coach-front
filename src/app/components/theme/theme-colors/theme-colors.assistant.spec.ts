@@ -8,9 +8,11 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
   let component: ThemeColorsComponent;
 
   let current: any = null;
+  let signal: Subject<void>;
 
   function create(draft: any): void {
     current = draft;
+    signal = new Subject<void>();
     themeService = jasmine.createSpyObj('AppThemeColorsService', [
       'getCurrent', 'getAssistantDraft', 'deleteAssistantDraft', 'create', 'update',
     ]);
@@ -25,7 +27,8 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
     component = new ThemeColorsComponent(
       themeService, sanitizer, translate, subscriptionState,
       new ElementRef(document.createElement('div')), new NgZone({}), { isDark: false } as any,
-      { get: () => of(null), save: () => of({}), delete: () => of(undefined) } as any, { navigateByUrl: () => true } as any
+      { get: () => of(null), save: () => of({}), delete: () => of(undefined) } as any, { navigateByUrl: () => true } as any,
+      { on: () => signal } as any
     );
     component.ngOnInit();
   }
@@ -71,6 +74,13 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
     component.pickColor('#123456');
     window.dispatchEvent(new Event('focus'));
     expect(component.brandColor).toBe('#123456');
+  });
+
+  it('the server\'s live signal puts new colors on the phone at once', () => {
+    create(null);
+    current = { primary: '#e11d48' };
+    signal.next();
+    expect(component.brandColor).toBe('#E11D48');
   });
 
   it('applies every color the AI chose, after the brand-led ones', () => {

@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
+import { AssistantSignalService } from 'app/service/assistant-signal.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
@@ -26,9 +27,11 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
   let deleteAssistantDraft: jasmine.Spy;
 
   let current: ContactFormAssistantDraft | null = null;
+  let signal: Subject<void>;
 
   async function create(draft: ContactFormAssistantDraft | null) {
     current = draft;
+    signal = new Subject<void>();
     const value = { slug: 'coach', coachName: 'Julie Martin', message: 'Bonjour', language: 'fr', published: true,
       questions: [{ ...q('message'), type: 'LONG_TEXT', role: 'MESSAGE' }], layout: 'ONE_PAGE' } as CoachContactForm;
     saveMine = jasmine.createSpy('saveMine').and.callFake((payload) => of({ ...value, ...payload }));
@@ -42,6 +45,7 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
           getAssistantDraft: () => of(current), deleteAssistantDraft, saveMine, getPublic: () => of(value) } },
         { provide: WebsiteService, useValue: { getMyLeadsSummary: () => of({ contactForm: 0 }) } },
         { provide: DocumentService, useValue: {} },
+        { provide: AssistantSignalService, useValue: { on: () => signal } },
         { provide: FeatureSwitchService, useValue: { isOn: () => true } },
       ],
     }).compileComponents();
@@ -85,6 +89,13 @@ describe('ContactFormManagerComponent prepared by ChatGPT / Claude', () => {
     page.draft.message = 'Mon titre';
     window.dispatchEvent(new Event('focus'));
     expect(page.draft.message).toBe('Mon titre');
+  });
+
+  it('the server\'s live signal puts a new form in the open page at once', async () => {
+    const fixture = await create(null);
+    current = prepared;
+    signal.next();
+    expect(fixture.componentInstance.draft.message).toBe('Rejoindre mon coaching');
   });
 
   it('« Annuler » of the banner gives back the form from before and removes the draft', async () => {

@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
+import { AssistantSignalService } from 'app/service/assistant-signal.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
@@ -36,6 +37,7 @@ describe('ContactFormManagerComponent pages', () => {
       imports: [ContactFormManagerComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         provideHttpClient(), provideRouter([]),
+        { provide: AssistantSignalService, useValue: { on: () => NEVER } },
         { provide: ContactFormService, useValue: { getMine: () => of(value), getTemplates: () => of(templates), getAssistantDraft: () => of(null), saveMine, getPublic: () => of(value) } },
         { provide: WebsiteService, useValue: { getMyLeadsSummary: () => of({ contactForm: 2 }) } },
         { provide: DocumentService, useValue: {} },

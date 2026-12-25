@@ -1,4 +1,5 @@
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
+import { AssistantSignalService } from '../../../service/assistant-signal.service';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
@@ -165,8 +166,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   /**
    * Contact form by ChatGPT / Claude (2026-12-24). Since 2026-12-25 there is no « Appliquer » any more: the prepared
-   * form goes in the editor by itself, even with the page already open (checked when the coach comes back to it and
-   * every few seconds), and « Enregistrer » puts it online. « Annuler » in its banner gives back the form from before.
+   * form goes in the editor by itself, even with the page already open (the server's live signal, and when the coach comes
+   * back to it), and « Enregistrer » puts it online. « Annuler » in its banner gives back the form from before.
    */
   assistantDraft: ContactFormAssistantDraft | null = null;
   /** The prepared form is in the editor: saving it clears it on the server. */
@@ -175,7 +176,8 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   assistantUndo: CoachContactFormPayload | null = null;
   /** The last prepared form put in the editor: the same one is never put twice. */
   private assistantDraftKey = '';
-  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantSignal?: Subscription;
+  private readonly assistantSignals = inject(AssistantSignalService);
   private assistantChecking = false;
   private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
 
@@ -191,7 +193,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     // The coach asks ChatGPT / Claude in another tab or window: its form comes in without a reload.
     window.addEventListener('focus', this.onPageBack);
     document.addEventListener('visibilitychange', this.onPageBack);
-    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
+    this.assistantSignal = this.assistantSignals.on('CONTACT_FORM').subscribe(() => this.loadAssistantDraft());
     this.websiteService.getMyLeadsSummary().subscribe({
       next: (summary) => (this.summary = summary),
       error: () => (this.summary = null),
@@ -243,7 +245,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.previewOpen) document.body.style.overflow = '';
     clearTimeout(this.removedTimer);
-    clearInterval(this.assistantPollTimer);
+    this.assistantSignal?.unsubscribe();
     window.removeEventListener('focus', this.onPageBack);
     document.removeEventListener('visibilitychange', this.onPageBack);
   }
