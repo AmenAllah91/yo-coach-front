@@ -113,6 +113,23 @@
   &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 }
 
+// The most important card, « Clients actifs » (2026-12-25): the YoCoach night of the menu and the main buttons,
+// with the logo's blue light in the corner (--yc-btn-night* in src/styles.scss). White text, the same in light and dark.
+.kpi--hero {
+  border-color: transparent;
+  background: var(--yc-btn-night);
+  box-shadow: var(--yc-btn-night-shadow);
+
+  &:hover { border-color: transparent; background: var(--yc-btn-night-hover); box-shadow: var(--yc-btn-night-shadow-hover); }
+  &:focus-visible { outline-color: #5cc6ff; }
+
+  .kpi-label, .kpi-sub { color: rgba(226, 238, 255, .78); }
+  .kpi-icon { color: #5cc6ff; }
+  .kpi-value { color: #fff; }
+  .kpi-value--pending span { background: rgba(255, 255, 255, .14); }
+  .kpi-sub--error { color: #ffb4a8; }
+}
+
 .kpi-label { padding-inline-end: 24px; font-size: 12px; color: $muted; line-height: 1.4; }
 
 .kpi-icon {

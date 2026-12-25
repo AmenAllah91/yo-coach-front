@@ -72,7 +72,8 @@
 
   <!-- ===================== KPIs ===================== -->
   <section class="kpis" *ngIf="isVisible('KPIS')" [attr.aria-label]="'CDASH.KPIS' | translate">
-    <a class="kpi" routerLink="/clients">
+    <!-- The most important number (2026-12-25, as on Converty's dashboard): on the brand's night background. -->
+    <a class="kpi kpi--hero" routerLink="/clients">
       <span class="kpi-label">{{ 'CDASH.KPI.ACTIVE_CLIENTS' | translate }}</span>
       <i-feather class="kpi-icon" name="users"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
