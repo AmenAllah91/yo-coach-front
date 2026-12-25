@@ -104,15 +104,19 @@ export function copyMealToDay(meal: any, target: any, position: number): void {
   else target.meals.push(copy);
 }
 
-/** Days of week `sourceWeek` (1-based) onto the same weekday of each target week, for the days that exist. */
-export function weekCopies(sourceWeek: number, targetWeeks: number[], dayCount: number): DayCopy[] {
+/**
+ * Days of week `sourceWeek` (1-based) onto the same weekday of each target week, for the days that exist.
+ * `weekOffset`: the day index where week 1 starts. 0 = the program's own weeks (editor); negative = the calendar's
+ * weeks (Monday to Sunday), when the program starts on another day (calendar check 2026-12-25).
+ */
+export function weekCopies(sourceWeek: number, targetWeeks: number[], dayCount: number, weekOffset = 0): DayCopy[] {
   const copies: DayCopy[] = [];
-  const start = (sourceWeek - 1) * DAYS_PER_WEEK;
+  const start = weekOffset + (sourceWeek - 1) * DAYS_PER_WEEK;
   targetWeeks.forEach((week) => {
     for (let offset = 0; offset < DAYS_PER_WEEK; offset++) {
       const from = start + offset;
-      const to = (week - 1) * DAYS_PER_WEEK + offset;
-      if (from < dayCount && to < dayCount && from !== to) copies.push({ from, to });
+      const to = weekOffset + (week - 1) * DAYS_PER_WEEK + offset;
+      if (from >= 0 && to >= 0 && from < dayCount && to < dayCount && from !== to) copies.push({ from, to });
     }
   });
   return copies;
