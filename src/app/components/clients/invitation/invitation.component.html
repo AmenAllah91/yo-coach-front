@@ -28,10 +28,8 @@
 
         <!-- Texte invitation ; the first name typed by the coach (2026-12-09), when there is one -->
         <p class="inv-hello" *ngIf="invitation.clientFirstName">{{ 'INVITATION_HELLO_NAME' | translate: { name: invitation.clientFirstName } }}</p>
-        <h1 class="inv-title">
-          <strong>{{ invitation.coachName }}</strong>
-          {{ 'INVITED_TO_YOCOACH_APP' | translate }}
-        </h1>
+        <!-- One sentence with the coach's name inside, in bold (2026-12-25: neutral Arabic, the name in the middle). -->
+        <h1 class="inv-title" *ngIf="titleParts as title">{{ title.before }}<strong>{{ invitation.coachName }}</strong>{{ title.after }}</h1>
 
         <p class="inv-sub" *ngIf="invitation.status !== 'ACCEPTED'">
           {{ 'COMPLETE_SETUP_LINK' | translate }}

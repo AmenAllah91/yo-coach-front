@@ -11,6 +11,7 @@ import { CoachInvoice, InvoicePaymentGateway } from '../../../models/coach-invoi
 import { User } from '../../../template/core';
 import { CLIENT_OBJECTIVES, clientObjectiveLabel, clientObjectives, clientObjectivesLabel } from '../../../models/client-objective';
 import { normalizeLang } from '@shared/i18n/app-lang';
+import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
 
 type ProfileUser = Partial<User> & {
   targetWeight?: number | null;
@@ -410,9 +411,10 @@ export class EditProfileComponent implements OnInit {
           this.passwordFormRef.resetForm();
         }
       },
-      error: () => {
+      error: (error) => {
         this.passwordSuccess = '';
-        this.passwordError = this.translate.instant('PASSWORD_UPDATE_FAILED');
+        this.passwordError = tooManyPasswordAttemptsText(error, this.translate)
+          ?? this.translate.instant('PASSWORD_UPDATE_FAILED');
         this.isChangingPassword = false;
       }
     });

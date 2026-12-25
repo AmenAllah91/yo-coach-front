@@ -38,6 +38,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
@@ -1134,7 +1135,10 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       error: (error) => {
         this.isChangingPassword = false;
         const details = JSON.stringify(error?.error ?? error ?? '').toLowerCase();
-        if (details.includes('current password is incorrect')) {
+        const tooMany = tooManyPasswordAttemptsText(error, this.translate);
+        if (tooMany) {
+          this.passwordError = tooMany;
+        } else if (details.includes('current password is incorrect')) {
           this.currentPasswordServerError = this.translate.instant('PASSWORD_CURRENT_INCORRECT');
         } else {
           this.passwordError = this.translate.instant('PASSWORD_CHANGE_ERROR');

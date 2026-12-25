@@ -392,7 +392,9 @@ export const APP_ROUTE: Route[] = [
         path: 'subscriptions',
         redirectTo: 'admin/subscriptions', pathMatch: 'full',
       },{
-        path: 'users',
+        // 2026-12-25: administrators only, like its menu entry and the server (/api/users/admin, /admin/stats); a
+        // coach went in and saw an empty page.
+        path: 'users', canActivate: [adminGuard],
         loadComponent: () => import('./components/admin/users/users.component').then((m) => m.UsersComponent),
       },
       {
@@ -439,7 +441,9 @@ export const APP_ROUTE: Route[] = [
     loadComponent: () => import('./components/website/yosoft-landing-page/yosoft-landing-page.component').then((m) => m.YosoftLandingPageComponent),
   },
   {
-    path: 'websites/preview', canActivate: [featureOnGuard('feature.website')],
+    // 2026-12-25: the coach's own draft (handed over by the editor in this tab); signed in, like the editor, so the
+    // Back button of a shared computer does not show it again after sign-out.
+    path: 'websites/preview', canActivate: [isAuthenticated, featureOnGuard('feature.website')],
     loadComponent: () => import('./components/website/coach-landing-preview-page/coach-landing-preview-page.component').then((m) => m.CoachLandingPreviewPageComponent)
   },
   {
