@@ -5,6 +5,7 @@ import {jwtDecode} from "jwt-decode";
 import {environment} from "@env/environment";
 import { isPublicCoachHostname } from './public-coach-host';
 import { TeamSpaceService } from '../service/team-space.service';
+import { clearSignedInData } from './signed-in-storage';
 
 export interface AuthConfig {
   redirectUrlLogin: string;
@@ -61,12 +62,10 @@ export class AuthService {
       console.error('Failed to store user info', err);
     }
   }  public logout(): void {
-    TeamSpaceService.clear();
-    this.keycloak.logout(environment.apiUrl).then(()=>{
-      sessionStorage.removeItem('authToken');
-      sessionStorage.removeItem('username');
-      sessionStorage.removeItem('roles');
-    });
+    // 2026-12-25: the account's data is removed before leaving (shared computer: « Réglages » showed the previous
+    // name and e-mail); kept again if Keycloak could not sign out.
+    clearSignedInData();
+    this.keycloak.logout(environment.apiUrl).catch(() => this.storeUserInfo());
   }
 
   login(redirectUri: string = window.location.origin, loginHint?: string): Promise<void> {

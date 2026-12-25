@@ -48,6 +48,7 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "As planned": "كما هو مخطط",
   "Best: ": "الأفضل: ",
   "Not sent, try again": "لم تُرسل، حاول مجددًا",
+  "Photo too large (10 MB max)": "الصورة كبيرة جدًا (10 MB كحد أقصى)",
   "Program paused": "البرنامج متوقف مؤقتًا",
   "You can pick several": "يمكنك اختيار أكثر من إجابة",
   "Your past workouts stay in the history.": "تبقى حصصك السابقة في السجل.",

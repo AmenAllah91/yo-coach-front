@@ -8,13 +8,7 @@
 
   <main class="video-content">
     <section class="hero-card">
-      <div class="loading-card" *ngIf="loadingShort">
-        <div class="loader"></div>
-        <h2>{{ 'OPENING_SHORTS_VIDEO' | translate }}</h2>
-        <p>{{ 'VIDEO_OPEN_VIEWER' | translate }}</p>
-      </div>
-
-      <div class="player-card" *ngIf="!loadingShort && videoUrl; else invalidVideo">
+      <div class="player-card" *ngIf="videoUrl; else invalidVideo">
         <iframe
           [src]="videoUrl"
           [title]="'EXERCISE_VIDEO' | translate"
@@ -24,7 +18,7 @@
       </div>
 
       <ng-template #invalidVideo>
-        <div class="error-card" *ngIf="!loadingShort">
+        <div class="error-card">
           <div class="error-icon">!</div>
           <h2>{{ 'VIDEO_UNAVAILABLE' | translate }}</h2>
           <p>{{ 'VIDEO_LINK_INVALID' | translate }}</p>
