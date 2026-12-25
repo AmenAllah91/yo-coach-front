@@ -958,6 +958,15 @@
   "FORM_ALREADY_SENT_ARCHIVE_INSTEAD": "This check-in was already sent to clients and their answers are kept. Archive it instead of deleting it.",
   "COPY": "copy",
   "ARCHIVE_FORM_ERROR": "Unable to archive the check-in.",
+  "CHECKIN_ARCHIVE": {
+    "TITLE": "Archive “{{title}}”?",
+    "COUNTING": "Looking for scheduled sends…",
+    "STOPS_ONE": "1 client has scheduled sends of this check-in: they will stop.",
+    "STOPS_MANY": "{{count}} clients have scheduled sends of this check-in: they will stop.",
+    "STOPS_NONE": "No client has a scheduled send of this check-in.",
+    "STOPS_UNKNOWN": "The scheduled sends of this check-in will stop for all your clients.",
+    "RESUME": "If you unarchive it, they will resume on the next planned date (dates passed in between are skipped)."
+  },
   "RESTORE_FORM_ERROR": "Unable to restore the check-in.",
   "LOAD_USERS_ERROR": "Unable to load clients.",
   "UNNAMED": "Unnamed",
@@ -7973,6 +7982,8 @@
     "P_OPEN": "{{count}} client(s) already have it to fill in: nothing more is sent to them.",
     "P_SAME_ONE": "{{who}} already gets it at that time.",
     "P_SAME": "{{count}} client(s) already get it at that time.",
+    "P_DAY_ONE": "{{who}} already gets this check-in that day: nothing more is planned.",
+    "P_DAY": "{{count}} client(s) already get it that day: nothing more is planned for them.",
     "P_OTHER": "{{count}} send(s) could not be made.",
     "DONE_PLANNED": "“{{title}}” is scheduled.",
     "DONE_REPLACED": "“{{title}}”: new rhythm saved, the old one is replaced."
