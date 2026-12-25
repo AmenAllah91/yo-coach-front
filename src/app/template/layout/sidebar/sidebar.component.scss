@@ -2,15 +2,26 @@ $sidebar-width: 15rem;
 $sidebar-collapsed-width: 4rem;
 $sidebar-mobile-width: min(18rem, calc(100vw - 28px));
 $transition-speed: 0.24s;
-$sidebar-bg: #0f1115;
-$sidebar-bg-soft: #161a20;
-$sidebar-border: rgba(255, 255, 255, 0.08);
-$text-light: #e6e9ef;
-$text-muted: light-dark(#9aa3af, #8b9199);
-$hover-bg: rgba(255, 255, 255, 0.07);
-$active-bg: rgba(68, 180, 223, 0.14);
-$accent: #44b4df;
-$shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
+// 2026-12-25: the style of the showcase site (« Nuit électrique », yocoach-website): a night background, the brand
+// blue as the only light, ice-blue edges. The menu is always dark: fixed colors, no light-dark().
+$night: #040b16;
+$night-800: #071327;
+$blue: #1fa9ec;
+$glow: #5cc6ff;
+$ice: #eaf4ff;
+$edge: rgba(120, 190, 255, 0.14);
+$edge-strong: rgba(120, 190, 255, 0.32);
+$panel-bg: linear-gradient(180deg, rgba(10, 24, 46, 0.85), rgba(6, 15, 30, 0.9));
+$sidebar-border: $edge;
+$text-light: $ice;
+$text-muted: rgba(234, 244, 255, 0.62);
+$hover-bg: rgba(31, 169, 236, 0.08);
+$active-bg: radial-gradient(120% 140% at 0% 50%, rgba(31, 169, 236, 0.22) 0%, rgba(31, 169, 236, 0.08) 60%), rgba(7, 19, 39, 0.6);
+$active-bg-rtl: radial-gradient(120% 140% at 100% 50%, rgba(31, 169, 236, 0.22) 0%, rgba(31, 169, 236, 0.08) 60%), rgba(7, 19, 39, 0.6);
+$accent: $glow;
+$shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.5);
+// A thin light line, brighter in the middle (the « seam » of the showcase site).
+$seam: linear-gradient(90deg, transparent 5%, rgba(92, 198, 255, 0.45) 50%, transparent 95%);
 
 :host {
   display: contents;
@@ -25,28 +36,60 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   width: $sidebar-width;
   max-width: 100vw;
   color: $text-light;
-  background: linear-gradient(180deg, #101318 0%, $sidebar-bg 100%);
+  // The blue light comes from the logo (top, on the logo's side) with a softer one at the bottom.
+  background:
+    radial-gradient(120% 34% at 18% 0%, rgba(31, 169, 236, 0.2) 0%, rgba(31, 169, 236, 0) 62%),
+    radial-gradient(90% 26% at 100% 100%, rgba(11, 111, 184, 0.22) 0%, rgba(11, 111, 184, 0) 65%),
+    linear-gradient(180deg, $night-800 0%, $night 100%);
   border-inline-end: 1px solid $sidebar-border;
   box-shadow: $shadow-lg;
   transform: translateX(calc(-100% * var(--yc-dir, 1)));
   transition: transform $transition-speed ease;
   will-change: transform;
 
+  // The fine grain of the showcase site, under the content (z-index -1 inside the menu's own layer).
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
   &.expanded {
     transform: translateX(0);
   }
 }
 
+:host-context([dir='rtl']) .sidebar {
+  background:
+    radial-gradient(120% 34% at 82% 0%, rgba(31, 169, 236, 0.2) 0%, rgba(31, 169, 236, 0) 62%),
+    radial-gradient(90% 26% at 0% 100%, rgba(11, 111, 184, 0.22) 0%, rgba(11, 111, 184, 0) 65%),
+    linear-gradient(180deg, $night-800 0%, $night 100%);
+}
+
 .sidebar-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   height: 72px;
-  padding-block: 0 0; padding-inline: 14px 12px;
-  border-bottom: 1px solid $sidebar-border;
+  padding-block: 0 0; padding-inline: 16px 12px;
   flex-shrink: 0;
-  background: $sidebar-bg !important;
+  background: transparent !important;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: $seam;
+  }
 }
 
 // Vector logos with a tight viewBox: sized by width, height follows the artwork.
@@ -56,6 +99,7 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   max-height: none;
   height: auto;
   padding: 0;
+  filter: drop-shadow(0 0 18px rgba(31, 169, 236, 0.45));
 }
 
 .logo-full {
@@ -71,18 +115,19 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: $text-muted;
-  background: transparent;
-  border: 1px solid $sidebar-border;
-  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
   transition: color $transition-speed ease, background $transition-speed ease, border-color $transition-speed ease;
 
   &:hover {
     color: #ffffff;
     background: $hover-bg;
+    border-color: rgba(92, 198, 255, 0.6);
   }
 
   i-feather {
@@ -95,15 +140,23 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   flex: 1;
   min-height: 0;
   padding: 14px 10px 18px;
-  background: $sidebar-bg !important;
+  background: transparent !important;
 }
 
 .sidebar-account {
   position: relative;
   flex: 0 0 auto;
   padding: 10px;
-  background: $sidebar-bg;
-  border-top: 1px solid $sidebar-border;
+  background: transparent;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 5%, rgba(92, 198, 255, 0.3) 50%, transparent 95%);
+  }
 }
 
 // Client menu: the coach, just above the account (a click opens the chat).
@@ -117,9 +170,9 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   padding: 8px 10px;
   color: $text-light;
   text-align: start;
-  background: $sidebar-bg-soft;
-  border: 1px solid $sidebar-border;
-  border-radius: 10px;
+  background: $panel-bg;
+  border: 1px solid $edge;
+  border-radius: 14px;
   cursor: pointer;
   transition: background-color $transition-speed ease;
 
@@ -142,7 +195,8 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: rgba(68, 180, 223, 0.3);
+    background: rgba(31, 169, 236, 0.18);
+    border: 1px solid $edge-strong;
     font-size: 12.5px;
     font-weight: 600;
   }
@@ -186,9 +240,9 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
   padding: 8px 10px;
   color: $text-light;
   text-decoration: none;
-  background: $sidebar-bg-soft;
-  border: 1px solid $sidebar-border;
-  border-radius: 10px;
+  background: $panel-bg;
+  border: 1px solid $edge;
+  border-radius: 14px;
   transition: background-color $transition-speed ease, border-color $transition-speed ease;
 
   &:hover,
@@ -206,7 +260,8 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     width: 34px;
     height: 34px;
     color: #f5c46b;
-    background: rgba(245, 196, 107, 0.15);
+    background: rgba(245, 196, 107, 0.12);
+    border: 1px solid rgba(245, 196, 107, 0.25);
     border-radius: 50%;
 
     i-feather {
@@ -239,9 +294,9 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
     }
   }
 
-  // The upgrade button sits right under the card: one gap only.
+  // The upgrade card sits right under it, with a small gap (2026-12-25: both cards look alike now, glued they read as one).
   + .sidebar-upgrade {
-    padding-top: 0;
+    padding-top: 8px;
   }
 }
 
@@ -270,44 +325,42 @@ $shadow-lg: 0 22px 55px rgba(0, 0, 0, 0.34);
 .sidebar-upgrade {
   flex: 0 0 auto;
   padding: 10px 10px 0;
-  background: $sidebar-bg;
+  background: transparent;
 }
 
-// Upgrade card (2026-12-19): the menu is always dark, so fixed colors (no light-dark()). The button keeps white text
-// on a deep blue (4.9:1); the old strip had black text on a light blue.
-$upgrade-blue: #1aa3dc;
+// Upgrade card (2026-12-19, calmer on 2026-12-25): the same card as « Refer a coach » (night panel, thin ice edge,
+// round icon), a normal-size line and a flat button. The menu is always dark, so fixed colors (no light-dark()). The
+// button keeps white text on a deep blue (4.9:1); the old strip had black text on a light blue.
 $upgrade-button: #0a78ab;
+$upgrade-button-hover: #08699a;
 $upgrade-amber: #fdb022;
 
 .upgrade-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
+  padding: 10px;
   color: $text-light;
   text-decoration: none;
-  background:
-    radial-gradient(130% 100% at 100% 0%, rgba($upgrade-blue, 0.2) 0%, rgba($upgrade-blue, 0) 62%),
-    $sidebar-bg-soft;
-  border: 1px solid rgba($upgrade-blue, 0.28);
-  border-radius: 12px;
-  transition: border-color $transition-speed ease, box-shadow $transition-speed ease;
+  background: $panel-bg;
+  border: 1px solid $edge;
+  border-radius: 14px;
+  transition: border-color $transition-speed ease;
 
   &:hover,
   &:focus-visible {
     color: $text-light;
-    border-color: rgba($upgrade-blue, 0.55);
-    box-shadow: 0 10px 26px -14px rgba($upgrade-blue, 0.7);
+    border-color: $edge-strong;
   }
 
   &:focus-visible {
-    outline: 2px solid rgba($upgrade-blue, 0.7);
+    outline: 2px solid rgba(92, 198, 255, 0.7);
     outline-offset: 2px;
   }
 
   &__head {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 34px minmax(0, 1fr);
     gap: 10px;
     align-items: center;
   }
@@ -316,12 +369,12 @@ $upgrade-amber: #fdb022;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    color: #fff;
-    background: linear-gradient(135deg, #2bb5ec 0%, $upgrade-button 100%);
-    border-radius: 9px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 14px -6px rgba($upgrade-blue, 0.8);
+    width: 34px;
+    height: 34px;
+    color: $glow;
+    background: rgba(31, 169, 236, 0.12);
+    border: 1px solid rgba(92, 198, 255, 0.25);
+    border-radius: 50%;
 
     i-feather {
       width: 16px;
@@ -351,8 +404,8 @@ $upgrade-amber: #fdb022;
 
     strong {
       color: #fff;
-      font-size: 0.9rem;
-      font-weight: 700;
+      font-size: 0.85rem;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
   }
@@ -360,15 +413,15 @@ $upgrade-amber: #fdb022;
   // Free plan: clients used out of the limit.
   &__meter {
     display: block;
-    height: 6px;
+    height: 4px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
     border-radius: 999px;
 
     > span {
       display: block;
       height: 100%;
-      background: linear-gradient(90deg, #44b4df, $upgrade-blue);
+      background: $blue;
       border-radius: inherit;
       transition: width 0.4s ease;
     }
@@ -379,14 +432,14 @@ $upgrade-amber: #fdb022;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 36px;
+    min-height: 34px;
     padding: 0 12px;
     color: #fff;
     font-size: 0.8rem;
     font-weight: 600;
     background: $upgrade-button;
-    border-radius: 9px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    transition: background-color $transition-speed ease;
 
     > span {
       overflow: hidden;
@@ -403,15 +456,26 @@ $upgrade-amber: #fdb022;
     }
   }
 
+  &:hover &__button,
+  &:focus-visible &__button {
+    background: $upgrade-button-hover;
+  }
+
   &:hover &__button i-feather,
   &:focus-visible &__button i-feather {
     transform: translateX(calc(3px * var(--yc-dir, 1))) scaleX(var(--yc-dir, 1));
   }
 
-  // 3 days of trial or less, or every free client used: the figure and the bar in amber.
+  // 3 days of trial or less, or every free client used: the figure, the icon and the bar in amber.
   &.urgent {
     .upgrade-card__copy strong {
       color: $upgrade-amber;
+    }
+
+    .upgrade-card__icon {
+      color: $upgrade-amber;
+      background: rgba(253, 176, 34, 0.12);
+      border-color: rgba(253, 176, 34, 0.3);
     }
 
     .upgrade-card__meter > span {
@@ -443,8 +507,9 @@ $upgrade-amber: #fdb022;
   .account-avatar-fallback {
     width: 42px;
     height: 42px;
-    border: 2px solid light-dark(rgba(255, 255, 255, 0.85), rgba(47, 51, 57, 0.85));
+    border: 1px solid $edge-strong;
     border-radius: 50%;
+    box-shadow: 0 0 16px -4px rgba(31, 169, 236, 0.7);
   }
 
   img { object-fit: cover; }
@@ -456,7 +521,7 @@ $upgrade-amber: #fdb022;
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: rgba(68, 180, 223, 0.3);
+    background: rgba(31, 169, 236, 0.18);
     font-size: 13px;
     font-weight: 700;
   }
@@ -549,34 +614,24 @@ $upgrade-amber: #fdb022;
 
 .nav-link,
 .submenu-link {
+  position: relative;
   display: grid;
   align-items: center;
   min-height: 42px;
   color: $text-muted !important;
   background: transparent !important;
-  border-radius: 0 !important;
+  border: 1px solid transparent;
+  border-radius: 12px !important;
   text-decoration: none;
-  transition: background $transition-speed ease, color $transition-speed ease, box-shadow $transition-speed ease;
+  transition: background $transition-speed ease, color $transition-speed ease, border-color $transition-speed ease;
 }
 
 .nav-link {
   grid-template-columns: 22px minmax(0, 1fr) auto auto;
   gap: 11px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   font-size: 14px;
   font-weight: 500;
-
-  &:hover {
-    color: #ffffff;
-    background: $hover-bg;
-  }
-
-  &.active,
-  .nav-item.active & {
-    color: #ffffff;
-    background: $active-bg;
-    box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent;
-  }
 }
 
 .nav-icon,
@@ -609,8 +664,8 @@ $upgrade-amber: #fdb022;
   padding: 0 7px;
   margin-inline-start: 4px;
   color: #ffffff;
-  background: rgba(68, 180, 223, 0.22);
-  border: 1px solid rgba(68, 180, 223, 0.24);
+  background: rgba(31, 169, 236, 0.22);
+  border: 1px solid rgba(92, 198, 255, 0.3);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
@@ -629,6 +684,7 @@ $upgrade-amber: #fdb022;
 }
 
 .submenu {
+  position: relative;
   max-height: 0;
   overflow: hidden;
   transition: max-height $transition-speed ease, margin $transition-speed ease;
@@ -636,6 +692,17 @@ $upgrade-amber: #fdb022;
   &.expanded {
     max-height: 480px;
     margin: 5px 0 8px;
+  }
+
+  // A thin light line under the group's icon, like a branch.
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 22px;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(92, 198, 255, 0.5), rgba(92, 198, 255, 0.05));
   }
 }
 
@@ -650,21 +717,13 @@ $upgrade-amber: #fdb022;
   grid-auto-columns: auto;
   gap: 9px;
   min-height: 36px;
-  padding-block: 8px 8px; padding-inline: 47px 12px;
+  // Same place for the icon as before (47px), the box starts after the line.
+  margin-inline-start: 32px;
+  padding-block: 7px 7px; padding-inline: 14px 12px;
   color: $text-muted;
   font-size: 13px;
   font-weight: 500;
-
-  &:hover {
-    color: #ffffff;
-    background: $hover-bg;
-  }
-
-  .submenu-item.active & {
-    color: #ffffff;
-    background: $active-bg;
-    box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent;
-  }
+  border-radius: 10px !important;
 }
 
 .submenu-icon {
@@ -672,30 +731,88 @@ $upgrade-amber: #fdb022;
   height: 15px;
 }
 
+// Group titles (« Espace coach », « Mon plan »…): the small titles of the showcase site, light blue with a glowing dot.
 .nav-group-title {
-  padding: 18px 12px 7px;
-  color: $text-muted;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 18px 12px 8px;
+  color: $glow;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $blue;
+    box-shadow: 0 0 10px $blue;
+  }
+}
+
+.nav-item:first-child .nav-group-title {
+  padding-top: 4px;
+}
+
+// Arabic: no capitals nor letter spacing (they break the joined letters).
+:host-context([dir='rtl']) .nav-group-title {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
 }
 
 // Force the reference palette over any legacy/global navigation theme.
 .sidebar .nav-link:hover,
 .sidebar .submenu-link:hover {
-  color: #ffffff !important;
+  color: $ice !important;
   background: $hover-bg !important;
 }
 
+// The open page: a pill with an ice-blue edge, a blue light from the icon's side and the icon glowing.
 .sidebar .nav-link.active,
 .sidebar .nav-item.active > .nav-link,
 .sidebar .submenu-item.active > .submenu-link,
 .sidebar a.router-link-active {
-  color: #ffffff !important;
+  color: $ice !important;
   background: $active-bg !important;
-  border-radius: 0 !important;
-  box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent !important;
+  border-color: $edge-strong;
+  box-shadow: none !important;
+
+  .nav-icon,
+  .submenu-icon {
+    color: $glow;
+    filter: drop-shadow(0 0 6px rgba(92, 198, 255, 0.8));
+    opacity: 1;
+  }
+}
+
+:host-context([dir='rtl']) .sidebar {
+  .nav-link.active,
+  .nav-item.active > .nav-link,
+  .submenu-item.active > .submenu-link,
+  a.router-link-active {
+    background: $active-bg-rtl !important;
+  }
+}
+
+// The small glowing dot at the end of the open page (not on a group with its arrow, nor when a badge, a padlock or
+// « Pro » already sits there).
+.sidebar .nav-link.active:not(.has-submenu):not(:has(.nav-badge, .nav-lock))::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: $glow;
+  box-shadow: 0 0 10px $blue;
 }
 
 @media (max-width: 1023.98px) {
@@ -818,9 +935,23 @@ $upgrade-amber: #fdb022;
 
     // A route inside a submenu highlights its parent icon in the rail.
     .nav-item.has-active-child > .nav-link {
-      color: #ffffff !important;
+      color: $ice !important;
       background: $active-bg !important;
-      box-shadow: inset calc(3px * var(--yc-dir, 1)) 0 0 $accent !important;
+      border-color: $edge-strong;
+
+      .nav-icon {
+        color: $glow;
+        filter: drop-shadow(0 0 6px rgba(92, 198, 255, 0.8));
+      }
+    }
+
+    // No room for the dot next to the icon.
+    .nav-link::after {
+      display: none;
+    }
+
+    .submenu::before {
+      display: none;
     }
   }
 
