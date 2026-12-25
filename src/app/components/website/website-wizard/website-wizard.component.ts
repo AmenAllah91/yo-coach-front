@@ -12,6 +12,7 @@ import {
   WizardAnswers, WizardAudience, WizardLocation, WizardSpecialty, WizardTexts, WizardTone, buildWizardTexts, suggestedOffers,
 } from '../models/website-wizard-texts';
 import { WizardLook, wizardLooks } from '../models/website-wizard-looks';
+import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
 
 export type WizardStep = 'photos' | 'about' | 'choose' | 'publish';
 
@@ -293,19 +294,27 @@ export class WebsiteWizardComponent implements OnInit {
       this.uploadError = 'CONTACT_IMAGE_TYPE_ERROR';
       return null;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > WEBSITE_PHOTO_PICK_LIMIT) {
       this.uploadError = 'CONTACT_IMAGE_SIZE_ERROR';
       return null;
     }
     return file;
   }
 
-  private upload(file: File, done: (url: string) => void, failed?: () => void): void {
+  private async upload(picked: File, done: (url: string) => void, failed?: () => void): Promise<void> {
+    // Counted from now: the wizard waits while the photo is made lighter, then sent.
+    this.uploading++;
+    const file = await shrinkWebsitePhoto(picked);
+    if (file.size > WEBSITE_PHOTO_SEND_LIMIT) {
+      this.uploading--;
+      this.uploadError = 'CONTACT_IMAGE_SIZE_ERROR';
+      failed?.();
+      return;
+    }
     const extension = file.name.includes('.') ? `.${file.name.split('.').pop()}` : '';
     const stored = new File([file], `website-${Date.now()}-${Math.random().toString(36).slice(2, 10)}${extension}`,
       { type: file.type, lastModified: file.lastModified });
     const ownerId = sessionStorage.getItem('userId') || 'coach';
-    this.uploading++;
     this.documents.uploadFileInPath(stored, `coach-websites/${ownerId}`, true).subscribe({
       next: (url) => { this.uploading--; done(url); },
       error: () => { this.uploading--; this.uploadError = 'CONTACT_IMAGE_UPLOAD_ERROR'; failed?.(); },
