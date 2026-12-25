@@ -15,6 +15,29 @@ export interface ChatBroadcastResult {
   sent: number;
   skipped: number;
   failed: number;
+  /** Clients the message could not reach: « Retry » sends to them only (never to everyone again). */
+  failedClientIds?: string[];
+}
+
+/** A message found by the search of the conversations (GET /api/chat/search). */
+export interface ChatSearchHit {
+  messageId: string;
+  conversationId: string;
+  content: string;
+  createdAt: string;
+  senderId: string;
+  senderName?: string | null;
+}
+
+/** A random id for one sending (the same id sent twice is sent once by the server). */
+export function newRequestId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch { /* older browser */ }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
 }
 
 export interface AutoMessageSequenceDto {
@@ -29,6 +52,8 @@ export interface AutoMessageSequenceDto {
   messages: string[];
   items?: AutoMessageItemDto[];
   status: 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
+  /** Stopped by YoCoach (status CANCELLED): the client is no longer coached, or the sending kept failing. */
+  stoppedReason?: 'CLIENT_NOT_COACHED' | 'NOT_SENT' | string | null;
 }
 
 export interface AutoMessageItemDto {
@@ -74,6 +99,10 @@ export class ChatService {
   panelClient$ = this.panelClientSubject.asObservable();
 
 
+  /** A message of someone else arrived in the conversation on screen (it is marked read, see ChatUnreadService). */
+  private messagesOnScreenSubject = new Subject<string>();
+  messagesOnScreen$ = this.messagesOnScreenSubject.asObservable();
+
   constructor(private wsService: ChatWebsocketService,
               private http: HttpClient,
                private clientService: ClientService,
@@ -81,6 +110,9 @@ export class ChatService {
 
     this.wsService.messages$.subscribe(data => {
       if (!data) return;
+      if (data.senderId !== (sessionStorage.getItem('userId') || '') && this.isConversationShown(data.conversationId)) {
+        this.messagesOnScreenSubject.next(data.conversationId);
+      }
 
       const current = this.selectedConversationSubject.value;
       if (!current || current.id !== data.conversationId) return;
@@ -299,33 +331,69 @@ export class ChatService {
   }
 
   createGroupConversation(request: { name: string, memberIds: string[] }): Observable<Conversation> {
-    return this.http.post<Conversation>(`${this.apiUrl}/group/conversations`, request);
+    // The modal shows its own progress and error.
+    return this.http.post<Conversation>(`${this.apiUrl}/group/conversations`, request, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
-  /** One message, received by each client in their own private conversation (clientIds null: every active client). */
-  broadcastToClients(request: { content: string, clientIds: string[] | null }): Observable<ChatBroadcastResult> {
+  /**
+   * One message, received by each client in their own private conversation (clientIds null: every active client).
+   * The same requestId sent again within the hour sends nothing: the server gives the result of the first sending.
+   */
+  broadcastToClients(request: { content: string, clientIds: string[] | null, requestId: string }): Observable<ChatBroadcastResult> {
     return this.http.post<ChatBroadcastResult>(`${this.apiUrl}/broadcast`, request, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
-  addUserToConversation(conv: Conversation, userId: string): Observable<any> {
-    return this.http.post(
+  addUserToConversation(conv: Conversation, userId: string): Observable<Conversation> {
+    return this.http.post<Conversation>(
       `${this.apiUrl}/conversations/add-user`,
       {
         conversationId: conv.id,
         userId: userId
-      }
+      },
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } }
     );
+  }
+
+  // ── Groups (the coach of the group only) ─────────────────────────────────
+  renameGroup(conversationId: string, name: string): Observable<Conversation> {
+    return this.http.patch<Conversation>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}`, { name },
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  removeGroupMember(conversationId: string, userId: string): Observable<Conversation> {
+    return this.http.delete<Conversation>(
+      `${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}`,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  /** The group leaves everyone's list (archived on the server, not erased). */
+  deleteGroup(conversationId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}`,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  // ── Search, unread ───────────────────────────────────────────────────────
+  /** Messages whose text holds `q` (2 characters at least), newest first, in the conversations the person can open. */
+  searchMessages(q: string, size = 30): Observable<ChatSearchHit[]> {
+    const params = new HttpParams().set('q', q).set('size', String(size));
+    return this.http.get<ChatSearchHit[]>(`${this.apiUrl}/search`, { params, headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } })
+      .pipe(map((hits) => Array.isArray(hits) ? hits : []));
+  }
+
+  /** Unread messages per conversation (conversations at 0 are absent). */
+  getUnreadCounts(): Observable<Record<string, number>> {
+    return this.http.get<Record<string, number>>(`${this.apiUrl}/unread-counts`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  /** The conversation is on screen: everything in it until now is read. */
+  markConversationRead(conversationId: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}/read`, null,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   uploadMessageAttachment(formData: FormData): Observable<ChatMessage> {
     const url = `${this.apiUrl}/messages/upload`;
-
-    console.log('UPLOAD URL =', url);
-
-    formData.forEach((value, key) => {
-      console.log('UPLOAD FIELD:', key, value);
-    });
-
+    // Nothing of the message is written in the console (audit 2026-12-25): only the status of a failure.
     return this.http.post<ChatMessage>(url, formData, {
       headers: new HttpHeaders({
         'X-Skip-Loader': 'true',
@@ -333,12 +401,7 @@ export class ChatService {
       })
     }).pipe(
       catchError((err) => {
-        console.error('UPLOAD ERROR STATUS =', err.status);
-        console.error('UPLOAD ERROR URL =', err.url);
-        console.error('UPLOAD ERROR MESSAGE =', err.message);
-        console.error('UPLOAD ERROR BODY =', err.error);
-        console.error('UPLOAD ERROR FULL =', err);
-
+        console.error('Chat upload failed, status', err?.status);
         return throwError(() => err);
       })
     );
@@ -382,12 +445,7 @@ export class ChatService {
       responseType: 'blob'
     }).pipe(
       catchError((err) => {
-        console.error('DOWNLOAD ERROR STATUS =', err.status);
-        console.error('DOWNLOAD ERROR URL =', err.url);
-        console.error('DOWNLOAD ERROR MESSAGE =', err.message);
-        console.error('DOWNLOAD ERROR BODY =', err.error);
-        console.error('DOWNLOAD ERROR FULL =', err);
-
+        console.error('Chat download failed, status', err?.status);
         return throwError(() => err);
       })
     );
@@ -459,22 +517,23 @@ export class ChatService {
     return this.http.get<AutoMessageSequenceDto[]>(
       `${this.apiUrl}/conversations/${conversationId}/auto-messages`,
       {
-        headers: skipLoader ? { 'X-Skip-Loader': 'true' } : {}
+        // Read in the background at each opening: a refusal is never a red message (an assistant of the team).
+        headers: skipLoader ? { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } : { 'X-Skip-Toast': 'true' }
       }
     );
   }
 
   createAutoMessageSequence(request: AutoMessageSequenceRequest): Observable<AutoMessageSequenceDto> {
     // The modal shows its own progress: no full-screen loader on the scheduled messages writes.
-    return this.http.post<AutoMessageSequenceDto>(`${this.apiUrl}/auto-messages`, request, { headers: { 'X-Skip-Loader': 'true' } });
+    return this.http.post<AutoMessageSequenceDto>(`${this.apiUrl}/auto-messages`, request, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   updateAutoMessageSequence(id: string, request: AutoMessageSequenceRequest): Observable<AutoMessageSequenceDto> {
-    return this.http.put<AutoMessageSequenceDto>(`${this.apiUrl}/auto-messages/${id}`, request, { headers: { 'X-Skip-Loader': 'true' } });
+    return this.http.put<AutoMessageSequenceDto>(`${this.apiUrl}/auto-messages/${id}`, request, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   deleteAutoMessageSequence(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/auto-messages/${id}`, { headers: { 'X-Skip-Loader': 'true' } });
+    return this.http.delete<void>(`${this.apiUrl}/auto-messages/${id}`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   uploadAutoMessageAttachment(file: File): Observable<AutoMessageItemDto> {
@@ -482,7 +541,28 @@ export class ChatService {
     formData.append('type', 'DOCUMENT');
     formData.append('file', file, file.name);
 
-    return this.http.post<AutoMessageItemDto>(`${this.apiUrl}/auto-messages/attachments`, formData);
+    return this.http.post<AutoMessageItemDto>(`${this.apiUrl}/auto-messages/attachments`, formData, { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
+  /**
+   * The file of a scheduled message (stable link « /api/chat/files?objectPath=… »), read with the person's token:
+   * an <img> on that link has no token and showed a broken picture. Kept 10 minutes.
+   */
+  private readonly storedFileBlobs = new Map<string, { at: number; blob$: Observable<Blob> }>();
+
+  getStoredFileBlob(attachmentUrl: string): Observable<Blob> {
+    const known = this.storedFileBlobs.get(attachmentUrl);
+    if (known && Date.now() - known.at < 10 * 60 * 1000) return known.blob$;
+    const params = new HttpParams().set('attachmentUrl', attachmentUrl);
+    const blob$ = this.http.get(`${this.apiUrl}/messages/download`, {
+      params, responseType: 'blob', headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' },
+    }).pipe(
+      timeout(15000),
+      catchError((error) => { this.storedFileBlobs.delete(attachmentUrl); return throwError(() => error); }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.storedFileBlobs.set(attachmentUrl, { at: Date.now(), blob$ });
+    return blob$;
   }
 
 }

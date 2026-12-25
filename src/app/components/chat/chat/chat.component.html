@@ -32,7 +32,7 @@
     <div class="chat-sidebar__header">
       <div class="chat-search">
         <i-feather name="search" class="chat-search__ico"></i-feather>
-        <input class="chat-search__input" type="text" [placeholder]="'SEARCH' | translate" [(ngModel)]="searchTerm" />
+        <input class="chat-search__input" type="text" [placeholder]="'CHAT_SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange($event)" />
       </div>
       <button *ngIf="canCreateChats" class="chat-icon-btn" type="button" (click)="openNewChatModal()" [attr.aria-label]="'NEW_CHAT' | translate">
         <i-feather name="edit-2"></i-feather>
@@ -86,6 +86,25 @@
           </div>
         </div>
       </div>
+
+      <!-- Audit 2026-12-25: beyond 100 conversations, the older ones are reached here. -->
+      <button *ngIf="conversationsHasMore && !searchTerm.trim()" type="button" class="chat-list__more" (click)="loadMoreConversations()" [disabled]="loadingMoreConversations">
+        {{ (loadingMoreConversations ? 'LOADING' : 'CHAT_SEE_MORE_CONVERSATIONS') | translate }}
+      </button>
+
+      <!-- Messages whose text matches the search (audit 2026-12-25: the search looked at the names only). -->
+      <ng-container *ngIf="searchTerm.trim().length >= 2">
+        <div class="chat-search-hits__title">{{ 'CHAT_SEARCH_MESSAGES_FOUND' | translate }}</div>
+        <div class="chat-search-hits__empty" *ngIf="searchingMessages">{{ 'CHAT_SEARCHING' | translate }}</div>
+        <div class="chat-search-hits__empty" *ngIf="!searchingMessages && !searchHits.length">{{ 'CHAT_SEARCH_NO_MESSAGE' | translate }}</div>
+        <button *ngFor="let hit of searchHits" type="button" class="chat-search-hit" (click)="openSearchHit(hit)">
+          <span class="chat-search-hit__top">
+            <strong>{{ searchHitConversationName(hit) }}</strong>
+            <small>{{ searchHitTime(hit) }}</small>
+          </span>
+          <span class="chat-search-hit__text"><ng-container *ngIf="hit.senderName">{{ hit.senderName }} : </ng-container>{{ hit.content }}</span>
+        </button>
+      </ng-container>
     </div>
   </aside>
 
@@ -104,9 +123,9 @@
     </ng-container>
 
     <ng-container *ngIf="selectedConv">
-      <div class="chat-embedded-toolbar" *ngIf="embeddedMode && canCreateChats">
+      <div class="chat-embedded-toolbar" *ngIf="embeddedMode && canUseCoachTools">
         <div class="chat-embedded-toolbar__sub">
-          {{ currentAutoSequences.length || 0 }} {{ 'AUTO_MESSAGE_SEQUENCES' | translate }}
+          {{ activeAutoSequenceCount || 0 }} {{ 'AUTO_MESSAGE_SEQUENCES' | translate }}
         </div>
 
         <div class="chat-embedded-toolbar__actions">
@@ -146,7 +165,12 @@
             <div class="chat-header__name">{{ selectedConv.name }}</div>
           </ng-template>
         </div>
-        <ng-container *ngIf="videoCallEnabled && selectedConv">
+        <button *ngIf="canManageSelectedGroup" type="button" class="chat-client-toggle" (click)="openGroupPanel()"
+                [attr.aria-label]="'CHAT_MANAGE_GROUP' | translate" [title]="'CHAT_MANAGE_GROUP' | translate">
+          <i-feather name="settings"></i-feather>
+          <span>{{ 'CHAT_MANAGE_GROUP' | translate }}</span>
+        </button>
+        <ng-container *ngIf="videoCallEnabled && selectedConv && !chatReadOnly">
           <button type="button" class="call-icon-btn" (click)="startCall('audio')"
                   [attr.aria-label]="'AUDIO_CALL' | translate" [title]="'AUDIO_CALL' | translate">
             <i-feather name="phone"></i-feather>
@@ -170,10 +194,10 @@
         </button>
       </div>
 
-      <div class="chat-auto-strip" *ngIf="canCreateChats && currentAutoSequences.length">
+      <div class="chat-auto-strip" *ngIf="canUseCoachTools && currentAutoSequences.length">
         <div class="chat-auto-strip__summary">
           <i-feather name="clock"></i-feather>
-          <span>{{ currentAutoSequences.length }} {{ 'MESSAGE_SEQUENCES_SCHEDULED' | translate }}</span>
+          <span>{{ activeAutoSequenceCount }} {{ 'MESSAGE_SEQUENCES_SCHEDULED' | translate }}</span>
         </div>
         <button type="button" class="chat-auto-strip__manage" (click)="openManageAutoMessages()">{{ 'MANAGE' | translate }}</button>
       </div>
@@ -224,7 +248,7 @@
                 (click)="openImagePreview(entry.message, $event)"
               >
                 <img *ngIf="entry.message.imageUrl; else imageLoading" [src]="entry.message.imageUrl" [alt]="entry.message.attachmentName" (error)="refreshImagePlayback(entry.message)" (load)="onMessageImageLoaded()" />
-                <ng-template #imageLoading><span class="message-image-loading">{{ entry?.message?.imageLoadError ? 'Image unavailable' : 'Loading image…' }}</span></ng-template>
+                <ng-template #imageLoading><span class="message-image-loading">{{ entry?.message?.imageLoadError ? ct('Image unavailable', 'Image indisponible') : ct('Loading image…', 'Chargement de l’image…') }}</span></ng-template>
               </button>
               <ng-template #documentBubble>
                 <button
@@ -261,20 +285,33 @@
         </div>
 
         <button
-          *ngIf="canCreateChats && entry.kind === 'auto-sequence'"
+          *ngIf="canUseCoachTools && entry.kind === 'auto-sequence'"
           type="button"
           class="auto-sequence-card"
+          [class.auto-sequence-card--stopped]="isStoppedSequence(entry.sequence)"
           (click)="openAutoMessageModal(entry.sequence)"
         >
           <span class="auto-sequence-card__badge">
             <i-feather name="clock"></i-feather>
             {{ 'SCHEDULED' | translate }} - {{ formatAutoSequenceSchedule(entry.sequence) }}
           </span>
+          <!-- Stopped by YoCoach (client no longer coached, sending failed): said, and no « Edit ». -->
+          <span class="auto-sequence-card__stopped" *ngIf="isStoppedSequence(entry.sequence)">
+            <i-feather name="alert-circle"></i-feather>{{ stoppedSequenceLabel(entry.sequence) }}
+          </span>
           <span class="auto-sequence-card__message" *ngFor="let item of getAutoSequenceItems(entry.sequence)">
             <ng-container [ngSwitch]="item.type">
               <span *ngSwitchCase="'TEXT'">{{ item.content }}</span>
               <span class="auto-sequence-card__image" *ngSwitchCase="'DOCUMENT'">
-                <img *ngIf="isImageAttachment(item); else scheduledDoc" [src]="resolveFileUrl(item.attachmentUrl || '')" [alt]="item.attachmentName || 'Image'" />
+                <ng-container *ngIf="isImageAttachment(item); else scheduledDoc">
+                  <img *ngIf="scheduledThumb(item) as thumb; else scheduledThumbWait" [src]="thumb" [alt]="item.attachmentName || 'Image'" />
+                  <ng-template #scheduledThumbWait>
+                    <span class="auto-sequence-card__attachment">
+                      <i-feather name="image"></i-feather>
+                      {{ scheduledThumbFailed(item) ? ct('Image unavailable', 'Image indisponible') : (item.attachmentName || ('PHOTO' | translate)) }}
+                    </span>
+                  </ng-template>
+                </ng-container>
                 <ng-template #scheduledDoc>
                   <span class="auto-sequence-card__attachment">
                     <i-feather name="file-text"></i-feather>
@@ -286,13 +323,18 @@
           </span>
           <span class="auto-sequence-card__footer">
             <span>{{ entry.sequence.name }}</span>
-            <span>{{ 'EDIT_SEQUENCE' | translate }}</span>
+            <span *ngIf="!isStoppedSequence(entry.sequence)">{{ 'EDIT_SEQUENCE' | translate }}</span>
           </span>
         </button>
         </ng-container>
       </div>
 
-      <div class="chat-input-bar" *ngIf="!clientPreview">
+      <!-- An assistant of the team with the chat in read only: no writing field. -->
+      <p class="chat-read-only" *ngIf="!clientPreview && chatReadOnly" role="status">
+        <i-feather name="eye"></i-feather>{{ 'CHAT_READ_ONLY' | translate }}
+      </p>
+
+      <div class="chat-input-bar" *ngIf="!clientPreview && !chatReadOnly">
         <input #documentInput type="file" hidden [accept]="acceptedDocumentExtensions" (change)="onDocumentSelected($event)" />
 
         <div class="pending-attachment" *ngIf="pendingDocument">
@@ -318,7 +360,7 @@
                 <i-feather name="file-text"></i-feather>
                 <span>{{ 'DOCUMENT_LABEL' | translate }}</span>
               </button>
-              <button *ngIf="canCreateChats" type="button" class="chat-attach-menu__item" (click)="showAttachmentMenu = false; openAutoMessageModal()">
+              <button *ngIf="canUseCoachTools" type="button" class="chat-attach-menu__item" (click)="showAttachmentMenu = false; openAutoMessageModal()">
                 <i-feather name="clock"></i-feather>
                 <span>{{ 'AUTO_MESSAGE' | translate }}</span>
               </button>
@@ -388,8 +430,8 @@
 
       <label class="cc-search">
         <i-feather name="search"></i-feather>
-        <input type="text" [(ngModel)]="searchTerm" [placeholder]="ct('Search conversations', 'Rechercher des conversations')" />
-        <button *ngIf="searchTerm" type="button" [attr.aria-label]="ct('Clear', 'Effacer')" (click)="searchTerm = ''"><i-feather name="x"></i-feather></button>
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange($event)" [placeholder]="ct('Search conversations', 'Rechercher des conversations')" />
+        <button *ngIf="searchTerm" type="button" [attr.aria-label]="ct('Clear', 'Effacer')" (click)="clearSearch()"><i-feather name="x"></i-feather></button>
       </label>
 
       <div class="cc-pills">
@@ -432,6 +474,17 @@
             </span>
           </button>
         </ng-container>
+      </section>
+
+      <section *ngIf="conversationsLoaded && searchTerm.trim().length >= 2 && searchHits.length" class="yc-card yc-card--flush cc-rows">
+        <p class="chat-search-hits__title">{{ 'CHAT_SEARCH_MESSAGES_FOUND' | translate }}</p>
+        <button *ngFor="let hit of searchHits" type="button" class="chat-search-hit" (click)="openSearchHit(hit)">
+          <span class="chat-search-hit__top">
+            <strong>{{ searchHitConversationName(hit) }}</strong>
+            <small>{{ searchHitTime(hit) }}</small>
+          </span>
+          <span class="chat-search-hit__text">{{ hit.content }}</span>
+        </button>
       </section>
     </div>
 
@@ -648,6 +701,7 @@
       </div>
     </div>
 
+    <p class="am-field-error am-save-error" *ngIf="autoSequenceError" role="alert">{{ autoSequenceError }}</p>
     <div class="am-footer">
       <button type="button" class="am-cancel-btn" (click)="closeAutoMessageModal()">{{ 'CANCEL' | translate }}</button>
       <button type="button" class="am-primary-btn" (click)="saveAutoMessageSequence()" [disabled]="!canSaveAutoSequence() || isSavingAutoSequence">
@@ -696,12 +750,13 @@
           >
             <i-feather name="trash-2"></i-feather>
           </button>
-          <i-feather name="chevron-right" class="am-manage-item__chevron"></i-feather>
+          <i-feather *ngIf="!isStoppedSequence(sequence)" name="chevron-right" class="am-manage-item__chevron"></i-feather>
         </button>
 
         <div class="am-empty-row" *ngIf="filteredAutoSequences.length === 0">{{ 'NO_SCHEDULED_AUTO_MESSAGES' | translate }}</div>
       </div>
 
+      <p class="am-field-error" *ngIf="autoSequenceError" role="alert">{{ autoSequenceError }}</p>
       <div class="am-manage-hint">
         <i-feather name="info"></i-feather>
         <span>{{ 'MANAGE_AUTO_MESSAGE_HINT' | translate }}</span>
@@ -733,7 +788,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button class="cm-option" type="button" (click)="goToCreateGroup()">
+      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToCreateGroup()">
         <div class="cm-option__ico"><i-feather name="users"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'GROUP_CHAT' | translate }}</div>
@@ -741,7 +796,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button class="cm-option" type="button" (click)="goToBroadcast()">
+      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToBroadcast()">
         <div class="cm-option__ico"><i-feather name="send"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'BROADCAST_CHAT' | translate }}</div>
@@ -888,6 +943,7 @@
 
       <!-- Actions -->
       <div class="cm-footer-actions">
+        <small class="bc-error" *ngIf="groupError" role="alert">{{ groupError }}</small>
         <span class="cm-footer-count">
           {{ selectedClientIds.length }} {{ 'MEMBERS_SELECTED' | translate }}
           <span class="cm-footer-warn" *ngIf="selectedClientIds.length === 1">({{ 'NEED_AT_LEAST_TWO' | translate }})</span>
@@ -898,9 +954,9 @@
             class="cm-btn cm-btn--primary"
             type="button"
             (click)="createGroup()"
-            [disabled]="!groupName.trim() || selectedClientIds.length < 2"
+            [disabled]="isCreatingGroup || !groupName.trim() || selectedClientIds.length < 2"
           >
-            {{ 'CREATE_GROUP' | translate }}
+            {{ (isCreatingGroup ? 'CHAT_GROUP_CREATING' : 'CREATE_GROUP') | translate }}
           </button>
         </div>
       </div>
@@ -935,10 +991,15 @@
         </p>
         <p class="bc-result__line" *ngIf="broadcastResult.skipped > 0">{{ 'BROADCAST_SKIPPED' | translate: { count: broadcastResult.skipped } }}</p>
         <p class="bc-result__line bc-result__line--warn" *ngIf="broadcastResult.failed > 0">{{ 'BROADCAST_FAILED' | translate: { count: broadcastResult.failed } }}</p>
+        <small class="bc-error" *ngIf="broadcastError">{{ broadcastError }}</small>
       </div>
       <div class="cm-footer">
         <div class="cm-footer-actions bc-footer-end">
-          <button class="cm-btn cm-btn--primary" type="button" (click)="closeModals()">{{ 'CLOSE' | translate }}</button>
+          <!-- Retry: only the clients not reached, never everyone again. -->
+          <button *ngIf="canRetryBroadcast" class="cm-btn cm-btn--ghost" type="button" (click)="retryBroadcast()" [disabled]="isSendingBroadcast">
+            {{ (isSendingBroadcast ? 'BROADCAST_SENDING' : 'BROADCAST_RETRY_FAILED') | translate: { count: broadcastResult.failedClientIds?.length || 0 } }}
+          </button>
+          <button class="cm-btn cm-btn--primary" type="button" (click)="closeModals()" [disabled]="isSendingBroadcast">{{ 'CLOSE' | translate }}</button>
         </div>
       </div>
     </ng-container>
@@ -1017,6 +1078,73 @@
       </div>
     </ng-template>
 
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL : Manage a group (coach of the group): name, members, delete
+═══════════════════════════════════════════ -->
+<div class="cm-overlay" *ngIf="groupPanelOpen && selectedConv?.isGroup" (click)="closeGroupPanel()">
+  <div class="cm-modal cm-modal--lg gm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <div class="cm-header">
+      <div>
+        <h3 class="cm-title">{{ 'CHAT_MANAGE_GROUP' | translate }}</h3>
+        <p class="cm-subtitle">{{ selectedConv?.name }}</p>
+      </div>
+      <button class="chat-icon-btn" type="button" (click)="closeGroupPanel()" [disabled]="groupBusy" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+    </div>
+
+    <div class="cm-section cm-section--border">
+      <div class="bc-label">{{ 'GROUP_NAME' | translate }}</div>
+      <div class="gm-row">
+        <input class="cm-group-name" type="text" maxlength="100" [(ngModel)]="groupRename" [disabled]="groupBusy" (keydown.enter)="saveGroupName()" />
+        <button class="cm-btn cm-btn--primary" type="button" (click)="saveGroupName()"
+                [disabled]="groupBusy || !groupRename.trim() || groupRename.trim() === selectedConv?.name">{{ 'SAVE' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="cm-section cm-section--border">
+      <div class="bc-label">{{ 'CHAT_GROUP_ADD_CLIENT' | translate }}</div>
+      <div class="gm-row">
+        <select class="cm-group-name" [(ngModel)]="groupAddClientId" [disabled]="groupBusy || !groupAddableClients.length">
+          <option value="">{{ (groupAddableClients.length ? 'CHAT_GROUP_CHOOSE_CLIENT' : 'NO_CLIENTS_FOUND') | translate }}</option>
+          <option *ngFor="let c of groupAddableClients" [value]="c.id">{{ c.name }}</option>
+        </select>
+        <button class="cm-btn cm-btn--primary" type="button" (click)="addGroupMember()" [disabled]="groupBusy || !groupAddClientId">{{ 'ADD' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="cm-list-body">
+      <div class="bc-label gm-label">{{ 'CHAT_GROUP_MEMBERS' | translate }} ({{ removableGroupMembers.length }})</div>
+      <div class="cm-client-list">
+        <div class="cm-client-item" *ngFor="let m of removableGroupMembers">
+          <img *ngIf="m.avatar; else gmAvatarFallback" class="cm-client-item__avatar" [src]="m.avatar" [alt]="m.name" />
+          <ng-template #gmAvatarFallback>
+            <span class="cm-client-item__avatar cm-client-item__avatar--person" aria-hidden="true"><i-feather name="user"></i-feather></span>
+          </ng-template>
+          <span class="cm-client-item__name">{{ m.name }}</span>
+          <button type="button" class="cm-btn cm-btn--ghost gm-remove" (click)="removeGroupMember(m)"
+                  [disabled]="groupBusy || removableGroupMembers.length <= 1"
+                  [title]="(removableGroupMembers.length <= 1 ? 'CHAT_GROUP_LAST_CLIENT' : 'CHAT_GROUP_REMOVE_CLIENT') | translate">
+            {{ 'CHAT_GROUP_REMOVE_CLIENT' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cm-footer">
+      <small class="bc-error" *ngIf="groupManageError" role="alert">{{ groupManageError }}</small>
+      <small class="bc-hint bc-hint--block" *ngIf="confirmGroupDelete">{{ 'CHAT_GROUP_DELETE_CONFIRM' | translate }}</small>
+      <div class="cm-footer-actions">
+        <button class="cm-btn gm-delete" type="button" (click)="deleteGroup()" [disabled]="groupBusy">
+          {{ (confirmGroupDelete ? 'CHAT_GROUP_DELETE_YES' : 'CHAT_GROUP_DELETE') | translate }}
+        </button>
+        <div class="cm-footer-btns">
+          <button *ngIf="confirmGroupDelete" class="cm-btn cm-btn--ghost" type="button" (click)="confirmGroupDelete = false" [disabled]="groupBusy">{{ 'CANCEL' | translate }}</button>
+          <button class="cm-btn cm-btn--ghost" type="button" (click)="closeGroupPanel()" [disabled]="groupBusy">{{ 'CLOSE' | translate }}</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

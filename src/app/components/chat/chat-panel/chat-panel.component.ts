@@ -30,6 +30,10 @@ export class ChatPanelComponent{
     this.initialConversationId = conv.id;
   }
 
+  openConversationId(conversationId: string) {
+    this.initialConversationId = conversationId;
+  }
+
   openClient(clientId: string) {
     this.initialClientId = clientId;
   }

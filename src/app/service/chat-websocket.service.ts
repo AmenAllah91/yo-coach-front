@@ -66,7 +66,6 @@ export class ChatWebsocketService {
     });
 
     this.stompClient.onConnect = () => {
-      console.log('[CHAT] STOMP connected');
       // A reconnection drops every subscription: the conversations and the other topics are subscribed again.
       this.conversationSubscriptions.clear();
       this.topicSubscriptions.clear();
@@ -85,13 +84,11 @@ export class ChatWebsocketService {
     this.trackedConversationIds.add(conversationId);
 
     if (!this.stompClient?.connected) {
-      console.log('[CHAT SERVICE] STOMP not connected, pending subscription for conversation:', conversationId);
       return;
     }
 
     if (this.conversationSubscriptions.has(conversationId)) return;
 
-    console.log('[CHAT SERVICE] subscribing to conversation:', conversationId);
 
     this.conversationSubscriptions.set(
       conversationId,
@@ -108,7 +105,6 @@ export class ChatWebsocketService {
     for (const conversationId of this.trackedConversationIds) {
       if (this.conversationSubscriptions.has(conversationId)) continue;
 
-      console.log('[CHAT SERVICE] subscribing to conversation:', conversationId);
 
       this.conversationSubscriptions.set(
         conversationId,
