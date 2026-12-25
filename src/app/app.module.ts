@@ -40,6 +40,7 @@ import { PageLoaderComponent } from './template/layout/page-loader/page-loader.c
 import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import { UserLanguageSyncService } from './service/user-language-sync.service';
+import { FeatureSwitchService } from './service/feature-switch.service';
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
@@ -67,6 +68,7 @@ export function initializeKeycloakAndSync(
   authService: AuthService,
   http: HttpClient,
   userLanguage: UserLanguageSyncService,
+  featureSwitches?: FeatureSwitchService,
 ) {
   return async () => {
     const host = window.location.hostname;
@@ -112,6 +114,9 @@ export function initializeKeycloakAndSync(
     if (authenticated) {
       await authService.storeUserInfo();
       console.log('Keycloak initialized. Authenticated:', authenticated);
+      // 2026-12-25: the admin's on / off switches are asked for now, alongside the sync and the account checks,
+      // instead of after them: the pages behind featureOnGuard (coach site, contact form, preview…) opened ~0.35 s later.
+      featureSwitches?.start();
 
       try {
         const user = await firstValueFrom(
@@ -204,7 +209,7 @@ export function initializeKeycloakAndSync(
       provide: APP_INITIALIZER,
       useFactory: initializeKeycloakAndSync,
       multi: true,
-      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService]
+      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService, FeatureSwitchService]
     }
   ],
   bootstrap: [AppComponent]
