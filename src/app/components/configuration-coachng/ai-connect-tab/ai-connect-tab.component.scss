@@ -8,6 +8,9 @@ $gray-400: #9ca3af;
 $gray-700: light-dark(#374151, #d1d6df);
 $gray-900: light-dark(#111827, #e8ecf6);
 $text:     light-dark(#18304f, #a3c0e7);
+$amber:    light-dark(#92400e, #f4996c);
+$danger:   light-dark(#b91c1c, #ff8a7d);
+$ok:       light-dark(#16a34a, #49c66b);
 $md: 640px;
 
 :host { display: flex; flex-direction: column; gap: 1rem; }
@@ -50,6 +53,17 @@ i-feather { width: 16px; height: 16px; flex: none; }
     border: 1px solid $accent;
     &:active { background: #0096c7; }
   }
+
+  // « Couper l'accès »: discreet, red text and outline (same reds as the confirm window).
+  &--danger {
+    background: transparent;
+    color: $danger;
+    border: 1px solid light-dark(#fecaca, #4c2426);
+    &:hover  { background: light-dark(#fef2f2, #2a1a1b); border-color: $danger; }
+    &:active { background: light-dark(#fee2e2, #4c2426); }
+  }
+
+  &:disabled { opacity: .6; cursor: not-allowed; }
 }
 
 .settings-card {
@@ -68,9 +82,27 @@ i-feather { width: 16px; height: 16px; flex: none; }
 
 // ─── Not included ─────────────────────────────────────
 .locked-title { display: flex; align-items: flex-start; gap: .5rem; line-height: 1.5; }
-.locked-title i-feather { margin-top: 2px; color: light-dark(#92400e, #f4996c); }
+.locked-title i-feather { margin-top: 2px; color: $amber; }
 
-// ─── Address and count ────────────────────────────────
+// ─── Warning to accept (before the address and the steps) ─
+.warning-title { display: flex; align-items: flex-start; gap: .5rem; line-height: 1.5; }
+.warning-title i-feather { margin-top: 3px; color: $amber; }
+.warning-points { margin: 0; padding-inline-start: 1.4rem; display: flex; flex-direction: column; gap: .5rem; line-height: 1.5; list-style: disc; }
+.warning-points li { display: list-item; padding-inline-start: .2rem; }
+.warning-points li::marker { color: $amber; }
+.save-error { padding: .6rem .75rem; border-radius: 8px; background: light-dark(#fee2e2, #4c2426); color: $danger; font-size: .8125rem; }
+
+// ─── State of the link ─────────────────────────────────
+.link-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.link-line { display: flex; align-items: flex-start; gap: .4rem; flex: 1 1 16rem; line-height: 1.5; }
+.link-line i-feather { margin-top: 2px; }
+.link-line--ok { color: $ok; font-weight: 600; }
+.cut-banner { background: light-dark(#fff4db, #3b2c02); border-color: light-dark(#f5d48a, #5c4410); color: $amber; }
+.cut-title { display: flex; align-items: flex-start; gap: .5rem; line-height: 1.5; font-weight: 500; }
+.cut-title i-feather { margin-top: 2px; }
+
+// ─── Address, client ID and count ─────────────────────
+.field { display: flex; flex-direction: column; gap: .45rem; }
 .field-label { font-weight: 600; font-size: .8125rem; color: $text; }
 .url-row { display: flex; gap: .5rem; }
 .url-input {
@@ -88,9 +120,8 @@ i-feather { width: 16px; height: 16px; flex: none; }
 .usage { display: flex; flex-direction: column; gap: .45rem; }
 .usage-track { height: 7px; border-radius: 99px; background: light-dark(#dff0fb, #173445); overflow: hidden; }
 .usage-track span { display: block; min-width: 2%; height: 100%; border-radius: inherit; background: #0aa9ef; }
-.exhausted { padding: .6rem .75rem; border-radius: 8px; background: light-dark(#fff4db, #3b2c02); color: light-dark(#92400e, #f4996c); font-size: .8125rem; }
+.exhausted { padding: .6rem .75rem; border-radius: 8px; background: light-dark(#fff4db, #3b2c02); color: $amber; font-size: .8125rem; }
 .exhausted a { margin-inline-start: .35rem; color: inherit; font-weight: 600; }
-.last-used { display: flex; align-items: center; gap: .4rem; }
 
 // ─── How to connect ───────────────────────────────────
 .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -98,7 +129,6 @@ i-feather { width: 16px; height: 16px; flex: none; }
 .steps li { display: list-item; padding-inline-start: .2rem; }
 .steps li::marker { font-weight: 600; color: #0aa9ef; }
 .notes { gap: .6rem; }
-code { padding: 1px 6px; border-radius: 4px; background: $gray-100; color: $gray-900; font-size: .8125rem; white-space: nowrap; }
 
 @media (max-width: $md) {
   .card-body { padding: 1rem; }

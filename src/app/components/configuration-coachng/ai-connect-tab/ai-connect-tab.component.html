@@ -23,15 +23,61 @@
     </div>
   </div>
 
-  <ng-container *ngIf="s.enabled && s.included">
-    <!-- The address and this month's count -->
+  <!-- Included, warning not accepted yet: what ChatGPT / Claude will read, before the address and the steps -->
+  <div *ngIf="s.enabled && s.included && !s.agreed" class="settings-card card-body warning">
+    <h3 class="warning-title"><i-feather name="alert-triangle"></i-feather>{{ 'AI_CONNECT.WARNING_TITLE' | translate }}</h3>
+    <ul class="warning-points">
+      <li>{{ 'AI_CONNECT.WARNING_1' | translate }}</li>
+      <li>{{ 'AI_CONNECT.WARNING_2' | translate }}</li>
+      <li>{{ 'AI_CONNECT.WARNING_3' | translate }}</li>
+      <li>{{ 'AI_CONNECT.WARNING_4' | translate }}</li>
+    </ul>
+    <p *ngIf="saveError" class="save-error" role="alert">{{ 'AI_CONNECT.SAVE_ERROR' | translate }}</p>
+    <div>
+      <button type="button" class="btn btn--accent agree-button" [disabled]="saving" (click)="agree()">{{ 'AI_CONNECT.AGREE' | translate }}</button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="s.enabled && s.included && s.agreed">
+    <!-- Access cut off by the coach: in place of the state; the address and the steps stay below -->
+    <div *ngIf="s.accessCut" class="settings-card card-body cut-banner" role="status">
+      <p class="cut-title"><i-feather name="slash"></i-feather>{{ 'AI_CONNECT.CUT_DONE' | translate: { date: cutDay } }}</p>
+      <p *ngIf="saveError" class="save-error" role="alert">{{ 'AI_CONNECT.SAVE_ERROR' | translate }}</p>
+      <div>
+        <button type="button" class="btn btn--accent restore-button" [disabled]="saving" (click)="restoreAccess()">{{ 'AI_CONNECT.RESTORE' | translate }}</button>
+      </div>
+    </div>
+
+    <!-- State of the link: connected (last request) or waiting, and « Couper l'accès » -->
+    <div *ngIf="!s.accessCut" class="settings-card card-body link-state">
+      <div class="link-row">
+        <p *ngIf="s.lastUsedAt" class="link-line link-line--ok">{{ 'AI_CONNECT.LINKED' | translate: { date: lastUsedDay } }}</p>
+        <p *ngIf="!s.lastUsedAt" class="link-line muted-text"><i-feather name="clock"></i-feather>{{ 'AI_CONNECT.WAITING' | translate }}</p>
+        <button type="button" class="btn btn--danger cut-button" [disabled]="saving" (click)="cutAccess()">{{ 'AI_CONNECT.CUT' | translate }}</button>
+      </div>
+      <p *ngIf="saveError" class="save-error" role="alert">{{ 'AI_CONNECT.SAVE_ERROR' | translate }}</p>
+    </div>
+
+    <!-- The address, the client ID and this month's count -->
     <div class="settings-card card-body">
-      <label class="field-label" for="ai-connect-url">{{ 'AI_CONNECT.ADDRESS' | translate }}</label>
-      <div class="url-row">
-        <input id="ai-connect-url" class="url-input" type="text" readonly dir="ltr" [value]="s.url" (focus)="$any($event.target).select()" />
-        <button type="button" class="btn btn--accent" (click)="copyUrl()">
-          <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'AI_CONNECT.COPIED' : 'AI_CONNECT.COPY') | translate }}
-        </button>
+      <div class="field">
+        <label class="field-label" for="ai-connect-url">{{ 'AI_CONNECT.ADDRESS' | translate }}</label>
+        <div class="url-row">
+          <input id="ai-connect-url" class="url-input" type="text" readonly dir="ltr" [value]="s.url" (focus)="$any($event.target).select()" />
+          <button type="button" class="btn btn--accent" (click)="copyUrl()">
+            <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'AI_CONNECT.COPIED' : 'AI_CONNECT.COPY') | translate }}
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="ai-connect-client-id">{{ 'AI_CONNECT.CLIENT_ID_LABEL' | translate }}</label>
+        <div class="url-row">
+          <input id="ai-connect-client-id" class="url-input" type="text" readonly dir="ltr" [value]="clientId" (focus)="$any($event.target).select()" />
+          <button type="button" class="btn btn--outline copy-id-button" (click)="copyClientId()">
+            <i-feather [name]="idCopied ? 'check' : 'copy'"></i-feather>{{ (idCopied ? 'AI_CONNECT.ID_COPIED' : 'AI_CONNECT.COPY_ID') | translate }}
+          </button>
+        </div>
       </div>
 
       <div class="usage">
@@ -44,11 +90,6 @@
           <a routerLink="/subscription/change-plan">{{ 'AI_CONNECT.CHANGE_PLAN' | translate }}</a>
         </p>
       </div>
-
-      <p class="muted-text last-used">
-        <i-feather [name]="s.lastUsedAt ? 'check-circle' : 'circle'"></i-feather>
-        {{ s.lastUsedAt ? ('AI_CONNECT.LAST_USED' | translate: { date: lastUsed }) : ('AI_CONNECT.NEVER_USED' | translate) }}
-      </p>
     </div>
 
     <!-- How to connect -->
@@ -59,6 +100,8 @@
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_1' | translate }}</li>
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_2' | translate }}</li>
           <li>{{ 'AI_CONNECT.CHATGPT_STEP_3' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_4' | translate: { clientId: clientId } }}</li>
+          <li>{{ 'AI_CONNECT.CHATGPT_STEP_5' | translate }}</li>
         </ol>
       </div>
       <div class="settings-card card-body">
@@ -66,7 +109,8 @@
         <ol class="steps">
           <li>{{ 'AI_CONNECT.CLAUDE_STEP_1' | translate }}</li>
           <li>{{ 'AI_CONNECT.CLAUDE_STEP_2' | translate }}</li>
-          <li>{{ 'AI_CONNECT.CLAUDE_STEP_3' | translate }}</li>
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_3' | translate: { clientId: clientId } }}</li>
+          <li>{{ 'AI_CONNECT.CLAUDE_STEP_4' | translate }}</li>
         </ol>
       </div>
     </div>
@@ -76,7 +120,6 @@
       <p class="muted-text">{{ 'AI_CONNECT.SAFETY' | translate }}</p>
       <p class="muted-text">{{ 'AI_CONNECT.OWN_AI' | translate }}</p>
       <p class="muted-text">{{ 'AI_CONNECT.MENUS_CHANGE' | translate }}</p>
-      <p *ngIf="s.clientId" class="muted-text">{{ 'AI_CONNECT.CLIENT_ID' | translate }} <code dir="ltr">{{ s.clientId }}</code></p>
     </div>
   </ng-container>
 </ng-container>
