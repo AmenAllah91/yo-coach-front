@@ -54,14 +54,13 @@
     <span>{{ 'PRO_PREVIEW_READY_TO_PUBLISH' | translate }}</span>
   </div>
 
-  <div class="wb-alert wb-alert--info wb-assistant" *ngIf="assistantDraft && !loading" role="status">
+  <div class="wb-alert wb-alert--info wb-assistant" *ngIf="assistantApplied && !loading" role="status">
     <span aria-hidden="true">✨</span>
     <span>
       <strong>{{ 'WB_ASSISTANT_DRAFT' | translate }}</strong>
-      {{ 'WB_ASSISTANT_DRAFT_HINT' | translate }}
+      {{ (brandingLocked ? 'WB_ASSISTANT_IN_PAGE_LOCKED' : 'WB_ASSISTANT_IN_PAGE') | translate }}
     </span>
-    <button type="button" class="wb-button wb-button--primary" (click)="applyAssistantDraft()">{{ 'WB_ASSISTANT_APPLY' | translate }}</button>
-    <button type="button" class="wb-button" (click)="ignoreAssistantDraft()">{{ 'WB_ASSISTANT_IGNORE' | translate }}</button>
+    <button *ngIf="assistantUndo" type="button" class="wb-button" (click)="undoAssistantDraft()">{{ 'WB_ASSISTANT_UNDO' | translate }}</button>
   </div>
 
   <div class="wb-alert wb-alert--info" *ngIf="aiApplied" role="status">
