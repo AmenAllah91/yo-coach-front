@@ -78,6 +78,11 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
 
   state: CallState = 'connecting';
   errorMessage = '';
+  /**
+   * Text of the failure. Audit 2026-12-25 (n° 30): « Vous ne faites pas partie de cet appel » when the server refuses
+   * someone who was not called (an assistant on a call of the coach); trying again would not change it.
+   */
+  errorKey: 'VIDEO_CALL_ERROR' | 'VIDEO_CALL_NOT_FOR_YOU' = 'VIDEO_CALL_ERROR';
   micEnabled = true;
   cameraEnabled = true;
   minimized = false;
@@ -181,6 +186,7 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
       if (this.closing) return;
       this.state = 'error';
       this.errorMessage = error?.message || 'connection failed';
+      this.errorKey = error?.error?.code === 'CALL_NOT_FOR_YOU' ? 'VIDEO_CALL_NOT_FOR_YOU' : 'VIDEO_CALL_ERROR';
     }
   }
 
@@ -252,6 +258,7 @@ export class VideoCallOverlayComponent implements OnInit, OnDestroy {
   retry(): void {
     this.state = 'connecting';
     this.errorMessage = '';
+    this.errorKey = 'VIDEO_CALL_ERROR';
     void this.connect();
   }
 

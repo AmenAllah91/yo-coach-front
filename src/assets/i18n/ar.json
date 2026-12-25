@@ -3628,6 +3628,7 @@
   "VIDEO_CALL": "مكالمة فيديو",
   "VIDEO_CALL_CONNECTING": "جارٍ الانضمام إلى المكالمة…",
   "VIDEO_CALL_ERROR": "تعذّر الانضمام إلى المكالمة",
+  "VIDEO_CALL_NOT_FOR_YOU": "لست طرفًا في هذه المكالمة: لا يمكن الانضمام إليها إلا للأشخاص الذين تمّ الاتصال بهم.",
   "VIDEO_CALL_MIC": "الميكروفون",
   "VIDEO_CALL_CAMERA": "الكاميرا",
   "VIDEO_CALL_HANGUP": "إنهاء المكالمة",

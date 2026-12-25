@@ -427,7 +427,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
             : this.normalizeMessageType(msg.type) === 'DOCUMENT'
               ? `📎 ${msg.attachmentName || 'Document'}`
               : (msg.content || '');
-          const isOpen = this.selectedConv?.id === msg.conversationId;
+          const isOpen = this.conversationOnScreen(msg.conversationId);
           this.conversations[targetIdx] = {
             ...target,
             lastMessage: preview,
@@ -1377,7 +1377,18 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      return name.split(' ').slice(0, 2).map((n: string) => n[0]).join('').toUpperCase() || 'U';
    }
 
-  backToList(): void { if (!this.embeddedMode) this.showList = true; }
+  backToList(): void {
+    if (this.embeddedMode) return;
+    this.showList = true;
+    // Audit 2026-12-25 (n° 25): in the header panel and on a phone the list hides the conversation: it is no longer the
+    // one read, its new messages stay unread until it is opened again.
+    if (this.isMobile) this.chatService.notifyConversationOpened(null);
+  }
+
+  /** The conversation on screen right now (on a phone and in the header panel, the list hides it). */
+  private conversationOnScreen(conversationId: string | undefined): boolean {
+    return !!conversationId && this.selectedConv?.id === conversationId && !(this.isMobile && this.showList);
+  }
 
   // ── Messages ──────────────────────────────────────────────────────────────
   sendMessage(): void {
