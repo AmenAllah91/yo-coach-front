@@ -36,7 +36,7 @@ import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { SupportService } from 'app/service/support.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
-import { programNotificationTarget } from './program-notification-target';
+import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
 
 @Component({
   selector: 'app-header',
@@ -208,9 +208,8 @@ this.translate.use(lang);}
           });
           browserNotification.onclick = () => {
             window.focus();
-            if (notif.redirectUrl) {
-              this.openRedirect(notif.redirectUrl);
-            }
+            // 2026-12-25: opened like a click in the list (a meal plan on Nutrition, an overdue day on that day).
+            this.openNotification(notif);
             browserNotification.close();
           };
         }
@@ -553,6 +552,12 @@ this.translate.use(lang);}
 
   /** Team of coaches (TEAM-10): a link naming a head coach's team (`teamOwner=`) opens that space first. */
   private openRedirect(redirectUrl: string): void {
+    // 2026-12-25: a client link of the server (`/client-dashboard?tab=…`) opens the page it means, not Home.
+    const clientTarget = clientLinkTarget(redirectUrl);
+    if (clientTarget) {
+      this.router.navigate([clientTarget.path], { queryParams: clientTarget.queryParams });
+      return;
+    }
     const [path, query = ''] = redirectUrl.split('?');
     const params = new URLSearchParams(query);
     const owner = params.get('teamOwner');
