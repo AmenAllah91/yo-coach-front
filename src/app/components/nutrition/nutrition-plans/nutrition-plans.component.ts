@@ -14,6 +14,7 @@ import {
   NutritionPlan,
 } from '../../../service/nutrition.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { AssistantSignalService } from 'app/service/assistant-signal.service';
 import { DeleteNutritionPlanModalComponent } from '../delete-nutrition-plan-modal/delete-nutrition-plan-modal.component';
 import { ChoosePlanTypeModalComponent } from '../choose-plan-type-modal/choose-plan-type-modal.component';
 import { nutritionKindOn } from '../choose-plan-type-modal/plan-type-choices';
@@ -208,7 +209,11 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     this.loadOtherTabCount();
     this.openImportFromAddress();
     document.addEventListener('click', this.documentClickHandler);
+    // ChatGPT / Claude created a meal plan (2026-12-25): the server tells this page, the list shows it without a reload.
+    this.assistantSignals.on('LIBRARY').pipe(takeUntil(this.destroy$)).subscribe(() => { this.loadPlans(); this.loadOtherTabCount(); });
   }
+
+  private readonly assistantSignals = inject(AssistantSignalService);
 
 
   /** « Importer un fichier » chosen in the dashboard's nutrition chooser: /nutrition/plans?import=1. */

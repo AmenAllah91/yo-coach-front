@@ -7,12 +7,14 @@ import {
   NgZone,
   OnDestroy,
   OnInit,
+  Optional,
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subscription, finalize } from 'rxjs';
+import { AssistantSignalService } from '../../../service/assistant-signal.service';
 import { environment } from '@env/environment';
 import { AppThemeColors } from '../../../core/models/app-theme-colors.model';
 import { AppThemeColorsService } from '../../../core/service/app-theme-colors.service';
@@ -201,6 +203,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     themeMode: ThemeModeService,
     private planPreview: PlanPreviewService,
     private router: Router,
+    @Optional() private assistantSignals?: AssistantSignalService, // the specs build the page without it
   ) {
     this.flutterPreviewUrl = this.previewSource();
     this.previewDark = themeMode.isDark;
@@ -218,7 +221,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     // The coach asks ChatGPT / Claude in another tab or window: its colors come on the phone without a reload.
     window.addEventListener('focus', this.onPageBack);
     document.addEventListener('visibilitychange', this.onPageBack);
-    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
+    this.assistantSignal = this.assistantSignals?.on('BRANDING').subscribe(() => this.loadAssistantDraft());
     this.loadPreviewDraft();
     this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
   }
@@ -238,7 +241,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     window.removeEventListener('message', this.onWindowMessage);
     if (this.previewWatchdog) clearTimeout(this.previewWatchdog);
     clearInterval(this.draftTimer);
-    clearInterval(this.assistantPollTimer);
+    this.assistantSignal?.unsubscribe();
     window.removeEventListener('focus', this.onPageBack);
     document.removeEventListener('visibilitychange', this.onPageBack);
     this.saveDraftNow();
@@ -460,7 +463,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   /**
    * Since 2026-12-25 there is no « Appliquer » any more: the colors of ChatGPT / Claude go on the phone by themselves,
-   * even with the page already open (checked when the coach comes back to it and every few seconds), and
+   * even with the page already open (the server's live signal, and when the coach comes back to it), and
    * « Publier pour mes clients » gives them to the clients. « Annuler » puts back the colors from before.
    */
   private assistantDraftKey = '';
@@ -468,7 +471,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   assistantUndo: AppThemeColors | null = null;
   /** The AI's colors now on the phone (the swatches of the banner). */
   assistantShown: string[] = [];
-  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantSignal?: Subscription;
   private assistantChecking = false;
   private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
 
