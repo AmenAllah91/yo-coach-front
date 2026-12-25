@@ -5741,7 +5741,9 @@
     "ACT": {
       "WORKOUT_COMPLETED": "a terminé la séance « {{title}} »",
       "WORKOUT_PARTIAL": "a terminé partiellement « {{title}} » ({{count}}/{{total}} exercices)",
+      "WORKOUT_OFF_PLAN": "a fait une séance hors programme",
       "NUTRITION_DAY_COMPLETED": "a complété sa journée nutrition",
+      "NUTRITION_DAY_OFF_PLAN": "a noté sa journée nutrition « hors plan »",
       "MEAL_PHOTO_ONE": "a envoyé la photo de son repas « {{meal}} »",
       "MEAL_PHOTO": "a envoyé une photo de repas",
       "MEAL_PHOTOS_MANY": "a envoyé {{count}} photos de repas",

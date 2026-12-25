@@ -5741,7 +5741,9 @@
     "ACT": {
       "WORKOUT_COMPLETED": "completed the workout “{{title}}”",
       "WORKOUT_PARTIAL": "partially completed “{{title}}” ({{count}}/{{total}} exercises)",
+      "WORKOUT_OFF_PLAN": "did a workout off plan",
       "NUTRITION_DAY_COMPLETED": "completed their nutrition day",
+      "NUTRITION_DAY_OFF_PLAN": "logged an off-plan nutrition day",
       "MEAL_PHOTO_ONE": "sent a photo of their meal “{{meal}}”",
       "MEAL_PHOTO": "sent a meal photo",
       "MEAL_PHOTOS_MANY": "sent {{count}} meal photos",

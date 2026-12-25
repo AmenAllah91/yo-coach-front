@@ -5733,7 +5733,9 @@
     "ACT": {
       "WORKOUT_COMPLETED": "أكمل الحصة التدريبية «{{title}}»",
       "WORKOUT_PARTIAL": "أكمل «{{title}}» جزئيًا ({{count}}/{{total}} تمارين)",
+      "WORKOUT_OFF_PLAN": "قام بحصة خارج البرنامج",
       "NUTRITION_DAY_COMPLETED": "أكمل يومه الغذائي",
+      "NUTRITION_DAY_OFF_PLAN": "سجّل يومه الغذائي خارج الخطة",
       "MEAL_PHOTO_ONE": "أرسل صورة وجبته «{{meal}}»",
       "MEAL_PHOTO": "أرسل صورة وجبة",
       "MEAL_PHOTOS_MANY": "أرسل {{count}} صور وجبات",
