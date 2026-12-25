@@ -163,11 +163,21 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   private previewCache: { key: string; value: CoachContactForm } | null = null;
 
-  /** Contact form by ChatGPT / Claude (2026-12-24): the form it prepared, until applied or ignored. */
+  /**
+   * Contact form by ChatGPT / Claude (2026-12-24). Since 2026-12-25 there is no « Appliquer » any more: the prepared
+   * form goes in the editor by itself, even with the page already open (checked when the coach comes back to it and
+   * every few seconds), and « Enregistrer » puts it online. « Annuler » in its banner gives back the form from before.
+   */
   assistantDraft: ContactFormAssistantDraft | null = null;
   /** The prepared form is in the editor: saving it clears it on the server. */
   assistantApplied = false;
-  private appliedDraft: ContactFormAssistantDraft | null = null;
+  /** The form on screen before the prepared one, for « Annuler ». */
+  assistantUndo: CoachContactFormPayload | null = null;
+  /** The last prepared form put in the editor: the same one is never put twice. */
+  private assistantDraftKey = '';
+  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantChecking = false;
+  private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
 
   constructor(
     private contactFormService: ContactFormService,
@@ -178,6 +188,10 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.load();
+    // The coach asks ChatGPT / Claude in another tab or window: its form comes in without a reload.
+    window.addEventListener('focus', this.onPageBack);
+    document.addEventListener('visibilitychange', this.onPageBack);
+    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
     this.websiteService.getMyLeadsSummary().subscribe({
       next: (summary) => (this.summary = summary),
       error: () => (this.summary = null),
@@ -229,6 +243,9 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.previewOpen) document.body.style.overflow = '';
     clearTimeout(this.removedTimer);
+    clearInterval(this.assistantPollTimer);
+    window.removeEventListener('focus', this.onPageBack);
+    document.removeEventListener('visibilitychange', this.onPageBack);
   }
 
   get dirty(): boolean {
@@ -586,9 +603,18 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   // ----- Prepared by ChatGPT / Claude -----
 
   loadAssistantDraft(): void {
+    if (this.assistantChecking || !this.form || this.loading) return;
+    this.assistantChecking = true;
     this.contactFormService.getAssistantDraft().subscribe({
-      next: (draft) => (this.assistantDraft = draft && Array.isArray(draft.questions) ? draft : null),
-      error: () => (this.assistantDraft = null),
+      next: (draft) => {
+        this.assistantChecking = false;
+        if (!draft || !Array.isArray(draft.questions)) return;
+        const key = JSON.stringify(draft);
+        if (key === this.assistantDraftKey) return; // already in the editor: the coach's changes after it stay
+        this.assistantDraft = draft;
+        this.applyAssistantDraft();
+      },
+      error: () => (this.assistantChecking = false),
     });
   }
 
@@ -596,6 +622,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
   applyAssistantDraft(): void {
     const prepared = this.assistantDraft;
     if (!prepared || this.saving) return;
+    this.assistantUndo = { ...this.draft, questions: cloneQuestions(this.draft.questions || []) };
     this.pendingTemplate = null;
     this.draft.layout = prepared.layout === 'STEPS' ? 'STEPS' : 'ONE_PAGE';
     this.draft.questions = cloneQuestions(prepared.questions);
@@ -611,24 +638,30 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     this.addMenuAt = null;
     this.removed = null;
     this.helpOpen.clear();
-    this.appliedDraft = prepared;
+    this.assistantDraftKey = JSON.stringify(prepared);
     this.assistantDraft = null;
     this.assistantApplied = true;
   }
 
-  /** « Annuler »: back to the saved form; a prepared form that was applied is offered again. */
+  /** « Annuler » of the banner: the form from before comes back, and the prepared one is thrown away. */
+  undoAssistantDraft(): void {
+    if (this.assistantUndo) {
+      this.draft = { ...this.assistantUndo, questions: cloneQuestions(this.assistantUndo.questions || []) };
+      this.loadTemplates();
+    }
+    this.assistantUndo = null;
+    this.assistantApplied = false;
+    this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
+  }
+
+  /** « Annuler » of the page: back to the saved form (a prepared form is not put again). */
   cancelChanges(): void {
     this.resetDraft();
     if (this.assistantApplied) {
-      this.assistantDraft = this.appliedDraft;
       this.assistantApplied = false;
-      this.appliedDraft = null;
+      this.assistantUndo = null;
+      this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
     }
-  }
-
-  ignoreAssistantDraft(): void {
-    this.assistantDraft = null;
-    this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
   }
 
   resetDraft(): void {
@@ -741,7 +774,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
         this.saved = true;
         if (this.assistantApplied) {
           this.assistantApplied = false;
-          this.appliedDraft = null;
+          this.assistantUndo = null;
           this.contactFormService.deleteAssistantDraft().subscribe({ error: () => undefined });
         }
         setTimeout(() => (this.saved = false), 2500);
