@@ -5,7 +5,7 @@
       <p class="pfl-sub">{{ 'PROGRAM_FILES.LIST_SUBTITLE' | translate }}</p>
     </div>
     <ng-container *ngIf="writable && can('import')">
-      <button *ngFor="let kind of kinds" type="button" class="pfl-btn pfl-btn--brand" (click)="emit('import', undefined, kind)">
+      <button *ngFor="let kind of importKinds ?? kinds" type="button" class="pfl-btn pfl-btn--brand" (click)="emit('import', undefined, kind)">
         <i-feather name="upload"></i-feather>
         {{ (bothKinds ? (kind === 'WORKOUT' ? 'PROGRAM_FILES.IMPORT_WORKOUT' : 'PROGRAM_FILES.IMPORT_NUTRITION') : 'PROGRAM_FILES.IMPORT') | translate }}
       </button>

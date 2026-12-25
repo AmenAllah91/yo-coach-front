@@ -47,7 +47,8 @@ function calendar({ view = 'day', date = new Date(2030, 0, 15), today = '2030-01
   };
   c.openFile = { observed: false, emit: () => {} };
   c.created = [];
-  c.openCreateProgramModal = (day) => c.created.push(day);
+  // Since S26 (calendrier-simplifier), « + » on a free day first offers « bibliothèque » or « programme vide ».
+  c.openAddChoice = (day) => c.created.push(day);
   c.showPeriod = () => {};
   Object.assign(c, {
     currentView: view, currentDate: date, calendarType: 'workout', selectedClient: 'c1', coachId: 'coach', serverToday: today,
