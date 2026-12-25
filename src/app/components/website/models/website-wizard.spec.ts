@@ -22,7 +22,7 @@ describe('website assistant — texts and looks', () => {
     expect(t.bio).not.toMatch(/\d/);
     expect(t.stats).toEqual([]);
     expect(t.services).toEqual([{ title: 'Suivi perte de poids', price: '120 TND / mois',
-      description: 'Programme, repas et check-in chaque semaine dans l\'app.' }]);
+      description: 'Programme, repas et questionnaire chaque semaine dans l\'app.' }]);
     expect(t.faq.length).toBe(4);
   });
 

@@ -15,7 +15,7 @@ describe('checkin-when', () => {
     'CIWHEN.S_STOP': "Vous pouvez l'arrêter à tout moment.",
     'CIWHEN.L_WEEKLY': 'Chaque {{day}} à {{time}}',
     'CIWHEN.L_MONTHLY_END': 'Le dernier jour de chaque mois à {{time}}',
-    'CIWHEN.P_OPEN_ONE': '{{who}} a déjà ce check-in à remplir : rien de plus n\'est envoyé.',
+    'CIWHEN.P_OPEN_ONE': '{{who}} a déjà ce questionnaire à remplir : rien de plus n\'est envoyé.',
     'CIWHEN.P_OPEN': '{{count}} client(s) l\'ont déjà à remplir.',
     'CIWHEN.P_OTHER': '{{count}} envoi(s) n\'ont pas pu être faits.',
     'CIWHEN.S_PAUSED': 'Il partira quand votre compte sera débloqué.',
@@ -128,7 +128,7 @@ describe('checkin-when', () => {
   it('says in plain words what the server refused', () => {
     expect(whenProblem(translate, { errors: [] }, 'Julie')).toBeNull();
     expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }] }, 'Julie'))
-      .toBe("Julie a déjà ce check-in à remplir : rien de plus n'est envoyé.");
+      .toBe("Julie a déjà ce questionnaire à remplir : rien de plus n'est envoyé.");
     expect(whenProblem(translate, { errors: [{ reason: 'ALREADY_OPEN' }, { reason: 'ERROR' }] }, ''))
       .toBe("1 client(s) l'ont déjà à remplir. 1 envoi(s) n'ont pas pu être faits.");
   });

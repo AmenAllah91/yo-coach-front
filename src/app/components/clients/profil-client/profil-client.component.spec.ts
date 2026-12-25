@@ -353,7 +353,7 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
     });
     spyOn(console, 'error');
     c.openDeleteScheduled({ id: 's1', kind: 'PLANNED', formTitle: 'Bilan hebdo', dueAt: '2026-12-28T08:00:00' });
-    expect(c.scheduledDeleteTitle).toBe('Supprimer le check-in « Bilan hebdo » ?');
+    expect(c.scheduledDeleteTitle).toBe('Supprimer le questionnaire « Bilan hebdo » ?');
 
     c.confirmScheduledDelete();
     expect(c.confirmScheduledDeleteOpen).toBeTrue();
