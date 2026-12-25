@@ -313,13 +313,18 @@
         <!-- Already sent: the clients' answers are kept, so the check-in is archived instead of deleted. -->
         <div class="modal__text" *ngIf="deleteBlocked()">
           {{ 'FORM_ALREADY_SENT_ARCHIVE_INSTEAD' | translate }}
+          <!-- n° 19 2026-12-25: what archiving stops, as « Archiver » says it. -->
+          <div class="modal__hint">
+            {{ archiveImpactKey(archiveStops()) | translate:{ count: archiveStops() } }}
+            <ng-container *ngIf="archiveMentionsResume(archiveStops())">{{ 'CHECKIN_ARCHIVE.RESUME' | translate }}</ng-container>
+          </div>
         </div>
 
         <div class="modal__actions" *ngIf="deleteBlocked()">
           <button class="btn btn--ghost" type="button" (click)="closeDelete()" [disabled]="deleting()">
             {{ 'CANCEL' | translate }}
           </button>
-          <button class="btn btn--danger" type="button" (click)="archiveInsteadOfDelete()" [disabled]="deleting()">
+          <button class="btn btn--danger" type="button" (click)="archiveInsteadOfDelete()" [disabled]="deleting() || archiveStops() === null">
             {{ 'ARCHIVE' | translate }}
           </button>
         </div>
@@ -344,6 +349,29 @@
             <span *ngIf="deleting()">{{ 'DELETING' | translate }}</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ARCHIVE MODAL (n° 19 2026-12-25: asks first, says how many clients' scheduled sends stop) ══ -->
+  <div class="modal-backdrop" *ngIf="archiveTarget()" (click)="closeArchive()"></div>
+
+  <div class="modal" *ngIf="archiveTarget() as target" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+    <div class="modal__content">
+      <div class="modal__title" id="archive-title">{{ 'CHECKIN_ARCHIVE.TITLE' | translate:{ title: (target.title || ('UNTITLED' | translate)) } }}</div>
+
+      <div class="modal__text">
+        {{ archiveImpactKey(archiveStops()) | translate:{ count: archiveStops() } }}
+        <div class="modal__hint" *ngIf="archiveMentionsResume(archiveStops())">{{ 'CHECKIN_ARCHIVE.RESUME' | translate }}</div>
+      </div>
+
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" (click)="closeArchive()" [disabled]="archiving()">
+          {{ 'CANCEL' | translate }}
+        </button>
+        <button class="btn btn--danger" type="button" (click)="confirmArchive()" [disabled]="archiving() || archiveStops() === null">
+          {{ 'ARCHIVE' | translate }}
+        </button>
       </div>
     </div>
   </div>

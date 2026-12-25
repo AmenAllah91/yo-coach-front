@@ -958,6 +958,15 @@
   "FORM_ALREADY_SENT_ARCHIVE_INSTEAD": "Ce questionnaire a déjà été envoyé à des clients : leurs réponses sont conservées. Archivez-le plutôt que de le supprimer.",
   "COPY": "copie",
   "ARCHIVE_FORM_ERROR": "Impossible d’archiver le questionnaire.",
+  "CHECKIN_ARCHIVE": {
+    "TITLE": "Archiver « {{title}} » ?",
+    "COUNTING": "Recherche des envois programmés…",
+    "STOPS_ONE": "1 client a des envois programmés de ce questionnaire : ils s'arrêteront.",
+    "STOPS_MANY": "{{count}} clients ont des envois programmés de ce questionnaire : ils s'arrêteront.",
+    "STOPS_NONE": "Aucun client n'a d'envoi programmé de ce questionnaire.",
+    "STOPS_UNKNOWN": "Les envois programmés de ce questionnaire s'arrêteront pour tous vos clients.",
+    "RESUME": "Si vous le désarchivez, ils reprendront à la prochaine date prévue (les dates passées entre-temps sont sautées)."
+  },
   "RESTORE_FORM_ERROR": "Impossible de restaurer le questionnaire.",
   "LOAD_USERS_ERROR": "Impossible de charger les clients.",
   "UNNAMED": "Sans nom",
@@ -7916,6 +7925,8 @@
     "P_OPEN": "{{count}} client(s) l'ont déjà à remplir : rien de plus ne leur est envoyé.",
     "P_SAME_ONE": "{{who}} le reçoit déjà à ce moment-là.",
     "P_SAME": "{{count}} client(s) le reçoivent déjà à ce moment-là.",
+    "P_DAY_ONE": "{{who}} reçoit déjà ce questionnaire ce jour-là : rien de plus n'est prévu.",
+    "P_DAY": "{{count}} client(s) le reçoivent déjà ce jour-là : rien de plus ne leur est prévu.",
     "P_OTHER": "{{count}} envoi(s) n'ont pas pu être faits.",
     "DONE_PLANNED": "« {{title}} » est programmé.",
     "DONE_REPLACED": "« {{title}} » : nouveau rythme enregistré, l'ancien est remplacé."
