@@ -1,3 +1,4 @@
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { WebsiteAiDialogComponent } from '../website-ai-dialog/website-ai-dialog
 import { hasWebsiteTexts, mergeWebsiteAiDraft } from '../models/website-ai';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 import { WebsiteAiDraft, WebsiteAssistantDraft } from '../../../service/website.service';
+import { AssistantSignalService } from '../../../service/assistant-signal.service';
 import { AiQuotaService, AiQuotaStatus, quotaOf } from 'app/service/ai-quota.service';
 import {
   ButtonStyle, EMPTY_SOCIAL_LINKS, FontPairing, HeroBackground, HeroLayout, Radius, SECTION_KEYS, SectionKey, SiteColors,
@@ -211,7 +213,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.draftTimer);
-    clearInterval(this.assistantPollTimer);
+    this.assistantSignal?.unsubscribe();
     window.removeEventListener('focus', this.onPageBack);
     document.removeEventListener('visibilitychange', this.onPageBack);
     this.saveDraftNow();
@@ -257,7 +259,8 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
   private assistantDraftKey = '';
   /** What was on screen before the draft, for « Annuler » (lost after the preview: the button then hides). */
   assistantUndo: Record<string, any> | null = null;
-  private assistantPollTimer?: ReturnType<typeof setInterval>;
+  private assistantSignal?: Subscription;
+  private readonly assistantSignals = inject(AssistantSignalService);
   private assistantChecking = false;
   private readonly onPageBack = () => { if (document.visibilityState !== 'hidden') this.loadAssistantDraft(); };
 
@@ -265,7 +268,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     return draft.createdAt || draft.title || '';
   }
 
-  /** Looks for a new draft: when the page opens, when the coach comes back to it, and every few seconds while open. */
+  /** Looks for a new draft: when the page opens, at the server's live signal, and when the coach comes back to it. */
   private loadAssistantDraft(): void {
     if (this.assistantChecking) return;
     this.assistantChecking = true;
@@ -578,10 +581,11 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     this.draftTimer = setInterval(() => this.saveDraftNow(), 4000);
     this.loadAiQuota();
     this.loadAssistantDraft();
-    // The coach asks ChatGPT / Claude in another tab or window: its site comes into this page without a reload.
+    // The coach asks ChatGPT / Claude in another tab or window: the server tells this page at once (live signal), and
+    // the page also looks again when the coach comes back to it (connection lost meanwhile).
     window.addEventListener('focus', this.onPageBack);
     document.addEventListener('visibilitychange', this.onPageBack);
-    this.assistantPollTimer = setInterval(() => { if (document.visibilityState === 'visible') this.loadAssistantDraft(); }, 10000);
+    this.assistantSignal = this.assistantSignals.on('WEBSITE').subscribe(() => this.loadAssistantDraft());
   }
 
   goBack(): void { window.history.back(); }
