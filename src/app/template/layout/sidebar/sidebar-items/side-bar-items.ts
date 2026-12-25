@@ -1,6 +1,11 @@
 import { RouteInfo } from '../sidebar.metadata';
 
 export const items: RouteInfo[] = [
+  // 2026-12-25 (style of the showcase site): a small title at the top of the coach's menu.
+  {
+    path: '', title: 'SIDEBAR_GROUP_COACH_SPACE', iconType: '', icon: '', class: '', groupTitle: true,
+    badge: '', badgeClass: '', submenu: [], roles: ['ROLE_COACH'],
+  },
   {
     path: '/coach-dashboard',
     title: 'OVERVIEW',
