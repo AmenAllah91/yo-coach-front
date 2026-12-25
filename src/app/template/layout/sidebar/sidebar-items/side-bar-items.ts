@@ -127,6 +127,7 @@ export const items: RouteInfo[] = [
       {path:'/admin/emails',title:'ADMIN_EMAILS',iconType:'feather',icon:'mail',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
       {path:'/admin/announcements',title:'ADMIN_ANNOUNCEMENTS',iconType:'feather',icon:'volume-2',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
       {path:'/admin/invitations',title:'ADMIN_COACH_INVITES',iconType:'feather',icon:'gift',class:'',groupTitle:false,badge:'',badgeClass:'',roles: ['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
+      {path:'/admin/chat-reports',title:'ADMIN_CHAT_REPORTS',iconType:'feather',icon:'flag',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
       {path:'/admin/feedback',title:'ADMIN_APP_FEEDBACK',iconType:'feather',icon:'message-circle',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN','ROLE_SUPPORT'],submenu:[]},
       {path:'/admin/features',title:'ADMIN_FEATURE_SWITCHES',iconType:'feather',icon:'power',class:'',groupTitle:false,badge:'',badgeClass:'',roles:['ROLE_ADMIN','ROLE_SUPER_ADMIN'],submenu:[]},
     ],
