@@ -1075,11 +1075,13 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
   }
 
   get canSave(): boolean {
-    return !this.brandingLocked && !this.saving && !this.uploadingCount && !this.slugError && !this.customDomainError && !this.metaPixelError
+    // Never while the coach's site is still on its way: an empty page saved then would replace it.
+    return !this.loading && !this.brandingLocked && !this.saving && !this.uploadingCount && !this.slugError && !this.customDomainError && !this.metaPixelError
       && (this.dirty || !this.hasSavedSite);
   }
 
   openPreview(): void {
+    if (this.loading) return; // the preview of an empty page while the coach's site is on its way
     const data = {
       ...this.payload(),
       videoUrl: this.video.url,

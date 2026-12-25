@@ -41,6 +41,25 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-topbar__copy { min-width: 0; }
 .wb-topbar__copy h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: 0; color: light-dark(#020c20, #e9eff9); }
 
+/* While the site is on its way: a quiet bar where the address will be. */
+.wb-address.wb-address--loading {
+  display: block;
+  width: 190px;
+  height: 12px;
+  margin-top: 8px;
+  border-radius: 6px;
+  background: light-dark(#e9eef2, #26323a);
+  animation: wb-address-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes wb-address-pulse {
+  50% { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-address.wb-address--loading { animation: none; }
+}
+
 .wb-address {
   max-width: 100%;
   margin-top: 2px;
