@@ -27,6 +27,28 @@ const TEAM_REFUSALS: Record<string, [string, string]> = {
   TEAM_ACCESS_DENIED: ['COACH_TEAM_REFUSED', 'Access not granted by the head coach.'],
 };
 
+/**
+ * The servers that receive the sign-in token (2026-12-25): this site and the YoCoach servers named in the environment
+ * (API, notifications, files, sign-in). Before, the token was added to every request: a program file whose address a
+ * coach had set to another site (fileUrl) sent the client's token there.
+ */
+function trustedOrigins(): Set<string> {
+  const origins = new Set<string>();
+  for (const value of Object.values(environment as Record<string, unknown>)) {
+    if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) continue;
+    try { origins.add(new URL(value).origin); } catch { /* not an address */ }
+  }
+  return origins;
+}
+
+/** True for a relative address, this site, or a YoCoach server; never another site. */
+export function sendsTokenTo(url: string, here: string = window.location.href): boolean {
+  let target: URL;
+  try { target = new URL(url, here); } catch { return false; }
+  if (target.origin === new URL(here).origin) return true;
+  return trustedOrigins().has(target.origin);
+}
+
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
 
@@ -107,7 +129,7 @@ export class AuthInterceptor implements HttpInterceptor {
       );
     };
 
-    if (this.authService.isLoggedIn()) {
+    if (this.authService.isLoggedIn() && sendsTokenTo(cleanReq.url)) {
       return from(this.authService.getToken()).pipe(
         switchMap(token => {
           const authReq = token
