@@ -4,6 +4,18 @@ import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from 'app/service/language.service';
+import { toWebsiteVideoEmbedUrl } from '../website/models/website-video';
+
+/**
+ * Player address of the video given to the page, or '' (audit client 2026-12-25): only a YouTube (Shorts included) or
+ * Vimeo video, always in their own player. Any other address shows « Video unavailable »: the page no longer jumps to
+ * the address it is given (a link could send to any site) and never frames another site.
+ */
+export function videoViewerEmbedUrl(url: string | null | undefined): string {
+  const embed = toWebsiteVideoEmbedUrl(url);
+  if (!embed) return '';
+  return embed.startsWith('https://player.vimeo.com/') ? `${embed}?autoplay=1` : `${embed}?autoplay=1&rel=0&playsinline=1`;
+}
 
 @Component({
   selector: 'app-video-viewer',
@@ -16,7 +28,6 @@ export class VideoViewerComponent {
   videoUrl: SafeResourceUrl | null = null;
   originalUrl = '';
   title = '';
-  loadingShort = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -31,17 +42,8 @@ export class VideoViewerComponent {
     this.originalUrl = url;
     this.title = title;
 
-    if (this.isYouTubeShort(url)) {
-      this.loadingShort = true;
-
-      setTimeout(() => {
-        window.location.replace(url);
-      }, 300);
-
-      return;
-    }
-
-    const embedUrl = this.toEmbedUrl(url);
+    // 2026-12-25: a Short plays here too (it used to open the address given, whatever the site).
+    const embedUrl = videoViewerEmbedUrl(url);
 
     if (embedUrl) {
       this.videoUrl = this.sanitizer.bypassSecurityTrustResourceUrl(embedUrl);
@@ -50,53 +52,5 @@ export class VideoViewerComponent {
 
   get displayTitle(): string {
     return this.title || this.translate.instant('EXERCISE_VIDEO');
-  }
-
-  private isYouTubeShort(url: string): boolean {
-    try {
-      const parsed = new URL(url);
-      const host = parsed.hostname.toLowerCase();
-      const segments = parsed.pathname.split('/').filter(Boolean);
-
-      return host.includes('youtube.com') && segments[0] === 'shorts';
-    } catch {
-      return false;
-    }
-  }
-
-  private toEmbedUrl(url: string): string | null {
-    if (!url.trim()) return null;
-
-    try {
-      const parsed = new URL(url);
-      const host = parsed.hostname.toLowerCase();
-      const segments = parsed.pathname.split('/').filter(Boolean);
-
-      let videoId = '';
-
-      if (host.includes('youtu.be')) {
-        videoId = segments[0] ?? '';
-      }
-
-      if (host.includes('youtube.com')) {
-        videoId = parsed.searchParams.get('v') ?? '';
-
-        if (!videoId && segments[0] === 'embed') {
-          videoId = segments[1] ?? '';
-        }
-
-        if (!videoId && segments[0] === 'shorts') {
-          videoId = segments[1] ?? '';
-        }
-      }
-
-      videoId = videoId.split('?')[0].split('&')[0].trim();
-
-      if (!videoId) return null;
-
-      return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`;
-    } catch {
-      return null;
-    }
   }
 }

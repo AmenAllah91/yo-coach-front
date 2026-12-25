@@ -36,7 +36,13 @@ interface DraftAnswer {
 }
 
 /** One photo slot while the client fills (the picture itself is in the answer once saved). */
-interface PhotoSlotState { uploading: boolean; error: boolean; localUrl?: string; }
+interface PhotoSlotState { uploading: boolean; error: boolean; localUrl?: string; tooBig?: boolean; }
+
+/**
+ * Biggest check-in photo (2026-12-25), like the other progress pictures: the file server refuses an image over 10 MB,
+ * which only said « Not sent, try again ».
+ */
+export const CHECKIN_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 /** The history page: the days with a check-in (after the filter), and the counts of its summary. */
 interface HistoryView {
@@ -1018,6 +1024,10 @@ export class MyAssignmentsComponent implements OnInit, AfterViewInit, OnDestroy 
     if (!file || this.viewMode || !this.selected) return;
     if (!file.type.startsWith('image/')) {
       this.setSlot(question, pose, { uploading: false, error: true });
+      return;
+    }
+    if (file.size > CHECKIN_PHOTO_MAX_BYTES) {
+      this.setSlot(question, pose, { uploading: false, error: true, tooBig: true });
       return;
     }
     const assignmentId = this.selected.id;
