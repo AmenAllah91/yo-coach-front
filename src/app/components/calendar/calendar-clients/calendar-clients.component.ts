@@ -31,12 +31,14 @@ import { DayCopy } from '@shared/program-copy/program-day-copy';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { ToastService } from 'app/service/toast.service';
 import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
-import { ClientSchedulePreview, OverviewItem, changeSentence, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
+import {
+  ClientSchedulePreview, OverviewItem, ScheduleChange, changeSentence, doneLine, isHasActivityError, isPlanLocked, todayIso,
+} from '@shared/models/program-schedule';
 import { mealDayActive, workoutDayActive } from '@shared/models/client-day-activity';
 import { CalendarFile, FileBand, arrangeFiles, weekBands } from '@shared/models/calendar-files';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ClientService } from 'app/service/client.service';
+import { ClientService, Client as AssignClient } from 'app/service/client.service';
 import { ChatService } from 'app/service/chat.service';
 import { Router, RouterLink } from '@angular/router';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
@@ -306,10 +308,17 @@ type CalendarViewMode = 'month' | 'week' | 'day' | 'files';
 type CalendarType = 'workout' | 'nutrition';
 
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
-import { ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
+import { ProgramFileAction, ProgramFileActionType, ProgramFilesListComponent } from '@shared/components/program-files-list/program-files-list.component';
 import { isFilePlan } from '@shared/models/program-file-check';
 import { displayFullName, displayName } from '@shared/models/display-name';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
+import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
+
+/**
+ * Calendar check 2026-12-25 (S20): back on the browser tab after this long, the period shown is read again (the client
+ * may have trained meanwhile); a shorter look elsewhere reads nothing.
+ */
+export const CALENDAR_STALE_AFTER_MS = 2 * 60 * 1000;
 /**
  * A check-in task is shown once, in the check-ins row: by its check-in once sent, else (2026-12-09) by the planned
  * send of the same check-in on the same day (the task does not carry the plan's id).
@@ -325,7 +334,7 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
   selector: 'app-calendar-clients',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TranslateModule, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
-    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent],
+    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent],
   templateUrl: './calendar-clients.component.html',
   styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],
 })
@@ -388,6 +397,20 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** The kinds the « Fichiers » view lists: those the settings turned on (a new list only when they change). */
   fileKinds: ('WORKOUT' | 'NUTRITION')[] = ['WORKOUT', 'NUTRITION'];
+
+  /**
+   * Calendar check 2026-12-25 (S27): the « Fichiers » view offers « Importer un PDF / Excel » for the kinds listed that
+   * the coach (or the assistant) may change; it opens the import window of the client profile. Before, the view had no
+   * action at all. A new list only when it changes (the files list reads it).
+   */
+  get importKinds(): ('WORKOUT' | 'NUTRITION')[] {
+    const kinds = this.fileKinds.filter((kind) => this.canWrite(kind === 'WORKOUT' ? 'workout' : 'nutrition'));
+    if (!this.cachedImportKinds || kinds.join() !== this.cachedImportKinds.join()) this.cachedImportKinds = kinds;
+    return this.cachedImportKinds;
+  }
+  private cachedImportKinds: ('WORKOUT' | 'NUTRITION')[] | null = null;
+  /** The only action of the files list here: the import (the rest is done in the client profile). */
+  readonly fileListActions: ProgramFileActionType[] = ['import'];
   currentDate = new Date();
   /** The week by default (lot C): what the client did shows best day by day. */
   currentView: CalendarViewMode = 'week';
@@ -477,9 +500,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** A file band clicked: the client profile opens it as its tab does. Alone, the calendar opens it itself. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   @Output() openFile = new EventEmitter<{ type: CalendarType; programId: string; plan: any }>();
-  /** From the day panel, inside the client profile: its Discussion tab, or the window of a check-in's answers. */
+  /**
+   * From the day panel, inside the client profile: its Discussion tab, or the window of a check-in's answers; from the
+   * « Fichiers » view (S27): the profile's import window of that kind.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  @Output() profileAction = new EventEmitter<{ type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }>();
+  @Output() profileAction = new EventEmitter<{ type: 'chat' } | { type: 'checkins' } | { type: 'checkin'; assignment: any }
+    | { type: 'import'; kind: CalendarType }>();
 
   /** Opened from a client's tab (« Voir le suivi »): that calendar (workout or nutrition), on the month of that day. */
   @Input() set focus(value: { type: CalendarType; date?: string | null } | null) {
@@ -558,7 +585,34 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       large.addEventListener('change', onLarge);
       this.destroyRef.onDestroy(() => large.removeEventListener('change', onLarge));
     }
+    // S20: back on the browser tab after a while, the period shown is read again (no reload of the page needed).
+    if (typeof document !== 'undefined') {
+      const onVisibility = () => this.onVisibilityChange(document.visibilityState !== 'hidden');
+      document.addEventListener('visibilitychange', onVisibility);
+      this.destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVisibility));
+    }
     this.countHelpVisit();
+  }
+
+  /** When the browser tab was hidden (S20), null while it is shown. */
+  private hiddenSince: number | null = null;
+
+  /**
+   * Calendar check 2026-12-25 (S20): the calendar stayed open in a hidden tab (the client trained at noon, the card still
+   * said « Aujourd'hui »). Back after {@link CALENDAR_STALE_AFTER_MS}, the months shown are read again the way a change
+   * reads them: the screen keeps what it shows until they arrive (thin bar), one error box or message at most, and
+   * nothing is read while the first load is still on its way.
+   */
+  onVisibilityChange(visible: boolean, now: number = Date.now()): void {
+    if (!visible) {
+      if (this.hiddenSince == null) this.hiddenSince = now;
+      return;
+    }
+    const since = this.hiddenSince;
+    this.hiddenSince = null;
+    if (since == null || now - since < CALENDAR_STALE_AFTER_MS) return;
+    if (!this.selectedClient || this.selectedClient === 'all' || !this.programsLoaded) return;
+    this.refreshCalendar();
   }
 
   /** A screen of 1200 px or more (the side panel fits next to the week). */
@@ -576,13 +630,19 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.closeClientMenu();
       return;
     }
+    if (this.addChoice) {
+      this.addChoice = null;
+      return;
+    }
     if (this.cardMenu || this.pick || this.copyWeekMenu) {
       this.cardMenu = null;
       this.pick = null;
       this.copyWeekMenu = false;
       return;
     }
-    if (this.sidePanel && !this.removeTarget && !this.shiftTarget && !this.copyWeek) this.closeDay();
+    if (this.sidePanel && !this.removeTarget && !this.shiftTarget && !this.copyWeek && !this.libraryAssign && !this.showCreateProgramModal) {
+      this.closeDay();
+    }
   }
 
   /* ---- The same actions as the editors' calendar and the client's profile (shared/program-calendar) ---- */
@@ -850,7 +910,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.placeRestored = true;
     this.selectedClient = place.client;
     if (place.type === 'workout' || place.type === 'nutrition') this.calendarType = place.type;
-    if (place.view === 'month' || place.view === 'week' || place.view === 'day') this.currentView = place.view;
+    // « Fichiers » too (S27: back from the profile's import); files turned off meanwhile: the settings bring the week.
+    if (place.view === 'month' || place.view === 'week' || place.view === 'day' || place.view === 'files') this.currentView = place.view;
     const [year, month, day] = String(place.date || '').split('-').map(Number);
     if (year && month && day) this.currentDate = new Date(year, month - 1, day);
   }
@@ -1779,6 +1840,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     }
     const detailDate = this.currentView === 'day' ? this.currentDayString : this.currentView === 'week' ? this.selectedDate : null;
     this.dayDetail = detailDate ? this.buildDayDetail(detailDate) : null;
+    this.copyWeekKinds = this.weekCopyKinds();
   }
 
   /** The days of each type by date (one pass over the programs), the tasks and the check-ins by date. */
@@ -2302,6 +2364,18 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   } | null = null;
   /** A workout program and a nutrition plan in the week shown: the button asks which one to copy. */
   copyWeekMenu = false;
+  /**
+   * Calendar check 2026-12-25 (S28): the kinds whose week shown can be copied. « Copier une semaine » shows in the week
+   * view only, when a program built in the app (not a PDF / Excel one) still open to changes covers the week and the
+   * coach may change it. Before, it showed in the week and day views, even without a program, and said so after the click.
+   */
+  copyWeekKinds: CalendarType[] = [];
+
+  private weekCopyKinds(): CalendarType[] {
+    if (this.currentView !== 'week') return [];
+    return (['workout', 'nutrition'] as CalendarType[])
+      .filter((kind) => this.canWrite(kind) && !!this.copyWeekProgram(kind));
+  }
 
   /** The program of that type in the week shown that can still change (the one with the most days in it). */
   private copyWeekProgram(kind: CalendarType): PlanRange | null {
@@ -2315,8 +2389,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** « Copier une semaine »: the workout week or the nutrition week; with both in the week shown, the coach chooses. */
   onCopyWeekClick(event: Event): void {
     event.stopPropagation();
-    const kinds = (['workout', 'nutrition'] as CalendarType[])
-      .filter((kind) => this.canWrite(kind) && !!this.copyWeekProgram(kind));
+    const kinds = this.weekCopyKinds();
     if (kinds.length > 1) {
       this.copyWeekMenu = !this.copyWeekMenu;
       return;
@@ -3003,8 +3076,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /**
    * « + » on a day (K2, K3, L4): the day already planned opens (one day per date: in the week, its panel); a date of a
-   * program without its day opens that program's editor on it; a date outside every program creates a program from
-   * that day. `type`: the row clicked in the week (else the type shown).
+   * program without its day opens that program's editor on it; a date outside every program offers a program of the
+   * library or an empty one from that day (S26). `type`: the row clicked in the week (else the type shown).
    */
   addItem(dateStr: string, type: CalendarType = this.calendarType): void {
     // S6: the month could not be read, an empty day may not be empty (its box offers « Réessayer »).
@@ -3032,7 +3105,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.openFileProgram(file, this.calendarType);
         return;
       }
-      this.openCreateProgramModal(dateStr);
+      this.openAddChoice(dateStr, this.calendarType);
       return;
     }
     if (program.locked) {
@@ -3053,6 +3126,68 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.openDayWindow('workout', { programId: program.programId, dayNumber } as WorkoutProgram);
   }
 
+  /* ---- S26: « + » on a day without program, two choices: a program of the library, or an empty program. ---- */
+
+  /** The choice open (its kind, its start, its line « Entraînement · à partir du lundi 3 février »), or null. */
+  addChoice: { kind: CalendarType; date: string; label: string } | null = null;
+  /** « Assigner un programme de la bibliothèque »: the assignment window of the libraries and the client profile. */
+  libraryAssign: { kind: CalendarType; start: string; client: AssignClient } | null = null;
+
+  /**
+   * Calendar check 2026-12-25 (S26): before, « + » only created an empty program, the library was out of reach from the
+   * calendar. A day in the past starts today (A2, the client's day: S7), as the creation window does.
+   */
+  openAddChoice(date: string, kind: CalendarType = this.calendarType): void {
+    if (!this.canWrite(kind) || !this.canManageWorkoutDays()) return;
+    this.cardMenu = null;
+    this.copyWeekMenu = false;
+    const start = date && date >= this.ruleToday ? date : this.ruleToday;
+    const when = this.longDate(this.parseCalendarDate(start) || new Date());
+    this.addChoice = {
+      kind,
+      date: start,
+      label: this.translate.instant('CALENDAR_ADD_CHOICE_FROM', {
+        kind: this.translate.instant(kind === 'workout' ? 'CALENDAR_ROW_WORKOUT' : 'CALENDAR_ROW_NUTRITION'),
+        date: when,
+      }),
+    };
+  }
+
+  /** The coach's choice: the library's window from that day, or the creation window of an empty program. */
+  chooseAdd(way: 'library' | 'empty'): void {
+    const choice = this.addChoice;
+    this.addChoice = null;
+    if (!choice || !this.canWrite(choice.kind) || !this.canManageWorkoutDays()) return;
+    if (way === 'library') {
+      this.libraryAssign = { kind: choice.kind, start: choice.date, client: this.assignClient() };
+      return;
+    }
+    if (choice.kind !== this.calendarType) this.setCalendarType(choice.kind);
+    this.openCreateProgramModal(choice.date);
+  }
+
+  /** The client chosen, as the assignment window shows it (name, email, photo); the window assigns to them only. */
+  private assignClient(): AssignClient {
+    const known = this.selectedClientRecord;
+    return {
+      id: String(this.selectedClient),
+      firstName: this.getSelectedClientName(),
+      lastName: '',
+      email: known?.email || '',
+      avatarUrl: this.clientPhoto || undefined,
+    };
+  }
+
+  /** A program of the library assigned (the window said it, with « Annuler », and the calendar reads its months again). */
+  onLibraryAssigned(): void {
+    const kind = this.libraryAssign?.kind;
+    // The client profile's copy of the programs is out of date.
+    if (kind && this.selectedClient) this.profileCache.forget(kind === 'workout' ? 'workouts' : 'nutrition', this.selectedClient);
+  }
+
+  /** The day clicked (S19): the new program's editor opens on it. */
+  private createProgramDay = '';
+
   openCreateProgramModal(dateStr: string): void {
     if (!this.canManageWorkoutDays()) {
       this.toast.warning(this.translate.instant('SELECT_CLIENT_FIRST'));
@@ -3065,6 +3200,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.createProgramDurationWeeks = this.coachSettingsService.getProgramWeeks();
     // A day in the past cannot start a program (A2): it starts today (the client's day, S7).
     this.createProgramStartDate = dateStr && dateStr >= this.ruleToday ? dateStr : this.ruleToday;
+    this.createProgramDay = this.createProgramStartDate;
     this.createProgramSaving = false;
     this.createProgramKind = this.createProgramKinds[0]?.kind || 'FOODS';
     this.createProgramPreviews = {};
@@ -3221,9 +3357,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.workoutService.createWorkout(payload).subscribe({
       next: (created: any) => {
         this.createProgramSaving = false;
-        this.programSchedule.announceChanges(created?.scheduleChanges, this.getSelectedClientName());
+        const dayNumber = this.createdProgramDay();
         this.closeCreateProgramModal();
-        this.reloadWorkouts();
+        this.afterProgramCreated('workout', created, dayNumber);
       },
       error: (err) => {
         console.error('Error creating calendar workout program', err);
@@ -3270,12 +3406,13 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     };
 
     this.createProgramSaving = true;
+    const planKind = this.createProgramKind;
     this.nutritionService.createNutritionPlan(payload).subscribe({
       next: (created: any) => {
         this.createProgramSaving = false;
-        this.programSchedule.announceChanges(created?.scheduleChanges, this.getSelectedClientName());
+        const dayNumber = this.createdProgramDay();
         this.closeCreateProgramModal();
-        this.reloadNutrition();
+        this.afterProgramCreated('nutrition', created, dayNumber, planKind);
       },
       error: (err) => {
         console.error('Error creating calendar nutrition program', err);
@@ -3312,15 +3449,50 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.coachSettingsService.getWeightUnit();
   }
 
-  /** After a change made here: the months are read again (and the profile's copy of the plans is out of date). */
-  private reloadWorkouts(): void {
-    if (this.selectedClient) this.profileCache.forget('workouts', this.selectedClient);
-    this.refreshCalendar();
+  /** S19: the day clicked as a day of the new program; its first day when the coach moved the start after it. */
+  private createdProgramDay(): number {
+    const start = this.createProgramStartDate;
+    const day = this.createProgramDay;
+    if (!start || !day || day < start || day > this.createProgramEndDate) return 1;
+    return this.daysBetween(start, day) + 1;
   }
 
-  private reloadNutrition(): void {
-    if (this.selectedClient) this.profileCache.forget('nutrition', this.selectedClient);
-    this.refreshCalendar();
+  /**
+   * Calendar check 2026-12-25 (S19): a program created here says « Programme créé » (with what changed on the client's
+   * other programs, if anything did) and its day opens at once in the editor's window over the calendar. Before, there
+   * was often no message at all and the coach had to guess he must click a day to fill it.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private afterProgramCreated(kind: CalendarType, created: any, dayNumber: number, planKind?: NutritionPlanKind): void {
+    // The client profile's copy of the programs is out of date.
+    if (this.selectedClient) this.profileCache.forget(kind === 'workout' ? 'workouts' : 'nutrition', this.selectedClient);
+    const details = ((created?.scheduleChanges || []) as ScheduleChange[])
+      .map((change) => this.programSchedule.text(doneLine(change, this.programSchedule.formatDate)));
+    // One message; it reads the calendar again (changed$), the screen kept until the months are back.
+    this.programSchedule.announceCalendarChange(null, this.translate.instant('CALENDAR_PROGRAM_CREATED'), details);
+    if (created?.id) this.openDayWindow(kind, { programId: String(created.id), dayNumber, planKind } as NutritionProgram);
+  }
+
+  /* ---- S27: « Importer un PDF / Excel » from the « Fichiers » view: the client profile's import window. ---- */
+
+  onFileListAction(action: ProgramFileAction): void {
+    if (action?.type === 'import') this.importFile(action.kind === 'NUTRITION' ? 'nutrition' : 'workout');
+  }
+
+  /**
+   * Inside the client profile: its import window opens at once (on the tab of that kind). The calendar alone: the client
+   * profile opens on that tab with its import window (`openImport`), the calendar keeps its place for the way back.
+   */
+  importFile(kind: CalendarType): void {
+    if (!this.selectedClient || !this.canWrite(kind)) return;
+    if (this.profileAction.observed) {
+      this.profileAction.emit({ type: 'import', kind });
+      return;
+    }
+    this.rememberPlace();
+    void this.router.navigate(['/clients/profil-client', this.selectedClient], {
+      queryParams: { tab: kind === 'workout' ? 'workouts' : 'nutrition', openImport: kind },
+    });
   }
 
 }
