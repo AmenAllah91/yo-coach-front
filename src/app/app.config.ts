@@ -14,6 +14,7 @@ import { sidebarIcons } from './template/layout/sidebar/sidebar-icons';
 import { taskIcons } from './components/clients/profil-client/client-tasks-tab/task-icons';
 import { provideToastr } from 'ngx-toastr';
 import {AuthInterceptor} from "@config/AuthInterceptor";
+import { ImageMetadataInterceptor } from "@config/image-metadata.interceptor";
 import {KeycloakService} from "keycloak-angular";
 
 import { createTranslateLoader } from './translate-loader';
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
         provideToastr(),
         provideAnimations(),
         { provide: LocationStrategy, useClass: HashLocationStrategy },
+        { provide: HTTP_INTERCEPTORS, useClass: ImageMetadataInterceptor, multi: true },
         { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
         LanguageService,
         importProvidersFrom(
