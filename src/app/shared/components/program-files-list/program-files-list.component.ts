@@ -53,6 +53,8 @@ export class ProgramFilesListComponent implements OnChanges, OnDestroy {
   @Input() writable = false;
   /** The actions the host handles. */
   @Input() actions: ProgramFileActionType[] = [];
+  /** The kinds « Importer » is offered for (null: every kind listed); the calendar leaves out those the coach may not change. */
+  @Input() importKinds: ProgramKind[] | null = null;
   @Output() action = new EventEmitter<ProgramFileAction>();
 
   loaded: ProgramFileRow[] = [];
