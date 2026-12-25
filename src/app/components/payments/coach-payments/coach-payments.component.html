@@ -41,6 +41,11 @@
       </div>
     </div>
 
+    <!-- 2026-12-25: payments YoCoach cannot read (key refused or removed, not confirmed after 30 days) -->
+    <div class="pay-feedback pay-feedback--error pay-to-verify" *ngIf="summary?.toVerifyCount" role="alert">
+      {{ (summary?.toVerifyCount === 1 ? 'PAY_TO_VERIFY_ONE' : 'PAY_TO_VERIFY_MANY') | translate: { count: summary?.toVerifyCount } }}
+    </div>
+
     <!-- Where the money goes: the coach's own Stripe and PayPal, 3 short steps each (2026-12-09) -->
     <div class="pay-section-head pay-section-head--first">
       <div>
@@ -72,6 +77,10 @@
             <span class="pay-tag pay-tag--inline" *ngIf="account.stripeTestMode">{{ 'PAY_TEST_MODE' | translate }}</span>
             <button class="pay-button pay-button--quiet pay-unlink" type="button" [disabled]="stripeBusy" (click)="unlinkStripe()">{{ 'PAY_UNLINK' | translate }}</button>
           </div>
+          <!-- 2026-12-25: a test key takes no real money: said plainly, not only by the small tag -->
+          <div class="pay-feedback pay-feedback--warn pay-test-warning" *ngIf="account.stripeTestMode" role="note">{{ 'PAY_TEST_KEY_WARNING_STRIPE' | translate }}</div>
+          <!-- 2026-12-25: Stripe refuses the key (deleted, rolled, permission taken away) -->
+          <div class="pay-feedback pay-feedback--error pay-test-warning" *ngIf="account.stripeKeyRefused" role="alert">{{ 'PAY_KEY_REFUSED_STRIPE' | translate }}</div>
         </ng-container>
         <ng-template #stripeForm>
           <ol class="pay-steps pay-steps--stripe">
@@ -133,6 +142,8 @@
             <span class="pay-tag pay-tag--inline" *ngIf="account.paypalSandbox">{{ 'PAY_TEST_MODE' | translate }}</span>
             <button class="pay-button pay-button--quiet pay-unlink" type="button" [disabled]="paypalBusy" (click)="unlinkPayPal()">{{ 'PAY_UNLINK' | translate }}</button>
           </div>
+          <div class="pay-feedback pay-feedback--warn pay-test-warning" *ngIf="account.paypalSandbox" role="note">{{ 'PAY_TEST_KEY_WARNING_PAYPAL' | translate }}</div>
+          <div class="pay-feedback pay-feedback--error pay-test-warning" *ngIf="account.paypalKeyRefused" role="alert">{{ 'PAY_KEY_REFUSED_PAYPAL' | translate }}</div>
           <p class="pay-hint">{{ 'PAY_PAYPAL_CURRENCIES' | translate: { list: paypalCurrencies } }}</p>
         </ng-container>
         <ng-template #paypalForm>
@@ -259,16 +270,14 @@
             <td class="pay-cell--offer">{{ p.offerName }} <span class="pay-tag pay-tag--soft" *ngIf="p.renewal">{{ 'PAY_RENEWAL' | translate }}</span></td>
             <td class="pay-num pay-cell--amount">{{ format.money(p.amount, p.currency) }}</td>
             <td class="pay-cell--status">
-              <span class="pay-status pay-status--{{ p.status | lowercase }}">
-                {{ (p.status === 'PAID' ? 'PAY_STATUS_PAID' : 'PAY_STATUS_PENDING') | translate }}
-              </span>
+              <span class="pay-status" [ngClass]="statusClass(p)" [attr.title]="p.progress ? (statusHint(p) | translate) : null">{{ statusKey(p) | translate }}</span>
               <span class="pay-method" *ngIf="p.method">{{ (p.method === 'STRIPE' ? 'PAY_VIA_STRIPE' : 'PAY_VIA_PAYPAL') | translate }}</span>
             </td>
             <!-- On a phone the table turns into cards: the date keeps its column name next to it. -->
             <td class="pay-cell--until" [class.pay-cell--none]="!p.coveredUntil" [attr.data-label]="'PAY_COL_UNTIL' | translate">{{ p.coveredUntil ? format.date(p.coveredUntil) : '—' }}</td>
             <td class="pay-row-actions">
               <ng-container *ngIf="p.status === 'PENDING'">
-                <button class="pay-icon-button" type="button" [title]="'PAY_COPY_LINK' | translate" [attr.aria-label]="'PAY_COPY_LINK' | translate" (click)="copyLink(p)"><i-feather name="link"></i-feather></button>
+                <button *ngIf="p.payUrl" class="pay-icon-button" type="button" [title]="'PAY_COPY_LINK' | translate" [attr.aria-label]="'PAY_COPY_LINK' | translate" (click)="copyLink(p)"><i-feather name="link"></i-feather></button>
                 <button class="pay-icon-button" type="button" [title]="'PAY_CANCEL_REQUEST' | translate" [attr.aria-label]="'PAY_CANCEL_REQUEST' | translate" (click)="cancelRequest(p)"><i-feather name="x"></i-feather></button>
               </ng-container>
             </td>

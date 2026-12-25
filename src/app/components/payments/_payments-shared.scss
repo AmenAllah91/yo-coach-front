@@ -65,6 +65,7 @@ $soft: bx.$bx-subtle;
 .pay-feedback { padding: 11px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; margin-bottom: 12px; }
 .pay-feedback--error { background: bx.$bx-bad-bg; color: bx.$bx-bad; border: 1px solid bx.$bx-bad-line; }
 .pay-feedback--info { background: bx.$bx-info-bg; color: bx.$bx-info; border: 1px solid bx.$bx-info-line; }
+.pay-feedback--warn { background: bx.$bx-warn-bg; color: bx.$bx-warn; border: 1px solid bx.$bx-warn-line; }
 
 .pay-status {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650;
@@ -75,6 +76,11 @@ $soft: bx.$bx-subtle;
 .pay-status--paid { background: bx.$bx-ok-bg; color: bx.$bx-ok; border-color: bx.$bx-ok-line; }
 .pay-status--pending { background: bx.$bx-warn-bg; color: bx.$bx-warn; border-color: bx.$bx-warn-line; }
 .pay-status--expired, .pay-status--none, .pay-status--cancelled { background: $soft; color: $muted; }
+/* 2026-12-25: a payment made in test mode (no real money). */
+.pay-status--test { background: $soft; color: $muted; border-color: $line; border-style: dashed; }
+/* 2026-12-25: money on its way (confirmed automatically), and a payment YoCoach cannot read (the coach checks). */
+.pay-status--processing { background: bx.$bx-info-bg; color: bx.$bx-info; border-color: bx.$bx-info-line; }
+.pay-status--verify { background: bx.$bx-bad-bg; color: bx.$bx-bad; border-color: bx.$bx-bad-line; }
 
 .pay-overlay {
   position: fixed; inset: 0; z-index: 1050; background: rgba(12, 21, 39, .5); backdrop-filter: blur(4px);

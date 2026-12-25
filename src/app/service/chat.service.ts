@@ -132,6 +132,16 @@ export class ChatService {
     return this.conversationOpenedSubject.value;
   }
 
+  /**
+   * Audit 2026-12-25 (n° 25): the conversation the person is reading right now (open in the Messages page, the header
+   * panel or a client's profile, with the browser tab in front). Only its messages are marked read as they arrive:
+   * the header panel marked read the messages of every other client too.
+   */
+  isConversationShown(conversationId: string | null | undefined): boolean {
+    if (!conversationId || conversationId !== this.conversationOpenedSubject.value) return false;
+    return typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  }
+
   sendMessage(conversationId: string, content: string, senderId: string): Observable<ChatMessage> {
     return this.http.post<ChatMessage>(`${this.apiUrl}/messages`, {
       conversationId,

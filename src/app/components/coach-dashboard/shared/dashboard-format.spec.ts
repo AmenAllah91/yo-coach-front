@@ -31,6 +31,13 @@ describe('dashboard-format', () => {
     expect(activitySentence(activity({ type: 'PROGRESS_PHOTOS_ADDED', category: 'PROGRESS', count: 2 })).key).toBe('CDASH.ACT.PHOTOS_MANY');
   });
 
+  it('audit 2026-12-25 (point 7): says a day done off plan, instead of « a été actif »', () => {
+    expect(activitySentence(activity({ type: 'WORKOUT_OFF_PLAN', title: 'Push', refId: 'd1' })))
+      .toEqual({ key: 'CDASH.ACT.WORKOUT_OFF_PLAN', params: { title: 'Push' } });
+    expect(activitySentence(activity({ type: 'NUTRITION_DAY_OFF_PLAN', category: 'NUTRITION', title: 'Cut' })).key)
+      .toBe('CDASH.ACT.NUTRITION_DAY_OFF_PLAN');
+  });
+
   it('names the meal of a single meal photo, and lists the meals when there are several', () => {
     const one = activity({ type: 'MEAL_PHOTO_ADDED', category: 'NUTRITION', count: 1, kinds: ['Dinner'], title: 'Cut', refId: 'd1' });
     expect(activitySentence(one)).toEqual({ key: 'CDASH.ACT.MEAL_PHOTO_ONE', params: { meal: 'Dinner' } });

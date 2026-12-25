@@ -100,11 +100,12 @@ export class CoachBillingService {
 
   /**
    * Test 15 (2026-12-19): « Continuer gratuitement ». Keeps these active clients (at most the limit of the free plan);
-   * the other active clients are archived, never erased.
+   * the other active clients are archived, never erased. Keeping nobody archives them all: the server only accepts
+   * it with `confirmArchiveAll`, sent once the coach said yes (audit 2026-12-25, point 5).
    */
-  keepClientsOnFreePlan(keepClientIds: string[]): Observable<{ archived: number; kept: number; maxClients: number }> {
+  keepClientsOnFreePlan(keepClientIds: string[], confirmArchiveAll = false): Observable<{ archived: number; kept: number; maxClients: number }> {
     return this.http.post<{ archived: number; kept: number; maxClients: number }>(
-      `${environment.baseApiUrl}/api/billing/free-plan/keep-clients`, { keepClientIds }, { headers: this.quiet() });
+      `${environment.baseApiUrl}/api/billing/free-plan/keep-clients`, { keepClientIds, confirmArchiveAll }, { headers: this.quiet() });
   }
 
   /** SUB-45: what the first payment of a plan costs now, promo codes included. */

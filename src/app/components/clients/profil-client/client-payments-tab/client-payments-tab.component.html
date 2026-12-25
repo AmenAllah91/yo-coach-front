@@ -67,8 +67,10 @@
         <strong>{{ pending.offerName }}</strong>
         <span class="cp-pending__meta">{{ format.money(pending.amount, pending.currency) }} · {{ 'PAY_ASKED_ON' | translate: { date: format.date(pending.createdAt) } }}</span>
       </div>
+      <!-- 2026-12-25: paid and on its way, or YoCoach cannot read it: no link to pay again -->
+      <p class="cp-pending__note" *ngIf="pending.progress" role="note">{{ (pending.progress === 'PROCESSING' ? 'PAY_PENDING_PROCESSING_NOTE' : 'PAY_PENDING_TO_VERIFY_NOTE') | translate }}</p>
       <div class="cp-pending__actions">
-        <button class="pay-button" type="button" (click)="copyLink(pending)"><i-feather name="link"></i-feather>{{ 'PAY_COPY_LINK' | translate }}</button>
+        <button *ngIf="pending.payUrl" class="pay-button" type="button" (click)="copyLink(pending)"><i-feather name="link"></i-feather>{{ 'PAY_COPY_LINK' | translate }}</button>
         <button class="pay-button pay-button--quiet" type="button" (click)="cancel(pending)">{{ 'PAY_CANCEL_REQUEST' | translate }}</button>
       </div>
     </div>
@@ -90,7 +92,7 @@
         </div>
         <div class="cp-history__side">
           <span class="cp-amount">{{ format.money(p.amount, p.currency) }}</span>
-          <span class="pay-status pay-status--{{ p.status | lowercase }}">{{ (p.status === 'PAID' ? 'PAY_STATUS_PAID' : 'PAY_STATUS_PENDING') | translate }}</span>
+          <span class="pay-status" [ngClass]="statusClass(p)">{{ statusKey(p) | translate }}</span>
         </div>
       </li>
     </ul>

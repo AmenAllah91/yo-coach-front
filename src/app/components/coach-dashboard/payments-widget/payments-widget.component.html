@@ -32,7 +32,7 @@
           <span class="row-title">{{ p.clientName || '—' }}</span>
           <span class="row-sub">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</span>
         </span>
-        <span class="row-side"><span class="pw-tag pw-tag--pending">{{ 'PAY_STATUS_PENDING' | translate }}</span></span>
+        <span class="row-side"><span class="pw-tag" [class.pw-tag--pending]="!p.progress" [class.pw-tag--verify]="p.progress === 'TO_VERIFY'">{{ statusKey(p) | translate }}</span></span>
       </a>
     </li>
     <li *ngFor="let e of summary.ended">

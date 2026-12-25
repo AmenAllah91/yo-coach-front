@@ -16,6 +16,7 @@ import { catchError, exhaustMap, finalize, map, mergeMap, switchMap, takeUntil, 
 import { checkinClientsKey, checkinRhythm } from '../checkin-rhythm';
 import { CheckinWhen, defaultWhen, whenError, whenFromSchedule, whenProblem, whenRequest } from '../checkin-when/checkin-when';
 import { CheckinWhenComponent } from '../checkin-when/checkin-when.component';
+import { ArchiveStops, archiveImpactKey, archiveMentionsResume, archiveStopsFrom } from '../checkin-archive';
 
 import { displayFullName } from '@shared/models/display-name';
 import { isRowOpen } from '@shared/row-click';
@@ -440,6 +441,7 @@ export class FormsListComponent implements OnInit, OnDestroy {
           // 409: already sent to clients, their answers are kept; the same dialog offers to archive it instead.
           if (err?.status === 409) {
             this.deleteBlocked.set(true);
+            this.countArchiveStops(target);
             return;
           }
           this.confirmOpen.set(false);
@@ -477,18 +479,66 @@ export class FormsListComponent implements OnInit, OnDestroy {
     this.duplicateClick$.next(form);
   }
 
+  /*
+   * n° 19 2026-12-25: « Archiver » stopped the scheduled sends of every client in one click. It now asks first and says
+   * how many clients have scheduled sends that will stop; « Désarchiver » plans them again (server).
+   */
+  readonly archiveTarget = signal<Form | null>(null);
+  /** Clients whose scheduled sends stop: null while counted, -1 when the count could not be read. */
+  readonly archiveStops = signal<ArchiveStops>(null);
+  readonly archiving = signal(false);
+  readonly archiveImpactKey = archiveImpactKey;
+  readonly archiveMentionsResume = archiveMentionsResume;
+
+  /** The count of the questionnaire about to be archived (here, or « Archiver » offered instead of deleting). */
+  private countArchiveStops(form: Form): void {
+    const id = String(form.id);
+    this.archiveStops.set(null);
+    this.api.getUsage(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (usage) => {
+          if (this.countedForm() === id) this.archiveStops.set(archiveStopsFrom(usage));
+        },
+        error: () => {
+          if (this.countedForm() === id) this.archiveStops.set(-1);
+        },
+      });
+  }
+
+  /** The questionnaire whose archiving is being confirmed (an answer for another one is dropped). */
+  private countedForm(): string | null {
+    const form = this.archiveTarget() ?? (this.deleteBlocked() ? this.selectedToDelete() : null);
+    return form ? String(form.id) : null;
+  }
+
   archiveForm(form: Form, event?: MouseEvent): void {
     event?.preventDefault();
     event?.stopPropagation();
+    if (!form?.id) return;
+    this.archiveTarget.set(form);
+    this.countArchiveStops(form);
+  }
 
-    this.api.archiveForm(form.id)
-      .pipe(takeUntil(this.destroy$))
+  closeArchive(): void {
+    if (this.archiving()) return;
+    this.archiveTarget.set(null);
+  }
+
+  confirmArchive(): void {
+    const target = this.archiveTarget();
+    if (!target || this.archiving()) return;
+    this.archiving.set(true);
+    this.api.archiveForm(target.id)
+      .pipe(takeUntil(this.destroy$), finalize(() => this.archiving.set(false)))
       .subscribe({
         next: () => {
+          this.archiveTarget.set(null);
           this.loadCounts();
           this.loadPage();
         },
         error: (err) => {
+          this.archiveTarget.set(null);
           this.error.set(this.extractError(err) ?? this.translate.instant('ARCHIVE_FORM_ERROR'));
         },
       });

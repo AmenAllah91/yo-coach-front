@@ -13,9 +13,9 @@
         <ng-container *ngSwitchCase="'noanswer'">{{ 'CALL_NO_ANSWER' | translate }}</ng-container>
         <ng-container *ngSwitchCase="'declined'">{{ 'CALL_DECLINED' | translate }}</ng-container>
         <ng-container *ngSwitchCase="'ended'">{{ 'CALL_ENDED' | translate }}</ng-container>
-        <ng-container *ngSwitchCase="'error'">{{ 'VIDEO_CALL_ERROR' | translate }}</ng-container>
+        <ng-container *ngSwitchCase="'error'">{{ errorKey | translate }}</ng-container>
       </span>
-      <button *ngIf="state === 'error'" type="button" class="video-call__retry" (click)="retry(); $event.stopPropagation()">
+      <button *ngIf="state === 'error' && errorKey !== 'VIDEO_CALL_NOT_FOR_YOU'" type="button" class="video-call__retry" (click)="retry(); $event.stopPropagation()">
         {{ 'RETRY' | translate }}
       </button>
     </div>
