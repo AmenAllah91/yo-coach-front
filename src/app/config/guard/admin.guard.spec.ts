@@ -31,3 +31,24 @@ describe('Pages of the administration open to Support / Finance (2026-12-14)', (
     expect(await TestBed.runInInjectionContext(() => staffGuard('ROLE_FINANCE')(route, state))).toBeTrue();
   });
 });
+
+describe('« Users » page (/users) closed to coaches (audit client 2026-12-25)', () => {
+  it('lets administrators in and sends a coach, a coach assistant or Support home', async () => {
+    let roles = ['ROLE_SUPER_ADMIN'];
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { extractRoles: async () => roles } }] });
+    const route: any = {}; const state: any = {};
+    const open = async () => {
+      const result = await TestBed.runInInjectionContext(() => adminGuard(route, state));
+      return result instanceof UrlTree ? TestBed.inject(Router).serializeUrl(result) : result;
+    };
+    expect(await open()).toBeTrue();
+    roles = ['ROLE_ADMIN'];
+    expect(await open()).toBeTrue();
+    roles = ['ROLE_COACH'];
+    expect(await open()).toBe('/coach-dashboard');
+    roles = ['ROLE_COACH', 'ROLE_COACH_ASSISTANT'];
+    expect(await open()).toBe('/coach-dashboard');
+    roles = ['ROLE_SUPPORT', 'ROLE_COACH'];
+    expect(await open()).toBe('/coach-dashboard');
+  });
+});
