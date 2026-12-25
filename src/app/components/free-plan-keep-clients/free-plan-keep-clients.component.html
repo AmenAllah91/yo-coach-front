@@ -67,7 +67,7 @@
           </button>
           <button type="button" class="bx-btn bx-btn--primary" [disabled]="saving" (click)="keep()">
             <span *ngIf="saving" class="bx-spinner small"></span>
-            {{ (archivedCount > 0 ? 'FREE_PLAN_KEEP_CONFIRM' : 'FREE_PLAN_KEEP_CONFIRM_NONE') | translate: { kept: kept.size, archived: archivedCount } }}
+            {{ (archivesAll ? 'FREE_PLAN_KEEP_CONFIRM_ALL' : archivedCount > 0 ? 'FREE_PLAN_KEEP_CONFIRM' : 'FREE_PLAN_KEEP_CONFIRM_NONE') | translate: { kept: kept.size, archived: archivedCount } }}
           </button>
         </div>
       </section>

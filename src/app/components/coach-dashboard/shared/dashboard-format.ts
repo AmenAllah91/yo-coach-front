@@ -90,6 +90,11 @@ export function activitySentence(activity: ClientActivity): { key: string; param
       return { key: 'CDASH.ACT.WORKOUT_COMPLETED', params: { title } };
     case 'NUTRITION_DAY_COMPLETED':
       return { key: 'CDASH.ACT.NUTRITION_DAY_COMPLETED', params: { title } };
+    // Audit 2026-12-25 (point 7): a day done « hors programme » is activity too.
+    case 'WORKOUT_OFF_PLAN':
+      return { key: 'CDASH.ACT.WORKOUT_OFF_PLAN', params: { title } };
+    case 'NUTRITION_DAY_OFF_PLAN':
+      return { key: 'CDASH.ACT.NUTRITION_DAY_OFF_PLAN', params: { title } };
     case 'MEAL_PHOTO_ADDED': {
       // One photo: the meal is named. Several that day: the count, the meals are on the second line.
       const meal = activity.kinds?.[0] || '';
