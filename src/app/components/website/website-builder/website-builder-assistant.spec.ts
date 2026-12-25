@@ -13,7 +13,7 @@ import { CoachSettingsService } from '../../../service/coach-settings.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { AiQuotaService } from 'app/service/ai-quota.service';
 
-/** Website by ChatGPT / Claude (2026-12-20): the draft of the coach's linked AI, applied or ignored in the builder. */
+/** Website by ChatGPT / Claude (2026-12-20): the draft of the coach's linked AI, put in the builder by itself, « Annuler » to undo. */
 describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
   let fixture: ComponentFixture<WebsiteBuilderComponent>;
   let component: WebsiteBuilderComponent;
@@ -60,11 +60,35 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     fixture.detectChanges();
   }
 
-  it('shows the banner when a draft is waiting', async () => {
+  it('puts a waiting draft in the page by itself, with only « Annuler » in the banner (2026-12-25)', async () => {
     await create(savedSite, draft);
+    fixture.detectChanges();
+    expect(component.profile.title).toBe('Coach perte de poids');
     const banner: HTMLElement = fixture.nativeElement.querySelector('.wb-assistant');
     expect(banner).toBeTruthy();
-    expect(banner.querySelectorAll('button').length).toBe(2);
+    expect(banner.querySelectorAll('button').length).toBe(1);
+    expect(component.canSave).toBeTrue(); // « Enregistrer le site » puts it online
+  });
+
+  it('a draft made while the page is open comes in when the coach comes back, without a reload', async () => {
+    await create(savedSite, null);
+    expect(component.profile.title).toBe('Ancien titre');
+    websites.getAssistantDraft.and.returnValue(of(JSON.parse(JSON.stringify(draft))));
+    window.dispatchEvent(new Event('focus'));
+    expect(component.profile.title).toBe('Coach perte de poids');
+    component.saveWebsite();
+    const payload = websites.saveMyWebsite.calls.mostRecent().args[0] as any;
+    expect(payload.profile.title).toBe('Coach perte de poids');
+  });
+
+  it('the same draft is not put twice (the coach\'s edits after it stay)', async () => {
+    await create(savedSite, draft);
+    component.profile.title = 'Mon titre à moi';
+    window.dispatchEvent(new Event('focus'));
+    expect(component.profile.title).toBe('Mon titre à moi');
+    websites.getAssistantDraft.and.returnValue(of({ ...JSON.parse(JSON.stringify(draft)), title: 'Nouveau titre', createdAt: '2026-12-25T10:00:00Z' }));
+    window.dispatchEvent(new Event('focus'));
+    expect(component.profile.title).toBe('Nouveau titre');
   });
 
   it('shows nothing without a draft', async () => {
@@ -86,7 +110,6 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     expect(component.testimonials.length).toBe(1);
     expect(component.language).toBe('en');
     expect(component.siteSlug).toBe('sara');
-    expect(fixture.nativeElement.querySelector('.wb-assistant')).toBeNull();
     expect(websites.deleteAssistantDraft).not.toHaveBeenCalled(); // nothing lost before saving
   });
 
@@ -104,9 +127,9 @@ describe('WebsiteBuilderComponent — draft by ChatGPT / Claude', () => {
     expect(websites.deleteAssistantDraft).toHaveBeenCalledTimes(1);
   });
 
-  it('Ignore deletes the draft and changes nothing', async () => {
+  it('Annuler gives back the page as before and deletes the draft', async () => {
     await create(savedSite, draft);
-    component.ignoreAssistantDraft();
+    component.undoAssistantDraft();
     fixture.detectChanges();
     expect(websites.deleteAssistantDraft).toHaveBeenCalledTimes(1);
     expect(component.profile.title).toBe('Ancien titre');
