@@ -21,7 +21,7 @@ describe('Check-in insights (CI-03, CI-04)', () => {
   it('shows nothing without values and the streak from two in a row', () => {
     expect(checkinInsightLines(null, true)).toEqual([]);
     expect(checkinInsightLines({ streak: 1, late: false, deltas: [] }, true)).toEqual([]);
-    expect(checkinInsightLines({ streak: 4, late: false, deltas: [] }, true)).toEqual(['4 check-ins d’affilée']);
+    expect(checkinInsightLines({ streak: 4, late: false, deltas: [] }, true)).toEqual(['4 questionnaires d’affilée']);
     expect(checkinInsightLines({ streak: 0, late: true, deltas: [] }, true)[0]).toContain('même après l’échéance');
   });
 
@@ -56,7 +56,7 @@ describe('CoachFeedbackCardComponent (CI-05)', () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.textContent).toContain('Votre coach a répondu à votre check-in');
+    expect(element.textContent).toContain('Votre coach a répondu à votre questionnaire');
     expect(element.textContent).toContain('Bilan hebdo · +1 autre');
     expect(element.querySelector('.cf-dot')).not.toBeNull();
 

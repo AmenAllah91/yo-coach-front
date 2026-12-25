@@ -3593,8 +3593,8 @@ export class ProfilClientComponent implements OnDestroy {
   /** « Supprimer le check-in « Bilan de la semaine » ? »: the window names the one that goes. */
   get scheduledDeleteTitle(): string {
     const name = (this.selectedScheduledToDelete?.formTitle || '').trim();
-    if (!name) return this.tr('Delete this check-in?', 'Supprimer ce check-in ?');
-    return this.heroFr ? `Supprimer le check-in « ${name} » ?` : enOrAr(`Delete the check-in « ${name} »?`);
+    if (!name) return this.tr('Delete this check-in?', 'Supprimer ce questionnaire ?');
+    return this.heroFr ? `Supprimer le questionnaire « ${name} » ?` : enOrAr(`Delete the check-in « ${name} »?`);
   }
 
   /** A planned send stops every next one; a check-in already sent (due later) only leaves the client's list. */
@@ -3604,11 +3604,11 @@ export class ProfilClientComponent implements OnDestroy {
       const due = this.shortDate(item.dueAt);
       if (due) {
         return this.heroFr
-          ? `Le check-in à remplir pour le ${due} est retiré de la liste du client. Cela ne peut pas être annulé.`
+          ? `Le questionnaire à remplir pour le ${due} est retiré de la liste du client. Cela ne peut pas être annulé.`
           : enOrAr(`The check-in due on ${due} is removed from the client's list. This can not be undone.`);
       }
       return this.tr('The check-in is removed from the client\'s list. This can not be undone.',
-        'Le check-in est retiré de la liste du client. Cela ne peut pas être annulé.');
+        'Le questionnaire est retiré de la liste du client. Cela ne peut pas être annulé.');
     }
     return this.translate.instant('DELETE_SCHEDULED_CHECKIN_WARNING');
   }
