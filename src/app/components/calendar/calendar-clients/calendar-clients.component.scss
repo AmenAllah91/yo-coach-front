@@ -2401,6 +2401,63 @@
   to { background-position: 140% 0, 0 0; }
 }
 
+/* Calendar check 2026-12-25 (S6): a month that could not be read says so in the grid, with « Réessayer ». */
+.calendar-load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid light-dark(#f5c2c0, #5b2b2b);
+  border-radius: 10px;
+  background: light-dark(#fff4f3, #2a1b1b);
+  color: light-dark(#7f1d1d, #f5c2c0);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.calendar-load-error > .material-icons {
+  color: #d64545;
+  font-size: 20px;
+}
+
+.calendar-load-error__text {
+  flex: 1 1 200px;
+}
+
+/* Calendar check 2026-12-25 (S5): a day of a PDF / Excel program, a small label in its row (no band, no « + »). */
+.wr-file {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid light-dark(#cde9f6, #2e3b41);
+  border-radius: 6px;
+  background: light-dark(#eef7fc, #13191d);
+  color: light-dark(#0f172a, #e8ecf6);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  align-self: stretch;
+}
+
+.wr-file .material-icons {
+  flex: none;
+  color: #44b4df;
+  font-size: 14px;
+}
+
+.wr-file__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ========= The week in rows (backlog-programmes.md, calendar lot C, L1) =========
    One row per subject (workout, nutrition, tasks, check-ins), one column per day; the file bands over the row of
    their type. A cell says the day's state by its color. */
