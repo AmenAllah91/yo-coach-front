@@ -15,6 +15,7 @@ import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guar
 import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 import { toSubscriptionPage } from './components/my-subscription/subscription-page';
 import { featureOnGuard } from '@shared/feature-switch/feature-on.guard';
+import { clientPagesChildGuard, coachPageGuard } from './config/guard/client-pages.guard';
 
 const isAuthenticated: CanActivateFn = (route, state) =>
   inject(AuthGuard).isAccessAllowed(route, state);
@@ -54,7 +55,8 @@ export const APP_ROUTE: Route[] = [
     // Seen once after the onboarding questionnaire: how the coach wants to start (example client or from scratch).
     path: 'coach-welcome',
     loadComponent: () => import('./components/coach-welcome/coach-welcome.component').then((m) => m.CoachWelcomeComponent),
-    canActivate: [isAuthenticated, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard],
+    // 2026-12-25: a coach page: a client goes to their own home.
+    canActivate: [isAuthenticated, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, coachPageGuard],
   },
   {
     path: 'client-onboarding',
@@ -65,7 +67,8 @@ export const APP_ROUTE: Route[] = [
     path: '',
     component: MainLayoutComponent,
     canActivate: [isAuthenticated, teamSpaceGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingGuard, clientOnboardingGuard],
-    canActivateChild: [ownerOnlyChildGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
+    // 2026-12-25: clientPagesChildGuard sends a client who opens a coach or administration page to their own home.
+    canActivateChild: [clientPagesChildGuard, ownerOnlyChildGuard, accountAccessGuard, coachingAccessGuard, coachOnboardingChildGuard],
     children: [
       // "/" has no page: each role goes to its home (the sign-in and the registration send the user back here).
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },

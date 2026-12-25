@@ -36,6 +36,7 @@ import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { SupportService } from 'app/service/support.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
+import { programNotificationTarget } from './program-notification-target';
 
 @Component({
   selector: 'app-header',
@@ -537,10 +538,9 @@ this.translate.use(lang);}
     }
 
     if (item.notificationType === 'PROGRAM_ASSIGNED' || item.notificationType === 'PROGRAM_UPDATED') {
-      const programId = item.entityId || this.getNotificationQueryParam(item.redirectUrl, 'programId');
-      this.router.navigate(['/clients/client-workouts'], {
-        queryParams: programId ? { programId } : undefined,
-      });
+      // 2026-12-25: a meal plan opens Nutrition (it opened Workouts).
+      const target = programNotificationTarget(item);
+      this.router.navigate([target.path], { queryParams: target.queryParams });
       return;
     }
 
@@ -563,13 +563,6 @@ this.translate.use(lang);}
       return;
     }
     this.router.navigateByUrl(target || '/');
-  }
-
-  private getNotificationQueryParam(url: string | undefined, name: string): string | null {
-    if (!url) return null;
-
-    const query = url.split('?')[1];
-    return query ? new URLSearchParams(query).get(name) : null;
   }
 
   /**

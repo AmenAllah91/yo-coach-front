@@ -24,6 +24,17 @@ export function programErrorKey(error: any): string | null {
   return null;
 }
 
+/**
+ * 2026-12-25: the text of a client page that could not load: the `message` the server wrote for the user, else
+ * {@code fallback}. Never the technical text of Angular (`error.message`, « Http failure response for … »).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function loadErrorText(error: any, fallback: string): string {
+  const text = error?.error?.message;
+  if (typeof text !== 'string' || !text.trim() || text.length > 300) return fallback;
+  return HTTP_REASONS.test(text.trim()) || /^(Http failure|No message available)/i.test(text.trim()) ? fallback : text.trim();
+}
+
 /** The generic reasons Spring puts in `error` (not a message for the coach). */
 const HTTP_REASONS = /^(bad request|conflict|not found|forbidden|unauthorized|internal server error)$/i;
 
