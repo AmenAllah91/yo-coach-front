@@ -20,4 +20,12 @@ describe('Application route configuration', () => {
     const users = layout?.children?.find(route => route.path === 'users');
     expect(users?.canActivate).toContain(adminGuard);
   });
+
+  it('asks to be signed in for the preview of the coach site (audit client 2026-12-25)', async () => {
+    (window as any).global = window;
+    const { APP_ROUTE } = await import('./app.routes');
+    const preview = APP_ROUTE.find(route => route.path === 'websites/preview');
+    // The sign-in check first, then the « site » feature switch.
+    expect(preview?.canActivate?.length).toBe(2);
+  });
 });

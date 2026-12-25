@@ -6965,7 +6965,7 @@
   "COACH_TEAM_ERR_OWNER": "لا يمكنك دعوة نفسك.",
   "COACH_TEAM_ERR_EMAIL": "عنوان بريد إلكتروني غير صالح.",
   "COACH_TEAM_ERR_GENERIC": "لم تنجح العملية. حاول مرة أخرى.",
-  "COACH_TEAM_JOIN_TITLE": "{{name}} يدعوك إلى فريقه",
+  "COACH_TEAM_JOIN_TITLE": "لديك دعوة من {{name}} للانضمام إلى فريق التدريب",
   "COACH_TEAM_JOIN_INTRO": "أنشئ حسابك لمتابعة عملائه معه على YoCoach.",
   "COACH_TEAM_JOIN_PASSWORD": "كلمة المرور (12 حرفًا على الأقل)",
   "COACH_TEAM_JOIN_CREATE": "إنشاء حسابي",
