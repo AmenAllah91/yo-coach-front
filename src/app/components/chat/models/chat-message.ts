@@ -17,6 +17,8 @@ export interface ChatMessage {
   attachmentType?: string;
   attachmentSize?: number;
   durationSeconds?: number;
+  /** Messages audit 2026-12-25 (G5): removed by YoCoach moderation after a report (no text, no file). */
+  removed?: boolean;
 
   // Client-only optimistic delivery state. Server messages default to `sent`.
   deliveryStatus?: ChatMessageDeliveryStatus;

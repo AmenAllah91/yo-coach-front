@@ -86,6 +86,8 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
       {path:'admin/invitations',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
       // 2026-12-14: « Ton avis » sent by the users, read by administrators and Support.
+      // Messages audit 2026-12-25 (G5): « Signaler » from the apps, handled within 24 hours.
+      {path:'admin/chat-reports',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/chat-reports/admin-chat-reports.component').then(m=>m.AdminChatReportsComponent)},
       {path:'admin/feedback',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/app-feedback/admin-app-feedback.component').then(m=>m.AdminAppFeedbackComponent)},
       {
         path: 'admin/coaches', canActivate: [coachDiagnosticsGuard],
