@@ -1,15 +1,28 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
+import { Observable } from 'rxjs';
 
 import { AiConnectService, AiConnectStatus } from 'app/service/ai-connect.service';
+import { ConfirmDialogService, ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
+
+/** The client ID to paste in ChatGPT / Claude when the server does not send one. */
+const DEFAULT_CLIENT_ID = 'yocoach-mcp';
+
+/** « Couper l'accès », asked in the site's own window (2026-12-25). */
+const CUT_QUESTION: ConfirmOptions = {
+  title: 'AI_CONNECT.CUT_CONFIRM_TITLE',
+  text: 'AI_CONNECT.CUT_CONFIRM_TEXT',
+  confirm: 'AI_CONNECT.CUT',
+  icon: 'slash',
+};
 
 /**
- * MCP lot 4: "ChatGPT / Claude" tab of the coach settings. The address to paste in ChatGPT or Claude, how to do it,
- * and the requests of this month. The AI is the coach's own ChatGPT / Claude: it is not counted in the AI
- * generations of the plan.
+ * MCP lot 4: "ChatGPT / Claude" tab of the coach settings. First the warning to accept (what ChatGPT / Claude will
+ * read), then the address and the client ID to paste, the state of the link (with « Couper l'accès »), how to do it,
+ * and the requests of this month. The AI is the coach's own ChatGPT / Claude subscription.
  */
 @Component({
   selector: 'app-ai-connect-tab',
@@ -18,7 +31,7 @@ import { AiConnectService, AiConnectStatus } from 'app/service/ai-connect.servic
   templateUrl: './ai-connect-tab.component.html',
   styleUrl: './ai-connect-tab.component.scss',
 })
-export class AiConnectTabComponent implements OnInit {
+export class AiConnectTabComponent implements OnInit, OnDestroy {
   /** "See my plan" for a blocked subscription: the settings open the "Plan & Billing" tab. */
   @Output() openPlan = new EventEmitter<void>();
 
@@ -27,12 +40,24 @@ export class AiConnectTabComponent implements OnInit {
   loadError = false;
   /** The address was just copied ("Copied!" for 2 s). */
   copied = false;
+  /** The client ID was just copied ("ID copied" for 2 s). */
+  idCopied = false;
+  /** « J'accepte », « Couper l'accès » or « Rétablir l'accès » is being sent: its button waits. */
+  saving = false;
+  /** The last of these actions failed: the tab says it (never the global English toast). */
+  saveError = false;
   private copiedTimer?: ReturnType<typeof setTimeout>;
+  private idCopiedTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(private connect: AiConnectService) {}
+  constructor(private connect: AiConnectService, private confirmDialog: ConfirmDialogService) {}
 
   ngOnInit(): void {
     this.load();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.copiedTimer);
+    clearTimeout(this.idCopiedTimer);
   }
 
   load(): void {
@@ -48,6 +73,44 @@ export class AiConnectTabComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  /** « J'ai compris, j'accepte »: the address and the steps appear. */
+  agree(): void {
+    this.send(this.connect.agree());
+  }
+
+  /** « Couper l'accès », after the question. */
+  async cutAccess(): Promise<void> {
+    if (this.saving) return;
+    if (!(await this.confirmDialog.ask(CUT_QUESTION))) return;
+    this.send(this.connect.cut());
+  }
+
+  /** « Rétablir l'accès ». */
+  restoreAccess(): void {
+    this.send(this.connect.restore());
+  }
+
+  private send(request: Observable<AiConnectStatus>): void {
+    if (this.saving) return;
+    this.saving = true;
+    this.saveError = false;
+    request.subscribe({
+      next: (status) => {
+        this.status = status;
+        this.saving = false;
+      },
+      error: () => {
+        this.saveError = true;
+        this.saving = false;
+      },
+    });
+  }
+
+  /** The client ID to paste in ChatGPT / Claude (the server's, else the usual one). */
+  get clientId(): string {
+    return this.status?.clientId || DEFAULT_CLIENT_ID;
   }
 
   /** Width of the usage bar, from 0 to 100 (0 without a limit). */
@@ -68,26 +131,37 @@ export class AiConnectTabComponent implements OnInit {
     return this.status?.resetAt ? AiConnectTabComponent.day(this.status.resetAt, 'Africa/Tunis') : '';
   }
 
-  /** dd/MM/yyyy HH:mm of the last request that worked, in the coach's time. */
-  get lastUsed(): string {
-    const at = this.status?.lastUsedAt;
-    if (!at) return '';
-    const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
-      .formatToParts(new Date(at));
-    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-    return `${AiConnectTabComponent.day(at)} ${get('hour')}:${get('minute')}`;
+  /** dd/MM/yyyy of the last request that worked, in the coach's time. */
+  get lastUsedDay(): string {
+    return this.status?.lastUsedAt ? AiConnectTabComponent.day(this.status.lastUsedAt) : '';
+  }
+
+  /** dd/MM/yyyy of the day the coach cut off the access, in the coach's time. */
+  get cutDay(): string {
+    return this.status?.cutAt ? AiConnectTabComponent.day(this.status.cutAt) : '';
   }
 
   copyUrl(): void {
     const url = this.status?.url;
     if (!url) return;
-    const done = () => {
+    this.copy(url, () => {
       this.copied = true;
       clearTimeout(this.copiedTimer);
       this.copiedTimer = setTimeout(() => (this.copied = false), 2000);
-    };
+    });
+  }
+
+  copyClientId(): void {
+    this.copy(this.clientId, () => {
+      this.idCopied = true;
+      clearTimeout(this.idCopiedTimer);
+      this.idCopiedTimer = setTimeout(() => (this.idCopied = false), 2000);
+    });
+  }
+
+  private copy(text: string, done: () => void): void {
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(url).then(done, () => undefined);
+      navigator.clipboard.writeText(text).then(done, () => undefined);
     }
   }
 
