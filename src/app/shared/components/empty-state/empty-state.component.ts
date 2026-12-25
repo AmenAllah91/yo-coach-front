@@ -67,14 +67,23 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
       min-height: 2.25rem;
       padding: 0.5rem 1rem;
       border: 0;
-      border-radius: 0.375rem;
-      background: light-dark(#020c20, #f3f4f6);
-      color: light-dark(#ffffff, #020c20);
+      border-radius: 0.5rem;
+      /* « Nuit lumineuse » (2026-12-25), the same as the main button of the page: --yc-btn-night* in styles.scss. */
+      background: var(--yc-btn-night);
+      box-shadow: var(--yc-btn-night-shadow);
+      color: #fff;
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .empty-state-action:hover { opacity: 0.9; }
+    .empty-state-action:hover:not(:disabled),
+    .empty-state-action:focus-visible {
+      background: var(--yc-btn-night-hover);
+      box-shadow: var(--yc-btn-night-shadow-hover);
+    }
+    .empty-state-action:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 2px; }
+    .empty-state-action:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active); }
+    .empty-state-action:disabled { opacity: 0.55; box-shadow: none; cursor: not-allowed; }
     .empty-state-action i-feather { width: 0.875rem; height: 0.875rem; }
   `],
 })
