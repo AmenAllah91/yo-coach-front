@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 
-import { teamModuleOfUrl } from 'app/config/guard/team-space.guard';
+import { teamModulesOfUrl } from 'app/config/guard/team-space.guard';
 import { TeamSpaceService } from 'app/service/team-space.service';
 
 /**
@@ -41,7 +41,9 @@ export class TeamReadOnlyBannerComponent {
   }
 
   private update(url: string): void {
-    const module = teamModuleOfUrl(url);
-    this.readOnly = !!module && this.teamSpace.isTeamSpace() && this.teamSpace.canRead(module) && !this.teamSpace.canEdit(module);
+    // A page of several modules (the calendar, 2026-12-25): read only when none of them may be changed.
+    const modules = teamModulesOfUrl(url);
+    this.readOnly = modules.length > 0 && this.teamSpace.isTeamSpace()
+      && modules.some((module) => this.teamSpace.canRead(module)) && !modules.some((module) => this.teamSpace.canEdit(module));
   }
 }

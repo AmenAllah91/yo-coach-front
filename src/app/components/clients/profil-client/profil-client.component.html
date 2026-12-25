@@ -127,7 +127,9 @@
       </div>
 
       <div class="client-hero__actions">
+        <!-- Team space: the calendar opens with « Entraînement » or « Nutrition » (calendar check 2026-12-25). -->
         <button class="hero-btn hero-btn--icon" type="button" [class.is-active]="activeTab === 'calendar'"
+          *ngIf="!teamSpace.isTeamSpace() || teamSpace.canRead('TRAINING') || teamSpace.canRead('NUTRITION')"
           [title]="'CALENDAR_CLIENT_MENU' | translate" [attr.aria-label]="'CALENDAR_CLIENT_MENU' | translate"
           [attr.aria-pressed]="activeTab === 'calendar'" (click)="setTab('calendar')">
           <i-feather name="calendar"></i-feather>

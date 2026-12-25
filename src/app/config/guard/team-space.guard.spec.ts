@@ -24,6 +24,12 @@ describe('teamPageOpen (TEAM-10)', () => {
     expect(teamPageOpen('/calendar#week', canRead)).toBeTrue();
   });
 
+  it('opens the calendar with « Entraînement » or « Nutrition », not with « Suivi » alone (2026-12-25)', () => {
+    expect(teamPageOpen('/calendar', (module) => module === 'NUTRITION')).toBeTrue();
+    expect(teamPageOpen('/calendar', (module) => module === 'TRAINING')).toBeTrue();
+    expect(teamPageOpen('/calendar', (module) => module === 'TRACKING')).toBeFalse();
+  });
+
   it('reads the menu paths written without a leading slash', () => {
     expect(teamPageOpen('nutrition/plans', canRead)).toBeFalse();
     expect(teamPageOpen('clients', canRead)).toBeTrue();

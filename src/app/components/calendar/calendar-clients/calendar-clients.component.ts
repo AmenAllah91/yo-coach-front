@@ -30,6 +30,7 @@ import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.com
 import { DayCopy } from '@shared/program-copy/program-day-copy';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { ToastService } from 'app/service/toast.service';
+import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 import { ClientSchedulePreview, OverviewItem, changeSentence, isHasActivityError, isPlanLocked, todayIso } from '@shared/models/program-schedule';
 import { mealDayActive, workoutDayActive } from '@shared/models/client-day-activity';
 import { CalendarFile, FileBand, arrangeFiles, weekBands } from '@shared/models/calendar-files';
@@ -330,6 +331,34 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
 })
 export class CalendarClientsComponent implements OnInit, OnChanges {
 
+  /**
+   * Calendar check 2026-12-25 (G2): in a head coach's team space, an assistant sees the kinds his levels open
+   * (Entraînement, Nutrition, Suivi for the tasks and check-ins) and changes only those he may « Modifier »: the other
+   * buttons, drags and menus are not offered. Before, every button showed and the server's refusal read « Réessayez ».
+   */
+  private readonly teamSpace = injectService(TeamSpaceService);
+
+  private teamAllows(module: TeamModule, edit: boolean): boolean {
+    if (!this.teamSpace.isTeamSpace()) return true;
+    return edit ? this.teamSpace.canEdit(module) : this.teamSpace.canRead(module);
+  }
+
+  /** Whether the coach (or the assistant) may change days of that kind. */
+  canWrite(kind: CalendarType): boolean {
+    return this.teamAllows(kind === 'nutrition' ? 'NUTRITION' : 'TRAINING', true);
+  }
+
+  /** Whether that subject is shown: its module is open to the assistant. */
+  readsSubject(subject: DaySubject): boolean {
+    const module: TeamModule = subject === 'workout' ? 'TRAINING' : subject === 'nutrition' ? 'NUTRITION' : 'TRACKING';
+    return this.teamAllows(module, false);
+  }
+
+  /** « Relancer » and the replies open the discussion: with the Messages module only. */
+  get canMessage(): boolean {
+    return this.teamAllows('CHAT', true);
+  }
+
   /** The client's programs arrived once: the section loader shows before (the client profile tab). */
   private workoutsLoaded = false;
   private nutritionLoaded = false;
@@ -414,12 +443,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   dayFocus: DaySubject | null = null;
   /** The month shows the subjects the coach chose (everything at once is too much to read); kept on this browser. */
   monthShow: DaySubject[] = this.readMonthShow();
-  readonly monthSubjects: { key: DaySubject; icon: string; label: string }[] = [
+  readonly monthSubjects: { key: DaySubject; icon: string; label: string }[] = ([
     { key: 'workout', icon: 'fitness_center', label: 'CALENDAR_ROW_WORKOUT' },
     { key: 'nutrition', icon: 'restaurant', label: 'CALENDAR_ROW_NUTRITION' },
     { key: 'tasks', icon: 'checklist', label: 'CALENDAR_ROW_TASKS' },
     { key: 'checkins', icon: 'assignment', label: 'CALENDAR_ROW_CHECKINS' },
-  ];
+  ] as { key: DaySubject; icon: string; label: string }[]).filter((subject) => this.readsSubject(subject.key));
   /** A phone-sized window (under 768 px): the month is compact, the day touched shows under it; the week is a list. */
   narrow = false;
   /** The month on a narrow window: the day touched, its cards under the month. */
@@ -615,6 +644,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const items: { type: string; label: string; icon: string }[] = [];
     if (!item.programId) return items;
     const empty = !!(item as { emptyDay?: boolean }).emptyDay;
+    if (!this.canWrite(kind)) {
+      // Read only (team space): the day opens to be read, nothing moves.
+      if (!inDay && !empty) items.push({ type: 'edit', label: this.ht('Open the day', 'Ouvrir le jour'), icon: 'visibility' });
+      if (!inDay) items.push({ type: 'day', label: this.ht('See the day', 'Voir la journée'), icon: 'calendar_view_day' });
+      return items;
+    }
     items.push({ type: 'edit', label: kind === 'workout' ? t(empty ? 'DAY_CREATE' : 'DAY_EDIT') : (empty ? this.ht('Fill the day', 'Remplir le jour') : this.ht('Edit the day', 'Modifier le jour')), icon: 'edit' });
     // The same quick changes for a workout and a nutrition day (a free day is the rest day of nutrition).
     const changeable = !this.isLocked(kind, item);
@@ -1075,7 +1110,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const to = this.formatDateToYYYYMMDD(new Date(year, monthNumber, 0));
     // The tasks and habits come by the tasks' own read, side by side: their row fills in when they arrive.
     // Its own message only (with « Réessayer »), once for the month shown: the months around are read silently.
-    this.tasksApi.calendar(this.selectedClient, from, to, true, true).subscribe({
+    // Team space without « Suivi »: no tasks to read (the row stays hidden, no error each month).
+    if (!this.readsSubject('tasks')) this.tasksByMonth.set(month, []);
+    else this.tasksApi.calendar(this.selectedClient, from, to, true, true).subscribe({
       next: (tasks) => {
         if (generation !== this.readGeneration) return;
         this.tasksByMonth.set(month, tasks?.items || []);
@@ -1836,7 +1873,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       notes,
       notesNew: this.notesUnread(date, notes),
       // A workout or a rest day moves; an empty day has nothing to move (a workout is dropped onto it).
-      movable: !!item.programId && !item.emptyDay && !this.isDayLocked(item),
+      movable: !!item.programId && !item.emptyDay && !this.isDayLocked(item) && this.canWrite('workout'),
     };
   }
 
@@ -1862,7 +1899,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       notes,
       notesNew: this.notesUnread(date, notes),
       // As a workout: a day with meals or a free day moves; an empty day receives (2026-11-23).
-      movable: !!item.programId && !item.emptyDay && !this.isLocked('nutrition', item),
+      movable: !!item.programId && !item.emptyDay && !this.isLocked('nutrition', item) && this.canWrite('nutrition'),
     };
   }
 
@@ -1980,8 +2017,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       tasks: (shows('tasks') ? this.tasksByDate.get(date) || [] : [])
         .filter((task) => !isCheckInTask(task, checkIns)),
       checkIns: shows('checkins') ? checkIns : [],
-      addWorkout: shows('workout') && !past && !this.workoutByDate.get(date)?.length && !files.some((entry) => entry.kind === 'workout'),
-      addNutrition: shows('nutrition') && !past && !this.nutritionByDate.get(date)?.length
+      addWorkout: shows('workout') && this.canWrite('workout') && !past && !this.workoutByDate.get(date)?.length && !files.some((entry) => entry.kind === 'workout'),
+      addNutrition: shows('nutrition') && this.canWrite('nutrition') && !past && !this.nutritionByDate.get(date)?.length
         && !files.some((entry) => entry.kind === 'nutrition'),
     };
   }
@@ -2134,7 +2171,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** The day of the dragged day's program on that date, in its row, when it can go there (K1-K3, C4). */
   private dropTargetOf(day: WeekRowDay, kind: CalendarType): WorkoutProgram | NutritionProgram | null {
     const moving = this.dragging;
-    if (!moving || kind !== this.dragKind || day.dateString === moving.date || day.dateString < this.ruleToday) return null;
+    if (!moving || kind !== this.dragKind || !this.canWrite(kind) || day.dateString === moving.date || day.dateString < this.ruleToday) return null;
     const cells: WeekCell<WorkoutProgram | NutritionProgram>[] = kind === 'workout' ? day.workout : day.nutrition;
     const target = cells.find((cell) => cell.item.programId === moving.programId)?.item || null;
     return target && !this.isLocked(kind, target) ? target : null;
@@ -2191,6 +2228,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Why the server refused a change of a day (K1-K3, A9). */
   private calendarChangeError(err: any): string {
     const code = err?.error?.code;
+    // The head coach's settings (team space): said as such, not « Réessayez ».
+    if (code === 'TEAM_MODULE_READ_ONLY') return this.translate.instant('COACH_TEAM_REFUSED_READ_ONLY');
+    if (typeof code === 'string' && code.startsWith('TEAM_')) return this.translate.instant('COACH_TEAM_REFUSED');
     if (code === 'PROGRAM_LOCKED') return this.translate.instant('ASSIGN_FLOW.LOCKED_ERROR');
     if (code === 'DAY_DONE') return this.translate.instant('CALENDAR_DAY_DONE');
     if (code === 'DAY_PAST') return this.translate.instant('CALENDAR_DAY_PAST_MOVE');
@@ -2215,7 +2255,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** « Copier une semaine »: the workout week or the nutrition week; with both in the week shown, the coach chooses. */
   onCopyWeekClick(event: Event): void {
     event.stopPropagation();
-    const kinds = (['workout', 'nutrition'] as CalendarType[]).filter((kind) => !!this.copyWeekProgram(kind));
+    const kinds = (['workout', 'nutrition'] as CalendarType[])
+      .filter((kind) => this.canWrite(kind) && !!this.copyWeekProgram(kind));
     if (kinds.length > 1) {
       this.copyWeekMenu = !this.copyWeekMenu;
       return;
@@ -2899,6 +2940,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * that day. `type`: the row clicked in the week (else the type shown).
    */
   addItem(dateStr: string, type: CalendarType = this.calendarType): void {
+    if (!this.canWrite(type)) return;
     if (!this.canManageWorkoutDays()) {
       this.toast.warning(this.translate.instant('SELECT_CLIENT_FIRST'));
       return;
