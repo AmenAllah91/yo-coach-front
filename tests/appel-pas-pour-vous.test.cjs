@@ -15,7 +15,7 @@ function load(file, modules = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true },
-  }).outputText, { exports, console, setTimeout, clearTimeout, require: (name) => modules[name] || stand });
+  }).outputText, { exports, console, setTimeout, clearTimeout, setInterval, clearInterval, require: (name) => modules[name] || stand });
   return exports;
 }
 
@@ -25,7 +25,7 @@ const { VideoCallOverlayComponent } = load('src/app/components/chat/video-call/v
 test('appel refusé à un assistant (CALL_NOT_FOR_YOU) : message clair, sans « Réessayer »', async () => {
   const c = Object.create(VideoCallOverlayComponent.prototype);
   Object.assign(c, {
-    mode: 'join', conversationId: 'conv-julie', closing: false, state: 'connecting', errorMessage: '',
+    mode: 'join', conversationId: 'conv-julie', closing: false, state: 'connecting', errorMessage: '', attempt: 0, tone: { stop() {} },
     errorKey: 'VIDEO_CALL_ERROR',
     videoCallService: { token: () => rx.throwError(() => ({ status: 409, error: { code: 'CALL_NOT_FOR_YOU' } })) },
   });
