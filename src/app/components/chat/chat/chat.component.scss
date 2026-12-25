@@ -3878,3 +3878,22 @@
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* Coach composer: soft halo in the logo blue (#18aae8) around the field where the coach writes,
+   stronger while typing ("A · Halo doux", 2026-12-25). Coach side only: the client's composer (.cc-field)
+   keeps the coach's Branding. */
+.chat-input {
+  border: 1.5px solid rgba(24, 170, 232, 0.45);
+  background: light-dark(#ffffff, #171b1f);
+  box-shadow: 0 0 0 4px rgba(24, 170, 232, 0.08), 0 6px 18px rgba(24, 170, 232, 0.12);
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+}
+.chat-input:focus {
+  border-color: rgba(24, 170, 232, 0.9);
+  background: light-dark(#ffffff, #1d2125);
+  box-shadow: 0 0 0 5px rgba(24, 170, 232, 0.16), 0 8px 26px rgba(24, 170, 232, 0.22);
+}
+.chat-input:disabled {
+  border-color: rgba(24, 170, 232, 0.25);
+  box-shadow: none;
+}
