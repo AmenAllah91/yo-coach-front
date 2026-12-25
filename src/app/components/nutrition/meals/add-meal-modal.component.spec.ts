@@ -10,6 +10,7 @@ import { MealsService } from 'app/service/meals.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { defaultServingOf } from '@shared/models/nutrition-math';
 import { TeamApiService } from 'app/service/team-api.service';
+import { JPEG_PICTURE, jpegWithMetadata, textOf, until } from '@shared/image-metadata.test-files';
 
 const auth = { extractRoles: () => Promise.resolve(['ROLE_COACH']) } as any;
 
@@ -119,19 +120,53 @@ describe('Meals create and edit validation', () => {
     }
   });
 
-  it('checks image content and keeps save disabled during the file read', () => {
+  it('checks image content and keeps save disabled during the file read', async () => {
     let reader: any;
     spyOn(window, 'FileReader').and.callFake(function () {
       reader = { result: '', readAsDataURL: () => {} };
       return reader;
     });
+    // The photo is cleaned first (2026-12-25), then read: the reader starts a moment later.
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
     const select = () => component.onCoverImageSelected({ target: { files: [{ type: 'image/png', size: 8, name: 'cover.png' }], value: '' } } as any);
     select(); expect(component.canSave).toBeFalse(); expect(component.canSaveDraft).toBeFalse();
+    await settle(); expect(component.canSave).toBeFalse();
     reader.result = 'data:image/png;base64,YWJj'; reader.onload();
     expect(component.imageError).toBeTruthy(); expect(component.canSave).toBeFalse();
-    select(); reader.result = 'data:image/png;base64,iVBORw0KGgo='; reader.onload();
+    select(); await settle(); reader.result = 'data:image/png;base64,iVBORw0KGgo='; reader.onload();
     expect(component.canSave).toBeTrue(); expect(component.coverImageName).toBe('cover.png');
-    select(); component.removeCoverImage(); reader.onload(); expect(component.coverImage).toBeNull();
+    select(); component.removeCoverImage(); await settle(); reader.onload(); expect(component.coverImage).toBeNull();
+  });
+
+  // 2026-12-25: the cover is saved as a data URL in the meal; a light JPEG (not redrawn) kept the phone's GPS position.
+  it('saves a light JPEG cover without its EXIF data (GPS position), the picture kept as it is', async () => {
+    const photo = new File([jpegWithMetadata(6)], 'IMG_1234.jpg', { type: 'image/jpeg' });
+    component.onCoverImageSelected({ target: { files: [photo], value: '' } } as unknown as Event);
+    expect(component.canSave).toBeFalse();
+
+    await until(() => component.coverImage !== null);
+
+    const saved = atob(component.coverImage!.split(',')[1]);
+    expect(saved.startsWith('\xff\xd8\xff')).toBeTrue();
+    expect(saved).not.toContain('GPS');
+    expect(saved.endsWith(textOf(JPEG_PICTURE))).toBeTrue();
+    expect(component.coverImageName).toBe('IMG_1234.jpg');
+    expect(component.canSave).toBeTrue();
+  });
+
+  it('keeps the cleaned cover when a big photo cannot be redrawn smaller', async () => {
+    // Over 300 KB: the modal tries a smaller drawing; this picture cannot be drawn, so the read copy is kept.
+    const big = new Uint8Array([...jpegWithMetadata().subarray(0, jpegWithMetadata().length - 2), ...new Array(310 * 1024).fill(0x11), 0xff, 0xd9]);
+    const photo = new File([big], 'big.jpg', { type: 'image/jpeg' });
+    component.onCoverImageSelected({ target: { files: [photo], value: '' } } as unknown as Event);
+
+    await until(() => component.coverImage !== null);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const saved = atob(component.coverImage!.split(',')[1]);
+    expect(saved.startsWith('\xff\xd8\xff')).toBeTrue();
+    expect(saved).not.toContain('GPS');
+    expect(saved).not.toContain('Taken at home');
   });
 
   it('saves a meal from typed macros only, as one manual line with computed kcal', () => {

@@ -15,6 +15,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterModule, withPreloading } from '@angular/router';
 import { AuthInterceptor, sendsTokenTo } from '@config/AuthInterceptor';
+import { ImageMetadataInterceptor } from '@config/image-metadata.interceptor';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { FeatherModule } from 'angular-feather';
@@ -182,6 +183,8 @@ export function initializeKeycloakAndSync(
     provideToastr(),
     provideAnimations(),
     // {provide: LocationStrategy, useClass: HashLocationStrategy},
+    // Photos leave without their GPS position and other metadata (2026-12-25), before AuthInterceptor sends them.
+    {provide: HTTP_INTERCEPTORS, useClass: ImageMetadataInterceptor, multi: true},
     {provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true},
     LanguageService,
     // Arabic: the CDK components (ng-scrollbar of the sidebar, menus) follow <html dir> when the language changes.
