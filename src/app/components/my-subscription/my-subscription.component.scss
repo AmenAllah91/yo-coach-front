@@ -79,15 +79,36 @@ button:disabled { opacity: 0.6; cursor: default; }
 /* AFF-28: invoice reduced by the referral credit */
 .credit-line { color: light-dark(#1d6f8f, #70bcdf); font-size: 12px; white-space: nowrap; }
 
-/* Main buttons: logo blue on hover, press and keyboard focus (same on every page) */
-.btn-primary:hover:not(:disabled),
-.btn-primary:active:not(:disabled),
-.btn-primary:focus-visible,
-.btn-pay:hover:not(:disabled),
-.btn-pay:active:not(:disabled),
-.btn-pay:focus-visible {
-  background: var(--yc-logo-blue) !important;
-  background-image: none !important;
-  border-color: var(--yc-logo-blue) !important;
+/* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
+   every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */
+.btn-primary,
+.btn-pay {
+  background: var(--yc-btn-night) !important;
+  border-color: transparent !important;
   color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow) !important;
+}
+.btn-primary:hover:not(:disabled),
+.btn-pay:hover:not(:disabled),
+.btn-primary:focus-visible,
+.btn-pay:focus-visible {
+  background: var(--yc-btn-night-hover) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: var(--yc-btn-night-shadow-hover) !important;
+}
+.btn-primary:focus-visible,
+.btn-pay:focus-visible {
+  outline: 2px solid #5cc6ff !important;
+  outline-offset: 2px;
+}
+.btn-primary:active:not(:disabled),
+.btn-pay:active:not(:disabled) {
+  box-shadow: var(--yc-btn-night-shadow-active) !important;
+}
+.btn-primary:disabled,
+.btn-pay:disabled {
+  opacity: .55 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
 }
