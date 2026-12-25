@@ -21,6 +21,8 @@
         <span class="mp-muted">{{ format.money(p.amount, p.currency) }} · {{ format.duration(p.durationDays) }}</span>
       </div>
       <a *ngIf="p.payUrl" class="pay-button pay-button--primary" [href]="p.payUrl">{{ 'PAY_PAY_NOW' | translate }}</a>
+      <!-- 2026-12-25: paid and on its way, or being checked by the coach: nothing to pay again -->
+      <p class="mp-progress" *ngIf="p.progress" role="note">{{ (p.progress === 'PROCESSING' ? 'PAY_MY_PROCESSING' : 'PAY_MY_CHECKING') | translate }}</p>
     </div>
 
     <h2 class="mp-title">{{ 'PAY_HISTORY_TITLE' | translate }}</h2>
@@ -34,7 +36,7 @@
         </div>
         <div class="mp-history__side">
           <span class="mp-amount">{{ format.money(p.amount, p.currency) }}</span>
-          <span class="pay-status pay-status--{{ p.status | lowercase }}">{{ (p.status === 'PAID' ? 'PAY_STATUS_PAID' : 'PAY_STATUS_PENDING') | translate }}</span>
+          <span class="pay-status" [ngClass]="statusClass(p)">{{ statusKey(p) | translate }}</span>
         </div>
       </li>
     </ul>

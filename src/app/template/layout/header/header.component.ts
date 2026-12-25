@@ -215,12 +215,7 @@ this.translate.use(lang);}
         }
         if (notif.notificationType === 'PUSH_NOTIF_MESSAGE') {
           this.chatService.requestConversationRefresh(notif.entityId);
-          if (this.chatPanelOpen) {
-            this.webSocketService.markNotificationsAsSeen([notif.id]);
-            notif.seen = true;
-            this.syncMessageNotifications();
-            return;
-          }
+          if (this.readIfShown(notif)) return;
         }
 
         this.syncMessageNotifications();
@@ -299,6 +294,19 @@ this.translate.use(lang);}
       imgElement.style.display = 'none';
   }
 
+  /**
+   * Audit 2026-12-25 (n° 25): a new message is read at once only when its conversation is the one shown right now.
+   * Before, any message arriving while the header panel was open was marked read, the other clients' ones too (even
+   * with the panel on the list): their unread badge disappeared.
+   */
+  readIfShown(notif: Notification): boolean {
+    if (!notif?.id || !this.chatService.isConversationShown(notif.entityId as string)) return false;
+    this.webSocketService.markNotificationsAsSeen([notif.id]);
+    notif.seen = true;
+    this.syncMessageNotifications();
+    return true;
+  }
+
   clearUnreadNotificationsMessages() {
     const ids = this.notificationsMessages
       .filter(n => !n.seen)
@@ -332,8 +340,11 @@ this.translate.use(lang);}
       );
       const notifsMessagesNbr=this.notificationsMessages.filter((notif)=>  notif!=null && notif.seen==false).length;
       this.unreadConversations = notifsMessagesNbr;
+      // Audit 2026-12-25 (n° 25): only while it is shown (not behind the list, not in a tab left in the background).
       const activeConversationId = this.chatService.getActiveConversationId();
-      if (activeConversationId) this.markConversationNotificationsRead(activeConversationId);
+      if (activeConversationId && this.chatService.isConversationShown(activeConversationId)) {
+        this.markConversationNotificationsRead(activeConversationId);
+      }
       },
       error: err => console.warn('Notification synchronization unavailable:', err?.status || err)
     });

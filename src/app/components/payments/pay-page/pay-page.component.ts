@@ -124,7 +124,8 @@ export class PayPageComponent implements OnInit, OnDestroy {
         this.redirecting = false;
         if (err?.status === 400) {
           // 2026-12-19: the link is no longer open (paid in another tab, or withdrawn by the coach while this page
-          // stayed open): the page is read again and says where it stands, instead of « try again ».
+          // stayed open): the page is read again and says where it stands, instead of « try again ». 2026-12-25: also
+          // when the coach no longer coaches the client (CLIENT_LEFT: the page says so).
           this.refreshAfterRefusal();
           return;
         }
