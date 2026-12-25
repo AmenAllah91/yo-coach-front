@@ -3,11 +3,12 @@ import {
   ViewChild, ElementRef, HostListener, OnDestroy, Input, OnChanges, SimpleChanges, forwardRef, NgZone,
   Output, EventEmitter, HostBinding
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
-import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatBroadcastResult, ChatService } from '../../../service/chat.service';
+import { AutoMessageItemDto, AutoMessageSequenceDto, AutoMessageSequenceRequest, ChatBroadcastResult, ChatSearchHit, ChatService, newRequestId } from '../../../service/chat.service';
+import { TeamSpaceService } from '../../../service/team-space.service';
 import { ChatWebsocketService } from '../../../service/chat-websocket.service';
 import { UsersService } from '../../../service/users.service';
 import { ClientService } from '../../../service/client.service';
@@ -15,7 +16,7 @@ import { Conversation } from '../models/conversation';
 import { ChatMessage } from '../models/chat-message';
 import { ProfilClientComponent } from '../../clients/profil-client/profil-client.component';
 import { Subject, Observable, take, takeUntil, forkJoin, merge, of } from 'rxjs';
-import { switchMap, catchError, debounceTime, finalize, map, tap } from 'rxjs/operators';
+import { switchMap, catchError, debounceTime, distinctUntilChanged, filter, finalize, map, tap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { ChatUnreadService } from '../../../service/chat-unread.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -34,6 +35,10 @@ type ChatUiMessageType = 'TEXT' | 'VOICE' | 'DOCUMENT' | 'CALL';
 
 /** A "call started" message offers "join the call" for this long (a call rarely lasts longer). */
 const CALL_JOINABLE_MS = 2 * 60 * 60 * 1000;
+/** Conversations read per page (« See more » reads the next one). */
+const CONVERSATIONS_PAGE_SIZE = 100;
+/** A voice message stops by itself after 5 minutes. */
+const MAX_VOICE_SECONDS = 5 * 60;
 
 
 /** Last page of messages of each conversation (this session): reopening a conversation shows it at once. */
@@ -293,7 +298,21 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   get currentAutoSequences(): AutoMessageSequence[] {
     if (!this.selectedConv) return [];
     return (this.autoMessagesByConversation[this.selectedConv.id] || [])
-      .filter((sequence) => sequence.status !== 'COMPLETED' && sequence.status !== 'CANCELLED');
+      .filter((sequence) => sequence.status !== 'COMPLETED' && (sequence.status !== 'CANCELLED' || this.isStoppedSequence(sequence)));
+  }
+
+  /** Scheduled messages still to be sent (the strip counts them). */
+  get activeAutoSequenceCount(): number {
+    return this.currentAutoSequences.filter((sequence) => !this.isStoppedSequence(sequence)).length;
+  }
+
+  /** Stopped by YoCoach (not by the coach): shown with the reason, never edited. */
+  isStoppedSequence(sequence: AutoMessageSequence | null | undefined): boolean {
+    return !!sequence && sequence.status === 'CANCELLED' && !!sequence.stoppedReason;
+  }
+
+  stoppedSequenceLabel(sequence: AutoMessageSequence): string {
+    return this.translate.instant(sequence.stoppedReason === 'CLIENT_NOT_COACHED' ? 'AUTO_MESSAGE_STOPPED_CLIENT' : 'AUTO_MESSAGE_STOPPED');
   }
 
   get filteredAutoSequences(): AutoMessageSequence[] {
@@ -333,8 +352,28 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     private calls: CallManagerService,
     private router: Router,
     private translate: TranslateService,
-    private zone: NgZone
+    private zone: NgZone,
+    private teamSpace: TeamSpaceService
   ) {}
+
+  // ── Team of coaches: what an assistant may do in the chat ─────────────────
+  /** Working in a head coach's team (an assistant). */
+  get inTeamSpace(): boolean {
+    return !this.clientPreview && this.teamSpace.isTeamSpace();
+  }
+
+  /**
+   * Coach tools refused to an assistant by the server (message to all, groups, scheduled messages): hidden in a team
+   * space, and never read in the background (the refusal showed « Access not granted » at each opening).
+   */
+  get canUseCoachTools(): boolean {
+    return this.canCreateChats && !this.inTeamSpace;
+  }
+
+  /** An assistant with the chat in read only: no writing field, no call buttons. */
+  get chatReadOnly(): boolean {
+    return this.inTeamSpace && !this.teamSpace.canEdit('CHAT');
+  }
 
   // ── Calls (voice and video) ───────────────────────────────────────────────
   /** Whether the call buttons are shown (calls turned on server-side). */
@@ -406,6 +445,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }).pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.enrichConversationsInBackground(); // also adds the people missing from the contacts
       this.tryOpenEmbeddedConversation();
+      // A link (notification, Home) whose conversation was not in the last list: looked for now in the fresh one.
+      if (this.requestedConversationId || this.requestedClientId) { this.resolveRequestedConversation(); return; }
       if (known && !this.panelConversationId && !this.panelClientId) return; // already opened from the last list
       if (this.openPanelConversation()) return;
       if (known) return;
@@ -413,6 +454,33 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       this.openExpandedConversation();
       this.openDefaultClientConversation();
     });
+
+    // Audit 2026-12-25 (14): a link to another conversation while Messages is already open (Home, a notification)
+    // only changes the address: the page did not react.
+    if (!this.embeddedMode && !this.panelMode) {
+      this.router.events
+        .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntil(this.destroy$))
+        .subscribe(() => {
+          if (this.conversationsLoaded) this.openRequestedConversation();
+        });
+    }
+
+    // Search in the text of the messages (2 characters at least), once the typing pauses.
+    this.searchInput$
+      .pipe(debounceTime(300), map(term => term.trim()), distinctUntilChanged(),
+        switchMap(term => {
+          if (term.length < 2 || this.clientPreview) return of(null);
+          this.searchingMessages = true;
+          return this.chatService.searchMessages(term, 30).pipe(catchError(() => of([] as ChatSearchHit[])));
+        }),
+        takeUntil(this.destroy$))
+      .subscribe(hits => {
+        this.searchingMessages = false;
+        if (!hits) { this.searchHits = []; return; }
+        // A client only sees the conversations of their coach in the list: the others are left out.
+        const known = this.isClientUser ? new Set(this.conversations.map(c => c.id)) : null;
+        this.searchHits = known ? hits.filter(hit => known.has(hit.conversationId)) : hits;
+      });
 
     this.wsService.messages$
       .pipe(takeUntil(this.destroy$))
@@ -428,15 +496,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
               ? `📎 ${msg.attachmentName || 'Document'}`
               : (msg.content || '');
           const isOpen = this.conversationOnScreen(msg.conversationId);
-          this.conversations[targetIdx] = {
+          const fromOther = !this.isOwnMessage(msg);
+          const updated = {
             ...target,
             lastMessage: preview,
             lastMessageAt: msg.createdAt,
-            unreadCount: (!isOpen && msg.senderId !== this.currentUserId)
+            unreadCount: (!isOpen && fromOther)
               ? (target.unreadCount || 0) + 1
               : target.unreadCount || 0
           } as Conversation;
-          this.conversations = [...this.conversations];
+          // Audit 2026-12-25: the conversation that just got a message goes to the top of the list.
+          this.conversations = [updated, ...this.conversations.filter((_, index) => index !== targetIdx)];
         }
 
         if (!msg || !this.selectedConv || msg.conversationId !== this.selectedConv.id) return;
@@ -477,7 +547,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
           }
         } catch (e) {
           // defensive: do not break on unexpected data
-          console.error('Error syncing shared conversation preview:', e, sharedConv);
+          console.error('Error syncing shared conversation preview');
         }
       });
 
@@ -604,8 +674,21 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.loadConversations().pipe(takeUntil(this.destroy$)).subscribe(() => this.enrichConversationsInBackground());
   }
 
+  /** Last page of conversations read (« See more » reads the next one), and whether there are older ones. */
+  private conversationsPage = 0;
+  conversationsHasMore = false;
+  loadingMoreConversations = false;
+  /** The list was read from the server in this visit (not only the last list of the session). */
+  private listFromServer = false;
+
+  private hasMorePages(pageDto: { totalPages?: number; number?: number; content?: unknown[] } | null, page: number, size: number): boolean {
+    if (!pageDto) return false;
+    if (typeof pageDto.totalPages === 'number') return (pageDto.number ?? page) + 1 < pageDto.totalPages;
+    return (pageDto.content?.length || 0) >= size;
+  }
+
   private loadConversations(): Observable<any> {
-    return this.chatService.getConversations(0, 100).pipe(
+    return this.chatService.getConversations(0, CONVERSATIONS_PAGE_SIZE).pipe(
       takeUntil(this.destroy$),
       tap((pageDto) => {
         // Names and avatars already known (last list) are kept until the background enrichment refreshes them.
@@ -614,18 +697,70 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
           const before: any = previous.get(conv.id);
           return before ? ({ ...conv, name: conv.name || before.name, avatar: (conv as any).avatar || before.avatar } as Conversation) : conv;
         });
-        this.conversations = uniqueConvs;
-        this.filteredConversationsCache = uniqueConvs;
+        // The older pages already opened with « See more » stay in the list.
+        const freshIds = new Set(uniqueConvs.map((conv) => conv.id));
+        const older = this.conversationsPage > 0 ? this.conversations.filter((conv) => !freshIds.has(conv.id)) : [];
+        if (this.conversationsPage === 0) this.conversationsHasMore = this.hasMorePages(pageDto, 0, CONVERSATIONS_PAGE_SIZE);
+        this.conversations = this.dedupeConversations([...uniqueConvs, ...older]);
+        this.filteredConversationsCache = this.conversations;
         this.conversationsLoaded = true;
+        this.listFromServer = true;
         this.subscribeToAllConversations(uniqueConvs);
       }),
       catchError((err) => {
-        console.error('Error loading conversations:', err);
-        this.conversations = [];
-        this.filteredConversationsCache = [];
+        console.error('Error loading conversations:', err?.status);
+        // A failed refresh keeps the list already shown.
+        if (!this.conversations.length) {
+          this.conversations = [];
+          this.filteredConversationsCache = [];
+        }
         this.conversationsLoaded = true;
         return of(null);
       })
+    );
+  }
+
+  /**
+   * Audit 2026-12-25: beyond 100 conversations the older ones could not be reached. « See more » reads the next page
+   * (added at the end of the list). Emits whether a page was added.
+   */
+  private loadNextConversationsPage(): Observable<boolean> {
+    if (!this.conversationsHasMore) return of(false);
+    const nextPage = this.conversationsPage + 1;
+    return this.chatService.getConversations(nextPage, CONVERSATIONS_PAGE_SIZE).pipe(
+      takeUntil(this.destroy$),
+      map((pageDto) => {
+        const content = this.dedupeConversations(pageDto?.content || []);
+        this.conversationsPage = nextPage;
+        this.conversationsHasMore = content.length > 0 && this.hasMorePages(pageDto, nextPage, CONVERSATIONS_PAGE_SIZE);
+        const known = new Set(this.conversations.map((conv) => conv.id));
+        const added = content.filter((conv) => !known.has(conv.id));
+        if (added.length) {
+          this.conversations = this.dedupeConversations([...this.conversations, ...added]);
+          this.filteredConversationsCache = this.conversations;
+          this.subscribeToAllConversations(added);
+        }
+        return content.length > 0;
+      }),
+      catchError(() => of(false))
+    );
+  }
+
+  loadMoreConversations(): void {
+    if (this.loadingMoreConversations || !this.conversationsHasMore) return;
+    this.loadingMoreConversations = true;
+    this.loadNextConversationsPage()
+      .pipe(finalize(() => { this.loadingMoreConversations = false; }))
+      .subscribe((added) => { if (added) this.enrichConversationsInBackground(); });
+  }
+
+  /** A conversation by its id: in the list, else in the next pages (at most 20 pages more), else null. */
+  private findConversation(conversationId: string, pagesLeft = 20): Observable<Conversation | null> {
+    const found = this.conversations.find((conv) => conv.id === conversationId);
+    if (found) return of(found);
+    if (pagesLeft <= 0 || !this.conversationsHasMore) return of(null);
+    return this.loadNextConversationsPage().pipe(
+      switchMap((added) => added ? this.findConversation(conversationId, pagesLeft - 1) : of(null))
     );
   }
 
@@ -754,22 +889,52 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }
   }
 
+  /** Every contact was read (all the pages): « Message to all » can show the exact count. */
+  allClientsComplete = false;
+
+  private toClient(user: any): Client {
+    return {
+      id: user.id,
+      name: displayFullName(user.firstName, user.lastName),
+      avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : '',
+      active: !user.clientStatus || String(user.clientStatus).toUpperCase() === 'ACTIVE'
+    };
+  }
+
+  /**
+   * The contacts (the coach's clients). Audit 2026-12-25: only the first 100 were read, so « Message to all » and the
+   * groups could not offer the others. The first page is shown at once; the next ones are added in the background.
+   */
   private loadUserSuggestions(): Observable<any> {
-    return this.userService.getUsersSuggestions(0, 100).pipe(
+    const size = 100;
+    return this.userService.getUsersSuggestions(0, size).pipe(
       takeUntil(this.destroy$),
       tap((res) => {
-        this.allClients = (res.content || []).map((user: any) => ({
-          id: user.id,
-          name: displayFullName(user.firstName, user.lastName),
-          avatar: user.avatarUrl && user.avatarUrl !== 'not found' ? user.avatarUrl : '',
-          active: !user.clientStatus || String(user.clientStatus).toUpperCase() === 'ACTIVE'
-        }));
+        this.allClients = (res.content || []).map((user: any) => this.toClient(user));
+        const more = this.hasMorePages(res, 0, size);
+        this.allClientsComplete = !more;
+        if (more) this.loadOtherContactPages(1, size);
       }),
       catchError((err) => {
-        console.error('Error loading user suggestions:', err);
+        console.error('Error loading user suggestions:', err?.status);
         return of(null);
       })
     );
+  }
+
+  private loadOtherContactPages(page: number, size: number): void {
+    // At most 50 pages (5 000 clients): a wrong page count never loops.
+    if (page > 50) { this.allClientsComplete = true; return; }
+    this.userService.getUsersSuggestions(page, size).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (res) => {
+        const known = new Set(this.allClients.map((client) => client.id));
+        const added = (res.content || []).map((user: any) => this.toClient(user)).filter((client: Client) => !known.has(client.id));
+        if (added.length) this.allClients = [...this.allClients, ...added];
+        if (added.length && this.hasMorePages(res, page, size)) this.loadOtherContactPages(page + 1, size);
+        else this.allClientsComplete = true;
+      },
+      error: () => { /* the clients read so far stay */ }
+    });
   }
 
 
@@ -832,9 +997,21 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     if (this.panelMode && this.panelClientId) return this.openPanelClient();
     if (!this.panelMode || !this.panelConversationId) return false;
     const target = this.conversations.find((conv) => conv.id === this.panelConversationId);
-    if (!target) return false;
+    if (target) {
+      this.panelConversationId = null;
+      this.selectConversation(target);
+      return true;
+    }
+    // Audit 2026-12-25 (14): not in the first page (an older conversation, a new client): looked for further.
+    if (!this.listFromServer) return false;
+    const wanted = this.panelConversationId;
     this.panelConversationId = null;
-    this.selectConversation(target);
+    this.findConversation(wanted).pipe(takeUntil(this.destroy$)).subscribe((conv) => {
+      if (conv) {
+        this.enrichConversationsInBackground();
+        this.selectConversation(conv);
+      }
+    });
     return true;
   }
 
@@ -857,28 +1034,71 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     return true;
   }
 
+  /** Conversation (or client) asked by the link that opened Messages, until it is found. */
+  private requestedConversationId: string | null = null;
+  private requestedClientId: string | null = null;
+  private lastRequestKey = '';
+  private lastRequestAt = 0;
+
+  /**
+   * Audit 2026-12-25 (14): the link is remembered, then removed from the address. A conversation missing from the last
+   * list of the session (the page opened it before the fresh list came, then gave up) is looked for in the fresh list
+   * and its next pages; a client without a conversation gets one.
+   */
   private openRequestedConversation(): boolean {
     if (this.embeddedMode || this.panelMode) return false;
     const tree = this.router.parseUrl(this.router.url);
     const conversationId = tree.queryParams['conversationId'];
     const clientId = tree.queryParams['clientId'];
     if (!conversationId && !clientId) return false;
+    // The same link seen twice (the end of the first navigation comes after the page opened it): handled once.
+    const key = `${conversationId || ''}|${clientId || ''}`;
+    if (key === this.lastRequestKey && Date.now() - this.lastRequestAt < 3000) return true;
+    this.lastRequestKey = key;
+    this.lastRequestAt = Date.now();
     if (this.isClientUser) this.clientOpenedDirectly = true;
 
-    const target = conversationId
-      ? this.conversations.find((conv) => conv.id === conversationId)
-      : this.findExistingPrivateConversation(clientId);
-    if (target) {
-      this.selectConversation(target);
-    } else if (clientId) {
-      const client = this.allClients.find((item) => String(item.id) === String(clientId));
-      if (client) this.startPrivateChat(client);
-    }
+    this.requestedConversationId = conversationId ? String(conversationId) : null;
+    this.requestedClientId = !conversationId && clientId ? String(clientId) : null;
 
     delete tree.queryParams['conversationId'];
     delete tree.queryParams['clientId'];
     void this.router.navigateByUrl(tree, { replaceUrl: true });
+
+    this.resolveRequestedConversation();
     return true;
+  }
+
+  private resolveRequestedConversation(): void {
+    const conversationId = this.requestedConversationId;
+    const clientId = this.requestedClientId;
+    if (!conversationId && !clientId) return;
+
+    const target = conversationId
+      ? this.conversations.find((conv) => conv.id === conversationId)
+      : this.findExistingPrivateConversation(clientId!);
+    if (target) {
+      this.requestedConversationId = null;
+      this.requestedClientId = null;
+      this.selectConversation(target);
+      return;
+    }
+    // Only the last list of the session so far: the fresh list decides (see ngOnInit).
+    if (!this.listFromServer) return;
+    this.requestedConversationId = null;
+    this.requestedClientId = null;
+
+    if (conversationId) {
+      this.findConversation(conversationId).pipe(takeUntil(this.destroy$)).subscribe((conv) => {
+        if (!conv) return;
+        this.enrichConversationsInBackground();
+        this.selectConversation(conv);
+      });
+      return;
+    }
+    if (this.isClientUser) return;
+    const client = this.allClients.find((item) => String(item.id) === String(clientId));
+    this.startPrivateChat(client ?? ({ id: clientId } as Client));
   }
 
   private openExpandedConversation(): void {
@@ -969,6 +1189,41 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     return this.conversations.filter(c => c.name?.toLowerCase().includes(t));
   }
 
+  // ── Search in the messages (audit 2026-12-25: the search looked at the names only) ──
+  private readonly searchInput$ = new Subject<string>();
+  searchHits: ChatSearchHit[] = [];
+  searchingMessages = false;
+
+  onSearchChange(term: string): void {
+    if (term.trim().length < 2) this.searchHits = [];
+    this.searchInput$.next(term || '');
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.onSearchChange('');
+  }
+
+  /** Name of the conversation of a message found (the list may not have it yet). */
+  searchHitConversationName(hit: ChatSearchHit): string {
+    return this.conversations.find(conv => conv.id === hit.conversationId)?.name || hit.senderName || '';
+  }
+
+  searchHitTime(hit: ChatSearchHit): string {
+    return this.formatChatTimestamp(hit.createdAt);
+  }
+
+  /** A message found: its conversation opens (looked for in the next pages if needed). */
+  openSearchHit(hit: ChatSearchHit): void {
+    if (!hit?.conversationId) return;
+    this.findConversation(hit.conversationId).pipe(takeUntil(this.destroy$)).subscribe((conv) => {
+      if (!conv) return;
+      this.enrichConversationsInBackground();
+      this.clientOpenedDirectly = false;
+      this.selectConversation(conv);
+    });
+  }
+
   get convListForDebug(): Conversation[] {
     return this.conversations;
   }
@@ -1001,8 +1256,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      this.wsService.subscribeToConversation(conv.id);
      this.loadMessages(conv.id);
      this.loadCoachWorkingHours(conv);
-     // Scheduled messages are a coach tool: a client never sees them.
-     if (this.canCreateChats) this.loadAutoMessageSequences(conv.id);
+     // Scheduled messages are a coach tool: a client never sees them, an assistant of the team is refused them.
+     if (this.canUseCoachTools) this.loadAutoMessageSequences(conv.id);
+     this.groupPanelOpen = false;
      if (conv.isGroup && conv.memberIds?.length) {
        this.resolveGroupMembers(conv.memberIds);
      }
@@ -1041,7 +1297,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
        this.displayMessages = this.displayMessages.map((m: any) => ({
          ...m,
          sender: {
-           name: this.getUserName(m.senderId),
+           name: m.senderName || this.getUserName(m.senderId),
            avatar: this.getUserAvatar(m.senderId),
            initials: this.getInitials(m.senderId)
          }
@@ -1063,10 +1319,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
             if (this.selectedConv?.id !== conversationId) return;
             const content = pageDto.content || [];
             if (opening) this.messagesHasMore = content.length >= ChatComponent.MESSAGES_PAGE_SIZE;
-            if (content.length === 0) {
-              console.log('No stored messages received');
-              return;
-            }
+            if (content.length === 0) return;
             MESSAGES_SNAPSHOT.set(conversationId, [...content]);
             const loadedMessages = [...content]
              .reverse()
@@ -1143,8 +1396,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
        timestamp: this.formatChatTimestamp(msg.createdAt),
        isRead: true,
        sender: {
-         name: this.getUserName(msg.senderId),
-         avatar: this.getUserAvatar(msg.senderId),
+         // An assistant of the team is named by the server (never the client's name, never a piece of id).
+         name: msg.senderName || this.getUserName(msg.senderId),
+         avatar: msg.senderRole === 'ASSISTANT' ? '' : this.getUserAvatar(msg.senderId),
          initials: this.getInitials(msg.senderId)
        }
 };
@@ -1193,7 +1447,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
      const optimisticIndex = this.displayMessages.findIndex((message: any) =>
        message.optimistic &&
-       message.senderId === msg.senderId &&
+       // An assistant of the team writes under its own id (the page works with the head coach's id).
+       (message.senderId === msg.senderId || (this.inTeamSpace && msg.senderRole === 'ASSISTANT')) &&
        message.type === this.normalizeMessageType(msg.type) &&
        message.text === (msg.content || '') &&
 (!msg.attachmentName || message.attachmentName === msg.attachmentName)
@@ -1218,6 +1473,34 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
      this.displayMessages = [...this.displayMessages, mappedMessage];
      this.prepareVoicePlayback(mappedMessage);
      this.prepareImagePlayback(mappedMessage);
+   }
+
+   /**
+    * The answer of the server for a message sent from here: it takes the place of the local copy (« Sending… »),
+    * found by its local id. Audit 2026-12-25: for an assistant the sender of the answer is the assistant, not the head
+    * coach of the local copy: the copy was never matched, the message showed twice, one stuck on « Sending… ».
+    * The live copy (same server id) may have come first: the local copy is then dropped.
+    */
+   private settleOptimisticMessage(optimisticId: string, saved: ChatMessage): void {
+     const optimisticIndex = this.displayMessages.findIndex((message: any) => message.id === optimisticId);
+     const alreadyShown = !!saved.id && this.displayMessages.some((message: any) => message.id === saved.id);
+     if (optimisticIndex === -1 || alreadyShown) {
+       if (optimisticIndex !== -1) {
+         this.displayMessages = this.displayMessages.filter((_: any, index: number) => index !== optimisticIndex);
+       }
+       this.upsertDisplayMessage(saved);
+       return;
+     }
+     const optimisticMessage = this.displayMessages[optimisticIndex];
+     const mappedMessage = this.mapMessageToUi(saved);
+     mappedMessage.uiKey = optimisticMessage.uiKey || optimisticMessage.id;
+     mappedMessage.playbackUrl = optimisticMessage.playbackUrl || mappedMessage.playbackUrl;
+     mappedMessage.imageUrl = optimisticMessage.imageUrl || optimisticMessage.attachmentUrl || mappedMessage.imageUrl;
+     this.displayMessages = this.displayMessages.map((message: any, index: number) =>
+       index === optimisticIndex ? mappedMessage : message
+     );
+     this.prepareVoicePlayback(mappedMessage);
+     this.prepareImagePlayback(mappedMessage, this.isImageAttachment(mappedMessage));
    }
 
    trackTimelineEntry(_: number, entry: any): string {
@@ -1467,14 +1750,28 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         next: (savedMessage) => {
           this.updateConversationPreview({ ...savedMessage, conversationId });
           if (this.selectedConv?.id !== conversationId) return;
-          this.upsertDisplayMessage(savedMessage);
+          this.settleOptimisticMessage(optimisticMessage.id, { ...savedMessage, conversationId });
           this.scrollPending = true;
         },
         error: (err) => {
-          console.error('Message send failed:', err);
+          console.error('Message send failed, status', err?.status);
           this.updateDisplayDeliveryStatus(optimisticMessage.id, 'failed');
+          this.showSendError(err);
         }
       });
+  }
+
+  /**
+   * Why a message was not sent, when it is worth saying: too many messages at once (HTTP 429), read only access in
+   * the team. Otherwise the bubble's « Failed · Retry » is enough.
+   */
+  private showSendError(err: any): void {
+    const code = String(err?.error?.code || '');
+    if (err?.status === 429 || code === 'CHAT_TOO_MANY_MESSAGES') {
+      this.showAttachmentError(this.translate.instant('CHAT_TOO_MANY_MESSAGES'));
+    } else if (code === 'TEAM_MODULE_READ_ONLY') {
+      this.showAttachmentError(this.translate.instant('CHAT_READ_ONLY'));
+    }
   }
 
   retryMessage(message: any): void {
@@ -1509,7 +1806,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
     if (!this.isAcceptedDocument(file)) {
       this.pendingDocument = null;
-      this.showAttachmentError('Format non accepté. Formats acceptés : PDF, Word, Excel, PowerPoint, JPG, PNG, WEBP.');
+      this.showAttachmentError(this.translate.instant('CHAT_FILE_FORMAT_NOT_ACCEPTED'));
       return;
     }
 
@@ -1586,12 +1883,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
       this.recordingTimer = setInterval(() => {
         this.recordingSeconds += 1;
+        // Audit 2026-12-25: 5 minutes at most; the voice message then stops and is sent.
+        if (this.recordingSeconds >= MAX_VOICE_SECONDS) this.stopVoiceRecording();
       }, 1000);
 
       this.mediaRecorder.start();
-    } catch (err) {
-      console.error('Microphone permission denied or unavailable:', err);
+    } catch (err: any) {
+      console.error('Microphone unavailable:', err?.name);
       this.cleanupRecording();
+      // Audit 2026-12-25: a refused microphone said nothing.
+      const refused = err?.name === 'NotAllowedError' || err?.name === 'SecurityError';
+      this.showAttachmentError(this.translate.instant(refused ? 'CHAT_MIC_DENIED' : 'CHAT_MIC_UNAVAILABLE'));
     }
   }
 
@@ -1854,7 +2156,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
           };
           this.updateConversationPreview(normalizedMessage);
           if (this.selectedConv?.id === conversationId) {
-            this.upsertDisplayMessage(normalizedMessage);
+            this.settleOptimisticMessage(optimisticMessage.id, normalizedMessage);
             this.scrollPending = true;
           }
           if (type !== 'VOICE' && !this.isImageAttachment(normalizedMessage) && optimisticMessage.attachmentUrl?.startsWith('blob:')) {
@@ -1862,8 +2164,12 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
           }
         },
         error: (err) => {
-          console.error('Attachment upload failed:', err);
+          console.error('Attachment upload failed, status', err?.status);
           this.updateDisplayDeliveryStatus(optimisticMessage.id, 'failed');
+          if (err?.status === 429 || err?.error?.code === 'CHAT_TOO_MANY_MESSAGES' || err?.error?.code === 'TEAM_MODULE_READ_ONLY') {
+            this.showSendError(err);
+            return;
+          }
           const serverMessage = typeof err?.error === 'string'
             ? err.error
             : (err?.error?.error || err?.error?.message || err?.error?.detail);
@@ -1888,12 +2194,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
     const idx = this.conversations.findIndex(c => c.id === conversationId);
     if (idx !== -1) {
-      this.conversations[idx] = {
+      const updated = {
         ...this.conversations[idx],
         lastMessage: content,
         lastMessageAt: new Date().toISOString(),
       };
-      this.conversations = [...this.conversations];
+      // The most recent conversation first.
+      this.conversations = [updated, ...this.conversations.filter((_, index) => index !== idx)];
     }
   }
 
@@ -1946,7 +2253,6 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   startPrivateChat(client: Client): void {
-    console.log('🟡 [startPrivateChat] selected client:', client);
     const existingConversation = this.findExistingPrivateConversation(client.id);
 
     if (existingConversation) {
@@ -1956,16 +2262,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }
 
     const request = { coachId: this.currentUserId, clientId: client.id };
-    console.log('🟡 [startPrivateChat] request:', request);
     this.chatService.createConversation(request).pipe(
       takeUntil(this.destroy$),
-      switchMap((conv: Conversation) => {
-        console.log('🟡 [startPrivateChat] created conv (before enrich):', JSON.parse(JSON.stringify(conv)));
-        return this.enrichConversation(conv);
-      })
+      switchMap((conv: Conversation) => this.enrichConversation(conv))
     ).subscribe({
       next: (conv: Conversation) => {
-        console.log('🟡 [startPrivateChat] enriched conv:', JSON.parse(JSON.stringify(conv)));
         const existingAfterCreate = this.findExistingPrivateConversation(client.id);
         const conversationToOpen = existingAfterCreate || conv;
 
@@ -2025,27 +2326,164 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     return client ? client.name.split(' ')[0] : '';
   }
 
+  /** Audit 2026-12-25 (15): a double click made two groups; a failure said nothing. */
+  isCreatingGroup = false;
+  groupError = '';
+
   createGroup(): void {
-    if (!this.groupName.trim() || this.selectedClientIds.length < 2) return;
+    if (this.isCreatingGroup || !this.groupName.trim() || this.selectedClientIds.length < 2) return;
+    this.isCreatingGroup = true;
+    this.groupError = '';
 
     this.chatService.createGroupConversation({
       name: this.groupName.trim(),
       memberIds: [this.currentUserId, ...this.selectedClientIds]
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    }).pipe(takeUntil(this.destroy$), finalize(() => { this.isCreatingGroup = false; })).subscribe({
       next: (newConv) => {
-        this.conversations = [newConv, ...this.conversations];
+        this.conversations = this.dedupeConversations([newConv, ...this.conversations]);
+        this.filteredConversationsCache = this.conversations;
+        this.wsService.subscribeToConversation(newConv.id);
         this.selectConversation(newConv);
         this.closeModals();
       },
-      error: (err) => console.error('Error creating group:', err)
+      error: (err) => {
+        console.error('Error creating group, status', err?.status);
+        this.groupError = this.serverErrorText(err, 'CHAT_GROUP_CREATE_FAILED');
+      }
     });
   }
 
   private _resetGroupForm(): void {
+    if (this.isCreatingGroup) return;
     this.groupName       = '';
     this.groupSearchTerm = '';
     this.selectedClientIds = [];
     this.groupSelectAll  = false;
+    this.groupError = '';
+  }
+
+  /**
+   * The reason given by the server for a refusal when there is one (`message`), else the translated fallback.
+   * A team refusal and a server error (5xx) always get the fallback (never a technical text).
+   */
+  private serverErrorText(err: any, fallbackKey: string): string {
+    const status = Number(err?.status || 0);
+    const code = String(err?.error?.code || '');
+    if (code.startsWith('TEAM_')) return this.translate.instant('CHAT_TEAM_REFUSED');
+    if (status === 0) return this.translate.instant('CHAT_NETWORK_ERROR');
+    const message = typeof err?.error === 'string' ? err.error : (err?.error?.message || err?.error?.detail || err?.error?.error);
+    if (status >= 400 && status < 500 && typeof message === 'string' && message.trim() && message.length < 300) return message.trim();
+    return this.translate.instant(fallbackKey);
+  }
+
+  // ── Manage a group (the coach of the group): rename, add / remove a client, delete ──
+  groupPanelOpen = false;
+  groupRename = '';
+  groupAddClientId = '';
+  groupBusy = false;
+  groupManageError = '';
+  confirmGroupDelete = false;
+
+  /** The coach who made the group manages it (an assistant of the team is refused by the server). */
+  get canManageSelectedGroup(): boolean {
+    const conv = this.selectedConv;
+    return !!conv && conv.isGroup && this.canUseCoachTools && !this.embeddedMode
+      && (!conv.coachId || conv.coachId === this.currentUserId);
+  }
+
+  /** The members of the group that can be removed: the clients, never the coach. */
+  get removableGroupMembers(): Member[] {
+    const coachId = this.selectedConv?.coachId || this.currentUserId;
+    const resolved = new Map(this.selectedConvMembers.map(member => [member.id, member]));
+    return (this.selectedConv?.memberIds || [])
+      .filter(id => id && id !== coachId && id !== this.currentUserId)
+      .map(id => resolved.get(id) || { id, name: this.allClients.find(c => c.id === id)?.name || '…', avatar: '' });
+  }
+
+  /** Clients that can be added: the coach's contacts not in the group yet. */
+  get groupAddableClients(): Client[] {
+    const members = new Set(this.selectedConv?.memberIds || []);
+    return this.allClients.filter(client => !members.has(client.id));
+  }
+
+  openGroupPanel(): void {
+    if (!this.canManageSelectedGroup) return;
+    this.groupPanelOpen = true;
+    this.groupRename = this.selectedConv?.name || '';
+    this.groupAddClientId = '';
+    this.groupManageError = '';
+    this.confirmGroupDelete = false;
+  }
+
+  closeGroupPanel(): void {
+    if (this.groupBusy) return;
+    this.groupPanelOpen = false;
+    this.confirmGroupDelete = false;
+  }
+
+  /** The group as the server returned it: the list, the header and the members follow. */
+  private applyGroupUpdate(updated: Conversation | null | undefined): void {
+    const current = this.selectedConv;
+    if (!current) return;
+    const merged = { ...current, ...(updated || {}), avatar: current.avatar, isGroup: true, messages: current.messages } as Conversation;
+    this.conversations = this.conversations.map(conv => conv.id === merged.id ? { ...conv, name: merged.name, memberIds: merged.memberIds } as Conversation : conv);
+    this.filteredConversationsCache = this.conversations;
+    this.selectedConv = merged;
+    if (merged.memberIds?.length) this.resolveGroupMembers(merged.memberIds);
+  }
+
+  saveGroupName(): void {
+    const conv = this.selectedConv;
+    const name = this.groupRename.trim();
+    if (!conv || !name || name === conv.name || this.groupBusy) return;
+    this.runGroupAction(this.chatService.renameGroup(conv.id, name), (updated) => this.applyGroupUpdate(updated ?? { ...conv, name }));
+  }
+
+  addGroupMember(): void {
+    const conv = this.selectedConv;
+    const clientId = this.groupAddClientId;
+    if (!conv || !clientId || this.groupBusy) return;
+    this.runGroupAction(this.chatService.addUserToConversation(conv, clientId), (updated) => {
+      this.groupAddClientId = '';
+      this.applyGroupUpdate(updated ?? { ...conv, memberIds: [...(conv.memberIds || []), clientId] });
+    });
+  }
+
+  removeGroupMember(member: Member): void {
+    const conv = this.selectedConv;
+    if (!conv || !member?.id || this.groupBusy) return;
+    this.runGroupAction(this.chatService.removeGroupMember(conv.id, member.id), (updated) =>
+      this.applyGroupUpdate(updated ?? { ...conv, memberIds: (conv.memberIds || []).filter(id => id !== member.id) }));
+  }
+
+  /** First click asks to confirm; the second deletes (the group leaves the list of everyone). */
+  deleteGroup(): void {
+    const conv = this.selectedConv;
+    if (!conv || this.groupBusy) return;
+    if (!this.confirmGroupDelete) { this.confirmGroupDelete = true; return; }
+    this.runGroupAction(this.chatService.deleteGroup(conv.id), () => {
+      this.conversations = this.conversations.filter(item => item.id !== conv.id);
+      this.filteredConversationsCache = this.conversations;
+      MESSAGES_SNAPSHOT.delete(conv.id);
+      this.groupPanelOpen = false;
+      this.confirmGroupDelete = false;
+      this.selectedConv = null;
+      this.displayMessages = [];
+      this.chatService.notifyConversationOpened(null);
+      if (this.isMobile) this.showList = true;
+    });
+  }
+
+  private runGroupAction<T>(request: Observable<T>, done: (result: T) => void): void {
+    this.groupBusy = true;
+    this.groupManageError = '';
+    request.pipe(takeUntil(this.destroy$), finalize(() => { this.groupBusy = false; })).subscribe({
+      next: (result) => done(result),
+      error: (err) => {
+        console.error('Group change failed, status', err?.status);
+        this.groupManageError = this.serverErrorText(err, 'CHAT_GROUP_CHANGE_FAILED');
+      }
+    });
   }
 
   // ── Message to all clients ────────────────────────────────────────────────
@@ -2054,9 +2492,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     return this.allClients.filter(c => c.active === true);
   }
 
-  /** The contacts list is read 100 at a time: beyond that, "all" still reaches everyone but the count is unknown. */
+  /** Every page of contacts read: the count of « all » is exact. */
   get broadcastAllCountKnown(): boolean {
-    return this.allClients.filter(c => c.active !== undefined).length < 100;
+    return this.allClientsComplete;
   }
 
   filteredBroadcastClients(): Client[] {
@@ -2091,24 +2529,61 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       && (this.broadcastPickClients ? this.broadcastSelectedIds.length > 0 : this.broadcastClients.length > 0);
   }
 
+  /**
+   * One sending = one requestId: a click again on « Send » after a network failure (same text, same people) reuses it,
+   * so the server never sends twice; it gives back the result of the first sending.
+   */
+  private broadcastRequestId = '';
+  private broadcastRequestKey = '';
+
   sendBroadcast(): void {
     if (!this.canSendBroadcast()) return;
+    const content = this.broadcastText.trim();
+    const clientIds = this.broadcastPickClients ? [...this.broadcastSelectedIds] : null;
+    const key = JSON.stringify([content, clientIds]);
+    if (key !== this.broadcastRequestKey || !this.broadcastRequestId) {
+      this.broadcastRequestKey = key;
+      this.broadcastRequestId = newRequestId();
+    }
+    this.dispatchBroadcast(content, clientIds, this.broadcastRequestId);
+  }
+
+  /** « Retry » after a sending with failures: only the clients it did not reach, as a new sending. */
+  retryBroadcast(): void {
+    const failed = this.broadcastResult?.failedClientIds || [];
+    const content = this.broadcastText.trim();
+    if (this.isSendingBroadcast || !failed.length || !content) return;
+    this.broadcastRequestKey = '';
+    this.dispatchBroadcast(content, [...failed], newRequestId());
+  }
+
+  get canRetryBroadcast(): boolean {
+    return !!this.broadcastResult && this.broadcastResult.failed > 0 && !!this.broadcastResult.failedClientIds?.length;
+  }
+
+  private dispatchBroadcast(content: string, clientIds: string[] | null, requestId: string): void {
     this.isSendingBroadcast = true;
     this.broadcastError = '';
-    this.chatService.broadcastToClients({
-      content: this.broadcastText.trim(),
-      clientIds: this.broadcastPickClients ? [...this.broadcastSelectedIds] : null
-    }).pipe(
+    this.chatService.broadcastToClients({ content, clientIds, requestId }).pipe(
       takeUntil(this.destroy$),
       finalize(() => { this.isSendingBroadcast = false; })
     ).subscribe({
       next: (result) => {
-        this.broadcastResult = result;
+        // A retry adds to what the first sending reached.
+        const previous = clientIds && this.broadcastResult ? this.broadcastResult : null;
+        this.broadcastResult = previous ? {
+          sent: previous.sent + (result?.sent || 0),
+          skipped: previous.skipped + (result?.skipped || 0),
+          failed: result?.failed || 0,
+          failedClientIds: result?.failedClientIds || [],
+        } : result;
         // The new private conversations (and the last message of the others) appear in the list.
         this.loadConversations().pipe(takeUntil(this.destroy$)).subscribe(() => this.enrichConversationsInBackground());
       },
-      error: () => {
-        this.broadcastError = this.translate.instant('BROADCAST_ERROR');
+      error: (err) => {
+        this.broadcastError = err?.status === 429 || err?.error?.code === 'CHAT_TOO_MANY_MESSAGES'
+          ? this.translate.instant('CHAT_TOO_MANY_MESSAGES')
+          : this.translate.instant('BROADCAST_ERROR');
       }
     });
   }
@@ -2120,6 +2595,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.broadcastSelectedIds = [];
     this.broadcastResult = null;
     this.broadcastError = '';
+    this.broadcastRequestId = '';
+    this.broadcastRequestKey = '';
   }
 
   private readonly autoMessagesLoading = new Set<string>();
@@ -2154,8 +2631,24 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       });
   }
 
+  /** Why the scheduled message was refused (the reason of the server, audit 2026-12-25). */
+  autoSequenceError = '';
+
+  /** The refusal of a scheduled message, in the page's language for the known codes. */
+  private autoMessageErrorText(err: any, fallbackKey: string): string {
+    const code = String(err?.error?.code || '');
+    const known: Record<string, string> = {
+      AUTO_MESSAGE_DATE_PAST: 'AUTO_MESSAGE_ERROR_DATE_PAST',
+      AUTO_MESSAGE_CONVERSATION_CLOSED: 'AUTO_MESSAGE_ERROR_CONVERSATION_CLOSED',
+    };
+    if (known[code]) return this.translate.instant(known[code]);
+    if (err?.status === 429 || code === 'CHAT_TOO_MANY_MESSAGES') return this.translate.instant('CHAT_TOO_MANY_MESSAGES');
+    return this.serverErrorText(err, fallbackKey);
+  }
+
   openAutoMessageModal(sequence?: AutoMessageSequence): void {
-    if (!this.canCreateChats) return;
+    if (!this.canUseCoachTools) return;
+    if (sequence && this.isStoppedSequence(sequence)) return;
     if (!this.selectedConv) return;
 
     this.showManageAutoMessages = false;
@@ -2186,7 +2679,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   openManageAutoMessages(): void {
-    if (!this.canCreateChats) return;
+    if (!this.canUseCoachTools) return;
     if (!this.selectedConv) return;
     this.showAutoMessageModal = false;
     this.showManageAutoMessages = true;
@@ -2238,8 +2731,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         error: (err) => {
-          console.error('Error deleting auto message sequence:', err);
+          console.error('Error deleting auto message sequence, status', err?.status);
           this.autoMessagesByConversation = { ...this.autoMessagesByConversation, [conversationId]: before };
+          this.autoSequenceError = this.autoMessageErrorText(err, 'AUTO_MESSAGE_DELETE_FAILED');
         }
       });
   }
@@ -2252,11 +2746,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     if (!file || this.autoSequenceItems.length >= 3) return;
 
     if (!this.isAcceptedDocument(file)) {
-      this.showAttachmentError('Format non accepté. Formats acceptés : PDF, Word, Excel, PowerPoint, JPG, PNG, WEBP.');
+      this.showAttachmentError(this.translate.instant('CHAT_FILE_FORMAT_NOT_ACCEPTED'));
       return;
     }
     if (file.size > this.maxAttachmentSize) {
-      this.showAttachmentError('File is too large. Maximum size is 20 MB.');
+      this.showAttachmentError(this.translate.instant('FILE_TOO_LARGE'));
       return;
     }
 
@@ -2280,7 +2774,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         },
         error: (err) => {
           this.isUploadingAutoAttachment = false;
-          console.error('Auto message attachment upload failed:', err);
+          console.error('Auto message attachment upload failed, status', err?.status);
+          this.showAttachmentError(this.autoMessageErrorText(err, 'AUTO_MESSAGE_FILE_FAILED'));
         }
       });
   }
@@ -2295,6 +2790,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     if (!this.selectedConv || !this.canSaveAutoSequence() || this.isSavingAutoSequence) return;
 
     this.isSavingAutoSequence = true;
+    this.autoSequenceError = '';
     const conversationId = this.selectedConv.id;
     const request: AutoMessageSequenceRequest = {
       conversationId,
@@ -2330,7 +2826,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         },
         error: (err) => {
           this.isSavingAutoSequence = false;
-          console.error('Error saving auto message sequence:', err);
+          console.error('Error saving auto message sequence, status', err?.status);
+          this.autoSequenceError = this.autoMessageErrorText(err, 'AUTO_MESSAGE_SAVE_FAILED');
         }
       });
   }
@@ -2505,6 +3002,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   formatAutoSequenceStatus(sequence: AutoMessageSequence): string {
+    if (this.isStoppedSequence(sequence)) return this.stoppedSequenceLabel(sequence);
     const value = sequence.status || 'ACTIVE';
     return value.charAt(0) + value.slice(1).toLowerCase();
   }
@@ -2533,6 +3031,45 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.autoSequenceDateTouched = false;
     this.autoSequenceTimeTouched = false;
     this.autoMessageDraftTouched = false;
+    this.autoSequenceError = '';
+  }
+
+  // ── Pictures of the scheduled messages ────────────────────────────────────
+  /**
+   * Audit 2026-12-25: the picture of a scheduled message was an <img> on the stable link of the server, which needs
+   * the person's token: it always showed broken. The file is read with the token, shown from the browser's memory.
+   */
+  private readonly scheduledThumbs = new Map<string, string>();
+  private readonly scheduledThumbsLoading = new Set<string>();
+  private readonly scheduledThumbsFailed = new Set<string>();
+
+  scheduledThumb(item: AutoMessageItemDto): string {
+    const link = item?.attachmentUrl || '';
+    if (!link) return '';
+    if (link.startsWith('blob:') || link.startsWith('data:')) return link;
+    const known = this.scheduledThumbs.get(link);
+    if (known) return known;
+    if (!this.scheduledThumbsLoading.has(link) && !this.scheduledThumbsFailed.has(link)) {
+      this.scheduledThumbsLoading.add(link);
+      this.chatService.getStoredFileBlob(link).pipe(takeUntil(this.destroy$)).subscribe({
+        next: (blob) => {
+          this.scheduledThumbsLoading.delete(link);
+          if (!blob || !blob.size) { this.scheduledThumbsFailed.add(link); return; }
+          const url = URL.createObjectURL(blob);
+          this.imageObjectUrls.add(url);
+          this.scheduledThumbs.set(link, url);
+        },
+        error: () => {
+          this.scheduledThumbsLoading.delete(link);
+          this.scheduledThumbsFailed.add(link);
+        }
+      });
+    }
+    return '';
+  }
+
+  scheduledThumbFailed(item: AutoMessageItemDto): boolean {
+    return !!item?.attachmentUrl && this.scheduledThumbsFailed.has(item.attachmentUrl);
   }
 
   openImagePreview(msg: any, event?: Event): void {

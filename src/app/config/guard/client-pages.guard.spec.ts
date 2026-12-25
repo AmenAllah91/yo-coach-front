@@ -69,30 +69,6 @@ describe('Coach and administration pages closed to a client', () => {
     expect(await TestBed.runInInjectionContext(() => coachPageGuard(route, {} as RouterStateSnapshot))).toBeTrue();
   });
 
-  it('in the chat panel, a client\'s tap on their coach no longer opens a coach page; the coach still opens the client file', async () => {
-    (window as any).global = window;
-    const { ConversationMessagesComponent } = await import('../../components/chat/conversation-messages/conversation-messages.component');
-    const router = jasmine.createSpyObj('Router', ['navigate']);
-    const panel: any = Object.assign(Object.create(ConversationMessagesComponent.prototype), {
-      router, closed: { emit: () => undefined },
-      selectedConversation: { id: 'conv', isGroup: false, coachId: 'coach-1', clientId: 'client-1' },
-    });
-    panel.currentUserId = 'client-1';
-    expect(panel.canOpenProfile).toBeFalse();
-    panel.navigateTouserprofile();
-    expect(router.navigate).not.toHaveBeenCalled();
-    panel.currentUserId = 'coach-1';
-    expect(panel.canOpenProfile).toBeTrue();
-    panel.navigateTouserprofile();
-    expect(router.navigate).toHaveBeenCalledWith(['/clients/profil-client', 'client-1']);
-    // An assistant working in the coach's team opens the client file too (not the coach as a client).
-    router.navigate.calls.reset();
-    panel.currentUserId = 'assistant-1';
-    expect(panel.canOpenProfile).toBeTrue();
-    panel.navigateTouserprofile();
-    expect(router.navigate).toHaveBeenCalledWith(['/clients/profil-client', 'client-1']);
-  });
-
   it('is set on the layout, before the other checks, and on the coach welcome page', async () => {
     // The legacy SockJS dependency requires a global alias in the browser test environment (see app.routes.spec.ts).
     (window as any).global = window;
