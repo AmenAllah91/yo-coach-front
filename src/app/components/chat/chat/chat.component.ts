@@ -953,6 +953,14 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
    selectConversation(conv: Conversation): void {
+     // Messages audit 2026-12-25 (G3): a voice message being recorded, a chosen file or a typed text belonged to the
+     // conversation that was open; they never follow the coach to the next one (the voice went to the wrong client).
+     if (this.selectedConv?.id !== conv.id) {
+       if (this.isRecording) this.cancelVoiceRecording();
+       this.pendingDocument = null;
+       this.messageText = '';
+       this.messageError = '';
+     }
      this.selectedConv = conv;
      this.chatService.notifyConversationOpened(conv.id);
      conv.unreadCount = 0;
@@ -1099,7 +1107,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         senderId: msg.senderId,
         senderRole: msg.senderRole || null,
         senderName: msg.senderName || null,
-        text: msg.content || '',
+        text: msg.removed ? this.translate.instant('CHAT_MESSAGE_REMOVED') : (msg.content || ''),
+        removed: !!msg.removed,
         type,
         callKind: (msg.type || '').toUpperCase() === 'AUDIO_CALL' ? 'audio' : 'video',
         attachmentUrl,
@@ -1421,19 +1430,23 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     optimisticMessage.retry = () => this.dispatchTextMessage(optimisticMessage, content);
     this.displayMessages = [...this.displayMessages, this.mapMessageToUi(optimisticMessage, true)];
     this.dispatchTextMessage(optimisticMessage, content);
-    this.updateLocalConversationLastMessage(content);
+    this.updateLocalConversationLastMessage(content, this.selectedConv.id);
     this.scrollPending = true;
   }
 
   private dispatchTextMessage(optimisticMessage: ChatMessage, content: string): void {
+    // Messages audit 2026-12-25 (G4): the message goes to, and shows in, the conversation it was written in, even if
+    // another one is open when the answer comes back (or when « Retry » is clicked).
+    const conversationId = optimisticMessage.conversationId;
     this.updateDisplayDeliveryStatus(optimisticMessage.id, 'sending');
     this.chatService
-      .sendMessage(this.selectedConv.id, content, this.currentUserId)
+      .sendMessage(conversationId, content, this.currentUserId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (savedMessage) => {
+          this.updateConversationPreview({ ...savedMessage, conversationId });
+          if (this.selectedConv?.id !== conversationId) return;
           this.upsertDisplayMessage(savedMessage);
-          this.updateConversationPreview(savedMessage);
           this.scrollPending = true;
         },
         error: (err) => {
@@ -1520,9 +1533,15 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     }
 
     if (!this.selectedConv) return;
+    const conversationId = this.selectedConv.id;
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Messages audit 2026-12-25 (G3): the coach changed conversation while the microphone was being asked.
+      if (this.selectedConv?.id !== conversationId) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       this.recordedChunks = [];
       this.mediaRecorder = new MediaRecorder(stream);
       this.recordingSeconds = 0;
@@ -1539,6 +1558,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         const file = new File([blob], `voice-${Date.now()}.webm`, { type: blob.type });
         const duration = this.recordingSeconds;
         this.cleanupRecording();
+        // Messages audit 2026-12-25 (G3): only into the conversation it was recorded for.
+        if (this.selectedConv?.id !== conversationId) return;
         this.uploadAttachment(file, 'VOICE', duration);
       };
 
@@ -1786,11 +1807,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   private dispatchAttachment(optimisticMessage: ChatMessage, file: File, type: 'VOICE' | 'DOCUMENT', durationSeconds?: number, content?: string): void {
+    // Messages audit 2026-12-25 (G4): bound to the conversation of the file, not to the one open when it ends.
+    const conversationId = optimisticMessage.conversationId;
     this.updateDisplayDeliveryStatus(optimisticMessage.id, 'sending');
 
     this.chatService
       .uploadAttachment(
-        this.selectedConv.id,
+        conversationId,
         this.currentUserId,
         type,
         file,
@@ -1806,10 +1829,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
             attachmentName: savedMessage.attachmentName || file.name,
             attachmentType: savedMessage.attachmentType || file.type,
             attachmentSize: savedMessage.attachmentSize || file.size,
+            conversationId,
           };
-          this.upsertDisplayMessage(normalizedMessage);
           this.updateConversationPreview(normalizedMessage);
-          this.scrollPending = true;
+          if (this.selectedConv?.id === conversationId) {
+            this.upsertDisplayMessage(normalizedMessage);
+            this.scrollPending = true;
+          }
           if (type !== 'VOICE' && !this.isImageAttachment(normalizedMessage) && optimisticMessage.attachmentUrl?.startsWith('blob:')) {
             URL.revokeObjectURL(optimisticMessage.attachmentUrl);
           }
@@ -1833,13 +1859,13 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
         ? `📎 ${msg.attachmentName || 'Document'}`
         : (msg.content || '');
 
-    this.updateLocalConversationLastMessage(preview);
+    this.updateLocalConversationLastMessage(preview, msg.conversationId);
   }
 
-  private updateLocalConversationLastMessage(content: string): void {
-    if (!this.selectedConv) return;
+  private updateLocalConversationLastMessage(content: string, conversationId: string | undefined): void {
+    if (!conversationId) return;
 
-    const idx = this.conversations.findIndex(c => c.id === this.selectedConv!.id);
+    const idx = this.conversations.findIndex(c => c.id === conversationId);
     if (idx !== -1) {
       this.conversations[idx] = {
         ...this.conversations[idx],
@@ -2553,13 +2579,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       error: (err) => {
         console.error('Document download failed:', err);
 
-        // fallback: open static URL if the download endpoint is not reachable
-        const fallbackUrl = this.resolveFileUrl
-          ? this.resolveFileUrl(attachmentUrl)
-          : attachmentUrl;
-        if (fallbackUrl) {
-          window.open(fallbackUrl, '_blank');
-        }
+        // Messages audit 2026-12-25 (G2): the link of a message is never opened as is (it could name another site,
+        // made to look like YoCoach). The file opens through the server only, or the person is told it failed.
+        this.showAttachmentError(this.translate.instant('CHAT_DOCUMENT_OPEN_FAILED'));
       }
     });
   }
