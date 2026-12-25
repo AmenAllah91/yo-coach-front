@@ -3586,6 +3586,20 @@
 .question-type-sep { height: 1px; margin: 5px 8px; background: light-dark(#e8edf3, #30353a); }
 
 .starter-panel { padding: 18px 16px 20px; }
+
+/* Empty questionnaire (2026-12-25): the ready-made questions open only on the coach's click. */
+.starter-open {
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: light-dark(#0f8fc7, #52b8e4);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.starter-open:hover, .starter-open:focus-visible { background: light-dark(#effaff, #1d3139); outline: none; }
 .starter-panel__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
 .starter-panel__head h3 { margin: 0; color: light-dark(#111827, #e8ecf6); font-size: 15px; font-weight: 750; }
 .starter-panel__head p { margin: 4px 0 0; color: light-dark(#6b7280, #a7abb4); font-size: 13px; }

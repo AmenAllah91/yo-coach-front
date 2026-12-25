@@ -7442,6 +7442,7 @@
   "CHECKIN_STARTER_ADD_MANY": "Add {{count}} questions",
   "CHECKIN_STARTER_ADD_NONE": "Tick at least one question",
   "CHECKIN_STARTER_SKIP": "Start from a blank page",
+  "CHECKIN_STARTER_OPEN": "Pick ready-made questions",
   "CHECKIN_STARTER_Q_WEEK": "How did your week go?",
   "CHECKIN_STARTER_Q_NUTRITION": "Did you follow your nutrition plan?",
   "CHECKIN_STARTER_OPT_PERFECT": "Perfectly",

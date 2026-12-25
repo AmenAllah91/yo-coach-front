@@ -52,60 +52,53 @@ describe('CreateFormComponent ready-made questions', () => {
     fixture.detectChanges();
   }
 
-  it('opens an empty check-in on the ready-made questions, the usual ones ticked', () => {
+  it('opens an empty questionnaire on a blank page, the ready-made questions behind a button', fakeAsync(() => {
     open();
-    expect(el().querySelector('.starter-panel')).not.toBeNull();
-    expect(el().querySelector('.fb-emptystate')).toBeNull();
-    expect(boxes().length).toBe(CHECK_IN_STARTERS.length);
-    expect(boxes().filter(b => b.checked).length).toBe(7);
-    expect(addButton().textContent!.trim()).toBe('Ajouter 7 questions');
-  });
-
-  it('does not save the check-in while the coach ticks', fakeAsync(() => {
-    open();
-    boxes()[0].click();
-    fixture.detectChanges();
+    expect(el().querySelector('.fb-emptystate')).not.toBeNull();
+    expect(boxes().length).toBe(0);
+    expect(el().querySelector('.starter-modal')).toBeNull();
     tick(2000);
-
-    expect(addButton().textContent!.trim()).toBe('Ajouter 6 questions');
     expect(api.createForm).not.toHaveBeenCalled();
     fixture.destroy();
   }));
 
-  it('adds the ticked ones as ordinary questions, then saves', fakeAsync(() => {
+  it('opens the ready-made questions on the coach click, nothing ticked, and adds the ticked ones', fakeAsync(() => {
     open();
-    addButton().click();
+    el().querySelector<HTMLButtonElement>('.starter-open')!.click();
+    fixture.detectChanges();
+
+    const modal = el().querySelector('.starter-modal')!;
+    expect(boxes(modal).length).toBe(CHECK_IN_STARTERS.length);
+    expect(boxes(modal).some(b => b.checked)).toBeFalse();
+    expect(addButton(modal).disabled).toBeTrue();
+
+    const weight = CHECK_IN_STARTERS.findIndex(s => s.id === 'weight');
+    boxes(modal)[weight].click();
+    fixture.detectChanges();
+    addButton(modal).click();
     fixture.detectChanges();
     tick(2000);
 
-    expect(component.questions.length).toBe(7);
-    expect(component.questions.find(q => q.text === 'Poids (kg)')?.type).toBe('number');
-    expect(el().querySelector('.starter-panel')).toBeNull();
+    expect(component.questions.length).toBe(1);
+    expect(component.questions[0].text).toBe('Poids (kg)');
+    expect(component.questions[0].type).toBe('number');
+    expect(el().querySelector('.starter-modal')).toBeNull();
     expect(api.createForm).toHaveBeenCalledTimes(1);
-    expect(api.createForm.calls.mostRecent().args[0].questions?.length).toBe(7);
     // This editor knows the 2026-12-03 settings: the server doesn't have to protect them.
     expect((api.createForm.calls.mostRecent().args[0] as any).editorVersion).toBe(2);
     fixture.destroy();
   }));
 
-  it('shows the usual add button when the coach starts from a blank page', () => {
+  it('offers in the window only the ones not added yet', () => {
     open();
-    el().querySelector<HTMLButtonElement>('.starter-actions__other')!.click();
-    fixture.detectChanges();
-
-    expect(el().querySelector('.starter-panel')).toBeNull();
-    expect(el().querySelector('.fb-emptystate')).not.toBeNull();
-  });
-
-  it('offers in the window only the ones not added yet, none ticked once the usual ones are in', () => {
-    open();
-    addButton().click();
+    component.starterPicks = new Set(['week', 'weight']);
+    component.addStarters();
     fixture.detectChanges();
     component.openStarterModal();
     fixture.detectChanges();
 
     const modal = el().querySelector('.starter-modal')!;
-    expect(boxes(modal).length).toBe(CHECK_IN_STARTERS.length - 7);
+    expect(boxes(modal).length).toBe(CHECK_IN_STARTERS.length - 2);
     expect(boxes(modal).some(b => b.checked)).toBeFalse();
     expect(addButton(modal).disabled).toBeTrue();
     expect(addButton(modal).textContent!.trim()).toBe('Cochez au moins une question');
@@ -115,7 +108,7 @@ describe('CreateFormComponent ready-made questions', () => {
     addButton(modal).click();
     fixture.detectChanges();
 
-    expect(component.questions.length).toBe(8);
+    expect(component.questions.length).toBe(3);
     expect(el().querySelector('.starter-modal')).toBeNull();
   });
 
