@@ -12,7 +12,7 @@ import {
   PaymentAccount,
   PaymentsSummary,
 } from 'app/service/client-payments.service';
-import { DurationUnit, PaymentFormat, copyText, fromDays, toDays } from '../payment-format';
+import { DurationUnit, PaymentFormat, copyText, fromDays, paymentStatusClass, paymentStatusKey, toDays } from '../payment-format';
 import { CANCEL_PAYMENT_REQUEST_QUESTION, deleteOfferQuestion, unlinkPaymentAccountQuestion } from '../payment-questions';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import {
@@ -54,6 +54,12 @@ interface OfferForm {
 })
 export class CoachPaymentsComponent implements OnInit, OnDestroy {
   readonly format: PaymentFormat;
+  readonly statusKey = paymentStatusKey;
+  readonly statusClass = paymentStatusClass;
+  /** 2026-12-25: why a payment is « En cours de traitement » or « À vérifier ». */
+  statusHint(p: ClientPayment): string {
+    return p.progress === 'PROCESSING' ? 'PAY_PENDING_PROCESSING_NOTE' : 'PAY_PENDING_TO_VERIFY_NOTE';
+  }
   readonly stripeKeysUrl = STRIPE_KEYS_URL;
   readonly paypalAppsUrl = PAYPAL_APPS_URL;
   /** « Coller » buttons, only when the browser can read what was copied. */
@@ -116,14 +122,24 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
     });
-    this.payments$.summary().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (summary) => (this.summary = summary),
-      error: () => (this.summary = null),
-    });
+    this.reloadSummary();
     this.payments$.offers().pipe(takeUntil(this.destroy$)).subscribe({
       next: (offers) => (this.offers = offers),
       error: () => (this.error = this.translate.instant('PAY_ERROR')),
     });
+    this.loadPayments(0);
+  }
+
+  private reloadSummary(): void {
+    this.payments$.summary().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (summary) => (this.summary = summary),
+      error: () => (this.summary = null),
+    });
+  }
+
+  /** The figures and the list read again (2026-12-25: after a key is removed, payments under way may be to verify). */
+  private reloadPayments(): void {
+    this.reloadSummary();
     this.loadPayments(0);
   }
 
@@ -195,6 +211,7 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
       next: (account) => {
         this.account = account;
         this.stripeBusy = false;
+        this.reloadPayments(); // 2026-12-25: payments under way may now be « À vérifier »
       },
       error: () => {
         this.stripeBusy = false;
@@ -270,6 +287,7 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
       next: (account) => {
         this.account = account;
         this.paypalBusy = false;
+        this.reloadPayments();
       },
       error: () => {
         this.paypalBusy = false;

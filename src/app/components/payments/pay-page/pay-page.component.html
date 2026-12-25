@@ -17,7 +17,9 @@
         <!-- Paid -->
         <div class="pp-center" *ngIf="p.status === 'PAID'">
           <i-feather name="check-circle" class="pp-big-icon pp-big-icon--ok"></i-feather>
-          <h1>{{ 'PAY_PUBLIC_PAID' | translate }}</h1>
+          <h1>{{ (p.test ? 'PAY_PUBLIC_TEST_PAID_TITLE' : 'PAY_PUBLIC_PAID') | translate }}</h1>
+          <!-- 2026-12-25: the coach's test mode: no real money was taken -->
+          <p class="pp-note pp-note--warn" *ngIf="p.test" role="note">{{ 'PAY_PUBLIC_TEST_PAID' | translate }}</p>
           <p *ngIf="p.paidUntil">{{ 'PAY_PUBLIC_PAID_UNTIL' | translate: { date: format.date(p.paidUntil) } }}</p>
           <p class="pp-muted">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</p>
           <!-- A new client (bought from the offer's public link): their account with the coach comes next. -->
@@ -33,6 +35,14 @@
         <div class="pp-center" *ngIf="p.status === 'CANCELLED'">
           <i-feather name="slash" class="pp-big-icon pp-big-icon--muted"></i-feather>
           <p>{{ (p.closedReason === 'CLIENT_LEFT' ? 'PAY_PUBLIC_CLIENT_LEFT' : 'PAY_PUBLIC_CLOSED') | translate: { coach: p.coachName } }}</p>
+        </div>
+
+        <!-- 2026-12-25: paid, the money on its way (a bank debit), or being checked by the coach: never paid twice -->
+        <div class="pp-center" *ngIf="p.status === 'PROCESSING' || p.status === 'TO_VERIFY'">
+          <i-feather name="clock" class="pp-big-icon pp-big-icon--muted"></i-feather>
+          <h1>{{ (p.status === 'PROCESSING' ? 'PAY_PUBLIC_PROCESSING_TITLE' : 'PAY_PUBLIC_CHECKING_TITLE') | translate }}</h1>
+          <p>{{ (p.status === 'PROCESSING' ? 'PAY_PUBLIC_PROCESSING' : 'PAY_PUBLIC_TO_VERIFY') | translate: { coach: p.coachName } }}</p>
+          <p class="pp-muted">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</p>
         </div>
 
         <!-- To pay -->
