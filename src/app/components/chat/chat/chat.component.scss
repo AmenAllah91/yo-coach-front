@@ -489,6 +489,17 @@
 .chat-send-btn:not(:disabled):hover { background: #44b4df; color: #fff; }
 .chat-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .chat-send-btn i-feather { width: 16px; height: 16px; display: block; }
+/* 2026-12-25: the coach's send button lit up only under the mouse, so it looked unusable while typing.
+   It now turns « Nuit lumineuse » as soon as there is text or a file to send. */
+.chat-send-btn.active:not(:disabled) {
+  background: var(--yc-btn-night);
+  box-shadow: var(--yc-btn-night-shadow);
+  color: #fff;
+}
+.chat-send-btn.active:not(:disabled):hover {
+  background: var(--yc-btn-night-hover);
+  box-shadow: var(--yc-btn-night-shadow-hover);
+}
 
 /* ═══════════════════════════════════════════════
    EMPTY STATE
