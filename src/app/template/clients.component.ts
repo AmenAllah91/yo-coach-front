@@ -191,6 +191,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
         this.busyRequestId = null;
         this.showRequestError(error?.error?.code);
         this.loadJoinRequests();
+        // A closed request may give its invitation back to the invitations sent (G8).
+        this.loadInvitations();
       },
     });
   }
@@ -226,7 +228,10 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
   private showRequestError(code: string | undefined): void {
     if (code === 'CLIENT_LIMIT_REACHED') return;
+    // G8 (2026-12-25): JOIN_REQUEST_CONFIRMATION_NEEDED = the client still has another coach and never confirmed
+    // leaving them; the invitation is back among the invitations sent, to resend.
     const key = code === 'JOIN_REQUEST_CLIENT_HAS_COACH' ? 'JOIN.ERROR_CLIENT_HAS_COACH'
+      : code === 'JOIN_REQUEST_CONFIRMATION_NEEDED' ? 'JOIN.ERROR_CLIENT_MUST_CONFIRM'
       : code === 'JOIN_REQUEST_NOT_FOUND' ? 'JOIN.ERROR_REQUEST_GONE' : 'UNEXPECTED_ERROR_RETRY';
     this.toastService.error(this.translate.instant(key));
   }
@@ -284,6 +289,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.showRequests = false;
     this.openDropdownId = null;
     this.loadInvitations();
+    // The free slot decides whether « Resend » shows on a blocked invitation: kept up to date (G8).
+    this.loadJoinRequests();
   }
 
   /**
@@ -323,9 +330,13 @@ export class ClientsComponent implements OnInit, OnDestroy {
     }, 2000);
   }
 
-  /** 2026-11-23: never offered for an invitation blocked by the plan limit (CE refuses it while the plan is full). */
+  /**
+   * 2026-11-23: not offered for an invitation blocked by the plan limit while the plan is full (CE refuses it then).
+   * G8 (2026-12-25): offered again as soon as a slot is free (« full » of the join requests); without that information
+   * it is offered and CE answers INVITATION_BLOCKED_NO_SLOT if the plan is still full.
+   */
   canResend(invitation: CoachInvitation): boolean {
-    return invitation.status !== 'BLOCKED';
+    return invitation.status !== 'BLOCKED' || this.joinRequests?.full !== true;
   }
 
   resendInvitation(invitation: CoachInvitation): void {
@@ -339,8 +350,10 @@ export class ClientsComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         this.busyInvitationId = null;
-        this.toastService.error(this.translate.instant(
-          error?.error?.code === 'INVITATION_BLOCKED_NO_SLOT' ? 'INVITATION_BLOCKED_NO_SLOT' : 'UNABLE_TO_SEND_INVITATION'));
+        const noSlot = error?.error?.code === 'INVITATION_BLOCKED_NO_SLOT';
+        this.toastService.error(this.translate.instant(noSlot ? 'INVITATION_BLOCKED_NO_SLOT' : 'UNABLE_TO_SEND_INVITATION'));
+        // Still full: the slot information is refreshed, « Resend » hides again on the blocked invitations (G8).
+        if (noSlot) this.loadJoinRequests();
       },
     });
   }

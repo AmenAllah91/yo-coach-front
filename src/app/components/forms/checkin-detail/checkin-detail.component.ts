@@ -9,7 +9,7 @@ import { SectionLoaderComponent } from '@shared/components/section-loader/sectio
 import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 import { Answer, AnswerPhoto, QuestionType, Submission } from '../../../models/forms.model';
 import {
-  AssignmentsApiService, CheckinPreview, CheckinPreviewDelta, FormAssignment,
+  AssignmentsApiService, CheckinPreview, CheckinPreviewDelta, correctionPending, FormAssignment,
 } from '../services/assignments-api.service';
 import { FormDetails, FormsApiService } from '../services/forms-api.service';
 import { SubmissionsApiService } from '../services/submissions-api.service';
@@ -68,6 +68,8 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   @Output() reviewed = new EventEmitter<CheckinReviewed>();
   /** « Suivant à traiter » on a check-in already reviewed (or not answered yet). */
   @Output() next = new EventEmitter<void>();
+  /** « Annuler la demande de correction » done (G5 2026-12-25): the check-in as it is again (answered or reviewed). */
+  @Output() correctionCanceled = new EventEmitter<FormAssignment>();
 
   detail: Detail | null = null;
   loading = false;
@@ -75,6 +77,7 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   feedback = '';
   editingFeedback = false;
   saving = false;
+  cancelingCorrection = false;
   actionError: string | null = null;
 
   private ownPreview: CheckinPreview | null = null;
@@ -109,6 +112,33 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   get toReview(): boolean { return this.assignment?.status === 'SUBMITTED'; }
   get isReviewed(): boolean { return this.assignment?.status === 'REVIEWED'; }
   get isSubmitted(): boolean { return this.toReview || this.isReviewed; }
+  /**
+   * G5 2026-12-25: sent back for a correction, not corrected yet. Its answers are still the client's: they are shown
+   * (before, the check-in read « Pas encore rempli » with its questions only, as if nothing had been answered).
+   */
+  get correctionPending(): boolean { return correctionPending(this.assignment); }
+  /** The answers are shown: answered, or sent back for a correction. */
+  get showsAnswers(): boolean { return this.isSubmitted || this.correctionPending; }
+
+  /** « Correction demandée le 8 déc. » */
+  get correctionAskedOn(): string { return this.shortDate(this.assignment?.correctionRequestedAt); }
+
+  /** « Annuler la demande de correction »: the check-in is answered again, with these answers. */
+  cancelCorrection(): void {
+    if (!this.assignment || this.cancelingCorrection) return;
+    const id = this.assignment.id;
+    this.cancelingCorrection = true;
+    this.actionError = null;
+    this.assignmentsApi.cancelCorrection(id).pipe(finalize(() => (this.cancelingCorrection = false))).subscribe({
+      next: (updated) => {
+        if (this.assignment?.id !== id) return;
+        this.correctionCanceled.emit({ ...this.assignment, ...updated, formName: updated?.formName || this.assignment.formName });
+      },
+      error: (err) => {
+        this.actionError = err?.error?.message ?? this.translate.instant('CHK_CANCEL_CORRECTION_ERROR');
+      },
+    });
+  }
 
   private load(): void {
     const a = this.assignment;
@@ -123,14 +153,15 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
     this.editingFeedback = this.toReview;
     this.loading = true;
 
-    const answered = this.isSubmitted || !!a.submittedAt;
+    // Sent back for a correction (G5): the answers sent and their frozen questions too.
+    const answered = this.isSubmitted || !!a.submittedAt || this.correctionPending;
     // Answered: the questions frozen with these answers (the form may have been edited since).
     const form$ = answered ? this.formsApi.getFormById(a.formId, true, a.id) : this.formsApi.getFormById(a.formId, true);
     const submission$ = answered
       ? this.submissionsApi.getByAssignmentId(a.id, true).pipe(catchError(() => of(null as Submission | null)))
       : of(null as Submission | null);
 
-    if (answered && this.preview === undefined) {
+    if (this.isSubmitted && this.preview === undefined) {
       this.previewSub = this.assignmentsApi.ownerPreviews([a.id]).pipe(catchError(() => of({} as Record<string, CheckinPreview>)))
         .subscribe(byId => { if (this.loadedId === a.id) this.ownPreview = byId?.[a.id] ?? null; });
     }
@@ -228,7 +259,7 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
 
   /** Answers read under their question: texts, dates, photos, several ticked answers. */
   isBlock(question: DetailQuestion): boolean {
-    if (!this.isSubmitted) return true;
+    if (!this.showsAnswers) return true;
     if (question.type === QuestionType.TEXT) return !this.isNumber(question);
     return question.type === QuestionType.PHOTO || question.type === QuestionType.DATE
       || (question.type === QuestionType.MULTIPLE_CHOICE && !!question.multiple);

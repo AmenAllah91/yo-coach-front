@@ -15,6 +15,7 @@ import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/ass
 import {
   AssignResult,
   ClientSchedulePreview,
+  OverlapChoice,
   ProgramKind,
   affectedClientIds,
   changeSentence,
@@ -77,6 +78,8 @@ export class ModalAssignToclientComponent implements OnInit, OnDestroy {
   startDate = '';
   endDate = '';
   previews: Record<string, ClientSchedulePreview> = {};
+  /** A program already planned on the new dates (audit 2026-12-25, G9): moved after it, or removed if the coach ticks it. */
+  plannedConflict: OverlapChoice = 'SHIFT';
   checking = false;
   busy = false;
   clients: Client[] = [];
@@ -327,6 +330,7 @@ export class ModalAssignToclientComponent implements OnInit, OnDestroy {
       startDate: this.startDate,
       endDate: this.showEndDate ? this.endDate : null,
       clientIds,
+      plannedConflict: this.plannedConflict,
     }, names).subscribe({
       next: result => {
         this.busy = false;

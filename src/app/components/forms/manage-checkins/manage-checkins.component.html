@@ -185,7 +185,7 @@
               <span class="ck-missed-title">{{ 'CHK_MISSED_TITLE' | translate }}</span>
               <span class="count-pill neutral">{{ counts.missed }}</span>
             </button>
-            <button type="button" class="row-cta row-cta-danger" [disabled]="bulkBusy" (click)="removeRows(missedRows, $event)">
+            <button *ngIf="missedWithdrawable" type="button" class="row-cta row-cta-danger" [disabled]="bulkBusy" (click)="removeRows(missedRows, $event)">
               {{ 'CHK_REMOVE_ALL' | translate }}
             </button>
           </div>
@@ -285,7 +285,7 @@
                     [title]="'CHK_STOP_SCHEDULED_HINT' | translate" (click)="stopScheduled(row, $event)">
               {{ 'CHK_STOP_SCHEDULED' | translate }}
             </button>
-            <button *ngIf="row.tab === 'overdue'" class="action-btn action-danger" type="button" [disabled]="saving || bulkBusy"
+            <button *ngIf="row.tab === 'overdue' && !row.hasAnswers" class="action-btn action-danger" type="button" [disabled]="saving || bulkBusy"
                     (click)="cancelCheckIn(row, $event)" [title]="'CHK_CANCEL_CHECKIN' | translate" [attr.aria-label]="'CHK_CANCEL_CHECKIN' | translate">
               <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
             </button>
@@ -410,6 +410,7 @@
         [hasNext]="hasNextToReview"
         (reviewed)="onReviewed($event)"
         (next)="openSibling(1)"
+        (correctionCanceled)="onCorrectionCanceled($event)"
       ></app-checkin-detail>
 
       <div *ngIf="actionError" class="notice notice-error" role="alert">{{ actionError }}</div>
@@ -425,7 +426,7 @@
       <span *ngIf="queueLength > 1" class="keys-hint">{{ 'CHK_KEYS_HINT' | translate }}</span>
 
       <ng-container *ngIf="canRemind(selected)">
-        <button type="button" class="btn-cancel btn-danger" [disabled]="saving" (click)="cancelCheckIn(selected)">
+        <button *ngIf="!selected.hasAnswers" type="button" class="btn-cancel btn-danger" [disabled]="saving" (click)="cancelCheckIn(selected)">
           {{ 'CHK_CANCEL_CHECKIN' | translate }}
         </button>
         <button type="button" class="btn-reviewed" [class.is-done]="remindedToday(selected)"
