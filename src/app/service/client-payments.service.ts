@@ -19,6 +19,12 @@ export interface PaymentAccount {
   paypalClientIdHint: string | null;
   /** PayPal sandbox app: test mode, no real money. */
   paypalSandbox: boolean;
+  /**
+   * 2026-12-25: Stripe (or PayPal) refuses the linked key (deleted, rolled, permission taken away): clients cannot pay,
+   * and payments under way cannot be checked until the coach links a new key.
+   */
+  stripeKeyRefused?: boolean;
+  paypalKeyRefused?: boolean;
   currencies: string[];
   /** The currencies PayPal takes (the others: card only). */
   paypalCurrencies: string[];
@@ -66,10 +72,23 @@ export interface ClientPayment {
   coveredFrom: string | null;
   coveredUntil: string | null;
   renewal: boolean;
+  /** 2026-12-25: paid in test mode (Stripe test key, PayPal sandbox): no real money, never counted, no paid period. */
+  test?: boolean;
+  /**
+   * 2026-12-25, a payment still waiting: PROCESSING (the client paid, the money is on its way, e.g. a bank debit:
+   * confirmed automatically), TO_VERIFY (YoCoach cannot read it at Stripe or PayPal: the coach checks there). Neither
+   * can be paid again (no `payUrl`).
+   */
+  progress?: PaymentProgress | null;
 }
 
-/** PAID: a paid period covers today. PENDING: asked, nothing covers today. EXPIRED: paid before. NONE: never. */
-export type ClientPaymentState = 'PAID' | 'PENDING' | 'EXPIRED' | 'NONE';
+export type PaymentProgress = 'PROCESSING' | 'TO_VERIFY';
+
+/**
+ * PAID: a paid period covers today. PENDING: asked, nothing covers today. PROCESSING (2026-12-25): the payment asked is
+ * on its way or being checked. EXPIRED: paid before. NONE: never.
+ */
+export type ClientPaymentState = 'PAID' | 'PENDING' | 'PROCESSING' | 'EXPIRED' | 'NONE';
 
 export interface ClientPayments {
   state: ClientPaymentState;
@@ -84,6 +103,8 @@ export interface PaymentsSummary {
   pendingCount: number;
   pending: ClientPayment[];
   ended: { clientId: string; clientName: string | null; offerName: string; endedOn: string }[];
+  /** 2026-12-25: payments waiting that YoCoach cannot read (key refused or removed...): to check in Stripe or PayPal. */
+  toVerifyCount?: number;
 }
 
 export interface PaymentPage<T> {
@@ -101,7 +122,8 @@ export interface PublicPayment {
   amount: string;
   currency: string;
   durationDays: number;
-  status: PaymentStatus;
+  /** 2026-12-25: PROCESSING or TO_VERIFY: paid (or perhaps paid) and being confirmed: nothing to pay. */
+  status: PaymentStatus | PaymentProgress;
   paidUntil: string | null;
   card: boolean;
   paypal: boolean;
@@ -110,6 +132,8 @@ export interface PublicPayment {
   joinUrl: string | null;
   /** 2026-12-25: CANCELLED because the coach no longer coaches the client (archived, removed, another coach). */
   closedReason?: 'CLIENT_LEFT' | null;
+  /** 2026-12-25: paid in test mode: no real money was taken. */
+  test?: boolean;
 }
 
 /** The public buying page of an offer (no sign-in). */
