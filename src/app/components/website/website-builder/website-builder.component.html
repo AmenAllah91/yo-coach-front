@@ -7,9 +7,16 @@
         <h1>{{ 'COACH_WEBSITE' | translate }}</h1>
         <!-- 2026-12-25: while the coach's site is on its way, no « https://….yo-coach.app » nor « Non enregistré ». -->
         <span class="wb-address wb-address--loading" *ngIf="loading" aria-hidden="true"></span>
-        <button *ngIf="!loading" type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainEnabled && customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
-          <i-feather name="globe"></i-feather><span>{{ publicSiteUrl }}</span>
-        </button>
+        <div class="wb-address-row" *ngIf="!loading">
+          <button type="button" class="wb-address" [class.is-invalid]="!!slugError" (click)="setSection(customDomainEnabled && customDomainStatus === 'VERIFIED' ? 'domain' : 'address')">
+            <i-feather name="globe"></i-feather><span>{{ publicSiteUrl }}</span>
+          </button>
+          <!-- 2026-12-25: one click puts the site's link in the clipboard, to paste on Instagram, WhatsApp… -->
+          <button *ngIf="!slugError" type="button" class="wb-copy-link" [class.is-done]="copiedValue === publicSiteUrl" (click)="copyValue(publicSiteUrl)">
+            <i-feather [name]="copiedValue === publicSiteUrl ? 'check' : 'copy'"></i-feather>
+            <span>{{ (copiedValue === publicSiteUrl ? 'COPIED' : 'COPY_LINK') | translate }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
