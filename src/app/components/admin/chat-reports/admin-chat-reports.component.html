@@ -1,0 +1,51 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_CHAT_REPORTS' | translate }}</h1>
+      <p>{{ 'CHAT_REPORTS_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="load()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="cr-filters" role="tablist">
+      <button *ngFor="let f of filters" type="button" role="tab" class="cr-filter" [class.active]="filter === f.value"
+              [attr.aria-selected]="filter === f.value" (click)="setFilter(f.value)">
+        {{ f.label | translate }}<span class="cr-count" *ngIf="f.value === 'NEW' && unread">{{ unread }}</span>
+      </button>
+    </div>
+
+    <p *ngIf="error" class="notice warning" role="alert">{{ 'CHAT_REPORTS_ERROR' | translate }}</p>
+    <p *ngIf="!loading && !error && !items.length" class="cr-empty">{{ 'CHAT_REPORTS_EMPTY' | translate }}</p>
+
+    <article *ngFor="let item of items" class="cr-card" [class.is-new]="item.status === 'NEW'">
+      <div class="cr-face" aria-hidden="true">🚩</div>
+      <div class="cr-main">
+        <p class="cr-text cr-excerpt" *ngIf="item.messageExcerpt; else wholeConversation">{{ item.messageExcerpt }}</p>
+        <ng-template #wholeConversation><p class="cr-text muted">{{ 'CHAT_REPORTS_WHOLE_CONVERSATION' | translate }}</p></ng-template>
+        <p class="cr-text" *ngIf="item.reason"><strong>{{ 'CHAT_REPORTS_REASON' | translate }}</strong> {{ item.reason }}</p>
+        <p class="cr-text cr-removed" *ngIf="item.status === 'REMOVED'">{{ 'CHAT_REPORTS_STATUS_REMOVED' | translate }}</p>
+        <p class="cr-meta">
+          {{ 'CHAT_REPORTS_REPORTED' | translate }} <strong>{{ item.reportedName || '—' }}</strong>
+          · {{ 'CHAT_REPORTS_BY' | translate }} {{ item.reporterName || '—' }}
+          <ng-container *ngIf="item.reporterEmail"> · <a [href]="'mailto:' + item.reporterEmail">{{ item.reporterEmail }}</a></ng-container>
+          · {{ item.createdAt | date:'d MMM y, HH:mm' }}
+        </p>
+      </div>
+      <div class="cr-actions">
+        <button *ngIf="item.messageId && item.status !== 'REMOVED'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="removeMessage(item)">{{ 'CHAT_REPORTS_REMOVE' | translate }}</button>
+        <button *ngIf="item.status === 'NEW'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="mark(item, 'DONE')">{{ 'CHAT_REPORTS_KEEP' | translate }}</button>
+        <button *ngIf="item.status === 'DONE'" type="button" class="secondary-btn" [disabled]="busyId === item.id" (click)="mark(item, 'NEW')">{{ 'CHAT_REPORTS_REOPEN' | translate }}</button>
+      </div>
+    </article>
+
+    <div class="cr-pager" *ngIf="pages > 1">
+      <button type="button" class="secondary-btn" [disabled]="page === 0 || loading" (click)="go(-1)"><i-feather name="chevron-left"></i-feather></button>
+      <span>{{ page + 1 }} / {{ pages }}</span>
+      <button type="button" class="secondary-btn" [disabled]="page + 1 >= pages || loading" (click)="go(1)"><i-feather name="chevron-right"></i-feather></button>
+    </div>
+  </div>
+</main>
