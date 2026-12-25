@@ -6126,6 +6126,7 @@
     "TITLE_DAY": "Copy day {{day}} of week {{week}}",
     "TITLE_WEEK": "Duplicate week {{week}}",
     "TITLE_WEEK_TO": "Copy week {{week}} to…",
+    "TITLE_WEEK_DATES_TO": "Copy the week of {{from}} – {{to}} to…",
     "TITLE_PASTE": "Paste the copied day",
     "SUB_DAY": "Choose the days that get the same content.",
     "SUB_WEEK": "Each day of the week goes onto the same day of the chosen weeks.",

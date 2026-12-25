@@ -58,20 +58,28 @@ const MODULE_PAGES: [string, TeamModule][] = [
   ['/chat', 'CHAT'],
 ];
 
+/**
+ * Pages of several modules (calendar check 2026-12-25): the calendar shows workouts and nutrition; it opens with either,
+ * and shows only the granted kinds. Before, it had no module: every assistant got it, and only an error with Nutrition alone.
+ */
+const EITHER_MODULE_PAGES: [string, TeamModule[]][] = [['/calendar', ['TRAINING', 'NUTRITION']]];
+
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/');
 
-/** The module of a page (null = not a module page). */
-export function teamModuleOfUrl(url: string): TeamModule | null {
+/** The modules of a page: one, several of which any opens it (the calendar), none = not a module page. */
+export function teamModulesOfUrl(url: string): TeamModule[] {
   const path = '/' + url.split(/[?#]/)[0].replace(/^\/+/, '');
-  return MODULE_PAGES.find(([prefix]) => under(path, prefix))?.[1] ?? null;
+  const one = MODULE_PAGES.find(([prefix]) => under(path, prefix))?.[1];
+  if (one) return [one];
+  return EITHER_MODULE_PAGES.find(([prefix]) => under(path, prefix))?.[1] ?? [];
 }
 
 /** A page opens in a team space: not the head coach's own, and its module granted (the sidebar offers the same pages). */
 export function teamPageOpen(url: string, canRead: (module: TeamModule) => boolean): boolean {
   const path = '/' + url.split(/[?#]/)[0].replace(/^\/+/, '');
   if (OWNER_ONLY.some((prefix) => under(path, prefix))) return false;
-  const page = MODULE_PAGES.find(([prefix]) => under(path, prefix));
-  return !page || canRead(page[1]);
+  const modules = teamModulesOfUrl(path);
+  return !modules.length || modules.some(canRead);
 }
 
 export const ownerOnlyChildGuard: CanActivateChildFn = (_route, state) => {
