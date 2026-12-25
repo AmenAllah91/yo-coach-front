@@ -392,7 +392,9 @@ export const APP_ROUTE: Route[] = [
         path: 'subscriptions',
         redirectTo: 'admin/subscriptions', pathMatch: 'full',
       },{
-        path: 'users',
+        // 2026-12-25: administrators only, like its menu entry and the server (/api/users/admin, /admin/stats); a
+        // coach went in and saw an empty page.
+        path: 'users', canActivate: [adminGuard],
         loadComponent: () => import('./components/admin/users/users.component').then((m) => m.UsersComponent),
       },
       {

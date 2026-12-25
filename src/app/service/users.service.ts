@@ -77,7 +77,9 @@ export class UsersService {
     newPassword: string;
     confirmPassword: string;
   }): Observable<any> {
-    return this.http.post<any>(`${this.userServiceUrl}/api/users/me/change-password`, passwordForm);
+    // 2026-12-25: both pages that call it show every refusal themselves (too many tries included): no generic popup.
+    return this.http.post<any>(`${this.userServiceUrl}/api/users/me/change-password`, passwordForm,
+      { headers: { 'X-Skip-Toast': 'true' } });
   }
 
   getAdminUsers(params: {

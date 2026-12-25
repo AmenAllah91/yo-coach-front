@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { adminGuard } from './config/guard/admin.guard';
 
 describe('Application route configuration', () => {
   it('initializes the router with all real routes, including the legacy foods redirect', async () => {
@@ -10,5 +11,13 @@ describe('Application route configuration', () => {
     expect(() => TestBed.inject(Router)).not.toThrow();
     const layout = TestBed.inject(Router).config.find(route => route.children?.some(child => child.path === 'admin/foods'));
     expect(layout?.children?.find(route => route.path === 'admin/foods')?.redirectTo).toBe('nutrition/custom-foods');
+  });
+
+  it('opens « Users » to administrators only, like its menu entry (audit client 2026-12-25)', async () => {
+    (window as any).global = window;
+    const { APP_ROUTE } = await import('./app.routes');
+    const layout = APP_ROUTE.find(route => route.children?.some(child => child.path === 'users'));
+    const users = layout?.children?.find(route => route.path === 'users');
+    expect(users?.canActivate).toContain(adminGuard);
   });
 });

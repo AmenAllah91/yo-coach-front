@@ -17,6 +17,9 @@ interface InvitationView {
   clientFirstName?: string | null;
 }
 
+/** « {{coach}} vous invite… »: the coach's name is a parameter, the language puts it where it belongs. */
+const INVITATION_TITLE = 'INVITATION_TITLE_FROM_COACH';
+
 @Component({
   selector: 'app-invitation',
   standalone: true,
@@ -60,6 +63,19 @@ export class InvitationComponent implements OnInit {
     private translate: TranslateService
   ) {
     this.languageService.setLanguage(this.languageService.getCurrentLanguage());
+  }
+
+  /**
+   * Audit client 2026-12-25: the title is one sentence with the coach's name inside, cut around the name to show it in
+   * bold. The Arabic one is neutral for a man or a woman coach (« لديك دعوة من … ») and puts the name in the middle; it
+   * was « … يدعوك لتتدرّب معه » (« he invites you to train with him »), after the name.
+   */
+  get titleParts(): { before: string; after: string } {
+    const name = '\u2063';
+    const text = String(this.translate.instant(INVITATION_TITLE, { coach: name }) ?? '');
+    const at = text.indexOf(name);
+    if (at < 0) return { before: '', after: text === INVITATION_TITLE ? '' : ' ' + text };
+    return { before: text.slice(0, at), after: text.slice(at + name.length) };
   }
 
   ngOnInit(): void {
