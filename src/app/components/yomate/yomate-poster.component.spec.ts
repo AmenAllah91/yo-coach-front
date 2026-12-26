@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { YoMatePoster, YoMateService } from 'app/service/yomate.service';
 import { YoMatePosterComponent, wrap } from './yomate-poster.component';
 
-/** YoMate posters (2026-12-26): the picture with the coach's texts over it, ready to download. */
+/** Fenko posters (2026-12-26): the picture with the coach's texts over it, ready to download. */
 describe('YoMatePosterComponent', () => {
   let fixture: ComponentFixture<YoMatePosterComponent>;
   let component: YoMatePosterComponent;

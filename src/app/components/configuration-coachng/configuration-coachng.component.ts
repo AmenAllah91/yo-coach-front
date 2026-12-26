@@ -209,7 +209,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     const tabs = [
       tab('account'), tab('publicProfile'), tab('plan'),
       tab('preferences'), tab('automaticMessages'), tab('notifications'),
-      // 2026-12-26: the « ChatGPT / Claude » tab is hidden for every coach (YoMate is the only AI shown). The
+      // 2026-12-26: the « ChatGPT / Claude » tab is hidden for every coach (Fenko is the only AI shown). The
       // component stays; with the tab gone, ?tab=aiConnect is ignored and Réglages opens on « Compte ».
       ...(this.isCoach && AI_CONNECT_TAB_SHOWN ? [tab('aiConnect')] : []),
     ];

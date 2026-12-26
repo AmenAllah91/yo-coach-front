@@ -13,7 +13,7 @@ export const POSTER_SIZES: Record<YoMatePoster['format'], [number, number]> = {
 const DEFAULT_COLOR = '#18abe9';
 
 /**
- * YoMate posters (2026-12-26): the picture drawn by OpenAI, with the coach's texts and logo written over it here,
+ * Fenko posters (2026-12-26): the picture drawn by OpenAI, with the coach's texts and logo written over it here,
  * sharp and spelled right. The coach downloads the result as a JPEG.
  */
 @Component({

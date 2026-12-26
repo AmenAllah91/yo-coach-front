@@ -66,7 +66,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(6);
   });
 
-  it('starts a conversation, then reads it again until YoMate has answered', fakeAsync(() => {
+  it('starts a conversation, then reads it again until Fenko has answered', fakeAsync(() => {
     open();
     api.start.and.returnValue(of(conversation({ pending: true })));
     api.get.and.returnValue(of(conversation({
@@ -116,7 +116,7 @@ describe('YoMateChatComponent', () => {
     expect(component.conversation).toBeNull();
   });
 
-  it('gives a button to open the program, meal plan or questionnaire YoMate made', () => {
+  it('gives a button to open the program, meal plan or questionnaire Fenko made', () => {
     open();
     const links = component.links({
       role: 'yomate', text: 'Prêt', photos: [], error: false, credits: 6, at: '2026-12-26T10:00:00Z',
@@ -160,7 +160,7 @@ describe('YoMateChatComponent', () => {
     flush();
   }));
 
-  it('says gently that YoMate pauses, without blaming the coach', () => {
+  it('says gently that Fenko pauses, without blaming the coach', () => {
     api.status.and.returnValue(of(status({ reason: 'PAUSE' })));
     open();
     expect(component.usable).toBeFalse();
@@ -193,7 +193,7 @@ describe('YoMateChatComponent', () => {
     expect(api.draft()).toBe('');
   });
 
-  it('opens the colors and the contact form prepared by YoMate', () => {
+  it('opens the colors and the contact form prepared by Fenko', () => {
     const links = component.links({
       role: 'yomate', text: 'Prêt', photos: [], error: false, at: '2026-12-26T10:00:00Z',
       actions: ['BRANDING', 'CONTACT_FORM'],

@@ -240,13 +240,13 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   openAi(): void { this.aiDialog?.open(); }
 
-  // ---- Top bar (2026-12-26): YoMate, « Voir », « Enregistrer »; the rest in « ⋯ ». ----
+  // ---- Top bar (2026-12-26): Fenko, « Voir », « Enregistrer »; the rest in « ⋯ ». ----
   private readonly featureSwitches = inject(FeatureSwitchService);
   private readonly teamSpace = inject(TeamSpaceService);
   private readonly yomate = inject(YoMateService);
   moreOpen = false;
 
-  /** YoMate (the chat paid with credits) makes the site; shown like its chat: the owner only, while YoCoach has it on. */
+  /** Fenko (the chat paid with credits) makes the site; shown like its chat: the owner only, while YoCoach has it on. */
   get yomateOn(): boolean {
     return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
   }
@@ -366,7 +366,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
-    // YoMate (2026-12-25): the photos the coach sent in the chat, in their places.
+    // Fenko (2026-12-25): the photos the coach sent in the chat, in their places.
     if (draft.profileImage) this.profile = { ...this.profile, image: draft.profileImage };
     if (draft.logo) this.profile = { ...this.profile, logo: draft.logo };
     if (draft.heroImage) this.design = normalizeDesign({ ...this.design, heroImage: draft.heroImage });
