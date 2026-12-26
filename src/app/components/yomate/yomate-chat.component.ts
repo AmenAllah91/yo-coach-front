@@ -60,7 +60,7 @@ export class YoMateChatComponent implements OnDestroy {
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
 
-  readonly suggestions = ['YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
+  readonly suggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStarted = 0;
