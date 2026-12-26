@@ -59,7 +59,7 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(5);
+    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(6);
   });
 
   it('starts a conversation, then reads it again until YoMate has answered', fakeAsync(() => {
@@ -124,6 +124,10 @@ describe('YoMateChatComponent', () => {
     component.openLink(links[0].path);
     expect(router.navigate).toHaveBeenCalledWith(['/workout/edit-workout', 'p1']);
     expect(api.open()).toBeFalse();
+  });
+
+  it('finds the posters of an answer', () => {
+    expect(component.posters({ actions: ['WEBSITE', 'POSTER:p1', 'POSTER:'] } as any)).toEqual(['p1']);
   });
 
   it('sends the next messages in the same conversation', fakeAsync(() => {
