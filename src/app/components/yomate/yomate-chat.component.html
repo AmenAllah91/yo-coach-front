@@ -1,13 +1,13 @@
 <!-- YoMate (2026-12-25): the button always at hand, bottom right. -->
 <button type="button" class="ym-launcher" [class.ym-launcher--open]="isOpen" (click)="toggle()"
         [attr.aria-expanded]="isOpen" [attr.aria-label]="(isOpen ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate">
-  <app-yomate-mark [size]="34"></app-yomate-mark>
+  <app-yomate-mark [size]="40"></app-yomate-mark>
   <span class="ym-launcher-label">YoMate</span>
 </button>
 
 <section class="ym-panel" *ngIf="isOpen" role="dialog" aria-modal="false" [attr.aria-label]="'YoMate'">
   <header class="ym-head">
-    <app-yomate-mark [size]="38"></app-yomate-mark>
+    <app-yomate-mark [size]="44"></app-yomate-mark>
     <div class="ym-head-text">
       <h2>YoMate</h2>
       <p>{{ 'YOMATE.TAGLINE' | translate }}</p>
@@ -54,7 +54,7 @@
   <div class="ym-body" #scroller *ngIf="!showHistory">
     <!-- YoMate cannot be used: why, and what to do. -->
     <div class="ym-lock" *ngIf="status && !usable">
-      <app-yomate-mark [size]="48"></app-yomate-mark>
+      <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
       <p *ngIf="status.reason === 'OFF' || !status.enabled">{{ 'YOMATE.LOCK_OFF' | translate }}</p>
       <p *ngIf="status.enabled && status.reason === 'PAUSE'">{{ 'YOMATE.PAUSE' | translate }}</p>
       <p *ngIf="status.enabled && status.reason === 'READ_ONLY'">{{ 'YOMATE.LOCK_READ_ONLY' | translate }}</p>
@@ -62,7 +62,7 @@
 
     <!-- Welcome: what YoMate does, and ideas to start. -->
     <div class="ym-welcome" *ngIf="usable && !turns.length">
-      <app-yomate-mark [size]="56"></app-yomate-mark>
+      <app-yomate-mark [size]="132" [full]="true" [live]="true"></app-yomate-mark>
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
       <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
@@ -79,7 +79,7 @@
     <!-- The conversation. -->
     <ng-container *ngFor="let turn of turns">
       <div class="ym-turn" [class.ym-turn--coach]="turn.role === 'coach'" [class.ym-turn--yomate]="turn.role === 'yomate'">
-        <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="26" class="ym-turn-mark"></app-yomate-mark>
+        <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="30" class="ym-turn-mark"></app-yomate-mark>
         <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
           <div class="ym-photos" *ngIf="turn.photos.length">
             <img *ngFor="let p of turn.photos" [src]="p.url" [alt]="p.name || ''" loading="lazy" />
@@ -114,7 +114,7 @@
     </ng-container>
 
     <div class="ym-turn ym-turn--yomate" *ngIf="waiting">
-      <app-yomate-mark [size]="26" class="ym-turn-mark"></app-yomate-mark>
+      <app-yomate-mark [size]="30" [live]="true" class="ym-turn-mark"></app-yomate-mark>
       <div class="ym-bubble ym-typing" [attr.aria-label]="'YOMATE.WRITING' | translate">
         <span></span><span></span><span></span>
         <em>{{ 'YOMATE.WRITING' | translate }}</em>

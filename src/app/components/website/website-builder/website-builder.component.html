@@ -25,7 +25,7 @@
     <div class="wb-topbar__actions">
       <span class="wb-state wb-state--saving" *ngIf="loading" role="status">{{ 'LOADING' | translate }}</span>
       <button *ngIf="yomateOn" type="button" class="wb-button wb-button--yomate" (click)="openYoMate()" [disabled]="loading">
-        <span aria-hidden="true">✨</span><span>{{ 'WB_YOMATE_BUTTON' | translate }}</span>
+        <img class="wb-yomate-face" src="assets/images/yomate/fennec-head.webp" alt="" aria-hidden="true" /><span>{{ 'WB_YOMATE_BUTTON' | translate }}</span>
       </button>
       <button type="button" class="wb-button" (click)="openView()" [disabled]="loading"
               [title]="(viewOpensLiveSite ? 'WB_OPEN_SITE' : 'VIEW_PREVIEW') | translate">
