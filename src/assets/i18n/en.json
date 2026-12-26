@@ -7500,7 +7500,7 @@
   "AI_CONNECT": {
     "TAB": "ChatGPT / Claude",
     "TITLE": "ChatGPT / Claude",
-    "INTRO": "Connect your ChatGPT or Claude to YoCoach. Talk to it as usual: it reads your clients, their check-ins and their progress, creates programs and meal plans in your library, and prepares your website, your app colors, your contact form, or program changes. Nothing is published or sent to your clients until you click in YoCoach.",
+    "INTRO": "Connect your ChatGPT or Claude to YoCoach. Talk to it as usual: it reads your clients, their check-ins and their progress, creates programs and meal plans in your library, and prepares program assignments or changes. Your website, your app colors and your contact form are made with Fenko. Nothing is published or sent to your clients until you click in YoCoach.",
     "LOAD_ERROR": "This page cannot be shown right now.",
     "OFF": "This feature is not available right now.",
     "READ_ONLY": "Your subscription is not active. Reactivate it to connect ChatGPT or Claude.",

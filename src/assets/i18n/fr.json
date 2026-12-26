@@ -7500,7 +7500,7 @@
   "AI_CONNECT": {
     "TAB": "ChatGPT / Claude",
     "TITLE": "ChatGPT / Claude",
-    "INTRO": "Reliez votre ChatGPT ou votre Claude à YoCoach. Vous lui parlez comme d'habitude : il lit vos clients, leurs questionnaires et leurs progrès, crée des programmes et des plans nutrition dans votre bibliothèque, et prépare votre site, les couleurs de votre application, votre formulaire de contact, ou des changements de programme. Rien n'est publié ni envoyé à vos clients sans votre clic dans YoCoach.",
+    "INTRO": "Reliez votre ChatGPT ou votre Claude à YoCoach. Vous lui parlez comme d'habitude : il lit vos clients, leurs questionnaires et leurs progrès, crée des programmes et des plans nutrition dans votre bibliothèque, et prépare l'assignation ou des changements de programme. Votre site, les couleurs de votre application et votre formulaire de contact se font avec Fenko. Rien n'est publié ni envoyé à vos clients sans votre clic dans YoCoach.",
     "LOAD_ERROR": "Impossible d'afficher cette page pour le moment.",
     "OFF": "Cette fonction n'est pas disponible pour le moment.",
     "READ_ONLY": "Votre abonnement n'est pas actif. Réactivez-le pour brancher ChatGPT ou Claude.",
