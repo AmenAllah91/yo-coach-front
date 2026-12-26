@@ -44,6 +44,9 @@ type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnec
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
 type EditableTab = 'account' | 'publicProfile' | 'preferences' | 'automaticMessages' | 'notifications';
 
+/** 2026-12-26: coaches never see ChatGPT / Claude named; the linking tab stays in the code, hidden. */
+const AI_CONNECT_TAB_SHOWN = false;
+
 const TAB_LABELS: Record<Exclude<SettingsTab, 'password'>, string> = {
   account: 'ACCOUNT',
   publicProfile: 'PUBLIC_PROFILE',
@@ -181,6 +184,9 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   /** Feature switches (2026-12-11): « ChatGPT / Claude » disappears while the admin turned it off. */
   private readonly featureSwitches = inject(FeatureSwitchService);
 
+  /** 2026-12-26: false, the « ChatGPT / Claude » tab is hidden for coaches. */
+  readonly aiConnectTabShown = AI_CONNECT_TAB_SHOWN;
+
   get aiConnectOn(): boolean {
     return this.featureSwitches.isOn('feature.ai_connect');
   }
@@ -203,7 +209,9 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     const tabs = [
       tab('account'), tab('publicProfile'), tab('plan'),
       tab('preferences'), tab('automaticMessages'), tab('notifications'),
-      ...(this.isCoach ? [tab('aiConnect')] : []),
+      // 2026-12-26: the « ChatGPT / Claude » tab is hidden for every coach (YoMate is the only AI shown). The
+      // component stays; with the tab gone, ?tab=aiConnect is ignored and Réglages opens on « Compte ».
+      ...(this.isCoach && AI_CONNECT_TAB_SHOWN ? [tab('aiConnect')] : []),
     ];
     return [{ title: '', tabs }];
   }
@@ -843,8 +851,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   setActiveTab(tab: SettingsTab): void {
-    // The password is part of the account tab since 2026-12-06.
-    this.activeTab = tab === 'password' ? 'account' : tab;
+    // The password is part of the account tab since 2026-12-06; the hidden « ChatGPT / Claude » tab opens « Compte ».
+    this.activeTab = tab === 'password' || (tab === 'aiConnect' && !AI_CONNECT_TAB_SHOWN) ? 'account' : tab;
     this.passwordError = '';
     this.passwordSuccess = '';
   }
