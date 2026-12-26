@@ -30,6 +30,7 @@ describe('YoMateChatComponent', () => {
     (api as any).open = signal(false);
     (api as any).draft = signal('');
     api.status.and.returnValue(of(status()));
+    api.list.and.returnValue(of([]));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     await TestBed.configureTestingModule({
       imports: [YoMateChatComponent, TranslateModule.forRoot()],
@@ -58,7 +59,7 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(5);
   });
 
   it('starts a conversation, then reads it again until YoMate has answered', fakeAsync(() => {
@@ -73,7 +74,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Fais mon site';
     component.send();
     tick();
-    expect(api.start).toHaveBeenCalledWith('Fais mon site', []);
+    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined);
     expect(component.waiting).toBeTrue();
     expect(component.status?.total).toBe(27); // the message's credit, at once
     tick(2500);
@@ -93,6 +94,38 @@ describe('YoMateChatComponent', () => {
     flush();
   }));
 
+  it('opens again the last conversation of the day, not an older one', () => {
+    api.list.and.returnValue(of([
+      { id: 'old', title: 'Vieux', updatedAt: '2020-01-01T00:00:00Z' },
+      { id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() },
+    ]));
+    api.get.and.returnValue(of(conversation()));
+    open();
+    expect(api.get).toHaveBeenCalledOnceWith('c1');
+    expect(component.conversation?.id).toBe('c1');
+  });
+
+  it('keeps an empty chat when the last conversation is more than a day old', () => {
+    api.list.and.returnValue(of([{ id: 'old', title: 'Vieux', updatedAt: '2020-01-01T00:00:00Z' }]));
+    open();
+    expect(api.get).not.toHaveBeenCalled();
+    expect(component.conversation).toBeNull();
+  });
+
+  it('gives a button to open the program, meal plan or questionnaire YoMate made', () => {
+    open();
+    const links = component.links({
+      role: 'yomate', text: 'Prêt', photos: [], error: false, credits: 6, at: '2026-12-26T10:00:00Z',
+      actions: ['WORKOUT:p1', 'MEAL_PLAN:m1', 'CHECK_IN:f1', 'DASHBOARD', 'DASHBOARD', 'WEBSITE'],
+    } as any);
+    expect(links.map((l) => l.path)).toEqual([
+      ['/workout/edit-workout', 'p1'], ['/nutrition/create-full-plan', 'm1'], ['/forms', 'f1', 'edit'], ['/coach-dashboard'],
+    ]);
+    component.openLink(links[0].path);
+    expect(router.navigate).toHaveBeenCalledWith(['/workout/edit-workout', 'p1']);
+    expect(api.open()).toBeFalse();
+  });
+
   it('sends the next messages in the same conversation', fakeAsync(() => {
     open();
     component.conversation = conversation();
@@ -100,7 +133,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Plus de bleu';
     component.send();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', []);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined);
     expect(api.start).not.toHaveBeenCalled();
 
     flush();

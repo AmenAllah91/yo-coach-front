@@ -66,7 +66,7 @@
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
       <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
-        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'] } }}
+        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3 } }}
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
       <div class="ym-chips" *ngIf="!noCredits">
@@ -88,6 +88,9 @@
           <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
           <button type="button" class="ym-primary ym-action" *ngIf="turn.actions.includes('WEBSITE')" (click)="openWebsite()">
             {{ 'YOMATE.SEE_WEBSITE' | translate }}
+          </button>
+          <button type="button" class="ym-primary ym-action" *ngFor="let link of links(turn)" (click)="openLink(link.path)">
+            {{ link.key | translate }}
           </button>
           <span class="ym-cost" *ngIf="turn.role === 'yomate' && !turn.error && turn.credits">
             {{ 'YOMATE.COST' | translate: { count: turn.credits } }}
