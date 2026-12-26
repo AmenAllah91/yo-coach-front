@@ -4,13 +4,13 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { YoMateService } from 'app/service/yomate.service';
 import { YoMateMarkComponent } from './yomate-mark.component';
 
-/** YoMate (2026-12-25): the big card of the coach's dashboard: « what is urgent today » and a button that opens the chat. */
+/** Fenko (2026-12-25): the big card of the coach's dashboard: « what is urgent today » and a button that opens the chat. */
 @Component({
   selector: 'app-yomate-card',
   standalone: true,
   imports: [CommonModule, TranslateModule, YoMateMarkComponent],
   template: `
-    <section class="ymc" [attr.aria-label]="'YoMate'">
+    <section class="ymc" [attr.aria-label]="'Fenko'">
       <div class="ymc-main">
         <app-yomate-mark class="ymc-fennec" [size]="104" [full]="true" [live]="true"></app-yomate-mark>
         <div class="ymc-text">

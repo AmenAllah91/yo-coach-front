@@ -21,7 +21,7 @@
       </div>
     </div>
 
-    <!-- 2026-12-26: three buttons only (YoMate, Voir, Enregistrer); the rest in « ⋯ ». The state is in the save button. -->
+    <!-- 2026-12-26: three buttons only (Fenko, Voir, Enregistrer); the rest in « ⋯ ». The state is in the save button. -->
     <div class="wb-topbar__actions">
       <span class="wb-state wb-state--saving" *ngIf="loading" role="status">{{ 'LOADING' | translate }}</span>
       <button *ngIf="yomateOn" type="button" class="wb-button wb-button--yomate" (click)="openYoMate()" [disabled]="loading">

@@ -19,18 +19,18 @@ interface PickedPhoto {
   thumb: string;
 }
 
-/** Largest side of the preview YoMate looks at (the site gets the full photo). */
+/** Largest side of the preview Fenko looks at (the site gets the full photo). */
 const PREVIEW_SIDE = 1024;
 const POLL_MS = 2500;
 /** After this, the chat stops waiting and tells the coach to come back. */
 const POLL_LIMIT_MS = 4 * 60 * 1000;
 const MAX_PHOTOS = 4;
-/** A conversation younger than this comes back when YoMate is opened again. */
+/** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
 
 /**
- * YoMate (2026-12-25): the chat of YoCoach, always at hand. A button at the bottom right opens it over any page; the
- * dashboard card opens it too. The coach writes and sends photos, YoMate answers and prepares (step 1: the website, as
+ * Fenko (2026-12-25): the chat of YoCoach, always at hand. A button at the bottom right opens it over any page; the
+ * dashboard card opens it too. The coach writes and sends photos, Fenko answers and prepares (step 1: the website, as
  * a draft that « Voir mon site » opens in the builder).
  */
 @Component({
@@ -83,7 +83,7 @@ export class YoMateChatComponent implements OnDestroy {
     return this.yomate.open();
   }
 
-  /** YoMate can be used now (switched on and in the plan). Unknown plan: the server decides at the first message. */
+  /** Fenko can be used now (switched on and in the plan). Unknown plan: the server decides at the first message. */
   get usable(): boolean {
     return !!this.status && this.status.enabled && (!this.status.reason || this.status.reason === 'UNKNOWN');
   }
@@ -137,7 +137,7 @@ export class YoMateChatComponent implements OnDestroy {
     setTimeout(() => this.box?.nativeElement.focus(), 50);
   }
 
-  /** Back in YoMate: the last conversation comes back if it is less than a day old (2026-12-26). */
+  /** Back in Fenko: the last conversation comes back if it is less than a day old (2026-12-26). */
   private reopenRecent(): void {
     this.yomate.list().subscribe({
       next: (list) => {
@@ -234,7 +234,7 @@ export class YoMateChatComponent implements OnDestroy {
     this.photos.splice(index, 1);
   }
 
-  /** Each photo: the full one goes to the coach's files (for the site), a small one goes to YoMate's eyes. */
+  /** Each photo: the full one goes to the coach's files (for the site), a small one goes to Fenko's eyes. */
   private async uploadPhotos(): Promise<YoMatePhotoInput[]> {
     const ownerId = sessionStorage.getItem('userId') || 'coach';
     const sent: YoMatePhotoInput[] = [];
@@ -254,7 +254,7 @@ export class YoMateChatComponent implements OnDestroy {
           mediaType = small.type;
         }
       } catch {
-        preview = null; // YoMate then only knows the file name
+        preview = null; // Fenko then only knows the file name
       }
       sent.push({ url, name: picked.file.name, preview, mediaType });
     }
@@ -333,7 +333,7 @@ export class YoMateChatComponent implements OnDestroy {
           this.conversation = c;
           if (c.turns.length !== before) this.scrollDown();
           if (c.pending) this.pollTimer = setTimeout(tick, POLL_MS);
-          else this.loadStatus(); // the credits YoMate's actions took
+          else this.loadStatus(); // the credits Fenko's actions took
         },
         error: () => (this.pollTimer = setTimeout(tick, POLL_MS * 2)),
       });
@@ -383,7 +383,7 @@ export class YoMateChatComponent implements OnDestroy {
     this.router.navigate(['/websites/create']);
   }
 
-  /** The buttons under an answer: open what YoMate made (program, meal plan, questionnaire) or apply it. */
+  /** The buttons under an answer: open what Fenko made (program, meal plan, questionnaire) or apply it. */
   links(turn: YoMateTurn): { key: string; path: string[] }[] {
     const links: { key: string; path: string[] }[] = [];
     for (const action of turn.actions ?? []) {
@@ -407,7 +407,7 @@ export class YoMateChatComponent implements OnDestroy {
     return (turn.actions ?? []).filter((a) => a.startsWith('POSTER:')).map((a) => a.slice('POSTER:'.length)).filter(Boolean);
   }
 
-  /** The messages YoMate prepared for clients in this answer (2026-12-26), in the order of its actions. */
+  /** The messages Fenko prepared for clients in this answer (2026-12-26), in the order of its actions. */
   clientMessages(turn: YoMateTurn): YoMateClientMessage[] {
     const prepared = turn.clientMessages ?? [];
     return (turn.actions ?? []).filter((a) => a.startsWith('MESSAGE:'))
@@ -449,7 +449,7 @@ export class YoMateChatComponent implements OnDestroy {
     this.router.navigate(path);
   }
 
-  /** The language of the coach's screen, so YoMate names the buttons as the coach sees them. */
+  /** The language of the coach's screen, so Fenko names the buttons as the coach sees them. */
   private screenLang(): string | undefined {
     return this.translate.currentLang || this.translate.defaultLang || undefined;
   }

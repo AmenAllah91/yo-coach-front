@@ -1,7 +1,7 @@
 import {
   Component, OnInit, AfterViewChecked,
   ViewChild, ElementRef, HostListener, OnDestroy, Input, OnChanges, SimpleChanges, forwardRef, NgZone,
-  Output, EventEmitter, HostBinding
+  Output, EventEmitter, HostBinding, inject
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -27,6 +27,7 @@ import { CallKind, CallManagerService } from '../../../service/call-manager.serv
 import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
+import { YoMateService } from '../../../service/yomate.service';
 /** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
 export interface Client { id: string; name: string; avatar: string; active?: boolean; }
 export interface Member { id: string; name: string; avatar: string; }
@@ -54,6 +55,8 @@ const CHAT_LIST_SNAPSHOT = new Map<string, { conversations: Conversation[]; cont
   styleUrls: ['./chat.component.scss'],
 })
 export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
+  /** 2026-12-27: tells the floating Fenko button that a writing box is at the bottom (it moves up, small). */
+  private readonly fenko = inject(YoMateService);
   onConversationAvatarError(conversation: Conversation): void {
     conversation.avatar = '';
   }
@@ -410,6 +413,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit(): void {
+    this.fenko.composersOnPage.update((n) => n + 1);
     this.checkMobile();
     this.watchChatWidth();
     this.videoCallService.isEnabled().pipe(takeUntil(this.destroy$)).subscribe((enabled) => this.videoCallEnabled = enabled);
@@ -604,6 +608,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   ngOnDestroy(): void {
+    this.fenko.composersOnPage.update((n) => Math.max(0, n - 1));
     if (!this.embeddedMode && this.conversations.length) {
       CHAT_LIST_SNAPSHOT.set(this.currentUserId, { conversations: this.conversations, contacts: this.allClients });
     }
