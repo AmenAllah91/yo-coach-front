@@ -60,6 +60,22 @@
   }
 }
 
+// 2026-12-27: on a page with a message writing box at the bottom (Messages, a client's messages), the button
+// becomes a small round face higher up, so it never hides the send button.
+.ym-launcher.ym-launcher--above-composer {
+  bottom: 112px;
+  padding: 6px;
+
+  .ym-launcher-label {
+    display: none;
+  }
+}
+
+.ym-panel.ym-panel--above-composer {
+  bottom: 172px;
+  height: min(620px, calc(100vh - 196px));
+}
+
 // ------------------------------------------------------------------ panel
 
 .ym-panel {

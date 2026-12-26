@@ -108,6 +108,11 @@ export class YoMateService {
   readonly open = signal(false);
   /** A first message to put in the box when the chat opens (a suggestion of the dashboard card). */
   readonly draft = signal('');
+  /**
+   * 2026-12-27: how many message screens (with their writing box at the bottom) are on the page. While one is shown,
+   * the floating Fenko button gets small and goes up, so it never hides the send button.
+   */
+  readonly composersOnPage = signal(0);
 
   constructor(private http: HttpClient) {}
 
