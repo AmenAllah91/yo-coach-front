@@ -12,7 +12,7 @@ import { YoMateMarkComponent } from './yomate-mark.component';
   template: `
     <section class="ymc" [attr.aria-label]="'YoMate'">
       <div class="ymc-main">
-        <app-yomate-mark [size]="52"></app-yomate-mark>
+        <app-yomate-mark class="ymc-fennec" [size]="104" [full]="true" [live]="true"></app-yomate-mark>
         <div class="ymc-text">
           <p class="ymc-kicker">{{ 'YOMATE.CARD_KICKER' | translate }}</p>
           <h2>{{ 'YOMATE.CARD_TITLE' | translate }}</h2>
@@ -33,8 +33,9 @@ import { YoMateMarkComponent } from './yomate-mark.component';
                   radial-gradient(90% 160% at 100% 100%, rgba(92, 198, 255, .16) 0%, rgba(92, 198, 255, 0) 60%), #0b1220;
       box-shadow: inset 0 0 0 1px rgba(120, 190, 255, .22), 0 14px 34px rgba(11, 18, 32, .18);
     }
-    .ymc-main { display: flex; gap: 16px; align-items: flex-start; flex: 1 1 340px; min-width: 0; }
+    .ymc-main { display: flex; gap: 14px; align-items: center; flex: 1 1 340px; min-width: 0; }
     .ymc-text { min-width: 0; }
+    .ymc-fennec { margin: -14px -4px -18px -8px; }
     .ymc-kicker { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5cc6ff; }
     h2 { margin: 0 0 6px; font-size: 21px; font-weight: 750; color: #fff; }
     .ymc-text p:last-child { margin: 0; color: rgba(255, 255, 255, .78); line-height: 1.5; max-width: 560px; }
