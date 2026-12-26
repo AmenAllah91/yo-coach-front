@@ -8172,7 +8172,7 @@
     "CREDITS_MONTH": "{{count}} this month (back on {{date}})",
     "CREDITS_BOUGHT": "{{count}} bought, no end date",
     "COST": "{{count}} credit(s) used",
-    "PRICES": "A message = {{message}} credit · a program or a meal plan = {{program}} credits · a questionnaire = {{checkIn}} credits · a full website = {{site}} credits",
+    "PRICES": "A message = {{message}} credit · a program or a meal plan = {{program}} credits · a questionnaire = {{checkIn}} credits · a full website = {{site}} credits · a poster = {{poster}} credits",
     "PAUSE": "YoMate is taking a short break and will be back very soon. Your credits are safe: nothing was taken. Try again a little later.",
     "NO_CREDITS": "Your YoMate credits are all used. A pack of credits, which never expire, lets you continue.",
     "NO_CREDITS_UNTIL": "Your YoMate credits for this month are all used. They come back on {{date}}. Until then, a pack of credits, which never expire, lets you continue.",
@@ -8183,6 +8183,10 @@
     "OPEN_WORKOUT": "Open the program",
     "OPEN_MEAL_PLAN": "Open the meal plan",
     "OPEN_CHECK_IN": "Open the questionnaire",
-    "OPEN_DASHBOARD": "Check and apply"
+    "OPEN_DASHBOARD": "Check and apply",
+    "SUGGEST_POSTER": "Make me an Instagram poster for my offer",
+    "POSTER_LOADING": "Preparing the poster…",
+    "POSTER_ERROR": "The poster could not be shown. Try again later.",
+    "POSTER_DOWNLOAD": "Download the poster"
   }
 }

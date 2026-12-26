@@ -8172,7 +8172,7 @@
     "CREDITS_MONTH": "{{count}} du mois (reviennent le {{date}})",
     "CREDITS_BOUGHT": "{{count}} achetés, sans date limite",
     "COST": "{{count}} crédit(s) utilisé(s)",
-    "PRICES": "Un message = {{message}} crédit · un programme ou un plan de repas = {{program}} crédits · un questionnaire = {{checkIn}} crédits · un site complet = {{site}} crédits",
+    "PRICES": "Un message = {{message}} crédit · un programme ou un plan de repas = {{program}} crédits · un questionnaire = {{checkIn}} crédits · un site complet = {{site}} crédits · une affiche = {{poster}} crédits",
     "PAUSE": "YoMate fait une petite pause et revient très vite. Vos crédits sont bien gardés : rien n'a été retiré. Réessayez un peu plus tard.",
     "NO_CREDITS": "Vos crédits YoMate sont tous utilisés. Un pack de crédits, qui n'expirent jamais, permet de continuer.",
     "NO_CREDITS_UNTIL": "Vos crédits YoMate de ce mois-ci sont tous utilisés. Ils reviennent le {{date}}. D'ici là, un pack de crédits, qui n'expirent jamais, permet de continuer.",
@@ -8183,6 +8183,10 @@
     "OPEN_WORKOUT": "Ouvrir le programme",
     "OPEN_MEAL_PLAN": "Ouvrir le plan de repas",
     "OPEN_CHECK_IN": "Ouvrir le questionnaire",
-    "OPEN_DASHBOARD": "Vérifier et appliquer"
+    "OPEN_DASHBOARD": "Vérifier et appliquer",
+    "SUGGEST_POSTER": "Fais-moi une affiche Instagram pour mon offre",
+    "POSTER_LOADING": "Préparation de l'affiche…",
+    "POSTER_ERROR": "L'affiche n'a pas pu s'afficher. Réessayez plus tard.",
+    "POSTER_DOWNLOAD": "Télécharger l'affiche"
   }
 }
