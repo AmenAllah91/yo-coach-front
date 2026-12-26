@@ -68,16 +68,7 @@
       <section *ngIf="step === 'about'">
         <h2>{{ 'WIZ_ABOUT_HEAD' | translate }}</h2>
 
-        <div class="wz-ai">
-          <i-feather name="message-circle"></i-feather>
-          <div>
-            <strong>{{ 'WIZ_AI_TITLE' | translate }}</strong>
-            <small>{{ 'WIZ_AI_HINT' | translate }} <a routerLink="/configuration" [queryParams]="{ tab: 'aiConnect' }">{{ 'WIZ_AI_LINK' | translate }}</a></small>
-          </div>
-          <button type="button" class="wz-btn wz-btn--small" (click)="copyPhrase()">
-            <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>{{ (copied ? 'WIZ_COPIED' : 'WIZ_AI_COPY') | translate }}
-          </button>
-        </div>
+        <!-- 2026-12-26: ChatGPT / Claude no longer offered here: YoMate (credits) makes the site. -->
 
         <label class="wz-field">
           <span>{{ 'WIZ_NAME' | translate }}</span>

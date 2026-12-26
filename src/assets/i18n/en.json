@@ -589,6 +589,8 @@
   "WB_STATE_PUBLISHED": "Online",
   "WB_STATE_OFFLINE": "Offline",
   "WB_OPEN_SITE": "Open website",
+  "WB_MORE_ACTIONS": "More actions",
+  "WB_YOMATE_BUTTON": "Create with YoMate",
   "WB_SAVE_FIRST": "Save the website to open it.",
   "WB_SAVE_ERROR": "The website could not be saved. Please try again.",
   "WB_ADDRESS_HINT": "Pick a short address that is easy to remember, such as your name.",
