@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 
 /**
@@ -61,6 +61,19 @@ export interface YoMateConversation {
   updatedAt: string;
 }
 
+export interface YoMatePoster {
+  id: string;
+  format: 'SQUARE' | 'STORY' | 'LANDSCAPE';
+  title: string;
+  subtitle: string | null;
+  price: string | null;
+  action: string | null;
+  color: string | null;
+  textPlace: 'TOP' | 'CENTER' | 'BOTTOM';
+  logo: boolean;
+  createdAt: string;
+}
+
 export interface YoMateSummary {
   id: string;
   title: string;
@@ -113,6 +126,22 @@ export class YoMateService {
   send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string): Observable<YoMateConversation> {
     return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
       { text, photos, lang }, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** A poster made by YoMate (2026-12-26): its texts; the picture and the logo come as files. */
+  poster(id: string): Observable<YoMatePoster> {
+    return this.http.get<YoMatePoster>(`${this.base}/posters/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  posterImage(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/posters/${encodeURIComponent(id)}/image`,
+      { responseType: 'blob', headers: { 'X-Skip-Loader': 'true' } });
+  }
+
+  /** The coach's logo of the Branding page; an empty answer when there is none. */
+  posterLogo(): Observable<Blob | null> {
+    return this.http.get(`${this.base}/posters/logo`, { responseType: 'blob', observe: 'response', headers: { 'X-Skip-Loader': 'true' } })
+      .pipe(map((r) => (r.status === 200 && r.body && r.body.size ? r.body : null)));
   }
 
   delete(id: string): Observable<void> {

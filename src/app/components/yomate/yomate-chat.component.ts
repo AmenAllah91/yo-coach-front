@@ -9,6 +9,7 @@ import {
   YoMateConversation, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
+import { YoMatePosterComponent } from './yomate-poster.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
 
 /** A photo chosen in the box, before it is sent. */
@@ -34,7 +35,7 @@ const RECENT_MS = 24 * 60 * 60 * 1000;
 @Component({
   selector: 'app-yomate-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, YoMateMarkComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, YoMateMarkComponent, YoMatePosterComponent],
   templateUrl: './yomate-chat.component.html',
   styleUrls: ['./yomate-chat.component.scss'],
 })
@@ -59,7 +60,7 @@ export class YoMateChatComponent implements OnDestroy {
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
 
-  readonly suggestions = ['YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
+  readonly suggestions = ['YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStarted = 0;
@@ -390,6 +391,11 @@ export class YoMateChatComponent implements OnDestroy {
       }
     }
     return links;
+  }
+
+  /** The posters of an answer ("POSTER:<id>"), drawn in the chat with a download button. */
+  posters(turn: YoMateTurn): string[] {
+    return (turn.actions ?? []).filter((a) => a.startsWith('POSTER:')).map((a) => a.slice('POSTER:'.length)).filter(Boolean);
   }
 
   openLink(path: string[]): void {
