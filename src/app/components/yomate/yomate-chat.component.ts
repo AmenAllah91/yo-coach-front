@@ -5,8 +5,9 @@ import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
+import { ChatService } from 'app/service/chat.service';
 import {
-  YoMateConversation, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
+  YoMateClientMessage, YoMateConversation, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
 import { YoMatePosterComponent } from './yomate-poster.component';
@@ -44,6 +45,7 @@ export class YoMateChatComponent implements OnDestroy {
   private readonly documents = inject(DocumentService);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly chat = inject(ChatService);
 
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
@@ -59,8 +61,11 @@ export class YoMateChatComponent implements OnDestroy {
   error = '';
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
+  /** The client message just copied (« Copié ! » for a moment). */
+  copied: YoMateClientMessage | null = null;
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly suggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
+  readonly suggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_REVIEW', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStarted = 0;
@@ -388,6 +393,10 @@ export class YoMateChatComponent implements OnDestroy {
       else if (kind === 'CHECK_IN' && id) links.push({ key: 'YOMATE.OPEN_CHECK_IN', path: ['/forms', id, 'edit'] });
       else if (kind === 'DASHBOARD' && !links.some((l) => l.key === 'YOMATE.OPEN_DASHBOARD')) {
         links.push({ key: 'YOMATE.OPEN_DASHBOARD', path: ['/coach-dashboard'] });
+      } else if (kind === 'BRANDING' && !links.some((l) => l.key === 'YOMATE.SEE_COLORS')) {
+        links.push({ key: 'YOMATE.SEE_COLORS', path: ['/theme'] });
+      } else if (kind === 'CONTACT_FORM' && !links.some((l) => l.key === 'YOMATE.SEE_CONTACT_FORM')) {
+        links.push({ key: 'YOMATE.SEE_CONTACT_FORM', path: ['/grow/contact-form'] });
       }
     }
     return links;
@@ -396,6 +405,43 @@ export class YoMateChatComponent implements OnDestroy {
   /** The posters of an answer ("POSTER:<id>"), drawn in the chat with a download button. */
   posters(turn: YoMateTurn): string[] {
     return (turn.actions ?? []).filter((a) => a.startsWith('POSTER:')).map((a) => a.slice('POSTER:'.length)).filter(Boolean);
+  }
+
+  /** The messages YoMate prepared for clients in this answer (2026-12-26), in the order of its actions. */
+  clientMessages(turn: YoMateTurn): YoMateClientMessage[] {
+    const prepared = turn.clientMessages ?? [];
+    return (turn.actions ?? []).filter((a) => a.startsWith('MESSAGE:'))
+      .map((a) => prepared.find((m) => m.clientId === a.slice('MESSAGE:'.length)))
+      .filter((m): m is YoMateClientMessage => !!m && !!m.text);
+  }
+
+  async copyMessage(message: YoMateClientMessage): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(message.text);
+    } catch {
+      // Older browsers: a hidden field is selected and copied.
+      const field = document.createElement('textarea');
+      field.value = message.text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(field);
+      }
+    }
+    this.copied = message;
+    if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => (this.copied = null), 2000);
+  }
+
+  /** The coach's conversation with this client opens in the messages panel, the text waiting in the box (not sent). */
+  openClientConversation(message: YoMateClientMessage): void {
+    this.close();
+    this.chat.openPanelWithClient(message.clientId, message.text);
   }
 
   openLink(path: string[]): void {
@@ -417,6 +463,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
   }
 }

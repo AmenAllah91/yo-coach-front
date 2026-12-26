@@ -66,7 +66,7 @@
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
       <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
-        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, poster: status!.prices['POSTER'] ?? 5 } }}
+        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, poster: status!.prices['POSTER'] ?? 5, branding: status!.prices['BRANDING'] ?? 3, contactForm: status!.prices['CONTACT_FORM'] ?? 3 } }}
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
       <div class="ym-chips" *ngIf="!noCredits">
@@ -90,6 +90,19 @@
             {{ 'YOMATE.SEE_WEBSITE' | translate }}
           </button>
           <app-yomate-poster *ngFor="let id of posters(turn)" [posterId]="id"></app-yomate-poster>
+          <!-- A message prepared for a client: YoMate never sends it, the coach copies it or opens the conversation. -->
+          <div class="ym-client-message" *ngFor="let m of clientMessages(turn)">
+            <p class="ym-client-message-to" *ngIf="m.clientName">{{ 'YOMATE.MESSAGE_FOR' | translate: { name: m.clientName } }}</p>
+            <p class="ym-client-message-text">{{ m.text }}</p>
+            <div class="ym-client-message-actions">
+              <button type="button" class="ym-secondary" (click)="copyMessage(m)">
+                {{ (copied === m ? 'YOMATE.COPIED' : 'YOMATE.COPY') | translate }}
+              </button>
+              <button type="button" class="ym-primary" (click)="openClientConversation(m)">
+                {{ 'YOMATE.OPEN_CONVERSATION' | translate }}
+              </button>
+            </div>
+          </div>
           <button type="button" class="ym-primary ym-action" *ngFor="let link of links(turn)" (click)="openLink(link.path)">
             {{ link.key | translate }}
           </button>
