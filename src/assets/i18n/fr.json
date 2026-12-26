@@ -7523,7 +7523,7 @@
   "AI_CONNECT": {
     "TAB": "ChatGPT / Claude",
     "TITLE": "ChatGPT / Claude",
-    "INTRO": "Reliez votre ChatGPT ou votre Claude à YoCoach. Vous lui parlez comme d'habitude : il lit vos clients, leurs questionnaires et leurs progrès, crée des programmes et des plans nutrition dans votre bibliothèque, et prépare votre site, les couleurs de votre application, votre formulaire de contact, ou des changements de programme. Rien n'est publié ni envoyé à vos clients sans votre clic dans YoCoach.",
+    "INTRO": "Reliez votre ChatGPT ou votre Claude à YoCoach pour analyser votre activité. Vous lui parlez comme d'habitude : il lit vos clients, leurs questionnaires, leurs programmes et leurs progrès, et vous dit qui relancer. Il ne change rien dans YoCoach : pour créer votre site, vos programmes ou votre formulaire, utilisez YoMate.",
     "LOAD_ERROR": "Impossible d'afficher cette page pour le moment.",
     "OFF": "Cette fonction n'est pas disponible pour le moment.",
     "READ_ONLY": "Votre abonnement n'est pas actif. Réactivez-le pour brancher ChatGPT ou Claude.",
@@ -7540,8 +7540,8 @@
     "WAITING": "En attente : ChatGPT ou Claude n'a encore rien demandé. Après la dernière étape, posez-lui une question sur vos clients.",
     "CUT": "Couper l'accès",
     "CUT_CONFIRM_TITLE": "Couper l'accès de ChatGPT / Claude ?",
-    "CUT_CONFIRM_TEXT": "Ils ne pourront plus rien lire ni préparer dans YoCoach jusqu'à ce que vous rétablissiez l'accès. Pensez aussi à retirer YoCoach dans ChatGPT ou Claude.",
-    "CUT_DONE": "Accès coupé le {{date}} : ChatGPT et Claude ne peuvent plus rien lire ni préparer dans YoCoach.",
+    "CUT_CONFIRM_TEXT": "Ils ne pourront plus rien lire dans YoCoach jusqu'à ce que vous rétablissiez l'accès. Pensez aussi à retirer YoCoach dans ChatGPT ou Claude.",
+    "CUT_DONE": "Accès coupé le {{date}} : ChatGPT et Claude ne peuvent plus rien lire dans YoCoach.",
     "RESTORE": "Rétablir l'accès",
     "SAVE_ERROR": "Impossible d'enregistrer. Vérifiez votre connexion et réessayez.",
     "ADDRESS": "Votre adresse YoCoach (à coller dans ChatGPT ou Claude)",
@@ -7567,7 +7567,7 @@
     "CLAUDE_STEP_4": "Cliquez sur « Ajouter », puis « Se connecter », et connectez-vous avec votre compte YoCoach.",
     "TRY_LABEL": "À essayer :",
     "TRY_EXAMPLE": "« Quels clients dois-je relancer cette semaine ? »",
-    "SAFETY": "ChatGPT ou Claude vous demande votre accord avant de créer quelque chose. Rien n'est envoyé à vos clients et rien n'est supprimé.",
+    "SAFETY": "ChatGPT ou Claude lit seulement : rien n'est modifié, rien n'est envoyé à vos clients et rien n'est supprimé.",
     "OWN_AI": "C'est votre propre abonnement ChatGPT ou Claude qui fait le travail.",
     "MENUS_CHANGE": "Les noms des menus peuvent changer selon votre version de ChatGPT ou de Claude. Selon votre abonnement, cette option peut ne pas être proposée."
   },

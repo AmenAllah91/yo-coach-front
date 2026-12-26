@@ -7523,7 +7523,7 @@
   "AI_CONNECT": {
     "TAB": "ChatGPT / Claude",
     "TITLE": "ChatGPT / Claude",
-    "INTRO": "Connect your ChatGPT or Claude to YoCoach. Talk to it as usual: it reads your clients, their check-ins and their progress, creates programs and meal plans in your library, and prepares your website, your app colors, your contact form, or program changes. Nothing is published or sent to your clients until you click in YoCoach.",
+    "INTRO": "Connect your ChatGPT or Claude to YoCoach to analyse your work. Talk to it as usual: it reads your clients, their check-ins, their programs and their progress, and tells you who to follow up with. It changes nothing in YoCoach: to create your website, programs or contact form, use YoMate.",
     "LOAD_ERROR": "This page cannot be shown right now.",
     "OFF": "This feature is not available right now.",
     "READ_ONLY": "Your subscription is not active. Reactivate it to connect ChatGPT or Claude.",
@@ -7540,8 +7540,8 @@
     "WAITING": "Waiting: ChatGPT or Claude has not asked anything yet. After the last step, ask it a question about your clients.",
     "CUT": "Cut off access",
     "CUT_CONFIRM_TITLE": "Cut off ChatGPT / Claude?",
-    "CUT_CONFIRM_TEXT": "They will no longer be able to read or prepare anything in YoCoach until you restore access. Also remove YoCoach in ChatGPT or Claude.",
-    "CUT_DONE": "Access cut off on {{date}}: ChatGPT and Claude can no longer read or prepare anything in YoCoach.",
+    "CUT_CONFIRM_TEXT": "They will no longer be able to read anything in YoCoach until you restore access. Also remove YoCoach in ChatGPT or Claude.",
+    "CUT_DONE": "Access cut off on {{date}}: ChatGPT and Claude can no longer read anything in YoCoach.",
     "RESTORE": "Restore access",
     "SAVE_ERROR": "Could not save. Check your connection and try again.",
     "ADDRESS": "Your YoCoach address (to paste in ChatGPT or Claude)",
@@ -7567,7 +7567,7 @@
     "CLAUDE_STEP_4": "Click « Add », then « Connect », and sign in with your YoCoach account.",
     "TRY_LABEL": "Try:",
     "TRY_EXAMPLE": "“Which clients should I follow up with this week?”",
-    "SAFETY": "ChatGPT or Claude asks for your approval before creating anything. Nothing is sent to your clients and nothing is deleted.",
+    "SAFETY": "ChatGPT or Claude only reads: nothing is changed, nothing is sent to your clients and nothing is deleted.",
     "OWN_AI": "Your own ChatGPT or Claude subscription does the work.",
     "MENUS_CHANGE": "Menu names can change with your version of ChatGPT or Claude. Depending on your subscription, this option may not be offered."
   },
