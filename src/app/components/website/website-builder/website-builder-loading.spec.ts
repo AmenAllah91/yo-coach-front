@@ -99,7 +99,7 @@ describe('WebsiteBuilderComponent — while the site loads', () => {
       arrive();
       const labels = Array.from(topbar().querySelectorAll<HTMLButtonElement>('.wb-topbar__actions > button, .wb-more > button'))
         .map((b) => b.textContent?.trim());
-      expect(labels).toEqual(['✨WB_YOMATE_BUTTON', 'VIEW', '', 'CHANGES_SAVED']);
+      expect(labels).toEqual(['WB_YOMATE_BUTTON', 'VIEW', '', 'CHANGES_SAVED']);
       expect(topbar().textContent).not.toContain('AI_SITE_BUTTON');
       expect(topbar().textContent).not.toContain('WIZ_OPEN'); // in « ⋯ » now
     });
