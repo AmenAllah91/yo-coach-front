@@ -36,12 +36,24 @@ export interface YoMatePhoto {
   name: string | null;
 }
 
+/** A message YoMate prepared for a client (2026-12-26): never sent by YoMate, the coach copies or sends it. */
+export interface YoMateClientMessage {
+  clientId: string;
+  clientName: string | null;
+  text: string;
+}
+
 export interface YoMateTurn {
   role: 'coach' | 'yomate';
   text: string | null;
   photos: YoMatePhoto[];
-  /** What YoMate prepared in this answer: WEBSITE; CREDITS = not enough credits for an action. */
+  /**
+   * What YoMate prepared in this answer: WEBSITE, WORKOUT:<id>, MEAL_PLAN:<id>, CHECK_IN:<id>, POSTER:<id>, DASHBOARD,
+   * BRANDING, CONTACT_FORM, MESSAGE:<clientId>; CREDITS = not enough credits for an action.
+   */
   actions: string[];
+  /** The messages prepared for clients (one per MESSAGE:<clientId>); missing in older answers. */
+  clientMessages?: YoMateClientMessage[];
   error: boolean;
   /** Why the answer did not come: PAUSE (YoMate pauses for everyone). */
   errorKind?: string | null;

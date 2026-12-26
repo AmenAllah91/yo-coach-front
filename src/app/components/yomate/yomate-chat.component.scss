@@ -379,6 +379,50 @@
   margin-top: 10px;
 }
 
+// A message prepared for a client (2026-12-26): the text in a small box, « Copier » and « Ouvrir la conversation ».
+.ym-client-message {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ym-line);
+  border-radius: 12px;
+  background: var(--ym-bg);
+}
+
+.ym-client-message-to {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ym-muted);
+}
+
+.ym-client-message-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ym-client-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ym-secondary {
+  padding: 9px 16px;
+  border: 1px solid var(--ym-line);
+  border-radius: 12px;
+  background: var(--ym-soft);
+  color: var(--ym-text);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+  }
+}
+
 .ym-typing {
   display: inline-flex;
   align-items: center;
