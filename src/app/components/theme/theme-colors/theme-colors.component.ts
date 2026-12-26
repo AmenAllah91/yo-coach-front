@@ -138,8 +138,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   assistantColors: Partial<Record<ColorField, string>> = {};
   /** The AI's color was applied: its draft is removed once the coach publishes. */
   assistantApplied = false;
-  /** « Copier la phrase » for ChatGPT / Claude was just pressed. */
-  aiPhraseCopied = false;
 
   /**
    * SUB-27/29: the mobile theme is a paid feature. Pro preview (2026-12-20): without it the coach still builds their
@@ -526,17 +524,6 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     if (!this.assistantColor) return [];
     const c = this.assistantColors;
     return [this.assistantColor, c.background, c.card, c.textPrimary].filter((v): v is string => !!v);
-  }
-
-  /** A sentence to paste in the ChatGPT / Claude linked to the account (no website needed). */
-  copyAiPhrase(): void {
-    navigator.clipboard
-      ?.writeText(this.translate.instant('BRAND_AI_PHRASE'))
-      .then(() => {
-        this.aiPhraseCopied = true;
-        setTimeout(() => (this.aiPhraseCopied = false), 2000);
-      })
-      .catch(() => undefined);
   }
 
   /** « Annuler »: the colors from before come back on the phone, and the AI's draft is thrown away. */

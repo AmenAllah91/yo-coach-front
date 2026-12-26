@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { DocumentService } from '../../../service/document.service';
 import { CoachLandingPreviewComponent } from '../coach-landing-preview/coach-landing-preview.component';
@@ -73,7 +73,6 @@ export class WebsiteWizardComponent implements OnInit {
   step: WizardStep = 'photos';
   uploading = 0;
   uploadError = '';
-  copied = false;
 
   diplomas: Diploma[] = [];
   pairs: Pair[] = [];
@@ -84,7 +83,7 @@ export class WebsiteWizardComponent implements OnInit {
   private palettes: PhotoPalette[] = [];
   private offersTouched = false;
 
-  constructor(private documents: DocumentService, private translate: TranslateService) {}
+  constructor(private documents: DocumentService) {}
 
   ngOnInit(): void {
     this.answers.language = this.language;
@@ -178,14 +177,6 @@ export class WebsiteWizardComponent implements OnInit {
     if (!a.tone) return 'WIZ_MISSING_TONE';
     if (!a.offers.some((o) => o.title.trim())) return 'WIZ_MISSING_OFFER';
     return '';
-  }
-
-  copyPhrase(): void {
-    const phrase = this.translate.instant('WIZ_AI_PHRASE');
-    navigator.clipboard?.writeText(phrase).then(() => {
-      this.copied = true;
-      setTimeout(() => (this.copied = false), 2000);
-    }).catch(() => {});
   }
 
   // ---------- Steps ----------
