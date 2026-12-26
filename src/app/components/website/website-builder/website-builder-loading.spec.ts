@@ -83,7 +83,7 @@ describe('WebsiteBuilderComponent — while the site loads', () => {
     expect(topbar().querySelector('.wb-offline')).toBeNull();
     expect(topbar().textContent).not.toContain('LOADING');
   });
-  /** 2026-12-26: YoMate, « Voir », « ⋯ », « Enregistrer »; ChatGPT / Claude and the old AI button are gone. */
+  /** 2026-12-26: Fenko, « Voir », « ⋯ », « Enregistrer »; ChatGPT / Claude and the old AI button are gone. */
   describe('top bar', () => {
     function arrive(published = true): void {
       site$.next({
@@ -95,7 +95,7 @@ describe('WebsiteBuilderComponent — while the site loads', () => {
       fixture.detectChanges();
     }
 
-    it('has YoMate, Voir, ⋯ and the save button only', () => {
+    it('has Fenko, Voir, ⋯ and the save button only', () => {
       arrive();
       const labels = Array.from(topbar().querySelectorAll<HTMLButtonElement>('.wb-topbar__actions > button, .wb-more > button'))
         .map((b) => b.textContent?.trim());

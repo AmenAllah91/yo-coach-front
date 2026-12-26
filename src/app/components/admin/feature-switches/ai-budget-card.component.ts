@@ -16,7 +16,7 @@ export interface AiBudget {
 }
 
 /**
- * Admin (2026-12-25): the monthly ceiling of all the AI spending of YoCoach (YoMate included). When this month's
+ * Admin (2026-12-25): the monthly ceiling of all the AI spending of YoCoach (Fenko included). When this month's
  * spending reaches it, the AI pauses until the 1st of next month; the coaches see a gentle « petite pause ».
  */
 @Component({

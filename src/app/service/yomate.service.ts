@@ -4,12 +4,12 @@ import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 
 /**
- * YoMate (2026-12-25): the chat of YoCoach (CE /api/yomate). The coach writes, sends photos, and YoMate answers in
+ * Fenko (2026-12-25): the chat of YoCoach (CE /api/yomate). The coach writes, sends photos, and Fenko answers in
  * the background: the chat reads the conversation again until the answer is there.
  */
 
 /**
- * OFF: switched off by YoCoach; PAUSE: YoMate pauses for everyone (back soon); READ_ONLY: subscription not active;
+ * OFF: switched off by YoCoach; PAUSE: Fenko pauses for everyone (back soon); READ_ONLY: subscription not active;
  * UNKNOWN: plan unreadable.
  */
 export type YoMateLock = 'OFF' | 'PAUSE' | 'READ_ONLY' | 'UNKNOWN' | null;
@@ -36,7 +36,7 @@ export interface YoMatePhoto {
   name: string | null;
 }
 
-/** A message YoMate prepared for a client (2026-12-26): never sent by YoMate, the coach copies or sends it. */
+/** A message Fenko prepared for a client (2026-12-26): never sent by Fenko, the coach copies or sends it. */
 export interface YoMateClientMessage {
   clientId: string;
   clientName: string | null;
@@ -48,14 +48,14 @@ export interface YoMateTurn {
   text: string | null;
   photos: YoMatePhoto[];
   /**
-   * What YoMate prepared in this answer: WEBSITE, WORKOUT:<id>, MEAL_PLAN:<id>, CHECK_IN:<id>, POSTER:<id>, DASHBOARD,
+   * What Fenko prepared in this answer: WEBSITE, WORKOUT:<id>, MEAL_PLAN:<id>, CHECK_IN:<id>, POSTER:<id>, DASHBOARD,
    * BRANDING, CONTACT_FORM, MESSAGE:<clientId>; CREDITS = not enough credits for an action.
    */
   actions: string[];
   /** The messages prepared for clients (one per MESSAGE:<clientId>); missing in older answers. */
   clientMessages?: YoMateClientMessage[];
   error: boolean;
-  /** Why the answer did not come: PAUSE (YoMate pauses for everyone). */
+  /** Why the answer did not come: PAUSE (Fenko pauses for everyone). */
   errorKind?: string | null;
   /** Credits this answer cost. */
   credits?: number;
@@ -66,7 +66,7 @@ export interface YoMateConversation {
   id: string;
   title: string;
   turns: YoMateTurn[];
-  /** YoMate is writing its answer. */
+  /** Fenko is writing its answer. */
   pending: boolean;
   /** The conversation is long: a new one must be started. */
   full: boolean;
@@ -92,7 +92,7 @@ export interface YoMateSummary {
   updatedAt: string;
 }
 
-/** A photo sent with a message: the coach's upload, and a small preview (base64, no prefix) for YoMate's eyes. */
+/** A photo sent with a message: the coach's upload, and a small preview (base64, no prefix) for Fenko's eyes. */
 export interface YoMatePhotoInput {
   url: string;
   name: string;
@@ -108,6 +108,11 @@ export class YoMateService {
   readonly open = signal(false);
   /** A first message to put in the box when the chat opens (a suggestion of the dashboard card). */
   readonly draft = signal('');
+  /**
+   * 2026-12-27: how many message screens (with their writing box at the bottom) are on the page. While one is shown,
+   * the floating Fenko button gets small and goes up, so it never hides the send button.
+   */
+  readonly composersOnPage = signal(0);
 
   constructor(private http: HttpClient) {}
 
@@ -140,7 +145,7 @@ export class YoMateService {
       { text, photos, lang }, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
-  /** A poster made by YoMate (2026-12-26): its texts; the picture and the logo come as files. */
+  /** A poster made by Fenko (2026-12-26): its texts; the picture and the logo come as files. */
   poster(id: string): Observable<YoMatePoster> {
     return this.http.get<YoMatePoster>(`${this.base}/posters/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Loader': 'true' } });
   }
