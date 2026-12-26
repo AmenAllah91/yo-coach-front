@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
+import { ChatService } from 'app/service/chat.service';
 import { YoMateConversation, YoMateService, YoMateStatus } from 'app/service/yomate.service';
 import { YoMateChatComponent } from './yomate-chat.component';
 
@@ -12,6 +13,7 @@ describe('YoMateChatComponent', () => {
   let component: YoMateChatComponent;
   let api: jasmine.SpyObj<YoMateService>;
   let router: jasmine.SpyObj<Router>;
+  let chat: jasmine.SpyObj<ChatService>;
 
   const status = (over: Partial<YoMateStatus> = {}): YoMateStatus =>
     ({
@@ -32,11 +34,13 @@ describe('YoMateChatComponent', () => {
     api.status.and.returnValue(of(status()));
     api.list.and.returnValue(of([]));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    chat = jasmine.createSpyObj<ChatService>('ChatService', ['openPanelWithClient']);
     await TestBed.configureTestingModule({
       imports: [YoMateChatComponent, TranslateModule.forRoot()],
       providers: [
         { provide: YoMateService, useValue: api },
         { provide: Router, useValue: router },
+        { provide: ChatService, useValue: chat },
         { provide: DocumentService, useValue: jasmine.createSpyObj('DocumentService', ['uploadFileInPath']) },
       ],
     }).compileComponents();
@@ -187,5 +191,30 @@ describe('YoMateChatComponent', () => {
     open();
     expect(component.text).toBe('Crée mon site de coach');
     expect(api.draft()).toBe('');
+  });
+
+  it('opens the colors and the contact form prepared by YoMate', () => {
+    const links = component.links({
+      role: 'yomate', text: 'Prêt', photos: [], error: false, at: '2026-12-26T10:00:00Z',
+      actions: ['BRANDING', 'CONTACT_FORM'],
+    });
+    expect(links).toEqual([
+      { key: 'YOMATE.SEE_COLORS', path: ['/theme'] },
+      { key: 'YOMATE.SEE_CONTACT_FORM', path: ['/grow/contact-form'] },
+    ]);
+  });
+
+  it('shows a message prepared for a client and opens the conversation without sending it', () => {
+    const turn = {
+      role: 'yomate' as const, text: 'Voici', photos: [], error: false, at: '2026-12-26T10:00:00Z',
+      actions: ['MESSAGE:client-1'],
+      clientMessages: [{ clientId: 'client-1', clientName: 'Sami', text: 'Salut Sami !' }],
+    };
+    const [message] = component.clientMessages(turn);
+    expect(message.text).toBe('Salut Sami !');
+    api.open.set(true);
+    component.openClientConversation(message);
+    expect(api.open()).toBeFalse();
+    expect(chat.openPanelWithClient).toHaveBeenCalledWith('client-1', 'Salut Sami !');
   });
 });
