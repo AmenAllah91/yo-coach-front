@@ -23,6 +23,8 @@ const POLL_MS = 2500;
 /** After this, the chat stops waiting and tells the coach to come back. */
 const POLL_LIMIT_MS = 4 * 60 * 1000;
 const MAX_PHOTOS = 4;
+/** A conversation younger than this comes back when YoMate is opened again. */
+const RECENT_MS = 24 * 60 * 60 * 1000;
 
 /**
  * YoMate (2026-12-25): the chat of YoCoach, always at hand. A button at the bottom right opens it over any page; the
@@ -57,7 +59,7 @@ export class YoMateChatComponent implements OnDestroy {
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
 
-  readonly suggestions = ['YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_DESIGN', 'YOMATE.SUGGEST_PHOTOS'];
+  readonly suggestions = ['YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStarted = 0;
@@ -125,7 +127,22 @@ export class YoMateChatComponent implements OnDestroy {
       if (this.conversation && !this.conversation.pending) this.newConversation(false);
     }
     this.loadStatus();
+    if (!this.conversation && !suggestion) this.reopenRecent();
     setTimeout(() => this.box?.nativeElement.focus(), 50);
+  }
+
+  /** Back in YoMate: the last conversation comes back if it is less than a day old (2026-12-26). */
+  private reopenRecent(): void {
+    this.yomate.list().subscribe({
+      next: (list) => {
+        const last = [...list].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
+        const age = last ? Date.now() - new Date(last.updatedAt).getTime() : Infinity;
+        if (last && age < RECENT_MS && !this.conversation && !this.sending && !this.text.trim()) {
+          this.openConversation(last);
+        }
+      },
+      error: () => {},
+    });
   }
 
   private loadStatus(): void {
@@ -266,8 +283,8 @@ export class YoMateChatComponent implements OnDestroy {
       return;
     }
     const request = this.conversation
-      ? this.yomate.send(this.conversation.id, text, photos)
-      : this.yomate.start(text, photos);
+      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang())
+      : this.yomate.start(text, photos, this.screenLang());
     request.subscribe({
       next: (c) => {
         this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
@@ -358,6 +375,31 @@ export class YoMateChatComponent implements OnDestroy {
   openWebsite(): void {
     this.close();
     this.router.navigate(['/websites/create']);
+  }
+
+  /** The buttons under an answer: open what YoMate made (program, meal plan, questionnaire) or apply it. */
+  links(turn: YoMateTurn): { key: string; path: string[] }[] {
+    const links: { key: string; path: string[] }[] = [];
+    for (const action of turn.actions ?? []) {
+      const [kind, id] = action.split(/:(.*)/s);
+      if (kind === 'WORKOUT' && id) links.push({ key: 'YOMATE.OPEN_WORKOUT', path: ['/workout/edit-workout', id] });
+      else if (kind === 'MEAL_PLAN' && id) links.push({ key: 'YOMATE.OPEN_MEAL_PLAN', path: ['/nutrition/create-full-plan', id] });
+      else if (kind === 'CHECK_IN' && id) links.push({ key: 'YOMATE.OPEN_CHECK_IN', path: ['/forms', id, 'edit'] });
+      else if (kind === 'DASHBOARD' && !links.some((l) => l.key === 'YOMATE.OPEN_DASHBOARD')) {
+        links.push({ key: 'YOMATE.OPEN_DASHBOARD', path: ['/coach-dashboard'] });
+      }
+    }
+    return links;
+  }
+
+  openLink(path: string[]): void {
+    this.close();
+    this.router.navigate(path);
+  }
+
+  /** The language of the coach's screen, so YoMate names the buttons as the coach sees them. */
+  private screenLang(): string | undefined {
+    return this.translate.currentLang || this.translate.defaultLang || undefined;
   }
 
   private scrollDown(): void {

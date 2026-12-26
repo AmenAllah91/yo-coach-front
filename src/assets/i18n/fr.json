@@ -8140,7 +8140,7 @@
     "NEW": "Nouvelle conversation",
     "DELETE": "Supprimer",
     "WELCOME_TITLE": "Bonjour, je suis YoMate",
-    "WELCOME_TEXT": "Dites-moi ce que vous voulez, envoyez votre logo et vos photos : je prépare votre site de coach. Vous le regardez, puis vous le mettez en ligne d'un clic.",
+    "WELCOME_TEXT": "Je crée vos programmes d'entraînement, vos plans de repas, vos questionnaires et votre site, et je vous guide dans YoCoach. Vous vérifiez tout avant que vos clients ne le voient.",
     "SUGGEST_SITE": "Crée mon site de coach",
     "SUGGEST_DESIGN": "Change le design de mon site",
     "SUGGEST_PHOTOS": "Ajoute mon logo et ma photo à mon site",
@@ -8172,9 +8172,17 @@
     "CREDITS_MONTH": "{{count}} du mois (reviennent le {{date}})",
     "CREDITS_BOUGHT": "{{count}} achetés, sans date limite",
     "COST": "{{count}} crédit(s) utilisé(s)",
-    "PRICES": "Un message = {{message}} crédit · un site complet = {{site}} crédits · une modification du site = {{change}} crédits",
+    "PRICES": "Un message = {{message}} crédit · un programme ou un plan de repas = {{program}} crédits · un questionnaire = {{checkIn}} crédits · un site complet = {{site}} crédits",
     "PAUSE": "YoMate fait une petite pause et revient très vite. Vos crédits sont bien gardés : rien n'a été retiré. Réessayez un peu plus tard.",
     "NO_CREDITS": "Vos crédits YoMate sont tous utilisés. Un pack de crédits, qui n'expirent jamais, permet de continuer.",
-    "NO_CREDITS_UNTIL": "Vos crédits YoMate de ce mois-ci sont tous utilisés. Ils reviennent le {{date}}. D'ici là, un pack de crédits, qui n'expirent jamais, permet de continuer."
+    "NO_CREDITS_UNTIL": "Vos crédits YoMate de ce mois-ci sont tous utilisés. Ils reviennent le {{date}}. D'ici là, un pack de crédits, qui n'expirent jamais, permet de continuer.",
+    "SUGGEST_WORKOUT": "Crée un programme full body 3 jours pour débutant",
+    "SUGGEST_MEAL_PLAN": "Crée un plan de repas pour perdre du poids",
+    "SUGGEST_CHECK_IN": "Crée un questionnaire de suivi chaque semaine",
+    "SUGGEST_HELP": "Comment j'assigne un programme à un client ?",
+    "OPEN_WORKOUT": "Ouvrir le programme",
+    "OPEN_MEAL_PLAN": "Ouvrir le plan de repas",
+    "OPEN_CHECK_IN": "Ouvrir le questionnaire",
+    "OPEN_DASHBOARD": "Vérifier et appliquer"
   }
 }
