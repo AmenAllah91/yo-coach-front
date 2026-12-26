@@ -589,6 +589,8 @@
   "WB_STATE_PUBLISHED": "منشور",
   "WB_STATE_OFFLINE": "غير منشور",
   "WB_OPEN_SITE": "فتح الموقع",
+  "WB_MORE_ACTIONS": "إجراءات أخرى",
+  "WB_YOMATE_BUTTON": "أنشئ مع YoMate",
   "WB_SAVE_FIRST": "احفظ الموقع لفتحه.",
   "WB_SAVE_ERROR": "تعذّر حفظ الموقع. يرجى المحاولة مرة أخرى.",
   "WB_ADDRESS_HINT": "اختر عنوانًا قصيرًا يسهل تذكّره، مثل اسمك.",

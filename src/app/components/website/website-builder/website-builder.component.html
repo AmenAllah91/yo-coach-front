@@ -16,43 +16,45 @@
             <i-feather [name]="copiedValue === publicSiteUrl ? 'check' : 'copy'"></i-feather>
             <span>{{ (copiedValue === publicSiteUrl ? 'COPIED' : 'COPY_LINK') | translate }}</span>
           </button>
+          <span class="wb-offline" *ngIf="!brandingLocked && hasSavedSite && !published">{{ 'WB_STATE_OFFLINE' | translate }}</span>
         </div>
       </div>
     </div>
 
+    <!-- 2026-12-26: three buttons only (YoMate, Voir, Enregistrer); the rest in « ⋯ ». The state is in the save button. -->
     <div class="wb-topbar__actions">
-      <span class="wb-state wb-state--preview" *ngIf="brandingLocked && !loading">{{ 'PRO_PREVIEW_STATE' | translate }}</span>
       <span class="wb-state wb-state--saving" *ngIf="loading" role="status">{{ 'LOADING' | translate }}</span>
-      <span class="wb-state" *ngIf="!brandingLocked && !loading" [ngClass]="{
-        'wb-state--saving': saving,
-        'wb-state--dirty': !saving && (dirty || !hasSavedSite),
-        'wb-state--ok': !saving && !dirty && hasSavedSite
-      }">
-        <ng-container *ngIf="saving">{{ 'SAVING' | translate }}</ng-container>
-        <ng-container *ngIf="!saving && !hasSavedSite">{{ 'WB_STATE_NEVER_SAVED' | translate }}</ng-container>
-        <ng-container *ngIf="!saving && hasSavedSite && dirty">{{ 'UNSAVED_CHANGES' | translate }}</ng-container>
-        <ng-container *ngIf="!saving && hasSavedSite && !dirty">{{ (published ? 'WB_STATE_PUBLISHED' : 'WB_STATE_OFFLINE') | translate }}</ng-container>
-      </span>
-      <button *ifFeatureOn="'ai.website'" type="button" class="wb-button wb-button--ai" (click)="openAi()" [disabled]="loading"
-              [title]="aiQuota && aiQuota.limit !== null ? ((aiQuota.trial ? 'AI_QUOTA_LEFT_TRIAL' : 'AI_QUOTA_LEFT') | translate: { remaining: aiQuota.remaining, limit: aiQuota.limit }) : ''">
-        <span aria-hidden="true">✨</span><span>{{ 'AI_SITE_BUTTON' | translate }}</span>
-        <small class="wb-ai-count" *ngIf="aiQuota && aiQuota.limit !== null">{{ aiQuota.remaining }}/{{ aiQuota.limit }}</small>
+      <button *ngIf="yomateOn" type="button" class="wb-button wb-button--yomate" (click)="openYoMate()" [disabled]="loading">
+        <span aria-hidden="true">✨</span><span>{{ 'WB_YOMATE_BUTTON' | translate }}</span>
       </button>
-      <button type="button" class="wb-button wb-button--wizard" (click)="openWizard()" [disabled]="loading">
-        <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
+      <button type="button" class="wb-button" (click)="openView()" [disabled]="loading"
+              [title]="(viewOpensLiveSite ? 'WB_OPEN_SITE' : 'VIEW_PREVIEW') | translate">
+        <i-feather [name]="viewOpensLiveSite ? 'external-link' : 'eye'"></i-feather><span>{{ 'VIEW' | translate }}</span>
       </button>
-      <button type="button" class="wb-button" (click)="openPreview()" [disabled]="loading">
-        <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
-      </button>
-      <button *ngIf="!brandingLocked" type="button" class="wb-button" (click)="openPublicSite()" [disabled]="loading || !hasSavedSite || !published" [title]="loading || hasSavedSite ? '' : ('WB_SAVE_FIRST' | translate)">
-        <i-feather name="external-link"></i-feather><span>{{ 'WB_OPEN_SITE' | translate }}</span>
-      </button>
+      <div class="wb-more">
+        <button type="button" class="wb-button wb-button--icon" [attr.aria-label]="'WB_MORE_ACTIONS' | translate" [title]="'WB_MORE_ACTIONS' | translate"
+                [attr.aria-expanded]="moreOpen" aria-haspopup="menu" (click)="toggleMore($event)" [disabled]="loading">
+          <i-feather name="more-horizontal"></i-feather>
+        </button>
+        <div class="wb-more__menu" *ngIf="moreOpen" role="menu">
+          <button type="button" role="menuitem" (click)="moreOpen = false; openWizard()">
+            <i-feather name="zap"></i-feather><span>{{ 'WIZ_OPEN' | translate }}</span>
+          </button>
+          <button *ngIf="viewOpensLiveSite" type="button" role="menuitem" (click)="moreOpen = false; openPreview()">
+            <i-feather name="eye"></i-feather><span>{{ 'VIEW_PREVIEW' | translate }}</span>
+          </button>
+          <button *ngIf="!viewOpensLiveSite && !brandingLocked && hasSavedSite && published" type="button" role="menuitem" (click)="moreOpen = false; openPublicSite()">
+            <i-feather name="external-link"></i-feather><span>{{ 'WB_OPEN_SITE' | translate }}</span>
+          </button>
+        </div>
+      </div>
       <button *ngIf="brandingLocked" type="button" class="wb-button wb-button--primary" (click)="goPublishWithPro()" [disabled]="loading">
         <i-feather name="upload-cloud"></i-feather><span>{{ 'PRO_PUBLISH_BUTTON' | translate }}</span>
       </button>
-      <button *ngIf="!brandingLocked" type="button" class="wb-button wb-button--primary" (click)="saveWebsite()" [disabled]="!canSave">
-        <i-feather [name]="savedRecently && !dirty ? 'check' : 'save'"></i-feather>
-        <span>{{ (saving ? 'SAVING' : (savedRecently && !dirty ? 'CHANGES_SAVED' : 'SAVE_WEBSITE')) | translate }}</span>
+      <button *ngIf="!brandingLocked" type="button" class="wb-button wb-button--primary" (click)="saveWebsite()" [disabled]="!canSave"
+              [class.is-saved]="!saving && hasSavedSite && !dirty">
+        <i-feather [name]="!saving && hasSavedSite && !dirty ? 'check' : 'save'"></i-feather>
+        <span>{{ (saving ? 'SAVING' : (hasSavedSite && !dirty ? 'CHANGES_SAVED' : 'SAVE_WEBSITE')) | translate }}</span>
       </button>
     </div>
   </header>

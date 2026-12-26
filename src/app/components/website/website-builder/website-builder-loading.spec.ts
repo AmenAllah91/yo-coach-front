@@ -64,7 +64,7 @@ describe('WebsiteBuilderComponent — while the site loads', () => {
     component.saveWebsite();
     expect(websites.saveMyWebsite).not.toHaveBeenCalled();
     const buttons = Array.from(topbar().querySelectorAll<HTMLButtonElement>('button.wb-button'));
-    const preview = buttons.find((b) => b.textContent?.includes('VIEW_PREVIEW'))!;
+    const preview = buttons.find((b) => b.textContent?.trim() === 'VIEW')!;
     expect(preview.disabled).toBeTrue();
   });
 
@@ -79,7 +79,58 @@ describe('WebsiteBuilderComponent — while the site loads', () => {
     expect(component.loading).toBeFalse();
     expect(topbar().querySelector('.wb-address--loading')).toBeNull();
     expect(topbar().querySelector('button.wb-address')?.textContent).toContain('sara.');
-    expect(topbar().textContent).toContain('WB_STATE_PUBLISHED');
+    expect(topbar().textContent).toContain('CHANGES_SAVED'); // online and saved: « Enregistré », no « Hors ligne »
+    expect(topbar().querySelector('.wb-offline')).toBeNull();
     expect(topbar().textContent).not.toContain('LOADING');
+  });
+  /** 2026-12-26: YoMate, « Voir », « ⋯ », « Enregistrer »; ChatGPT / Claude and the old AI button are gone. */
+  describe('top bar', () => {
+    function arrive(published = true): void {
+      site$.next({
+        slug: 'sara', themeKey: 'studio', language: 'fr', published,
+        profile: { image: '', fullName: 'Sara Ben Ali', title: 'Coach', slogan: '', bio: '' },
+        services: [], cta: { enabled: true, label: 'Contact', sticky: true }, testimonials: [], descriptionBlocks: [], video: { url: '' },
+      });
+      site$.complete();
+      fixture.detectChanges();
+    }
+
+    it('has YoMate, Voir, ⋯ and the save button only', () => {
+      arrive();
+      const labels = Array.from(topbar().querySelectorAll<HTMLButtonElement>('.wb-topbar__actions > button, .wb-more > button'))
+        .map((b) => b.textContent?.trim());
+      expect(labels).toEqual(['✨WB_YOMATE_BUTTON', 'VIEW', '', 'CHANGES_SAVED']);
+      expect(topbar().textContent).not.toContain('AI_SITE_BUTTON');
+      expect(topbar().textContent).not.toContain('WIZ_OPEN'); // in « ⋯ » now
+    });
+
+    it('« Voir » opens the site online when it is saved and online, the preview otherwise', () => {
+      arrive();
+      const open = spyOn(component, 'openPublicSite');
+      const preview = spyOn(component, 'openPreview');
+      component.openView();
+      expect(open).toHaveBeenCalled();
+      (component as any).savedSnapshot = 'before'; // a change not saved yet
+      component.openView();
+      expect(preview).toHaveBeenCalled();
+    });
+
+    it('an offline site says « Hors ligne » next to its address', () => {
+      arrive(false);
+      expect(component.viewOpensLiveSite).toBeFalse();
+      expect(topbar().querySelector('.wb-offline')?.textContent).toContain('WB_STATE_OFFLINE');
+    });
+
+    it('« ⋯ » opens « Mon site en 5 minutes »', () => {
+      arrive();
+      topbar().querySelector<HTMLButtonElement>('.wb-more > button')!.click();
+      fixture.detectChanges();
+      const items = Array.from(topbar().querySelectorAll<HTMLButtonElement>('.wb-more__menu button'));
+      expect(items.map((b) => b.textContent?.trim())).toEqual(['WIZ_OPEN', 'VIEW_PREVIEW']);
+      items[0].click();
+      fixture.detectChanges();
+      expect(component.wizardOpen).toBeTrue();
+      expect(component.moreOpen).toBeFalse();
+    });
   });
 });

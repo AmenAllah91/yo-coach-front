@@ -589,6 +589,8 @@
   "WB_STATE_PUBLISHED": "En ligne",
   "WB_STATE_OFFLINE": "Hors ligne",
   "WB_OPEN_SITE": "Voir le site",
+  "WB_MORE_ACTIONS": "Plus d'actions",
+  "WB_YOMATE_BUTTON": "Créer avec YoMate",
   "WB_SAVE_FIRST": "Enregistrez le site pour l'ouvrir.",
   "WB_SAVE_ERROR": "Le site n'a pas pu être enregistré. Réessayez.",
   "WB_ADDRESS_HINT": "Choisissez une adresse courte et facile à retenir, par exemple votre nom.",
