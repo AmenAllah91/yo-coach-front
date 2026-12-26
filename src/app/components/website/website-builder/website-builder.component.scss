@@ -1202,3 +1202,64 @@ button.wb-button--primary:disabled {
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* ---------- Top bar (2026-12-26): YoMate, « Voir », « ⋯ », « Enregistrer » ---------- */
+.wb-button--yomate {
+  border-color: $brand;
+  color: light-dark(#11709a, #69bbe8);
+  background: light-dark(#eef8fd, #1e313a);
+  font-weight: 700;
+  &:hover:not(:disabled) { background: light-dark(#dff2fc, #24404c); border-color: $brand-strong; }
+}
+.wb-button--icon { width: 40px; padding: 0; }
+.wb-more { position: relative; }
+.wb-more__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: light-dark(#fff, #1d2125);
+  box-shadow: 0 12px 30px rgba(2, 12, 32, .14);
+
+  button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $ink;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+    i-feather { width: 16px; height: 16px; flex: none; color: $muted; }
+    &:hover, &:focus-visible { background: $soft; outline: none; }
+  }
+}
+.wb-offline {
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  background: light-dark(#fff6e6, #392b10);
+  color: light-dark(#9a6300, #dca154);
+}
+@media (max-width: 1100px) {
+  .wb-topbar__actions .wb-button--yomate span { display: inline; }
+}
+/* « Enregistré ✓ »: nothing to save, but it still reads as a state, not as a broken button. */
+button.wb-button--primary.is-saved:disabled { opacity: .8 !important; cursor: default !important; }
+/* On a phone the buttons go on two lines rather than out of the screen. */
+@media (max-width: 900px) { .wb-topbar__actions { flex-wrap: wrap; } }
+@media (max-width: 600px) { .wb-topbar__actions .wb-button--yomate { flex: 1 1 auto; } }
