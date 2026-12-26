@@ -105,14 +105,14 @@ export class YoMateService {
   }
 
   /** A new conversation with its first message (one of the plan's conversations). */
-  start(text: string, photos: YoMatePhotoInput[]): Observable<YoMateConversation> {
-    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos },
+  start(text: string, photos: YoMatePhotoInput[], lang?: string): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang },
       { headers: { 'X-Skip-Loader': 'true' } });
   }
 
-  send(id: string, text: string, photos: YoMatePhotoInput[]): Observable<YoMateConversation> {
+  send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string): Observable<YoMateConversation> {
     return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
-      { text, photos }, { headers: { 'X-Skip-Loader': 'true' } });
+      { text, photos, lang }, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   delete(id: string): Observable<void> {
