@@ -12,10 +12,11 @@ import { AdminCoach, AdminCoachesService, CoachFilters, CoachPage, CoachInvoice,
 import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
+import { FenkoGiftAdminComponent } from './fenko-gift-admin.component';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {

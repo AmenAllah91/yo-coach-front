@@ -8,11 +8,20 @@
 
   <div *ngSwitchCase="'paid'" class="card">
     <span class="result-icon result-icon--ok"><i-feather name="check"></i-feather></span>
-    <h1>{{ 'PAYMENT_PAID_TITLE' | translate }}</h1>
-    <p>{{ 'PAYMENT_PAID_TEXT' | translate }}</p>
-    <div class="actions">
-      <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
-    </div>
+    <ng-container *ngIf="isPack; else subscriptionPaid">
+      <h1>{{ 'PAYMENT_PACK_PAID_TITLE' | translate }}</h1>
+      <p>{{ 'PAYMENT_PACK_PAID_TEXT' | translate: { count: packCredits } }}</p>
+      <div class="actions">
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="openFenko()">{{ 'PAYMENT_PACK_OPEN_FENKO' | translate }}</button>
+      </div>
+    </ng-container>
+    <ng-template #subscriptionPaid>
+      <h1>{{ 'PAYMENT_PAID_TITLE' | translate }}</h1>
+      <p>{{ 'PAYMENT_PAID_TEXT' | translate }}</p>
+      <div class="actions">
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
+      </div>
+    </ng-template>
   </div>
 
   <div *ngSwitchCase="'failed'" class="card" role="alert">
@@ -37,7 +46,10 @@
       <!-- Received but not applied, invoice still open (its amount changed): what is due now is on the invoice. -->
       <button *ngIf="notAppliedReason === 'rejected' && !invoiceClosed; else choosePlan" type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="retry()">{{ 'PAYMENT_SEE_INVOICE' | translate }}</button>
       <ng-template #choosePlan>
-        <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
+        <button *ngIf="isPack; else plans" type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
+        <ng-template #plans>
+          <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="toCheckout()">{{ 'NOTICE_CHOOSE_PLAN' | translate }}</button>
+        </ng-template>
       </ng-template>
       <button type="button" class="bx-btn bx-btn--ghost bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
     </div>
@@ -46,7 +58,7 @@
   <div *ngSwitchCase="'timeout'" class="card">
     <span class="result-icon result-icon--warn"><i-feather name="clock"></i-feather></span>
     <h1>{{ 'PAYMENT_TIMEOUT_TITLE' | translate }}</h1>
-    <p>{{ 'PAYMENT_TIMEOUT_TEXT' | translate }}</p>
+    <p>{{ (isPack ? 'PAYMENT_PACK_TIMEOUT_TEXT' : 'PAYMENT_TIMEOUT_TEXT') | translate }}</p>
     <div class="actions">
       <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" (click)="goToDashboard()">{{ 'CHECKOUT_BACK_TO_DASHBOARD' | translate }}</button>
     </div>

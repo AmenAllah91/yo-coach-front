@@ -1,6 +1,6 @@
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -31,6 +31,9 @@ import { PhotoPalette, contrastRatio, dominantColors, palettesFromColors, readIm
 import { FaqItem } from '../models/website-models';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { WebsiteWizardComponent, WizardResult } from '../website-wizard/website-wizard.component';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
+import { YoMateService } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
@@ -237,6 +240,40 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
 
   openAi(): void { this.aiDialog?.open(); }
 
+  // ---- Top bar (2026-12-26): Fenko, « Voir », « Enregistrer »; the rest in « ⋯ ». ----
+  private readonly featureSwitches = inject(FeatureSwitchService);
+  private readonly teamSpace = inject(TeamSpaceService);
+  private readonly yomate = inject(YoMateService);
+  moreOpen = false;
+
+  /** Fenko (the chat paid with credits) makes the site; shown like its chat: the owner only, while YoCoach has it on. */
+  get yomateOn(): boolean {
+    return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
+  }
+
+  openYoMate(): void {
+    this.yomate.openChat(this.hasSavedSite ? '' : this.translate.instant('YOMATE.SUGGEST_SITE'));
+  }
+
+  /** « Voir » opens the site on the internet when it is there as it is on screen, else the preview. */
+  get viewOpensLiveSite(): boolean {
+    return !this.brandingLocked && this.hasSavedSite && this.published && !this.dirty;
+  }
+
+  openView(): void {
+    if (this.viewOpensLiveSite) this.openPublicSite();
+    else this.openPreview();
+  }
+
+  toggleMore(event: Event): void {
+    event.stopPropagation();
+    this.moreOpen = !this.moreOpen;
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeMore(): void { this.moreOpen = false; }
+
   /**
    * IA-21: the AI texts replace the coach's texts (photos, name, testimonials, social links... are kept). The design
    * preset is applied; a coach who already saved a site keeps their colors (only the layout, fonts and shapes change).
@@ -329,6 +366,10 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     if (draft.videoUrl) this.video.url = draft.videoUrl;
     const questions = (draft.faq || []).filter((f) => f?.question?.trim() && f?.answer?.trim());
     if (questions.length) this.faq = questions.map((f) => ({ question: f.question, answer: f.answer }));
+    // Fenko (2026-12-25): the photos the coach sent in the chat, in their places.
+    if (draft.profileImage) this.profile = { ...this.profile, image: draft.profileImage };
+    if (draft.logo) this.profile = { ...this.profile, logo: draft.logo };
+    if (draft.heroImage) this.design = normalizeDesign({ ...this.design, heroImage: draft.heroImage });
   }
 
   /** « Annuler »: what was on screen before comes back, and ChatGPT / Claude's draft is thrown away. */
