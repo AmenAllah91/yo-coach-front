@@ -947,6 +947,13 @@ export class ProfilClientComponent implements OnDestroy {
   private readonly websiteService = inject(WebsiteService);
   /** The coach's colors in « Voir comme mon client », read again at each opening (2026-12-27). */
   private readonly clientTheme = inject(ClientThemeService);
+  /** The coach's logo could not be shown in « Voir comme mon client »: YoCoach's instead (2026-12-27). */
+  previewLogoFailed = false;
+
+  /** The coach's logo at the top of the client's menu in « Voir comme mon client », like the real menu (2026-12-27). */
+  get previewCoachLogoUrl(): string | null {
+    return this.previewLogoFailed ? null : ClientThemeService.current?.mobileLogoUrl?.trim() || null;
+  }
 
   preselectFormId: string | null = null;
   loadingScheduled = false;
@@ -2858,6 +2865,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientPreviewSection = section;
     this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
+    this.previewLogoFailed = false;
     document.body.classList.add('client-preview-open');
     this.clientTheme.refresh(); // the colors published since the last opening, without reloading the page
   }

@@ -78,16 +78,22 @@ body.client-preview-open { overflow: hidden; }
 .client-preview-stage { min-height: 0; flex: 1; padding: 20px 56px 26px; overflow: auto; display: flex; justify-content: center; }
 .client-preview-app { width: 100%; min-height: 100%; overflow: hidden; display: grid; grid-template-columns: 240px minmax(0, 1fr); border: 1px solid light-dark(#dbe4ec, #233657); background: light-dark(#fff, #121e32); box-shadow: 0 3px 15px rgba(15,23,42,.08); transition: grid-template-columns .24s ease; }
 .client-preview-app--sidebar-closed:not(.client-preview-app--mobile) { grid-template-columns: 0 minmax(0, 1fr); }
-.client-preview-sidebar { display: flex; flex-direction: column; background: #0f1115; color: #e6e9ef; }
+/* 2026-12-27: the client's menu as the client sees it (choice « C »): white, the open page in the coach's color, his logo. */
+.client-preview-sidebar { display: flex; flex-direction: column; background: var(--yc-surface, #fff); color: var(--yc-text-primary, #0f1b2d); border-inline-end: 1px solid var(--yc-border, #e5e7eb); }
 .client-preview-sidebar:not(.client-preview-sidebar--mobile) { min-width: 240px; transition: transform .24s ease, visibility .24s ease; }
 .client-preview-sidebar:not(.client-preview-sidebar--mobile).closed { visibility: hidden; transform: translateX(calc(-100% * var(--yc-dir, 1))); }
-.client-preview-sidebar__brand { height: 72px; flex: 0 0 72px; padding-block: 0 0; padding-inline: 52px 18px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid rgba(255,255,255,.08); }
+.client-preview-sidebar__brand { height: 72px; flex: 0 0 72px; padding-block: 0 0; padding-inline: 52px 18px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--yc-border, #e5e7eb); }
 .client-preview-sidebar__brand img { width: clamp(138px,58%,160px); max-height: 60px; object-fit: contain; transform: translateY(-3px); }
+.client-preview-sidebar__brand img.client-preview-sidebar__coach-logo { width: auto; max-width: 150px; max-height: 44px; transform: none; }
 .client-preview-sidebar__nav { flex: 1; padding: 14px 10px 18px; }
-.client-preview-sidebar button { width: 100%; min-height: 42px; margin: 2px 0; padding: 10px 12px; border: 0; border-inline-start: 3px solid transparent; border-radius: 0; background: transparent; color: light-dark(#9aa3af, #8b9199); display: grid; grid-template-columns: 22px minmax(0,1fr); align-items: center; gap: 11px; text-align: start; font-size: 14px; font-weight: 500; cursor: pointer; }
+.client-preview-sidebar button { width: 100%; min-height: 42px; margin: 2px 0; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--yc-text-secondary, #546175); display: grid; grid-template-columns: 22px minmax(0,1fr); align-items: center; gap: 11px; text-align: start; font-size: 14px; font-weight: 500; cursor: pointer; }
 .client-preview-sidebar button i { width: 18px; text-align: center; font-size: 17px; opacity: .92; }
-.client-preview-sidebar button:hover { background: rgba(255,255,255,.07); color: #fff; }
-.client-preview-sidebar button.active { border-inline-start-color: #44b4df; background: rgba(68,180,223,.14); color: #fff; box-shadow: inset 3px 0 0 #44b4df; }
+.client-preview-sidebar button:hover { background: color-mix(in srgb, var(--yc-primary, #0c86c8) 7%, transparent); color: var(--yc-text-primary, #0f1b2d); }
+.client-preview-sidebar button.active { background: color-mix(in srgb, var(--yc-primary, #0c86c8) 12%, transparent); color: color-mix(in srgb, var(--yc-primary, #0c86c8) 60%, var(--yc-text-primary, #0f1b2d)); font-weight: 600; box-shadow: inset 3px 0 0 var(--yc-primary, #0c86c8); }
+.client-preview-sidebar button.active .client-preview-nav-icon { color: var(--yc-primary, #0c86c8); }
+:host-context([dir='rtl']) .client-preview-sidebar button.active { box-shadow: inset -3px 0 0 var(--yc-primary, #0c86c8); }
+/* Dark mode: the coach's logo is made for the light app, so it sits on a small white plate. */
+:host-context([data-theme='dark']) .client-preview-sidebar__coach-logo { padding: 4px 8px; background: #ffffff; border-radius: 8px; }
 .client-preview-content { min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; background: light-dark(#f8fafc, #10192a); }
 .client-preview-content-top { min-height: 72px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid light-dark(#eef1f4, #213353); background: light-dark(#fff, #121e32); color: light-dark(#111, #ebeef2); box-shadow: 0 2px 15px rgba(0,0,0,.1); z-index: 2; }
 .client-preview-hamburger { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: light-dark(#333, #e0e3e7); font-size: 20px; }
