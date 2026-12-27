@@ -62,7 +62,7 @@
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
       <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
-        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, branding: status!.prices['BRANDING'] ?? 3, contactForm: status!.prices['CONTACT_FORM'] ?? 3 } }}<ng-container *ngIf="postersOn">{{ 'YOMATE.PRICES_POSTER' | translate: { poster: status!.prices['POSTER'] } }}</ng-container>
+        {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, branding: status!.prices['BRANDING'] ?? 3, contactForm: status!.prices['CONTACT_FORM'] ?? 3 } }}<ng-container *ngIf="status!.prices['FILE']">{{ 'YOMATE.PRICES_FILE' | translate: { file: status!.prices['FILE'] } }}</ng-container><ng-container *ngIf="postersOn">{{ 'YOMATE.PRICES_POSTER' | translate: { poster: status!.prices['POSTER'] } }}</ng-container>
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
       <button type="button" class="ym-primary ym-action" *ngIf="noCredits" (click)="openPlans()">
@@ -82,6 +82,12 @@
         <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
           <div class="ym-photos" *ngIf="turn.photos.length">
             <img *ngFor="let p of turn.photos" [src]="p.url" [alt]="p.name || ''" loading="lazy" />
+          </div>
+          <div class="ym-files" *ngIf="turn.files?.length">
+            <span class="ym-file" *ngFor="let f of turn.files">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <span class="ym-file-name">{{ f.name }}</span>
+            </span>
           </div>
           <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
           <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
@@ -133,18 +139,23 @@
 
   <!-- The box. -->
   <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">
-    <div class="ym-picked" *ngIf="photos.length">
+    <div class="ym-picked" *ngIf="photos.length || files.length">
       <span class="ym-picked-item" *ngFor="let p of photos; let i = index">
         <img [src]="p.thumb" [alt]="p.file.name" />
         <button type="button" (click)="removePhoto(i)" [attr.aria-label]="'YOMATE.REMOVE_PHOTO' | translate">×</button>
       </span>
+      <span class="ym-picked-file" *ngFor="let f of files; let i = index">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span class="ym-file-name">{{ f.name }}</span>
+        <button type="button" (click)="removeFile(i)" [attr.aria-label]="'YOMATE.REMOVE_FILE' | translate">×</button>
+      </span>
     </div>
     <div class="ym-compose-row">
       <button type="button" class="ym-icon ym-attach" (click)="pickPhotos()" [disabled]="waiting"
-              [attr.aria-label]="'YOMATE.ADD_PHOTOS' | translate" [title]="'YOMATE.ADD_PHOTOS' | translate">
+              [attr.aria-label]="'YOMATE.ADD_FILES' | translate" [title]="'YOMATE.ADD_FILES' | translate">
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M21 12.5l-8.3 8.3a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <input #fileInput type="file" accept="image/png,image/jpeg,image/webp" multiple hidden (change)="onFiles($event)" />
+      <input #fileInput type="file" [accept]="pickAccept" multiple hidden (change)="onFiles($event)" />
       <textarea #box name="text" rows="1" [(ngModel)]="text" (keydown)="onKeydown($event)" maxlength="2000"
                 [placeholder]="'YOMATE.PLACEHOLDER' | translate" [disabled]="!!conversation?.full || noCredits"></textarea>
       <button type="submit" class="ym-send" [disabled]="!canSend" [attr.aria-label]="'YOMATE.SEND' | translate" [title]="'YOMATE.SEND' | translate">
