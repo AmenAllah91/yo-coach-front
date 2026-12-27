@@ -20,6 +20,9 @@ export interface CoachInvoice {
   referralCreditAmount?: number | null;
   planSnapshot?: string | null;
   events?: CoachInvoiceEvent[];
+  /** Fenko (2026-12-27): a pack of credits (named « 200 crédits Fenko » by the server); null for the subscription. */
+  credits?: number | null;
+  creditPack?: string | null;
 }
 
 export interface CoachInvoiceEvent {
