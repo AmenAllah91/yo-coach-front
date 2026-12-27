@@ -59,7 +59,7 @@
 .pg-goal {
   padding: 10px 12px;
   border-radius: 10px;
-  background: light-dark(#f7f8fb, #24282d);
+  background: light-dark(#f7f8fb, #18263d);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -84,7 +84,7 @@
   &__bar {
     height: 6px;
     border-radius: 999px;
-    background: light-dark(#e3e8ef, #343a41);
+    background: light-dark(#e3e8ef, #233658);
     overflow: hidden;
 
     span {
@@ -141,7 +141,7 @@
   border: 0;
   border-radius: 10px;
   overflow: hidden;
-  background: light-dark(#eef1f5, #292c31);
+  background: light-dark(#eef1f5, #1b2a44);
   height: 92px;
   cursor: pointer;
   min-width: 0;

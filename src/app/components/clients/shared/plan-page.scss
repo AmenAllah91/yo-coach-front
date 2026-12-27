@@ -61,7 +61,7 @@
   margin: 0 0 14px;
   padding: 4px;
   border-radius: 12px;
-  background: var(--yc-surface-variant, light-dark(#eef1f4, #23282d));
+  background: var(--yc-surface-variant, light-dark(#eef1f4, #18253d));
 
   button {
     flex: 1;
@@ -328,7 +328,7 @@
     padding: 0 12px;
     border: 0;
     border-radius: 12px;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     color: var(--yc-text-primary);
     font-size: 13.5px;
     text-align: start;
@@ -458,7 +458,7 @@
     margin-top: 12px;
     padding: 7px 10px;
     border-radius: 9px;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 12px;
     font-weight: 600;
   }
@@ -479,7 +479,7 @@
   &__canvas {
     overflow: auto;
     padding: 8px;
-    background: light-dark(#f1f3f7, #14181c);
+    background: light-dark(#f1f3f7, #0e1626);
 
     canvas {
       display: block;
@@ -552,7 +552,7 @@
   td {
     display: table-cell;
     padding: 6px 10px;
-    border: 1px solid light-dark(#eef1f4, #32373c);
+    border: 1px solid light-dark(#eef1f4, #213353);
     white-space: nowrap;
     text-align: start;
   }
@@ -560,7 +560,7 @@
   th {
     position: sticky;
     top: 0;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 11.5px;
     color: var(--yc-text-secondary);
   }

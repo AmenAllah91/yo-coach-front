@@ -1,8 +1,8 @@
 $brand: #44b4df;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$surface: light-dark(#ffffff, #1d2125);
+$line: light-dark(#e1e8f0, #24344c);
+$surface: light-dark(#ffffff, #121e32);
 
 :host { display: block; }
 
@@ -10,7 +10,7 @@ $surface: light-dark(#ffffff, #1d2125);
   min-height: 100vh;
   display: flex; align-items: center; justify-content: center;
   padding: 24px 16px;
-  background: light-dark(#f3f6fa, #14171b);
+  background: light-dark(#f3f6fa, #0e1625);
   color: $ink;
 }
 .pp-card {
@@ -48,7 +48,7 @@ a.pp-button { text-decoration: none; }
 .pp-button--paypal { background: #ffc439; color: #111; }
 .pp-button--paypal:hover:not(:disabled) { background: #f2ba36; }
 
-.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #23282d); }
+.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #18253d); }
 .pp-note--warn { background: light-dark(#fff8e6, #3a3016); color: light-dark(#7a5000, #f1c46b); }
 .pp-note--error { background: light-dark(#fff1f1, #3c2829); color: light-dark(#b42335, #ff8989); }
 .pp-text-button { background: none; border: 0; padding: 0; margin-inline-start: 6px; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -62,7 +62,7 @@ a.pp-button { text-decoration: none; }
 
 .pp-spinner {
   width: 30px; height: 30px; border-radius: 50%; display: inline-block;
-  border: 3px solid light-dark(#dbe6ef, #33393f); border-top-color: $brand;
+  border: 3px solid light-dark(#dbe6ef, #24344c); border-top-color: $brand;
   animation: pp-spin .8s linear infinite;
 }
 @keyframes pp-spin { to { transform: rotate(360deg); } }

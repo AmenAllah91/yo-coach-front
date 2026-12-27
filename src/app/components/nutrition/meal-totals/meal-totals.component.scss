@@ -6,9 +6,9 @@
 
 .mt {
   padding: 16px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .mt__head {
@@ -40,7 +40,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: 10px;
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .mt__switch button {
@@ -58,7 +58,7 @@
 
 .mt__switch button.active {
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 

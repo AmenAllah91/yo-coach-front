@@ -3,13 +3,13 @@
 /* The coach may pick a color (--cf-accent): buttons and links follow it. */
 $brand: var(--cf-accent, #44b4df);
 $brand-strong: var(--cf-accent, #1592c4);
-$brand-soft: color-mix(in srgb, var(--cf-accent, #44b4df) 14%, light-dark(#fff, #1d2125));
+$brand-soft: color-mix(in srgb, var(--cf-accent, #44b4df) 14%, light-dark(#fff, #121e32));
 $brand-ring: color-mix(in srgb, var(--cf-accent, #44b4df) 16%, transparent);
 $dark: light-dark(#05070a, #ecf1f6);
 $dark-hover: #1b2740;
 $ink: light-dark(#111827, #e8ecf6);
 $muted: light-dark(#718096, #9ca1aa);
-$line: light-dark(#dbe1e8, #363a40);
+$line: light-dark(#dbe1e8, #233758);
 $error: #dc2626;
 
 :host { display: block; min-height: 100vh; }
@@ -22,7 +22,7 @@ $error: #dc2626;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: $ink;
   font-size: 15px;
   line-height: 1.5;
@@ -42,7 +42,7 @@ $error: #dc2626;
   animation: spin .8s linear infinite;
 }
 
-.spinner--light { width: 16px; height: 16px; margin-inline-end: 8px; border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #2f3339); }
+.spinner--light { width: 16px; height: 16px; margin-inline-end: 8px; border-color: rgba(255, 255, 255, .45); border-top-color: light-dark(#fff, #1f2e45); }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -52,7 +52,7 @@ $error: #dc2626;
   padding: 36px 28px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   text-align: center;
 
   h1 { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
@@ -66,7 +66,7 @@ $error: #dc2626;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: light-dark(#f1f4f8, #15181c);
+  background: light-dark(#f1f4f8, #0c1526);
   color: light-dark(#8b98aa, #90969e);
 
   i-feather { width: 24px; height: 24px; }
@@ -77,7 +77,7 @@ $error: #dc2626;
   width: min(100%, 640px);
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(18, 33, 61, .06);
 }
@@ -90,8 +90,8 @@ $error: #dc2626;
   /* No photo: a soft band in the coach's color. */
   .has-accent &:not(.cover--photo) {
     background: linear-gradient(135deg,
-      color-mix(in srgb, var(--cf-accent) 14%, light-dark(#fff, #1d2125)) 0%,
-      color-mix(in srgb, var(--cf-accent) 34%, light-dark(#fff, #1d2125)) 100%);
+      color-mix(in srgb, var(--cf-accent) 14%, light-dark(#fff, #121e32)) 0%,
+      color-mix(in srgb, var(--cf-accent) 34%, light-dark(#fff, #121e32)) 100%);
   }
 
   /* A light veil at the bottom so the avatar's ring always reads over a photo. */
@@ -110,7 +110,7 @@ $error: #dc2626;
   transform: translateX(-50%);
   width: 78px;
   height: 78px;
-  border: 3px solid light-dark(#fff, #2f3339);
+  border: 3px solid light-dark(#fff, #1f2e45);
   border-radius: 50%;
   background: $brand-soft;
   color: $brand-strong;
@@ -171,9 +171,9 @@ input[type='text'], input[type='email'], input[type='tel'], textarea {
   display: block;
   width: 100%;
   padding-block: 10px 10px; padding-inline: 40px 12px;
-  border: 1px solid light-dark(#d6dce5, #373b43);
+  border: 1px solid light-dark(#d6dce5, #24385a);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   font-size: 15px;
@@ -341,7 +341,7 @@ footer a { color: $muted; }
 }
 
 @media (max-width: 680px) {
-  .public-page:not(.public-page--preview) { padding: 0 0 24px; background: light-dark(#fff, #1d2125); }
+  .public-page:not(.public-page--preview) { padding: 0 0 24px; background: light-dark(#fff, #121e32); }
   .public-page:not(.public-page--preview) .contact-card { border: 0; border-radius: 0; }
 }
 
@@ -377,9 +377,9 @@ footer a { color: $muted; }
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
-  border: 1px solid light-dark(#d6dce5, #373b43);
+  border: 1px solid light-dark(#d6dce5, #24385a);
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   font-size: 14.5px;
@@ -409,7 +409,7 @@ footer a { color: $muted; }
   i-feather { width: 13px; height: 13px; stroke-width: 3.5; }
   &--round { border-radius: 50%; }
   .is-chosen & { border-color: $brand; background: $brand; color: var(--cf-accent-text, #fff); }
-  .is-chosen &--round { background: transparent; box-shadow: inset 0 0 0 3px light-dark(#fff, #1d2125); background-color: $brand; }
+  .is-chosen &--round { background: transparent; box-shadow: inset 0 0 0 3px light-dark(#fff, #121e32); background-color: $brand; }
 }
 
 .yes-no { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; .choice { justify-content: center; } }
@@ -421,9 +421,9 @@ footer a { color: $muted; }
 
   button {
     height: 44px;
-    border: 1px solid light-dark(#d6dce5, #373b43);
+    border: 1px solid light-dark(#d6dce5, #24385a);
     border-radius: 8px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     color: $ink;
     font: inherit;
     font-weight: 600;
@@ -437,7 +437,7 @@ footer a { color: $muted; }
   &--stars {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     button { font-size: 24px; font-weight: 400; color: light-dark(#d6dce5, #4a4f58); }
-    button.is-lit, button.is-chosen { border-color: $brand; background: light-dark(#fff, #1d2125); color: $brand; }
+    button.is-lit, button.is-chosen { border-color: $brand; background: light-dark(#fff, #121e32); color: $brand; }
   }
 }
 .scale__ends { display: flex; justify-content: space-between; margin-top: 6px; color: $muted; font-size: 12px; }
@@ -459,7 +459,7 @@ footer a { color: $muted; }
 .progress {
   height: 6px;
   border-radius: 99px;
-  background: light-dark(#edf1f5, #2a2f35);
+  background: light-dark(#edf1f5, #1c2c48);
   overflow: hidden;
 }
 .progress__bar { display: block; height: 100%; border-radius: inherit; background: $brand; transition: width .25s ease; }
@@ -591,7 +591,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 
 /* ----- Minimal: no photo, a big title, a lot of space, underlined fields. ----- */
 .public-page--minimal {
-  background: light-dark(#fff, #14171b);
+  background: light-dark(#fff, #0e1625);
 
   .contact-card {
     width: min(100%, 600px);
@@ -637,7 +637,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
     padding: 12px 14px;
     border: 0;
     border-radius: 10px;
-    background: light-dark(#f4f6f9, #1e2227);
+    background: light-dark(#f4f6f9, #152035);
     &:focus { box-shadow: 0 0 0 2px $brand; }
   }
   .submit { border-radius: 999px; }
@@ -660,7 +660,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 @media (max-width: 680px) {
   .public-page--immersive:not(.public-page--preview) { padding: 0 12px 24px; background: #0d1116; }
   .public-page--immersive:not(.public-page--preview) .contact-card { margin-top: clamp(110px, 26vh, 220px); border-radius: 16px; }
-  .public-page--minimal:not(.public-page--preview) { background: light-dark(#fff, #14171b); }
+  .public-page--minimal:not(.public-page--preview) { background: light-dark(#fff, #0e1625); }
 }
 
 /* Inside the coach's editor: the full photo still shows around the card. */

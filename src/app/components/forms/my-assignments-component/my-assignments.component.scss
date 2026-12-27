@@ -299,7 +299,7 @@
   height: 44px;
   padding: 0 16px;
   border-radius: 12px;
-  border: 1px solid light-dark(#dde2e9, #363a3f);
+  border: 1px solid light-dark(#dde2e9, #233658);
   background: var(--yc-surface);
   font-size: 14px;
   font-weight: 500;
@@ -358,7 +358,7 @@
     min-width: 0;
     height: 40px;
     border-radius: 10px;
-    border: 1px solid light-dark(#dde2e9, #363a3f);
+    border: 1px solid light-dark(#dde2e9, #233658);
     background: var(--yc-surface);
     font-size: 13.5px;
     font-weight: 600;
@@ -389,7 +389,7 @@
 
 .date-input,
 .text-answer {
-  background: light-dark(#f6f8fa, #161a1e);
+  background: light-dark(#f6f8fa, #101829);
   font-size: 14.5px;
 }
 
@@ -401,7 +401,7 @@
 .answer-view {
   padding: 12px;
   border-radius: 12px;
-  background: light-dark(#f6f8fa, #161a1e);
+  background: light-dark(#f6f8fa, #101829);
   font-size: 14px;
   white-space: pre-line;
 
@@ -517,7 +517,7 @@
     flex: 1;
     height: 6px;
     border-radius: 99px;
-    background: light-dark(#e7ebf0, #2b3036);
+    background: light-dark(#e7ebf0, #1d2d49);
     overflow: hidden;
     transition: height 0.25s ease;
 
@@ -936,9 +936,9 @@ app-history-timeline .assignment-card { margin-bottom: 0; }
   gap: 8px;
   margin: 12px 0 0;
   padding: 10px 14px;
-  border: 1px solid light-dark(#e5e7eb, #2c3136);
+  border: 1px solid light-dark(#e5e7eb, #1d2e4a);
   border-radius: 12px;
-  background: light-dark(#f9fafb, #1a1e22);
+  background: light-dark(#f9fafb, #121c2e);
   color: light-dark(#4b5563, #b4bac2);
   font-size: 13px;
 
@@ -984,7 +984,7 @@ app-history-timeline .assignment-card { margin-bottom: 0; }
     height: 6px;
     margin: 10px 0 12px;
     border-radius: 999px;
-    background: light-dark(#eef1f5, #2c3036);
+    background: light-dark(#eef1f5, #1d2d4a);
     overflow: hidden;
     span { display: block; height: 100%; border-radius: inherit; background: var(--yc-success); transition: width 0.4s ease; }
   }
@@ -1071,7 +1071,7 @@ app-history-timeline .assignment-card { margin-bottom: 0; }
   overflow: hidden;
   border: 1.5px dashed light-dark(#c9d1dc, #464c54);
   border-radius: 14px;
-  background: light-dark(#f6f8fa, #161a1e);
+  background: light-dark(#f6f8fa, #101829);
   color: var(--yc-text-secondary);
   cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease;

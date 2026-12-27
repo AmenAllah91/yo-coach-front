@@ -1,10 +1,10 @@
 :host {
   --meal-text: light-dark(#111827, #e8ecf6);
   --meal-muted: light-dark(#667085, #a9adb6);
-  --meal-border: light-dark(#dce3eb, #353a40);
-  --meal-soft: light-dark(#f8fafc, #171a1f);
+  --meal-border: light-dark(#dce3eb, #233658);
+  --meal-soft: light-dark(#f8fafc, #10192a);
   --meal-blue: #2da8e8;
-  --meal-blue-soft: light-dark(#edf9ff, #1d313a);
+  --meal-blue-soft: light-dark(#edf9ff, #173450);
 }
 
 * { box-sizing: border-box; }
@@ -28,7 +28,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 20px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 28px 80px rgba(16, 24, 40, .25);
 }
 
@@ -42,13 +42,13 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .meal-modal__header {
   justify-content: space-between;
   padding: 23px 36px 18px;
-  border-bottom: 1px solid light-dark(#e4e9ef, #35383d);
+  border-bottom: 1px solid light-dark(#e4e9ef, #223555);
 }
 
 .meal-modal__heading { display: flex; align-items: flex-start; gap: 12px; }
@@ -68,7 +68,7 @@
 .meal-modal__back { width: 32px; height: 32px; margin-top: -3px; }
 .meal-modal__close { width: 38px; height: 38px; border-radius: 8px; }
 .meal-modal__close:hover,
-.meal-modal__back:hover { background: light-dark(#f4f6f8, #15191d); color: light-dark(#344054, #d2d7e0); }
+.meal-modal__back:hover { background: light-dark(#f4f6f8, #0d1728); color: light-dark(#344054, #d2d7e0); }
 .meal-modal__close i-feather,
 .meal-modal__back i-feather { width: 22px; height: 22px; }
 
@@ -87,7 +87,7 @@
   flex-direction: column;
   align-items: center;
   padding: 38px 22px 22px;
-  border: 1px solid light-dark(#d9e1ea, #343b42);
+  border: 1px solid light-dark(#d9e1ea, #233759);
   border-radius: 12px;
   text-align: center;
   box-shadow: 0 1px 1px rgba(16, 24, 40, .02);
@@ -113,7 +113,7 @@
   gap: 8px;
   margin-top: auto;
   padding: 18px 0 17px;
-  border-top: 1px solid light-dark(#e8edf2, #34383b);
+  border-top: 1px solid light-dark(#e8edf2, #213454);
   color: light-dark(#64748b, #a5abb4);
   font-size: 13px;
 }
@@ -150,14 +150,14 @@
   min-height: 0;
   overflow-y: auto;
   padding: 22px 26px 26px;
-  background: light-dark(#fbfcfd, #1c2024);
+  background: light-dark(#fbfcfd, #131e31);
 }
 
 .builder-card {
   padding: 20px;
   border: 1px solid var(--meal-border);
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 2px 5px rgba(16, 24, 40, .035);
 }
 .builder-card + .builder-card { margin-top: 16px; }
@@ -175,9 +175,9 @@
   width: 100%;
   height: 44px;
   padding: 0 13px;
-  border: 1px solid light-dark(#d8e0e9, #353b42);
+  border: 1px solid light-dark(#d8e0e9, #243759);
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#101828, #e7ecf6);
   font: inherit;
   outline: none;
@@ -213,7 +213,7 @@
   overflow: hidden;
   border: 1.5px dashed light-dark(#c9d5e1, #3a434c);
   border-radius: 14px;
-  background: light-dark(#f8fafc, #181b1f);
+  background: light-dark(#f8fafc, #10192b);
   color: var(--meal-muted);
   text-align: center;
   cursor: pointer;
@@ -239,7 +239,7 @@
   gap: 6px;
   border: 1px solid var(--meal-border);
   border-radius: 9px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
   font-size: 12px;
   font-weight: 700;
@@ -254,9 +254,9 @@
 .type-chip {
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid light-dark(#d8e0e9, #353b42);
+  border: 1px solid light-dark(#d8e0e9, #243759);
   border-radius: 999px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
   font: inherit;
   font-size: 13px;
@@ -271,8 +271,8 @@
 .stepper button {
   display: grid;
   place-items: center;
-  border: 1px solid light-dark(#d8e0e9, #353b42);
-  background: light-dark(#f8fafc, #181b1f);
+  border: 1px solid light-dark(#d8e0e9, #243759);
+  background: light-dark(#f8fafc, #10192b);
   color: light-dark(#344054, #d2d7e0);
   cursor: pointer;
 }
@@ -285,7 +285,7 @@
 .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Nutrition: from foods, or macros typed by the coach. */
-.source-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--meal-border); border-radius: 12px; background: light-dark(#f8fafc, #181b1f); }
+.source-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--meal-border); border-radius: 12px; background: light-dark(#f8fafc, #10192b); }
 .source-switch button {
   min-height: 36px;
   display: inline-flex;
@@ -302,7 +302,7 @@
   cursor: pointer;
 }
 .source-switch button i-feather { width: 15px; height: 15px; }
-.source-switch button.is-active { background: light-dark(#fff, #2a3036); color: light-dark(#0f172a, #f1f4f8); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
+.source-switch button.is-active { background: light-dark(#fff, #1c2b42); color: light-dark(#0f172a, #f1f4f8); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
 
 /* Typed macros: calories on the left, one line per macro with its share on the right. */
 .qm {
@@ -313,7 +313,7 @@
   padding: 16px;
   border: 1px solid var(--meal-border);
   border-radius: 14px;
-  background: light-dark(#fbfcfe, #1a1e22);
+  background: light-dark(#fbfcfe, #121c2e);
 }
 .qm__kcal {
   display: flex;
@@ -377,9 +377,9 @@
   width: 100%;
   height: 46px;
   padding-block: 0 0; padding-inline: 14px 34px;
-  border: 1px solid light-dark(#d8e0e9, #353b42);
+  border: 1px solid light-dark(#d8e0e9, #243759);
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#101828, #e7ecf6);
   font: inherit;
   font-size: 18px;
@@ -402,7 +402,7 @@
 .macros-note { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--meal-muted); font-size: 12px; }
 .macros-note i-feather { flex: 0 0 auto; width: 15px; height: 15px; }
 
-.ingredient-empty { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 16px; padding: 26px 16px 18px; border: 1px dashed light-dark(#d0dae5, #38414a); border-radius: 13px; background: light-dark(#fbfcfe, #1c2024); color: light-dark(#8491a3, #9399a1); text-align: center; }
+.ingredient-empty { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 16px; padding: 26px 16px 18px; border: 1px dashed light-dark(#d0dae5, #38414a); border-radius: 13px; background: light-dark(#fbfcfe, #131e31); color: light-dark(#8491a3, #9399a1); text-align: center; }
 .ingredient-empty > i-feather { width: 26px; height: 26px; color: light-dark(#9eb0c3, #868d95); }
 .ingredient-empty strong { color: light-dark(#344054, #c9cfd8); font-size: 15px; }
 .ingredient-empty span { font-size: 13px; }
@@ -427,7 +427,7 @@
 }
 .blue-button { border: 0; background: #0f172a; color: #fff; }
 .blue-button:hover { background: #1e293b; }
-.ghost-button { border: 1px solid light-dark(#d8dde6, #373b42); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
+.ghost-button { border: 1px solid light-dark(#d8dde6, #24385a); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
 .ghost-button:hover { border-color: #44b4df; color: light-dark(#1f8fbb, #52b7e5); }
 .blue-button i-feather,
 .ghost-button i-feather { width: 16px; height: 16px; }
@@ -446,9 +446,9 @@
 .serving-form-row__title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: light-dark(#0f172a, #e8ecf6); }
 
 /* Off-database ingredient: a small editable card among the food rows. */
-.manual-ingredient { display: grid; gap: 10px; padding: 12px 14px; border-bottom: 1px solid light-dark(#f1f5f9, #31363b); background: light-dark(#fbfcfe, #1c2024); }
+.manual-ingredient { display: grid; gap: 10px; padding: 12px 14px; border-bottom: 1px solid light-dark(#f1f5f9, #203251); background: light-dark(#fbfcfe, #131e31); }
 .manual-ingredient__top { display: flex; align-items: flex-end; gap: 12px; }
-.manual-ingredient__top .np-foods__thumb { color: light-dark(#64748b, #a5abb4); background: light-dark(#f1f5f9, #15181d); }
+.manual-ingredient__top .np-foods__thumb { color: light-dark(#64748b, #a5abb4); background: light-dark(#f1f5f9, #0c1526); }
 .manual-ingredient__top .np-foods__thumb i-feather { width: 16px; height: 16px; }
 .manual-ingredient__name { display: grid; flex: 1 1 auto; gap: 5px; min-width: 0; }
 .manual-ingredient__name span,
@@ -460,10 +460,10 @@
   width: 100%;
   height: 38px;
   padding: 0 10px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 14px;
 }
@@ -472,17 +472,17 @@
 
 /* Preparation steps: Enter goes to the next one. */
 .direction-list { margin-top: 14px; }
-.direction-row { display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) 28px; gap: 9px; align-items: center; min-height: 50px; padding: 6px 10px; border: 1px solid light-dark(#e0e6ed, #35393f); border-radius: 10px; }
+.direction-row { display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) 28px; gap: 9px; align-items: center; min-height: 50px; padding: 6px 10px; border: 1px solid light-dark(#e0e6ed, #233657); border-radius: 10px; }
 .direction-row + .direction-row { margin-top: 8px; }
-.direction-row b { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: light-dark(#edf9ff, #1d313a); color: light-dark(#118fd1, #47b4f8); font-size: 12px; }
+.direction-row b { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: light-dark(#edf9ff, #173450); color: light-dark(#118fd1, #47b4f8); font-size: 12px; }
 .direction-row input { height: 38px; padding: 0 10px; border-color: transparent; }
 .direction-row button { display: grid; place-items: center; border: 0; background: transparent; color: light-dark(#a7b1be, #868c94); cursor: pointer; }
 .direction-row button:hover { color: light-dark(#d92d20, #ff8271); }
 .direction-row button i-feather { width: 16px; height: 16px; }
 .drag-handle { display: grid; place-items: center; color: light-dark(#bec8d2, #7c848b); cursor: grab; }
 .drag-handle i-feather { width: 16px; height: 16px; }
-.add-step { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; border: 1px dashed light-dark(#c8d4df, #353f47); border-radius: 10px; background: light-dark(#fff, #1d2125); color: light-dark(#6e7b8e, #9fa5ae); font-weight: 700; cursor: pointer; }
-.add-step:hover { border-color: #70c7ef; background: light-dark(#fbfeff, #1d2025); color: light-dark(#218fc5, #50b5ed); }
+.add-step { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; border: 1px dashed light-dark(#c8d4df, #353f47); border-radius: 10px; background: light-dark(#fff, #121e32); color: light-dark(#6e7b8e, #9fa5ae); font-weight: 700; cursor: pointer; }
+.add-step:hover { border-color: #70c7ef; background: light-dark(#fbfeff, #141e32); color: light-dark(#218fc5, #50b5ed); }
 .add-step i-feather { width: 16px; height: 16px; }
 
 /* ---------- Footer ---------- */
@@ -490,7 +490,7 @@
   min-height: 72px;
   justify-content: flex-start;
   padding: 14px 26px;
-  border-top: 1px solid light-dark(#e4e9ef, #35383d);
+  border-top: 1px solid light-dark(#e4e9ef, #223555);
 }
 .meal-modal__footer--choice { justify-content: flex-end; }
 .meal-modal__footer-spacer { flex: 1 1 auto; }
@@ -508,8 +508,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.button--secondary { border: 1px solid light-dark(#d8e0e8, #353b41); background: light-dark(#fff, #1d2125); color: light-dark(#101828, #e7ecf6); }
-.button--secondary:hover { background: light-dark(#f7f9fb, #171a1e); }
+.button--secondary { border: 1px solid light-dark(#d8e0e8, #233759); background: light-dark(#fff, #121e32); color: light-dark(#101828, #e7ecf6); }
+.button--secondary:hover { background: light-dark(#f7f9fb, #101829); }
 .button--primary { min-width: 132px; border: 1px solid #050505; background: #050505; color: #fff; }
 .button--primary:hover { background: #111827; }
 .button:disabled { cursor: not-allowed; }

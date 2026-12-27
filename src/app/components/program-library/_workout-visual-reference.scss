@@ -25,9 +25,9 @@ app-create-and-assign {
     gap: 24px 20px !important;
     padding: 0 24px 28px !important;
     overflow: hidden !important;
-    border: 1px solid light-dark(#dce3ea, #353a40) !important;
+    border: 1px solid light-dark(#dce3ea, #233658) !important;
     border-radius: 14px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 2px 4px rgba(15, 23, 42, .07) !important;
   }
 
@@ -36,7 +36,7 @@ app-create-and-assign {
     min-height: 56px !important;
     margin: 0 -24px !important;
     padding: 0 24px !important;
-    border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+    border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   }
 
   .np-root:not(.settings-collapsed) .np-card--settings > .np-plan-title {
@@ -99,7 +99,7 @@ app-create-and-assign {
     border: 1px solid light-dark(#cbd6e2, #353e47) !important;
     border-radius: 9px !important;
     color: light-dark(#102038, #e5ebf4) !important;
-    background-color: light-dark(#fff, #1d2125) !important;
+    background-color: light-dark(#fff, #121e32) !important;
     box-shadow: none !important;
     font-size: 16px !important;
     box-sizing: border-box !important;
@@ -119,9 +119,9 @@ app-create-and-assign {
   width: var(--exercise-panel-width) !important;
   max-width: calc(100vw - 32px) !important;
   overflow: hidden !important;
-  border: 1px solid light-dark(#dce3ea, #353a40) !important;
+  border: 1px solid light-dark(#dce3ea, #233658) !important;
   border-radius: 14px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 8px 30px rgba(15, 23, 42, .08) !important;
 }
 
@@ -134,8 +134,8 @@ app-create-and-assign {
   align-items: flex-start !important;
   justify-content: space-between !important;
   padding: 22px 20px 18px !important;
-  border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-sizing: border-box !important;
 }
 
@@ -177,7 +177,7 @@ app-create-and-assign {
 }
 
 .wkdrawer__close:hover {
-  background: light-dark(#f1f5f9, #15181d) !important;
+  background: light-dark(#f1f5f9, #0c1526) !important;
 }
 
 .wkdrawer__body {
@@ -210,7 +210,7 @@ app-create-and-assign {
   border: 1px solid light-dark(#cbd6e2, #353e47) !important;
   border-radius: 9px !important;
   color: light-dark(#24364d, #dbe1ea) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   font-size: 15px !important;
   box-sizing: border-box !important;
 }
@@ -231,7 +231,7 @@ app-create-and-assign {
   border: 1px solid light-dark(#cbd6e2, #353e47) !important;
   border-radius: 9px !important;
   color: light-dark(#42546b, #c0c6cf) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   font-size: 14px !important;
   box-sizing: border-box !important;
 }
@@ -256,14 +256,14 @@ app-create-and-assign {
   gap: 14px !important;
   margin: 0 !important;
   padding: 14px 20px !important;
-  border-bottom: 1px solid light-dark(#edf1f5, #32373c) !important;
+  border-bottom: 1px solid light-dark(#edf1f5, #213353) !important;
   border-radius: 0 !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-sizing: border-box !important;
 }
 
 .wkdrawer__item:hover {
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
 }
 
 .wkdrawer__item.is-added,
@@ -281,7 +281,7 @@ app-create-and-assign {
   place-items: center;
   overflow: hidden !important;
   border-radius: 9px !important;
-  background: light-dark(#eaf1f5, #262b2e) !important;
+  background: light-dark(#eaf1f5, #192740) !important;
 }
 
 .wkdrawer__thumb img {
@@ -333,9 +333,9 @@ app-create-and-assign {
   flex: 0 0 38px !important;
   place-items: center;
   padding: 0 !important;
-  border: 1px solid light-dark(#d9e2eb, #343b42) !important;
+  border: 1px solid light-dark(#d9e2eb, #233759) !important;
   border-radius: 8px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#079dd3, #37b5ec) !important;
   box-shadow: none !important;
   font-size: 22px !important;
@@ -351,7 +351,7 @@ app-create-and-assign {
   padding: 0 11px !important;
   border: 1px solid light-dark(#9ce7c2, #1d533c) !important;
   border-radius: 8px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#159666, #53c491) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
@@ -438,15 +438,15 @@ app-create-and-assign .np-root {
   border: 1px solid light-dark(#d8e4ef, #313b43) !important;
   border-inline-start: 2px solid #19aee4 !important;
   border-radius: 8px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .05) !important;
 }
 
 .builder-rail > .wk-day-editor {
   margin: 0 -14px !important;
   border: 0 !important;
-  border-bottom: 1px solid light-dark(#e7edf3, #33383c) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  border-bottom: 1px solid light-dark(#e7edf3, #213454) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .builder-rail .wk-day-editor__head {
@@ -504,7 +504,7 @@ app-create-and-assign .np-root {
   flex: 0 0 auto;
   padding: 2px 5px;
   border-radius: 4px;
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
   color: light-dark(#6b7d94, #9ea4ad);
   font-size: 8px;
   font-weight: 600;
@@ -540,7 +540,7 @@ app-create-and-assign .np-root {
   padding: 0 12px !important;
   border: 1px solid light-dark(#bdcde0, #38404a) !important;
   border-radius: 6px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#263a54, #d7dee6) !important;
   box-shadow: none !important;
   font-size: 10px !important;
@@ -576,7 +576,7 @@ app-create-and-assign .np-root {
   border: 1px solid light-dark(#b9cde3, #38495c) !important;
   border-radius: 5px !important;
   color: light-dark(#18304f, #a3c0e7) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   font-size: 10px !important;
   box-sizing: border-box !important;
 }
@@ -624,7 +624,7 @@ app-create-and-assign .np-root {
   overflow: visible !important;
   border: 1px solid light-dark(#d8e4ef, #313b43) !important;
   border-radius: 7px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
@@ -641,7 +641,7 @@ app-create-and-assign .np-root {
   align-items: center !important;
   gap: 8px !important;
   padding: 6px 10px !important;
-  border-bottom: 1px solid light-dark(#e8eef4, #33383c) !important;
+  border-bottom: 1px solid light-dark(#e8eef4, #213454) !important;
   box-sizing: border-box !important;
 }
 
@@ -667,7 +667,7 @@ app-create-and-assign .np-root {
   flex: 0 0 24px !important;
   overflow: hidden !important;
   border-radius: 4px !important;
-  background: light-dark(#e8eef2, #282d30) !important;
+  background: light-dark(#e8eef2, #1b2943) !important;
 }
 
 .wkex-card__media img,
@@ -729,7 +729,7 @@ app-create-and-assign .np-root {
 }
 
 .wkex-card__actions .wkex-action:hover:not(:disabled) {
-  background: light-dark(#f1f6fa, #15191d) !important;
+  background: light-dark(#f1f6fa, #0d1728) !important;
   color: light-dark(#54708d, #a9b0b8) !important;
 }
 
@@ -845,7 +845,7 @@ app-create-and-assign .np-root {
   min-height: 25px !important;
   border: 1px solid light-dark(#b9cde3, #38495c) !important;
   border-radius: 5px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
 }
@@ -932,7 +932,7 @@ app-create-and-assign .np-root {
   padding: 7px 10px !important;
   border: 1px dashed #54bceb !important;
   border-radius: 7px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#087faf, #58b9ec) !important;
   font-size: 10px !important;
   font-weight: 500 !important;

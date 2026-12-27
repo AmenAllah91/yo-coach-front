@@ -43,7 +43,7 @@ let nextId = 0;
     .cu__date {
       min-width: 0; height: 40px; padding: 0 10px;
       border: 1px solid light-dark(#cbd5e1, #3a4149); border-radius: 8px;
-      background: light-dark(#fff, #1d2125); color: inherit; font: inherit;
+      background: light-dark(#fff, #121e32); color: inherit; font: inherit;
     }
     .cu__date:disabled { opacity: .5; cursor: not-allowed; }
     .cu__date.is-invalid { border-color: #dc2626; }

@@ -42,7 +42,7 @@ import { intlLocale } from '@shared/i18n/app-lang';
   `,
   styles: [`
     .signup-answers { margin: 0 0 16px; border: 1px solid light-dark(#dbeaf5, #2f3a44); border-radius: 12px;
-      background: light-dark(#fff, #1f2327); overflow: hidden; }
+      background: light-dark(#fff, #152136); overflow: hidden; }
     .signup-answers__head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0;
       background: transparent; color: inherit; text-align: start; cursor: pointer; }
     .signup-answers__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
@@ -52,8 +52,8 @@ import { intlLocale } from '@shared/i18n/app-lang';
     .signup-answers__title { font-weight: 700; font-size: 14px; }
     .signup-answers__sub { font-size: 12.5px; color: light-dark(#58708e, #a9afb7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .signup-answers__chevron { width: 18px; height: 18px; color: light-dark(#94a3b8, #8b939c); }
-    .signup-answers__list { margin: 0; padding: 4px 14px 12px; border-top: 1px solid light-dark(#edf1f5, #32373c); }
-    .signup-answers__row { padding: 10px 0; border-bottom: 1px solid light-dark(#f1f4f7, #2c3136); }
+    .signup-answers__list { margin: 0; padding: 4px 14px 12px; border-top: 1px solid light-dark(#edf1f5, #213353); }
+    .signup-answers__row { padding: 10px 0; border-bottom: 1px solid light-dark(#f1f4f7, #1d2e4a); }
     .signup-answers__row:last-child { border-bottom: 0; }
     dt { font-size: 12.5px; font-weight: 600; color: light-dark(#58708e, #a9afb7); }
     dd { margin: 3px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -27,7 +27,7 @@
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 
@@ -44,7 +44,7 @@ svg {
   align-items: center;
   gap: 10px;
   padding: 20px 24px;
-  border-bottom: 1px solid light-dark(#e6e9ee, #34383e);
+  border-bottom: 1px solid light-dark(#e6e9ee, #223555);
 }
 
 .afm__titles {
@@ -77,17 +77,17 @@ svg {
   height: 38px;
   padding: 0;
   place-items: center;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 10px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
 }
 
 .afm__back:hover,
 .afm__close:hover {
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__back svg,
@@ -108,7 +108,7 @@ svg {
   gap: 10px;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   color: light-dark(#94a3b8, #8c919a);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -156,10 +156,10 @@ svg {
   gap: 12px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 12px;
   color: inherit;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -168,7 +168,7 @@ svg {
 
 .afm__food:hover:not(:disabled) {
   border-color: #44b4df;
-  background: light-dark(#f0f9fd, #141a1d);
+  background: light-dark(#f0f9fd, #0f1727);
 }
 
 .afm__food:focus-visible {
@@ -192,7 +192,7 @@ svg {
   border: 1px solid light-dark(#dce8f2, #303a42);
   border-radius: 10px;
   color: #44b4df;
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
   font-size: 16px;
   font-weight: 800;
 }
@@ -203,7 +203,7 @@ svg {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .afm__food-copy {
@@ -246,7 +246,7 @@ svg {
 
 .afm__badge--muted {
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__badge--ok {
@@ -298,7 +298,7 @@ svg {
   justify-content: center;
   gap: 10px;
   padding: 24px 12px;
-  border: 1px dashed light-dark(#d8dde6, #373b42);
+  border: 1px dashed light-dark(#d8dde6, #24385a);
   border-radius: 12px;
   color: light-dark(#64748b, #a5abb4);
   font-size: 13px;
@@ -342,7 +342,7 @@ svg {
 }
 
 .afm__pager button:hover:not(:disabled):not(.active) {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__pager button.active {
@@ -397,10 +397,10 @@ svg {
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 15px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -410,7 +410,7 @@ svg {
   padding-inline-end: 34px;
   appearance: none;
   -moz-appearance: none;
-  background: light-dark(#fff, #1d2125) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230f172a%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;
+  background: light-dark(#fff, #121e32) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230f172a%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;
   cursor: pointer;
 }
 
@@ -437,9 +437,9 @@ svg {
 .afm__serving-form {
   margin-top: 14px;
   padding: 14px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 12px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .afm__serving-form > p:first-child {
@@ -459,7 +459,7 @@ svg {
   display: grid;
   gap: 6px;
   padding: 12px 8px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 12px;
   text-align: center;
 }
@@ -480,7 +480,7 @@ svg {
 
 .afm__foot {
   padding: 16px 24px;
-  border-top: 1px solid light-dark(#e6e9ee, #34383e);
+  border-top: 1px solid light-dark(#e6e9ee, #223555);
 }
 
 .afm__foot--two {
@@ -522,13 +522,13 @@ svg {
 }
 
 .afm__btn--ghost {
-  border-color: light-dark(#e6e9ee, #34383e);
+  border-color: light-dark(#e6e9ee, #223555);
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__btn--ghost:hover {
-  background: light-dark(#e8edf3, #292d31);
+  background: light-dark(#e8edf3, #1b2a44);
 }
 
 .afm__btn--primary {
@@ -599,10 +599,10 @@ svg {
   max-width: 100%;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 999px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f8fafc, #15181d);
+  background: light-dark(#f8fafc, #0c1526);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
