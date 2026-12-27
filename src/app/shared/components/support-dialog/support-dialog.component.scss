@@ -187,3 +187,20 @@
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* 2026-12-27: for a client (Réglages › Aide) the main button takes the coach's color (--yc-primary, set by
+   ClientThemeService), not YoCoach's night: in the client's space YoCoach's night is only on today's day of the app. */
+.sd-modal--client .sd-btn--primary {
+  background: var(--yc-primary, #0c86c8) !important;
+  color: var(--yc-button-text, #fff) !important;
+  box-shadow: none !important;
+}
+.sd-modal--client .sd-btn--primary:hover:not(:disabled),
+.sd-modal--client .sd-btn--primary:focus-visible {
+  background: color-mix(in srgb, var(--yc-primary, #0c86c8) 88%, #000) !important;
+  color: var(--yc-button-text, #fff) !important;
+  box-shadow: none !important;
+}
+.sd-modal--client .sd-btn--primary:focus-visible {
+  outline-color: var(--yc-primary, #0c86c8) !important;
+}
