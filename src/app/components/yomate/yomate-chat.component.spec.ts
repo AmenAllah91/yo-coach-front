@@ -70,6 +70,23 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(component.suggestions.length);
   });
 
+  it('suggests no poster and gives no poster price while the server sends no price for it (2026-12-27)', () => {
+    open();
+    expect(component.postersOn).toBeFalse();
+    expect(component.suggestions).not.toContain('YOMATE.SUGGEST_POSTER');
+    expect(component.suggestions.length).toBe(7);
+    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).not.toContain('YOMATE.PRICES_POSTER');
+  });
+
+  it('suggests a poster and gives its price when posters are back on the server', () => {
+    api.status.and.returnValue(of(status({ prices: { MESSAGE: 1, WEBSITE_CREATE: 10, WEBSITE_CHANGE: 5, POSTER: 5 } })));
+    open();
+    expect(component.postersOn).toBeTrue();
+    expect(component.suggestions).toContain('YOMATE.SUGGEST_POSTER');
+    expect(component.suggestions).toBe(component.suggestions); // the same list each time: no endless redraw
+    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_POSTER');
+  });
+
   it('starts a conversation, then reads it again until Fenko has answered', fakeAsync(() => {
     open();
     api.start.and.returnValue(of(conversation({ pending: true })));
