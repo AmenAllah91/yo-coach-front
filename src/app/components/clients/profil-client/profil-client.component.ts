@@ -2,6 +2,7 @@ import { CheckinWhenRequest, whenLine, whenProblem } from '../../forms/checkin-w
 import { CheckinWhenEditComponent } from '../../forms/checkin-when/checkin-when-edit.component';
 import { CheckinsPausedComponent } from '../../forms/checkin-when/checkins-paused.component';
 import { ToastService } from 'app/service/toast.service';
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
@@ -944,6 +945,13 @@ export class ProfilClientComponent implements OnDestroy {
   applicationAnswers: SignupAnswers | null = null;
   private applicationEmail = '';
   private readonly websiteService = inject(WebsiteService);
+  /** The coach's logo could not be shown in « Voir comme mon client »: YoCoach's instead (2026-12-27). */
+  previewLogoFailed = false;
+
+  /** The coach's logo at the top of the client's menu in « Voir comme mon client », like the real menu (2026-12-27). */
+  get previewCoachLogoUrl(): string | null {
+    return this.previewLogoFailed ? null : ClientThemeService.current?.mobileLogoUrl?.trim() || null;
+  }
 
   preselectFormId: string | null = null;
   loadingScheduled = false;
@@ -2855,6 +2863,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientPreviewSection = section;
     this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
+    this.previewLogoFailed = false;
     document.body.classList.add('client-preview-open');
   }
 
