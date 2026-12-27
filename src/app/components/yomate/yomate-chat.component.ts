@@ -28,7 +28,7 @@ const PICK_ACCEPT = `image/png,image/jpeg,image/webp,${FILE_ACCEPT}`;
 const PREVIEW_SIDE = 1024;
 const POLL_MS = 2500;
 /** After this, the chat stops waiting and tells the coach to come back. */
-const POLL_LIMIT_MS = 4 * 60 * 1000;
+const POLL_LIMIT_MS = 9 * 60 * 1000; // 2026-12-27: a long website is written piece by piece (server: 10 minutes)
 const MAX_PHOTOS = 4;
 /** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
@@ -371,7 +371,7 @@ export class YoMateChatComponent implements OnDestroy {
       next: (c) => {
         this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
         this.photos = [];
-        const cost = this.messageCost + files.length * this.fileCost;
+        const cost = this.messageCost + this.fileParts(files, c) * this.fileCost;
         this.files = [];
         this.outgoing = null;
         this.sending = false;
@@ -394,7 +394,20 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   /** The answer is written in the background: read the conversation again until it is there. */
-  private poll(): void {
+  /**
+   * The parts the files were paid for (2026-12-27, as the server counts them): 10 pages of a PDF (the server gives
+   * the pages back), 30,000 characters of a text; at least one each.
+   */
+  private fileParts(files: { kind: string; data: string }[], c: YoMateConversation): number {
+    const sent = [...(c?.turns ?? [])].reverse().find((t) => t.role === 'coach')?.files ?? [];
+    return files.reduce((sum, f, i) => {
+      const pages = f.kind === 'PDF' ? sent[i]?.pages ?? 1 : null;
+      const parts = pages != null ? Math.ceil(pages / 10) : Math.ceil((f.data?.length ?? 0) / 30000);
+      return sum + Math.max(1, parts);
+    }, 0);
+  }
+
+    private poll(): void {
     this.stopPolling();
     this.pollStarted = Date.now();
     const tick = () => {
@@ -439,6 +452,8 @@ export class YoMateChatComponent implements OnDestroy {
     switch (code) {
       case 'YOMATE_FILE':
         return this.translate.instant('YOMATE.ERROR_FILE');
+      case 'YOMATE_FILE_PAGES': // 2026-12-27: 50 pages at most a PDF
+        return this.translate.instant('YOMATE.ERROR_FILE_PAGES', { name: e?.error?.name ?? '', max: e?.error?.max ?? 50 });
       case 'YOMATE_TOO_MANY_FILES':
         return this.translate.instant('YOMATE.ERROR_FILES_CONVERSATION');
       case 'YOMATE_NOT_ENOUGH_CREDITS':
