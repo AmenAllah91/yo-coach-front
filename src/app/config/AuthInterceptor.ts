@@ -6,15 +6,17 @@ import {
   HttpEvent,
   HttpHandler,
   HttpInterceptor,
-  HttpRequest
+  HttpRequest,
+  HttpResponse
 } from '@angular/common/http';
 import { LoaderService } from '../service/loader.service';
 import { ToastService } from '../service/toast.service';
 import { SubscriptionNoticeService } from '../service/subscription-notice.service';
-import { Observable, from, switchMap, catchError, finalize, throwError } from 'rxjs';
+import { Observable, from, switchMap, catchError, finalize, throwError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 import { TeamSpaceService } from '../service/team-space.service';
 import { SessionExpiryService } from '../service/session-expiry.service';
+import { ConnectionStatusService } from '../service/connection-status.service';
 import { environment } from '@env/environment';
 
 /** Team of coaches (TEAM-10): the refusals of the team filter, in the language of the app (English if not loaded). */
@@ -26,6 +28,14 @@ const TEAM_REFUSALS: Record<string, [string, string]> = {
   TEAM_LIBRARY_READ_ONLY: ['TEAM_LIBRARY.REFUSED', 'This template belongs to the team: duplicate it to change your copy.'],
   TEAM_LIBRARY_DELETE_DENIED: ['TEAM_LIBRARY.DELETE_REFUSED', 'Only the head coach or the person who created it can delete it.'],
   TEAM_ACCESS_DENIED: ['COACH_TEAM_REFUSED', 'Access not granted by the head coach.'],
+};
+
+/** The translated error message of each method (src/assets/i18n, group HTTP_ERROR). */
+const HTTP_ERROR_KEYS: Record<string, string> = {
+  GET: 'HTTP_ERROR.LOAD',
+  POST: 'HTTP_ERROR.SEND',
+  PUT: 'HTTP_ERROR.UPDATE',
+  DELETE: 'HTTP_ERROR.DELETE',
 };
 
 /**
@@ -71,6 +81,8 @@ export class AuthInterceptor implements HttpInterceptor {
     private injector?: Injector,
     // Optional for the same reason: without it a 401 keeps its usual error message.
     private sessionExpiry?: SessionExpiryService,
+    // Optional too: without it, no Internet or a server away keeps the usual error message.
+    private connection?: ConnectionStatusService,
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -128,6 +140,8 @@ export class AuthInterceptor implements HttpInterceptor {
     // request sent again, once. When Keycloak says the session is over, the « session expired » window shows
     // (SessionExpiryService) instead of a « Failed to retrieve data. » for every request of the page.
     const send = (request: HttpRequest<any>, retried: boolean): Observable<HttpEvent<any>> => next.handle(request).pipe(
+      // An answer of the coach API ends the « YoCoach is not responding » banner (ConnectionStatusService).
+      tap(event => { if (event instanceof HttpResponse) this.connection?.answered(request.url); }),
       catchError(error => {
         if (error?.status === 401 && this.sessionExpiry && sendsTokenTo(request.url)) {
           if (this.sessionExpiry.expired) return throwError(() => error);
@@ -141,6 +155,8 @@ export class AuthInterceptor implements HttpInterceptor {
             }));
           }
         }
+        // No Internet or YoCoach out of reach (2026-12-27): one banner says it, not a red message per request.
+        if (this.connection?.explains(error, request.url)) return throwError(() => error);
         return report(error, request);
       }),
     );
@@ -189,7 +205,10 @@ export class AuthInterceptor implements HttpInterceptor {
       return;
     }
 
-    this.toastService.error(message);
+    // In the coach's language (2026-12-27; it was always in English); English when the translations are not loaded.
+    const key = HTTP_ERROR_KEYS[method];
+    const text = key ? this.injector?.get(TranslateService, null)?.instant(key) : undefined;
+    this.toastService.error(text && text !== key ? text : message);
   }
 
   /**
