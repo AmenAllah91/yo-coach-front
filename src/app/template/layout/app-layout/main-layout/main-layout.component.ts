@@ -19,6 +19,7 @@ import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/fo
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component';
 import { TeamSpaceService } from 'app/service/team-space.service';
+import { AuthService } from '@config/auth.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -47,17 +48,21 @@ export class MainLayoutComponent implements OnInit {
   public config!: InConfiguration;
   isSidebarOpen = window.innerWidth >= 1024;
   @ViewChild('sidebar') sidebar?: SidebarComponent;
+  /** Audit 2026-12-27: Fenko is for coaches only (this layout also holds the client's and the staff's pages). */
+  isCoach = false;
 
   constructor(
     private coachSettingsService: CoachSettingsService,
     private languageService: LanguageService,
     readonly featureSwitches: FeatureSwitchService,
     readonly teamSpace: TeamSpaceService,
+    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
     // Feature switches (2026-12-11): what the admin turned off for every coach is hidden on every page.
     this.featureSwitches.start();
+    this.authService.extractRoles().then((roles) => (this.isCoach = roles.includes('ROLE_COACH')));
     const storedLanguage = localStorage.getItem('lang');
     if (storedLanguage && this.languageService.languages.includes(storedLanguage)) {
       return;

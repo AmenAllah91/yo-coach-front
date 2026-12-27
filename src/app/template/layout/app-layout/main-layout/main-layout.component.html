@@ -42,8 +42,9 @@
 <app-support-dialog></app-support-dialog>
 <app-feedback-dialog></app-feedback-dialog>
 
-<!-- Fenko (2026-12-25): the chat of YoCoach, always at hand (the account owner only, while YoCoach has it on). -->
-@if (!teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')) {
+<!-- Fenko (2026-12-25): the chat of YoCoach, always at hand (the account owner only, while YoCoach has it on).
+     Audit 2026-12-27: coaches only, never a client or the staff (this layout also holds their pages). -->
+@if (isCoach && !teamSpace.isTeamSpace() && featureSwitches.isOn('ai.yomate')) {
   <app-yomate-chat></app-yomate-chat>
 }
 

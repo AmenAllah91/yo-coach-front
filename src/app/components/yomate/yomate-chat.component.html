@@ -1,3 +1,4 @@
+@if (!forbidden) {
 <!-- Fenko (2026-12-25): the button always at hand, bottom right. -->
 <button type="button" class="ym-launcher" [class.ym-launcher--open]="isOpen" (click)="toggle()"
         [class.ym-launcher--above-composer]="yomate.composersOnPage() > 0"
@@ -70,6 +71,9 @@
         {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 5, checkIn: status!.prices['CHECK_IN'] ?? 3, poster: status!.prices['POSTER'] ?? 5, branding: status!.prices['BRANDING'] ?? 3, contactForm: status!.prices['CONTACT_FORM'] ?? 3 } }}
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
+      <button type="button" class="ym-primary ym-action" *ngIf="noCredits" (click)="openPlans()">
+        {{ 'YOMATE.SEE_PLANS' | translate }}
+      </button>
       <div class="ym-chips" *ngIf="!noCredits">
         <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">
           {{ key | translate }}
@@ -129,6 +133,9 @@
   </div>
 
   <p class="ym-error" *ngIf="error" role="alert">{{ error }}</p>
+  <button type="button" class="ym-primary ym-action" *ngIf="error && noCredits && turns.length" (click)="openPlans()">
+    {{ 'YOMATE.SEE_PLANS' | translate }}
+  </button>
 
   <!-- The box. -->
   <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">
@@ -153,3 +160,4 @@
     <p class="ym-note">{{ 'YOMATE.NOTE' | translate }}</p>
   </form>
 </section>
+}
