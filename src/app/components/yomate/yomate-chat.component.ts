@@ -128,6 +128,7 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   private onOpen(): void {
+    this.yomate.markOpened();
     const suggestion = this.yomate.draft();
     if (suggestion) {
       this.text = suggestion;
@@ -159,6 +160,7 @@ export class YoMateChatComponent implements OnDestroy {
       error: (e) => {
         if (e?.status === 401 || e?.status === 403) {
           this.forbidden = true; // not a coach (a client, the staff...): the button goes away
+          this.yomate.available.set(false);
           this.close();
           return;
         }

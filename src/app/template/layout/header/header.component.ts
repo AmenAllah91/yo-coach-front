@@ -37,6 +37,8 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { SupportService } from 'app/service/support.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
+import { YoMateService } from 'app/service/yomate.service';
+import { YoMateMarkComponent } from 'app/components/yomate/yomate-mark.component';
 
 @Component({
   selector: 'app-header',
@@ -53,7 +55,8 @@ import { clientLinkTarget, programNotificationTarget } from './program-notificat
     NgClass,
     RouterLink,
     TranslateModule,
-    CommonModule
+    CommonModule,
+    YoMateMarkComponent
   ],
   providers: []
 })
@@ -143,6 +146,12 @@ this.translate.use(lang);}
   /** « ? » (2026-12-20): the same two windows as the account menu at the bottom of the side menu. */
   private readonly support = inject(SupportService);
   private readonly appFeedback = inject(AppFeedbackService);
+  /** 2026-12-27: Fenko opens from its round in the top bar (it used to float bottom right, over the pages). */
+  readonly fenko = inject(YoMateService);
+
+  toggleFenko(): void {
+    this.fenko.open.set(!this.fenko.open());
+  }
 
   openSupport(): void {
     this.support.open();

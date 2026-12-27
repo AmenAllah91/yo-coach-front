@@ -113,6 +113,22 @@ export class YoMateService {
    * the floating Fenko button gets small and goes up, so it never hides the send button.
    */
   readonly composersOnPage = signal(0);
+  /** 2026-12-27: Fenko is for this person (a coach); false after a 401/403, then its round in the top bar goes away. */
+  readonly available = signal(true);
+  /** 2026-12-27: Fenko was opened once on this device (the blue « new » dot of its round in the top bar goes away). */
+  readonly everOpened = signal(YoMateService.readEverOpened());
+
+  private static readonly EVER_OPENED_KEY = 'yc-fenko-opened';
+
+  private static readonly readEverOpened = (): boolean => {
+    try { return localStorage.getItem(YoMateService.EVER_OPENED_KEY) === '1'; } catch { return false; }
+  };
+
+  markOpened(): void {
+    if (this.everOpened()) return;
+    this.everOpened.set(true);
+    try { localStorage.setItem(YoMateService.EVER_OPENED_KEY, '1'); } catch { /* private mode */ }
+  }
 
   constructor(private http: HttpClient) {}
 
