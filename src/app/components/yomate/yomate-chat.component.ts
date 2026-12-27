@@ -485,13 +485,6 @@ export class YoMateChatComponent implements OnDestroy {
 
   // ------------------------------------------------------------------ actions
 
-  /** Audit 2026-12-27: no credit left → the plans (buying a pack is not open yet). */
-  static readonly PLANS_PATH = ['/subscription/change-plan'];
-
-  openPlans(): void {
-    this.openLink(YoMateChatComponent.PLANS_PATH);
-  }
-
   openWebsite(): void {
     this.close();
     this.router.navigate(['/websites/create']);
@@ -511,9 +504,8 @@ export class YoMateChatComponent implements OnDestroy {
         links.push({ key: 'YOMATE.SEE_COLORS', path: ['/theme'] });
       } else if (kind === 'CONTACT_FORM' && !links.some((l) => l.key === 'YOMATE.SEE_CONTACT_FORM')) {
         links.push({ key: 'YOMATE.SEE_CONTACT_FORM', path: ['/grow/contact-form'] });
-      } else if (kind === 'CREDITS' && !links.some((l) => l.key === 'YOMATE.SEE_PLANS')) {
-        links.push({ key: 'YOMATE.SEE_PLANS', path: YoMateChatComponent.PLANS_PATH });
       }
+      // 2026-12-27: CREDITS gives no button: no plan gives Fenko credits, buying credits is not open yet
     }
     return links;
   }
