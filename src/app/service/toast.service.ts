@@ -77,4 +77,9 @@ export class ToastService {
     const currentToasts = this.toastsSubject.value;
     this.toastsSubject.next(currentToasts.filter(toast => toast.id !== id));
   }
+
+  /** Every error message on screen (2026-12-27: the « session expired » window replaces them). */
+  removeErrors() {
+    this.toastsSubject.next(this.toastsSubject.value.filter(toast => toast.type !== 'error'));
+  }
 }

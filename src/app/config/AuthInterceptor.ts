@@ -14,6 +14,7 @@ import { SubscriptionNoticeService } from '../service/subscription-notice.servic
 import { Observable, from, switchMap, catchError, finalize, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { TeamSpaceService } from '../service/team-space.service';
+import { SessionExpiryService } from '../service/session-expiry.service';
 import { environment } from '@env/environment';
 
 /** Team of coaches (TEAM-10): the refusals of the team filter, in the language of the app (English if not loaded). */
@@ -68,6 +69,8 @@ export class AuthInterceptor implements HttpInterceptor {
     private accountAccess: AccountAccessService,
     // Optional: tests build the interceptor by hand (no translation, English message).
     private injector?: Injector,
+    // Optional for the same reason: without it a 401 keeps its usual error message.
+    private sessionExpiry?: SessionExpiryService,
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -94,42 +97,61 @@ export class AuthInterceptor implements HttpInterceptor {
       this.loaderService.show();
     }
 
-    const handle = (request: HttpRequest<any>) => {
-      return next.handle(request).pipe(
-        catchError(error => {
-          if(this.accountAccess.publishIfRefusal(error.error)) return throwError(()=>error);
-          // Team of coaches (TEAM-10): a refusal of the head coach's settings is explained, not a technical error.
-          const teamCode = error.status === 403 ? String(error.error?.code ?? '') : '';
-          if (teamCode.startsWith('TEAM_') && !skipToast) {
-            this.toastService.error(this.teamRefusal(teamCode));
-            return throwError(() => error);
-          }
-          if (error.error?.code === 'CLIENT_ARCHIVED') {
-            void this.coachingAccess.markClientArchived();
-          }
-          // SUB-29: subscription refusals get a clear message with the right button, not a technical error.
-          if (this.subscriptionNotices.publishIfSubscriptionRefusal(error.error)
-              || error.error?.code === 'COACH_CLIENT_LIMIT_REACHED') { // shown by the invitation page
-            return throwError(() => error);
-          }
-          if (error.status === 403 && (error.error?.code === 'CLIENT_ARCHIVED' || String(typeof error.error === 'string' ? error.error : error.error?.detail || error.error?.message || '').includes('This client is archived'))) {
-            // In the coach's language (it was always in English), 2026-12-23.
-            const notice = this.injector?.get(TranslateService, null)?.instant('ARCHIVED_CLIENT_NOTICE');
-            this.toastService.error(notice && notice !== 'ARCHIVED_CLIENT_NOTICE' ? notice : 'This client is archived. Reactivate the client to continue coaching.');
-          } else if (!this.isToastExcluded(request.url) && !skipToast && !this.isMissingRoute(error)) {
-            this.showErrorToast(request.method);
-          }
+    const report = (error: any, request: HttpRequest<any>): Observable<never> => {
+      if(this.accountAccess.publishIfRefusal(error.error)) return throwError(()=>error);
+      // Team of coaches (TEAM-10): a refusal of the head coach's settings is explained, not a technical error.
+      const teamCode = error.status === 403 ? String(error.error?.code ?? '') : '';
+      if (teamCode.startsWith('TEAM_') && !skipToast) {
+        this.toastService.error(this.teamRefusal(teamCode));
+        return throwError(() => error);
+      }
+      if (error.error?.code === 'CLIENT_ARCHIVED') {
+        void this.coachingAccess.markClientArchived();
+      }
+      // SUB-29: subscription refusals get a clear message with the right button, not a technical error.
+      if (this.subscriptionNotices.publishIfSubscriptionRefusal(error.error)
+          || error.error?.code === 'COACH_CLIENT_LIMIT_REACHED') { // shown by the invitation page
+        return throwError(() => error);
+      }
+      if (error.status === 403 && (error.error?.code === 'CLIENT_ARCHIVED' || String(typeof error.error === 'string' ? error.error : error.error?.detail || error.error?.message || '').includes('This client is archived'))) {
+        // In the coach's language (it was always in English), 2026-12-23.
+        const notice = this.injector?.get(TranslateService, null)?.instant('ARCHIVED_CLIENT_NOTICE');
+        this.toastService.error(notice && notice !== 'ARCHIVED_CLIENT_NOTICE' ? notice : 'This client is archived. Reactivate the client to continue coaching.');
+      } else if (!this.isToastExcluded(request.url) && !skipToast && !this.isMissingRoute(error)) {
+        this.showErrorToast(request.method);
+      }
 
-          return throwError(() => error);
-        }),
-
-        finalize(() => {
-          if (!skipLoader) {
-            this.loaderService.hide();
-          }
-        })
-      );
+      return throwError(() => error);
     };
+
+    // The coach's session (2026-12-27): a sign-in refused by a YoCoach server (401) is renewed without a word and the
+    // request sent again, once. When Keycloak says the session is over, the « session expired » window shows
+    // (SessionExpiryService) instead of a « Failed to retrieve data. » for every request of the page.
+    const send = (request: HttpRequest<any>, retried: boolean): Observable<HttpEvent<any>> => next.handle(request).pipe(
+      catchError(error => {
+        if (error?.status === 401 && this.sessionExpiry && sendsTokenTo(request.url)) {
+          if (this.sessionExpiry.expired) return throwError(() => error);
+          if (!retried) {
+            return from(this.sessionExpiry.renewAfterRefusal()).pipe(switchMap(outcome => {
+              if (outcome === 'renewed') {
+                return from(this.authService.getToken()).pipe(switchMap(token =>
+                  send(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request, true)));
+              }
+              return outcome === 'expired' ? throwError(() => error) : report(error, request);
+            }));
+          }
+        }
+        return report(error, request);
+      }),
+    );
+
+    const handle = (request: HttpRequest<any>) => send(request, false).pipe(
+      finalize(() => {
+        if (!skipLoader) {
+          this.loaderService.hide();
+        }
+      })
+    );
 
     if (this.authService.isLoggedIn() && sendsTokenTo(cleanReq.url)) {
       return from(this.authService.getToken()).pipe(
