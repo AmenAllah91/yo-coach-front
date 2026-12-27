@@ -88,7 +88,7 @@ describe('YoMateChatComponent', () => {
   });
 
   it('sends a PDF and an Excel file for Fenko to read, and counts a credit for each (2026-12-27)', async () => {
-    api.status.and.returnValue(of(status({ prices: { MESSAGE: 1, WEBSITE_CREATE: 10, WEBSITE_CHANGE: 5, FILE: 1 } })));
+    api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, WEBSITE_CREATE: 48, WEBSITE_CHANGE: 16, FILE: 5 } })));
     open();
     expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_FILE');
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
@@ -111,7 +111,7 @@ describe('YoMateChatComponent', () => {
     expect(atob(files[0].data)).toBe('%PDF-1.4 programme');
     expect(files[1]).toEqual({ name: 'semaines.csv', kind: 'TEXT', data: 'Jour,Exercice\nLundi,Squat' });
     expect(component.files.length).toBe(0);
-    expect(component.status?.total).toBe(25); // 28 - the message - two files
+    expect(component.status?.total).toBe(16); // 28 - the message (2) - two files (5 each)
     component.ngOnDestroy();
   });
 
