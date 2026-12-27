@@ -49,4 +49,15 @@ describe('Coach blocked and disabled account experience',()=>{
     service.refresh();flushMicrotasks();http.expectOne(url).flush({status:'DISABLED'});flushMicrotasks();expect(service.state$.value.status).toBe('DISABLED');
     service.refresh();flushMicrotasks();http.expectOne(url).flush({status:'ACTIVE'});flushMicrotasks();expect(service.restricted).toBeFalse();
   }));
+  it('keeps the page when a later check gets no answer (no Internet, YoCoach being updated): 2026-12-27',fakeAsync(()=>{
+    service.refresh();flushMicrotasks();http.expectOne(url).flush({status:'ACTIVE'});flushMicrotasks();
+    service.refresh();flushMicrotasks();http.expectOne(url).error(new ProgressEvent('error'));flushMicrotasks();
+    expect(service.restricted).toBeFalse();
+    service.refresh();flushMicrotasks();http.expectOne(url).flush({}, {status:502,statusText:'Bad Gateway'});flushMicrotasks();
+    expect(service.restricted).toBeFalse();
+    // A block decided by the server stays a block, even if the next check gets no answer.
+    service.refresh();flushMicrotasks();http.expectOne(url).flush({status:'BLOCKED',reason:'OTHER'});flushMicrotasks();
+    service.refresh();flushMicrotasks();http.expectOne(url).error(new ProgressEvent('error'));flushMicrotasks();
+    expect(service.state$.value.status).toBe('BLOCKED');
+  }));
 });
