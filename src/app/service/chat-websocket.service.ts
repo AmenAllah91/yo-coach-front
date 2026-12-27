@@ -6,6 +6,15 @@ import { AuthService } from '@config/auth.service';
 import { environment } from '@env/environment';
 import {ChatMessage} from "../components/chat/models/chat-message";
 
+/** 2026-12-27: « Vu » (READ) and « en train d'écrire » (TYPING) of a conversation, on its own live topic. */
+export interface ChatLiveEvent {
+  kind: 'READ' | 'TYPING';
+  conversationId: string;
+  userId: string;
+  readAt?: string;
+  at?: string;
+}
+
 export interface ChatEvent {
   conversationId: string;
   message: any;
@@ -18,6 +27,7 @@ export class ChatWebsocketService {
 
   private stompClient!: Client;
   private conversationSubscriptions = new Map<string, StompSubscription>();
+  private liveSubscriptions = new Map<string, StompSubscription>();
   private trackedConversationIds = new Set<string>();
   /** Other topics (the user's own ringing topic): subscribed again after each reconnection. */
   private topicHandlers = new Map<string, (body: string) => void>();
@@ -28,6 +38,9 @@ export class ChatWebsocketService {
   private messageSubject = new Subject<ChatMessage | null>();
   public readonly messages$: Observable<ChatMessage | null> =
     this.messageSubject.asObservable();
+
+  private liveSubject = new Subject<ChatLiveEvent>();
+  public readonly live$: Observable<ChatLiveEvent> = this.liveSubject.asObservable();
 
   /** Emits after each reconnection (not the first connection): what was sent meanwhile is not replayed by the broker. */
   private reconnectedSubject = new Subject<void>();
@@ -68,6 +81,7 @@ export class ChatWebsocketService {
     this.stompClient.onConnect = () => {
       // A reconnection drops every subscription: the conversations and the other topics are subscribed again.
       this.conversationSubscriptions.clear();
+      this.liveSubscriptions.clear();
       this.topicSubscriptions.clear();
       this.subscribeTrackedConversations();
       this.subscribeTrackedTopics();
@@ -96,13 +110,29 @@ export class ChatWebsocketService {
         `/topic/conversation/${conversationId}`,
         frame => this.handleFrame(conversationId, frame)
       )
-    );
+    );    this.subscribeLive(conversationId);
+  }
+
+  /** « Vu » and « en train d'écrire »: a topic apart, the apps already published would show its events as empty messages. */
+  private subscribeLive(conversationId: string): void {
+    if (!this.stompClient?.connected || this.liveSubscriptions.has(conversationId)) return;
+    this.liveSubscriptions.set(conversationId, this.stompClient.subscribe(
+      `/topic/conversation-live/${conversationId}`,
+      frame => {
+        let event: ChatLiveEvent | null = null;
+        try { event = JSON.parse(frame.body); } catch { return; }
+        if (!event || (event.kind !== 'READ' && event.kind !== 'TYPING') || !event.userId) return;
+        const live = { ...event, conversationId: event.conversationId || conversationId };
+        this.ngZone.run(() => this.liveSubject.next(live));
+      }
+    ));
   }
 
   private subscribeTrackedConversations(): void {
     if (!this.stompClient?.connected) return;
 
     for (const conversationId of this.trackedConversationIds) {
+      this.subscribeLive(conversationId);
       if (this.conversationSubscriptions.has(conversationId)) continue;
 
 
@@ -192,6 +222,8 @@ export class ChatWebsocketService {
   disconnect(): void {
     this.conversationSubscriptions.forEach(subscription => subscription?.unsubscribe());
     this.conversationSubscriptions.clear();
+    this.liveSubscriptions.forEach(subscription => subscription?.unsubscribe());
+    this.liveSubscriptions.clear();
     this.stompClient?.deactivate();
   }
 }
