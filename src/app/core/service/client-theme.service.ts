@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { AppThemeColorsService } from './app-theme-colors.service';
 import { AppThemeColors } from '../models/app-theme-colors.model';
 import { ThemeModeService } from './theme-mode.service';
@@ -7,7 +8,7 @@ import { darkThemeColors, parseHexColor, toHex } from '../theme/dark-palette';
 /**
  * Applies the coach's app theme to the client pages, like the mobile client shell
  * (AppThemeLoader(useBackendTheme: true)). Only the --yc-* variables of client-ui.scss change,
- * so the coach pages and the sidebar keep their own look.
+ * so the coach pages keep their own look. A client's side menu uses them too (2026-12-27).
  *
  * In dark mode the client gets the dark version of the same theme (darkThemeColors): the coach's
  * brand colors stay, the neutrals become dark surfaces tinted with the primary color.
@@ -60,11 +61,16 @@ export class ClientThemeService {
    */
   static current: Partial<AppThemeColors> | null = null;
 
+  private readonly themeSubject = new BehaviorSubject<Partial<AppThemeColors> | null>(null);
+  /** The coach's theme once known (2026-12-27: the client's side menu shows the coach's logo). */
+  readonly theme$ = this.themeSubject.asObservable();
+
   apply(theme: Partial<AppThemeColors> | null | undefined): void {
     if (!theme) return;
     this.theme = theme;
     ClientThemeService.current = theme;
     this.render();
+    this.themeSubject.next(theme);
   }
 
   private render(): void {

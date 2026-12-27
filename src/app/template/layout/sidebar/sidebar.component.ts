@@ -23,6 +23,7 @@ import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nu
 import { SupportService } from 'app/service/support.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 
 const DESKTOP_BREAKPOINT = 1024;
 const PINNED_STORAGE_KEY = 'sidebarPinned';
@@ -98,12 +99,19 @@ export class SidebarComponent implements OnInit, OnDestroy {
   readonly checkoutPath = CHECKOUT_PATH;
   /** Client menu: the coach, shown at the bottom (a click opens the chat). Null until known / for the other roles. */
   coach: { name: string; avatar: string } | null = null;
+  /**
+   * 2026-12-27: a client's menu is in their coach's colors (white, the open page in the coach's color, like the bottom
+   * bar of the app), with the coach's logo when there is one. YoCoach's night stays for the coach and the staff.
+   */
+  clientMenu = false;
+  coachLogoUrl: string | null = null;
   brandingLocked = false;
   websiteLocked = false;
   private destroy$ = new Subject<void>();
   @Output() sidebarToggle = new EventEmitter<boolean>();
 
   private foundingWelcome = inject(FoundingWelcomeService);
+  private clientTheme = inject(ClientThemeService);
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -146,6 +154,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
         });
     }
     if (this.userRoleKey === 'CLIENT') this.loadCoach();
+    this.clientMenu = this.roles.includes('ROLE_CLIENT') && !this.roles.includes('ROLE_COACH') && !this.inTeamSpace;
+    if (this.clientMenu) {
+      this.clientTheme.ensureLoaded();
+      this.clientTheme.theme$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe((theme) => (this.coachLogoUrl = theme?.mobileLogoUrl?.trim() || null));
+    }
     await this.loadAccountSummary();
 
     this.router.events
