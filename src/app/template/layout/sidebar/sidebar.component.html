@@ -1,22 +1,30 @@
 <aside
   id="app-sidebar"
   class="sidebar"
+  [class.sidebar--client]="clientMenu"
   [class.expanded]="isExpanded"
   [class.collapsed]="isCollapsed"
   [class.hover-open]="isHoverOpen"
   (mouseenter)="onSidebarMouseEnter()"
   (mouseleave)="onSidebarMouseLeave()">
   <div class="sidebar-header">
-    <img
-      src="assets/logo/yocoach-logo.svg"
-      class="logo logo-full"
-      alt="YoCoach Logo"
-    />
-    <img
-      src="assets/logo/yocoach-logo-yo.svg"
-      class="logo logo-mini"
-      alt="YoCoach Logo"
-    />
+    <!-- 2026-12-27: a client sees their coach's logo (Branding) when there is one. -->
+    <ng-container *ngIf="clientMenu && coachLogoUrl; else yoCoachLogo">
+      <img [src]="coachLogoUrl" class="logo logo-full logo-coach" [attr.alt]="coach?.name || ''" (error)="coachLogoUrl = null" />
+      <img [src]="coachLogoUrl" class="logo logo-mini logo-coach" alt="" (error)="coachLogoUrl = null" />
+    </ng-container>
+    <ng-template #yoCoachLogo>
+      <img
+        src="assets/logo/yocoach-logo.svg"
+        class="logo logo-full"
+        alt="YoCoach Logo"
+      />
+      <img
+        src="assets/logo/yocoach-logo-yo.svg"
+        class="logo logo-mini"
+        alt="YoCoach Logo"
+      />
+    </ng-template>
     <button
       type="button"
       class="sidebar-toggle"
