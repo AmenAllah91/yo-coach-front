@@ -56,6 +56,20 @@ export class ClientThemeService {
   }
 
   /**
+   * Reads the coach's theme again (2026-12-27). « Voir comme mon client » opens after the coach may have published new
+   * colors (by hand or after Fenko): loaded once per visit, the preview kept the old colors until the page was
+   * reloaded. The colors published in this tab show at once, the server's answer follows.
+   */
+  refresh(): void {
+    this.requested = true;
+    if (this.themes.currentSnapshot) this.apply(this.themes.currentSnapshot);
+    this.themes.getCurrent(true).subscribe({
+      next: (theme) => this.apply(theme),
+      error: () => undefined, // the colors shown stay
+    });
+  }
+
+  /**
    * The coach's theme the client pages use (colours, logo), null before it is known or without one. Static: the
    * celebration reads it without injecting this service (and its HTTP client).
    */
