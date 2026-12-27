@@ -272,7 +272,7 @@
           <div class="message-time">
             {{ entry.message.timestamp }}
             <ng-container *ngIf="isOwnMessage(entry.message)">
-              · {{ (entry.message.deliveryStatus === 'sending' ? 'SENDING' : entry.message.deliveryStatus === 'failed' ? 'FAILED' : 'SENT') | translate }}
+              · <span [class.message-seen]="!!seenLabel(entry.message)">{{ seenLabel(entry.message) || ((entry.message.deliveryStatus === 'sending' ? 'SENDING' : entry.message.deliveryStatus === 'failed' ? 'FAILED' : 'SENT') | translate) }}</span>
               <button *ngIf="entry.message.deliveryStatus === 'failed'" type="button" class="message-retry" (click)="retryMessage(entry.message)">
                 · {{ 'RETRY' | translate }}
               </button>
@@ -323,6 +323,11 @@
           </span>
         </button>
         </ng-container>
+      </div>
+
+      <!-- 2026-12-27: « Sami écrit… » -->
+      <div class="chat-typing" *ngIf="typingLabel() as typing" role="status" aria-live="polite">
+        <span class="chat-typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ typing }}
       </div>
 
       <!-- An assistant of the team with the chat in read only: no writing field. -->
@@ -562,6 +567,9 @@
         </ng-container>
       </div>
 
+      <div class="chat-typing chat-typing--client" *ngIf="typingLabel() as typing" role="status" aria-live="polite">
+        <span class="chat-typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ typing }}
+      </div>
       <footer class="cc-input">
         <input #clientDocumentInput type="file" hidden [accept]="acceptedDocumentExtensions" (change)="onDocumentSelected($event)" />
         <div *ngIf="pendingDocument" class="cc-pending">
