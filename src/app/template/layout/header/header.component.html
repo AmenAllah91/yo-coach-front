@@ -87,6 +87,16 @@
         </div>
       }
 
+      <!-- 2026-12-27: Fenko, the coach's assistant: its face in a round, a blue dot until it was opened once. -->
+      @if (isCoach && fenko.available()) {
+        <button type="button" class="header-round header-fenko" [class.header-fenko--open]="fenko.open()" (click)="toggleFenko()"
+                [attr.aria-expanded]="fenko.open()" [attr.aria-label]="(fenko.open() ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate"
+                [title]="'Fenko'">
+          <app-yomate-mark [size]="30"></app-yomate-mark>
+          @if (!fenko.everOpened()) { <span class="header-fenko__new" aria-hidden="true"></span> }
+        </button>
+      }
+
       <div class="dropdown">
         <a class="nav-link position-relative header-round" id="conversationsDropdown" role="button" (click)="openConversationList()"
            [attr.aria-label]="'MESSAGES' | translate" [title]="'MESSAGES' | translate">

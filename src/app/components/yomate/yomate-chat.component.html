@@ -1,13 +1,7 @@
 @if (!forbidden) {
-<!-- Fenko (2026-12-25): the button always at hand, bottom right. -->
-<button type="button" class="ym-launcher" [class.ym-launcher--open]="isOpen" (click)="toggle()"
-        [class.ym-launcher--above-composer]="yomate.composersOnPage() > 0"
-        [attr.aria-expanded]="isOpen" [attr.aria-label]="(isOpen ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate">
-  <app-yomate-mark [size]="40"></app-yomate-mark>
-  <span class="ym-launcher-label">Fenko</span>
-</button>
-
-<section class="ym-panel" *ngIf="isOpen" [class.ym-panel--above-composer]="yomate.composersOnPage() > 0" role="dialog" aria-modal="false" [attr.aria-label]="'Fenko'">
+<!-- Fenko (2026-12-27): opened from its round in the top bar (header); the window opens under the bar, top right.
+     The floating button bottom right hid the last lines of pages (the « Vu » of a message, a row's « Actions »...). -->
+<section class="ym-panel" *ngIf="isOpen" role="dialog" aria-modal="false" [attr.aria-label]="'Fenko'">
   <header class="ym-head">
     <app-yomate-mark [size]="44"></app-yomate-mark>
     <div class="ym-head-text">

@@ -32,6 +32,9 @@ describe('YoMateChatComponent', () => {
     (api as any).open = signal(false);
     (api as any).draft = signal('');
     (api as any).composersOnPage = signal(0);
+    (api as any).available = signal(true);
+    (api as any).everOpened = signal(false);
+    (api as any).markOpened = jasmine.createSpy('markOpened');
     api.status.and.returnValue(of(status()));
     api.list.and.returnValue(of([]));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
@@ -57,8 +60,8 @@ describe('YoMateChatComponent', () => {
     fixture.detectChanges();
   }
 
-  it('shows the button everywhere and opens the chat with the conversations left', () => {
-    expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeTruthy();
+  it('opens the chat (from the round of the top bar) with the conversations left', () => {
+    expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeNull();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeNull();
     open();
     expect(api.status).toHaveBeenCalled();
@@ -193,7 +196,7 @@ describe('YoMateChatComponent', () => {
     api.status.and.returnValue(throwError(() => ({ status: 403 })));
     open();
     expect(component.forbidden).toBeTrue();
-    expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeNull();
+    expect(api.available()).toBeFalse();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeNull();
   });
 

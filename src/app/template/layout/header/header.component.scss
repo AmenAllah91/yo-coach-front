@@ -1271,3 +1271,35 @@
   #conversationsDropdown.header-round .bell,
   #notificationsDropdown.notification-trigger .bell { width: 20px; height: 20px; }
 }
+
+/* 2026-12-27: Fenko's round in the top bar: the fox's face on the night blue of the menu, a soft blue ring. */
+.header-fenko {
+  position: relative;
+  overflow: visible;
+  background: radial-gradient(120% 120% at 30% 20%, #12305a 0%, #071327 70%) !important;
+  border-color: rgba(92, 198, 255, 0.45) !important;
+  box-shadow: 0 0 0 0 rgba(24, 170, 232, 0);
+  transition: box-shadow .2s ease, border-color .2s ease;
+
+  app-yomate-mark { display: grid; place-items: center; pointer-events: none; }
+
+  &:hover,
+  &:focus-visible,
+  &.header-fenko--open {
+    border-color: #5cc6ff !important;
+    box-shadow: 0 0 0 3px rgba(24, 170, 232, 0.25);
+  }
+
+  &:focus-visible { outline: none; }
+}
+
+.header-fenko__new {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #18aae8;
+  border: 2px solid light-dark(#fff, #0c1526);
+}
