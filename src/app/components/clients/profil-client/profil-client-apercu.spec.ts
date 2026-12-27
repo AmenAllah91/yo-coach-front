@@ -1,3 +1,4 @@
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -65,5 +66,22 @@ describe('Voir comme mon client, depuis la liste', () => {
 
     expect(fixture.componentInstance.clientPreviewOpen).toBeTrue();
     expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { apercu: null }, replaceUrl: true }));
+  });
+
+  it('reads the coach\'s colors again at each opening of the preview (2026-12-27)', async () => {
+    const route = {
+      paramMap: of(convertToParamMap({ id: 'c1' })), queryParams: of({}), queryParamMap: of(convertToParamMap({})),
+      snapshot: { paramMap: convertToParamMap({ id: 'c1' }), queryParamMap: convertToParamMap({}), queryParams: {} },
+    };
+    await TestBed.configureTestingModule({
+      imports: [ProfilClientComponent, ...base],
+      providers: [...providers, provideRouter([]), { provide: ActivatedRoute, useValue: route }],
+    }).compileComponents();
+    const refresh = spyOn(TestBed.inject(ClientThemeService), 'refresh');
+    const fixture = TestBed.createComponent(ProfilClientComponent);
+    fixture.componentInstance.openClientPreview();
+    fixture.componentInstance.closeClientPreview();
+    fixture.componentInstance.openClientPreview();
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 });
