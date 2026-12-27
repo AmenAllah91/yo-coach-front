@@ -62,23 +62,23 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
     .cfa { position: relative; display: inline-flex; }
     .cfa__menu {
       position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 60; min-width: 210px; padding: 6px;
-      display: flex; flex-direction: column; gap: 2px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 12px;
-      background: light-dark(#fff, #1d2125); box-shadow: 0 16px 40px rgba(15, 23, 42, .16);
+      display: flex; flex-direction: column; gap: 2px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px;
+      background: light-dark(#fff, #121e32); box-shadow: 0 16px 40px rgba(15, 23, 42, .16);
     }
     .cfa__menu button {
       display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
       background: transparent; color: light-dark(#334155, #d1d7e0); font-size: 13.5px; font-weight: 600; text-align: start;
       cursor: pointer;
     }
-    .cfa__menu button:hover { background: light-dark(#f1f5f9, #171a1f); }
+    .cfa__menu button:hover { background: light-dark(#f1f5f9, #10192a); }
     .cfa__menu i-feather { width: 16px; height: 16px; flex: 0 0 auto; }
     .cfa__menu .cfa__danger { color: light-dark(#b91c1c, #ff8275); }
     .hero-btn {
       height: 40px; width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-      border: 1px solid light-dark(#dfe7ef, #333940); border-radius: 11px; background: light-dark(#fff, #1d2125);
+      border: 1px solid light-dark(#dfe7ef, #223556); border-radius: 11px; background: light-dark(#fff, #121e32);
       color: light-dark(#07152f, #e8edf7); cursor: pointer; transition: border-color .15s, background .15s;
     }
-    .hero-btn:hover { border-color: light-dark(#b9dcf0, #2d4c5d); background: light-dark(#f5fbff, #171b1e); }
+    .hero-btn:hover { border-color: light-dark(#b9dcf0, #2d4c5d); background: light-dark(#f5fbff, #10192a); }
     .hero-btn i-feather { width: 16px; height: 16px; }
     @media (max-width: 900px) { .hero-btn { width: 42px; height: 42px; } }
   `],

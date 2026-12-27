@@ -434,7 +434,7 @@
   overflow: hidden;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
   border: 1px solid rgba(31, 41, 55, 0.5);
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 @media (min-width: 1024px) {
@@ -675,7 +675,7 @@
 .features-section {
   width: 100%;
   padding: 6rem 0;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 .container {
@@ -747,10 +747,10 @@
 /* Cartes */
 .feature-card {
   position: relative;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   border-radius: 1.25rem;
   padding: 2rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   transition: all 0.3s ease;
   box-shadow: 0 0 0 rgba(0, 0, 0, 0);
 
@@ -857,10 +857,10 @@
 /* Bloc mises à jour */
 .updates-card {
   margin-top: 4rem;
-  background: linear-gradient(to right, light-dark(#f9fafb, #171b1f), light-dark(#f3f4f6, #15181c));
+  background: linear-gradient(to right, light-dark(#f9fafb, #0f1a2c), light-dark(#f3f4f6, #0c1526));
   border-radius: 1.25rem;
   padding: 2rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   text-align: center;
 
   opacity: 0;
@@ -902,7 +902,7 @@
 .multi-section {
   width: 100%;
   padding: 6rem 0;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 .container {
@@ -1008,10 +1008,10 @@
 }
 
 .gym-card {
-  background: linear-gradient(to bottom right, light-dark(#f9fafb, #171b1f), light-dark(#f3f4f6, #15181c));
+  background: linear-gradient(to bottom right, light-dark(#f9fafb, #0f1a2c), light-dark(#f3f4f6, #0c1526));
   border-radius: 0.875rem;
   padding: 1.25rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   transition: all 0.3s ease;
   opacity: 0;
   transform: scale(0.9);
@@ -1049,7 +1049,7 @@
 .progress-bar {
   margin-top: 0.75rem;
   height: 0.5rem;
-  background-color: light-dark(#e5e7eb, #2c3035);
+  background-color: light-dark(#e5e7eb, #1b2a40);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -1102,10 +1102,10 @@
 }
 
 .benefit-card {
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
   border-radius: 0.875rem;
   padding: 1.25rem;
-  border: 1px solid light-dark(#f3f4f6, #31363c);
+  border: 1px solid light-dark(#f3f4f6, #213049);
   display: flex;
   gap: 1rem;
   align-items: flex-start;
@@ -1121,8 +1121,8 @@
 }
 
 .benefit-card:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
-  border-color: light-dark(#e5e7eb, #34393f);
+  background-color: light-dark(#f3f4f6, #0c1526);
+  border-color: light-dark(#e5e7eb, #24344c);
 }
 
 .benefit-icon-wrapper {
@@ -1184,14 +1184,14 @@
   border-radius: 0.875rem;
   border: none;
   font-weight: 600;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   color: light-dark(#e56606, #fe7d30);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .cta-button:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
+  background-color: light-dark(#f3f4f6, #0c1526);
   transform: scale(1.05);
 }
 .statistics-section {
@@ -1346,7 +1346,7 @@
   overflow: hidden;
   border: 1px solid rgba(31, 41, 55, 0.7);
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 .image-card img {
@@ -1405,7 +1405,7 @@
 .pricing-section {
   width: 100%;
   padding: 6rem 0 6rem;
-  background: radial-gradient(circle at top left, light-dark(#f9fafb, #171b1f), light-dark(#ffffff, #1d2125));
+  background: radial-gradient(circle at top left, light-dark(#f9fafb, #0f1a2c), light-dark(#ffffff, #121e32));
 }
 
 .pricing-container {
@@ -1768,8 +1768,8 @@
 .pricing-card {
   border-radius: 1.5rem;
   padding: 2rem;
-  border: 2px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#ffffff, #1d2125);
+  border: 2px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#ffffff, #121e32);
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
@@ -1931,13 +1931,13 @@
 }
 
 .card-button.light {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   color: light-dark(#e56606, #fe7d30);
   box-shadow: 0 15px 30px rgba(15, 23, 42, 0.5);
 }
 
 .card-button.light:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
+  background-color: light-dark(#f3f4f6, #0c1526);
   transform: scale(1.03);
 }
 
@@ -2282,7 +2282,7 @@
 .testimonials-section {
   width: 100%;
   padding: 6rem 0;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 .testimonials-container {
@@ -2339,10 +2339,10 @@
 
 .testimonial-card {
   position: relative;
-  background: linear-gradient(to bottom right, light-dark(#f9fafb, #171b1f), light-dark(#ffffff, #1d2125));
+  background: linear-gradient(to bottom right, light-dark(#f9fafb, #0f1a2c), light-dark(#ffffff, #121e32));
   border-radius: 1.25rem;
   padding: 2rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   transition: all 0.3s ease;
   opacity: 0;
@@ -2448,7 +2448,7 @@
   height: 2.5rem;
   border-radius: 999px;
   background: linear-gradient(to bottom right, #fb923c, #ea580c);
-  border: 2px solid light-dark(#ffffff, #2f3339);
+  border: 2px solid light-dark(#ffffff, #1f2e45);
   box-shadow: 0 0 0 1px #e5e7eb;
   margin-inline-start: -0.5rem;
 }
@@ -2464,7 +2464,7 @@
 .faq-section {
   width: 100%;
   padding: 6rem 0;
-  background: radial-gradient(circle at top left, light-dark(#f9fafb, #171b1f), light-dark(#ffffff, #1d2125));
+  background: radial-gradient(circle at top left, light-dark(#f9fafb, #0f1a2c), light-dark(#ffffff, #121e32));
 }
 
 .faq-container {
@@ -2513,9 +2513,9 @@
 }
 
 .faq-item {
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   border-radius: 1.25rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   overflow: hidden;
   transition: all 0.3s ease;
   opacity: 0;
@@ -2546,7 +2546,7 @@
 }
 
 .faq-question:hover {
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
 }
 
 .question-text {
@@ -2578,7 +2578,7 @@
 .faq-answer-wrapper.open {
   max-height: 500px; /* assez grand pour contenir la réponse */
   opacity: 1;
-  border-top-color: light-dark(#e5e7eb, #34393f);
+  border-top-color: light-dark(#e5e7eb, #24344c);
 }
 
 .faq-answer {
@@ -2623,7 +2623,7 @@
   padding: 0.9rem 2rem;
   border-radius: 0.9rem;
   border: none;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   color: light-dark(#ea580c, #ff7d49);
   font-weight: 600;
   cursor: pointer;
@@ -2631,7 +2631,7 @@
 }
 
 .faq-cta-button:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
+  background-color: light-dark(#f3f4f6, #0c1526);
   transform: scale(1.03);
 }
 .footer {
@@ -3117,7 +3117,7 @@
 .multi-section {
   width: 100%;
   padding: 6rem 1.5rem;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   box-sizing: border-box;
 }
 
@@ -3226,11 +3226,11 @@
 }
 
 .platform-card {
-  background: linear-gradient(135deg, light-dark(#f9fafb, #171b1f), light-dark(#f3f4f6, #15181c));
+  background: linear-gradient(135deg, light-dark(#f9fafb, #0f1a2c), light-dark(#f3f4f6, #0c1526));
   border-radius: 18px;
   padding: 1.5rem;
   text-align: center;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   transition: border-color 0.2s ease, box-shadow 0.2s ease,
   opacity 0.6s ease, transform 0.6s ease;
   opacity: 0;
@@ -3378,10 +3378,10 @@
 }
 
 .integration-card {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   border-radius: 16px;
   padding: 1.5rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: flex-start;
   gap: 1rem;
@@ -3568,7 +3568,7 @@
 .multi-section {
   width: 100%;
   padding: 6rem 1.5rem;
-  background: linear-gradient(to bottom right, light-dark(#f9fafb, #171b1f), light-dark(#ffffff, #1d2125));
+  background: linear-gradient(to bottom right, light-dark(#f9fafb, #0f1a2c), light-dark(#ffffff, #121e32));
   box-sizing: border-box;
 }
 
@@ -3655,10 +3655,10 @@
 }
 
 .platform-card {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 20px;
   padding: 2rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   transition: border-color 0.2s ease, box-shadow 0.2s ease,
   opacity 0.6s ease, transform 0.6s ease;
   opacity: 0;
@@ -3712,10 +3712,10 @@
 /* TECHNICAL CARD */
 
 .technical-card {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 24px;
   padding: 2.5rem 2rem;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
   margin-bottom: 3rem;
   opacity: 0;
@@ -3822,7 +3822,7 @@
   position: absolute;
   inset: 0;
   opacity: 0.12;
-  background-image: radial-gradient(circle at 2px 2px, light-dark(#ffffff, #1d2125) 1px, transparent 0);
+  background-image: radial-gradient(circle at 2px 2px, light-dark(#ffffff, #121e32) 1px, transparent 0);
   background-size: 40px 40px;
 }
 
@@ -3933,9 +3933,9 @@
 
 /* Carte */
 .testimonial-card {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 24px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 2rem;
   box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
 

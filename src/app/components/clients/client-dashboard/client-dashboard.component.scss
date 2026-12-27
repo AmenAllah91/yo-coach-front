@@ -314,7 +314,7 @@
     flex: none;
     padding: 4px 9px;
     border-radius: 99px;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 12px;
     font-weight: 700;
     color: var(--yc-text-primary);
@@ -336,7 +336,7 @@
     margin-top: 14px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 13px;
     font-weight: 500;
     color: var(--yc-text-secondary);
@@ -391,7 +391,7 @@
   cursor: pointer;
 
   &:hover {
-    background: light-dark(#fafbfc, #181b1f);
+    background: light-dark(#fafbfc, #10192b);
   }
 
   &__tile {

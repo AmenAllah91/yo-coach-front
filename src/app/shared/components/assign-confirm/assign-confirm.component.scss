@@ -26,15 +26,15 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border: 1.5px solid light-dark(#e2e8f0, #34393f);
+  border: 1.5px solid light-dark(#e2e8f0, #24344c);
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
   transition: border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 
   &:hover { border-color: light-dark(#94a3b8, #495669); }
-  &.is-single { cursor: default; &:hover { border-color: light-dark(#e2e8f0, #34393f); } }
-  &.is-off { background: light-dark(#f8fafc, #171a1f); .ac-avatar, .ac-name, .ac-line { opacity: 0.55; } }
+  &.is-single { cursor: default; &:hover { border-color: light-dark(#e2e8f0, #24344c); } }
+  &.is-off { background: light-dark(#f8fafc, #10192a); .ac-avatar, .ac-name, .ac-line { opacity: 0.55; } }
 
   &--compact { align-items: center; padding: 8px 12px; }
 }
@@ -49,7 +49,7 @@
   display: grid;
   place-items: center;
   color: #fff;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   ::ng-deep svg { width: 14px; height: 14px; stroke-width: 3; }
 
   &.is-on { background: #0c86c8; border-color: #0c86c8; }
@@ -126,7 +126,7 @@
 
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  &--ghost { background: light-dark(#fff, #1d2125); border: 1.5px solid light-dark(#e2e8f0, #34393f); color: light-dark(#0f172a, #e8ecf6); &:hover:not(:disabled) { border-color: light-dark(#94a3b8, #495669); } }
+  &--ghost { background: light-dark(#fff, #121e32); border: 1.5px solid light-dark(#e2e8f0, #24344c); color: light-dark(#0f172a, #e8ecf6); &:hover:not(:disabled) { border-color: light-dark(#94a3b8, #495669); } }
   &--primary { background: #0f172a; border: 1.5px solid #0f172a; color: #fff; &:hover:not(:disabled) { background: #1e293b; } }
 }
 
@@ -135,7 +135,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: light-dark(#fff, #2f3339);
+  border-top-color: light-dark(#fff, #1f2e45);
   animation: ac-spin 0.8s linear infinite;
 }
 

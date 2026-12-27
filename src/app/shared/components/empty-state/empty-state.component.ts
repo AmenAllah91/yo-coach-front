@@ -43,7 +43,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
       height: 3rem;
       margin-bottom: 0.25rem;
       border-radius: 50%;
-      background: light-dark(#f1f4f8, #262b31);
+      background: light-dark(#f1f4f8, #1a2842);
       color: light-dark(#4b5563, #c3c9d2);
     }
     .empty-state-icon i-feather { width: 1.375rem; height: 1.375rem; }

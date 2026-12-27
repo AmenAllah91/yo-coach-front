@@ -4,7 +4,7 @@
 .wide-card { width:min(calc(100% - 40px),760px); }
 .language-options { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:12px; }
 .language-options button,.choice-stack button { min-height:50px; padding:0 16px; border:1px solid #d7dee7; border-radius:10px; background:#fff; color:#475467; cursor:pointer; }
-:host-context([data-theme="dark"]) .language-options button,:host-context([data-theme="dark"]) .choice-stack button { border:1px solid #363b42; background:#1d2125; color:#c0c6ce; }
+:host-context([data-theme="dark"]) .language-options button,:host-context([data-theme="dark"]) .choice-stack button { border:1px solid #363b42; background:#121e32; color:#c0c6ce; }
 .language-options button.selected,.choice-stack button.selected { border-color:#20afe0; background:#effaff; color:#087fa9; box-shadow:0 0 0 1px #20afe0 inset; font-weight:600; }
 :host-context([data-theme="dark"]) .language-options button.selected,:host-context([data-theme="dark"]) .choice-stack button.selected { background:#1d3139; color:#5abae6; }
 .field-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }

@@ -135,7 +135,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: light-dark(#e9edf3, #292c31);
+    background: light-dark(#e9edf3, #1b2a44);
     color: var(--yc-text-hint);
 
     img { width: 100%; height: 100%; object-fit: cover; }
@@ -197,7 +197,7 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 
-  &:hover { background: light-dark(#fafbfc, #181b1f); }
+  &:hover { background: light-dark(#fafbfc, #10192b); }
 
   &__date {
     flex: none;

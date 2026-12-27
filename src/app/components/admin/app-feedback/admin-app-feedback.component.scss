@@ -12,8 +12,8 @@
 
 .fb-card {
   display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start;
-  padding: 16px; margin-bottom: 10px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 12px;
-  background: light-dark(white, #1d2125);
+  padding: 16px; margin-bottom: 10px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px;
+  background: light-dark(white, #121e32);
   &.is-new { border-color: #38ace0; }
 }
 .fb-face { font-size: 26px; line-height: 1; }

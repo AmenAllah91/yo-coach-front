@@ -571,8 +571,8 @@ $upgrade-amber: #fdb022;
   inset-inline-start: 10px;
   z-index: 10;
   padding: 6px;
-  background: light-dark(#fff, #1d2125);
-  border: 1px solid light-dark(#e6e9ef, #36383d);
+  background: light-dark(#fff, #121e32);
+  border: 1px solid light-dark(#e6e9ef, #26364e);
   border-radius: 10px;
   box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
 }
@@ -592,7 +592,7 @@ $upgrade-amber: #fdb022;
   text-align: start;
   text-decoration: none;
 
-  &:hover { background: light-dark(#f3f6f8, #15191d); }
+  &:hover { background: light-dark(#f3f6f8, #0d1728); }
   &.logout { color: light-dark(#dc3545, #ff7e7f); }
 
   i-feather {

@@ -29,8 +29,8 @@
 
 .sidebar {
   width: 240px;
-  background: light-dark(#f9fafb, #171b1f);
-  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
+  background: light-dark(#f9fafb, #0f1a2c);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 1.5rem;
   overflow-y: auto;
 
@@ -55,11 +55,11 @@
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s ease;
-      background: light-dark(white, #1d2125);
-      border: 1px solid light-dark(#e2e8f0, #34393f);
+      background: light-dark(white, #121e32);
+      border: 1px solid light-dark(#e2e8f0, #24344c);
 
       &:hover {
-        background: light-dark(#f8fafc, #171a1f);
+        background: light-dark(#f8fafc, #10192a);
       }
 
       &.active {
@@ -96,8 +96,8 @@
       gap: 0.5rem;
       width: 100%;
       padding: 0.75rem;
-      background: light-dark(white, #1d2125);
-      border: 1px dashed light-dark(#d1d5db, #3a3d42);
+      background: light-dark(white, #121e32);
+      border: 1px dashed light-dark(#d1d5db, #25395c);
       border-radius: 6px;
       color: light-dark(#6b7280, #a7abb4);
       cursor: pointer;
@@ -124,7 +124,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 1.5rem 2rem;
-    border-bottom: 1px solid light-dark(#e2e8f0, #34393f);
+    border-bottom: 1px solid light-dark(#e2e8f0, #24344c);
 
     .back-btn {
       background: none;
@@ -137,7 +137,7 @@
       width: 40px;
 
       &:hover {
-        background: light-dark(#f1f5f9, #15181d);
+        background: light-dark(#f1f5f9, #0c1526);
         color: light-dark(#1e293b, #e3e9f3);
       }
     }
@@ -200,7 +200,7 @@
             border-radius: 4px;
 
             &:hover {
-              background: light-dark(#f1f5f9, #15181d);
+              background: light-dark(#f1f5f9, #0c1526);
               color: light-dark(#dc2626, #ff8275);
             }
           }
@@ -209,7 +209,7 @@
         .program-title-input, .date-input, .select-input {
           width: 100%;
           padding: 0.75rem 1rem;
-          border: 1px solid light-dark(#d1d5db, #3a3d42);
+          border: 1px solid light-dark(#d1d5db, #25395c);
           border-radius: 8px;
           font-size: 1rem;
 
@@ -314,7 +314,7 @@
 
           .exercises-content {
             .no-exercises {
-              background: light-dark(#f8fafc, #171a1f);
+              background: light-dark(#f8fafc, #10192a);
               border-radius: 12px;
               padding: 2rem;
               text-align: center;
@@ -360,8 +360,8 @@
 
   .save-section {
     padding: 1.5rem 2rem;
-    border-top: 1px solid light-dark(#e2e8f0, #34393f);
-    background: light-dark(#f8fafc, #171a1f);
+    border-top: 1px solid light-dark(#e2e8f0, #24344c);
+    background: light-dark(#f8fafc, #10192a);
 
     .save-program-btn {
       display: flex;

@@ -33,7 +33,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
       padding: 36px 20px;
       border: 1.5px dashed light-dark(#cbd5e1, #363e47);
       border-radius: 16px;
-      background: light-dark(#fff, #1d2125);
+      background: light-dark(#fff, #121e32);
       text-align: center;
     }
     .cpe__icon {
@@ -43,7 +43,7 @@ import { WriteActionDirective } from 'app/shared/subscription/write-action.direc
       place-items: center;
       border-radius: 50%;
       color: #44b4df;
-      background: light-dark(#eef8fc, #131a1d);
+      background: light-dark(#eef8fc, #0f1727);
     }
     .cpe__icon i-feather { width: 26px; height: 26px; }
     h3 { margin: 4px 0 0; color: light-dark(#0f172a, #e8ecf6); font-size: 18px; font-weight: 800; }

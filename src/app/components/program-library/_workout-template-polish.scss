@@ -205,7 +205,7 @@
 @media (max-width: 900px) {
   .np-root {
     --mobile-gutter: 12px;
-    background: light-dark(#f7f9fb, #171a1e) !important;
+    background: light-dark(#f7f9fb, #101829) !important;
     font-size: 14px !important;
   }
 
@@ -359,7 +359,7 @@
     padding: 44px 10px 10px !important;
     border: 0 !important;
     border-radius: 8px !important;
-    background: light-dark(#f7f9fb, #171a1e) !important;
+    background: light-dark(#f7f9fb, #101829) !important;
   }
 
   .np-root .wkex-sets__cell {
@@ -450,14 +450,14 @@
   .np-root .np-aside {
     width: min(88vw, 360px) !important;
     max-width: 360px !important;
-    border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
-    background: light-dark(#fff, #1d2125) !important;
+    border-inline-start: 1px solid light-dark(#dce4ec, #233657) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root .np-aside__head {
     min-height: 88px !important;
     padding-block: 18px 14px !important; padding-inline: 18px 52px !important;
-    border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+    border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   }
 
   .np-root .np-aside__head .np-h6 {
@@ -510,7 +510,7 @@
     margin: 0 0 8px !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root .np-week-card__head {
@@ -519,7 +519,7 @@
     min-height: 44px !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root .np-week-card__head-top {
@@ -642,12 +642,12 @@
 
 /* The accent belongs to the selected day's header, not the whole editor. */
 .np-root .builder-rail {
-  border: 1px solid light-dark(#dce3eb, #353a40) !important;
-  border-inline-start: 1px solid light-dark(#dce3eb, #353a40) !important;
+  border: 1px solid light-dark(#dce3eb, #233658) !important;
+  border-inline-start: 1px solid light-dark(#dce3eb, #233658) !important;
 }
 
 .np-root .builder-rail > .wk-day-editor {
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .np-root .builder-rail .wk-day-editor__head {
@@ -670,9 +670,9 @@
     flex-direction: column !important;
     gap: 0 !important;
     padding: 0 14px 16px !important;
-    border: 1px solid light-dark(#dfe6ee, #343940) !important;
+    border: 1px solid light-dark(#dfe6ee, #233657) !important;
     border-radius: 11px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root:not(.settings-collapsed) .np-card--settings > .np-settings-kicker {
@@ -681,7 +681,7 @@
     width: calc(100% + 28px) !important;
     margin: 0 -14px 16px !important;
     padding: 0 14px !important;
-    border-bottom: 1px solid light-dark(#e6edf3, #33383d) !important;
+    border-bottom: 1px solid light-dark(#e6edf3, #223454) !important;
     color: light-dark(#405b7d, #98b6dc) !important;
     font-size: 11px !important;
     letter-spacing: .06em !important;
@@ -738,7 +738,7 @@
     height: 40px !important;
     border: 1px solid light-dark(#d5dee8, #343c43) !important;
     border-radius: 7px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     font-size: 13px !important;
   }
 
@@ -840,9 +840,9 @@
     height: auto !important;
     max-height: none !important;
     margin: 14px var(--mobile-gutter, 12px) 14px !important;
-    border: 1px solid light-dark(#dfe6ee, #343940) !important;
+    border: 1px solid light-dark(#dfe6ee, #233657) !important;
     border-radius: 11px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, .04) !important;
     overflow: hidden !important;
     transform: none !important;
@@ -861,7 +861,7 @@
     position: relative !important;
     min-height: 64px !important;
     padding: 15px 14px 12px !important;
-    border-bottom: 1px solid light-dark(#e6ebf1, #34383d) !important;
+    border-bottom: 1px solid light-dark(#e6ebf1, #223455) !important;
   }
 
   .np-root .np-aside__head .np-h6 {
@@ -923,13 +923,13 @@
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root .np-week-card + .np-week-card {
     margin-top: 3px !important;
     padding-top: 3px !important;
-    border-top: 1px solid light-dark(#eef2f6, #32363c) !important;
+    border-top: 1px solid light-dark(#eef2f6, #213352) !important;
   }
 
   .np-root .np-week-card__head {
@@ -990,7 +990,7 @@
     margin-block: 0 0 !important; margin-inline: 10px 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    border-inline-start: 1px solid light-dark(#e1e8ef, #34393e) !important;
+    border-inline-start: 1px solid light-dark(#e1e8ef, #223556) !important;
     background: transparent !important;
   }
 

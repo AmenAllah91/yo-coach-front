@@ -48,7 +48,7 @@ import { TranslateModule } from '@ngx-translate/core';
     .ed__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .48); backdrop-filter: blur(2px); }
     .ed__card {
       position: relative; width: min(480px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
-      border-radius: 12px; border: 1px solid light-dark(#dbeafe, #313943); background: light-dark(#fff, #1d2125); box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
+      border-radius: 12px; border: 1px solid light-dark(#dbeafe, #313943); background: light-dark(#fff, #121e32); box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
       padding: 28px; display: grid; gap: 16px;
     }
     .ed__close { position: absolute; top: 16px; inset-inline-end: 16px; border: 0; background: transparent; color: light-dark(#64748b, #a5abb4); cursor: pointer; }
@@ -62,7 +62,7 @@ import { TranslateModule } from '@ngx-translate/core';
     .ed__actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
     .ed__btn { min-height: 42px; padding: 0 18px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .ed__btn:disabled { opacity: .6; cursor: not-allowed; }
-    .ed__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
+    .ed__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
     .ed__btn--primary { border: 1px solid #0d1b33; background: #0d1b33; color: #fff; }
     /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .ed__btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .ed__btn--primary:hover:not(:disabled), .ed__btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .ed__btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .ed__btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .ed__btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
     @media (max-width: 480px) {

@@ -16,7 +16,7 @@
 }
 
 .modal-content {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 8px;
   max-width: 90vw;
   max-height: 90vh;
@@ -30,7 +30,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 24px;
-  border-bottom: 1px solid light-dark(#e9ecef, #33383e);
+  border-bottom: 1px solid light-dark(#e9ecef, #223455);
 
   h2 {
     margin: 0;
@@ -48,7 +48,7 @@
     color: light-dark(#6c757d, #a3abb2);
 
     &:hover {
-      background: light-dark(#f8f9fa, #171a1e);
+      background: light-dark(#f8f9fa, #101829);
       color: light-dark(#495057, #c2cad2);
     }
 
@@ -75,7 +75,7 @@
 
     .plan-option {
       padding: 32px 24px;
-      border: 1px solid light-dark(#e9ecef, #33383e);
+      border: 1px solid light-dark(#e9ecef, #223455);
       border-radius: 8px;
       text-align: start;
       cursor: pointer;
@@ -83,7 +83,7 @@
 
       /* ✅ Suppression du cadre bleu */
       &:hover {
-        border-color: light-dark(#e9ecef, #33383e);
+        border-color: light-dark(#e9ecef, #223455);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
       }
 
@@ -130,16 +130,16 @@
 /* === Footer === */
 .modal-footer {
   padding: 16px 24px;
-  border-top: 1px solid light-dark(#e9ecef, #33383e);
+  border-top: 1px solid light-dark(#e9ecef, #223455);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
 
   /* ✅ Bouton Cancel uniformisé */
   .btn-secondary {
-    background: light-dark(#f1f3f5, #14171c);
+    background: light-dark(#f1f3f5, #0e1625);
     color: light-dark(#212529, #e5eaf0);
-    border: 1px solid light-dark(#dee2e6, #363a40);
+    border: 1px solid light-dark(#dee2e6, #233758);
     padding: 10px 22px;
     border-radius: 6px;
     font-size: 14px;
@@ -148,11 +148,11 @@
     transition: all 0.2s ease;
 
     &:hover {
-      background: light-dark(#e9ecef, #292d32);
+      background: light-dark(#e9ecef, #1b2a45);
     }
 
     &:active {
-      background: light-dark(#dee2e6, #303338);
+      background: light-dark(#dee2e6, #1f304e);
     }
 
     &:focus {
@@ -184,7 +184,7 @@
     height: 50px;
     border: 1px solid light-dark(#cbd5e1, #363e47);
     border-radius: 8px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     color: light-dark(#0f172a, #e8ecf6);
     font-size: 15px;
     padding: 0 14px;

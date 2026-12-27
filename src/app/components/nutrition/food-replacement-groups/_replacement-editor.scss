@@ -22,15 +22,15 @@
   height: 42px;
   padding: 0;
   place-items: center;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 50%;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
 }
 
 .rge__back:hover {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .rge__back i-feather {
@@ -87,13 +87,13 @@
 }
 
 .rge-btn--ghost {
-  border-color: light-dark(#e6e9ee, #34383e);
+  border-color: light-dark(#e6e9ee, #223555);
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rge-btn--ghost:hover {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .rge-btn--save {
@@ -117,7 +117,7 @@
   border-color: light-dark(#b9e1f1, #294d5b);
   border-radius: 10px;
   color: light-dark(#1f8fbb, #52b7e5);
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
 }
 
 .rge-btn--brand:hover {
@@ -129,7 +129,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: light-dark(#fff, #2f3339);
+  border-top-color: light-dark(#fff, #1f2e45);
   border-radius: 50%;
   animation: rge-spin 0.8s linear infinite;
 }
@@ -156,9 +156,9 @@
   gap: 12px;
   min-width: 0;
   padding: 14px 16px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rge-steps li > span:last-child {
@@ -185,7 +185,7 @@
   place-items: center;
   border-radius: 50%;
   color: #44b4df;
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
   font-size: 14px;
 }
 
@@ -230,9 +230,9 @@
 
 .rge-card {
   padding: 20px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rge-card.has-error {
@@ -315,7 +315,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
   font-size: 11px;
   font-weight: 700;
 }
@@ -324,10 +324,10 @@
 .rge-field textarea {
   width: 100%;
   padding: 11px 14px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 15px;
   resize: vertical;
@@ -398,7 +398,7 @@
   height: 40px;
   margin-bottom: 12px;
   padding: 0 12px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   color: light-dark(#94a3b8, #8c919a);
 }
@@ -424,7 +424,7 @@
   border: 1.5px dashed light-dark(#cbd5e1, #363e47);
   border-radius: 14px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   font-size: 13px;
   text-align: center;
 }
@@ -445,7 +445,7 @@
   place-items: center;
   border-radius: 50%;
   color: #44b4df;
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
 }
 
 .rge-empty__icon i-feather {
@@ -466,7 +466,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 12px;
 }
 
@@ -479,7 +479,7 @@
   border: 1px solid light-dark(#dce8f2, #303a42);
   border-radius: 10px;
   color: #44b4df;
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
   font-size: 15px;
   font-weight: 800;
 }
@@ -537,7 +537,7 @@
 
 .rge-food__actions button:hover {
   color: light-dark(#1f8fbb, #52b7e5);
-  background: light-dark(#eef8fc, #131a1d);
+  background: light-dark(#eef8fc, #0f1727);
 }
 
 .rge-food__actions button.is-danger:hover {
@@ -573,9 +573,9 @@
   display: grid;
   gap: 8px;
   padding: 14px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 18px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .rge-phone__group {
@@ -596,9 +596,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rge-phone__food.is-source {
@@ -693,8 +693,8 @@
     inset-inline-start: 0;
     z-index: 900;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    border-top: 1px solid light-dark(#e6e9ee, #34383e);
-    background: light-dark(#fff, #1d2125);
+    border-top: 1px solid light-dark(#e6e9ee, #223555);
+    background: light-dark(#fff, #121e32);
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
   }
 

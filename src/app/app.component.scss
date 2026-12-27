@@ -49,8 +49,8 @@
   gap: 12px;
   padding-block: 14px 14px; padding-inline: 16px 14px;
   overflow: hidden;
-  background: light-dark(#fff, #1d2125);
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  background: light-dark(#fff, #121e32);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
   color: light-dark(#0f172a, #e8ecf6);
@@ -142,9 +142,9 @@
     gap: 7px;
     min-height: 32px;
     padding: 0 12px;
-    border: 1px solid light-dark(#e2e8f0, #34393f);
+    border: 1px solid light-dark(#e2e8f0, #24344c);
     border-radius: 8px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     color: light-dark(#0f172a, #e8ecf6);
     font: inherit;
     font-size: 13px;
@@ -153,7 +153,7 @@
     transition: background 0.15s ease, border-color 0.15s ease;
 
     i { font-size: 12px; color: light-dark(#64748b, #a5abb4); }
-    &:hover { border-color: light-dark(#cbd5e1, #363e47); background: light-dark(#f8fafc, #171a1f); }
+    &:hover { border-color: light-dark(#cbd5e1, #363e47); background: light-dark(#f8fafc, #10192a); }
     &:focus-visible { outline: 2px solid #3fb1e3; outline-offset: 2px; }
   }
 }
@@ -173,7 +173,7 @@
   font-size: 13px;
   cursor: pointer;
 
-  &:hover { color: light-dark(#475569, #bfc5ce); background: light-dark(#f1f5f9, #15181d); }
+  &:hover { color: light-dark(#475569, #bfc5ce); background: light-dark(#f1f5f9, #0c1526); }
 }
 
 // The time left to use the buttons (« Annuler ce changement »: 15 s).

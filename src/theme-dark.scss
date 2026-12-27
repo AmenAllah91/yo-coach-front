@@ -1,16 +1,16 @@
 // Light / dark appearance (ThemeModeService). The app styles use light-dark(light, dark), which follows
 // `color-scheme`; this file gives the same dark palette to the libraries, whose CSS only knows light.
-// Palette: page #15181c, surface #1d2125, raised #22272c, border #33393f, text #e8ecef / #acb2b6.
+// Palette (bleu nuit, même famille que le menu) : page #0c1526, surface #121e32, raised #172439, border #24344c.
 
-$dk-page: #15181c;
-$dk-surface: #1d2125;
-$dk-raised: #22272c;
-$dk-hover: #2a3036;
-$dk-border: #33393f;
+$dk-page: #0c1526;
+$dk-surface: #121e32;
+$dk-raised: #172439;
+$dk-hover: #1c2b42;
+$dk-border: #24344c;
 $dk-text: #e8ecef;
 $dk-muted: #acb2b6;
 $dk-hint: #858a8e;
-$dk-selected: #193545;
+$dk-selected: #173450;
 $dk-link: #4fb5fa;
 
 :root {
@@ -22,7 +22,7 @@ $dk-link: #4fb5fa;
 
   // Bootstrap 5.3 (data-bs-theme="dark" is set too): same palette as the app.
   --bs-body-bg: #{$dk-page};
-  --bs-body-bg-rgb: 21, 24, 28;
+  --bs-body-bg-rgb: 12, 21, 38;
   --bs-body-color: #{$dk-text};
   --bs-body-color-rgb: 232, 236, 239;
   --bs-emphasis-color: #f5f7f9;
