@@ -7,17 +7,22 @@ import { firstValueFrom } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
 import {
-  YoMateClientMessage, YoMateConversation, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
+  YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary,
+  YoMateTurn, fileToBase64,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
 import { YoMatePosterComponent } from './yomate-poster.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
+import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
 
 /** A photo chosen in the box, before it is sent. */
 interface PickedPhoto {
   file: File;
   thumb: string;
 }
+
+/** What the paperclip offers: photos, and files Fenko reads (2026-12-27). */
+const PICK_ACCEPT = `image/png,image/jpeg,image/webp,${FILE_ACCEPT}`;
 
 /** Largest side of the preview Fenko looks at (the site gets the full photo). */
 const PREVIEW_SIDE = 1024;
@@ -59,6 +64,9 @@ export class YoMateChatComponent implements OnDestroy {
   showHistory = false;
   text = '';
   photos: PickedPhoto[] = [];
+  /** Files chosen in the box (PDF, Excel, Word, text), read just before they are sent. */
+  files: File[] = [];
+  readonly pickAccept = PICK_ACCEPT;
   sending = false;
   error = '';
   /** The coach's message shown at once, while it is sent. */
@@ -125,7 +133,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   get canSend(): boolean {
     return this.usable && !this.waiting && !this.conversation?.full && !this.noCredits
-      && (!!this.text.trim() || this.photos.length > 0);
+      && (!!this.text.trim() || this.photos.length > 0 || this.files.length > 0);
   }
 
   toggle(): void {
@@ -242,6 +250,10 @@ export class YoMateChatComponent implements OnDestroy {
     input.value = '';
     this.error = '';
     for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        this.pickFile(file);
+        continue;
+      }
       if (this.photos.length >= MAX_PHOTOS) {
         this.error = this.translate.instant('YOMATE.ERROR_TOO_MANY_PHOTOS', { max: MAX_PHOTOS });
         break;
@@ -257,6 +269,37 @@ export class YoMateChatComponent implements OnDestroy {
   removePhoto(index: number): void {
     URL.revokeObjectURL(this.photos[index].thumb);
     this.photos.splice(index, 1);
+  }
+
+  /** A PDF, Excel, Word or text file for Fenko to read (2026-12-27). */
+  private pickFile(file: File): void {
+    if (!fileKindOf(file) || file.size > MAX_FILE_BYTES) {
+      this.error = this.translate.instant('YOMATE.ERROR_FILE');
+      return;
+    }
+    if (this.files.length >= MAX_FILES) {
+      this.error = this.translate.instant('YOMATE.ERROR_TOO_MANY_FILES', { max: MAX_FILES });
+      return;
+    }
+    this.files.push(file);
+  }
+
+  removeFile(index: number): void {
+    this.files.splice(index, 1);
+  }
+
+  /** Reads the chosen files (the PDF as it is, the others as text): a file that cannot be read stops the message. */
+  private async readFiles(): Promise<YoMateFileInput[]> {
+    const read: YoMateFileInput[] = [];
+    for (const file of this.files) {
+      read.push(await readFileForFenko(file));
+    }
+    return read;
+  }
+
+  /** What one file costs (the message is counted apart). */
+  get fileCost(): number {
+    return this.status?.prices?.['FILE'] ?? 1;
   }
 
   /** Each photo: the full one goes to the coach's files (for the site), a small one goes to Fenko's eyes. */
@@ -303,9 +346,17 @@ export class YoMateChatComponent implements OnDestroy {
     this.outgoing = {
       role: 'coach', text, actions: [], error: false, at: new Date().toISOString(),
       photos: this.photos.map((p, i) => ({ id: `new${i}`, url: p.thumb, name: p.file.name })),
+      files: this.files.map((f, i) => ({ id: `newfile${i}`, name: f.name, kind: fileKindOf(f) === 'PDF' ? 'PDF' : 'TEXT' })),
     };
     this.text = '';
     this.scrollDown();
+    let files: YoMateFileInput[];
+    try {
+      files = await this.readFiles();
+    } catch (e) {
+      this.failSend(text, this.fileErrorOf(e));
+      return;
+    }
     let photos: YoMatePhotoInput[];
     try {
       photos = await this.uploadPhotos();
@@ -314,17 +365,19 @@ export class YoMateChatComponent implements OnDestroy {
       return;
     }
     const request = this.conversation
-      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang())
-      : this.yomate.start(text, photos, this.screenLang());
+      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang(), files)
+      : this.yomate.start(text, photos, this.screenLang(), files);
     request.subscribe({
       next: (c) => {
         this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
         this.photos = [];
+        const cost = this.messageCost + files.length * this.fileCost;
+        this.files = [];
         this.outgoing = null;
         this.sending = false;
         this.conversation = c;
         if (this.status && this.status.total !== null) {
-          this.status = { ...this.status, total: Math.max(0, this.status.total - this.messageCost) };
+          this.status = { ...this.status, total: Math.max(0, this.status.total - cost) };
         }
         this.scrollDown();
         this.poll();
@@ -371,9 +424,23 @@ export class YoMateChatComponent implements OnDestroy {
     this.pollTimer = null;
   }
 
+  /** The sentence for a file the browser could not read. */
+  private fileErrorOf(e: unknown): string {
+    if (e instanceof FileReadError) {
+      const key = { UNREADABLE: 'YOMATE.ERROR_FILE_READ', TOO_BIG: 'YOMATE.ERROR_FILE', EMPTY: 'YOMATE.ERROR_FILE_EMPTY',
+        TOO_LONG: 'YOMATE.ERROR_FILE_LONG' }[e.problem];
+      return this.translate.instant(key, { name: e.fileName });
+    }
+    return this.translate.instant('YOMATE.ERROR_FILE');
+  }
+
   private messageOf(e: any): string {
     const code = e?.error?.code;
     switch (code) {
+      case 'YOMATE_FILE':
+        return this.translate.instant('YOMATE.ERROR_FILE');
+      case 'YOMATE_TOO_MANY_FILES':
+        return this.translate.instant('YOMATE.ERROR_FILES_CONVERSATION');
       case 'YOMATE_NOT_ENOUGH_CREDITS':
         this.loadStatus();
         return this.noCreditsText(e?.error?.resetAt ?? this.status?.resetAt ?? null);

@@ -87,6 +87,62 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_POSTER');
   });
 
+  it('sends a PDF and an Excel file for Fenko to read, and counts a credit for each (2026-12-27)', async () => {
+    api.status.and.returnValue(of(status({ prices: { MESSAGE: 1, WEBSITE_CREATE: 10, WEBSITE_CHANGE: 5, FILE: 1 } })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_FILE');
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    expect(input.accept).toContain('.pdf');
+    expect(input.accept).toContain('.xlsx');
+    expect(input.accept).toContain('.docx');
+    const pdf = new File(['%PDF-1.4 programme'], 'programme.pdf', { type: 'application/pdf' });
+    const csv = new File(['Jour,Exercice\nLundi,Squat'], 'semaines.csv', { type: 'text/csv' });
+    await component.onFiles({ target: { files: [pdf, csv], value: '' } } as any);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.ym-picked-file').length).toBe(2);
+    expect(component.canSend).toBeTrue();
+    api.start.and.returnValue(of(conversation({ pending: true })));
+
+    await component.send();
+
+    const files = api.start.calls.mostRecent().args[3]!;
+    expect(files.length).toBe(2);
+    expect(files[0]).toEqual(jasmine.objectContaining({ name: 'programme.pdf', kind: 'PDF' }));
+    expect(atob(files[0].data)).toBe('%PDF-1.4 programme');
+    expect(files[1]).toEqual({ name: 'semaines.csv', kind: 'TEXT', data: 'Jour,Exercice\nLundi,Squat' });
+    expect(component.files.length).toBe(0);
+    expect(component.status?.total).toBe(25); // 28 - the message - two files
+    component.ngOnDestroy();
+  });
+
+  it('refuses a file Fenko cannot read, and a fourth file', async () => {
+    open();
+    await component.onFiles({ target: { files: [new File(['x'], 'ancien.doc')], value: '' } } as any);
+    expect(component.error).toBe('YOMATE.ERROR_FILE');
+    expect(component.files.length).toBe(0);
+    const txt = () => new File(['note'], 'note.txt', { type: 'text/plain' });
+    await component.onFiles({ target: { files: [txt(), txt(), txt(), txt()], value: '' } } as any);
+    expect(component.files.length).toBe(3);
+    expect(component.error).toBe('YOMATE.ERROR_TOO_MANY_FILES');
+    component.removeFile(0);
+    expect(component.files.length).toBe(2);
+  });
+
+  it('shows the files of a coach message by their names', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Prog', updatedAt: new Date().toISOString() } as any]));
+    api.get.and.returnValue(of(conversation({
+      turns: [{ role: 'coach', text: 'Crée-le', photos: [], files: [{ id: 'file1', name: 'programme.pdf', kind: 'PDF' }],
+        actions: [], error: false, at: new Date().toISOString() }],
+    })));
+    component.conversation = conversation({
+      turns: [{ role: 'coach', text: 'Crée-le', photos: [], files: [{ id: 'file1', name: 'programme.pdf', kind: 'PDF' }],
+        actions: [], error: false, at: new Date().toISOString() }],
+    });
+    open();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-file .ym-file-name').textContent).toContain('programme.pdf');
+  });
+
   it('starts a conversation, then reads it again until Fenko has answered', fakeAsync(() => {
     open();
     api.start.and.returnValue(of(conversation({ pending: true })));
@@ -99,7 +155,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Fais mon site';
     component.send();
     tick();
-    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined);
+    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined, []);
     expect(component.waiting).toBeTrue();
     expect(component.status?.total).toBe(27); // the message's credit, at once
     tick(2500);
@@ -162,7 +218,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Plus de bleu';
     component.send();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined, []);
     expect(api.start).not.toHaveBeenCalled();
 
     flush();

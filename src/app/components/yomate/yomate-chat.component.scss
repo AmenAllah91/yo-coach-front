@@ -436,8 +436,67 @@
 
 .ym-picked {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+/* Files (2026-12-27): a PDF, an Excel, a Word or a text file, shown by its name. */
+.ym-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ym-file,
+.ym-picked-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.2;
+
+  svg {
+    flex: none;
+  }
+}
+
+.ym-file {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.ym-picked-file {
+  position: relative;
+  background: var(--ym-soft);
+  border: 1px solid var(--ym-line);
+  color: var(--ym-text);
+
+  button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    background: #0b1220;
+    color: #fff;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+}
+
+.ym-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ym-picked-item {

@@ -36,6 +36,13 @@ export interface YoMatePhoto {
   name: string | null;
 }
 
+/** A file the coach sent (2026-12-27): its name and kind only, Fenko keeps the content for the conversation. */
+export interface YoMateFile {
+  id: string;
+  name: string | null;
+  kind: 'PDF' | 'TEXT';
+}
+
 /** A message Fenko prepared for a client (2026-12-26): never sent by Fenko, the coach copies or sends it. */
 export interface YoMateClientMessage {
   clientId: string;
@@ -47,6 +54,8 @@ export interface YoMateTurn {
   role: 'coach' | 'yomate';
   text: string | null;
   photos: YoMatePhoto[];
+  /** Files sent with a coach's message (2026-12-27); missing in older messages. */
+  files?: YoMateFile[];
   /**
    * What Fenko prepared in this answer: WEBSITE, WORKOUT:<id>, MEAL_PLAN:<id>, CHECK_IN:<id>, POSTER:<id>, DASHBOARD,
    * BRANDING, CONTACT_FORM, MESSAGE:<clientId>; CREDITS = not enough credits for an action.
@@ -90,6 +99,16 @@ export interface YoMateSummary {
   id: string;
   title: string;
   updatedAt: string;
+}
+
+/**
+ * A file sent with a message (2026-12-27): PDF = the PDF in base64 (no prefix); TEXT = the text read here from an
+ * Excel, Word, CSV or text file.
+ */
+export interface YoMateFileInput {
+  name: string;
+  kind: 'PDF' | 'TEXT';
+  data: string;
 }
 
 /** A photo sent with a message: the coach's upload, and a small preview (base64, no prefix) for Fenko's eyes. */
@@ -151,14 +170,14 @@ export class YoMateService {
   }
 
   /** A new conversation with its first message (one of the plan's conversations). */
-  start(text: string, photos: YoMatePhotoInput[], lang?: string): Observable<YoMateConversation> {
-    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang },
+  start(text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = []): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang, files },
       { headers: { 'X-Skip-Loader': 'true' } });
   }
 
-  send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string): Observable<YoMateConversation> {
+  send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = []): Observable<YoMateConversation> {
     return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
-      { text, photos, lang }, { headers: { 'X-Skip-Loader': 'true' } });
+      { text, photos, lang, files }, { headers: { 'X-Skip-Loader': 'true' } });
   }
 
   /** A poster made by Fenko (2026-12-26): its texts; the picture and the logo come as files. */
