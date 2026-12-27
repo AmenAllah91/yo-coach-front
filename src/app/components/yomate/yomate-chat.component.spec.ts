@@ -5,7 +5,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
-import { YoMateConversation, YoMateService, YoMateStatus } from 'app/service/yomate.service';
+import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { YoMateConversation, YoMatePack, YoMateService, YoMateStatus } from 'app/service/yomate.service';
 import { YoMateChatComponent } from './yomate-chat.component';
 
 describe('YoMateChatComponent', () => {
@@ -14,6 +15,14 @@ describe('YoMateChatComponent', () => {
   let api: jasmine.SpyObj<YoMateService>;
   let router: jasmine.SpyObj<Router>;
   let chat: jasmine.SpyObj<ChatService>;
+  let subscriptionState: { snapshot: any };
+
+  const PACKS: YoMatePack[] = [
+    { code: 'PACK_200', credits: 200, priceTnd: 36, priceUsd: 12 },
+    { code: 'PACK_450', credits: 450, priceTnd: 72, priceUsd: 24 },
+    { code: 'PACK_1000', credits: 1000, priceTnd: 135, priceUsd: 45 },
+    { code: 'PACK_2000', credits: 2000, priceTnd: 255, priceUsd: 85 },
+  ];
 
   const status = (over: Partial<YoMateStatus> = {}): YoMateStatus =>
     ({
@@ -28,7 +37,12 @@ describe('YoMateChatComponent', () => {
   });
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj<YoMateService>('YoMateService', ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat']);
+    api = jasmine.createSpyObj<YoMateService>('YoMateService',
+      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks']);
+    (api as any).showPacks = signal(false);
+    api.packs.and.returnValue(of(PACKS));
+    api.syncPacks.and.returnValue(of({ added: 0 }));
+    subscriptionState = { snapshot: { currency: 'TND' } };
     (api as any).open = signal(false);
     (api as any).draft = signal('');
     (api as any).composersOnPage = signal(0);
@@ -45,6 +59,7 @@ describe('YoMateChatComponent', () => {
         { provide: YoMateService, useValue: api },
         { provide: Router, useValue: router },
         { provide: ChatService, useValue: chat },
+        { provide: CoachSubscriptionStateService, useValue: subscriptionState },
         { provide: DocumentService, useValue: jasmine.createSpyObj('DocumentService', ['uploadFileInPath']) },
       ],
     }).compileComponents();
@@ -286,6 +301,73 @@ describe('YoMateChatComponent', () => {
 
     flush();
   }));
+
+  it('« Acheter des crédits » shows the 4 packs, in dinars, with what each saves (2026-12-27)', () => {
+    open();
+    const buy = fixture.nativeElement.querySelector('.ym-buy') as HTMLButtonElement;
+    expect(buy).toBeTruthy();
+    buy.click();
+    fixture.detectChanges();
+
+    expect(component.showPacks).toBeTrue();
+    expect(fixture.nativeElement.querySelectorAll('.ym-pack').length).toBe(4);
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
+    expect(component.priceOf(PACKS[0])).toBe('36 YOMATE.DINARS');
+    expect(component.saving(PACKS[0])).toBe(0);
+    expect(component.saving(PACKS[1])).toBe(11);
+    expect(component.saving(PACKS[2])).toBe(25);
+    expect(component.saving(PACKS[3])).toBe(29);
+  });
+
+  it('a pack opens its payment page; the packs are shown in dollars for a coach billed in dollars', () => {
+    api.buyPack.and.returnValue(of({ invoiceId: 90, credits: 450, amount: 72, currency: 'TND', redirectUrl: 'https://pay.example/90', status: 'PENDING' }));
+    const go = spyOn(component, 'goToPayment');
+    open();
+    component.openPacks();
+    component.buy(PACKS[1]);
+
+    expect(api.buyPack).toHaveBeenCalledWith('PACK_450');
+    expect(go).toHaveBeenCalledWith('https://pay.example/90');
+    expect(component.buying).toBe('PACK_450'); // stays busy while the payment page opens
+
+    subscriptionState.snapshot = { currency: 'USD' };
+    expect(component.priceOf(PACKS[1])).toContain('24');
+    expect(component.priceOf(PACKS[1])).toContain('$');
+  });
+
+  it('a pack refused while Fenko pauses says why, and the payment being down is said too', () => {
+    open();
+    component.openPacks();
+    api.buyPack.and.returnValue(throwError(() => ({ status: 409, error: { message: 'YOMATE_PACKS_CLOSED:PAUSE' } })));
+    component.buy(PACKS[0]);
+    expect(component.packError).toBe('YOMATE.PAUSE');
+    expect(component.buying).toBeNull();
+
+    api.buyPack.and.returnValue(throwError(() => ({ status: 503, error: {} })));
+    component.buy(PACKS[0]);
+    expect(component.packError).toBe('YOMATE.PACKS_PAYMENT_DOWN');
+  });
+
+  it('no credit left: the error offers the packs', fakeAsync(() => {
+    open();
+    api.start.and.returnValue(throwError(() => ({ status: 402, error: { code: 'YOMATE_NOT_ENOUGH_CREDITS' } })));
+    component.text = 'Fais mon site';
+    component.send();
+    tick();
+    fixture.detectChanges();
+    expect(component.errorOffersPacks).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.ym-error .ym-link')).toBeTruthy();
+    flush();
+  }));
+
+  it('the packs paid while the coach was away give their credits when Fenko opens', () => {
+    api.syncPacks.and.returnValue(of({ added: 450 }));
+    open();
+    expect(api.syncPacks).toHaveBeenCalled();
+    expect(component.packsAdded).toBe(450);
+    expect(api.status).toHaveBeenCalledTimes(2); // the credits read again
+    expect(fixture.nativeElement.querySelector('.ym-added')).toBeTruthy();
+  });
 
   it('says gently that Fenko pauses, without blaming the coach', () => {
     api.status.and.returnValue(of(status({ reason: 'PAUSE' })));

@@ -9,6 +9,7 @@ import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import { YoMateService } from 'app/service/yomate.service';
 import { InvoicePaymentStatus } from 'app/models/coach-invoice.model';
 import { CHECKOUT_PATH, PAY_INVOICE_PATH } from 'app/template/layout/sidebar/sidebar.component';
 
@@ -41,6 +42,8 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   /** Set with the 'notApplied' phase: the invoice was cancelled (VOID), it can no longer be paid. */
   invoiceClosed = false;
   readonly checkoutPath = CHECKOUT_PATH;
+  /** Fenko (2026-12-27): the credits of the pack paid on this page; null for an invoice of the subscription. */
+  packCredits: number | null = null;
   private invoiceId: number | null = null;
   private polling?: Subscription;
   private destroy$ = new Subject<void>();
@@ -50,7 +53,13 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
     private router: Router,
     private billingService: CoachBillingService,
     private stateService: CoachSubscriptionStateService,
+    private yomate: YoMateService,
   ) {}
+
+  /** The invoice is a pack of Fenko credits, not the subscription. */
+  get isPack(): boolean {
+    return this.packCredits != null && this.packCredits > 0;
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.queryParamMap.get('invoiceId'));
@@ -75,6 +84,10 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
   /** The invoice is known: back to its payment screen (amount + confirmation); otherwise the checkout. */
   retry(): void {
+    if (this.isPack) {
+      this.openPacks(); // a pack is bought again from Fenko (its invoice is not in « Mes factures » until paid)
+      return;
+    }
     if (this.invoiceId != null) {
       void this.router.navigate([PAY_INVOICE_PATH], { queryParams: { invoiceId: this.invoiceId } });
       return;
@@ -102,6 +115,16 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
   goToDashboard(): void {
     void this.router.navigate(['/coach-dashboard']);
+  }
+
+  /** After a pack: the dashboard, Fenko open (its credits at the top). */
+  openFenko(): void {
+    void this.router.navigate(['/coach-dashboard']).then(() => this.yomate.openChat());
+  }
+
+  /** A pack not paid: the dashboard, Fenko open on the packs. */
+  openPacks(): void {
+    void this.router.navigate(['/coach-dashboard']).then(() => this.yomate.openPacks());
   }
 
   /**
@@ -137,8 +160,14 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
           this.notApplied('notFound');
           return;
         }
+        if (status && status.credits != null) this.packCredits = status.credits;
         if (status?.paid) {
           this.finish('paid');
+          if (this.isPack) {
+            // the credits were added by the server before it said « paid »: Fenko opens with them
+            timer(REDIRECT_DELAY_MS).pipe(takeUntil(this.destroy$)).subscribe(() => this.openFenko());
+            return;
+          }
           this.stateService.refresh().subscribe();
           timer(REDIRECT_DELAY_MS).pipe(takeUntil(this.destroy$)).subscribe(() => this.goToDashboard());
           return;
