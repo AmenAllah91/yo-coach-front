@@ -1074,7 +1074,11 @@
           [class.open]="clientPreviewSidebarOpen"
           [class.closed]="!clientPreviewSidebarOpen"
         >
-          <div class="client-preview-sidebar__brand"><img src="assets/logo/yocoach-logo.svg" alt="YoCoach" /></div>
+          <!-- 2026-12-27: the coach's logo (Branding) when there is one, as in the client's real menu. -->
+          <div class="client-preview-sidebar__brand">
+            <img *ngIf="previewCoachLogoUrl as logo; else previewYoCoachLogo" [src]="logo" class="client-preview-sidebar__coach-logo" alt="" (error)="previewLogoFailed = true" />
+            <ng-template #previewYoCoachLogo><img src="assets/logo/yocoach-logo.svg" alt="YoCoach" /></ng-template>
+          </div>
           <div class="client-preview-sidebar__nav">
             <button
               type="button"
