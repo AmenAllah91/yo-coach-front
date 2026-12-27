@@ -31,6 +31,7 @@ describe('YoMateChatComponent', () => {
     api = jasmine.createSpyObj<YoMateService>('YoMateService', ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat']);
     (api as any).open = signal(false);
     (api as any).draft = signal('');
+    (api as any).composersOnPage = signal(0);
     api.status.and.returnValue(of(status()));
     api.list.and.returnValue(of([]));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
@@ -63,7 +64,7 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(6);
+    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(component.suggestions.length);
   });
 
   it('starts a conversation, then reads it again until Fenko has answered', fakeAsync(() => {
@@ -175,6 +176,32 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS_UNTIL');
     expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
+  });
+
+  it('offers the plans when no credit is left (buying a pack is not open yet)', () => {
+    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    open();
+    const button: HTMLButtonElement | null = fixture.nativeElement.querySelector('.ym-welcome .ym-action');
+    expect(button?.textContent).toContain('YOMATE.SEE_PLANS');
+    button!.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/subscription/change-plan']);
+    expect(component.links({ role: 'yomate', text: 'x', photos: [], actions: ['CREDITS'], error: false, at: '' } as any))
+      .toEqual([{ key: 'YOMATE.SEE_PLANS', path: ['/subscription/change-plan'] }]);
+  });
+
+  it('hides itself for someone the server refuses (a client, the staff)', () => {
+    api.status.and.returnValue(throwError(() => ({ status: 403 })));
+    open();
+    expect(component.forbidden).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-panel')).toBeNull();
+  });
+
+  it('stays usable when the status cannot be read just now (network, server error)', () => {
+    api.status.and.returnValue(throwError(() => ({ status: 503 })));
+    open();
+    expect(component.forbidden).toBeFalse();
+    expect(component.usable).toBeTrue();
   });
 
   it('sends with Enter and keeps Shift+Enter for a new line', () => {
