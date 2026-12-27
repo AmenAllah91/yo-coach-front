@@ -119,7 +119,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   /** The cost of a message, shown under the box. */
   get messageCost(): number {
-    return this.status?.prices?.['MESSAGE'] ?? 1;
+    return this.status?.prices?.['MESSAGE'] ?? 2;
   }
 
   get turns(): YoMateTurn[] {
@@ -299,7 +299,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   /** What one file costs (the message is counted apart). */
   get fileCost(): number {
-    return this.status?.prices?.['FILE'] ?? 1;
+    return this.status?.prices?.['FILE'] ?? 5;
   }
 
   /** Each photo: the full one goes to the coach's files (for the site), a small one goes to Fenko's eyes. */
