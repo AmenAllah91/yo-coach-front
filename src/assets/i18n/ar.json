@@ -5179,6 +5179,7 @@
   "INVOICE_TAB_CUSTOMER": "العميل",
   "INVOICE_TAB_SUBSCRIPTION": "الاشتراك",
   "INVOICE_TAB_TYPE": "نوع الفاتورة",
+  "INVOICE_TAB_TYPE_FENKO": "أرصدة Fenko",
   "INVOICE_TAB_REASON": "سبب الإنشاء",
   "INVOICE_TAB_BREAKDOWN": "تفصيل المبلغ",
   "INVOICE_TAB_BASE": "المبلغ الأساسي",

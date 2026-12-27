@@ -5187,6 +5187,7 @@
   "INVOICE_TAB_CUSTOMER": "Client",
   "INVOICE_TAB_SUBSCRIPTION": "Abonnement",
   "INVOICE_TAB_TYPE": "Type de facture",
+  "INVOICE_TAB_TYPE_FENKO": "Crédits Fenko",
   "INVOICE_TAB_REASON": "Motif de la facture",
   "INVOICE_TAB_BREAKDOWN": "Détail du montant",
   "INVOICE_TAB_BASE": "Montant de base",
