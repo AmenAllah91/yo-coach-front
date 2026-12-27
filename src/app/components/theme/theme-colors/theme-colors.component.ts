@@ -18,6 +18,7 @@ import { AssistantSignalService } from '../../../service/assistant-signal.servic
 import { environment } from '@env/environment';
 import { AppThemeColors } from '../../../core/models/app-theme-colors.model';
 import { AppThemeColorsService } from '../../../core/service/app-theme-colors.service';
+import { ClientThemeService } from '../../../core/service/client-theme.service';
 import { BrandingLockBannerComponent } from 'app/components/branding-lock-banner/branding-lock-banner.component';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { PlanPreviewService } from 'app/service/plan-preview.service';
@@ -202,6 +203,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     private planPreview: PlanPreviewService,
     private router: Router,
     @Optional() private assistantSignals?: AssistantSignalService, // the specs build the page without it
+    @Optional() private clientTheme?: ClientThemeService,
   ) {
     this.flutterPreviewUrl = this.previewSource();
     this.previewDark = themeMode.isDark;
@@ -562,6 +564,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
     request$.pipe(finalize(() => (this.saving = false))).subscribe({
       next: (saved) => {
         this.themeService.currentSnapshot = saved;
+        this.clientTheme?.apply(saved); // « Voir comme mon client » shows the new colors at once (2026-12-27)
         this.showTheme(saved);
         this.published = true;
         if (this.previewDraftLoaded) { // Pro preview: the draft is now on the phones

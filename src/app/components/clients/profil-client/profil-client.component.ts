@@ -149,6 +149,7 @@ type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'check
 
 import { isFilePlan } from '@shared/models/program-file-check';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 @Component({
   selector: 'app-profil-client',
   standalone: true,
@@ -944,6 +945,8 @@ export class ProfilClientComponent implements OnDestroy {
   applicationAnswers: SignupAnswers | null = null;
   private applicationEmail = '';
   private readonly websiteService = inject(WebsiteService);
+  /** The coach's colors in « Voir comme mon client », read again at each opening (2026-12-27). */
+  private readonly clientTheme = inject(ClientThemeService);
 
   preselectFormId: string | null = null;
   loadingScheduled = false;
@@ -2856,6 +2859,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
     document.body.classList.add('client-preview-open');
+    this.clientTheme.refresh(); // the colors published since the last opening, without reloading the page
   }
 
   closeClientPreview(): void {

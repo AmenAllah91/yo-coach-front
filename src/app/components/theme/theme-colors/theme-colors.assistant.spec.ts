@@ -1,3 +1,4 @@
+import { ClientThemeService } from 'app/core/service/client-theme.service';
 import { ElementRef, NgZone } from '@angular/core';
 import { of, Subject } from 'rxjs';
 import { ThemeColorsComponent } from './theme-colors.component';
@@ -9,9 +10,11 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
 
   let current: any = null;
   let signal: Subject<void>;
+  let clientTheme: jasmine.SpyObj<ClientThemeService>;
 
   function create(draft: any): void {
     current = draft;
+    clientTheme = jasmine.createSpyObj('ClientThemeService', ['apply']);
     signal = new Subject<void>();
     themeService = jasmine.createSpyObj('AppThemeColorsService', [
       'getCurrent', 'getAssistantDraft', 'deleteAssistantDraft', 'create', 'update',
@@ -28,7 +31,7 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
       themeService, sanitizer, translate, subscriptionState,
       new ElementRef(document.createElement('div')), new NgZone({}), { isDark: false } as any,
       { get: () => of(null), save: () => of({}), delete: () => of(undefined) } as any, { navigateByUrl: () => true } as any,
-      { on: () => signal } as any
+      { on: () => signal } as any, clientTheme
     );
     component.ngOnInit();
   }
@@ -56,6 +59,12 @@ describe('ThemeColorsComponent – ChatGPT / Claude color', () => {
     expect(themeService.update).toHaveBeenCalled();
     expect(themeService.deleteAssistantDraft).toHaveBeenCalledTimes(1);
     expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('gives the published colors to « Voir comme mon client » at once (2026-12-27)', () => {
+    create({ primary: '#e11d48' });
+    component.publish();
+    expect(clientTheme.apply).toHaveBeenCalledWith(jasmine.objectContaining({ id: 't1', active: true }));
   });
 
   it('« Annuler » puts back the colors from before and removes the draft', () => {
