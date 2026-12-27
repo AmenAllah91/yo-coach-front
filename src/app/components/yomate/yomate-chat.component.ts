@@ -6,9 +6,10 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
+import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import {
-  YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePhotoInput, YoMateService, YoMateStatus, YoMateSummary,
-  YoMateTurn, fileToBase64,
+  YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePack, YoMatePhotoInput, YoMateService, YoMateStatus,
+  YoMateSummary, YoMateTurn, fileToBase64,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
 import { YoMatePosterComponent } from './yomate-poster.component';
@@ -51,6 +52,7 @@ export class YoMateChatComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly chat = inject(ChatService);
+  private readonly subscriptionState = inject(CoachSubscriptionStateService);
 
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
@@ -71,6 +73,15 @@ export class YoMateChatComponent implements OnDestroy {
   error = '';
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
+  /** 2026-12-27: the error is « no credits left »: a button opens the packs under it. */
+  errorOffersPacks = false;
+  /** The packs of credits on sale, loaded when they are first shown. */
+  packs: YoMatePack[] = [];
+  /** The pack being bought (its payment page is opening). */
+  buying: string | null = null;
+  packError = '';
+  /** Credits of packs paid since the last visit, added when the chat opened (« +N crédits »). */
+  packsAdded = 0;
   /** The client message just copied (« Copié ! » for a moment). */
   copied: YoMateClientMessage | null = null;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -142,6 +153,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   close(): void {
     this.yomate.open.set(false);
+    this.yomate.showPacks.set(false);
   }
 
   @HostListener('document:keydown.escape')
@@ -151,6 +163,8 @@ export class YoMateChatComponent implements OnDestroy {
 
   private onOpen(): void {
     this.yomate.markOpened();
+    if (this.showPacks) this.loadPacks();
+    this.syncPacks();
     const suggestion = this.yomate.draft();
     if (suggestion) {
       this.text = suggestion;
@@ -176,6 +190,116 @@ export class YoMateChatComponent implements OnDestroy {
     });
   }
 
+  // ------------------------------------------------------------------ packs of credits (2026-12-27)
+
+  get showPacks(): boolean {
+    return this.yomate.showPacks();
+  }
+
+  openPacks(): void {
+    this.showHistory = false;
+    this.packError = '';
+    this.yomate.showPacks.set(true);
+    this.loadPacks();
+  }
+
+  closePacks(): void {
+    this.yomate.showPacks.set(false);
+    this.packError = '';
+  }
+
+  private loadPacks(): void {
+    if (this.packs.length) return;
+    this.yomate.packs().subscribe({
+      next: (packs) => (this.packs = packs ?? []),
+      error: () => (this.packError = this.translate.instant('YOMATE.PACKS_ERROR')),
+    });
+  }
+
+  /** The invoice of the pack, then its payment page (paid like the subscription: Flouci in Tunisia). */
+  buy(pack: YoMatePack): void {
+    if (this.buying) return;
+    this.buying = pack.code;
+    this.packError = '';
+    this.yomate.buyPack(pack.code).subscribe({
+      next: (purchase) => {
+        const url = purchase?.redirectUrl?.trim();
+        if (url) {
+          this.goToPayment(url); // the button stays « busy » while the payment page opens
+          return;
+        }
+        this.buying = null;
+        if (purchase?.status?.toUpperCase() === 'PAID') {
+          this.closePacks();
+          this.packsAdded = pack.credits;
+          this.loadStatus();
+          return;
+        }
+        this.packError = this.translate.instant('YOMATE.PACKS_ERROR');
+      },
+      error: (e) => {
+        this.buying = null;
+        this.packError = this.packErrorOf(e);
+      },
+    });
+  }
+
+  /** Leaves YoCoach for the payment page (Flouci...); the coach comes back on the payment return page. */
+  goToPayment(url: string): void {
+    window.location.assign(url);
+  }
+
+  private packErrorOf(e: any): string {
+    const message = String(e?.error?.message ?? e?.error?.detail ?? e?.error?.error ?? '');
+    if (e?.status === 409 && message.includes('READ_ONLY')) return this.translate.instant('YOMATE.LOCK_READ_ONLY');
+    if (e?.status === 409 && message.includes('PAUSE')) return this.translate.instant('YOMATE.PAUSE');
+    if (e?.status === 409) return this.translate.instant('YOMATE.LOCK_OFF');
+    if (e?.status === 503 || e?.status === 502) return this.translate.instant('YOMATE.PACKS_PAYMENT_DOWN');
+    return this.translate.instant('YOMATE.PACKS_ERROR');
+  }
+
+  /** The packs paid while the coach was away: their credits now (nothing is asked when no pack waits). */
+  private syncPacks(): void {
+    this.yomate.syncPacks().subscribe({
+      next: (r) => {
+        if (r?.added > 0) {
+          this.packsAdded = r.added;
+          this.loadStatus();
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  /** The currency the coach pays in: the subscription's (dinars in Tunisia, also for coaches abroad today). */
+  get packCurrency(): 'TND' | 'USD' {
+    const state = this.subscriptionState.snapshot;
+    const currency = (state?.currency || state?.checkoutCurrency || 'TND').toUpperCase();
+    return currency === 'USD' ? 'USD' : 'TND';
+  }
+
+  priceOf(pack: YoMatePack): string {
+    const lang = this.translate.currentLang || 'fr';
+    if (this.packCurrency === 'USD') {
+      const amount = pack.priceUsd.toLocaleString(lang, { maximumFractionDigits: 2 });
+      return lang.startsWith('en') ? `$${amount}` : `${amount} $`;
+    }
+    return `${pack.priceTnd.toLocaleString(lang, { maximumFractionDigits: 3 })} ${this.translate.instant('YOMATE.DINARS')}`;
+  }
+
+  creditsOf(pack: YoMatePack): string {
+    return pack.credits.toLocaleString(this.translate.currentLang || 'fr');
+  }
+
+  /** What the pack saves on each credit compared to the smallest pack, in % (0 for the smallest). */
+  saving(pack: YoMatePack): number {
+    const price = (p: YoMatePack) => (this.packCurrency === 'USD' ? p.priceUsd : p.priceTnd) / p.credits;
+    const smallest = [...this.packs].sort((a, b) => a.credits - b.credits)[0];
+    if (!smallest || smallest === pack || !pack.credits) return 0;
+    const saving = Math.round((1 - price(pack) / price(smallest)) * 100);
+    return saving > 0 ? saving : 0;
+  }
+
   private loadStatus(): void {
     this.yomate.status().subscribe({
       next: (status) => (this.status = status),
@@ -198,6 +322,7 @@ export class YoMateChatComponent implements OnDestroy {
   openHistory(): void {
     this.showHistory = !this.showHistory;
     if (this.showHistory) {
+      this.yomate.showPacks.set(false);
       this.yomate.list().subscribe({ next: (list) => (this.history = list), error: () => (this.history = []) });
     }
   }
@@ -206,6 +331,7 @@ export class YoMateChatComponent implements OnDestroy {
     this.stopPolling();
     this.conversation = null;
     this.showHistory = false;
+    this.yomate.showPacks.set(false);
     this.error = '';
     if (focus) setTimeout(() => this.box?.nativeElement.focus(), 0);
   }
@@ -449,6 +575,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   private messageOf(e: any): string {
     const code = e?.error?.code;
+    this.errorOffersPacks = code === 'YOMATE_NOT_ENOUGH_CREDITS';
     switch (code) {
       case 'YOMATE_FILE':
         return this.translate.instant('YOMATE.ERROR_FILE');
@@ -505,7 +632,7 @@ export class YoMateChatComponent implements OnDestroy {
       } else if (kind === 'CONTACT_FORM' && !links.some((l) => l.key === 'YOMATE.SEE_CONTACT_FORM')) {
         links.push({ key: 'YOMATE.SEE_CONTACT_FORM', path: ['/grow/contact-form'] });
       }
-      // 2026-12-27: CREDITS gives no button: no plan gives Fenko credits, buying credits is not open yet
+      // 2026-12-27: CREDITS gives no button here: « Acheter des crédits » is at the top of the chat
     }
     return links;
   }

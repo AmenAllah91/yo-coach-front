@@ -27,6 +27,9 @@
       <ng-container *ngIf="status.total !== null; else unlimited">{{ 'YOMATE.CREDITS' | translate: { count: status.total } }}</ng-container>
       <ng-template #unlimited>{{ 'YOMATE.CREDITS_UNLIMITED' | translate }}</ng-template>
     </span>
+    <button type="button" class="ym-buy" (click)="openPacks()" [class.ym-buy--on]="showPacks">
+      {{ 'YOMATE.PACKS_OPEN' | translate }}
+    </button>
     <span class="ym-credits-detail" *ngIf="status.total !== null">
       <ng-container *ngIf="status.monthlyLimit">{{ 'YOMATE.CREDITS_MONTH' | translate: { count: status.monthlyLeft, date: (status.resetAt | date: 'd MMM') } }}</ng-container>
       <ng-container *ngIf="status.monthlyLimit && status.bought"> · </ng-container>
@@ -34,6 +37,32 @@
       <ng-container *ngIf="status.bought && !status.monthlyLimit">{{ 'YOMATE.CREDITS_NO_END' | translate }}</ng-container>
     </span>
   </p>
+
+  <!-- Credits of packs paid while the coach was away, added now. -->
+  <p class="ym-added" *ngIf="packsAdded" role="status">
+    {{ 'YOMATE.PACKS_ADDED' | translate: { count: packsAdded } }}
+    <button type="button" class="ym-link" (click)="packsAdded = 0" [attr.aria-label]="'YOMATE.CLOSE' | translate">×</button>
+  </p>
+
+  <!-- The packs of credits (2026-12-27): paid like the subscription, never expire, never refunded. -->
+  <div class="ym-packs" *ngIf="showPacks && !showHistory">
+    <div class="ym-packs-head">
+      <h3>{{ 'YOMATE.PACKS_TITLE' | translate }}</h3>
+      <button type="button" class="ym-link" (click)="closePacks()">{{ 'YOMATE.PACKS_BACK' | translate }}</button>
+    </div>
+    <p class="ym-packs-text">{{ 'YOMATE.PACKS_TEXT' | translate }}</p>
+    <button type="button" class="ym-pack" *ngFor="let pack of packs" (click)="buy(pack)" [disabled]="!!buying"
+            [class.ym-pack--busy]="buying === pack.code">
+      <span class="ym-pack-credits">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>
+        {{ 'YOMATE.PACK_CREDITS' | translate: { count: creditsOf(pack) } }}
+      </span>
+      <span class="ym-pack-saving" *ngIf="saving(pack) as s">{{ 'YOMATE.PACK_SAVING' | translate: { percent: s } }}</span>
+      <span class="ym-pack-price">{{ buying === pack.code ? ('YOMATE.PACK_OPENING' | translate) : priceOf(pack) }}</span>
+    </button>
+    <p class="ym-pack-error" *ngIf="packError" role="alert">{{ packError }}</p>
+    <p class="ym-packs-note">{{ 'YOMATE.PACKS_NOTE' | translate }}</p>
+  </div>
 
   <!-- Past conversations. -->
   <div class="ym-history" *ngIf="showHistory">
@@ -48,7 +77,7 @@
     </button>
   </div>
 
-  <div class="ym-body" #scroller *ngIf="!showHistory">
+  <div class="ym-body" #scroller *ngIf="!showHistory && !showPacks">
     <!-- Fenko cannot be used: why, and what to do. -->
     <div class="ym-lock" *ngIf="status && !usable">
       <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
@@ -66,6 +95,7 @@
         {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 36, checkIn: status!.prices['CHECK_IN'] ?? 10, branding: status!.prices['BRANDING'] ?? 50, contactForm: status!.prices['CONTACT_FORM'] ?? 50 } }}<ng-container *ngIf="status!.prices['FILE']">{{ 'YOMATE.PRICES_FILE' | translate: { file: status!.prices['FILE'] } }}</ng-container><ng-container *ngIf="postersOn">{{ 'YOMATE.PRICES_POSTER' | translate: { poster: status!.prices['POSTER'] } }}</ng-container>
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
+      <button type="button" class="ym-primary" *ngIf="noCredits" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
       <div class="ym-chips" *ngIf="!noCredits">
         <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">
           {{ key | translate }}
@@ -131,10 +161,13 @@
     </p>
   </div>
 
-  <p class="ym-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="ym-error" *ngIf="error && !showPacks" role="alert">
+    {{ error }}
+    <button type="button" class="ym-link" *ngIf="errorOffersPacks" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
+  </p>
 
   <!-- The box. -->
-  <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">
+  <form class="ym-compose" *ngIf="usable && !showHistory && !showPacks" (submit)="$event.preventDefault(); send()">
     <div class="ym-picked" *ngIf="photos.length || files.length">
       <span class="ym-picked-item" *ngFor="let p of photos; let i = index">
         <img [src]="p.thumb" [alt]="p.file.name" />

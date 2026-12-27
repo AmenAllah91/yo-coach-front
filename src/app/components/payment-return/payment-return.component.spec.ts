@@ -8,12 +8,13 @@ describe('PaymentReturnComponent (SUB-23)', () => {
   let billing: jasmine.SpyObj<any>;
   let stateService: jasmine.SpyObj<any>;
   let router: jasmine.SpyObj<any>;
+  let yomate: jasmine.SpyObj<any>;
 
   function create(outcome: 'success' | 'failed', invoiceId: string | null): PaymentReturnComponent {
     const route = {
       snapshot: { data: { outcome }, queryParamMap: { get: (k: string) => (k === 'invoiceId' ? invoiceId : null) } },
     } as any;
-    const component = new PaymentReturnComponent(route, router, billing, stateService);
+    const component = new PaymentReturnComponent(route, router, billing, stateService, yomate);
     component.ngOnInit();
     return component;
   }
@@ -26,7 +27,39 @@ describe('PaymentReturnComponent (SUB-23)', () => {
     stateService.refresh.and.returnValue(of(null));
     router = jasmine.createSpyObj('Router', ['navigate']);
     router.navigate.and.returnValue(Promise.resolve(true));
+    yomate = jasmine.createSpyObj('YoMateService', ['openChat', 'openPacks']);
   });
+
+  const pack = (paid: boolean, paymentFailed = false) =>
+    of({ invoiceId: 90, status: paid ? 'PAID' : 'DRAFT', paid, paymentFailed, credits: 450 });
+
+  it('a pack of Fenko credits paid says « +450 » and opens Fenko, without touching the subscription', fakeAsync(() => {
+    billing.getInvoicePaymentStatus.and.returnValues(pack(false), pack(true));
+    const c = create('success', '90');
+
+    tick(POLL_INTERVAL_MS);
+    expect(c.phase).toBe('paid');
+    expect(c.isPack).toBeTrue();
+    expect(c.packCredits).toBe(450);
+    expect(stateService.refresh).not.toHaveBeenCalled();
+
+    tick(REDIRECT_DELAY_MS);
+    expect(router.navigate).toHaveBeenCalledWith(['/coach-dashboard']);
+    expect(yomate.openChat).toHaveBeenCalled();
+  }));
+
+  it('a pack not paid is bought again from Fenko, not from « Mes factures »', fakeAsync(() => {
+    billing.getInvoicePaymentStatus.and.returnValues(pack(false, true));
+    const c = create('success', '90');
+
+    tick(0);
+    expect(c.phase).toBe('failed');
+    c.retry();
+    tick(0);
+    expect(router.navigate).toHaveBeenCalledWith(['/coach-dashboard']);
+    expect(router.navigate).not.toHaveBeenCalledWith(['/billing/pay'], jasmine.anything());
+    expect(yomate.openPacks).toHaveBeenCalled();
+  }));
 
   it('shows "verifying" then the success without reloading, refreshes the state and goes to the dashboard', fakeAsync(() => {
     billing.getInvoicePaymentStatus.and.returnValues(status(false), status(false), status(true));
