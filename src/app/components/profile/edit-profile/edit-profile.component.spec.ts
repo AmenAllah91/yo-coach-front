@@ -27,6 +27,22 @@ describe('EditProfileComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows a paid pack of Fenko credits by its credits, without plan details (2026-12-27)', () => {
+    component.openInvoiceDetails({
+      id: 90, subscriptionId: 41, amount: 36, invoiceDate: '2026-12-27', dueDate: '2026-12-29', status: 'PAID',
+      planName: '200 crédits Fenko', currency: 'TND', invoiceType: 'EXTRAS', creationReason: 'MANUAL',
+      baseAmount: 36, addonAmount: 0, discountAmount: 0, credits: 200, creditPack: 'PACK_200',
+    });
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+
+    expect(text).toContain('200 crédits Fenko');
+    expect(text).toContain('INVOICE_TAB_TYPE_FENKO');
+    expect(text).not.toContain('Extras');
+    expect(text).not.toContain('INVOICE_TAB_REASON');
+    expect(text).not.toContain('INVOICE_TAB_DISCOUNT');
+  });
+
   it('says how long to wait after too many password attempts, the other refusals unchanged (audit client 2026-12-25)', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('fr', {

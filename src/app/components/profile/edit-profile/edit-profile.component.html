@@ -401,7 +401,7 @@
           </div>
           <div class="invoice-detail-item">
             <span>{{ 'INVOICE_TAB_TYPE' | translate }}</span>
-            <strong>{{ displayInvoiceValue(invoice.invoiceType) }}</strong>
+            <strong>{{ invoice.credits ? ('INVOICE_TAB_TYPE_FENKO' | translate) : displayInvoiceValue(invoice.invoiceType) }}</strong>
           </div>
           <div class="invoice-detail-item">
             <span>{{ 'INVOICE_TAB_DATE' | translate }}</span>
@@ -413,7 +413,8 @@
               {{ invoice.dueDate ? (invoice.dueDate | date:'mediumDate') : '—' }}
             </strong>
           </div>
-          <div class="invoice-detail-item invoice-detail-wide">
+          <!-- A pack of Fenko credits has no reason to show (2026-12-27) -->
+          <div class="invoice-detail-item invoice-detail-wide" *ngIf="!invoice.credits">
             <span>{{ 'INVOICE_TAB_REASON' | translate }}</span>
             <strong>{{ displayInvoiceValue(invoice.creationReason) }}</strong>
           </div>
@@ -425,11 +426,11 @@
             <span>{{ 'INVOICE_TAB_BASE' | translate }}</span>
             <strong>{{ (invoice.baseAmount ?? invoice.amount) | number:'1.2-2' }} {{ invoice.currency || '' }}</strong>
           </div>
-          <div class="invoice-breakdown-row" *ngIf="invoice.addonAmount !== null && invoice.addonAmount !== undefined">
+          <div class="invoice-breakdown-row" *ngIf="!invoice.credits && invoice.addonAmount !== null && invoice.addonAmount !== undefined">
             <span>{{ 'INVOICE_TAB_ADDONS' | translate }}</span>
             <strong>{{ invoice.addonAmount | number:'1.2-2' }} {{ invoice.currency || '' }}</strong>
           </div>
-          <div class="invoice-breakdown-row" *ngIf="invoice.discountAmount !== null && invoice.discountAmount !== undefined">
+          <div class="invoice-breakdown-row" *ngIf="!invoice.credits && invoice.discountAmount !== null && invoice.discountAmount !== undefined">
             <span>{{ 'INVOICE_TAB_DISCOUNT' | translate }}</span>
             <strong>−{{ invoice.discountAmount | number:'1.2-2' }} {{ invoice.currency || '' }}</strong>
           </div>

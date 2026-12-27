@@ -5223,6 +5223,7 @@
   "INVOICE_TAB_CUSTOMER": "Customer",
   "INVOICE_TAB_SUBSCRIPTION": "Subscription",
   "INVOICE_TAB_TYPE": "Invoice type",
+  "INVOICE_TAB_TYPE_FENKO": "Fenko credits",
   "INVOICE_TAB_REASON": "Creation reason",
   "INVOICE_TAB_BREAKDOWN": "Amount breakdown",
   "INVOICE_TAB_BASE": "Base amount",
