@@ -18,6 +18,7 @@ import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confir
 import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/founding-welcome.component';
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component';
+import { FenkoGiftCelebrationComponent } from 'app/components/yomate/fenko-gift-celebration.component';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { AuthService } from '@config/auth.service';
 
@@ -42,6 +43,7 @@ import { AuthService } from '@config/auth.service';
     PostCreateAssignComponent,
     FoundingWelcomeComponent,
     YoMateChatComponent,
+    FenkoGiftCelebrationComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit {
