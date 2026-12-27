@@ -130,6 +130,24 @@ export interface YoMatePhotoInput {
   mediaType: string | null;
 }
 
+/** A pack of Fenko credits on sale (2026-12-27): its credits and its price in dinars and in dollars. */
+export interface YoMatePack {
+  code: string;
+  credits: number;
+  priceTnd: number;
+  priceUsd: number;
+}
+
+/** A pack asked: the payment page to open ({@code redirectUrl}), or PAID when nothing was left to pay. */
+export interface YoMatePurchase {
+  invoiceId: number;
+  credits: number;
+  amount: number | null;
+  currency: string | null;
+  redirectUrl: string | null;
+  status: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class YoMateService {
   private readonly base = `${environment.baseApiUrl}/api/yomate`;
@@ -138,6 +156,8 @@ export class YoMateService {
   readonly open = signal(false);
   /** A first message to put in the box when the chat opens (a suggestion of the dashboard card). */
   readonly draft = signal('');
+  /** 2026-12-27: the packs of credits are shown in the chat (the « Acheter des crédits » button, the payment return page). */
+  readonly showPacks = signal(false);
   /**
    * 2026-12-27: how many message screens (with their writing box at the bottom) are on the page. While one is shown,
    * the floating Fenko button gets small and goes up, so it never hides the send button.
@@ -165,6 +185,28 @@ export class YoMateService {
   openChat(suggestion = ''): void {
     if (suggestion) this.draft.set(suggestion);
     this.open.set(true);
+  }
+
+  /** The chat opens on the packs of credits (2026-12-27). */
+  openPacks(): void {
+    this.showPacks.set(true);
+    this.open.set(true);
+  }
+
+  packs(): Observable<YoMatePack[]> {
+    return this.http.get<YoMatePack[]>(`${this.base}/packs`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  /** The invoice of the pack, then its payment page (paid like the subscription). */
+  buyPack(code: string): Observable<YoMatePurchase> {
+    return this.http.post<YoMatePurchase>(`${this.base}/packs/${encodeURIComponent(code)}/buy`, {},
+      { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
+  /** The packs paid since: the credits added now (0 when nothing new). */
+  syncPacks(): Observable<{ added: number }> {
+    return this.http.post<{ added: number }>(`${this.base}/packs/sync`, {},
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   status(): Observable<YoMateStatus> {
