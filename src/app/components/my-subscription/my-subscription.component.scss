@@ -1,4 +1,4 @@
-:host { display: block; min-height: 100vh; background: light-dark(#f7f8fb, #161a1e); }
+:host { display: block; min-height: 100vh; background: light-dark(#f7f8fb, #101829); }
 .my-subscription { width: 100%; max-width: 720px; box-sizing: border-box; margin: 0 auto; padding: 0 16px 32px; color: light-dark(#111827, #e8ecf6); }
 h1, h2, p { margin: 0; }
 button { font: inherit; cursor: pointer; }
@@ -34,7 +34,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .action-notice { margin-top: 10px; color: light-dark(#065f46, #7ddfb8); font-size: 14px; }
 
 .invoice-list { margin: 0; padding: 0; list-style: none; }
-.invoice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid light-dark(#f1f2f4, #32363c); }
+.invoice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid light-dark(#f1f2f4, #213352); }
 .invoice-row:first-child { border-top: 0; }
 .invoice-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .invoice-main small { color: light-dark(#6b7280, #a7abb4); font-size: 12px; }

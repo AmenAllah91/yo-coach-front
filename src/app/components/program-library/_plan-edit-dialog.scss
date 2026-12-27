@@ -13,7 +13,7 @@
 .pe-dialog__panel { position: relative; width: min(560px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
   border-radius: 14px; background: light-dark(#fff, #121e32); box-shadow: 0 20px 50px rgba(15, 23, 42, .25); overflow: hidden; }
 .pe-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px;
-  border-bottom: 1px solid light-dark(#eef2f6, #32363c); }
+  border-bottom: 1px solid light-dark(#eef2f6, #213352); }
 .pe-dialog__title { margin: 0; font-size: 19px; font-weight: 800; color: light-dark(#0f172a, #e8ecf6); }
 .pe-dialog__sub { margin: 2px 0 0; font-size: 13px; color: light-dark(#6b7280, #a7abb4); }
 .pe-dialog__close { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; border: 1px solid light-dark(#e5e7eb, #24344c);
@@ -23,7 +23,7 @@
 .pe-dialog__body .np-field { margin: 0; }
 .pe-dialog__error { margin: 6px 0 0; font-size: 13px; color: light-dark(#dc2626, #ff7a72); }
 .pe-dialog .np-input.is-invalid { border-color: light-dark(#dc2626, #ff7a72); }
-.pe-dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid light-dark(#eef2f6, #32363c); }
+.pe-dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid light-dark(#eef2f6, #213352); }
 .pe-dialog__btn { min-height: 40px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
   border: 1px solid light-dark(#cbd6e2, #353e47); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
 .pe-dialog__btn--primary { border-color: #44b4df; background: #44b4df; color: #fff; }

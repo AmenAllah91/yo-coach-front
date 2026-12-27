@@ -63,7 +63,7 @@
     cursor: pointer;
 
     &:disabled {
-      background: light-dark(#e6eaf0, #2b2e33);
+      background: light-dark(#e6eaf0, #1c2b47);
       color: var(--yc-text-hint);
       cursor: default;
     }
@@ -114,7 +114,7 @@
     flex: 1;
     height: 1px;
     margin: 0 4px;
-    background: light-dark(#e3e7ed, #2d3035);
+    background: light-dark(#e3e7ed, #1d2d4a);
   }
 
   i-feather {
@@ -396,7 +396,7 @@
     .yc-input {
       min-height: 46px;
       padding: 12px 14px;
-      background: light-dark(#f6f8fa, #161a1e);
+      background: light-dark(#f6f8fa, #101829);
       border-color: var(--yc-hairline);
     }
 
@@ -450,7 +450,7 @@
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--yc-hairline);
-  background: light-dark(#f6f8fa, #161a1e);
+  background: light-dark(#f6f8fa, #101829);
 
   &:focus-within {
     border-color: var(--yc-primary);
@@ -482,7 +482,7 @@
   height: 168px;
   margin: 0;
   border-radius: 14px;
-  border: 1.5px dashed light-dark(#c3cad4, #3a4048);
+  border: 1.5px dashed light-dark(#c3cad4, #273c61);
   cursor: pointer;
 
   i-feather {

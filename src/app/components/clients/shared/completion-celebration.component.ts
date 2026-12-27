@@ -215,7 +215,7 @@ function seeded(seed: number): () => number {
 
     .cc__card {
       margin-top: 28px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 14px 16px 16px; text-align: start;
-      background: light-dark(#fff, #121e32); border: 1px solid light-dark(#e6eef4, #32383d); border-radius: 20px; box-shadow: 0 10px 24px rgba(15, 27, 45, 0.06);
+      background: light-dark(#fff, #121e32); border: 1px solid light-dark(#e6eef4, #213454); border-radius: 20px; box-shadow: 0 10px 24px rgba(15, 27, 45, 0.06);
     }
     .cc__card-head { display: flex; align-items: center; gap: 10px; }
     .cc__tile { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--cc-tint); display: grid; place-items: center; }
@@ -230,7 +230,7 @@ function seeded(seed: number): () => number {
     .cc__card-copy small { font-size: 12.5px; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cc__stats { margin-top: 14px; display: flex; gap: 8px; }
     .cc__stat {
-      flex: 1 1 0; min-width: 0; padding: 10px 4px; border-radius: 14px; background: light-dark(#f5f8fb, #161a1e);
+      flex: 1 1 0; min-width: 0; padding: 10px 4px; border-radius: 14px; background: light-dark(#f5f8fb, #101829);
       display: flex; flex-direction: column; align-items: center; text-align: center; container-type: inline-size;
     }
     .cc__stat svg { width: 16px; height: 16px; }

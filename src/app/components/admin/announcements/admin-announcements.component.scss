@@ -26,7 +26,7 @@ textarea { width: 100%; resize: vertical; border: 1px solid light-dark(#dce5ef, 
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .form-card .notice { margin: 0; }
 
-.status[data-status='PLANNED'] { background: light-dark(#eef6fc, #13191d); color: light-dark(#1d6f8f, #70bcdf); }
+.status[data-status='PLANNED'] { background: light-dark(#eef6fc, #0f1726); color: light-dark(#1d6f8f, #70bcdf); }
 .level-pill { display: inline-flex; padding: 5px 9px; border-radius: 5px; font-size: 11px; white-space: nowrap; }
 .level-pill[data-level='INFO'] { background: light-dark(#eaf7fb, #1c3239); color: light-dark(#1d6f8f, #70bcdf); }
 .level-pill[data-level='WARNING'] { background: light-dark(#fff8eb, #362c17); color: light-dark(#7a4b00, #dda86c); }

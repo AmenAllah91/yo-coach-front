@@ -54,7 +54,7 @@
   color: inherit;
   cursor: pointer;
 
-  &:hover { background: light-dark(#f1f5f9, #2a2f35); }
+  &:hover { background: light-dark(#f1f5f9, #1c2c48); }
 
   i-feather { width: 18px; height: 18px; }
 }
@@ -115,7 +115,7 @@
   padding: 10px 12px;
   border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 10px;
-  background: light-dark(#ffffff, #171a1f);
+  background: light-dark(#ffffff, #10192a);
 
   &.is-rest,
   &.is-empty { background: light-dark(#f8fafc, #0c1526); }
@@ -175,7 +175,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   border-radius: 8px;
   background: light-dark(#ffffff, #121e32);
   color: inherit;

@@ -22,7 +22,7 @@
   overflow: hidden;
 }
 
-.cd-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px 16px; border-bottom: 1px solid light-dark(#eef2f7, #32363c); }
+.cd-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px 16px; border-bottom: 1px solid light-dark(#eef2f7, #213352); }
 
 .cd-head-icon {
   flex-shrink: 0;
@@ -98,7 +98,7 @@
 .cd-line { color: light-dark(#0369a1, #68baf7) !important; }
 .cd-line--loss { color: light-dark(#92400e, #f4996c) !important; }
 
-.cd-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid light-dark(#eef2f7, #32363c); background: light-dark(#fbfcfe, #1c2024); }
+.cd-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid light-dark(#eef2f7, #213352); background: light-dark(#fbfcfe, #131e31); }
 
 .cd-btn {
   display: inline-flex;

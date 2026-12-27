@@ -38,18 +38,18 @@ import { arLocaleOr, enOrAr } from '@shared/i18n/app-lang';
   `,
   styles: [`
     :host { display: block; }
-    .cf-card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: start; cursor: pointer; border: 1px solid var(--yc-border, light-dark(#E6EAF0, #33373D)); font: inherit; color: inherit; }
+    .cf-card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: start; cursor: pointer; border: 1px solid var(--yc-border, light-dark(#E6EAF0, #213454)); font: inherit; color: inherit; }
     .cf-card:focus-visible { outline: 2px solid #7455D9; outline-offset: 2px; }
     .cf-card__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .cf-card__copy strong { font-size: 14.5px; font-weight: 700; color: var(--yc-text-primary, inherit); }
     .cf-card__copy small { font-size: 12px; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cf-avatar { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: light-dark(#5B3FC4, #B3A1FF); background: light-dark(#F0EBFD, #2A2442); }
     .cf-avatar--lg { width: 46px; height: 46px; }
-    .cf-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 12px; height: 12px; border-radius: 50%; background: #7455D9; border: 2px solid var(--yc-surface, light-dark(#fff, #1c1f24)); }
+    .cf-dot { position: absolute; top: -1px; inset-inline-end: -1px; width: 12px; height: 12px; border-radius: 50%; background: #7455D9; border: 2px solid var(--yc-surface, light-dark(#fff, #131d31)); }
     .cf-new { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: light-dark(#5B3FC4, #B3A1FF); background: light-dark(#F0EBFD, #2A2442); }
     .cf-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: end center; padding: 16px; background: rgba(15, 18, 24, 0.45); animation: cf-fade 0.2s ease-out both; }
     @media (min-width: 640px) { .cf-backdrop { place-items: center; } }
-    .cf-dialog { width: min(100%, 460px); padding: 20px; border-radius: 20px; background: var(--yc-surface, light-dark(#fff, #1c1f24)); box-shadow: 0 20px 50px rgba(15, 18, 24, 0.25); animation: cf-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .cf-dialog { width: min(100%, 460px); padding: 20px; border-radius: 20px; background: var(--yc-surface, light-dark(#fff, #131d31)); box-shadow: 0 20px 50px rgba(15, 18, 24, 0.25); animation: cf-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .cf-head { display: flex; align-items: center; gap: 12px; }
     .cf-head strong { display: block; font-size: 15px; }
     .cf-head small { font-size: 12.5px; color: var(--yc-text-secondary, light-dark(#546175, #b5bac3)); }

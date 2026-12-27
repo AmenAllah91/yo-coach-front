@@ -16,14 +16,14 @@
 }
 
 .left-panel .exercise-list .exercise-item {
-  border-color: light-dark(#dfe5ec, #353a3f) !important;
+  border-color: light-dark(#dfe5ec, #233657) !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
 .left-panel .exercise-list .exercise-item:hover {
   border-color: light-dark(#cfd9e3, #353d45) !important;
-  background: light-dark(#fbfdfe, #1c2024) !important;
+  background: light-dark(#fbfdfe, #131e31) !important;
   box-shadow: 0 3px 9px rgba(15, 23, 42, .045) !important;
 }
 
@@ -48,7 +48,7 @@
 }
 
 .left-panel .exercise-list .exercise-item .exercise-info .exercise-meta .custom-badge {
-  background: light-dark(#eef2f6, #14171b) !important;
+  background: light-dark(#eef2f6, #0e1625) !important;
   color: light-dark(#526477, #b2b9c1) !important;
   font-weight: 500 !important;
 }
@@ -96,7 +96,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: light-dark(#eef0f3, #272b2f);
+  background: light-dark(#eef0f3, #1a2841);
   color: light-dark(#536173, #b4bbc3);
   display: inline-grid;
   place-items: center;
@@ -106,7 +106,7 @@
 }
 
 .page-back-btn:hover,
-.exercise-header .back-btn:hover { background: light-dark(#dfe4ea, #2e3237); color: light-dark(#071426, #e7eef7); }
+.exercise-header .back-btn:hover { background: light-dark(#dfe4ea, #1e2f4c); color: light-dark(#071426, #e7eef7); }
 .page-back-btn:active,
 .exercise-header .back-btn:active { transform: scale(0.96); }
 .page-back-btn:focus-visible,
@@ -122,7 +122,7 @@
   display: flex;
   flex: 1;
   overflow: hidden;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 
   @media (max-width: 768px) {
     flex-direction: column;
@@ -147,7 +147,7 @@
   border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 1.5rem;
   overflow-y: auto;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 
   @media (max-width: 768px) {
     width: 100%;
@@ -214,7 +214,7 @@
     input {
       width: 100%;
       padding-block: 0.75rem 0.75rem; padding-inline: 2.5rem 0.75rem;
-      border: 1px solid light-dark(#d1d5db, #3a3d42);
+      border: 1px solid light-dark(#d1d5db, #25395c);
       border-radius: 6px;
       font-size: 0.875rem;
 
@@ -246,7 +246,7 @@
         align-items: center;
         min-height: 76px;
         padding-block: 0.75rem 0.75rem; padding-inline: 0.75rem 1rem;
-        border: 1px solid light-dark(#d5dce7, #363b44);
+        border: 1px solid light-dark(#d5dce7, #24385a);
         border-radius: 7px;
         background: light-dark(#ffffff, #121e32);
         cursor: pointer;
@@ -264,7 +264,7 @@
         }
 
         &:hover {
-          background-color: light-dark(#fbfdff, #1c2024);
+          background-color: light-dark(#fbfdff, #131e31);
           border-color: light-dark(#cbd5e1, #363e47);
         }
 
@@ -353,7 +353,7 @@
   flex-direction: column;
   padding: 0.5rem 1.35rem 1.5rem;
   height: 100%;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 
   @media (max-width: 768px) {
     padding: 0.5rem;
@@ -411,7 +411,7 @@
     flex-direction: column;
     overflow: hidden;
     background: light-dark(#ffffff, #121e32);
-    border: 1px solid light-dark(#dfe4eb, #36393f);
+    border: 1px solid light-dark(#dfe4eb, #233657);
     border-radius: 10px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 
@@ -427,7 +427,7 @@
       margin-bottom: 0;
       flex-shrink: 0;
       padding: 1.45rem 1.5rem 1.35rem;
-      border-bottom: 1px solid light-dark(#edf0f4, #32373d);
+      border-bottom: 1px solid light-dark(#edf0f4, #213353);
 
       @media (max-width: 768px) {
         gap: 0.75rem;
@@ -523,7 +523,7 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 3rem;
       padding: 1.35rem 1.5rem 1.5rem;
-      border-top: 1px solid light-dark(#edf0f4, #32373d);
+      border-top: 1px solid light-dark(#edf0f4, #213353);
       overflow-y: auto;
 
       @media (max-width: 900px) {
@@ -641,7 +641,7 @@
 
   button {
     padding: 0.5rem 1rem;
-    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    border: 1px solid light-dark(#d1d5db, #25395c);
     background: light-dark(white, #121e32);
     border-radius: 6px;
     cursor: pointer;
@@ -857,7 +857,7 @@
       gap: 0.75rem;
       margin-bottom: 0;
       padding: 0.85rem 0.75rem;
-      border-bottom: 1px solid light-dark(#edf0f4, #32373d);
+      border-bottom: 1px solid light-dark(#edf0f4, #213353);
 
       .back-btn {
         min-width: 36px;
@@ -934,7 +934,7 @@
 .secondary-muscles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .muscle-chip {
   border: 1px solid light-dark(#dfe4ec, #3a3f4a);
-  background: light-dark(#f4f6f9, #23262d);
+  background: light-dark(#f4f6f9, #18253c);
   color: light-dark(#334155, #d6d9df);
   border-radius: 999px;
   padding: 6px 12px;

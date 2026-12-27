@@ -31,7 +31,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-bottom: 1px solid light-dark(#e2e8f0, #33383e);
+  border-bottom: 1px solid light-dark(#e2e8f0, #223455);
 
   &__copy {
     flex: 1;
@@ -79,9 +79,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid light-dark(#e2e8f0, #33383e);
+  border: 1px solid light-dark(#e2e8f0, #223455);
   border-radius: 10px;
-  background: light-dark(#fff, #23282d);
+  background: light-dark(#fff, #18253d);
   color: inherit;
   cursor: pointer;
 
@@ -104,7 +104,7 @@
   flex-direction: column;
 
   &--embedded {
-    border: 1px solid light-dark(#e2e8f0, #33383e);
+    border: 1px solid light-dark(#e2e8f0, #223455);
     border-radius: 14px;
     overflow: hidden;
     background: light-dark(#fff, #121e32);
@@ -136,7 +136,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid light-dark(#e2e8f0, #33383e);
+  border: 2px solid light-dark(#e2e8f0, #223455);
   border-top-color: light-dark(#0f172a, #e8ecf6);
   animation: pfv-spin 0.8s linear infinite;
 }
@@ -183,7 +183,7 @@
     min-height: 240px;
     overflow: auto;
     padding: 8px;
-    background: light-dark(#f1f3f7, #14181c);
+    background: light-dark(#f1f3f7, #0e1626);
 
     canvas {
       display: block;
@@ -204,7 +204,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-top: 1px solid light-dark(#e2e8f0, #33383e);
+  border-top: 1px solid light-dark(#e2e8f0, #223455);
 }
 
 .pfv-caption {
@@ -234,14 +234,14 @@
   gap: 6px;
   padding: 10px 12px;
   overflow-x: auto;
-  border-bottom: 1px solid light-dark(#e2e8f0, #33383e);
+  border-bottom: 1px solid light-dark(#e2e8f0, #223455);
 
   button {
     flex: none;
     padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid light-dark(#e2e8f0, #33383e);
-    background: light-dark(#fff, #23282d);
+    border: 1px solid light-dark(#e2e8f0, #223455);
+    background: light-dark(#fff, #18253d);
     color: inherit;
     font: inherit;
     font-size: 13px;
@@ -284,8 +284,8 @@
   td {
     display: table-cell;
     padding: 6px 10px;
-    border-inline-end: 1px solid light-dark(#eef1f4, #32373c);
-    border-bottom: 1px solid light-dark(#eef1f4, #32373c);
+    border-inline-end: 1px solid light-dark(#eef1f4, #213353);
+    border-bottom: 1px solid light-dark(#eef1f4, #213353);
     text-align: start;
     vertical-align: top;
     max-width: 320px;
@@ -329,7 +329,7 @@
   }
 
   .pfv-merged {
-    background: light-dark(#f8fafc, #20252a);
+    background: light-dark(#f8fafc, #162239);
     font-weight: 600;
   }
 }

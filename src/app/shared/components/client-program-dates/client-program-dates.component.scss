@@ -15,7 +15,7 @@
 
 .cpd.is-current {
   border-color: light-dark(#bfdbfe, #324966);
-  background: light-dark(#f3f8ff, #16191e);
+  background: light-dark(#f3f8ff, #0f1828);
 }
 
 .cpd__head {
@@ -82,7 +82,7 @@
 
 .cpd__badge--current { background: light-dark(#dcfce7, #0f3822); color: light-dark(#15803d, #68c780); }
 .cpd__badge--upcoming { background: light-dark(#e0efff, #1a324b); color: light-dark(#0369a1, #68baf7); }
-.cpd__badge--finished { background: light-dark(#eef2f6, #14171b); color: light-dark(#475569, #bfc5ce); }
+.cpd__badge--finished { background: light-dark(#eef2f6, #0e1625); color: light-dark(#475569, #bfc5ce); }
 .cpd__badge--stopped { background: light-dark(#fee2e2, #4c2426); color: light-dark(#b91c1c, #ff8a7d); }
 
 .cpd__progress {
@@ -135,7 +135,7 @@
   align-items: center;
   gap: 10px 14px;
   padding-top: 12px;
-  border-top: 1px solid light-dark(#e2eaf2, #32393f);
+  border-top: 1px solid light-dark(#e2eaf2, #223555);
 
   &:empty { display: none; }
 }

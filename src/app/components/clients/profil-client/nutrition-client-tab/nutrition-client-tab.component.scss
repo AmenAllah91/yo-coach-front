@@ -34,9 +34,9 @@
 }
 
 .program-card {
-  background-color: light-dark(#fbfdff, #1c2024);
+  background-color: light-dark(#fbfdff, #131e31);
   border-radius: 12px;
-  border: 1px solid light-dark(#e4edf5, #31383e);
+  border: 1px solid light-dark(#e4edf5, #213454);
   padding: 14px 16px;
   margin-bottom: 10px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -115,7 +115,7 @@
 .status-pill--completed {
   background: light-dark(#e5e7eb, #1b2a40);
   color: light-dark(#374151, #d1d6df);
-  border-color: light-dark(#d1d5db, #3a3d42);
+  border-color: light-dark(#d1d5db, #25395c);
 }
 
 /* Ended earlier by a new program (backlog-programmes.md A3/A9) */
@@ -181,7 +181,7 @@
   height: 32px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   background: light-dark(#fff, #121e32);
   font-size: 0.85rem;
   color: light-dark(#4b5563, #bfc5cd);
@@ -236,7 +236,7 @@
   text-align: center;
   color: light-dark(#6b7280, #a7abb4);
   border: 1px dashed light-dark(#dbe7f2, #313a43);
-  background: light-dark(#fbfdff, #1c2024);
+  background: light-dark(#fbfdff, #131e31);
   border-radius: 12px;
 }
 
@@ -390,7 +390,7 @@
 }
 
 .workout-filter-tab--active {
-  background: light-dark(#f5f7fb, #16191e);
+  background: light-dark(#f5f7fb, #0f1828);
   color: light-dark(#111827, #e8ecf6);
 }
 
@@ -433,7 +433,7 @@
   border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
   padding: 4px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
@@ -487,7 +487,7 @@
   text-align: center;
   color: light-dark(#6b7280, #a7abb4);
   border: 1px dashed light-dark(#dbe7f2, #313a43);
-  background: light-dark(#fbfdff, #1c2024);
+  background: light-dark(#fbfdff, #131e31);
   border-radius: 12px;
 }
 
@@ -566,7 +566,7 @@
 
 .static-document-row span {
   height: 1px;
-  background: light-dark(#edf0f3, #272b2f);
+  background: light-dark(#edf0f3, #1a2841);
   flex: 1;
 }
 
@@ -597,7 +597,7 @@
 
 .file-action-btn:hover {
   background: light-dark(#f9fafb, #0f1a2c);
-  border-color: light-dark(#d0d5dd, #393d43);
+  border-color: light-dark(#d0d5dd, #25395c);
 }
 
 .file-actions-menu-wrap {
@@ -651,7 +651,7 @@
 .progress-bar-bg {
   height: 7px;
   border-radius: 999px;
-  background: light-dark(#edf0f3, #272b2f);
+  background: light-dark(#edf0f3, #1a2841);
   overflow: hidden;
 }
 
@@ -705,11 +705,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px;
-  border-bottom: 1px solid light-dark(#e5edf5, #32383e);
+  border-bottom: 1px solid light-dark(#e5edf5, #223454);
 }
 
 .change-dates-footer {
-  border-top: 1px solid light-dark(#e5edf5, #32383e);
+  border-top: 1px solid light-dark(#e5edf5, #223454);
   border-bottom: none;
   justify-content: flex-end;
 }
@@ -917,7 +917,7 @@
 
 
 /* ===== Nutrition client profile aligned with Workout profile cards ===== */
-.client-nutrition-page,.nutrition-client-tab,.nutrition-section{background:light-dark(#f7f8fb, #161a1e);color:light-dark(#0f172a, #e8ecf6);}
+.client-nutrition-page,.nutrition-client-tab,.nutrition-section{background:light-dark(#f7f8fb, #101829);color:light-dark(#0f172a, #e8ecf6);}
 .file-mode-switch,.client-tabs{display:inline-flex;gap:6px;padding:4px;border:1px solid light-dark(#dbe4ee, #333a42);border-radius:999px;background:light-dark(#fff, #121e32);box-shadow:0 8px 24px rgba(15,23,42,.04);}
 .file-mode-btn,.client-tab{border:0;background:transparent;border-radius:999px;padding:9px 14px;color:light-dark(#64748b, #a5abb4);font-weight:800;cursor:pointer;}
 .file-mode-btn--active,.client-tab--active{background:light-dark(#eaf7fd, #1c323b)!important;color:light-dark(#0ea5e9, #29b1f6)!important;box-shadow:inset 0 0 0 1px #bde8f7;}
@@ -928,10 +928,10 @@
 .sidebar-heading{display:flex;align-items:center;justify-content:space-between;color:light-dark(#7184a2, #989ea6);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 8px;}
 .sidebar-program{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid transparent;border-radius:8px;background:light-dark(#fff, #121e32);text-align:start;cursor:pointer;}
 .sidebar-program:hover{background:light-dark(#f8fbfd, #0f1a2c);}.sidebar-program--active{background:light-dark(#eaf7fd, #1c323b)!important;border-color:light-dark(#bde8f7, #274e5a)!important;}.sidebar-title{font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.sidebar-meta{font-size:12px;color:light-dark(#64748b, #a5abb4);font-weight:700;}.sidebar-icon,.file-card-icon{width:34px;height:34px;border-radius:10px;background:light-dark(#eaf7fd, #1c323b);display:inline-flex;align-items:center;justify-content:center;}
-.file-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);}.file-card-title-wrap{display:flex;gap:12px;align-items:flex-start;}.file-card-title-row{display:flex;gap:8px;align-items:center;}.file-card-title-row h2{margin:0;font-size:20px;font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.active-pill,.date-range-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid light-dark(#bde8f7, #274e5a);border-radius:999px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-size:11px;font-weight:900;}.file-card-meta-row{display:flex;flex-wrap:wrap;gap:8px;color:light-dark(#64748b, #a5abb4);font-size:12px;font-weight:700;margin-top:4px;}
-.file-preview-panel{border:1px solid light-dark(#e6e9ee, #34383e);border-radius:10px;background:light-dark(#fbfdff, #1c2024);overflow:hidden;}.file-preview-title{padding:12px 14px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);color:light-dark(#7184a2, #989ea6);font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;}.file-preview-content{background:light-dark(#fff, #121e32);}.pdf-iframe{width:100%;min-height:640px;border:0;}.excel-table-wrap{overflow:auto;max-height:640px;}.excel-table{width:100%;border-collapse:collapse;background:light-dark(#fff, #121e32);}.excel-table td,.excel-table th{border:1px solid light-dark(#e6e9ee, #34383e);padding:8px;color:light-dark(#0f172a, #e8ecf6);}.excel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid light-dark(#e6e9ee, #34383e);background:light-dark(#f8fafc, #171a1f);}.file-actions-row{display:flex;justify-content:flex-end;margin-top:14px;}.file-download-btn{height:40px;padding:0 16px;border:1px solid light-dark(#cfeaf7, #2e3b41);border-radius:8px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-weight:900;cursor:pointer;}
+.file-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid light-dark(#e6e9ee, #223555);}.file-card-title-wrap{display:flex;gap:12px;align-items:flex-start;}.file-card-title-row{display:flex;gap:8px;align-items:center;}.file-card-title-row h2{margin:0;font-size:20px;font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.active-pill,.date-range-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid light-dark(#bde8f7, #274e5a);border-radius:999px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-size:11px;font-weight:900;}.file-card-meta-row{display:flex;flex-wrap:wrap;gap:8px;color:light-dark(#64748b, #a5abb4);font-size:12px;font-weight:700;margin-top:4px;}
+.file-preview-panel{border:1px solid light-dark(#e6e9ee, #223555);border-radius:10px;background:light-dark(#fbfdff, #131e31);overflow:hidden;}.file-preview-title{padding:12px 14px;border-bottom:1px solid light-dark(#e6e9ee, #223555);color:light-dark(#7184a2, #989ea6);font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;}.file-preview-content{background:light-dark(#fff, #121e32);}.pdf-iframe{width:100%;min-height:640px;border:0;}.excel-table-wrap{overflow:auto;max-height:640px;}.excel-table{width:100%;border-collapse:collapse;background:light-dark(#fff, #121e32);}.excel-table td,.excel-table th{border:1px solid light-dark(#e6e9ee, #223555);padding:8px;color:light-dark(#0f172a, #e8ecf6);}.excel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid light-dark(#e6e9ee, #223555);background:light-dark(#f8fafc, #10192a);}.file-actions-row{display:flex;justify-content:flex-end;margin-top:14px;}.file-download-btn{height:40px;padding:0 16px;border:1px solid light-dark(#cfeaf7, #2e3b41);border-radius:8px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-weight:900;cursor:pointer;}
 .client-month-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0;}.month-title{font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.month-nav-btn{width:34px;height:34px;border:1px solid light-dark(#dbe4ee, #333a42);border-radius:999px;background:light-dark(#fff, #121e32);}
-.client-list{display:grid;gap:12px;}.cn-day-card{padding:14px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;}.cn-day-card:hover{transform:translateY(-1px);box-shadow:0 14px 34px rgba(15,23,42,.07)!important;}.cn-day-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}.cn-day-chip-date{display:inline-flex;height:24px;align-items:center;padding:0 8px;border-radius:999px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-size:11px;font-weight:900;}.cn-day-title{margin:8px 0 2px;font-size:16px;font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.cn-day-subtitle{margin:0;color:light-dark(#64748b, #a5abb4);font-size:12px;font-weight:700;}.cn-day-meals-line{display:flex;align-items:center;gap:8px;margin:12px 0;color:light-dark(#475569, #bfc5ce);font-weight:800;}.cn-day-macros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.cn-macro-card{border:1px solid light-dark(#e6e9ee, #34383e);border-radius:8px;background:light-dark(#fbfdff, #1c2024);padding:9px;text-align:center;}.cn-macro-value{font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.cn-macro-label{font-size:11px;color:light-dark(#8a94a6, #92979f);font-weight:800;text-transform:uppercase;}
+.client-list{display:grid;gap:12px;}.cn-day-card{padding:14px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;}.cn-day-card:hover{transform:translateY(-1px);box-shadow:0 14px 34px rgba(15,23,42,.07)!important;}.cn-day-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}.cn-day-chip-date{display:inline-flex;height:24px;align-items:center;padding:0 8px;border-radius:999px;background:light-dark(#eaf7fd, #1c323b);color:light-dark(#0ea5e9, #29b1f6);font-size:11px;font-weight:900;}.cn-day-title{margin:8px 0 2px;font-size:16px;font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.cn-day-subtitle{margin:0;color:light-dark(#64748b, #a5abb4);font-size:12px;font-weight:700;}.cn-day-meals-line{display:flex;align-items:center;gap:8px;margin:12px 0;color:light-dark(#475569, #bfc5ce);font-weight:800;}.cn-day-macros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.cn-macro-card{border:1px solid light-dark(#e6e9ee, #223555);border-radius:8px;background:light-dark(#fbfdff, #131e31);padding:9px;text-align:center;}.cn-macro-value{font-weight:900;color:light-dark(#0f172a, #e8ecf6);}.cn-macro-label{font-size:11px;color:light-dark(#8a94a6, #92979f);font-weight:800;text-transform:uppercase;}
 @media(max-width:767px){.file-client-layout{grid-template-columns:1fr;}.file-sidebar{order:2;}.file-main{order:1;padding:12px;}.file-card-header{flex-direction:column;}.cn-day-macros{grid-template-columns:repeat(2,minmax(0,1fr));}.pdf-iframe{min-height:520px;}.file-mode-switch,.client-tabs{width:100%;}.file-mode-btn,.client-tab{flex:1;}}
 
 @media (max-width: 900px) {
@@ -947,7 +947,7 @@
   .program-status-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .program-status-filter { min-height: 30px; padding: 0 7px; font-size: 9px; }
   .program-sort-control { min-height: 32px; font-size: 9px; }
-  .program-card { padding: 12px 9px; margin-bottom: 8px; border-radius: 9px; background: light-dark(#f5f7fa, #16191e); border-color: light-dark(#e7ebf0, #35383c); }
+  .program-card { padding: 12px 9px; margin-bottom: 8px; border-radius: 9px; background: light-dark(#f5f7fa, #0f1828); border-color: light-dark(#e7ebf0, #223455); }
   .program-card::before { border-start-start-radius: 9px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 9px; width: 2px; }
   .program-card-top { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; }
   .program-main { align-items: center; gap: 9px; }
@@ -966,7 +966,7 @@
 .program-filter-empty {
   margin: 4px 0 12px;
   padding: 18px;
-  border: 1px dashed light-dark(#d8dde6, #373b42);
+  border: 1px dashed light-dark(#d8dde6, #24385a);
   border-radius: 12px;
   color: light-dark(#64748b, #a5abb4);
   background: light-dark(#fff, #121e32);

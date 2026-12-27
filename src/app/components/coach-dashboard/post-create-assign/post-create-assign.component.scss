@@ -36,7 +36,7 @@
   height: 34px;
   border: 0;
   border-radius: 999px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#64748b, #a5abb4);
   font-size: 22px;
   line-height: 1;
@@ -44,7 +44,7 @@
 }
 
 .assign-close:hover {
-  background: light-dark(#eef2f7, #14171b);
+  background: light-dark(#eef2f7, #0e1625);
   color: light-dark(#0f172a, #e8ecf6);
 }
 
@@ -99,7 +99,7 @@
   width: 100%;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   border-radius: 10px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#111827, #e8ecf6);
@@ -156,13 +156,13 @@
 }
 
 .assign-secondary {
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#64748b, #a5abb4);
 }
 
 .assign-secondary:hover {
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#111827, #e8ecf6);
 }
 

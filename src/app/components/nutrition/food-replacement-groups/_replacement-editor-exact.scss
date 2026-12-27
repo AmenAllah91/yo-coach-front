@@ -1,7 +1,7 @@
 .editor-page {
   min-height: 100vh;
   padding: 16px 10px 28px !important;
-  background: light-dark(#f7f9fc, #171a1e);
+  background: light-dark(#f7f9fc, #101829);
 }
 
 .editor-page .editor-header {
@@ -15,10 +15,10 @@
 
 .editor-back-btn {
   width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 50%;
-  background: light-dark(#eef0f3, #272b2f); color: light-dark(#536173, #b4bbc3); display: grid; place-items: center; cursor: pointer;
+  background: light-dark(#eef0f3, #1a2841); color: light-dark(#536173, #b4bbc3); display: grid; place-items: center; cursor: pointer;
   transition: background-color .18s ease, color .18s ease, transform .18s ease;
 }
-.editor-back-btn:hover { background: light-dark(#dfe4ea, #2e3237); color: light-dark(#071426, #e7eef7); }
+.editor-back-btn:hover { background: light-dark(#dfe4ea, #1e2f4c); color: light-dark(#071426, #e7eef7); }
 .editor-back-btn:active { transform: scale(.96); }
 .editor-back-btn:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }
 .editor-back-btn i-feather { width: 18px; height: 18px; }
@@ -69,7 +69,7 @@
   grid-template-columns: 1.8fr .9fr .9fr 80px; padding-inline-start: 18px; padding-inline-end: 18px;
 }
 .editor-page .editor-foods-panel .table-head {
-  display: grid !important; min-height: 34px; color: light-dark(#64748b, #a5abb4); background: light-dark(#f8fafc, #171a1f); font-size: 9px;
+  display: grid !important; min-height: 34px; color: light-dark(#64748b, #a5abb4); background: light-dark(#f8fafc, #10192a); font-size: 9px;
 }
 .editor-page .editor-foods-panel .table-row { min-height: 46px; padding-top: 6px; padding-bottom: 6px; font-size: 10px; }
 .editor-page .food-initial { width: 24px; height: 24px; font-size: 9px; }
@@ -83,7 +83,7 @@
   width: auto; min-width: 0; min-height: 56px; flex: 1 1 0; padding: 8px 12px;
   border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; box-shadow: none;
 }
-.editor-page .food-emoji { width: 30px; height: 30px; font-size: 15px; background: light-dark(#f8fafc, #171a1f); }
+.editor-page .food-emoji { width: 30px; height: 30px; font-size: 15px; background: light-dark(#f8fafc, #10192a); }
 .editor-page .preview-copy-block strong { font-size: 11px; line-height: 15px; }
 .editor-page .preview-copy-block span { font-size: 10px; line-height: 14px; }
 .editor-page .preview-connect { min-width: 230px; padding: 0; flex-direction: row; gap: 10px; }

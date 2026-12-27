@@ -238,7 +238,7 @@
 
   .cancel-btn {
     padding: 0.75rem 2rem;
-    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    border: 1px solid light-dark(#d1d5db, #25395c);
     background: light-dark(white, #121e32);
     color: light-dark(#374151, #d1d6df);
     border-radius: 6px;
@@ -294,7 +294,7 @@
   input, select, textarea {
     width: 100%;
     padding: 0.75rem;
-    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    border: 1px solid light-dark(#d1d5db, #25395c);
     border-radius: 6px;
     font-size: 0.875rem;
     transition: border-color 0.2s;
@@ -327,7 +327,7 @@
 
 // Upload area
 .upload-area {
-  border: 2px dashed light-dark(#d1d5db, #3a3d42);
+  border: 2px dashed light-dark(#d1d5db, #25395c);
   border-radius: 8px;
   padding: 2rem;
   text-align: center;

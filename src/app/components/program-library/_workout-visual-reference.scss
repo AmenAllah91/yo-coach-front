@@ -25,7 +25,7 @@ app-create-and-assign {
     gap: 24px 20px !important;
     padding: 0 24px 28px !important;
     overflow: hidden !important;
-    border: 1px solid light-dark(#dce3ea, #353a40) !important;
+    border: 1px solid light-dark(#dce3ea, #233658) !important;
     border-radius: 14px !important;
     background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 2px 4px rgba(15, 23, 42, .07) !important;
@@ -36,7 +36,7 @@ app-create-and-assign {
     min-height: 56px !important;
     margin: 0 -24px !important;
     padding: 0 24px !important;
-    border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+    border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   }
 
   .np-root:not(.settings-collapsed) .np-card--settings > .np-plan-title {
@@ -119,7 +119,7 @@ app-create-and-assign {
   width: var(--exercise-panel-width) !important;
   max-width: calc(100vw - 32px) !important;
   overflow: hidden !important;
-  border: 1px solid light-dark(#dce3ea, #353a40) !important;
+  border: 1px solid light-dark(#dce3ea, #233658) !important;
   border-radius: 14px !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 8px 30px rgba(15, 23, 42, .08) !important;
@@ -134,7 +134,7 @@ app-create-and-assign {
   align-items: flex-start !important;
   justify-content: space-between !important;
   padding: 22px 20px 18px !important;
-  border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+  border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   background: light-dark(#fff, #121e32) !important;
   box-sizing: border-box !important;
 }
@@ -256,14 +256,14 @@ app-create-and-assign {
   gap: 14px !important;
   margin: 0 !important;
   padding: 14px 20px !important;
-  border-bottom: 1px solid light-dark(#edf1f5, #32373c) !important;
+  border-bottom: 1px solid light-dark(#edf1f5, #213353) !important;
   border-radius: 0 !important;
   background: light-dark(#fff, #121e32) !important;
   box-sizing: border-box !important;
 }
 
 .wkdrawer__item:hover {
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
 }
 
 .wkdrawer__item.is-added,
@@ -281,7 +281,7 @@ app-create-and-assign {
   place-items: center;
   overflow: hidden !important;
   border-radius: 9px !important;
-  background: light-dark(#eaf1f5, #262b2e) !important;
+  background: light-dark(#eaf1f5, #192740) !important;
 }
 
 .wkdrawer__thumb img {
@@ -333,7 +333,7 @@ app-create-and-assign {
   flex: 0 0 38px !important;
   place-items: center;
   padding: 0 !important;
-  border: 1px solid light-dark(#d9e2eb, #343b42) !important;
+  border: 1px solid light-dark(#d9e2eb, #233759) !important;
   border-radius: 8px !important;
   background: light-dark(#fff, #121e32) !important;
   color: light-dark(#079dd3, #37b5ec) !important;
@@ -445,7 +445,7 @@ app-create-and-assign .np-root {
 .builder-rail > .wk-day-editor {
   margin: 0 -14px !important;
   border: 0 !important;
-  border-bottom: 1px solid light-dark(#e7edf3, #33383c) !important;
+  border-bottom: 1px solid light-dark(#e7edf3, #213454) !important;
   background: light-dark(#fff, #121e32) !important;
 }
 
@@ -641,7 +641,7 @@ app-create-and-assign .np-root {
   align-items: center !important;
   gap: 8px !important;
   padding: 6px 10px !important;
-  border-bottom: 1px solid light-dark(#e8eef4, #33383c) !important;
+  border-bottom: 1px solid light-dark(#e8eef4, #213454) !important;
   box-sizing: border-box !important;
 }
 
@@ -667,7 +667,7 @@ app-create-and-assign .np-root {
   flex: 0 0 24px !important;
   overflow: hidden !important;
   border-radius: 4px !important;
-  background: light-dark(#e8eef2, #282d30) !important;
+  background: light-dark(#e8eef2, #1b2943) !important;
 }
 
 .wkex-card__media img,

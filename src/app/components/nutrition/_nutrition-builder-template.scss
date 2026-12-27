@@ -36,8 +36,8 @@
 .np-week-actions {
   padding: 16px;
   margin: 12px 0;
-  background: light-dark(#f6f9fc, #171a1e);
-  border: 1px solid light-dark(#dce3ea, #353a40);
+  background: light-dark(#f6f9fc, #101829);
+  border: 1px solid light-dark(#dce3ea, #233658);
   border-radius: 10px;
   strong { display: block; font-size: 14px; margin-bottom: 12px; }
   p { margin: 10px 0 0; font-size: 12px; color: light-dark(#65758a, #a4abb3); }
@@ -77,7 +77,7 @@
   .np-week-card { margin: 0 0 8px; padding: 0; overflow: hidden; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 8px; }
   .np-week-card__head {
     width: 100%; display: flex; flex-direction: column; align-items: stretch;
-    text-align: start; gap: 0; padding: 10px; border: 0; background: light-dark(#f6f8fb, #161a1e); font-size: 12px;
+    text-align: start; gap: 0; padding: 10px; border: 0; background: light-dark(#f6f8fb, #101829); font-size: 12px;
     .np-week-card__head-top { display: flex; align-items: center; gap: 8px; }
     small { display: block; margin-top: 3px; color: light-dark(#65758a, #a4abb3); }
     i-feather { width: 14px; height: 14px; flex-shrink: 0; }
@@ -121,7 +121,7 @@
   .np-day__dateLine:empty { display: none !important; }
   .np-day-state {
     display: flex; align-items: center; justify-content: center;
-    border: 1px solid light-dark(#d0d5dd, #393d43); border-radius: 50%; width: 15px; height: 15px;
+    border: 1px solid light-dark(#d0d5dd, #25395c); border-radius: 50%; width: 15px; height: 15px;
     font-size: 11px; color: light-dark(#c0c7d0, #7d848b); flex-shrink: 0;
     &.ready { background: #20b18a; color: white; border-color: #20b18a; }
     &.rest { border: 0; color: light-dark(#98a2b3, #8c919a); }
@@ -148,7 +148,7 @@
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding: 0 0 92px !important;
-  background: light-dark(#f7f9fb, #171a1e) !important;
+  background: light-dark(#f7f9fb, #101829) !important;
 }
 
 .np-main > .np-card--settings { order: 0; }
@@ -203,8 +203,8 @@
 }
 
 .np-card--settings {
-  border: 1px solid light-dark(#dce3ea, #353a40) !important;
-  border-inline-start: 3px solid light-dark(#d8e1e9, #343b41) !important;
+  border: 1px solid light-dark(#dce3ea, #233658) !important;
+  border-inline-start: 3px solid light-dark(#d8e1e9, #233758) !important;
   border-radius: 12px !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 2px 4px rgba(15, 23, 42, .08) !important;
@@ -343,7 +343,7 @@
     align-items: center !important;
     justify-content: center !important;
     padding: 8px 12px !important;
-    border: 1px solid light-dark(#dce3ea, #353a40) !important;
+    border: 1px solid light-dark(#dce3ea, #233658) !important;
     border-radius: 8px !important;
     background: light-dark(#fff, #121e32) !important;
     color: light-dark(#52657a, #b1b8c0) !important;
@@ -419,7 +419,7 @@
     height: calc(100vh - 48px) !important;
     margin: 24px !important;
     overflow: hidden auto !important;
-    border: 1px solid light-dark(#dbe3ec, #343a41) !important;
+    border: 1px solid light-dark(#dbe3ec, #233658) !important;
     border-radius: 15px !important;
     background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important;
@@ -429,7 +429,7 @@
       display: block !important;
       min-height: 86px !important;
       padding: 22px 20px 18px !important;
-      border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+      border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
     }
 
     .np-aside__head .np-h6 { margin: 0 0 2px !important; font-size: 18px !important; font-weight: 600 !important; line-height: 24px !important; }
@@ -453,8 +453,8 @@
     .np-week-card__head-top { display: flex !important; width: 100% !important; align-items: center !important; gap: 8px !important; }
     .np-week-card__chevron { flex: 0 0 14px !important; width: 14px !important; height: 14px !important; color: light-dark(#8aa0b8, #8c939b) !important; }
     .np-week-card__head strong { color: light-dark(#182235, #e5eaf4) !important; font-size: 17px !important; font-weight: 600 !important; line-height: 22px !important; white-space: nowrap !important; }
-    .np-week-card__status { padding: 3px 7px !important; border: 0 !important; border-radius: 5px !important; background: light-dark(#eef2f6, #14171b) !important; color: light-dark(#4d6077, #b5bcc5) !important; font-size: 12px !important; font-weight: 400 !important; line-height: 18px !important; white-space: nowrap !important; }
-    .np-week-card__status.is-published { border: 0 !important; background: light-dark(#eef2f6, #14171b) !important; color: light-dark(#4d6077, #b5bcc5) !important; }
+    .np-week-card__status { padding: 3px 7px !important; border: 0 !important; border-radius: 5px !important; background: light-dark(#eef2f6, #0e1625) !important; color: light-dark(#4d6077, #b5bcc5) !important; font-size: 12px !important; font-weight: 400 !important; line-height: 18px !important; white-space: nowrap !important; }
+    .np-week-card__status.is-published { border: 0 !important; background: light-dark(#eef2f6, #0e1625) !important; color: light-dark(#4d6077, #b5bcc5) !important; }
     .np-week-card__range { min-width: 0 !important; overflow: hidden !important; color: light-dark(#71829a, #999fa7) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
     .np-week-card__count { margin-inline-start: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: light-dark(#6d7f99, #9da2ab) !important; font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; white-space: nowrap !important; }
 
@@ -521,7 +521,7 @@
 .np-root {
   --np-mobile-page-pad: 12px;
   --np-content-max: 1040px;
-  background: light-dark(#f6f8fb, #161a1e) !important;
+  background: light-dark(#f6f8fb, #101829) !important;
 }
 
 .np-main {
@@ -1005,7 +1005,7 @@ textarea.np-input,
     height: auto !important;
     max-height: none !important;
     margin: 0 12px 12px !important;
-    border: 1px solid light-dark(#dfe6ee, #343940) !important;
+    border: 1px solid light-dark(#dfe6ee, #233657) !important;
     border-radius: 11px !important;
     background: light-dark(#fff, #121e32) !important;
     overflow: hidden !important;
@@ -1016,7 +1016,7 @@ textarea.np-input,
     position: relative !important;
     min-height: 58px !important;
     padding: 13px 14px 10px !important;
-    border-bottom: 1px solid light-dark(#e6ebf1, #34383d) !important;
+    border-bottom: 1px solid light-dark(#e6ebf1, #223455) !important;
     box-sizing: border-box !important;
   }
 
@@ -1083,7 +1083,7 @@ textarea.np-input,
   .np-root > .np-mobile-structure-toggle:checked ~ .np-shell > .np-aside .np-week-card + .np-week-card {
     margin-top: 3px !important;
     padding-top: 3px !important;
-    border-top: 1px solid light-dark(#eef2f6, #32363c) !important;
+    border-top: 1px solid light-dark(#eef2f6, #213352) !important;
   }
 
   .np-root > .np-mobile-structure-toggle:checked ~ .np-shell > .np-aside .np-week-card__head {
@@ -1228,7 +1228,7 @@ textarea.np-input,
   padding: 18px 24px !important;
   margin: 0 !important;
   background: light-dark(#fff, #121e32) !important;
-  border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
+  border-bottom: 1px solid light-dark(#e5eaf0, #223455) !important;
   box-sizing: border-box !important;
 }
 
@@ -1248,7 +1248,7 @@ textarea.np-input,
   cursor: pointer !important;
   box-shadow: none !important;
 }
-.np-root > .np-pagehead .np-back:hover { background: light-dark(#eaf0f5, #272b2f) !important; }
+.np-root > .np-pagehead .np-back:hover { background: light-dark(#eaf0f5, #1a2841) !important; }
 .np-root > .np-pagehead .np-back .np-ico { width: 22px !important; height: 22px !important; }
 
 .np-root > .np-pagehead .np-pagehead__copy {

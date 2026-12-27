@@ -3,7 +3,7 @@ $text: light-dark(#07152f, #e8edf7);
 $muted: light-dark(#6b7f99, #9da3ab);
 $accent: #00a8e8;
 $active-bg: light-dark(#eaf6fd, #1e323c);
-$hover-bg: light-dark(#f5f9fc, #171a1e);
+$hover-bg: light-dark(#f5f9fc, #101829);
 $speed: 0.24s;
 
 // Sticky column right under the app bar; it scrolls independently of the profile.
@@ -173,7 +173,7 @@ $speed: 0.24s;
   text-align: start;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid light-dark(#edf2f7, #33363a);
+  border-bottom: 1px solid light-dark(#edf2f7, #213352);
   box-shadow: inset 3px 0 0 transparent;
   cursor: pointer;
   transition: background $speed ease, box-shadow $speed ease;

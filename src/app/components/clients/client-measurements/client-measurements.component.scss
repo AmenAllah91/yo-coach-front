@@ -265,7 +265,7 @@
   height: 170px;
   margin-top: 10px;
   border-radius: 12px;
-  background: light-dark(#f7f9fb, #171a1e);
+  background: light-dark(#f7f9fb, #101829);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -325,7 +325,7 @@
 
     i {
       height: 1px;
-      background: light-dark(#edf0f4, #272b2f);
+      background: light-dark(#edf0f4, #1a2841);
     }
   }
 
@@ -518,7 +518,7 @@
   &__select,
   &__date,
   &__note {
-    background: light-dark(#f6f8fa, #161a1e);
+    background: light-dark(#f6f8fa, #101829);
     border-color: var(--yc-hairline);
     border-radius: 14px;
   }

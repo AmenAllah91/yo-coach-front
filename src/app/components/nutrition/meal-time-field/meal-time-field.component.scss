@@ -27,7 +27,7 @@
     border-style: solid;
     border-color: light-dark(#b9e2f2, #284d5b);
     color: light-dark(#0f172a, #e8ecf6);
-    background: light-dark(#eef8fc, #131a1d);
+    background: light-dark(#eef8fc, #0f1727);
 
     > i-feather:first-child { color: #44b4df; }
   }
@@ -48,7 +48,7 @@
   z-index: 2100; // above the builder rail and modals backdrop
   width: 280px;
   padding: 14px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 14px;
   background: light-dark(#fff, #121e32);
   box-shadow: 0 16px 40px rgba(15, 23, 42, .16);
@@ -67,7 +67,7 @@
   width: 100%;
   height: 46px;
   padding: 0 12px;
-  border: 1px solid light-dark(#d8dde6, #373b42);
+  border: 1px solid light-dark(#d8dde6, #24385a);
   border-radius: 10px;
   outline: none;
   color: light-dark(#0f172a, #e8ecf6);
@@ -92,7 +92,7 @@
   display: grid;
   gap: 1px;
   padding: 7px 4px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 9px;
   color: light-dark(#0f172a, #e8ecf6);
   background: light-dark(#fff, #121e32);
@@ -103,8 +103,8 @@
   b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   span { overflow: hidden; color: light-dark(#64748b, #a5abb4); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
 
-  &:hover { border-color: light-dark(#b9e2f2, #284d5b); background: light-dark(#f0f9fd, #141a1d); }
-  &.is-active { border-color: #44b4df; background: light-dark(#eef8fc, #131a1d); }
+  &:hover { border-color: light-dark(#b9e2f2, #284d5b); background: light-dark(#f0f9fd, #0f1727); }
+  &.is-active { border-color: #44b4df; background: light-dark(#eef8fc, #0f1727); }
 }
 
 .mtf__actions {

@@ -83,7 +83,7 @@
 
 .stat-card {
   background: light-dark(#fff, #121e32);
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 14px;
   padding: 18px 20px;
   display: flex;
@@ -134,7 +134,7 @@
 
 .panel {
   background: light-dark(#fff, #121e32);
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -145,7 +145,7 @@
   display: flex;
   gap: 24px;
   padding: 0 22px;
-  border-bottom: 1px solid light-dark(#e8ebf2, #35373d);
+  border-bottom: 1px solid light-dark(#e8ebf2, #223455);
 }
 
 .tab-btn {
@@ -215,7 +215,7 @@
     width: 100%;
     height: 40px;
     padding-block: 0 0; padding-inline: 38px 14px;
-    border: 1px solid light-dark(#dde3ee, #353a42);
+    border: 1px solid light-dark(#dde3ee, #233759);
     border-radius: 10px;
     background: light-dark(#fff, #121e32);
     color: light-dark(#0b1730, #e7edf6);
@@ -242,7 +242,7 @@
     width: 100%;
     height: 40px;
     padding-block: 0 0; padding-inline: 38px 14px;
-    border: 1px solid light-dark(#dde3ee, #353a42);
+    border: 1px solid light-dark(#dde3ee, #233759);
     border-radius: 10px;
     background: light-dark(#fff, #121e32);
     color: light-dark(#0b1730, #e7edf6);
@@ -272,14 +272,14 @@
   min-width: 860px;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 12px;
   overflow: hidden;
 
   thead th {
-    background: light-dark(#fafbfc, #181b1f);
+    background: light-dark(#fafbfc, #10192b);
     padding: 13px 18px;
-    border-bottom: 1px solid light-dark(#e8ebf2, #35373d);
+    border-bottom: 1px solid light-dark(#e8ebf2, #223455);
     color: light-dark(#8494aa, #9197a0);
     font-size: 11px;
     font-weight: 700;
@@ -291,7 +291,7 @@
 
   tbody td {
     padding: 14px 18px;
-    border-bottom: 1px solid light-dark(#edf0f6, #34363b);
+    border-bottom: 1px solid light-dark(#edf0f6, #213353);
     vertical-align: middle;
     background: light-dark(#fff, #121e32);
     font-size: 13px;
@@ -303,7 +303,7 @@
   }
 
   tbody tr:hover td {
-    background: light-dark(#fafcff, #1c2024);
+    background: light-dark(#fafcff, #131e31);
   }
 }
 
@@ -330,7 +330,7 @@
   font-size: 13px;
   font-weight: 700;
   flex-shrink: 0;
-  background: light-dark(#e8ebf2, #2b2d32);
+  background: light-dark(#e8ebf2, #1c2b46);
   color: light-dark(#4b5a7a, #babfc8);
 }
 
@@ -384,7 +384,7 @@
 }
 
 .badge-dark {
-  background: light-dark(#eef1f6, #13171b);
+  background: light-dark(#eef1f6, #0e1524);
   color: light-dark(#0b1730, #e7edf6);
   border-color: light-dark(#d7deea, #353b44);
 }
@@ -504,7 +504,7 @@
   width: 100%;
   max-width: 560px;
   background: light-dark(#fff, #121e32);
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 18px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
   overflow: hidden;
@@ -530,7 +530,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 22px 16px;
-  border-bottom: 1px solid light-dark(#e8ebf2, #35373d);
+  border-bottom: 1px solid light-dark(#e8ebf2, #223455);
 
   h3 {
     margin: 0;
@@ -552,7 +552,7 @@
   width: 34px;
   height: 34px;
   border: none;
-  background: light-dark(#f7f9fc, #171a1e);
+  background: light-dark(#f7f9fc, #101829);
   color: light-dark(#7a8599, #989da6);
   border-radius: 10px;
   display: inline-flex;
@@ -562,7 +562,7 @@
   transition: background 0.2s ease, color 0.2s ease;
 
   &:hover {
-    background: light-dark(#eef3f8, #14171b);
+    background: light-dark(#eef3f8, #0e1625);
     color: light-dark(#1c2e52, #a6beeb);
   }
 }
@@ -576,8 +576,8 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 22px 20px;
-  border-top: 1px solid light-dark(#e8ebf2, #35373d);
-  background: light-dark(#fcfdff, #1d2024);
+  border-top: 1px solid light-dark(#e8ebf2, #223455);
+  background: light-dark(#fcfdff, #131e32);
 }
 
 .modal-secondary-btn,
@@ -598,7 +598,7 @@
   color: light-dark(#4b5a7a, #babfc8);
 
   &:hover {
-    background: light-dark(#e9eef5, #282c31);
+    background: light-dark(#e9eef5, #1b2943);
   }
 }
 
@@ -629,9 +629,9 @@
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 14px;
-  background: light-dark(#fafcff, #1c2024);
+  background: light-dark(#fafcff, #131e31);
   margin-bottom: 16px;
 }
 
@@ -665,7 +665,7 @@
 
 .info-item {
   padding: 14px 16px;
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 12px;
   background: light-dark(#fff, #121e32);
 
@@ -701,7 +701,7 @@
     width: 100%;
     height: 42px;
     padding: 0 14px;
-    border: 1px solid light-dark(#dde3ee, #353a42);
+    border: 1px solid light-dark(#dde3ee, #233759);
     border-radius: 10px;
     background: light-dark(#fff, #121e32);
     color: light-dark(#0b1730, #e7edf6);
@@ -727,7 +727,7 @@
     width: 100%;
     height: 42px;
     padding: 0 14px;
-    border: 1px solid light-dark(#dde3ee, #353a42);
+    border: 1px solid light-dark(#dde3ee, #233759);
     border-radius: 10px;
     background: light-dark(#fff, #121e32);
     color: light-dark(#0b1730, #e7edf6);
@@ -772,9 +772,9 @@
   align-items: flex-start;
   gap: 14px;
   padding: 16px;
-  border: 1px solid light-dark(#e8ebf2, #35373d);
+  border: 1px solid light-dark(#e8ebf2, #223455);
   border-radius: 14px;
-  background: light-dark(#fafcff, #1c2024);
+  background: light-dark(#fafcff, #131e31);
 
   p {
     margin: 0;

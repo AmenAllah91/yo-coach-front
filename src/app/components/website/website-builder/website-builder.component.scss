@@ -3,7 +3,7 @@ $brand-strong: #1592c4;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
 $line: light-dark(#e1e8f0, #24344c);
-$soft: light-dark(#f5f8fb, #161a1e);
+$soft: light-dark(#f5f8fb, #101829);
 
 :host { display: block; }
 
@@ -14,7 +14,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
   min-height: calc(100vh - 56px);
   padding: 0 20px 40px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: $ink;
 }
 
@@ -140,7 +140,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   border-style: dashed;
   border-color: light-dark(#c9d6e3, #353e47);
   color: $brand-strong;
-  background: light-dark(#fbfdfe, #1c2024);
+  background: light-dark(#fbfdfe, #131e31);
 }
 
 .wb-alert {
@@ -214,7 +214,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 .wb-progress { padding: 4px 6px 14px; margin-bottom: 6px; border-bottom: 1px solid $line; }
 .wb-progress__head { display: flex; justify-content: space-between; color: $muted; font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
 .wb-progress__head strong { color: $ink; }
-.wb-progress__bar { height: 6px; border-radius: 999px; background: light-dark(#edf2f7, #14171a); overflow: hidden; }
+.wb-progress__bar { height: 6px; border-radius: 999px; background: light-dark(#edf2f7, #0e1524); overflow: hidden; }
 .wb-progress__bar span { display: block; height: 100%; border-radius: inherit; background: $brand; transition: width .25s ease; }
 
 .wb-nav__group + .wb-nav__group { margin-top: 8px; }
@@ -259,7 +259,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: light-dark(#eef2f6, #14171b);
+  background: light-dark(#eef2f6, #0e1625);
   color: $muted;
   font-size: 11.5px;
   font-weight: 700;
@@ -381,7 +381,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   border-radius: 12px;
   background: light-dark(#fff, #121e32);
 
-  &.is-ok { border-color: light-dark(#bfead3, #2a513e); background: light-dark(#fbfefc, #1d2025); }
+  &.is-ok { border-color: light-dark(#bfead3, #2a513e); background: light-dark(#fbfefc, #141e32); }
 }
 
 .wb-dns__head {
@@ -519,7 +519,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: light-dark(#eef2f6, #14171b) center / cover no-repeat;
+  background: light-dark(#eef2f6, #0e1625) center / cover no-repeat;
   color: light-dark(#a6b4c4, #848b93);
   display: grid;
   place-items: center;
@@ -751,7 +751,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   input:disabled { cursor: not-allowed; }
   span { display: flex; flex-direction: column; gap: 2px; }
   small { color: $muted; font-size: 12px; font-weight: 500; }
-  &:has(input:checked) { border-color: light-dark(#a9dcf0, #1d4e5f); background: light-dark(#f3fafd, #161b1d); }
+  &:has(input:checked) { border-color: light-dark(#a9dcf0, #1d4e5f); background: light-dark(#f3fafd, #101829); }
 }
 
 .wb-checks + .wb-hint { margin-bottom: 16px; }
@@ -790,7 +790,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   border-radius: 12px;
   background: light-dark(#fff, #121e32);
 
-  &.is-hidden { background: light-dark(#fbfcfd, #1c2024); .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); text-decoration: line-through; } }
+  &.is-hidden { background: light-dark(#fbfcfd, #131e31); .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); text-decoration: line-through; } }
   &.is-empty .wb-order__copy strong { color: light-dark(#8193a8, #9298a0); }
 }
 
@@ -911,7 +911,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 
 /* A miniature of the hero and three cards, drawn from the preset's own layout and colors. */
 .wb-preset__preview {
-  --p-primary: light-dark(#0f172a, #e8ecf6); --p-secondary: light-dark(#eef2f7, #14171b); --p-accent: #2563eb; --p-bg: light-dark(#fff, #121e32); --p-text: light-dark(#0f172a, #e8ecf6); --p-on-primary: #fff;
+  --p-primary: light-dark(#0f172a, #e8ecf6); --p-secondary: light-dark(#eef2f7, #0e1625); --p-accent: #2563eb; --p-bg: light-dark(#fff, #121e32); --p-text: light-dark(#0f172a, #e8ecf6); --p-on-primary: #fff;
   --m-radius: 6px;
   --m-btn: 4px;
   --m-hero-bg: var(--p-secondary);
@@ -1070,7 +1070,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   display: flex;
   padding: 3px;
   border-radius: 10px;
-  background: light-dark(#eaf0f5, #272b2f);
+  background: light-dark(#eaf0f5, #1a2841);
 
   button {
     flex: 1;
@@ -1173,7 +1173,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
 /* ---------- Assistant « Mon site en 5 minutes » (2026-12-20) ---------- */
 .wb-button--wizard { border-color: $brand; color: light-dark(#11709a, #69bbe8); font-weight: 650; }
 .wb-photo--logo { margin-top: 14px; }
-.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #11161b); }
+.wb-photo__image--logo { border-radius: 12px; background-size: contain; background-color: light-dark(#fff, #0d1423); }
 
 /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
    every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */

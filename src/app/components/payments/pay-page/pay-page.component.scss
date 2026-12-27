@@ -10,7 +10,7 @@ $surface: light-dark(#ffffff, #121e32);
   min-height: 100vh;
   display: flex; align-items: center; justify-content: center;
   padding: 24px 16px;
-  background: light-dark(#f3f6fa, #14171b);
+  background: light-dark(#f3f6fa, #0e1625);
   color: $ink;
 }
 .pp-card {
@@ -48,7 +48,7 @@ a.pp-button { text-decoration: none; }
 .pp-button--paypal { background: #ffc439; color: #111; }
 .pp-button--paypal:hover:not(:disabled) { background: #f2ba36; }
 
-.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #23282d); }
+.pp-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; background: light-dark(#f3f6fa, #18253d); }
 .pp-note--warn { background: light-dark(#fff8e6, #3a3016); color: light-dark(#7a5000, #f1c46b); }
 .pp-note--error { background: light-dark(#fff1f1, #3c2829); color: light-dark(#b42335, #ff8989); }
 .pp-text-button { background: none; border: 0; padding: 0; margin-inline-start: 6px; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

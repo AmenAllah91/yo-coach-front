@@ -3,7 +3,7 @@
 .calendar-wrapper {
   margin: 0 auto;
   padding: 24px;
-  background-color: light-dark(#f5f7fb, #16191e);
+  background-color: light-dark(#f5f7fb, #0f1828);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
   sans-serif;
   color: light-dark(#111827, #e8ecf6);
@@ -408,7 +408,7 @@
 }
 
 .copy-secondary:hover {
-  background-color: light-dark(#d1d5db, #36393e);
+  background-color: light-dark(#d1d5db, #233657);
 }
 
 /* ========= VUE SEMAINE ========= */
@@ -754,7 +754,7 @@
 .text-input {
   width: 100%;
   border-radius: 8px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   padding: 8px 10px;
   font-size: 14px;
   outline: none;
@@ -812,7 +812,7 @@
 
 .button-secondary {
   background: light-dark(#ffffff, #121e32);
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   color: light-dark(#374151, #d1d6df);
 }
 
@@ -833,7 +833,7 @@
 }
 
 .button-save:disabled {
-  background: light-dark(#d1d5db, #36393e);
+  background: light-dark(#d1d5db, #233657);
   cursor: not-allowed;
 }
 
@@ -1147,7 +1147,7 @@
 
 .calendar-wrapper {
   padding: 28px 22px 24px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .calendar-header {
@@ -1162,7 +1162,7 @@
 }
 
 .toggle-group {
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   padding: 4px;
   gap: 2px;
@@ -1188,7 +1188,7 @@
   align-items: center;
   gap: 10px;
   padding: 32px 20px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#64748b, #a5abb4);
@@ -1218,7 +1218,7 @@
   max-width: 360px;
   margin-top: 8px;
   padding: 9px 12px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   background: light-dark(#ffffff, #0c1526);
   color: light-dark(#0f172a, #e8ecf6);
@@ -1322,7 +1322,7 @@
   align-items: center;
   gap: 6px;
   padding: 16px 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
   background: light-dark(#ffffff, #121e32);
   color: inherit;
@@ -1399,7 +1399,7 @@
 .client-picker__step {
   width: 28px;
   height: 38px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#4b5563, #bfc5cd);
@@ -1418,7 +1418,7 @@
   align-items: center;
   gap: 5px;
   padding: 0 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f6f93, #6abce3);
@@ -1461,7 +1461,7 @@
   align-items: center;
   gap: 8px;
   padding-block: 0 0; padding-inline: 6px 10px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 6px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
@@ -1497,7 +1497,7 @@
   width: 300px;
   max-width: calc(100vw - 32px);
   padding: 8px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
   background: light-dark(#ffffff, #121e32);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
@@ -1528,7 +1528,7 @@
 
   &:hover,
   &:focus-visible {
-    background: light-dark(#f1f5f9, #262b31);
+    background: light-dark(#f1f5f9, #1a2842);
     outline: none;
   }
 
@@ -1617,7 +1617,7 @@
   min-width: 0;
   min-height: 206px;
   padding: 12px 10px 10px;
-  border-color: light-dark(#dfe4ea, #363a3e);
+  border-color: light-dark(#dfe4ea, #233657);
 }
 
 .month-cell:hover {
@@ -1626,7 +1626,7 @@
 
 .month-cell.is-today {
   background: light-dark(#e8f3ff, #203143);
-  border-color: light-dark(#dfe4ea, #363a3e);
+  border-color: light-dark(#dfe4ea, #233657);
 }
 
 .cell-header {
@@ -1849,7 +1849,7 @@
 .card.card-empty-day {
   border-style: dashed !important;
   border-color: light-dark(#c7d5ea, #373d48) !important;
-  background: light-dark(#f8fbff, #181b1f) !important;
+  background: light-dark(#f8fbff, #10192b) !important;
   color: light-dark(#475569, #bfc5ce);
   cursor: pointer;
 }
@@ -1870,7 +1870,7 @@
 
 .card.card-empty-day:hover {
   border-color: #44b4df !important;
-  background: light-dark(#f8fdff, #1c2024) !important;
+  background: light-dark(#f8fdff, #131e31) !important;
   box-shadow: none !important;
 }
 
@@ -1990,7 +1990,7 @@
   margin: 6px 0 12px;
   border: 1px solid light-dark(#dbe4ef, #333a43);
   border-radius: 8px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#475569, #bfc5ce);
   font-size: 14px;
   font-weight: 700;
@@ -2039,7 +2039,7 @@
   padding: 12px 14px;
   border: 1px solid light-dark(#dbe4ef, #333a43);
   border-radius: 10px;
-  background: light-dark(#ffffff, #171a1f);
+  background: light-dark(#ffffff, #10192a);
   color: light-dark(#0f172a, #e6e8eb);
   text-align: start;
   cursor: pointer;
@@ -2129,7 +2129,7 @@
   &.is-empty { color: light-dark(#b45309, #f68f54); }
   &.is-rest { font-weight: 500; }
 }
-.card.card-free-day { background: light-dark(#f8fafc, #171a1f); }
+.card.card-free-day { background: light-dark(#f8fafc, #10192a); }
 
 /* A rest day says it in the coach's language (title « Récupération », status « Jour de repos »), not with an English
    label added by CSS. */
@@ -2198,7 +2198,7 @@
 /* The files in the brand's color, all alike: the name, « Début » and « Fin » tell them apart. */
 .cal-band,
 .day-file {
-  --band-bg: light-dark(#eef7fc, #13191d);
+  --band-bg: light-dark(#eef7fc, #0f1726);
   --band-border: light-dark(#cde9f6, #2e3b41);
   --band-strong: #44b4df;
   --band-text: light-dark(#0f172a, #e8ecf6);
@@ -2440,7 +2440,7 @@
   padding: 3px 7px;
   border: 1px solid light-dark(#cde9f6, #2e3b41);
   border-radius: 6px;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 11px;
@@ -2489,7 +2489,7 @@
   gap: 6px;
   padding: 8px 10px;
   border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#334155, #d1d7e0);
   font-size: 12px;
   font-weight: 700;
@@ -2507,7 +2507,7 @@
   gap: 6px;
   padding: 10px 4px;
   border: 0;
-  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
+  border-inline-start: 1px solid light-dark(#eef1f4, #213353);
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#475569, #bfc5ce);
   font: inherit;
@@ -2549,7 +2549,7 @@
   min-width: 0;
   min-height: 64px;
   padding: 6px;
-  border-inline-start: 1px solid light-dark(#eef1f4, #32373c);
+  border-inline-start: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .wr-cell--small {
@@ -2557,7 +2557,7 @@
 }
 
 .wr-cell.is-today {
-  background: light-dark(#f3f9ff, #161a1e);
+  background: light-dark(#f3f9ff, #101829);
 }
 
 .wr-cell.is-selected {
@@ -2819,7 +2819,7 @@
   align-items: center;
   gap: 6px 10px;
   padding: 8px 12px;
-  border-top: 1px solid light-dark(#eef2f7, #2b3035);
+  border-top: 1px solid light-dark(#eef2f7, #1d2d49);
   color: light-dark(#64748b, #a5abb4);
   font-size: 12px;
 
@@ -2952,7 +2952,7 @@
 /* A rest day and a day to fill read lighter than a workout. */
 .wr-card.st-rest {
   border-style: dashed;
-  background: light-dark(#fafbfc, #181b1f);
+  background: light-dark(#fafbfc, #10192b);
 }
 
 .wr-card.st-rest .wr-card__title {
@@ -3032,7 +3032,7 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border: 1px solid light-dark(#dbe2ea, #353a41);
+  border: 1px solid light-dark(#dbe2ea, #233758);
   border-radius: 8px;
   background: light-dark(#ffffff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
@@ -3047,7 +3047,7 @@
 }
 
 .dp-button:hover {
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
 }
 
 .dp-button--main {
@@ -3074,7 +3074,7 @@
 
 .dp-block {
   padding: 14px 0 4px;
-  border-top: 1px solid light-dark(#eef1f4, #32373c);
+  border-top: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .day-panel .day-file + .dp-block,
@@ -3138,7 +3138,7 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   padding: 7px 4px;
-  border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+  border-bottom: 1px solid light-dark(#f1f5f9, #203251);
 }
 
 .dp-grid__head {
@@ -3282,7 +3282,7 @@
   align-items: center;
   gap: 4px 8px;
   padding: 7px 0;
-  border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+  border-bottom: 1px solid light-dark(#f1f5f9, #203251);
   font-size: 13px;
 }
 
@@ -3314,7 +3314,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 14px 0 4px;
-  border-top: 1px solid light-dark(#eef1f4, #32373c);
+  border-top: 1px solid light-dark(#eef1f4, #213353);
 }
 
 .day-panel__head + .dp-adds,
@@ -3339,7 +3339,7 @@
 
 .dp-add:hover {
   border-color: #44b4df;
-  background: light-dark(#f4fafd, #171a1e);
+  background: light-dark(#f4fafd, #101829);
 }
 
 .dp-add .material-icons {
@@ -3427,7 +3427,7 @@
       z-index: 2;
       margin: -16px -18px 6px;
       padding: 16px 18px 10px;
-      border-bottom: 1px solid light-dark(#eef2f7, #2b3035);
+      border-bottom: 1px solid light-dark(#eef2f7, #1d2d49);
       background: light-dark(#ffffff, #121e32);
     }
 
@@ -3622,7 +3622,7 @@
 }
 
 .month-follow .month-cell.is-today {
-  background: light-dark(#f2f9fd, #151a1d);
+  background: light-dark(#f2f9fd, #0f1828);
 }
 
 .month-follow .cell-header {
@@ -3646,8 +3646,8 @@
 }
 
 .month-header-rate {
-  background: light-dark(#fafcfd, #181b20);
-  border-inline-start: 1px solid light-dark(#dfe4ea, #363a3e);
+  background: light-dark(#fafcfd, #111a2b);
+  border-inline-start: 1px solid light-dark(#dfe4ea, #233657);
 }
 
 .month-rate {
@@ -3658,8 +3658,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid light-dark(#dfe4ea, #363a3e);
-  background: light-dark(#fafcfd, #181b20);
+  border: 1px solid light-dark(#dfe4ea, #233657);
+  background: light-dark(#fafcfd, #111a2b);
 }
 
 .month-rate__value {
@@ -3747,7 +3747,7 @@
 
 .month-show__chip.is-on {
   border-color: #44b4df;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#1f87b3, #59b8e6);
 }
 
@@ -3965,7 +3965,7 @@
   padding: 6px 9px;
   border: 1px solid light-dark(#cde9f6, #2e3b41);
   border-radius: 8px;
-  background: light-dark(#eef7fc, #13191d);
+  background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#0f172a, #e8ecf6);
   font: inherit;
   font-size: 12px;

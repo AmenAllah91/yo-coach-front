@@ -2,7 +2,7 @@
 
 .content {
   padding: 24px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   flex: 1;
 }
 
@@ -107,7 +107,7 @@
     grid-template-columns: 1fr 150px 150px 60px;
     gap: 24px;
     padding: 16px 24px;
-    background: light-dark(#f8fafc, #171a1f);
+    background: light-dark(#f8fafc, #10192a);
     border-bottom: 1px solid light-dark(#e2e8f0, #24344c);
     font-size: 12px;
     font-weight: 600;
@@ -122,7 +122,7 @@
       grid-template-columns: 1fr 150px 150px 60px;
       gap: 24px;
       padding: 20px 24px;
-      border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+      border-bottom: 1px solid light-dark(#f1f5f9, #203251);
       align-items: center;
 
       &:last-child {
@@ -132,7 +132,7 @@
       }
 
       &:hover {
-        background: light-dark(#f8fafc, #171a1f);
+        background: light-dark(#f8fafc, #10192a);
       }
     }
   }
@@ -253,12 +253,12 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  border-top: 1px solid light-dark(#f1f5f9, #31363b);
-  background: light-dark(#fafbfc, #181b1f);
+  border-top: 1px solid light-dark(#f1f5f9, #203251);
+  background: light-dark(#fafbfc, #10192b);
 
   button {
     padding: 8px 16px;
-    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    border: 1px solid light-dark(#d1d5db, #25395c);
     background: light-dark(white, #121e32);
     color: light-dark(#374151, #d1d6df);
     border-radius: 6px;
@@ -302,7 +302,7 @@
   input, textarea {
     width: 100%;
     padding: 0.75rem;
-    border: 1px solid light-dark(#d1d5db, #3a3d42);
+    border: 1px solid light-dark(#d1d5db, #25395c);
     border-radius: 6px;
     font-size: 1rem;
 
@@ -381,7 +381,7 @@
       border: 1px solid light-dark(#e2e8f0, #24344c);
 
       &:hover {
-        background: light-dark(#f8fafc, #171a1f);
+        background: light-dark(#f8fafc, #10192a);
       }
 
       &.active {
@@ -419,7 +419,7 @@
       width: 100%;
       padding: 0.75rem;
       background: light-dark(white, #121e32);
-      border: 1px dashed light-dark(#d1d5db, #3a3d42);
+      border: 1px dashed light-dark(#d1d5db, #25395c);
       border-radius: 6px;
       color: light-dark(#6b7280, #a7abb4);
       cursor: pointer;
@@ -531,7 +531,7 @@
         .program-title-input {
           width: 100%;
           padding: 0.75rem 1rem;
-          border: 1px solid light-dark(#d1d5db, #3a3d42);
+          border: 1px solid light-dark(#d1d5db, #25395c);
           border-radius: 8px;
           font-size: 1rem;
           font-weight: 500;
@@ -577,7 +577,7 @@
         .date-input, .select-input {
           width: 100%;
           padding: 0.75rem 1rem;
-          border: 1px solid light-dark(#d1d5db, #3a3d42);
+          border: 1px solid light-dark(#d1d5db, #25395c);
           border-radius: 8px;
           font-size: 1rem;
 
@@ -666,7 +666,7 @@
 
           .exercises-content {
             .no-exercises {
-              background: light-dark(#f8fafc, #171a1f);
+              background: light-dark(#f8fafc, #10192a);
               border-radius: 12px;
               padding: 2rem;
               text-align: center;
@@ -707,7 +707,7 @@
 
             .exercises-list {
               .exercise-item {
-                background: light-dark(#f8fafc, #171a1f);
+                background: light-dark(#f8fafc, #10192a);
                 border: 1px solid light-dark(#e2e8f0, #24344c);
                 border-radius: 12px;
                 padding: 1.5rem;
@@ -813,7 +813,7 @@
                     gap: 1rem;
                     align-items: center;
                     padding: 0.75rem 0;
-                    border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+                    border-bottom: 1px solid light-dark(#f1f5f9, #203251);
 
                     .set-number {
                       font-weight: 600;
@@ -823,7 +823,7 @@
                     .reps-input input {
                       width: 100%;
                       padding: 0.5rem;
-                      border: 1px solid light-dark(#d1d5db, #3a3d42);
+                      border: 1px solid light-dark(#d1d5db, #25395c);
                       border-radius: 6px;
                       text-align: center;
 
@@ -850,7 +850,7 @@
                         input {
                           width: 60px;
                           padding: 0.5rem;
-                          border: 1px solid light-dark(#d1d5db, #3a3d42);
+                          border: 1px solid light-dark(#d1d5db, #25395c);
                           border-radius: 6px;
                           text-align: center;
 
@@ -932,7 +932,7 @@
   .save-section {
     padding: 1.5rem 2rem;
     border-top: 1px solid light-dark(#e2e8f0, #24344c);
-    background: light-dark(#f8fafc, #171a1f);
+    background: light-dark(#f8fafc, #10192a);
 
     .save-program-btn {
       display: flex;
@@ -1077,7 +1077,7 @@
         input {
           width: 100%;
           padding-block: 0.75rem 0.75rem; padding-inline: 2.5rem 1rem;
-          border: 1px solid light-dark(#d1d5db, #3a3d42);
+          border: 1px solid light-dark(#d1d5db, #25395c);
           border-radius: 8px;
           font-size: 0.875rem;
 
@@ -1098,7 +1098,7 @@
 
       .filter-select {
         padding: 0.75rem;
-        border: 1px solid light-dark(#d1d5db, #3a3d42);
+        border: 1px solid light-dark(#d1d5db, #25395c);
         border-radius: 8px;
         font-size: 0.875rem;
         background: light-dark(white, #121e32);
@@ -1140,11 +1140,11 @@
         display: flex;
         align-items: center;
         padding: 1rem;
-        border-bottom: 1px solid light-dark(#f1f5f9, #31363b);
+        border-bottom: 1px solid light-dark(#f1f5f9, #203251);
         transition: background-color 0.2s ease;
 
         &:hover {
-          background-color: light-dark(#f8fafc, #171a1f);
+          background-color: light-dark(#f8fafc, #10192a);
 
           .add-btn {
             opacity: 1;
@@ -1212,7 +1212,7 @@
 
       button {
         padding: 0.5rem 1rem;
-        border: 1px solid light-dark(#d1d5db, #3a3d42);
+        border: 1px solid light-dark(#d1d5db, #25395c);
         background: light-dark(white, #121e32);
         color: light-dark(#374151, #d1d6df);
         border-radius: 6px;
@@ -1245,7 +1245,7 @@
 
 
 .program-row--file {
-  background: linear-gradient(180deg, light-dark(#ffffff, #121e32) 0%, light-dark(#fbfdff, #1c2024) 100%);
+  background: linear-gradient(180deg, light-dark(#ffffff, #121e32) 0%, light-dark(#fbfdff, #131e31) 100%);
 }
 
 .program-info {
@@ -1370,7 +1370,7 @@
   color: white;
 }
 .btn-cancel {
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   background: light-dark(#fff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
 }
@@ -1385,9 +1385,9 @@
 .upload-icon { width:72px; height:72px; border-radius:999px; display:flex; align-items:center; justify-content:center; background:light-dark(#eff6ff, #242f3d); color:light-dark(#2563eb, #83adff); }
 .import-field { display:flex; flex-direction:column; gap: 8px; color:light-dark(#0f172a, #e8ecf6); font-weight:600; }
 .import-field input, .import-field textarea {
-  width:100%; border:1px solid light-dark(#d1d5db, #3a3d42); border-radius:12px; padding:14px 16px; font-size:16px;
+  width:100%; border:1px solid light-dark(#d1d5db, #25395c); border-radius:12px; padding:14px 16px; font-size:16px;
 }
-.import-info { display:flex; gap:10px; align-items:flex-start; padding:14px 16px; border:1px solid light-dark(#dbeafe, #313943); background:light-dark(#f8fbff, #181b1f); color:light-dark(#475569, #bfc5ce); border-radius:12px; }
+.import-info { display:flex; gap:10px; align-items:flex-start; padding:14px 16px; border:1px solid light-dark(#dbeafe, #313943); background:light-dark(#f8fbff, #10192b); color:light-dark(#475569, #bfc5ce); border-radius:12px; }
 .import-error { color:light-dark(#dc2626, #ff8275); font-size:14px; }
 .file-preview-header { align-items: center; }
 .file-preview-actions { display:flex; gap: 12px; align-items:center; }
@@ -1531,7 +1531,7 @@
 }
 
 .workout-create-cancel {
-  border: 1px solid light-dark(#dbe3ec, #343a41);
+  border: 1px solid light-dark(#dbe3ec, #233658);
   background: light-dark(#fff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
 }
@@ -1628,7 +1628,7 @@
   }
 
   &:hover {
-    background: light-dark(#f8fafc, #171a1f);
+    background: light-dark(#f8fafc, #10192a);
   }
 
   &--active {
@@ -1727,7 +1727,7 @@
 
 .date-range-chip {
   border: 1px solid light-dark(#d8e2ec, #333b43);
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#475569, #bfc5ce);
   border-radius: 999px;
   padding: 7px 12px;
@@ -1798,7 +1798,7 @@
     }
 
     &:hover {
-      background: light-dark(#f8fafc, #171a1f);
+      background: light-dark(#f8fafc, #10192a);
     }
   }
 
@@ -1882,7 +1882,7 @@
   min-width: 22px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: light-dark(#f1f5f9, #262b31);
+  background: light-dark(#f1f5f9, #1a2842);
   color: light-dark(#475569, #bfc5ce);
   font-size: 12px;
   font-weight: 700;
@@ -1923,7 +1923,7 @@
   width: 100%;
   height: 48px;
   padding-block: 0 0; padding-inline: 48px 16px;
-  border: 1px solid light-dark(#dfe7ef, #333940);
+  border: 1px solid light-dark(#dfe7ef, #223556);
   border-radius: 10px;
   background: light-dark(#fff, #121e32);
   font-size: 14px;
@@ -1998,14 +1998,14 @@
 }
 
 .programs-table--cap .table-header {
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#64748b, #a5abb4);
 }
 
 .programs-table--cap .program-row {
   min-height: 76px;
   align-items: center;
-  border-bottom: 1px solid light-dark(#eef2f7, #32363c);
+  border-bottom: 1px solid light-dark(#eef2f7, #213352);
 }
 
 .programs-table--cap .program-row:last-child {
@@ -2169,7 +2169,7 @@
       cursor: pointer;
 
       &:hover {
-        background: light-dark(#f8fafc, #171a1f);
+        background: light-dark(#f8fafc, #10192a);
         color: light-dark(#0f172a, #e8ecf6);
       }
 
@@ -2381,7 +2381,7 @@
     min-width: 84px !important;
     height: 38px !important;
     border-radius: 4px !important;
-    border: 1px solid light-dark(#d1d5db, #3a3d42) !important;
+    border: 1px solid light-dark(#d1d5db, #25395c) !important;
     background: light-dark(#f9fafb, #0f1a2c) !important;
     color: light-dark(#111827, #e8ecf6) !important;
     font-size: 13px !important;
@@ -2404,7 +2404,7 @@
 
 .import-workout-head {
   padding: 28px 32px 24px !important;
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-bottom: 1px solid light-dark(#edf0f3, #213353) !important;
   display: flex !important;
   justify-content: space-between !important;
   gap: 18px !important;
@@ -2527,7 +2527,7 @@
   display: flex !important;
   align-items: center !important;
   gap: 12px !important;
-  background: light-dark(#f8fbff, #181b1f) !important;
+  background: light-dark(#f8fbff, #10192b) !important;
   border: 1px solid light-dark(#dbeafe, #313943) !important;
   color: light-dark(#475569, #bfc5ce) !important;
   border-radius: 10px !important;
@@ -2546,7 +2546,7 @@
   margin-top: auto !important;
   padding: 16px 32px 24px !important;
   min-height: 92px !important;
-  border-top: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-top: 1px solid light-dark(#edf0f3, #213353) !important;
   background: light-dark(#ffffff, #121e32) !important;
   display: flex !important;
   align-items: center !important;
@@ -2628,7 +2628,7 @@
 
 /* Import modal: assign clients section */
 .import-assign-section {
-  border-top: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-top: 1px solid light-dark(#edf0f3, #213353) !important;
   padding-top: 26px !important;
 }
 
@@ -2689,8 +2689,8 @@
   align-items: center !important;
   justify-content: space-between !important;
   gap: 18px !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
-  border: 1px solid light-dark(#eef2f7, #32363c) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
+  border: 1px solid light-dark(#eef2f7, #213352) !important;
   border-radius: 10px !important;
   padding: 18px !important;
 
@@ -2769,7 +2769,7 @@
   padding: 16px 18px !important;
   border: 1px solid light-dark(#dbeafe, #313943) !important;
   border-radius: 12px !important;
-  background: light-dark(#f8fbff, #181b1f) !important;
+  background: light-dark(#f8fbff, #10192b) !important;
 }
 
 .file-assign-icon {
@@ -2832,12 +2832,12 @@
 .programs-table--cap .program-row {
   min-height: 68px !important;
   padding: 13px 24px !important;
-  border-bottom: 1px solid light-dark(#edf2f7, #33363a) !important;
+  border-bottom: 1px solid light-dark(#edf2f7, #213352) !important;
   background: light-dark(#ffffff, #121e32) !important;
 }
 
 .programs-table--cap .program-row:hover {
-  background: light-dark(#fbfdff, #1c2024) !important;
+  background: light-dark(#fbfdff, #131e31) !important;
 }
 
 .programs-table--cap .program-icon {
@@ -2885,7 +2885,7 @@
 }
 
 .programs-table--cap .action-btn:hover {
-  background: light-dark(#fbfdff, #1c2024) !important;
+  background: light-dark(#fbfdff, #131e31) !important;
   border-color: light-dark(#c8d8e8, #343e47) !important;
 }
 
@@ -2900,7 +2900,7 @@
   align-items: center !important;
   gap: 6px !important;
   padding: 20px 24px 8px !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   border-top: 1px solid light-dark(#dbe7f2, #313a43) !important;
 }
 
@@ -2912,7 +2912,7 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border: 1px solid light-dark(#d6dde8, #363b44) !important;
+  border: 1px solid light-dark(#d6dde8, #24385a) !important;
   background: light-dark(#ffffff, #121e32) !important;
   color: light-dark(#4b5563, #bfc5cd) !important;
   border-radius: 6px !important;
@@ -2928,7 +2928,7 @@
 
 .pagination .page-btn:disabled {
   color: light-dark(#c4cbd6, #7c828a) !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   cursor: not-allowed !important;
 }
 
@@ -3005,8 +3005,8 @@
 .library-back-btn { display: none; }
 
 @media (max-width: 900px) {
-  .page-container { min-height: 100%; height: auto; background: light-dark(#f7f9fc, #171a1e); }
-  .page-container > .page-header { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center !important; gap: 12px !important; min-height: 82px; padding: 18px 14px !important; border-bottom: 1px solid light-dark(#e5eaf0, #34383d); }
+  .page-container { min-height: 100%; height: auto; background: light-dark(#f7f9fc, #101829); }
+  .page-container > .page-header { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center !important; gap: 12px !important; min-height: 82px; padding: 18px 14px !important; border-bottom: 1px solid light-dark(#e5eaf0, #223455); }
   .library-back-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; background: light-dark(#fff, #121e32); color: light-dark(#536887, #afb5bd); }
   .library-back-btn i-feather { width: 15px; height: 15px; }
   .page-header .header-content { min-width: 0; }

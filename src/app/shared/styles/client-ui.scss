@@ -7,9 +7,9 @@
   // ClientThemeService replaces them with the coach's theme, light or dark.
   --yc-primary: #0c86c8;
   --yc-secondary: light-dark(#070d12, #e8ecef);
-  --yc-background: light-dark(#f4f6f9, #13171a);
-  --yc-surface: light-dark(#ffffff, #1d2124);
-  --yc-card-surface: light-dark(#f8f8f8, #181c20);
+  --yc-background: light-dark(#f4f6f9, #0e1524);
+  --yc-surface: light-dark(#ffffff, #141e32);
+  --yc-card-surface: light-dark(#f8f8f8, #111a2c);
   --yc-text-primary: light-dark(#0f1b2d, #e8ecef);
   --yc-text-secondary: light-dark(#546175, #acb2b6);
   --yc-text-hint: light-dark(#7d889b, #858a8e);
@@ -19,12 +19,12 @@
   --yc-error-light: light-dark(#fee2e2, #3e2729);
   --yc-warning: #f59e0b;
   --yc-warning-light: light-dark(#fff3e0, #3f3520);
-  --yc-border: light-dark(#e5e7eb, #33393d);
-  --yc-divider: light-dark(#eeeeee, #2c3135);
+  --yc-border: light-dark(#e5e7eb, #223455);
+  --yc-divider: light-dark(#eeeeee, #1d2d4a);
   --yc-button-text: #ffffff;
   --yc-selected-tab-bg: light-dark(#e8f3fa, #193545);
   --yc-active-bg: light-dark(#0f1b2d, #3a4a57);
-  --yc-hairline: light-dark(#e8ebf0, #2c3135);
+  --yc-hairline: light-dark(#e8ebf0, #1d2d4a);
   --yc-shadow-card: 0 2px 10px light-dark(rgba(15, 27, 45, 0.035), rgba(0, 0, 0, 0.35));
   // Fixed status colors of the mobile chips.
   --yc-done: #1e8e4e;
@@ -237,7 +237,7 @@ a.yc-card,
   transition: background-color 0.15s ease;
 
   &:hover {
-    background: light-dark(#fafbfc, #181b1f);
+    background: light-dark(#fafbfc, #10192b);
   }
 }
 
@@ -345,7 +345,7 @@ a.yc-card,
   height: 44px;
   padding: 4px;
   border-radius: 12px;
-  background: light-dark(#edf0f4, #272b2f);
+  background: light-dark(#edf0f4, #1a2841);
 
   button {
     flex: 1;
@@ -381,7 +381,7 @@ a.yc-card,
     min-width: 20px;
     padding: 1.5px 6px;
     border-radius: 99px;
-    background: light-dark(#d5dae2, #33373e);
+    background: light-dark(#d5dae2, #223454);
     color: var(--yc-text-secondary);
     font-size: 11.5px;
     font-weight: 700;
@@ -471,7 +471,7 @@ a.yc-card,
     color: var(--yc-surface);
 
     &:disabled {
-      background: light-dark(#e6eaf0, #2b2e33);
+      background: light-dark(#e6eaf0, #1c2b47);
       color: var(--yc-text-hint);
     }
   }
@@ -668,7 +668,7 @@ textarea.yc-input {
     height: 4px;
     margin: 0 auto 14px;
     border-radius: 3px;
-    background: light-dark(#dce0e6, #313439);
+    background: light-dark(#dce0e6, #20314f);
   }
 
   &__row {
@@ -719,7 +719,7 @@ textarea.yc-input {
 // Divider row used in grouped lists.
 .yc-divider {
   height: 1px;
-  background: light-dark(#eff1f4, #13171b);
+  background: light-dark(#eff1f4, #0e1524);
   border: 0;
   margin: 0;
 }
@@ -727,7 +727,7 @@ textarea.yc-input {
 .yc-progress {
   height: 6px;
   border-radius: 99px;
-  background: light-dark(#edf0f4, #272b2f);
+  background: light-dark(#edf0f4, #1a2841);
   overflow: hidden;
 
   > span {

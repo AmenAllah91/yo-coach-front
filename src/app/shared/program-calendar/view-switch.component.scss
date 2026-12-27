@@ -1,7 +1,7 @@
 /* « Liste | Calendrier » : deux boutons dans un cadre gris, celui qui est choisi en blanc. */
 :host { display: inline-flex; flex: 0 0 auto; }
 .vs { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 10px;
-  background: light-dark(#f1f5f9, #171a1e); }
+  background: light-dark(#f1f5f9, #101829); }
 .vs__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
   color: light-dark(#475569, #bfc5ce); font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
   transition: background-color .15s, color .15s, box-shadow .15s; }

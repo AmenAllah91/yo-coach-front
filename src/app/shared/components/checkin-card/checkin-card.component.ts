@@ -39,7 +39,7 @@ export type CheckinCardTone = 'warning' | 'success' | 'danger' | 'info' | 'neutr
     .ci-card {
       --tone: light-dark(#64748b, #a5abb4); --tone-soft: rgba(100, 116, 139, .1);
       display: flex; align-items: center; gap: 12px; min-width: 0;
-      padding: 10px 10px 10px 10px; background: light-dark(#fff, #121e32); border: 1px solid light-dark(#e5e9f0, #35383d); border-radius: 12px;
+      padding: 10px 10px 10px 10px; background: light-dark(#fff, #121e32); border: 1px solid light-dark(#e5e9f0, #223555); border-radius: 12px;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
     .ci-card[data-tone='warning'] { --tone: #c47a12; --tone-soft: rgba(196, 122, 18, .1); }

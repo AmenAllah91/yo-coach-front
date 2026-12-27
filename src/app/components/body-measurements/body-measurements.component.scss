@@ -54,7 +54,7 @@
 .measurement-search {
   position: relative;
   padding: 16px;
-  border-bottom: 1px solid light-dark(#eef2f7, #32363c);
+  border-bottom: 1px solid light-dark(#eef2f7, #213352);
 }
 
 .measurement-search i {
@@ -102,7 +102,7 @@
 }
 
 .measurement-type.active {
-  background: light-dark(#f0f2f6, #14171b);
+  background: light-dark(#f0f2f6, #0e1625);
   color: light-dark(#111827, #e8ecf6);
 }
 
@@ -263,7 +263,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: light-dark(#f0f2f6, #14171b);
+  background: light-dark(#f0f2f6, #0e1625);
   color: light-dark(#9ca3af, #8c9199);
 }
 
@@ -320,7 +320,7 @@
   font: inherit;
   font-weight: 700;
   background: light-dark(#ffffff, #121e32);
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   border-radius: 10px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -369,7 +369,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 20px;
-  border-bottom: 1px solid light-dark(#eef2f7, #32363c);
+  border-bottom: 1px solid light-dark(#eef2f7, #213352);
 }
 
 .measurement-modal-header h3 {
@@ -539,7 +539,7 @@
 @media (max-width: 768px) {
   .measurements-page {
     padding: 10px;
-    background: light-dark(#f8fafc, #171a1f);
+    background: light-dark(#f8fafc, #10192a);
   }
 
   .measurements-shell {
@@ -555,7 +555,7 @@
     padding: 10px;
     border-radius: 16px;
     background: light-dark(#ffffff, #121e32);
-    border: 1px solid light-dark(#e5eaf0, #34383d);
+    border: 1px solid light-dark(#e5eaf0, #223455);
   }
 
   .measurement-search {
@@ -573,7 +573,7 @@
     height: 42px;
     border-radius: 12px;
     padding-inline-start: 38px;
-    background: light-dark(#f4f7fb, #16191e);
+    background: light-dark(#f4f7fb, #0f1828);
     font-size: 12px;
   }
 
@@ -613,8 +613,8 @@
     border-radius: 12px;
     font-size: 12px;
     font-weight: 800;
-    background: light-dark(#f8fafc, #171a1f);
-    border: 1px solid light-dark(#eef2f7, #32363c);
+    background: light-dark(#f8fafc, #10192a);
+    border: 1px solid light-dark(#eef2f7, #213352);
     color: light-dark(#111827, #e8ecf6);
     white-space: nowrap;
   }
@@ -733,7 +733,7 @@
 .measurement-type.active {
   color: light-dark(#111827, #e8ecf6);
   font-weight: 500;
-  background: light-dark(#f1f3f6, #14181c);
+  background: light-dark(#f1f3f6, #0e1626);
 }
 
 /* Page title */
@@ -924,7 +924,7 @@
   align-items: center;
   gap: 4px 12px;
   padding: 6px 0;
-  border-top: 1px solid light-dark(#eef2f7, #2c3036);
+  border-top: 1px solid light-dark(#eef2f7, #1d2d4a);
 }
 
 .batch-row__name {
@@ -1090,7 +1090,7 @@
 
 .chart-header .curve-change--flat {
   color: light-dark(#6b7280, #a7abb4);
-  background: light-dark(#f3f4f6, #24282d);
+  background: light-dark(#f3f4f6, #18263d);
 }
 
 /* The top of the card when a period is chosen: « Évolution du 3 sept. au 26 nov. », « −3,2 kg », « de 88,1 à 84,9 kg ». */

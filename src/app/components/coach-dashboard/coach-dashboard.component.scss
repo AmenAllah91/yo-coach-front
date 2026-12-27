@@ -31,7 +31,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   height: 34px; padding: 0 12px; border: 1px solid $line-strong; border-radius: 7px;
   background: light-dark(#fff, #121e32); color: $ink; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
-  &:hover { background: light-dark(#f8fafc, #171a1f); border-color: light-dark(#94a3b8, #495669); }
+  &:hover { background: light-dark(#f8fafc, #10192a); border-color: light-dark(#94a3b8, #495669); }
   i-feather { width: 14px; height: 14px; }
 }
 
@@ -147,7 +147,7 @@
   &[data-level='good'] { color: light-dark(#15803d, #4ade80); }
 
   &--pending span {
-    display: block; width: 42px; height: 22px; border-radius: 6px; background: light-dark(#eef2f6, #14171b);
+    display: block; width: 42px; height: 22px; border-radius: 6px; background: light-dark(#eef2f6, #0e1625);
     animation: pulse 1.4s ease-in-out infinite;
   }
 }
@@ -203,7 +203,7 @@ app-widget-state { padding: 0 16px 12px; }
   text-align: start; cursor: pointer; transition: background .15s;
 
   &:nth-child(odd) { border-inline-end: 1px solid $line-soft; }
-  &:hover { background: light-dark(#fafcfd, #181b20); }
+  &:hover { background: light-dark(#fafcfd, #111a2b); }
   &:focus-visible { outline: 2px solid $brand; outline-offset: -2px; }
 
   &--zero .todo-count { color: $faint; }

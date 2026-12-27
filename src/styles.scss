@@ -166,7 +166,7 @@ body {
 }
 
 .navbar .dropdown-menu .dropdown-item:hover {
-  background-color: light-dark(#f9f9f9, #171a1f);
+  background-color: light-dark(#f9f9f9, #10192a);
 }
 
 /* Notifications Badge */
@@ -198,7 +198,7 @@ body .page-header {
   justify-content: space-between !important;
   gap: clamp(0.75rem, 2vw, 1.5rem) !important;
   margin-bottom: 0 !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   border-bottom: 0.0625rem solid light-dark(#dce5ef, #333a42) !important;
 }
 
@@ -243,7 +243,7 @@ body .page-header > .back-btn {
 }
 
 body .page-header > .back-btn:hover {
-  background: light-dark(#edf3f8, #13171b);
+  background: light-dark(#edf3f8, #0e1524);
 }
 
 body .page-header > .back-btn i-feather,
@@ -291,7 +291,7 @@ body .page-header.page-header.page-header {
   align-items: flex-start !important;
   gap: clamp(0.75rem, 2vw, 1.5rem) !important;
   margin-bottom: 0 !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   border-bottom: 0.0625rem solid light-dark(#dce5ef, #333a42) !important;
 }
 
@@ -381,7 +381,7 @@ body .group-actions .action-btn:hover,
 body .programs-table .action-btn:hover,
 body .meals-table .action-btn:hover,
 body .table-wrap .action-btn:hover {
-  background: light-dark(#fbfdff, #1c2024) !important;
+  background: light-dark(#fbfdff, #131e31) !important;
   border-color: light-dark(#c8d8e8, #343e47) !important;
   color: light-dark(#020c20, #e9eff9) !important;
 }
@@ -468,7 +468,7 @@ body .group-actions .dropdown-item:hover,
 body .programs-table .dropdown-item:hover,
 body .meals-table .dropdown-item:hover,
 body .table-wrap .dropdown-item:hover {
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   color: light-dark(#0f172a, #e8ecf6) !important;
 }
 
@@ -633,7 +633,7 @@ body .app-page-back {
   padding: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: light-dark(#eef2f6, #14171b) !important;
+  background: light-dark(#eef2f6, #0e1625) !important;
   color: light-dark(#53677d, #b0b7bf) !important;
   /* The icon is provided by ::before. Keep legacy raw arrow text from
      rendering beside it if an older template still contains one. */
@@ -960,7 +960,7 @@ body :is(
   .table-wrap
 ) {
   overflow: visible !important;
-  border: 1px solid light-dark(#e1e6ec, #35393e) !important;
+  border: 1px solid light-dark(#e1e6ec, #223556) !important;
   border-radius: 9px !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 3px 12px rgba(15, 23, 42, .07) !important;
@@ -975,9 +975,9 @@ body :is(
 ) > :is(.table-header, .table-head),
 body .table-wrap thead {
   min-height: 52px !important;
-  border-bottom: 1px solid light-dark(#dfe4ea, #363a3e) !important;
+  border-bottom: 1px solid light-dark(#dfe4ea, #233657) !important;
   border-radius: 9px 9px 0 0 !important;
-  background: light-dark(#f8f9fb, #171a1f) !important;
+  background: light-dark(#f8f9fb, #10192a) !important;
   color: light-dark(#5e6f83, #a9b0b8) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
@@ -998,7 +998,7 @@ body :is(
 ),
 body .table-wrap tbody tr {
   min-height: 78px !important;
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-bottom: 1px solid light-dark(#edf0f3, #213353) !important;
   background: light-dark(#fff, #121e32) !important;
   font-weight: 400 !important;
 }
@@ -1016,7 +1016,7 @@ body :is(
   .client-row
 ):hover,
 body .table-wrap tbody tr:hover {
-  background: light-dark(#fbfdfe, #1c2024) !important;
+  background: light-dark(#fbfdfe, #131e31) !important;
 }
 
 body :is(
@@ -1048,7 +1048,7 @@ body .table-wrap :is(.action-btn, .actions-btn) {
   min-width: 96px !important;
   height: 40px !important;
   padding: 0 12px !important;
-  border: 1px solid light-dark(#d7dee7, #363b42) !important;
+  border: 1px solid light-dark(#d7dee7, #24375a) !important;
   border-radius: 6px !important;
   background: light-dark(#fff, #121e32) !important;
   color: light-dark(#33465b, #ccd3dc) !important;
@@ -1066,7 +1066,7 @@ body :is(
 ) :is(.action-btn, .actions-btn):hover,
 body .table-wrap :is(.action-btn, .actions-btn):hover {
   border-color: light-dark(#c8d2dd, #363f47) !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   color: light-dark(#24374d, #dae1ea) !important;
 }
 
@@ -1090,7 +1090,7 @@ body .meals-page .meals-table,
 body .website-leads-container .plans-table,
 body .forms-page .table-wrap {
   overflow: visible !important;
-  border: 1px solid light-dark(#e1e6ec, #35393e) !important;
+  border: 1px solid light-dark(#e1e6ec, #223556) !important;
   border-radius: 9px !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 3px 12px rgba(15, 23, 42, .07) !important;
@@ -1101,9 +1101,9 @@ body .meals-page .meals-table > .table-header,
 body .website-leads-container .plans-table > .table-header,
 body .forms-page .table-wrap thead {
   min-height: 52px !important;
-  border-bottom: 1px solid light-dark(#dfe4ea, #363a3e) !important;
+  border-bottom: 1px solid light-dark(#dfe4ea, #233657) !important;
   border-radius: 9px 9px 0 0 !important;
-  background: light-dark(#f8f9fb, #171a1f) !important;
+  background: light-dark(#f8f9fb, #10192a) !important;
   color: light-dark(#5e6f83, #a9b0b8) !important;
   font-weight: 500 !important;
 }
@@ -1113,7 +1113,7 @@ body .meals-page .meals-table > .table-row,
 body .website-leads-container .plans-table > .table-row,
 body .forms-page .table-wrap tbody tr {
   min-height: 78px !important;
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-bottom: 1px solid light-dark(#edf0f3, #213353) !important;
   background: light-dark(#fff, #121e32) !important;
   font-weight: 400 !important;
 }
@@ -1133,7 +1133,7 @@ body .forms-page .table-wrap :is(.action-btn, .actions-btn) {
   width: auto !important;
   height: 40px !important;
   padding: 0 12px !important;
-  border: 1px solid light-dark(#d7dee7, #363b42) !important;
+  border: 1px solid light-dark(#d7dee7, #24375a) !important;
   border-radius: 6px !important;
   background: light-dark(#fff, #121e32) !important;
   color: light-dark(#33465b, #ccd3dc) !important;
@@ -1151,7 +1151,7 @@ body .meals-page.meals-page .meals-table.meals-table > .table-header,
 body .website-leads-container.website-leads-container .plans-table.plans-table > .table-header {
   min-height: 52px !important;
   height: 52px !important;
-  background: light-dark(#f8f9fb, #171a1f) !important;
+  background: light-dark(#f8f9fb, #10192a) !important;
   color: light-dark(#5e6f83, #a9b0b8) !important;
   font-weight: 500 !important;
 }
@@ -1163,7 +1163,7 @@ body .meals-page.meals-page .meals-table.meals-table > .table-row,
 body .website-leads-container.website-leads-container .plans-table.plans-table > .table-row {
   min-height: 78px !important;
   background: light-dark(#fff, #121e32) !important;
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-bottom: 1px solid light-dark(#edf0f3, #213353) !important;
   font-weight: 400 !important;
 }
 
@@ -1176,7 +1176,7 @@ body .website-leads-container.website-leads-container .plans-table.plans-table .
   width: auto !important;
   height: 40px !important;
   padding: 0 12px !important;
-  border: 1px solid light-dark(#d7dee7, #363b42) !important;
+  border: 1px solid light-dark(#d7dee7, #24375a) !important;
   border-radius: 6px !important;
   background: light-dark(#fff, #121e32) !important;
   color: light-dark(#33465b, #ccd3dc) !important;
@@ -1198,14 +1198,14 @@ body .page .page-header .header-left p {
 }
 
 body .page .card {
-  border: 1px solid light-dark(#e1e6ec, #35393e) !important;
+  border: 1px solid light-dark(#e1e6ec, #223556) !important;
   border-radius: 9px !important;
   background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 3px 12px rgba(15, 23, 42, .07) !important;
 }
 
 body .page .card .row {
-  border-bottom: 1px solid light-dark(#edf0f3, #32373d) !important;
+  border-bottom: 1px solid light-dark(#edf0f3, #213353) !important;
   background: light-dark(#fff, #121e32) !important;
   font-weight: 400 !important;
 }
@@ -1317,7 +1317,7 @@ body .table-wrap thead th:last-child {
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid light-dark(#e2e8f0, #24344c);
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: light-dark(#334155, #d1d7e0);
 }
 .np-main > .np-locked,
@@ -1369,9 +1369,9 @@ html body app-root app-client-programs .cp .cp-day .cp-day-name[class][class][cl
 @import './app/shared/styles/rtl';
 
 /* Exercice sans image (2026-12-07) : le « yo » de YoCoach, pâle, au centre de la case (shared/yo-fallback.directive.ts). */
-.yo-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: light-dark(#eef2f6, #23272c); }
+.yo-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: light-dark(#eef2f6, #18253c); }
 .yo-ph > img.yo-ph__logo { width: 44% !important; max-width: 72px; height: auto !important; opacity: 0.5; object-fit: contain !important; }
-img.yo-img { box-sizing: border-box; object-fit: contain !important; padding: 18%; background: light-dark(#eef2f6, #23272c); opacity: 0.6; }
+img.yo-img { box-sizing: border-box; object-fit: contain !important; padding: 18%; background: light-dark(#eef2f6, #18253c); opacity: 0.6; }
 
 /* Envoi d'un fichier PDF / Excel qui remplace l'ancien (2026-12-23) : « Envoi… 42 % » en bas de l'écran, partout pareil. */
 .library-upload-progress {

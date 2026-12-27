@@ -123,7 +123,7 @@
     max-width: 100% !important;
     min-height: 100vh !important;
     overflow-x: hidden !important;
-    background: light-dark(#f7f9fb, #171a1e) !important;
+    background: light-dark(#f7f9fb, #101829) !important;
   }
 
   .np-root .np-shell {
@@ -149,7 +149,7 @@
     height: 100dvh !important;
     margin: 0 !important;
     border: 0 !important;
-    border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
+    border-inline-start: 1px solid light-dark(#dce4ec, #233657) !important;
     border-radius: 0 !important;
     background: light-dark(#fff, #121e32) !important;
     box-shadow: -14px 0 36px rgba(15, 23, 42, .16) !important;
@@ -186,7 +186,7 @@
     justify-content: center !important;
     border: 0 !important;
     border-radius: 8px !important;
-    background: light-dark(#f4f7fa, #16191d) !important;
+    background: light-dark(#f4f7fa, #0f1828) !important;
     color: light-dark(#405b7d, #98b6dc) !important;
   }
 
@@ -215,7 +215,7 @@
     margin: 0 !important;
     padding: 10px 10px 96px !important;
     overflow: visible !important;
-    background: light-dark(#f7f9fb, #171a1e) !important;
+    background: light-dark(#f7f9fb, #101829) !important;
     box-sizing: border-box !important;
   }
 
@@ -319,7 +319,7 @@
     gap: 8px !important;
     padding: 10px !important;
     border-radius: 8px !important;
-    background: light-dark(#f8fafc, #171a1f) !important;
+    background: light-dark(#f8fafc, #10192a) !important;
   }
 
   .np-root .wkex-sets__cell:not(.wkex-sets__cell--idx):not(:last-child) {

@@ -132,7 +132,7 @@
 }
 
 .picture-card {
-  background: linear-gradient(135deg, light-dark(#ffffff, #121e32) 0%, light-dark(#f8fafc, #171a1f) 100%);
+  background: linear-gradient(135deg, light-dark(#ffffff, #121e32) 0%, light-dark(#f8fafc, #10192a) 100%);
   border: 1.5px solid light-dark(#e5e7eb, #24344c);
   border-radius: 0.75rem;
   overflow: hidden;
@@ -280,7 +280,7 @@
 
 
 // Dimensions and breakpoints from the progress tracking reference.
-.page { background: light-dark(#f6f8fa, #161a1e); padding: 24px; }
+.page { background: light-dark(#f6f8fa, #101829); padding: 24px; }
 .header { padding-top: 0; margin-bottom: 32px; align-items: flex-start; }
 .header-content { flex: 1; }
 .h1 { font-size: 30px; line-height: 36px; letter-spacing: -.75px; margin: 0 0 4px; }
@@ -308,7 +308,7 @@
 .picture-note { font-size: 12px; line-height: 19.5px; color: light-dark(#64748b, #a5abb4); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .weight-change, .starting-point { align-self: flex-start; margin-top: auto; padding: 4px 10px; border-radius: 9999px; background: light-dark(#eff9ff, #1e303a); color: light-dark(#087caf, #5ab9ef); font-size: 12px; font-weight: 600; line-height: 16px; }
 .weight-change--up { color: light-dark(#a16207, #e19e54); background: light-dark(#fffbeb, #332c12); }
-.starting-point { color: light-dark(#64748b, #a5abb4); background: light-dark(#f8fafc, #171a1f); }
+.starting-point { color: light-dark(#64748b, #a5abb4); background: light-dark(#f8fafc, #10192a); }
 @media (min-width: 1280px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1536px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 768px) {
@@ -527,7 +527,7 @@
   overflow-y: auto;
   padding: 16px;
   border-inline-end: 1px solid var(--cmp-border);
-  background: light-dark(#f8fafc, #191d21);
+  background: light-dark(#f8fafc, #111b2d);
   scrollbar-width: thin;
 }
 
@@ -712,7 +712,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: 10px;
-  background: light-dark(#f1f5f9, #121518);
+  background: light-dark(#f1f5f9, #0d1421);
 
   img {
     display: block;

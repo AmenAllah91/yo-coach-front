@@ -97,7 +97,7 @@
   display: inline-flex; align-items: center; gap: 5px;
   height: 28px; padding: 0 10px; border: 1px solid $line-strong; border-radius: 6px;
   background: light-dark(#fff, #121e32); color: $ink; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
-  &:hover:not(:disabled) { background: light-dark(#f8fafc, #171a1f); border-color: light-dark(#94a3b8, #495669); }
+  &:hover:not(:disabled) { background: light-dark(#f8fafc, #10192a); border-color: light-dark(#94a3b8, #495669); }
   &:disabled { opacity: .6; cursor: wait; }
   i-feather { width: 13px; height: 13px; }
 

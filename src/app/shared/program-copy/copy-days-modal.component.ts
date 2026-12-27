@@ -183,10 +183,10 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
       position: relative; height: 40px; border-radius: 9px; border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32);
       color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color .12s, border-color .12s;
     }
-    .cd__day:hover:not(:disabled) { border-color: light-dark(#93c5fd, #2a4a6c); background: light-dark(#f8fbff, #181b1f); }
+    .cd__day:hover:not(:disabled) { border-color: light-dark(#93c5fd, #2a4a6c); background: light-dark(#f8fbff, #10192b); }
     .cd__day.is-on { border-color: #0c86c8; background: #0c86c8; color: #fff; }
     .cd__day.is-source { border: 2px solid #0c86c8; background: light-dark(#e8f3fa, #20323d); color: light-dark(#0c86c8, #4fb5fa); cursor: default; }
-    .cd__day.is-locked { border-style: dashed; background: light-dark(#f8fafc, #171a1f); color: light-dark(#94a3b8, #8c919a); cursor: not-allowed; }
+    .cd__day.is-locked { border-style: dashed; background: light-dark(#f8fafc, #10192a); color: light-dark(#94a3b8, #8c919a); cursor: not-allowed; }
     .cd__lock { width: 14px; height: 14px; }
     .cd__lock--legend { width: 13px; height: 13px; color: light-dark(#94a3b8, #8c919a); }
     .cd__dot { position: absolute; top: 5px; inset-inline-end: 5px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
@@ -203,7 +203,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__week small { color: light-dark(#64748b, #a5abb4); font-size: 12.5px; }
     .cd__week.is-on { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
     .cd__week.is-source { border: 2px solid #0c86c8; background: light-dark(#e8f3fa, #20323d); color: light-dark(#0c86c8, #4fb5fa); cursor: default; }
-    .cd__week:disabled:not(.is-source) { border-style: dashed; background: light-dark(#f8fafc, #171a1f); color: light-dark(#94a3b8, #8c919a); cursor: not-allowed; }
+    .cd__week:disabled:not(.is-source) { border-style: dashed; background: light-dark(#f8fafc, #10192a); color: light-dark(#94a3b8, #8c919a); cursor: not-allowed; }
     .cd__check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid light-dark(#cbd5e1, #363e47); display: grid; place-items: center; color: transparent; }
     .cd__check i-feather { width: 14px; height: 14px; }
     .cd__week.is-on .cd__check { border-color: #0c86c8; background: #0c86c8; color: #fff; }
@@ -213,7 +213,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
 
     .cd__replace { display: flex; align-items: center; gap: 8px; margin: 0; color: light-dark(#334155, #d4d8de); font-size: 13.5px; cursor: pointer; }
     .cd__replace input { width: 16px; height: 16px; margin: 0; accent-color: #0c86c8; cursor: pointer; }
-    .cd__foot { border-top: 1px solid light-dark(#eef2f6, #32363c); padding: 14px 22px 18px; display: grid; gap: 12px; }
+    .cd__foot { border-top: 1px solid light-dark(#eef2f6, #213352); padding: 14px 22px 18px; display: grid; gap: 12px; }
     .cd__warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 9px; background: light-dark(#fffbeb, #332c12); color: light-dark(#92400e, #f4996c); font-size: 13px; }
     .cd__warn i-feather { flex: 0 0 auto; width: 16px; height: 16px; }
     .cd__warn--info { background: light-dark(#eff6ff, #242f3d); color: light-dark(#1e40af, #9fbdff); }

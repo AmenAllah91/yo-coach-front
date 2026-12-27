@@ -34,7 +34,7 @@
 
   &:hover { border-color: light-dark(#94a3b8, #495669); }
   &.is-single { cursor: default; &:hover { border-color: light-dark(#e2e8f0, #24344c); } }
-  &.is-off { background: light-dark(#f8fafc, #171a1f); .ac-avatar, .ac-name, .ac-line { opacity: 0.55; } }
+  &.is-off { background: light-dark(#f8fafc, #10192a); .ac-avatar, .ac-name, .ac-line { opacity: 0.55; } }
 
   &--compact { align-items: center; padding: 8px 12px; }
 }

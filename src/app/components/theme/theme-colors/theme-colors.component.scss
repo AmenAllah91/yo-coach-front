@@ -17,7 +17,7 @@
 .brand-page {
   min-height: var(--brand-page-height);
   padding: 24px 28px 32px;
-  background: light-dark(#f6f8fb, #171a1f);
+  background: light-dark(#f6f8fb, #10192a);
   color: var(--brand-ink);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -111,7 +111,7 @@
   padding: 18px;
   border: 2px dashed light-dark(#cbd5e1, #444b54);
   border-radius: 12px;
-  background: light-dark(#f8fafc, #191d22);
+  background: light-dark(#f8fafc, #121b2e);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -169,7 +169,7 @@
 .logo-drop__spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid light-dark(#dbe3ec, #3a4048);
+  border: 3px solid light-dark(#dbe3ec, #273c61);
   border-top-color: var(--brand-blue);
 }
 
@@ -359,7 +359,7 @@
   gap: 12px;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid light-dark(#eef2f7, #32363c);
+  border-bottom: 1px solid light-dark(#eef2f7, #213352);
   font-size: 13px;
 }
 
@@ -474,7 +474,7 @@
 .preview-loading__spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid light-dark(#dbe3ec, #3a4048);
+  border: 3px solid light-dark(#dbe3ec, #273c61);
   border-top-color: #39aeef;
 }
 
@@ -515,7 +515,7 @@
   padding: 4px;
   border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 999px;
-  background: light-dark(#ffffff, #181c20);
+  background: light-dark(#ffffff, #111a2c);
 
   button {
     display: inline-flex;

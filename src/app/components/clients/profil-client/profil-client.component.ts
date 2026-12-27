@@ -1085,7 +1085,7 @@ export class ProfilClientComponent implements OnDestroy {
     });
     const value: NutritionMacroShares = {
       items: defs.map((def, index) => ({ ...def, percent: percents[index] })),
-      gradient: total ? `conic-gradient(${stops.join(', ')})` : 'light-dark(#e5e7eb, #33393d)',
+      gradient: total ? `conic-gradient(${stops.join(', ')})` : 'light-dark(#e5e7eb, #223455)',
     };
     this.macroSharesCache = { key, value };
     return value;

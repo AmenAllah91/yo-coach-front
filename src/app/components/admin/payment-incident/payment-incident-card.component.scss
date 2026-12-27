@@ -15,7 +15,7 @@ input[type='number'] { max-width: 120px; }
 .primary-btn, .danger-btn, .secondary-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 9px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; &:disabled { opacity: .5; cursor: default; } }
 .primary-btn { border: 0; background: #109ac5; color: #fff; }
 .danger-btn { border: 0; background: #dc2626; color: #fff; }
-.secondary-btn { border: 1px solid light-dark(#d9e2ec, #343b42); background: light-dark(white, #121e32); color: light-dark(#334155, #d1d7e0); }
+.secondary-btn { border: 1px solid light-dark(#d9e2ec, #233759); background: light-dark(white, #121e32); color: light-dark(#334155, #d1d7e0); }
 .link { padding: 0; border: 0; background: none; color: light-dark(#0284c7, #4eb5fb); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .history-toggle { margin-top: 12px; }
 .incident-history { margin: 8px 0 0; padding-inline-start: 18px; font-size: 12px; color: light-dark(#334155, #d1d7e0); li { margin-bottom: 6px; } small { display: block; color: light-dark(#64748b, #a5abb4); overflow-wrap: anywhere; } }

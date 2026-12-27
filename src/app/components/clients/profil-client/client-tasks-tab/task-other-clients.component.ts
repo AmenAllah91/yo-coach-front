@@ -57,7 +57,7 @@ import { ChoiceClient, PickedClient, clientLabel, otherClients, togglePicked } f
     .toc__hint, .toc__note { margin: 0; color: light-dark(#64748b, #a5abb4); font-size: 12.5px; }
     .toc__note--error { color: light-dark(#b91c1c, #ff8275); }
     .toc__note button { margin-inline-start: 6px; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-    .toc__search { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid light-dark(#dbe3ea, #373d45); border-radius: 8px; background: light-dark(#fff, #171a1f); color: inherit; font-size: 13px; }
+    .toc__search { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid light-dark(#dbe3ea, #25395c); border-radius: 8px; background: light-dark(#fff, #10192a); color: inherit; font-size: 13px; }
     .toc__list { max-height: 180px; margin: 0; padding: 0; overflow: auto; list-style: none; }
     .toc__list label { display: flex; align-items: center; gap: 8px; padding: 6px 2px; font-size: 13px; cursor: pointer; }
     .toc__list input { width: 16px; height: 16px; flex: 0 0 auto; }

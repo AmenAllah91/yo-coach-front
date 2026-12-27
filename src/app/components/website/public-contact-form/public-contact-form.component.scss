@@ -9,7 +9,7 @@ $dark: light-dark(#05070a, #ecf1f6);
 $dark-hover: #1b2740;
 $ink: light-dark(#111827, #e8ecf6);
 $muted: light-dark(#718096, #9ca1aa);
-$line: light-dark(#dbe1e8, #363a40);
+$line: light-dark(#dbe1e8, #233758);
 $error: #dc2626;
 
 :host { display: block; min-height: 100vh; }
@@ -22,7 +22,7 @@ $error: #dc2626;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: $ink;
   font-size: 15px;
   line-height: 1.5;
@@ -171,7 +171,7 @@ input[type='text'], input[type='email'], input[type='tel'], textarea {
   display: block;
   width: 100%;
   padding-block: 10px 10px; padding-inline: 40px 12px;
-  border: 1px solid light-dark(#d6dce5, #373b43);
+  border: 1px solid light-dark(#d6dce5, #24385a);
   border-radius: 8px;
   background: light-dark(#fff, #121e32);
   color: $ink;
@@ -377,7 +377,7 @@ footer a { color: $muted; }
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
-  border: 1px solid light-dark(#d6dce5, #373b43);
+  border: 1px solid light-dark(#d6dce5, #24385a);
   border-radius: 10px;
   background: light-dark(#fff, #121e32);
   color: $ink;
@@ -421,7 +421,7 @@ footer a { color: $muted; }
 
   button {
     height: 44px;
-    border: 1px solid light-dark(#d6dce5, #373b43);
+    border: 1px solid light-dark(#d6dce5, #24385a);
     border-radius: 8px;
     background: light-dark(#fff, #121e32);
     color: $ink;
@@ -459,7 +459,7 @@ footer a { color: $muted; }
 .progress {
   height: 6px;
   border-radius: 99px;
-  background: light-dark(#edf1f5, #2a2f35);
+  background: light-dark(#edf1f5, #1c2c48);
   overflow: hidden;
 }
 .progress__bar { display: block; height: 100%; border-radius: inherit; background: $brand; transition: width .25s ease; }
@@ -591,7 +591,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 
 /* ----- Minimal: no photo, a big title, a lot of space, underlined fields. ----- */
 .public-page--minimal {
-  background: light-dark(#fff, #14171b);
+  background: light-dark(#fff, #0e1625);
 
   .contact-card {
     width: min(100%, 600px);
@@ -637,7 +637,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
     padding: 12px 14px;
     border: 0;
     border-radius: 10px;
-    background: light-dark(#f4f6f9, #1e2227);
+    background: light-dark(#f4f6f9, #152035);
     &:focus { box-shadow: 0 0 0 2px $brand; }
   }
   .submit { border-radius: 999px; }
@@ -660,7 +660,7 @@ button:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 @media (max-width: 680px) {
   .public-page--immersive:not(.public-page--preview) { padding: 0 12px 24px; background: #0d1116; }
   .public-page--immersive:not(.public-page--preview) .contact-card { margin-top: clamp(110px, 26vh, 220px); border-radius: 16px; }
-  .public-page--minimal:not(.public-page--preview) { background: light-dark(#fff, #14171b); }
+  .public-page--minimal:not(.public-page--preview) { background: light-dark(#fff, #0e1625); }
 }
 
 /* Inside the coach's editor: the full photo still shows around the card. */

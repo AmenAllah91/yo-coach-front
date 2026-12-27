@@ -52,7 +52,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   max-width: 320px;
   height: 34px;
   padding: 0 10px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 8px;
   background: light-dark(#fff, #121e32);
   color: inherit;
@@ -90,7 +90,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
   align-items: center;
   justify-content: center;
   height: 32px;
-  border: 1px solid light-dark(#e6e9ee, #34383e);
+  border: 1px solid light-dark(#e6e9ee, #223555);
   border-radius: 8px;
   background: light-dark(#fff, #121e32);
   color: light-dark(#334155, #c9ced6);
@@ -128,7 +128,7 @@ $rail: '.np-root.np-layout .np-main > .np-card.np-card--day > .builder-rail';
 .np-root .np-option {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px dashed light-dark(#cbd5e1, #3a3f46);
+  border-top: 1px dashed light-dark(#cbd5e1, #263b5f);
 }
 
 .np-root .np-option__empty {

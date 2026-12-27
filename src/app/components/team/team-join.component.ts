@@ -80,15 +80,15 @@ type Step = 'loading' | 'form' | 'login' | 'accept' | 'done' | 'joined' | 'expir
       </ng-container>
     </ng-container>
   </section></main>`,
-  styles: [`.team-join{min-height:100vh;display:grid;place-items:center;padding:24px;background:light-dark(#f8fafc,#171a1f);color:light-dark(#020c20,#e9eff9)}
+  styles: [`.team-join{min-height:100vh;display:grid;place-items:center;padding:24px;background:light-dark(#f8fafc,#10192a);color:light-dark(#020c20,#e9eff9)}
     section{width:100%;max-width:480px;background:light-dark(white,#121e32);border:1px solid light-dark(#e2e8f0,#24344c);border-radius:16px;padding:36px 28px}
     h1{font-size:22px;margin-bottom:12px}.muted{color:light-dark(#64748b,#a5abb4);line-height:1.6}
     form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-size:14px;font-weight:500}
-    input{border:1px solid light-dark(#cbd5e1,#3b4148);border-radius:8px;padding:10px 12px;font-size:15px;background:light-dark(white,#14171b);color:inherit}
+    input{border:1px solid light-dark(#cbd5e1,#273d62);border-radius:8px;padding:10px 12px;font-size:15px;background:light-dark(white,#0e1625);color:inherit}
     button{border:0;background:#020c20;color:white;border-radius:8px;padding:12px 18px;margin-top:8px;cursor:pointer;font-weight:600}
     button:disabled{opacity:.5}button:focus-visible,a:focus-visible{outline:2px solid #0ea5e9;outline-offset:3px}
     .error{color:#b42318;line-height:1.6}.stores{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.stores-title{margin-top:22px}
-    .stores a{border:1px solid light-dark(#cbd5e1,#3b4148);border-radius:8px;padding:10px 14px;color:inherit;text-decoration:none;font-weight:600}
+    .stores a{border:1px solid light-dark(#cbd5e1,#273d62);border-radius:8px;padding:10px 14px;color:inherit;text-decoration:none;font-weight:600}
     @media (max-width:420px){.team-join{padding:16px}section{padding:28px 20px}h1{font-size:20px}}`],
 })
 export class TeamJoinComponent implements OnInit {

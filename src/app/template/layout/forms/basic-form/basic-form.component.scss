@@ -24,7 +24,7 @@
 .form-group select {
   margin-inline-end: 30px;
   padding: 10px;
-  border: 1px solid light-dark(#ddd, #373b41);
+  border: 1px solid light-dark(#ddd, #24375a);
   border-radius: 4px;
   font-size: 14px;
 }
@@ -104,9 +104,9 @@
 .btn-cancel {
   width: 85px; /* Définit une largeur fixe */
   text-align: center; /* Centre le texte horizontalement */
-  background-color: light-dark(#f8f9fa, #171a1e);
+  background-color: light-dark(#f8f9fa, #101829);
   color: light-dark(#333, #e0e3e7);
-  border: 1px solid light-dark(#ddd, #373b41);
+  border: 1px solid light-dark(#ddd, #24375a);
   padding: 8px 16px;
   border-radius: 9px;
   cursor: pointer;
@@ -145,7 +145,7 @@
   inset-inline-start: 0;
   inset-inline-end: 0;
   bottom: 0;
-  background-color: light-dark(#ccc, #393d42);
+  background-color: light-dark(#ccc, #25395c);
   border-radius: 20px;
   transition: background-color 0.3s ease;
 }

@@ -12,9 +12,9 @@
 
 app-create-workout,
 app-create-and-assign {
-  --workout-ui-bg: light-dark(#f7f9fb, #171a1e);
+  --workout-ui-bg: light-dark(#f7f9fb, #101829);
   --workout-ui-card: light-dark(#ffffff, #121e32);
-  --workout-ui-border: light-dark(#dce4ec, #343a40);
+  --workout-ui-border: light-dark(#dce4ec, #233657);
   --workout-ui-text: light-dark(#102038, #e5ebf4);
   --workout-ui-muted: light-dark(#667b93, #a0a6ae);
   --workout-ui-blue: #079bd4;
@@ -645,7 +645,7 @@ app-create-and-assign {
     height: 64px !important;
     margin: 0 !important;
     padding: 0 14px !important;
-    border-bottom: 1px solid light-dark(#e3e8ee, #35393d) !important;
+    border-bottom: 1px solid light-dark(#e3e8ee, #223556) !important;
     background: light-dark(#fff, #121e32) !important;
     box-sizing: border-box !important;
   }
@@ -754,7 +754,7 @@ app-create-and-assign {
     min-height: 48px !important;
     margin: 0 -14px !important;
     padding: 0 14px !important;
-    border-bottom: 1px solid light-dark(#e7ecf1, #34383c) !important;
+    border-bottom: 1px solid light-dark(#e7ecf1, #223454) !important;
   }
 
   app-create-workout .np-label,
@@ -812,7 +812,7 @@ app-create-and-assign {
     gap: 7px !important;
     padding: 10px !important;
     overflow-x: auto !important;
-    border-bottom: 1px solid light-dark(#e8edf2, #34383b) !important;
+    border-bottom: 1px solid light-dark(#e8edf2, #213454) !important;
     background: light-dark(#fff, #121e32) !important;
   }
 

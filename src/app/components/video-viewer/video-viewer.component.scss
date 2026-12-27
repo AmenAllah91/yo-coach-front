@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: light-dark(#f5f6fa, #16191d);
+  background: light-dark(#f5f6fa, #0f1828);
   color: light-dark(#111827, #e8ecf6);
   font-family:
     Inter,
@@ -20,7 +20,7 @@
   min-height: 100vh;
   background:
     radial-gradient(circle at top left, rgba(57, 174, 239, 0.1), transparent 34%),
-    linear-gradient(180deg, light-dark(#ffffff, #121e32) 0%, light-dark(#f5f6fa, #16191d) 38%, light-dark(#f5f6fa, #16191d) 100%);
+    linear-gradient(180deg, light-dark(#ffffff, #121e32) 0%, light-dark(#f5f6fa, #0f1828) 38%, light-dark(#f5f6fa, #0f1828) 100%);
 }
 
 .video-header {

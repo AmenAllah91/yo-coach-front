@@ -34,9 +34,9 @@
 }
 
 .program-card {
-  background-color: light-dark(#fbfdff, #1c2024);
+  background-color: light-dark(#fbfdff, #131e31);
   border-radius: 12px;
-  border: 1px solid light-dark(#e4edf5, #31383e);
+  border: 1px solid light-dark(#e4edf5, #213454);
   padding: 14px 16px;
   margin-bottom: 10px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -115,7 +115,7 @@
 .status-pill--completed {
   background: light-dark(#e5e7eb, #1b2a40);
   color: light-dark(#374151, #d1d6df);
-  border-color: light-dark(#d1d5db, #3a3d42);
+  border-color: light-dark(#d1d5db, #25395c);
 }
 
 /* Ended earlier by a new program (backlog-programmes.md A3/A9) */
@@ -176,7 +176,7 @@
   height: 32px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   background: light-dark(#fff, #121e32);
   font-size: 0.85rem;
   color: light-dark(#4b5563, #bfc5cd);
@@ -215,7 +215,7 @@
 }
 
 .workout-filter-tab--active {
-  background: light-dark(#f5f7fb, #16191e);
+  background: light-dark(#f5f7fb, #0f1828);
   color: light-dark(#111827, #e8ecf6);
 }
 
@@ -258,7 +258,7 @@
   border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
   padding: 4px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
@@ -382,7 +382,7 @@
 
 .static-document-row span {
   height: 1px;
-  background: light-dark(#edf0f3, #272b2f);
+  background: light-dark(#edf0f3, #1a2841);
   flex: 1;
 }
 
@@ -413,7 +413,7 @@
 
 .file-action-btn:hover {
   background: light-dark(#f9fafb, #0f1a2c);
-  border-color: light-dark(#d0d5dd, #393d43);
+  border-color: light-dark(#d0d5dd, #25395c);
 }
 
 .file-actions-menu-wrap {
@@ -499,7 +499,7 @@
   padding: 18px 12px;
   border-radius: 14px;
   background: light-dark(#fff, #121e32);
-  border: 1px solid light-dark(#edf0f3, #32373d);
+  border: 1px solid light-dark(#edf0f3, #213353);
   box-shadow: 0 18px 38px rgba(15, 23, 42, 0.16);
   z-index: 50;
 }
@@ -570,7 +570,7 @@
 
 .assign-menu-divider {
   height: 1px;
-  background: light-dark(#edf0f3, #272b2f);
+  background: light-dark(#edf0f3, #1a2841);
   margin: 10px 0 14px;
 }
 
@@ -639,7 +639,7 @@
 
 .upload-field {
   width: 100%;
-  border: 1px solid light-dark(#d0d5dd, #393d43);
+  border: 1px solid light-dark(#d0d5dd, #25395c);
   border-radius: 8px;
   padding: 10px 12px;
   color: light-dark(#111827, #e8ecf6);
@@ -679,7 +679,7 @@
 }
 
 .upload-cancel-btn {
-  border: 1px solid light-dark(#d0d5dd, #393d43);
+  border: 1px solid light-dark(#d0d5dd, #25395c);
   background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
 }
@@ -730,9 +730,9 @@
   justify-content: center;
   gap: 8px;
   min-height: 150px;
-  border: 1.5px dashed light-dark(#d0d5dd, #393d43);
+  border: 1.5px dashed light-dark(#d0d5dd, #25395c);
   border-radius: 14px;
-  background: light-dark(#fcfcfd, #1c2024);
+  background: light-dark(#fcfcfd, #131e31);
   color: light-dark(#344054, #d2d7e0);
   cursor: pointer;
   text-align: center;
@@ -742,7 +742,7 @@
 
 .upload-zone:hover {
   border-color: #44b4df;
-  background: light-dark(#f8fbff, #181b1f);
+  background: light-dark(#f8fbff, #10192b);
 }
 
 .upload-zone-icon {
@@ -898,7 +898,7 @@
 .change-date-field input {
   width: 100%;
   height: 52px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   border-radius: 12px;
   padding: 0 16px;
   color: light-dark(#111827, #e8ecf6);
@@ -919,7 +919,7 @@
 
 .change-dates-footer {
   padding: 22px 30px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   border-top: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   justify-content: flex-end;
@@ -1464,7 +1464,7 @@
   .program-status-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .program-status-filter { min-height: 30px; padding: 0 7px; font-size: 9px; }
   .program-sort-control { min-height: 32px; font-size: 9px; }
-  .program-card { padding: 12px 9px; margin-bottom: 8px; border-radius: 9px; background: light-dark(#f5f7fa, #16191e); border-color: light-dark(#e7ebf0, #35383c); }
+  .program-card { padding: 12px 9px; margin-bottom: 8px; border-radius: 9px; background: light-dark(#f5f7fa, #0f1828); border-color: light-dark(#e7ebf0, #223455); }
   .program-card::before { border-start-start-radius: 9px; border-start-end-radius: 0; border-end-end-radius: 0; border-end-start-radius: 9px; width: 2px; }
   .program-card-top { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: center; }
   .program-main { align-items: center; gap: 9px; }
@@ -1483,7 +1483,7 @@
 .program-filter-empty {
   margin: 4px 0 12px;
   padding: 18px;
-  border: 1px dashed light-dark(#d8dde6, #373b42);
+  border: 1px dashed light-dark(#d8dde6, #24385a);
   border-radius: 12px;
   color: light-dark(#64748b, #a5abb4);
   background: light-dark(#fff, #121e32);

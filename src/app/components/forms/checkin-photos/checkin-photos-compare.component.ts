@@ -55,12 +55,12 @@ interface PosePair {
     .ckc__panel { width: min(640px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; padding: 18px; border-radius: 14px; background: light-dark(#fff, #121e32); }
     .ckc__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .ckc__head h3 { margin: 0; color: light-dark(#111827, #e8ecf6); font-size: 17px; font-weight: 800; }
-    .ckc__close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: light-dark(#f3f4f6, #2a2f34); color: light-dark(#4b5563, #c9ced6); cursor: pointer; }
+    .ckc__close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: light-dark(#f3f4f6, #1c2c47); color: light-dark(#4b5563, #c9ced6); cursor: pointer; }
     .ckc__cols, .ckc__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .ckc__cols { position: sticky; top: -18px; z-index: 1; margin: 0 -18px 6px; padding: 8px 18px; background: light-dark(#fff, #121e32); color: light-dark(#6b7280, #a7abb4); font-size: 12px; font-weight: 700; text-align: center; }
     .ckc__row { margin-top: 12px; }
     .ckc__pose { margin-bottom: 6px; color: light-dark(#374151, #d6dae1); font-size: 13px; font-weight: 700; }
-    .ckc__img { display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; background: light-dark(#f3f4f6, #22272b); }
+    .ckc__img { display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; background: light-dark(#f3f4f6, #17243b); }
     .ckc__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ckc__none { color: light-dark(#9ca3af, #6b7178); font-size: 20px; }
     .ckc__wait { width: 100%; height: 100%; background: linear-gradient(90deg, transparent, light-dark(rgba(255,255,255,.7), rgba(255,255,255,.06)), transparent); background-size: 200% 100%; animation: ckcWait 1.2s infinite; }

@@ -536,14 +536,14 @@
   font-size: 13px;
   font-weight: 700;
   flex-shrink: 0;
-  background: light-dark(#e8ebf2, #2b2d32);
+  background: light-dark(#e8ebf2, #1c2b46);
   color: light-dark(#4b5a7a, #babfc8);
 }
 
 /* MOBILE ONLY - added at the end. Desktop styles above are unchanged. */
 @media (max-width: 768px) {
   :host {
-    background: light-dark(#f7f9fb, #171a1e);
+    background: light-dark(#f7f9fb, #101829);
     overflow-x: hidden;
   }
 
@@ -754,7 +754,7 @@
 
   .data-table__row {
     margin: 0.85rem 1rem;
-    border: 1px solid light-dark(#edf0f3, #32373d);
+    border: 1px solid light-dark(#edf0f3, #213353);
     border-radius: 0.75rem;
     background: light-dark(#ffffff, #121e32);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -930,7 +930,7 @@
 
   .table-toolbar {
     padding: 1rem;
-    border-bottom: 1px solid light-dark(#eef2f6, #32363c);
+    border-bottom: 1px solid light-dark(#eef2f6, #213352);
   }
 
   .table-filters {
@@ -959,7 +959,7 @@
     margin: 0.8rem 1rem;
     padding: 0;
     background: light-dark(#fff, #121e32);
-    border: 1px solid light-dark(#edf1f5, #32373c);
+    border: 1px solid light-dark(#edf1f5, #213353);
     border-radius: 0.8rem;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     overflow: hidden;
@@ -969,7 +969,7 @@
     box-sizing: border-box;
     min-height: 0;
     padding-block: 0.65rem 0.65rem; padding-inline: 5.8rem 0.85rem;
-    border-bottom: 1px solid light-dark(#f1f3f6, #32363c);
+    border-bottom: 1px solid light-dark(#f1f3f6, #213352);
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -997,7 +997,7 @@
     padding: 0.85rem;
     justify-content: flex-start;
     text-align: start;
-    background: light-dark(#fbfcfe, #1c2024);
+    background: light-dark(#fbfcfe, #131e31);
   }
 
   .data-table td:nth-child(1)::before {

@@ -61,7 +61,7 @@
   margin: 0 0 14px;
   padding: 4px;
   border-radius: 12px;
-  background: var(--yc-surface-variant, light-dark(#eef1f4, #23282d));
+  background: var(--yc-surface-variant, light-dark(#eef1f4, #18253d));
 
   button {
     flex: 1;
@@ -479,7 +479,7 @@
   &__canvas {
     overflow: auto;
     padding: 8px;
-    background: light-dark(#f1f3f7, #14181c);
+    background: light-dark(#f1f3f7, #0e1626);
 
     canvas {
       display: block;
@@ -552,7 +552,7 @@
   td {
     display: table-cell;
     padding: 6px 10px;
-    border: 1px solid light-dark(#eef1f4, #32373c);
+    border: 1px solid light-dark(#eef1f4, #213353);
     white-space: nowrap;
     text-align: start;
   }

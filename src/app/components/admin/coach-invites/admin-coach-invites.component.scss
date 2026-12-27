@@ -19,9 +19,9 @@ input[type='text'], input[type='email'], input[type='number'], input[type='date'
   &.closed { background: light-dark(#fff8eb, #362c17); color: light-dark(#7a4b00, #dda86c); }
 }
 .counts { margin: 0 0 10px; }
-.status[data-status='PENDING'], .status[data-status='RESERVED'] { background: light-dark(#eef6fc, #13191d); color: light-dark(#1d6f8f, #70bcdf); }
+.status[data-status='PENDING'], .status[data-status='RESERVED'] { background: light-dark(#eef6fc, #0f1726); color: light-dark(#1d6f8f, #70bcdf); }
 .status[data-status='USED'] { background: light-dark(#ecfdf3, #15291d); color: light-dark(#067647, #75e0a7); }
-.status[data-status='CANCELLED'] { background: light-dark(#f1f5f9, #22272d); color: light-dark(#64748b, #a5abb4); }
+.status[data-status='CANCELLED'] { background: light-dark(#f1f5f9, #18253c); color: light-dark(#64748b, #a5abb4); }
 a.secondary-btn { text-decoration: none; }
 
 /* 2026-12-18: the « Founding Coach » box of the form. */

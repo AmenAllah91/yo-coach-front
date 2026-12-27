@@ -1,12 +1,12 @@
 $border: light-dark(#dce5ef, #333a42);
-$border-soft: light-dark(#edf1f6, #32373c);
+$border-soft: light-dark(#edf1f6, #213353);
 $text: light-dark(#07152f, #e8edf7);
 $muted: light-dark(#6b7f99, #9da3ab);
 $faint: #9aa9bb;
 $accent: #3db2e3;
 $accent-strong: #0d8fc4;
 $accent-bg: light-dark(#eaf6fd, #1e323c);
-$surface: light-dark(#f7f9fc, #171a1e);
+$surface: light-dark(#f7f9fc, #101829);
 $radius: 12px;
 $speed: 0.2s;
 
@@ -498,12 +498,12 @@ i-feather {
   height: 22px;
   padding: 0;
   color: $text;
-  background: light-dark(#eef2f6, #14171b);
+  background: light-dark(#eef2f6, #0e1625);
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 
-  &:hover { background: light-dark(#e3e9f0, #2b2f35); }
+  &:hover { background: light-dark(#e3e9f0, #1d2c48); }
 
   i-feather {
     width: 15px;
@@ -634,8 +634,8 @@ i-feather {
 }
 
 .tasks-modal__back {
-  background: light-dark(#eef2f6, #14171b);
-  &:hover { color: $text; background: light-dark(#e3e9f0, #2b2f35); }
+  background: light-dark(#eef2f6, #0e1625);
+  &:hover { color: $text; background: light-dark(#e3e9f0, #1d2c48); }
 }
 
 .tasks-modal__close {
@@ -1418,7 +1418,7 @@ i-feather {
   width: 36px;
   height: 20px;
   padding: 0;
-  background: light-dark(#d5dde7, #30373e);
+  background: light-dark(#d5dde7, #213353);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
@@ -1509,7 +1509,7 @@ i-feather {
   max-width: 240px;
   height: 6px;
   border-radius: 99px;
-  background: light-dark(#eef1f4, #2a2f35);
+  background: light-dark(#eef1f4, #1c2c48);
   overflow: hidden;
 
   span {
@@ -1546,7 +1546,7 @@ i-feather {
   color: $muted;
   cursor: pointer;
 
-  &:hover { background: light-dark(#f1f3f5, #2a2f35); color: $text; }
+  &:hover { background: light-dark(#f1f3f5, #1c2c48); color: $text; }
   i-feather { width: 14px; height: 14px; }
 }
 

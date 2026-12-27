@@ -5,8 +5,8 @@
   --fs-fat: #8b5cf6;
   --fs-text: light-dark(#0f172a, #e8ecf6);
   --fs-muted: light-dark(#64748b, #a5abb4);
-  --fs-line: light-dark(#e6e9ee, #34383e);
-  --fs-soft: light-dark(#f6f8fb, #171a1f);
+  --fs-line: light-dark(#e6e9ee, #223555);
+  --fs-soft: light-dark(#f6f8fb, #10192a);
   --fs-surface: light-dark(#fff, #121e32);
 }
 
@@ -93,7 +93,7 @@
 .fs__origin {
   padding: 2px 8px;
   border-radius: 999px;
-  background: light-dark(#eef2f7, #262b33);
+  background: light-dark(#eef2f7, #1a2943);
   color: var(--fs-muted);
   font-size: 11px;
   font-weight: 700;
@@ -138,7 +138,7 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: light-dark(#f1f5f9, #262b33);
+  background: light-dark(#f1f5f9, #1a2943);
   color: light-dark(#334155, #cfd5de);
   font-size: 12px;
   font-weight: 600;
