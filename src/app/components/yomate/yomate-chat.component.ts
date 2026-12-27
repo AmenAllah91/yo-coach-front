@@ -67,7 +67,21 @@ export class YoMateChatComponent implements OnDestroy {
   copied: YoMateClientMessage | null = null;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly suggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_REVIEW', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
+  private readonly allSuggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_REVIEW', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
+  private readonly suggestionsWithoutPoster = this.allSuggestions.filter((key) => key !== 'YOMATE.SUGGEST_POSTER');
+
+  /**
+   * The suggestions of an empty chat. The poster one only while Fenko makes posters: the server then sends the price
+   * of a poster (off since 2026-12-27).
+   */
+  get suggestions(): string[] {
+    return this.postersOn ? this.allSuggestions : this.suggestionsWithoutPoster;
+  }
+
+  /** Fenko makes posters (YOMATE_POSTERS_ENABLED on the server): the price of a poster is sent. */
+  get postersOn(): boolean {
+    return this.status?.prices?.['POSTER'] != null;
+  }
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollStarted = 0;
