@@ -397,6 +397,19 @@ export class ChatService {
       { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
+  /** 2026-12-27 « Vu »: when the other side last read the conversation. */
+  getConversationReads(conversationId: string): Observable<{ userId: string; readAt: string }[]> {
+    return this.http.get<{ userId: string; readAt: string }[]>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}/reads`,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } })
+      .pipe(map((reads) => Array.isArray(reads) ? reads : []));
+  }
+
+  /** 2026-12-27 « en train d'écrire »: the server sends it to the other members (2 s apart at most). */
+  sendTyping(conversationId: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/conversations/${encodeURIComponent(conversationId)}/typing`, null,
+      { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
   uploadMessageAttachment(formData: FormData): Observable<ChatMessage> {
     const url = `${this.apiUrl}/messages/upload`;
     // Nothing of the message is written in the console (audit 2026-12-25): only the status of a failure.

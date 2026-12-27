@@ -4008,3 +4008,44 @@
   color: #b45309;
 }
 .auto-sequence-card__stopped i-feather { width: 14px; height: 14px; }
+
+/* 2026-12-27: « Vu » in the logo's blue, « Sami écrit… » above the writing field. */
+.message-seen {
+  color: #18aae8;
+  font-weight: 600;
+}
+
+.chat-typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px 4px;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: light-dark(#5b6676, #9aa6b8);
+}
+
+.chat-typing__dots {
+  display: inline-flex;
+  gap: 3px;
+
+  i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #18aae8;
+    animation: chat-typing-dot 1.2s infinite ease-in-out;
+  }
+
+  i:nth-child(2) { animation-delay: 0.15s; }
+  i:nth-child(3) { animation-delay: 0.3s; }
+}
+
+@keyframes chat-typing-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-typing__dots i { animation: none; opacity: 0.7; }
+}
