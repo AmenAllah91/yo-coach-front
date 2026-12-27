@@ -87,9 +87,10 @@
             <span class="ym-file" *ngFor="let f of turn.files">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
               <span class="ym-file-name">{{ f.name }}</span>
+              <span class="ym-file-pages" *ngIf="f.pages">· {{ 'YOMATE.FILE_PAGES' | translate: { count: f.pages } }}</span>
             </span>
           </div>
-          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
+          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : turn.errorKind === 'INTERRUPTED' ? 'YOMATE.INTERRUPTED' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
           <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
           <button type="button" class="ym-primary ym-action" *ngIf="turn.actions.includes('WEBSITE')" (click)="openWebsite()">
             {{ 'YOMATE.SEE_WEBSITE' | translate }}

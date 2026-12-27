@@ -115,6 +115,23 @@ describe('YoMateChatComponent', () => {
     component.ngOnDestroy();
   });
 
+  it('counts a long PDF by 10 pages, as the server does (2026-12-27)', async () => {
+    api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, FILE: 5 } })));
+    open();
+    const pdf = new File(['%PDF-1.4 livre'], 'livre.pdf', { type: 'application/pdf' });
+    await component.onFiles({ target: { files: [pdf], value: '' } } as any);
+    api.start.and.returnValue(of(conversation({
+      pending: true,
+      turns: [{ role: 'coach', text: 'Lis', photos: [], files: [{ id: 'file1', name: 'livre.pdf', kind: 'PDF', pages: 23 }],
+        actions: [], error: false, at: new Date().toISOString() }],
+    })));
+
+    await component.send();
+
+    expect(component.status?.total).toBe(11); // 28 - the message (2) - 23 pages = 3 parts of 5
+    component.ngOnDestroy();
+  });
+
   it('refuses a file Fenko cannot read, and a fourth file', async () => {
     open();
     await component.onFiles({ target: { files: [new File(['x'], 'ancien.doc')], value: '' } } as any);
@@ -141,6 +158,39 @@ describe('YoMateChatComponent', () => {
     open();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ym-file .ym-file-name').textContent).toContain('programme.pdf');
+  });
+
+  it('shows the pages of a PDF, paid by 10 pages (2026-12-27)', () => {
+    component.conversation = conversation({
+      turns: [{ role: 'coach', text: 'Lis-le', photos: [], files: [{ id: 'file1', name: 'livre.pdf', kind: 'PDF', pages: 23 }],
+        actions: [], error: false, at: new Date().toISOString() }],
+    });
+    open();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-file .ym-file-pages').textContent).toContain('YOMATE.FILE_PAGES');
+  });
+
+  it('says a PDF has too many pages and keeps the message (2026-12-27)', fakeAsync(() => {
+    open();
+    api.start.and.returnValue(throwError(() => ({ status: 400, error: { code: 'YOMATE_FILE_PAGES', name: 'livre.pdf', max: 50 } })));
+    component.text = 'Lis ce livre';
+    component.send();
+    tick();
+    expect(component.error).toBe('YOMATE.ERROR_FILE_PAGES');
+    expect(component.text).toBe('Lis ce livre');
+
+    flush();
+  }));
+
+  it('says an answer lost when the server stopped gave the credits back (2026-12-27)', () => {
+    component.conversation = conversation({
+      turns: [{ role: 'coach', text: 'Fais mon site', photos: [], actions: [], error: false, at: new Date().toISOString() },
+        { role: 'yomate', text: null, photos: [], actions: [], error: true, errorKind: 'INTERRUPTED', at: new Date().toISOString() } as any],
+    });
+    open();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.INTERRUPTED');
+    expect(fixture.nativeElement.textContent).not.toContain('YOMATE.ANSWER_ERROR');
   });
 
   it('starts a conversation, then reads it again until Fenko has answered', fakeAsync(() => {
