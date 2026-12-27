@@ -4,7 +4,7 @@
 
 .xf-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 8px; cursor: pointer;
-  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #1d2125); color: light-dark(#334155, #c9ced6);
+  border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #121e32); color: light-dark(#334155, #c9ced6);
   font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
   &:hover, &.is-open { border-color: #44b4df; }
   &.active { border-color: #44b4df; background: light-dark(#e8f6fd, #173040); color: light-dark(#0b6a96, #8fd3f3); }

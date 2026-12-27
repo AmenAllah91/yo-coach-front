@@ -5,16 +5,16 @@
 .wcal__hint { margin: 0; font-size: 13px; color: light-dark(#64748b, #a5abb4); }
 .wcal__ico { width: 15px; height: 15px; }
 
-.wcal__scroll { overflow-x: auto; border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 10px; }
+.wcal__scroll { overflow-x: auto; border: 1px solid light-dark(#e5e7eb, #24344c); border-radius: 10px; }
 /* A narrow week column (« Semaine 1 », its dates, its progress): the 7 days get the width and all show on a laptop. */
 .wcal__grid { display: grid; grid-template-columns: 88px repeat(7, minmax(0, 1fr)); min-width: 720px; }
 .wcal.is-detailed .wcal__grid { min-width: 900px; }
-.wcal__week { border-top: 1px solid light-dark(#e5e7eb, #34393f); }
+.wcal__week { border-top: 1px solid light-dark(#e5e7eb, #24344c); }
 
 .wcal__corner,
-.wcal__label { border-inline-end: 1px solid light-dark(#e5e7eb, #34393f); background: light-dark(#f8fafc, #171a1f); }
+.wcal__label { border-inline-end: 1px solid light-dark(#e5e7eb, #24344c); background: light-dark(#f8fafc, #171a1f); }
 .wcal__dayhead { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px;
-  border-inline-start: 1px solid light-dark(#eef1f4, #32373c); background: light-dark(#fff, #1d2125);
+  border-inline-start: 1px solid light-dark(#eef1f4, #32373c); background: light-dark(#fff, #121e32);
   color: light-dark(#475569, #bfc5ce); font-size: 12px; font-weight: 600; text-align: center; text-transform: capitalize; }
 .wcal__head .wcal__dayhead:nth-child(2) { border-inline-start: 0; }
 /* Today, clearly: its column header, its cell, its week. */
@@ -35,7 +35,7 @@
 
 .wcal__weekmenu { position: relative; align-self: flex-start; }
 .wcal__dup { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: 6px;
-  border: 1px solid light-dark(#dbe3ec, #353e47); border-radius: 7px; background: light-dark(#fff, #1d2125); color: #44b4df; cursor: pointer; }
+  border: 1px solid light-dark(#dbe3ec, #353e47); border-radius: 7px; background: light-dark(#fff, #121e32); color: #44b4df; cursor: pointer; }
 .wcal__dup:hover { border-color: #44b4df; }
 
 .wcal__cell { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 84px; padding: 6px;
@@ -66,8 +66,8 @@
 @media (hover: none) { .wcal__kebab { opacity: 1; } }
 
 /* Fixed on the screen, placed by the component under (or above) its button: the calendar's frame never cuts it. */
-.pc-menu { position: fixed; z-index: 1000; min-width: 220px; padding: 6px; border: 1px solid light-dark(#e5e7eb, #34393f); border-radius: 10px;
-  background: light-dark(#fff, #1d2125); box-shadow: 0 10px 30px rgba(15, 23, 42, .14); }
+.pc-menu { position: fixed; z-index: 1000; min-width: 220px; padding: 6px; border: 1px solid light-dark(#e5e7eb, #24344c); border-radius: 10px;
+  background: light-dark(#fff, #121e32); box-shadow: 0 10px 30px rgba(15, 23, 42, .14); }
 .pc-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none;
   color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13.5px; text-align: start; cursor: pointer; }
 .pc-menu__item:hover:not(:disabled) { background: light-dark(#f1f5f9, #262b31); }
@@ -84,7 +84,7 @@
 .wcal__week:nth-child(n + 5) .wr-card { animation-delay: .12s; }
 
 .wcal__add { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 40px; padding: 0 16px;
-  border: 1px dashed light-dark(#cbd6e2, #353e47); border-radius: 8px; background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d1d7e0);
+  border: 1px dashed light-dark(#cbd6e2, #353e47); border-radius: 8px; background: light-dark(#fff, #121e32); color: light-dark(#334155, #d1d7e0);
   font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .wcal__add:hover:not(:disabled) { border-color: #44b4df; color: #44b4df; }
 .wcal__add:disabled { opacity: .5; cursor: default; }
@@ -127,6 +127,6 @@
   border: 1px solid #44b4df; border-radius: 10px; background: light-dark(#eef9fd, #17323c); color: light-dark(#0f172a, #e8ecf6); font-size: 13.5px; font-weight: 600; }
 .wcal__moving span { flex: 1 1 auto; min-width: 0; }
 .wcal__movingcancel { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
-  background: light-dark(#fff, #1d2125); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  background: light-dark(#fff, #121e32); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .wcal__movingcancel:hover { border-color: #44b4df; color: #44b4df; }
 .wcal__movingcancel:focus-visible { outline: 2px solid #44b4df; outline-offset: 2px; }

@@ -48,7 +48,7 @@ type MacroKey = keyof MacroGrams;
     .dms__field > span:first-child { color: light-dark(#64748b, #a5abb4); font-size: 12px; font-weight: 600; }
     .dms__input { position: relative; display: block; }
     .dms__input input { width: 100%; height: 38px; padding-block: 0 0; padding-inline: 10px 26px; border: 1px solid light-dark(#d8dde6, #373b42); border-radius: 8px;
-      color: light-dark(#0f172a, #e8ecf6); background: light-dark(#fff, #1d2125); font: inherit; font-size: 14px; }
+      color: light-dark(#0f172a, #e8ecf6); background: light-dark(#fff, #121e32); font: inherit; font-size: 14px; }
     .dms__input input:focus { border-color: #44b4df; outline: none; box-shadow: 0 0 0 3px rgba(68, 180, 223, 0.18); }
     .dms__input input:disabled { opacity: 0.6; }
     .dms__input em { position: absolute; top: 50%; inset-inline-end: 10px; transform: translateY(-50%); color: light-dark(#64748b, #a5abb4);

@@ -100,7 +100,7 @@ export function signedPhotoUrl(documents: DocumentService, stored: string | null
   styles: [`
     .ckp { display: flex; flex-wrap: wrap; gap: 10px; }
     .ckp__item { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: none; cursor: zoom-in; }
-    .ckp__img { display: block; width: 92px; height: 122px; overflow: hidden; border-radius: 10px; border: 1px solid light-dark(#e5e7eb, #34393f); background: light-dark(#f3f4f6, #22272b); }
+    .ckp__img { display: block; width: 92px; height: 122px; overflow: hidden; border-radius: 10px; border: 1px solid light-dark(#e5e7eb, #24344c); background: light-dark(#f3f4f6, #22272b); }
     .ckp--compact .ckp__img { width: 64px; height: 84px; border-radius: 8px; }
     .ckp__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ckp__wait { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, light-dark(rgba(255,255,255,.7), rgba(255,255,255,.06)), transparent); background-size: 200% 100%; animation: ckpWait 1.2s infinite; }

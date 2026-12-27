@@ -6,7 +6,7 @@
 }
 .ic-modal {
   width: min(920px, 100%); max-height: calc(100vh - 40px); overflow: auto;
-  border-radius: 18px; background: light-dark(#ffffff, #1d2125); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border-radius: 18px; background: light-dark(#ffffff, #121e32); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 .ic-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
@@ -33,7 +33,7 @@
   span { font-size: 13px; font-weight: 600; color: light-dark(#334155, #d1d7e0); }
   input {
     min-height: 40px; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 8px;
-    background: light-dark(white, #1d2125); padding: 8px 12px; font: inherit; font-size: 14px; color: light-dark(#334155, #d1d7e0);
+    background: light-dark(white, #121e32); padding: 8px 12px; font: inherit; font-size: 14px; color: light-dark(#334155, #d1d7e0);
   }
 }
 .ic-switch {

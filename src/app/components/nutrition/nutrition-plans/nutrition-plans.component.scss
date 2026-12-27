@@ -81,7 +81,7 @@
 }
 
 .plans-table {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 8px;
   overflow: visible;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -184,7 +184,7 @@
         position: absolute;
         top: 100%;
         inset-inline-end: 0;
-        background: light-dark(white, #1d2125);
+        background: light-dark(white, #121e32);
         border: 1px solid light-dark(#dee2e6, #363a40);
         border-radius: 4px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -246,7 +246,7 @@
 }
 
 .modal-content {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 8px;
   max-width: 90vw;
   max-height: 90vh;
@@ -414,7 +414,7 @@
 .nutrition-type-modal,
 .import-nutrition-modal {
   width: min(720px, calc(100vw - 48px));
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 18px;
   box-shadow: 0 26px 80px rgba(15, 23, 42, 0.22);
   overflow: hidden;
@@ -423,7 +423,7 @@
 .nutrition-type-header,
 .import-nutrition-head {
   padding: 22px 28px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -458,7 +458,7 @@
 }
 
 .modal-x:hover {
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
   color: light-dark(#6b7280, #a7abb4);
 }
 
@@ -470,10 +470,10 @@
 }
 
 .nutrition-type-card {
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 16px;
   padding: 20px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .nutrition-type-card h4 {
@@ -517,7 +517,7 @@
 .import-nutrition-footer {
   padding: 18px 28px;
   background: light-dark(#f8fafc, #171a1f);
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -528,7 +528,7 @@
   padding: 0 16px;
   border-radius: 10px;
   border: 1px solid light-dark(#cbd5e1, #363e47);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#1f2937, #e3e9f3);
   font-weight: 800;
   cursor: pointer;
@@ -765,7 +765,7 @@
   height: 48px !important;
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 10px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   padding-block: 0 0 !important; padding-inline: 46px 14px !important;
   outline: none !important;
   color: light-dark(#111827, #e8ecf6) !important;
@@ -782,7 +782,7 @@
   height: 40px !important;
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 9px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#111827, #e8ecf6) !important;
   padding: 0 16px !important;
   display: inline-flex !important;
@@ -814,7 +814,7 @@
 .programs-table--cap {
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .table-header,
@@ -828,7 +828,7 @@
 .table-header {
   height: 52px !important;
   padding: 0 24px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   border-bottom: 1px solid light-dark(#dbe7f2, #313a43) !important;
   color: light-dark(#475569, #bfc5ce) !important;
   font-size: 12px !important;
@@ -840,7 +840,7 @@
   padding: 0 24px !important;
   border-bottom: 1px solid light-dark(#edf2f7, #33363a) !important;
   position: relative !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .program-row:hover {
@@ -1001,7 +1001,7 @@
   height: 38px !important;
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 9px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#111827, #e8ecf6) !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -1021,7 +1021,7 @@
   inset-inline-end: 0 !important;
   top: calc(100% + 8px) !important;
   width: 250px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 12px !important;
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.16) !important;
@@ -1117,7 +1117,7 @@
 .nutrition-type-modal,
 .import-nutrition-modal {
   width: min(760px, 100%);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-radius: 18px;
   box-shadow: 0 25px 80px rgba(15, 23, 42, 0.28);
   overflow: hidden;
@@ -1206,7 +1206,7 @@
 
 .btn-cancel {
   border: 1px solid light-dark(#dbe7f2, #313a43);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#111827, #e8ecf6);
   border-radius: 9px;
   padding: 10px 14px;
@@ -1479,7 +1479,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid light-dark(#d6dde8, #363b44);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#6b7280, #a7abb4);
   border-radius: 6px;
   font-size: 14px;
@@ -1531,7 +1531,7 @@
 
 .nutrition-type-modal {
   width: min(760px, calc(100vw - 48px)) !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
   border-radius: 10px !important;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28) !important;
   overflow: hidden !important;
@@ -1543,7 +1543,7 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f) !important;
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c) !important;
 }
 
 .nutrition-type-header h3 {
@@ -1570,7 +1570,7 @@
 }
 
 .nutrition-type-header .modal-x:hover {
-  background: light-dark(#f1f5f9, #15181d) !important;
+  background: light-dark(#f1f5f9, #0c1526) !important;
   color: light-dark(#334155, #d1d7e0) !important;
 }
 
@@ -1584,7 +1584,7 @@
 .nutrition-type-card {
   border: 1px solid light-dark(#dfe5ec, #353a3f) !important;
   border-radius: 8px !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
   padding: 30px 24px !important;
   min-height: 220px !important;
   display: flex !important;
@@ -1637,8 +1637,8 @@
 .nutrition-type-footer {
   min-height: 72px !important;
   padding: 16px 28px !important;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f) !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  border-top: 1px solid light-dark(#e5e7eb, #24344c) !important;
+  background: light-dark(#ffffff, #121e32) !important;
   display: flex !important;
   justify-content: flex-end !important;
   align-items: center !important;
@@ -1660,7 +1660,7 @@
 }
 
 .nutrition-type-footer .btn-cancel:hover {
-  background: light-dark(#f1f5f9, #15181d) !important;
+  background: light-dark(#f1f5f9, #0c1526) !important;
 }
 
 @media (max-width: 760px) {
@@ -1678,7 +1678,7 @@
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
 }
 
 .programs-table--cap .table-header,
@@ -1691,7 +1691,7 @@
   min-height: 48px !important;
   height: 48px !important;
   padding: 0 24px !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
   border-bottom: 1px solid light-dark(#dbe7f2, #313a43) !important;
   color: light-dark(#1f2f46, #e1e8f1) !important;
   font-size: 12px !important;
@@ -1703,7 +1703,7 @@
   min-height: 68px !important;
   padding: 13px 24px !important;
   border-bottom: 1px solid light-dark(#edf2f7, #33363a) !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
 }
 
 .programs-table--cap .program-row:hover {
@@ -1744,7 +1744,7 @@
   gap: 8px !important;
   border: 1px solid light-dark(#dbe7f2, #313a43) !important;
   border-radius: 9px !important;
-  background: light-dark(#ffffff, #1d2125) !important;
+  background: light-dark(#ffffff, #121e32) !important;
   color: light-dark(#0f172a, #e8ecf6) !important;
   font-size: 13px !important;
   font-weight: 700 !important;
@@ -1910,7 +1910,7 @@
 @media (max-width: 900px) {
   .page-container { min-height: 100%; height: auto; background: light-dark(#f7f9fc, #171a1e); }
   .page-container > .page-header { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center !important; gap: 12px !important; min-height: 82px; padding: 18px 14px !important; border-bottom: 1px solid light-dark(#e5eaf0, #34383d); }
-  .library-back-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; background: light-dark(#fff, #1d2125); color: light-dark(#536887, #afb5bd); }
+  .library-back-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; background: light-dark(#fff, #121e32); color: light-dark(#536887, #afb5bd); }
   .library-back-btn i-feather { width: 15px; height: 15px; }
   .page-header .header-content { min-width: 0; }
   .page-header .header-content h1 { margin: 0; font-size: 18px !important; line-height: 22px; }
@@ -1925,7 +1925,7 @@
   .type-filter { flex: 0 0 auto !important; height: 32px !important; padding: 0 12px !important; font-size: 12px !important; }
   .programs-table--cap { border: 0 !important; background: transparent !important; overflow: visible !important; }
   .programs-table--cap .table-body { display: grid; gap: 9px; }
-  .programs-table--cap .program-row { position: relative; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; min-height: 102px !important; padding: 14px 10px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important; border-radius: 10px !important; background: light-dark(#fff, #1d2125) !important; }
+  .programs-table--cap .program-row { position: relative; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; min-height: 102px !important; padding: 14px 10px !important; border: 1px solid light-dark(#e1e8f0, #24344c) !important; border-radius: 10px !important; background: light-dark(#fff, #121e32) !important; }
   .programs-table--cap .program-info { align-items: flex-start !important; gap: 10px !important; }
   .programs-table--cap .program-icon { width: 44px !important; height: 44px !important; border-radius: 9px !important; }
   .programs-table--cap .program-icon i-feather { width: 20px !important; height: 20px !important; }
@@ -2109,7 +2109,7 @@
   margin-bottom: 20px;
   /* Grey line drawn inside the box: the active underline covers it without
      overflowing, so no vertical scrollbar (little up/down arrows) appears. */
-  box-shadow: inset 0 -1px 0 light-dark(#e2e8f0, #34393f);
+  box-shadow: inset 0 -1px 0 light-dark(#e2e8f0, #24344c);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;

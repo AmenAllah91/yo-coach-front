@@ -26,7 +26,7 @@ select.field-invalid {
 @media (max-width: 900px) {
   .page-container { padding: 0 10px 24px !important; background: light-dark(#f7f9fc, #171a1e); }
   .page-header { display: grid !important; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 16px 0 !important; }
-  .mobile-page-back { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; background: light-dark(#fff, #1d2125); }
+  .mobile-page-back { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 7px; background: light-dark(#fff, #121e32); }
   .page-back { margin-inline-end: 8px; padding: 5px 10px; font-size: 0.85rem; }
   .page-header h1 { font-size: 17px !important; }
   .page-header p { font-size: 12px !important; line-height: 16px; }
@@ -35,7 +35,7 @@ select.field-invalid {
   .list-toolbar input { height: 42px !important; border-radius: 8px !important; font-size: 10px; }
   .groups-list { display: grid; gap: 9px; }
   .groups-head { display: none !important; }
-  .group-card { position: relative; display: grid !important; grid-template-columns: 48px minmax(0,1fr) auto !important; grid-template-areas: 'name name status' 'foods description actions'; min-height: 100px; padding: 14px 10px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important; border-radius: 10px; background: light-dark(#fff, #1d2125); }
+  .group-card { position: relative; display: grid !important; grid-template-columns: 48px minmax(0,1fr) auto !important; grid-template-areas: 'name name status' 'foods description actions'; min-height: 100px; padding: 14px 10px !important; border: 1px solid light-dark(#e1e8f0, #24344c) !important; border-radius: 10px; background: light-dark(#fff, #121e32); }
   .group-name-cell { grid-area: name; }
   .group-icon { width: 44px !important; height: 44px !important; }
   .group-info h3 { font-size: 12px !important; }
@@ -133,7 +133,7 @@ select.field-invalid {
   padding: 18px;
   border: 1px solid light-dark(#dce5ef, #333a42);
   border-radius: 9px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
 }
 
@@ -370,13 +370,13 @@ select.field-invalid {
 .secondary-btn,
 .outline-btn {
   border: 1px solid light-dark(#dbe3ee, #343a43);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .outline-blue-btn {
   border: 1px solid light-dark(#8bd6f8, #124f65);
   color: light-dark(#0b9ee8, #31b1fc);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .list-toolbar {
@@ -397,7 +397,7 @@ select.field-invalid {
     border: 1px solid light-dark(#dce3ec, #353a41);
     border-radius: 8px;
     padding-block: 0 0; padding-inline: 44px 14px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     outline: none;
   }
 
@@ -420,7 +420,7 @@ select.field-invalid {
   display: flex;
   align-items: center;
   gap: 18px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid light-dark(#e5eaf1, #34383e);
   border-radius: 12px;
   padding: 22px 24px;
@@ -481,7 +481,7 @@ select.field-invalid {
   font-weight: 800;
 
   &.inactive {
-    background: light-dark(#f3f4f6, #15181c);
+    background: light-dark(#f3f4f6, #0c1526);
     color: light-dark(#6b7280, #a7abb4);
   }
 }
@@ -513,7 +513,7 @@ select.field-invalid {
 }
 
 .panel {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid light-dark(#e5eaf1, #34383e);
   border-radius: 12px;
   box-shadow: 0 12px 28px rgba(15, 23, 42, .05);
@@ -541,7 +541,7 @@ select.field-invalid {
     border-radius: 7px;
     padding: 12px 14px;
     outline: none;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
   }
 }
 
@@ -624,7 +624,7 @@ select.field-invalid {
 
 .preview-food,
 .replacement-menu {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid light-dark(#e5eaf1, #34383e);
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(15, 23, 42, .08);
@@ -679,7 +679,7 @@ select.field-invalid {
 
 .empty-state {
   padding: 70px 24px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid light-dark(#e5eaf1, #34383e);
   border-radius: 12px;
   text-align: center;
@@ -701,7 +701,7 @@ select.field-invalid {
 
 .modal-content {
   width: min(1080px, calc(100vw - 40px));
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-radius: 12px;
   box-shadow: 0 30px 80px rgba(15, 23, 42, .2);
   padding: 28px;
@@ -757,7 +757,7 @@ select.field-invalid {
 
   button {
     border: 0;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     padding: 0 18px;
     font-weight: 700;
     cursor: pointer;
@@ -888,7 +888,7 @@ select.field-invalid {
   min-width: 34px;
   height: 34px;
   border: 1px solid light-dark(#d8e2ef, #333a44);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
   border-radius: 6px;
   font-size: 14px;
@@ -976,7 +976,7 @@ select.field-invalid {
   gap: 2px;
   border: 1px solid light-dark(#e1e8f1, #333940);
   border-radius: 10px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   overflow: visible;
 }
 
@@ -1110,7 +1110,7 @@ select.field-invalid {
 .groups-loading {
   border: 1px solid light-dark(#e1e8f1, #333940);
   border-radius: 10px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   overflow: hidden;
 }
 
@@ -1173,8 +1173,8 @@ select.field-invalid {
   align-items: center;
   gap: 0.6rem;
   padding: 6px 12px;
-  background-color: light-dark(#f3f4f6, #15181c);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  background-color: light-dark(#f3f4f6, #0c1526);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   color: light-dark(#071426, #e7eef7);
   border-radius: 999px;
   cursor: pointer;
@@ -1195,14 +1195,14 @@ select.field-invalid {
   }
 
   &:hover {
-    background-color: light-dark(#ffffff, #1d2125);
+    background-color: light-dark(#ffffff, #121e32);
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
   }
 }
 
 /* Preview center replace control */
 .preview-food, .replacement-menu { min-width:260px; }
-.preview-food { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:10px; background:light-dark(#fff, #1d2125); border:1px solid light-dark(#eef4f8, #323639); }
+.preview-food { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:10px; background:light-dark(#fff, #121e32); border:1px solid light-dark(#eef4f8, #323639); }
 
 .preview-source .preview-copy-block,
 .preview-target .preview-copy-block { display:flex; flex-direction:column; }
@@ -1401,8 +1401,8 @@ select.field-invalid {
   .groups-list { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 9px !important; }
   .group-card {
     position: relative; display: block !important; min-height: 100px !important;
-    padding-block: 15px 12px !important; padding-inline: 64px 92px !important; border: 1px solid light-dark(#e1e8f0, #33393f) !important;
-    border-radius: 10px !important; background: light-dark(#fff, #1d2125) !important;
+    padding-block: 15px 12px !important; padding-inline: 64px 92px !important; border: 1px solid light-dark(#e1e8f0, #24344c) !important;
+    border-radius: 10px !important; background: light-dark(#fff, #121e32) !important;
   }
   .group-name-cell { display: block !important; }
   .group-icon { position: absolute; inset-inline-start: 11px; top: 15px; width: 42px !important; height: 42px !important; border-radius: 50% !important; }
@@ -1429,7 +1429,7 @@ select.field-invalid {
   padding: 0 12px;
   border: 1px solid light-dark(#d9e2ec, #343b42);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#10243a, #e4ebf3);
   font-weight: 700;
 }
@@ -1545,7 +1545,7 @@ select.field-invalid {
     padding-bottom: 12px;
     border-top: 0;
     border-bottom: 1px solid light-dark(#edf0f3, #32373d);
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     font-size: 14px;
   }
 
@@ -1592,7 +1592,7 @@ select.field-invalid {
     padding: 0 12px !important;
     border: 1px solid light-dark(#d7dee7, #363b42) !important;
     border-radius: 6px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     color: light-dark(#33465b, #ccd3dc) !important;
     font-size: 12px !important;
     line-height: 12px !important;
@@ -1614,7 +1614,7 @@ select.field-invalid {
     gap: 0 !important;
     border: 1px solid light-dark(#e1e6ec, #35393e) !important;
     border-radius: 9px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 3px 12px rgba(15, 23, 42, .07) !important;
     overflow: visible !important;
   }

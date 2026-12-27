@@ -171,7 +171,7 @@ function seeded(seed: number): () => number {
     /* The --cc-* colours come from the coach's theme (coachCelebrationColors), set on the element. */
     .cc {
       position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column;
-      background: radial-gradient(ellipse 95% 70% at 50% 22%, var(--cc-glow) 0%, var(--cc-glow-2) 45%, light-dark(#fff, #1d2125) 100%);
+      background: radial-gradient(ellipse 95% 70% at 50% 22%, var(--cc-glow) 0%, var(--cc-glow-2) 45%, light-dark(#fff, #121e32) 100%);
       color: var(--yc-text-primary, light-dark(#0f1b2d, #e6ecf5)); font-family: inherit;
       animation: cc-fade 260ms ease-out both;
     }
@@ -215,7 +215,7 @@ function seeded(seed: number): () => number {
 
     .cc__card {
       margin-top: 28px; width: 100%; max-width: 420px; box-sizing: border-box; padding: 14px 16px 16px; text-align: start;
-      background: light-dark(#fff, #1d2125); border: 1px solid light-dark(#e6eef4, #32383d); border-radius: 20px; box-shadow: 0 10px 24px rgba(15, 27, 45, 0.06);
+      background: light-dark(#fff, #121e32); border: 1px solid light-dark(#e6eef4, #32383d); border-radius: 20px; box-shadow: 0 10px 24px rgba(15, 27, 45, 0.06);
     }
     .cc__card-head { display: flex; align-items: center; gap: 10px; }
     .cc__tile { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--cc-tint); display: grid; place-items: center; }

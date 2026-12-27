@@ -113,16 +113,16 @@
 }
 
 .status-pill--completed {
-  background: light-dark(#e5e7eb, #2c3035);
+  background: light-dark(#e5e7eb, #1b2a40);
   color: light-dark(#374151, #d1d6df);
   border-color: light-dark(#d1d5db, #3a3d42);
 }
 
 /* Ended earlier by a new program (backlog-programmes.md A3/A9) */
 .status-pill--stopped {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
   color: light-dark(#475569, #bfc5ce);
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
 }
 
 .status-pill--overlap {
@@ -177,7 +177,7 @@
   padding: 0 8px;
   border-radius: 6px;
   border: 1px solid light-dark(#d1d5db, #3a3d42);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font-size: 0.85rem;
   color: light-dark(#4b5563, #bfc5cd);
   cursor: pointer;
@@ -197,10 +197,10 @@
 .workout-filter-tabs {
   display: inline-flex;
   align-items: center;
-  border: 1px solid light-dark(#e4e7ec, #34393f);
+  border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
   padding: 4px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   margin-bottom: 18px;
 }
 
@@ -255,7 +255,7 @@
 .program-status-filters {
   display: inline-flex;
   align-items: center;
-  border: 1px solid light-dark(#e4e7ec, #34393f);
+  border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
   padding: 4px;
   background: light-dark(#f8fafc, #171a1f);
@@ -275,7 +275,7 @@
 }
 
 .program-status-filter--active {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#111827, #e8ecf6);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
@@ -286,9 +286,9 @@
   gap: 8px;
   min-height: 42px;
   padding: 0 12px;
-  border: 1px solid light-dark(#e4e7ec, #34393f);
+  border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#1f2937, #e3e9f3);
   font-size: 0.86rem;
   font-weight: 700;
@@ -310,7 +310,7 @@
 .program-card--file {
   position: relative;
   padding: 18px 24px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   overflow: visible;
 }
 
@@ -353,8 +353,8 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
-  background: light-dark(#f9fafb, #171b1f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
+  background: light-dark(#f9fafb, #0f1a2c);
   color: light-dark(#475467, #c0c6ce);
 }
 
@@ -398,9 +398,9 @@
   gap: 8px;
   min-height: 38px;
   padding: 0 14px;
-  border: 1px solid light-dark(#e4e7ec, #34393f);
+  border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#1f2937, #e3e9f3);
   font-weight: 600;
   cursor: pointer;
@@ -412,7 +412,7 @@
 }
 
 .file-action-btn:hover {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   border-color: light-dark(#d0d5dd, #393d43);
 }
 
@@ -426,9 +426,9 @@
   inset-inline-end: 0;
   width: 260px;
   padding: 10px 0;
-  border: 1px solid light-dark(#e4e7ec, #34393f);
+  border: 1px solid light-dark(#e4e7ec, #24344c);
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
   z-index: 20;
 }
@@ -448,7 +448,7 @@
 }
 
 .file-actions-menu button:hover {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 
 .file-actions-menu i {
@@ -498,7 +498,7 @@
   width: 320px;
   padding: 18px 12px;
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid light-dark(#edf0f3, #32373d);
   box-shadow: 0 18px 38px rgba(15, 23, 42, 0.16);
   z-index: 50;
@@ -527,7 +527,7 @@
 }
 
 .assign-menu-item:hover {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 
 .assign-menu-item strong {
@@ -589,7 +589,7 @@
   width: 100%;
   max-width: 520px;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   padding: 22px;
   box-shadow: 0 24px 54px rgba(15, 23, 42, 0.22);
 }
@@ -623,7 +623,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   color: light-dark(#344054, #d2d7e0);
   font-weight: 600;
   margin-bottom: 16px;
@@ -680,7 +680,7 @@
 
 .upload-cancel-btn {
   border: 1px solid light-dark(#d0d5dd, #393d43);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
 }
 
@@ -822,7 +822,7 @@
 
 .change-dates-modal {
   width: min(560px, calc(100vw - 48px));
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 18px;
   box-shadow: 0 26px 80px rgba(15, 23, 42, 0.22);
   overflow: hidden;
@@ -830,7 +830,7 @@
 
 .change-dates-header {
   padding: 24px 30px;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -862,7 +862,7 @@
 }
 
 .change-dates-close:hover {
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
   color: light-dark(#6b7280, #a7abb4);
 }
 
@@ -902,7 +902,7 @@
   border-radius: 12px;
   padding: 0 16px;
   color: light-dark(#111827, #e8ecf6);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   font-size: 16px;
   outline: none;
   box-shadow: none;
@@ -920,7 +920,7 @@
 .change-dates-footer {
   padding: 22px 30px;
   background: light-dark(#f8fafc, #171a1f);
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -941,7 +941,7 @@
 
 .change-dates-cancel {
   border: 1px solid light-dark(#cbd5e1, #363e47);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#1f2937, #e3e9f3);
 }
 
@@ -1072,7 +1072,7 @@
   overflow: visible;
   padding: 22px 18px;
   border-radius: 16px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
 }
 
 .program-card::before {
@@ -1210,7 +1210,7 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: light-dark(#e5e7eb, #2c3035);
+  background: light-dark(#e5e7eb, #1b2a40);
   overflow: hidden;
 }
 
@@ -1325,7 +1325,7 @@
   min-width: 34px;
   height: 34px;
   border: 1px solid light-dark(#d8e2ef, #333a44);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#344054, #d2d7e0);
   border-radius: 6px;
   font-size: 14px;
@@ -1455,7 +1455,7 @@
   :host { display: block; color: light-dark(#07152f, #e8edf7); }
   .tab-section-header { flex-direction: row; align-items: center !important; gap: 8px; margin: 6px 0 14px !important; }
   .tab-section-header .section-title { font-size: 17px !important; }
-  .tab-section-header .btn-assign-black { width: auto; margin-inline-start: auto; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; font-size: 10px !important; background: light-dark(#fff, #1d2125) !important; color: light-dark(#07152f, #e8edf7) !important; border: 1px solid light-dark(#dce5ef, #333a42) !important; }
+  .tab-section-header .btn-assign-black { width: auto; margin-inline-start: auto; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; font-size: 10px !important; background: light-dark(#fff, #121e32) !important; color: light-dark(#07152f, #e8edf7) !important; border: 1px solid light-dark(#dce5ef, #333a42) !important; }
   .workout-filter-tabs { display: none; }
   .program-section { margin-bottom: 16px; }
   .program-section-title { margin: 0 0 9px; font-size: 9px; color: light-dark(#667892, #a2a8b0); }
@@ -1486,7 +1486,7 @@
   border: 1px dashed light-dark(#d8dde6, #373b42);
   border-radius: 12px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font-size: 13px;
   text-align: center;
 }

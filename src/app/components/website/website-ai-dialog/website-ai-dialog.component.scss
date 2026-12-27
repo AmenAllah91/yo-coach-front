@@ -1,11 +1,11 @@
 $brand: #44b4df;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
+$line: light-dark(#e1e8f0, #24344c);
 
 .ai-dialog {
   box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto;
-  border: 1px solid $line; border-radius: 12px; padding: 24px; color: $ink; background: light-dark(#fff, #1d2125);
+  border: 1px solid $line; border-radius: 12px; padding: 24px; color: $ink; background: light-dark(#fff, #121e32);
   &::backdrop { background: rgba(2, 12, 32, .4); }
 }
 .ai-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;

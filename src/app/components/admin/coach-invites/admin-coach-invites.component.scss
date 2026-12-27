@@ -7,7 +7,7 @@ td small.danger { color: light-dark(#b42318, #f97066); }
 td .note { max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 input[type='text'], input[type='email'], input[type='number'], input[type='date'], select {
   width: 100%; min-height: 38px; border: 1px solid light-dark(#dce5ef, #333a42); border-radius: 8px;
-  background: light-dark(white, #1d2125); padding: 8px 12px; font: inherit; font-size: 13px; color: light-dark(#334155, #d1d7e0);
+  background: light-dark(white, #121e32); padding: 8px 12px; font: inherit; font-size: 13px; color: light-dark(#334155, #d1d7e0);
 }
 .code-cell, .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; white-space: nowrap; }
 .code { margin: 0; font-size: 26px; font-weight: 700; color: light-dark(#0f172a, #f1f5f9); }

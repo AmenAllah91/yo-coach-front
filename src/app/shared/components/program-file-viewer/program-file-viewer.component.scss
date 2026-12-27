@@ -22,7 +22,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.3);
 }
 
@@ -107,7 +107,7 @@
     border: 1px solid light-dark(#e2e8f0, #33383e);
     border-radius: 14px;
     overflow: hidden;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
   }
 }
 
@@ -291,7 +291,7 @@
     max-width: 320px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
   }
 
   td {
@@ -303,7 +303,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 11.5px;
     font-weight: 600;
     color: light-dark(#64748b, #a5abb4);
@@ -315,7 +315,7 @@
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    background: light-dark(#f4f6f9, #15191d);
+    background: light-dark(#f4f6f9, #0d1728);
     font-size: 11.5px;
     font-weight: 600;
     color: light-dark(#64748b, #a5abb4);

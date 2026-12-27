@@ -109,7 +109,7 @@
 }
 
 .foods-table {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -267,7 +267,7 @@
         position: absolute;
         top: 100%;
         inset-inline-end: 0;
-        background: light-dark(white, #1d2125);
+        background: light-dark(white, #121e32);
         border: 1px solid light-dark(#dee2e6, #363a40);
         border-radius: 8px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -364,7 +364,7 @@
 }
 
 .modal-content {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 12px;
   width: 90%;
   max-width: 600px;
@@ -511,8 +511,8 @@
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 9px 12px;
       padding: 16px;
-      background: light-dark(#fff, #1d2125);
-      border: 1px solid light-dark(#e5e7eb, #34393f);
+      background: light-dark(#fff, #121e32);
+      border: 1px solid light-dark(#e5e7eb, #24344c);
       border-radius: 10px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
     }

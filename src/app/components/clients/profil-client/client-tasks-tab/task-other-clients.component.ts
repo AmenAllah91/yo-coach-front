@@ -47,7 +47,7 @@ import { ChoiceClient, PickedClient, clientLabel, otherClients, togglePicked } f
     </div>
   `,
   styles: [`
-    .toc { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 10px; }
+    .toc { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 10px; }
     .toc__toggle { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; font-weight: 700; text-align: start; cursor: pointer; }
     .toc__toggle > span { flex: 1; }
     .toc__toggle em { padding: 1px 8px; border-radius: 99px; background: light-dark(#e0f2fe, #10303f); color: light-dark(#0369a1, #5cbaea); font-size: 11.5px; font-style: normal; }

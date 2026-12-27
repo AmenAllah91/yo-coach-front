@@ -34,7 +34,7 @@ import { AiQuotaService, AiQuotaStatus, quotaExhausted, quotaOf } from 'app/serv
     .aiq-badge { margin-inline-start: 6px; font-size: 11px; font-weight: 600; opacity: .8; }
     .aiq-line { font-size: 13px; color: light-dark(#5f7392, #a6acb4); margin: 0 0 14px; }
     .aiq-empty { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; padding: 10px 12px;
-      margin-bottom: 14px; border: 1px solid light-dark(#e1e8f0, #33393f); border-radius: 8px;
+      margin-bottom: 14px; border: 1px solid light-dark(#e1e8f0, #24344c); border-radius: 8px;
       a { color: #44b4df; font-weight: 600; } }
   `],
 })

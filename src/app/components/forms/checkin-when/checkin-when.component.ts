@@ -91,7 +91,7 @@ type Top = 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
     .cw__chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .cw__chip {
       height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
-      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d5dae3);
+      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #121e32); color: light-dark(#334155, #d5dae3);
     }
     .cw__chips--small .cw__chip { height: 34px; font-size: 13px; }
     .cw__chip.is-on { border-color: #2563eb; background: #2563eb; color: #fff; }
@@ -100,12 +100,12 @@ type Top = 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
     .cw__days { display: flex; flex-wrap: wrap; gap: 6px; }
     .cw__day {
       width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700;
-      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #1d2125); color: light-dark(#334155, #d5dae3);
+      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #121e32); color: light-dark(#334155, #d5dae3);
     }
     .cw__day.is-on { border-color: #2563eb; background: #2563eb; color: #fff; }
     .cw__input {
       max-width: 240px; height: 40px; padding: 0 10px; border-radius: 8px; font: inherit;
-      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #1d2125); color: inherit;
+      border: 1px solid light-dark(#cbd5e1, #3a4149); background: light-dark(#fff, #121e32); color: inherit;
     }
     .cw__input--time { max-width: 140px; }
     .cw__time { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: light-dark(#334155, #d5dae3); }

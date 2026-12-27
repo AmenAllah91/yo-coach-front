@@ -63,7 +63,7 @@
   min-height: var(--wb-toolbar);
   padding: 8px 20px;
   border-bottom: 1px solid var(--wb-border);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-sizing: border-box;
 }
 
@@ -137,7 +137,7 @@
   padding: 0 12px;
   border: 1px solid light-dark(#cbd6e2, #353e47);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: var(--wb-text);
   font-size: 13px;
   font-weight: 600;
@@ -200,7 +200,7 @@
   height: 15px;
   flex: 0 0 auto;
   border: 2px solid rgba(255, 255, 255, .35);
-  border-top-color: light-dark(#fff, #2f3339);
+  border-top-color: light-dark(#fff, #1f2e45);
   border-radius: 50%;
   animation: np-save-spin .8s linear infinite;
 }
@@ -283,7 +283,7 @@
   pointer-events: auto !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
@@ -387,7 +387,7 @@
   padding: 0 14px;
   border: 1px solid #fca5a5;
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#991b1b, #ffa096);
   font-weight: 600;
   cursor: pointer;
@@ -405,7 +405,7 @@
   overflow: visible !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .np-root.np-layout.settings-collapsed .np-main > .np-card--settings {
@@ -550,7 +550,7 @@
   transform: none !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .05) !important;
 }
 
@@ -1040,7 +1040,7 @@
     height: 36px !important;
     min-height: 36px !important;
     padding: 0 6px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     font-size: 14px !important;
     text-align: center;
   }
@@ -1091,7 +1091,7 @@
     padding-block: 0 0 !important; padding-inline: 25px 4px !important;
     border: 1px solid light-dark(#cbd8e8, #353d47) !important;
     border-radius: 7px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     font-size: 13px !important;
     text-align: center;
   }

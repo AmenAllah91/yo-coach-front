@@ -48,7 +48,7 @@
     overflow: hidden !important;
     border: 1px solid light-dark(#dbe3ec, #343a41) !important;
     border-radius: 15px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important;
     box-sizing: border-box !important;
   }
@@ -118,7 +118,7 @@
 
   .np-card--settings,
   .np-root.settings-collapsed .np-card--settings,
-  .np-card--settings:not(:has(> .np-field)) { min-height: 68px !important; height: auto !important; margin: 0 !important; padding: 21px 24px !important; overflow: visible !important; border: 1px solid light-dark(#dce3ea, #353a40) !important; border-radius: 14px !important; background: light-dark(#fff, #1d2125) !important; box-shadow: 0 2px 4px rgba(15, 23, 42, .07) !important; }
+  .np-card--settings:not(:has(> .np-field)) { min-height: 68px !important; height: auto !important; margin: 0 !important; padding: 21px 24px !important; overflow: visible !important; border: 1px solid light-dark(#dce3ea, #353a40) !important; border-radius: 14px !important; background: light-dark(#fff, #121e32) !important; box-shadow: 0 2px 4px rgba(15, 23, 42, .07) !important; }
   .np-card--settings > .np-field { position: static !important; display: block !important; width: 100% !important; margin-inline-end: 0 !important; margin-inline-start: 0 !important; float: none !important; }
   .np-card--settings > .np-link { clear: both !important; margin-top: 16px !important; }
   .np-root.settings-collapsed .np-card--settings > .np-link { margin-top: 0 !important; }
@@ -150,7 +150,7 @@
   .np-root:not(.settings-collapsed) .np-main > .np-card--settings > .np-field:not(.np-plan-title):not(.np-global-duration) { position: static !important; grid-column: 1 / -1 !important; width: 100% !important; margin: 0 !important; float: none !important; }
 
   .np-root:not(.settings-collapsed) .np-label { color: light-dark(#15243a, #e4eaf3) !important; font-size: 16px !important; font-weight: 600 !important; line-height: 22px !important; }
-  .np-root:not(.settings-collapsed) .np-input { min-height: 52px !important; border: 1px solid light-dark(#cbd6e2, #353e47) !important; border-radius: 9px !important; color: light-dark(#102038, #e5ebf4) !important; background-color: light-dark(#fff, #1d2125) !important; font-size: 16px !important; }
+  .np-root:not(.settings-collapsed) .np-input { min-height: 52px !important; border: 1px solid light-dark(#cbd6e2, #353e47) !important; border-radius: 9px !important; color: light-dark(#102038, #e5ebf4) !important; background-color: light-dark(#fff, #121e32) !important; font-size: 16px !important; }
 
   .np-root:not(.settings-collapsed) .np-card--settings > .np-link { color: light-dark(#078dcb, #48b5f5) !important; font-size: 16px !important; font-weight: 500 !important; }
 

@@ -26,7 +26,7 @@
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 60px rgba(15, 23, 42, .25);
 }
 
@@ -69,10 +69,10 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
 
-  &:hover { color: light-dark(#0f172a, #e8ecf6); background: light-dark(#f1f5f9, #15181d); }
+  &:hover { color: light-dark(#0f172a, #e8ecf6); background: light-dark(#f1f5f9, #0c1526); }
   i-feather { width: 18px; height: 18px; }
 }
 
@@ -119,7 +119,7 @@
   border: 0;
   border-radius: 8px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
   cursor: pointer;
 
   i-feather { width: 14px; height: 14px; }
@@ -131,7 +131,7 @@
   margin-top: 14px;
   padding: 4px;
   border-radius: 12px;
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .mtp__tab {
@@ -155,7 +155,7 @@
 
   &.is-active {
     color: light-dark(#0f172a, #e8ecf6);
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
   }
 }
@@ -201,7 +201,7 @@
   padding: 12px;
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   transition: border-color .15s ease, box-shadow .15s ease;
 
   &:hover { border-color: light-dark(#b9e2f2, #284d5b); box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
@@ -283,7 +283,7 @@
     padding: 2px 8px;
     border-radius: 6px;
     color: light-dark(#334155, #d1d7e0);
-    background: light-dark(#f1f5f9, #15181d);
+    background: light-dark(#f1f5f9, #0c1526);
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -319,10 +319,10 @@
     place-items: center;
     border: 0;
     color: light-dark(#0f172a, #e8ecf6);
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: light-dark(#f1f5f9, #15181d); }
+    &:hover:not(:disabled) { background: light-dark(#f1f5f9, #0c1526); }
     &:disabled { color: #cbd5e1; cursor: not-allowed; }
     i-feather { width: 14px; height: 14px; }
   }
@@ -334,7 +334,7 @@
     border-inline: 1px solid light-dark(#e6e9ee, #34383e);
     outline: none;
     color: light-dark(#0f172a, #e8ecf6);
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     font: inherit;
     font-size: 14px;
     font-weight: 700;
@@ -461,7 +461,7 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
@@ -519,13 +519,13 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 
-  &:hover { background: light-dark(#f1f5f9, #15181d); }
+  &:hover { background: light-dark(#f1f5f9, #0c1526); }
 }
 
 /* Phone: bottom sheet, actions under the meal */

@@ -74,7 +74,7 @@
     .np-ico { width: 14px; height: 14px; }
   }
   .np-aside__body { flex: 1; min-height: 0; overflow-y: auto !important; padding: 10px; }
-  .np-week-card { margin: 0 0 8px; padding: 0; overflow: hidden; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 8px; }
+  .np-week-card { margin: 0 0 8px; padding: 0; overflow: hidden; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 8px; }
   .np-week-card__head {
     width: 100%; display: flex; flex-direction: column; align-items: stretch;
     text-align: start; gap: 0; padding: 10px; border: 0; background: light-dark(#f6f8fb, #161a1e); font-size: 12px;
@@ -85,7 +85,7 @@
   .np-day {
     width: 100%; margin: 0 !important; padding: 9px 10px !important; min-height: 36px !important;
     display: flex !important; justify-content: space-between; align-items: center; gap: 6px;
-    border: 0 !important; border-radius: 0 !important; background: light-dark(white, #1d2125); font-size: 11px; text-align: start;
+    border: 0 !important; border-radius: 0 !important; background: light-dark(white, #121e32); font-size: 11px; text-align: start;
     small { white-space: nowrap; color: light-dark(#65758a, #a4abb3); font-size: 10px; }
     &.is-active { background: light-dark(#eaf8fd, #1b323a) !important; color: light-dark(#087ca8, #5cbae9) !important; }
   }
@@ -131,7 +131,7 @@
     display: flex; align-items: center; gap: 8px; width: 100%;
     padding: 9px 10px; border: 0; border-radius: 6px; background: transparent;
     color: light-dark(#65758a, #a4abb3); font-size: 12px; text-align: start; cursor: pointer;
-    &:hover { background: light-dark(#f1f5f9, #15181d); }
+    &:hover { background: light-dark(#f1f5f9, #0c1526); }
   }
   .np-btn--dash { display: flex; align-items: center; justify-content: center; gap: 6px; }
 }
@@ -181,15 +181,15 @@
   width: 388px !important;
   min-width: 388px !important;
   .np-week-card { border: 0 !important; border-radius: 0 !important; margin: 0 !important; }
-  .np-week-card__head { display: block !important; padding: 10px 0 !important; background: light-dark(#fff, #1d2125) !important; }
+  .np-week-card__head { display: block !important; padding: 10px 0 !important; background: light-dark(#fff, #121e32) !important; }
   .np-week-card__head-top { display: grid !important; grid-template-columns: 16px auto auto minmax(0,1fr) auto; align-items: center !important; gap: 8px !important; }
   .np-week-card__chevron { grid-column: 1; grid-row: 1; }
   .np-week-card__head strong { grid-column: 2; grid-row: 1; font-size: 14px !important; white-space: nowrap; }
-  .np-week-card__status { grid-column: 3; padding: 3px 7px; border-radius: 999px; background: light-dark(#f1f5f9, #15181d); font-size: 10px; color: light-dark(#64748b, #a5abb4); white-space: nowrap; }
+  .np-week-card__status { grid-column: 3; padding: 3px 7px; border-radius: 999px; background: light-dark(#f1f5f9, #0c1526); font-size: 10px; color: light-dark(#64748b, #a5abb4); white-space: nowrap; }
   .np-week-card__status.is-published { border: 1px solid #82e3bd; background: light-dark(#ecfdf5, #173429); color: light-dark(#07875f, #5dc599); }
   .np-week-card__range { grid-column: 4; color: light-dark(#718096, #9ca1aa); font-size: 11px; white-space: nowrap; }
   .np-week-card__count { grid-column: 5; grid-row: 1; justify-self: end; font-size: 11px !important; white-space: nowrap; }
-  .np-dayrow { margin-inline-start: 18px !important; border-inline-start: 1px solid light-dark(#e2e8f0, #34393f) !important; border-radius: 0 !important; }
+  .np-dayrow { margin-inline-start: 18px !important; border-inline-start: 1px solid light-dark(#e2e8f0, #24344c) !important; border-radius: 0 !important; }
   .np-dayrow .np-day { min-height: 36px !important; padding: 7px 9px !important; border-start-start-radius: 0 !important; border-start-end-radius: 6px !important; border-end-end-radius: 6px !important; border-end-start-radius: 0 !important; }
 }
 
@@ -206,7 +206,7 @@
   border: 1px solid light-dark(#dce3ea, #353a40) !important;
   border-inline-start: 3px solid light-dark(#d8e1e9, #343b41) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: 0 2px 4px rgba(15, 23, 42, .08) !important;
 }
 
@@ -345,7 +345,7 @@
     padding: 8px 12px !important;
     border: 1px solid light-dark(#dce3ea, #353a40) !important;
     border-radius: 8px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     color: light-dark(#52657a, #b1b8c0) !important;
     font-size: 12px !important;
     font-weight: 400 !important;
@@ -421,7 +421,7 @@
     overflow: hidden auto !important;
     border: 1px solid light-dark(#dbe3ec, #343a41) !important;
     border-radius: 15px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important;
 
     .np-aside__head {
@@ -585,7 +585,7 @@
   border-color: light-dark(#cfd9e5, #353d46) !important;
   border-radius: 8px !important;
   color: light-dark(#172033, #e6ebf4) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   font-size: 13px !important;
   line-height: 20px !important;
 }
@@ -975,7 +975,7 @@ textarea.np-input,
     padding: 0 12px !important;
     border: 1px solid light-dark(#d2ddea, #343c45) !important;
     border-radius: 8px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     color: light-dark(#102038, #e5ebf4) !important;
     font-size: 12px !important;
     line-height: 16px !important;
@@ -1007,7 +1007,7 @@ textarea.np-input,
     margin: 0 12px 12px !important;
     border: 1px solid light-dark(#dfe6ee, #343940) !important;
     border-radius: 11px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     overflow: hidden !important;
     box-shadow: 0 1px 3px rgba(15,23,42,.04) !important;
   }
@@ -1077,7 +1077,7 @@ textarea.np-input,
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
   }
 
   .np-root > .np-mobile-structure-toggle:checked ~ .np-shell > .np-aside .np-week-card + .np-week-card {
@@ -1227,7 +1227,7 @@ textarea.np-input,
   min-height: 88px !important;
   padding: 18px 24px !important;
   margin: 0 !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   border-bottom: 1px solid light-dark(#e5eaf0, #34383d) !important;
   box-sizing: border-box !important;
 }
@@ -1243,7 +1243,7 @@ textarea.np-input,
   margin: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: light-dark(#f2f6f9, #15191d) !important;
+  background: light-dark(#f2f6f9, #0d1728) !important;
   color: light-dark(#60748f, #a5abb4) !important;
   cursor: pointer !important;
   box-shadow: none !important;
@@ -1322,7 +1322,7 @@ textarea.np-input,
     padding: 0 12px !important;
     border: 1px solid light-dark(#cbd6e2, #353e47) !important;
     border-radius: 8px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     color: light-dark(#102038, #e5ebf4) !important;
     font-size: 12px !important;
     line-height: 16px !important;

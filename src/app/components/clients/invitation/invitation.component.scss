@@ -28,9 +28,9 @@
   width: min(100%, 580px);
   margin: auto;
   padding: 48px 32px;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 20px;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#475569, #bfc5ce);
   text-align: center;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
@@ -76,9 +76,9 @@
 /* ── Card ──────────────────────────────────────────────────── */
 .inv-card {
   width: 100%;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 20px;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
   overflow: hidden;
 }
@@ -181,7 +181,7 @@
 /* ── Divider ───────────────────────────────────────────────── */
 .inv-divider {
   height: 1px;
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 /* ── Fallback link ─────────────────────────────────────────── */

@@ -81,7 +81,7 @@ type Step = 'loading' | 'form' | 'login' | 'accept' | 'done' | 'joined' | 'expir
     </ng-container>
   </section></main>`,
   styles: [`.team-join{min-height:100vh;display:grid;place-items:center;padding:24px;background:light-dark(#f8fafc,#171a1f);color:light-dark(#020c20,#e9eff9)}
-    section{width:100%;max-width:480px;background:light-dark(white,#1d2125);border:1px solid light-dark(#e2e8f0,#34393f);border-radius:16px;padding:36px 28px}
+    section{width:100%;max-width:480px;background:light-dark(white,#121e32);border:1px solid light-dark(#e2e8f0,#24344c);border-radius:16px;padding:36px 28px}
     h1{font-size:22px;margin-bottom:12px}.muted{color:light-dark(#64748b,#a5abb4);line-height:1.6}
     form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-size:14px;font-weight:500}
     input{border:1px solid light-dark(#cbd5e1,#3b4148);border-radius:8px;padding:10px 12px;font-size:15px;background:light-dark(white,#14171b);color:inherit}

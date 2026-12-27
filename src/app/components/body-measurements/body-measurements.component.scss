@@ -13,7 +13,7 @@
   min-height: 100%;
   padding: clamp(1rem, 2vw, 1.5rem);
   box-sizing: border-box;
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
 }
 
 .measurements-page-header {
@@ -44,8 +44,8 @@
 }
 
 .measurements-sidebar {
-  background: light-dark(#ffffff, #1d2125);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  background: light-dark(#ffffff, #121e32);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 14px;
   overflow: hidden;
   height: fit-content;
@@ -72,7 +72,7 @@
   outline: 0;
   border-radius: 8px;
   padding-block: 0 0; padding-inline: 42px 12px;
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
   color: light-dark(#111827, #e8ecf6);
   font-size: 15px;
 }
@@ -147,8 +147,8 @@
 }
 
 .chart-card {
-  background: light-dark(#ffffff, #1d2125);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  background: light-dark(#ffffff, #121e32);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 14px;
   padding: 24px;
   min-height: 425px;
@@ -252,8 +252,8 @@
   align-items: center;
   min-height: 68px;
   padding: 0 18px;
-  background: light-dark(#ffffff, #1d2125);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  background: light-dark(#ffffff, #121e32);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   border-radius: 14px;
 }
 
@@ -292,8 +292,8 @@
   display: inline-grid;
   place-items: center;
   color: light-dark(#8b95a5, #91979f);
-  background: light-dark(#ffffff, #1d2125);
-  border: 1px solid light-dark(#e1e7ef, #34393f);
+  background: light-dark(#ffffff, #121e32);
+  border: 1px solid light-dark(#e1e7ef, #24344c);
   border-radius: 10px;
   cursor: pointer;
   transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
@@ -319,7 +319,7 @@
   color: light-dark(#111111, #ebeef2);
   font: inherit;
   font-weight: 700;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border: 1px solid light-dark(#d1d5db, #3a3d42);
   border-radius: 10px;
   cursor: pointer;
@@ -327,7 +327,7 @@
 }
 
 .load-more-history-btn:hover {
-  background: light-dark(#f9fafb, #171b1f);
+  background: light-dark(#f9fafb, #0f1a2c);
   border-color: light-dark(#9ca3af, #444a54);
 }
 
@@ -341,7 +341,7 @@
   display: grid;
   place-items: center;
   color: light-dark(#94a3b8, #8c919a);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border: 1px dashed light-dark(#cbd5e1, #363e47);
   border-radius: 14px;
 }
@@ -358,7 +358,7 @@
 
 .measurement-modal {
   width: min(480px, 100%);
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
@@ -448,7 +448,7 @@
 
 .btn-cancel {
   color: light-dark(#374151, #d1d6df);
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
 }
 
 .btn-save {
@@ -554,7 +554,7 @@
     overflow: visible;
     padding: 10px;
     border-radius: 16px;
-    background: light-dark(#ffffff, #1d2125);
+    background: light-dark(#ffffff, #121e32);
     border: 1px solid light-dark(#e5eaf0, #34383d);
   }
 
@@ -1044,7 +1044,7 @@
   border-radius: 10px;
   padding: 0 10px;
   outline: 0;
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   color: light-dark(#111827, #e8ecf6);
   font-size: 14px;
 }

@@ -41,8 +41,8 @@ import { WidgetStatus } from '../../../models/coach-dashboard.model';
     .ws-message i-feather { width: 20px; height: 20px; color: light-dark(#94a3b8, #8c919a); }
     .ws-message p { margin: 0; line-height: 1.45; }
     .ws-message--error i-feather { color: light-dark(#d06449, #f58569); }
-    .ws-retry { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid light-dark(#d9e2ec, #343b42); border-radius: 6px; background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); font-size: 12px; font-weight: 600; cursor: pointer; }
-    .ws-retry:hover { background: light-dark(#f1f5f9, #15181d); }
+    .ws-retry { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid light-dark(#d9e2ec, #343b42); border-radius: 6px; background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .ws-retry:hover { background: light-dark(#f1f5f9, #0c1526); }
     .ws-retry i-feather { width: 13px; height: 13px; color: inherit; }
     @keyframes ws-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   `],

@@ -24,7 +24,7 @@
 
 .category {
   position: absolute; inset-inline-end: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
-  border: 2px solid light-dark(#fff, #2f3339); background: #64748b; color: #fff;
+  border: 2px solid light-dark(#fff, #1f2e45); background: #64748b; color: #fff;
   i-feather { width: 8px; height: 8px; }
   &[data-category='WORKOUT'] { background: #2b9fcf; }
   &[data-category='NUTRITION'] { background: #16a34a; }

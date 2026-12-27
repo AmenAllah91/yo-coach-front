@@ -155,7 +155,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .48); backdrop-filter: blur(2px); }
     .cd__card {
       position: relative; width: min(580px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
-      border-radius: 14px; border: 1px solid light-dark(#dbeafe, #313943); background: light-dark(#fff, #1d2125); box-shadow: 0 24px 70px rgba(15, 23, 42, .22); overflow: hidden;
+      border-radius: 14px; border: 1px solid light-dark(#dbeafe, #313943); background: light-dark(#fff, #121e32); box-shadow: 0 24px 70px rgba(15, 23, 42, .22); overflow: hidden;
     }
     .cd__head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 14px; }
     .cd__icon { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; color: light-dark(#0c86c8, #4fb5fa); background: light-dark(#e8f3fa, #20323d); }
@@ -173,14 +173,14 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     }
     .cd__chip:hover:not(:disabled) { background: light-dark(#dbeafe, #1c3350); }
     .cd__chip:disabled { opacity: .45; cursor: not-allowed; }
-    .cd__chip--ghost { border-color: light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#475569, #bfc5ce); }
+    .cd__chip--ghost { border-color: light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#475569, #bfc5ce); }
 
     .cd__body { flex: 1 1 auto; overflow-y: auto; padding: 4px 22px 16px; display: grid; gap: 10px; align-content: start; }
     .cd__grid { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; }
     .cd__weekLabel { color: light-dark(#475569, #bfc5ce); font-size: 12.5px; font-weight: 700; }
     .cd__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .cd__day {
-      position: relative; height: 40px; border-radius: 9px; border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125);
+      position: relative; height: 40px; border-radius: 9px; border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32);
       color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color .12s, border-color .12s;
     }
     .cd__day:hover:not(:disabled) { border-color: light-dark(#93c5fd, #2a4a6c); background: light-dark(#f8fbff, #181b1f); }
@@ -197,7 +197,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
 
     .cd__week {
       display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px;
-      padding: 0 14px; border-radius: 10px; border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6);
+      padding: 0 14px; border-radius: 10px; border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6);
       font: inherit; font-size: 14px; text-align: start; cursor: pointer;
     }
     .cd__week small { color: light-dark(#64748b, #a5abb4); font-size: 12.5px; }
@@ -227,7 +227,7 @@ export type CopyDaysMode = 'day' | 'week' | 'paste' | 'meal';
     .cd__link i-feather { width: 14px; height: 14px; }
     .cd__btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 18px; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .cd__btn:disabled { opacity: .5; cursor: not-allowed; }
-    .cd__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
+    .cd__btn--ghost { border: 1px solid light-dark(#cbd5e1, #363e47); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
     .cd__btn--primary { border: 1px solid #0c86c8; background: #0c86c8; color: #fff; }
     /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .cd__btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .cd__btn--primary:hover:not(:disabled), .cd__btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .cd__btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .cd__btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .cd__btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
     @media (max-width: 520px) {

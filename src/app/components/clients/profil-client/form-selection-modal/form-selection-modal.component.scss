@@ -14,7 +14,7 @@
 }
 
 .assign-modal {
-  background: light-dark(#ffffff, #1d2125);
+  background: light-dark(#ffffff, #121e32);
   width: 100%;
   max-width: 580px;
   border-radius: 12px;
@@ -31,7 +31,7 @@
 
 .assign-modal-header {
   padding: 1.5rem;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -72,8 +72,8 @@
 
 .select-program-search {
   padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#f9fafb, #171b1f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#f9fafb, #0f1a2c);
 }
 
 .select-search-input {
@@ -82,7 +82,7 @@
   gap: 0.5rem;
   border-radius: 8px;
   border: 1px solid light-dark(#d1d5db, #3a3d42);
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   padding: 0.5rem 0.75rem;
 }
 
@@ -108,7 +108,7 @@
 
 .select-program-card {
   border-radius: 12px;
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 1rem;
   margin-bottom: 0.75rem;
   cursor: pointer;
@@ -148,7 +148,7 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
 }
 
 .select-program-text {
@@ -190,7 +190,7 @@
 
 .select-program-schedule {
   margin-top: 1.25rem;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
   padding-top: 1.25rem;
 }
 
@@ -227,8 +227,8 @@
 
 .select-program-footer {
   padding: 1rem 1.5rem;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#f9fafb, #171b1f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#f9fafb, #0f1a2c);
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
@@ -237,7 +237,7 @@
 .btn-secondary {
   border-radius: 6px;
   border: 1px solid light-dark(#d1d5db, #3a3d42);
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   padding: 0.45rem 1.25rem;
   font-size: 0.85rem;
   font-weight: 500;
@@ -246,7 +246,7 @@
 }
 
 .btn-secondary:hover {
-  background-color: light-dark(#f3f4f6, #15181c);
+  background-color: light-dark(#f3f4f6, #0c1526);
 }
 
 .btn-primary {
@@ -304,7 +304,7 @@
   padding: 12px;
   border: 1px solid light-dark(rgba(0,0,0,.08), rgba(255, 255, 255, 0.088));
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .date-panel-title {
@@ -374,7 +374,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   transition: all 0.15s ease;
 }
 
@@ -421,14 +421,14 @@
   width: 100%;
   padding-block: 8px 8px; padding-inline: 32px 12px;
   font-size: 0.85rem;
-  border: 1px solid light-dark(#e2e8f0, #34393f);
+  border: 1px solid light-dark(#e2e8f0, #24344c);
   border-radius: 8px;
-  background: light-dark(#fafafa, #171b1f);
+  background: light-dark(#fafafa, #0f1a2c);
   transition: border-color 0.15s, box-shadow 0.15s;
 
   &:focus {
     border-color: #44b4df;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     box-shadow: 0 0 0 3px rgba(68, 180, 223, 0.12);
     outline: none;
   }

@@ -21,7 +21,7 @@
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 
@@ -62,14 +62,14 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .rg-modal__close:hover {
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .rg-modal__close i-feather {
@@ -108,7 +108,7 @@
   border: 1px solid light-dark(#d8dde6, #373b42);
   border-radius: 10px;
   color: light-dark(#94a3b8, #8c919a);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -163,7 +163,7 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 12px;
   color: inherit;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -172,7 +172,7 @@
 
 .rg-food:hover {
   border-color: light-dark(#b9dcea, #2e4d58);
-  background: light-dark(#f8fbfd, #171b1f);
+  background: light-dark(#f8fbfd, #0f1a2c);
 }
 
 .rg-food:focus-visible {
@@ -194,7 +194,7 @@
   border: 1.5px solid light-dark(#cbd5e1, #363e47);
   border-radius: 6px;
   color: transparent;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -231,7 +231,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rg-food__copy {
@@ -303,7 +303,7 @@
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
 }
 
@@ -334,7 +334,7 @@
 }
 
 .rg-modal__dialog--edit .rg-selection {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rg-selection h3 {
@@ -368,7 +368,7 @@
   border: 1px dashed light-dark(#cbd5e1, #363e47);
   border-radius: 12px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font-size: 13px;
   text-align: center;
 }
@@ -383,7 +383,7 @@
   padding: 12px;
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rg-item__top {
@@ -467,7 +467,7 @@
   border: 1px solid light-dark(#d8dde6, #373b42);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -489,7 +489,7 @@
   padding-inline-end: 30px;
   appearance: none;
   -moz-appearance: none;
-  background: light-dark(#fff, #1d2125) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 11px center;
+  background: light-dark(#fff, #121e32) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 11px center;
   text-overflow: ellipsis;
   cursor: pointer;
 }
@@ -541,7 +541,7 @@
   gap: 16px;
   padding: 16px 24px;
   border-top: 1px solid light-dark(#e6e9ee, #34383e);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .rg-modal__info {
@@ -582,7 +582,7 @@
 .rg-btn--ghost {
   border-color: light-dark(#e6e9ee, #34383e);
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .rg-btn--ghost:hover {

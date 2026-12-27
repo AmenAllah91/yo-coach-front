@@ -32,7 +32,7 @@ import { CoachingAccessService } from '../../service/coaching-access.service';
     </section>
   </main>`,
   styles: [`main{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:light-dark(#f8fafc, #171a1f);color:light-dark(#020c20, #e9eff9)}
-    section{max-width:540px;text-align:center;background:light-dark(white, #1d2125);border:1px solid light-dark(#e2e8f0, #34393f);border-radius:16px;padding:40px 28px}
+    section{max-width:540px;text-align:center;background:light-dark(white, #121e32);border:1px solid light-dark(#e2e8f0, #24344c);border-radius:16px;padding:40px 28px}
     .icon{font-size:36px;margin-bottom:20px}h1{font-size:25px;margin-bottom:18px}p{color:light-dark(#64748b, #a5abb4);line-height:1.7}
     button{border:0;background:#020c20;color:white;border-radius:8px;padding:12px 18px;margin:16px 4px 0;cursor:pointer}
     .secondary{background:light-dark(#eef2f7, #14171b);color:light-dark(#334155, #d1d7e0)}button:disabled{opacity:.5}

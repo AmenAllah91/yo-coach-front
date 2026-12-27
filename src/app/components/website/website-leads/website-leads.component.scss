@@ -2,8 +2,8 @@ $brand: #44b4df;
 $brand-strong: #1592c4;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$surface: light-dark(#ffffff, #1d2125);
+$line: light-dark(#e1e8f0, #24344c);
+$surface: light-dark(#ffffff, #121e32);
 $soft: light-dark(#f5f8fb, #161a1e);
 
 :host { display: block; }
@@ -540,7 +540,7 @@ $soft: light-dark(#f5f8fb, #161a1e);
   inset-inline-end: 0;
   width: min(100%, 460px);
   padding: 20px 22px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#12213d, #e5ebf4);
   box-shadow: -12px 0 32px rgba(10, 16, 28, .18);
   display: flex;

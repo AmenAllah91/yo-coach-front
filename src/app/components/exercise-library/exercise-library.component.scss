@@ -17,7 +17,7 @@
 
 .left-panel .exercise-list .exercise-item {
   border-color: light-dark(#dfe5ec, #353a3f) !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important;
 }
 
@@ -144,7 +144,7 @@
 
 .left-panel {
   width: 452px;
-  border-inline-end: 1px solid light-dark(#e5e7eb, #34393f);
+  border-inline-end: 1px solid light-dark(#e5e7eb, #24344c);
   padding: 1.5rem;
   overflow-y: auto;
   background: light-dark(#f8fafc, #171a1f);
@@ -152,7 +152,7 @@
   @media (max-width: 768px) {
     width: 100%;
     border-inline-end: none;
-    border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+    border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
     padding: 1rem;
     max-height: 50vh;
   }
@@ -172,7 +172,7 @@
       padding: 0.75rem;
       border: 1px solid light-dark(#cfd7e3, #363d46);
       border-radius: 6px;
-      background: light-dark(white, #1d2125);
+      background: light-dark(white, #121e32);
       font-size: 0.875rem;
 
       @media (max-width: 768px) {
@@ -248,7 +248,7 @@
         padding-block: 0.75rem 0.75rem; padding-inline: 0.75rem 1rem;
         border: 1px solid light-dark(#d5dce7, #363b44);
         border-radius: 7px;
-        background: light-dark(#ffffff, #1d2125);
+        background: light-dark(#ffffff, #121e32);
         cursor: pointer;
         transition:
           border-color 0.2s ease,
@@ -269,11 +269,11 @@
         }
 
         &:active {
-          background-color: light-dark(#e5e7eb, #2c3035);
+          background-color: light-dark(#e5e7eb, #1b2a40);
         }
 
         &.selected {
-          background-color: light-dark(#f3f5f8, #15181d);
+          background-color: light-dark(#f3f5f8, #0c1526);
           border-color: light-dark(#cbd5e1, #363e47);
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
         }
@@ -281,7 +281,7 @@
         .exercise-icon {
           width: 40px;
           height: 40px;
-          background: light-dark(#f3f4f6, #15181c);
+          background: light-dark(#f3f4f6, #0c1526);
           border-radius: 6px;
           display: flex;
           align-items: center;
@@ -410,7 +410,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: light-dark(#ffffff, #1d2125);
+    background: light-dark(#ffffff, #121e32);
     border: 1px solid light-dark(#dfe4eb, #36393f);
     border-radius: 10px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -503,7 +503,7 @@
 
       .meta-tag {
         padding: 0.25rem 0.5rem;
-        background-color: light-dark(#f2f4f7, #15181c);
+        background-color: light-dark(#f2f4f7, #0c1526);
         color: light-dark(#111827, #e8ecf6);
         border-radius: 999px;
         font-size: 0.68rem;
@@ -600,7 +600,7 @@
     color: inherit;
 
     &:hover {
-      background-color: light-dark(#f3f4f6, #15181c);
+      background-color: light-dark(#f3f4f6, #0c1526);
     }
   }
 
@@ -637,17 +637,17 @@
   gap: 1rem;
   margin-top: 1rem;
   padding: 1rem 0;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f);
+  border-top: 1px solid light-dark(#e5e7eb, #24344c);
 
   button {
     padding: 0.5rem 1rem;
     border: 1px solid light-dark(#d1d5db, #3a3d42);
-    background: light-dark(white, #1d2125);
+    background: light-dark(white, #121e32);
     border-radius: 6px;
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: light-dark(#f9fafb, #171b1f);
+      background: light-dark(#f9fafb, #0f1a2c);
     }
 
     &:disabled {
@@ -838,7 +838,7 @@
       height: 100vh;
       min-height: 100vh;
       overflow-y: auto;
-      background: light-dark(#ffffff, #1d2125);
+      background: light-dark(#ffffff, #121e32);
     }
 
     .no-selection {

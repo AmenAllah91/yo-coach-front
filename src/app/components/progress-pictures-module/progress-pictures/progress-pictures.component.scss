@@ -1,6 +1,6 @@
 .page {
   min-height: 100%;
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
   padding: clamp(1rem, 2vw, 1.5rem);
 
   @media (max-width: 768px) {
@@ -46,7 +46,7 @@
 }
 
 .panel {
-  background-color: light-dark(white, #1d2125);
+  background-color: light-dark(white, #121e32);
   border-radius: 0.75rem;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
   overflow: hidden;
@@ -59,8 +59,8 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
-  background-color: light-dark(#fafafa, #171b1f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
+  background-color: light-dark(#fafafa, #0f1a2c);
 }
 
 .toolbar-badge {
@@ -97,11 +97,11 @@
   transition: all 0.2s;
 
   &--secondary {
-    background-color: light-dark(#f3f4f6, #15181c);
+    background-color: light-dark(#f3f4f6, #0c1526);
     color: light-dark(#374151, #d1d6df);
 
     &:hover {
-      background-color: light-dark(#e5e7eb, #2c3035);
+      background-color: light-dark(#e5e7eb, #1b2a40);
     }
 
     &:disabled {
@@ -132,8 +132,8 @@
 }
 
 .picture-card {
-  background: linear-gradient(135deg, light-dark(#ffffff, #1d2125) 0%, light-dark(#f8fafc, #171a1f) 100%);
-  border: 1.5px solid light-dark(#e5e7eb, #34393f);
+  background: linear-gradient(135deg, light-dark(#ffffff, #121e32) 0%, light-dark(#f8fafc, #171a1f) 100%);
+  border: 1.5px solid light-dark(#e5e7eb, #24344c);
   border-radius: 0.75rem;
   overflow: hidden;
   transition: all 0.2s;
@@ -146,7 +146,7 @@
 }
 
 .picture-card__image {
-  background: light-dark(#f3f4f6, #15181c);
+  background: light-dark(#f3f4f6, #0c1526);
   aspect-ratio: 4 / 5;
 
   img {
@@ -218,7 +218,7 @@
   }
 
   &--gray {
-    background-color: light-dark(#f3f4f6, #15181c);
+    background-color: light-dark(#f3f4f6, #0c1526);
 
     svg {
       stroke: light-dark(#9ca3af, #8c9199);
@@ -285,11 +285,11 @@
 .header-content { flex: 1; }
 .h1 { font-size: 30px; line-height: 36px; letter-spacing: -.75px; margin: 0 0 4px; }
 .sub { font-size: 14px; line-height: 20px; color: light-dark(#64748b, #a5abb4); }
-.header > .app-page-back { width: 40px; height: 40px; min-width: 40px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 50%; background: light-dark(white, #1d2125); box-shadow: 0 1px 3px #0f172a12; margin: 2px 0 0; }
+.header > .app-page-back { width: 40px; height: 40px; min-width: 40px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 50%; background: light-dark(white, #121e32); box-shadow: 0 1px 3px #0f172a12; margin: 2px 0 0; }
 .header-actions { flex-wrap: nowrap; gap: 12px; }
 .action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
 .action-btn svg { width: 16px; height: 16px; }
-.action-btn--secondary { background: light-dark(white, #1d2125); border: 1px solid light-dark(#e2e8f0, #34393f); box-shadow: 0 1px 3px #0f172a12; }
+.action-btn--secondary { background: light-dark(white, #121e32); border: 1px solid light-dark(#e2e8f0, #24344c); box-shadow: 0 1px 3px #0f172a12; }
 .action-btn--primary { background: #2cadd8; box-shadow: 0 1px 3px #0f172a12; }
 .panel { background: transparent; box-shadow: none; overflow: visible; }
 .content { padding: 0; }
@@ -299,7 +299,7 @@
 .month-heading span { color: light-dark(#8894a4, #9197a0); font-size: 12px; }
 .month-rule { flex: 1; height: 1px; background: light-dark(#e2e8f0, #283342); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.picture-card { border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 12px; background: light-dark(white, #1d2125); display: flex; flex-direction: column; box-shadow: 0 1px 3px #0f172a12; }
+.picture-card { border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px; background: light-dark(white, #121e32); display: flex; flex-direction: column; box-shadow: 0 1px 3px #0f172a12; }
 .picture-card__image { position: relative; display: block; overflow: hidden; border: 0; padding: 0; width: 100%; cursor: pointer; aspect-ratio: 3 / 4; }
 .pose-badge { position: absolute; top: 12px; inset-inline-start: 12px; background: #0b0d0fb3; color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; line-height: 16.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .275px; }
 .picture-card__body { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 12px; line-height: 20px; min-height: 124px; }
@@ -354,10 +354,10 @@
   --cmp-accent: #2cadd8;
   --cmp-before: #16a34a;
   --cmp-after: #2cadd8;
-  --cmp-border: light-dark(#e2e8f0, #34393f);
+  --cmp-border: light-dark(#e2e8f0, #24344c);
   --cmp-muted: light-dark(#64748b, #a5abb4);
   --cmp-text: light-dark(#0f172a, #e8ecf6);
-  --cmp-soft: light-dark(#f1f5f9, #15181c);
+  --cmp-soft: light-dark(#f1f5f9, #0c1526);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -365,7 +365,7 @@
   height: min(88vh, 860px);
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: var(--cmp-text);
   box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35);
 }
@@ -491,7 +491,7 @@
   &:hover { color: var(--cmp-text); }
 
   &.is-active {
-    background: light-dark(#fff, #2a3036);
+    background: light-dark(#fff, #1c2b42);
     color: var(--cmp-text);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
   }
@@ -503,7 +503,7 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: light-dark(#e2e8f0, #34393f);
+  background: light-dark(#e2e8f0, #24344c);
   color: var(--cmp-muted);
   font-size: 11px;
   line-height: 18px;
@@ -567,7 +567,7 @@
   overflow: hidden;
   border: 2px solid transparent;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 0 0 1px var(--cmp-border);
   text-align: start;
   cursor: pointer;
@@ -659,7 +659,7 @@
   padding: 10px;
   border: 2px solid var(--cmp-border);
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 
@@ -822,7 +822,7 @@
   height: 40px;
   border: 1px solid var(--cmp-border);
   border-radius: 999px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: var(--cmp-text);
   cursor: pointer;
 

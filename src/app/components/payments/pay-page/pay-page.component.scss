@@ -1,8 +1,8 @@
 $brand: #44b4df;
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#e1e8f0, #33393f);
-$surface: light-dark(#ffffff, #1d2125);
+$line: light-dark(#e1e8f0, #24344c);
+$surface: light-dark(#ffffff, #121e32);
 
 :host { display: block; }
 
@@ -62,7 +62,7 @@ a.pp-button { text-decoration: none; }
 
 .pp-spinner {
   width: 30px; height: 30px; border-radius: 50%; display: inline-block;
-  border: 3px solid light-dark(#dbe6ef, #33393f); border-top-color: $brand;
+  border: 3px solid light-dark(#dbe6ef, #24344c); border-top-color: $brand;
   animation: pp-spin .8s linear infinite;
 }
 @keyframes pp-spin { to { transform: rotate(360deg); } }

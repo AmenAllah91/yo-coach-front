@@ -127,12 +127,12 @@
   padding: 12px;
   border-radius: 8px;
   border: none;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#374151, #d1d6df);
   cursor: pointer
 }
 .psr .np-day.np-day:hover {
-  background: light-dark(#f9fafb, #171b1f)
+  background: light-dark(#f9fafb, #0f1a2c)
 }
 .psr .np-day.np-day.is-active {
   background: var(--np-brand-10);
@@ -147,7 +147,7 @@
   border-radius: 10px;
   padding: 12px 14px;
   border: 1px solid transparent;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
   font-weight: 600
 }
@@ -203,7 +203,7 @@
   cursor: pointer
 }
 .psr .np-rowbtn.np-rowbtn:hover {
-  background: light-dark(#f3f4f6, #15181c)
+  background: light-dark(#f3f4f6, #0c1526)
 }
 .psr .np-h6.np-h6 {
   font-size: 16px;
@@ -221,7 +221,7 @@
   border-inline-end: 1px solid var(--np-border)
 }
 .psr .np-day.np-day {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid transparent;
   color: light-dark(#334155, #d1d7e0)
 }
@@ -292,7 +292,7 @@
   padding: 12px 14px;
   border-radius: 8px;
   border: 1px solid transparent;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#334155, #d1d7e0);
   font-weight: 600
 }
@@ -358,7 +358,7 @@
 }
 .np-aside.psr.np-aside {
   position: relative;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-inline-end: 1px solid light-dark(#dfe5ee, #353940)
 }
 .np-aside.psr.np-aside::after {
@@ -368,16 +368,16 @@
   inset-inline-end: -1px;
   width: 1px;
   height: 100%;
-  background: light-dark(#f1f4f8, #15181c);
+  background: light-dark(#f1f4f8, #0c1526);
   pointer-events: none
 }
 .psr .np-btn--ghost.np-btn--ghost {
   color: light-dark(#374151, #d1d6df);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
-  background: light-dark(#fff, #1d2125)
+  border: 1px solid light-dark(#e5e7eb, #24344c);
+  background: light-dark(#fff, #121e32)
 }
 .psr .np-btn--ghost.np-btn--ghost:hover {
-  background: light-dark(#f3f4f6, #15181c)
+  background: light-dark(#f3f4f6, #0c1526)
 }
 .psr .np-day.np-day.is-active {
   background: rgba(68, 180, 223, 0.1);
@@ -472,7 +472,7 @@
     border: 1px solid light-dark(#dbe3ec, #343a41) !important;
     border-radius: 15px !important;
     overflow: hidden auto !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important
   }
   .psr .np-aside__head.np-aside__head {
@@ -672,7 +672,7 @@
     min-height: 56px;
     border-radius: 8px;
     border: 1px solid transparent;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     box-sizing: border-box
   }
   .psr .np-dayrow.np-dayrow.is-active {
@@ -705,7 +705,7 @@
   margin-block: 16px 16px; margin-inline: 0 16px;
   border: 1px solid light-dark(#d8e3ef, #323b44) !important;
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   overflow: hidden;
   align-self: flex-start
 }
@@ -744,7 +744,7 @@
     padding: 14px !important;
     border: 1px solid light-dark(#d6e8fb, #313a43) !important;
     border-radius: 8px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: none !important
   }
   .psr .np-week-card__head.np-week-card__head {
@@ -779,7 +779,7 @@
     border: 1px solid light-dark(#d8e3ef, #323b44);
     border-radius: 6px;
     color: light-dark(#475569, #bfc5ce);
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     font-size: 10px;
     font-weight: 800;
     line-height: 1
@@ -993,7 +993,7 @@
   margin: 0 0 2px !important;
   padding: 0 !important;
   border-radius: 0 !important;
-  background: light-dark(#fff, #1d2125) !important
+  background: light-dark(#fff, #121e32) !important
 }
 .np-root.np-root .psr .np-week-card__head.np-week-card__head {
   padding: 12px 0 !important;
@@ -1001,7 +1001,7 @@
   height: auto !important;
   margin: 0 !important;
   gap: 0 !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   border: 0 !important;
   flex-direction: row !important;
   align-items: center !important
@@ -1036,7 +1036,7 @@
   min-height: 44px !important;
   padding: 0 !important;
   border: 0 !important;
-  border-inline-start: 1px solid light-dark(#e2e8f0, #34393f) !important;
+  border-inline-start: 1px solid light-dark(#e2e8f0, #24344c) !important;
   border-radius: 0 !important
 }
 .np-root.np-root .psr .np-dayrow.np-dayrow::before, .np-root.np-root .psr .np-dayrow.np-dayrow::after {
@@ -1131,7 +1131,7 @@
     overflow: hidden !important;
     border: 1px solid light-dark(#dbe3ec, #343a41) !important;
     border-radius: 15px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
     box-sizing: border-box !important
   }
@@ -1348,7 +1348,7 @@
     border: 0 !important;
     border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
     border-radius: 0 !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: -14px 0 36px rgba(15, 23, 42, 0.16) !important;
     overflow: hidden !important;
     transform: translateX(105%) !important;
@@ -1394,7 +1394,7 @@
     width: min(88vw, 360px) !important;
     max-width: 360px !important;
     border-inline-start: 1px solid light-dark(#dce4ec, #343a40) !important;
-    background: light-dark(#fff, #1d2125) !important
+    background: light-dark(#fff, #121e32) !important
   }
   .np-root.np-root .psr .np-aside__head.np-aside__head {
     min-height: 88px !important;
@@ -1444,7 +1444,7 @@
     margin: 0 0 8px !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important
+    background: light-dark(#fff, #121e32) !important
   }
   .np-root.np-root .psr .np-week-card__head.np-week-card__head {
     display: block !important;
@@ -1452,7 +1452,7 @@
     min-height: 44px !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important
+    background: light-dark(#fff, #121e32) !important
   }
   .np-root.np-root .psr .np-week-card__head-top.np-week-card__head-top {
     display: grid !important;
@@ -1572,7 +1572,7 @@
     margin: 14px var(--mobile-gutter, 12px) 14px !important;
     border: 1px solid light-dark(#dfe6ee, #343940) !important;
     border-radius: 11px !important;
-    background: light-dark(#fff, #1d2125) !important;
+    background: light-dark(#fff, #121e32) !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
     overflow: hidden !important;
     transform: none !important;
@@ -1644,7 +1644,7 @@
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
-    background: light-dark(#fff, #1d2125) !important
+    background: light-dark(#fff, #121e32) !important
   }
   .np-root.np-root .psr .np-week-card.np-week-card + .np-week-card.np-week-card {
     margin-top: 3px !important;
@@ -1782,7 +1782,7 @@
   box-sizing: border-box;
   border: 1.5px solid #12bf94;
   border-radius: 50%;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: #12bf94;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
@@ -1790,7 +1790,7 @@
   line-height: 1
 }
 .psr .np-day.np-day.is-active .np-ready-check.np-ready-check {
-  background: light-dark(#fff, #1d2125)
+  background: light-dark(#fff, #121e32)
 }
 .np-root.np-root.np-layout.plan-loading .np-aside.psr.np-aside {
   display: none !important
@@ -1813,7 +1813,7 @@
   pointer-events: auto !important;
   border: 1px solid var(--wb-border) !important;
   border-radius: 12px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   box-shadow: none !important
 }
 .np-root.np-root.np-layout .psr .np-aside__head.np-aside__head {

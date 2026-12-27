@@ -16,7 +16,7 @@
   flex-direction: column;
   overflow: hidden;
   color: light-dark(#132a46, #e3e9f2);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-radius: 20px;
   box-shadow: 0 24px 70px rgba(7, 24, 42, .28);
 }
@@ -67,7 +67,7 @@
   gap: 12px;
   border: 2px solid light-dark(#dde6ef, #333a41);
   border-radius: 14px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#132a46, #e3e9f2);
   text-align: start;
   cursor: pointer;
@@ -94,7 +94,7 @@
 
 .swap-footer { flex: 0 0 auto; padding: 20px 26px 24px; display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid light-dark(#e7edf4, #33383d); }
 .swap-footer button { min-height: 50px; padding: 0 22px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; transition: .17s ease; }
-.swap-cancel { border: 1px solid light-dark(#d6e0eb, #333b44); background: light-dark(#fff, #1d2125); color: light-dark(#435b75, #bac1c9); }
+.swap-cancel { border: 1px solid light-dark(#d6e0eb, #333b44); background: light-dark(#fff, #121e32); color: light-dark(#435b75, #bac1c9); }
 .swap-cancel:hover { background: light-dark(#f6f8fb, #161a1e); }
 .swap-confirm { border: 1px solid #35b3e2; background: #35b3e2; color: #fff; }
 .swap-confirm:hover:not(:disabled) { background: #159fd5; transform: translateY(-1px); box-shadow: 0 5px 14px rgba(21, 159, 213, .22); }

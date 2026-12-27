@@ -5,8 +5,8 @@
   --xp-brand-soft: light-dark(#eaf6fc, #1b2d36);
   --xp-line: light-dark(#e8ecf1, #30363d);
   --xp-soft: light-dark(#6b7280, #a7abb4);
-  --xp-card: light-dark(#fff, #1d2125);
-  --xp-muted: light-dark(#f6f8fb, #171b1f);
+  --xp-card: light-dark(#fff, #121e32);
+  --xp-muted: light-dark(#f6f8fb, #0f1a2c);
   --xp-shadow: 0 1px 2px light-dark(rgba(15, 23, 42, .04), rgba(0, 0, 0, .3)), 0 8px 24px light-dark(rgba(15, 23, 42, .06), rgba(0, 0, 0, .25));
   --xp-up: light-dark(#16a34a, #5fd08c);
   --xp-down: light-dark(#dc2626, #ff7a72);
@@ -304,7 +304,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: light-dark(#eef2f6, #2a3036);
+  background: light-dark(#eef2f6, #1c2b42);
   color: light-dark(#475569, #b9c0c8);
 
   &[data-flag='RECORD'] { background: light-dark(#fff6df, #3a3020); color: light-dark(#a87508, #f2c14e); }

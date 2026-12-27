@@ -27,7 +27,7 @@
   max-height: calc(100vh - 48px);
   overflow: hidden;
   border-radius: 16px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 
@@ -80,14 +80,14 @@ svg {
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 10px;
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   cursor: pointer;
 }
 
 .afm__back:hover,
 .afm__close:hover {
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__back svg,
@@ -159,7 +159,7 @@ svg {
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 12px;
   color: inherit;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -203,7 +203,7 @@ svg {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .afm__food-copy {
@@ -246,7 +246,7 @@ svg {
 
 .afm__badge--muted {
   color: light-dark(#64748b, #a5abb4);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__badge--ok {
@@ -342,7 +342,7 @@ svg {
 }
 
 .afm__pager button:hover:not(:disabled):not(.active) {
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__pager button.active {
@@ -400,7 +400,7 @@ svg {
   border: 1px solid light-dark(#d8dde6, #373b42);
   border-radius: 10px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font: inherit;
   font-size: 15px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -410,7 +410,7 @@ svg {
   padding-inline-end: 34px;
   appearance: none;
   -moz-appearance: none;
-  background: light-dark(#fff, #1d2125) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230f172a%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;
+  background: light-dark(#fff, #121e32) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230f172a%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 14px center;
   cursor: pointer;
 }
 
@@ -524,7 +524,7 @@ svg {
 .afm__btn--ghost {
   border-color: light-dark(#e6e9ee, #34383e);
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f1f5f9, #15181d);
+  background: light-dark(#f1f5f9, #0c1526);
 }
 
 .afm__btn--ghost:hover {
@@ -602,7 +602,7 @@ svg {
   border: 1px solid light-dark(#e6e9ee, #34383e);
   border-radius: 999px;
   color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#f8fafc, #15181d);
+  background: light-dark(#f8fafc, #0c1526);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
