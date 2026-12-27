@@ -41,6 +41,8 @@ export interface YoMateFile {
   id: string;
   name: string | null;
   kind: 'PDF' | 'TEXT';
+  /** Pages of a PDF (2026-12-27): a file is paid by 10 pages. */
+  pages?: number | null;
 }
 
 /** A message Fenko prepared for a client (2026-12-26): never sent by Fenko, the coach copies or sends it. */

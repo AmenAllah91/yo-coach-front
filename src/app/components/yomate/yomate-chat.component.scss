@@ -499,6 +499,13 @@
   white-space: nowrap;
 }
 
+/* 2026-12-27: the pages of a PDF (a file is paid by 10 pages) */
+.ym-file-pages {
+  flex-shrink: 0;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
 .ym-picked-item {
   position: relative;
 
