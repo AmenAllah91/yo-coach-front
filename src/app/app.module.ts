@@ -31,6 +31,7 @@ import { provideToastr, ToastrModule } from 'ngx-toastr';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { AccountUnavailableComponent } from './components/account-unavailable/account-unavailable.component';
+import { SessionExpiredComponent } from './components/session-expired/session-expired.component';
 import { CoachingUnavailableComponent } from './components/clients/coaching-unavailable.component';
 import { CallHostComponent } from './components/chat/video-call/call-host.component';
 import { createTranslateLoader } from './app.config';
@@ -41,6 +42,7 @@ import {firstValueFrom} from "rxjs";
 import {AuthService} from "@config/auth.service";
 import { UserLanguageSyncService } from './service/user-language-sync.service';
 import { FeatureSwitchService } from './service/feature-switch.service';
+import { SessionExpiryService } from './service/session-expiry.service';
 import {environment} from "@env/environment";
 import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
@@ -69,6 +71,7 @@ export function initializeKeycloakAndSync(
   http: HttpClient,
   userLanguage: UserLanguageSyncService,
   featureSwitches?: FeatureSwitchService,
+  sessionExpiry?: SessionExpiryService,
 ) {
   return async () => {
     const host = window.location.hostname;
@@ -112,6 +115,8 @@ export function initializeKeycloakAndSync(
     });
 
     if (authenticated) {
+      // 2026-12-27: from now on the end of the session is shown in one clear window (session-expiry.service.ts).
+      sessionExpiry?.start();
       await authService.storeUserInfo();
       console.log('Keycloak initialized. Authenticated:', authenticated);
       // 2026-12-25: the admin's on / off switches are asked for now, alongside the sync and the account checks,
@@ -147,6 +152,7 @@ export function initializeKeycloakAndSync(
   ],
   imports: [
     AccountUnavailableComponent,
+    SessionExpiredComponent,
     CoachingUnavailableComponent,
     CallHostComponent,
     BrowserAnimationsModule,
@@ -209,7 +215,7 @@ export function initializeKeycloakAndSync(
       provide: APP_INITIALIZER,
       useFactory: initializeKeycloakAndSync,
       multi: true,
-      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService, FeatureSwitchService]
+      deps: [KeycloakService, AuthService, HttpClient, UserLanguageSyncService, FeatureSwitchService, SessionExpiryService]
     }
   ],
   bootstrap: [AppComponent]
