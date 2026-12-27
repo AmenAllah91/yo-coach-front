@@ -141,8 +141,8 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1`).flush(coach); http.expectOne(`${url}/coach-1/invoices`).flush([]); fixture.detectChanges();
     const component=fixture.componentInstance;
     fixture.nativeElement.querySelector('.account-actions button').click(); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog').open).toBeTrue(); http.expectNone(`${url}/coach-1/account`);
-    component.closeAccountAction(); expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse(); http.expectNone(`${url}/coach-1/account`);
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeTrue(); http.expectNone(`${url}/coach-1/account`);
+    component.closeAccountAction(); expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse(); http.expectNone(`${url}/coach-1/account`);
     component.openAccountAction('BLOCK'); component.blockReason='OTHER'; component.blockNote=' '; fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.confirm-action').disabled).toBeTrue(); component.confirmAccountAction(); http.expectNone(`${url}/coach-1/account`);
     component.blockNote='Payment under review'; fixture.detectChanges(); fixture.nativeElement.querySelector('.confirm-action').click();
@@ -150,7 +150,7 @@ describe('Admin coaches flow', () => {
     const request=http.expectOne(`${url}/coach-1/account`); expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({action:'BLOCK',expectedStatus:'ACTIVE',reason:'OTHER',note:'Payment under review'});
     request.flush({...coach,accountStatus:'BANNED',accountHistory:[{action:'BLOCK',previousStatus:'ACTIVE',status:'BANNED',reason:'OTHER',note:'Payment under review',occurredAt:'2026-10-06T10:00:00Z',actor:'admin-id'}]});
-    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse();
     expect(fixture.nativeElement.textContent).toContain('Payment under review');
     expect(component.accountActions).toEqual(['UNBLOCK']);
     component.section='history'; fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('admin-id');
@@ -171,11 +171,11 @@ describe('Admin coaches flow', () => {
     http.expectOne(`${url}/coach-1`).flush(coach); http.expectOne(`${url}/coach-1/invoices`).flush([]); fixture.detectChanges();
     const component=fixture.componentInstance; component.openAccountAction('DISABLE'); component.confirmAccountAction();
     http.expectOne(`${url}/coach-1/account`).flush('Changed',{status:409,statusText:'Conflict'}); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dialog [role="alert"]').textContent).toContain('COACH_ACTION_CONFLICT');
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog [role="alert"]').textContent).toContain('COACH_ACTION_CONFLICT');
     expect(component.coach!.accountStatus).toBe('ACTIVE'); expect(component.validAction).toBeFalse();
     component.confirmAccountAction(); http.expectNone(`${url}/coach-1/account`);
     component.refresh(); http.expectOne(`${url}/coach-1`).flush({...coach,accountStatus:'DISABLED'}); http.expectOne(`${url}/coach-1/invoices`).flush([]);
-    expect(fixture.nativeElement.querySelector('dialog').open).toBeFalse();
+    expect(fixture.nativeElement.querySelector('dialog.account-dialog').open).toBeFalse();
     component.openAccountAction('ACTIVATE'); component.confirmAccountAction();
     http.expectOne(`${url}/coach-1/account`).flush('Unavailable',{status:503,statusText:'Unavailable'}); fixture.detectChanges();
     expect(component.coach!.accountStatus).toBe('DISABLED'); expect(component.actionError).toBe('COACH_ACTION_ERROR'); component.closeAccountAction();

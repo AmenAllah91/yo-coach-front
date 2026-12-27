@@ -111,6 +111,15 @@ export interface YoMateFileInput {
   data: string;
 }
 
+/** Fenko credits offered by YoCoach (2026-12-27): they never expire. */
+export interface YoMateGift {
+  id: string;
+  credits: number;
+  /** A few words from YoCoach (optional). */
+  note: string | null;
+  givenAt: string;
+}
+
 /** A photo sent with a message: the coach's upload, and a small preview (base64, no prefix) for Fenko's eyes. */
 export interface YoMatePhotoInput {
   url: string;
@@ -158,6 +167,16 @@ export class YoMateService {
 
   status(): Observable<YoMateStatus> {
     return this.http.get<YoMateStatus>(`${this.base}/status`);
+  }
+
+  /** Credits offered by YoCoach that the coach has not celebrated yet (2026-12-27). */
+  newGifts(): Observable<YoMateGift[]> {
+    return this.http.get<YoMateGift[]>(`${this.base}/gifts/new`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
+  }
+
+  /** The celebration was shown: it does not come back, on any device. */
+  giftsSeen(): Observable<void> {
+    return this.http.post<void>(`${this.base}/gifts/seen`, {}, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   list(): Observable<YoMateSummary[]> {
