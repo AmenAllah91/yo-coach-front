@@ -2,7 +2,7 @@
 // lumineuse »), the colors of the main buttons (--yc-btn-night* in src/styles.scss).
 
 :host {
-  --ym-bg: light-dark(#ffffff, #12161d);
+  --ym-bg: light-dark(#ffffff, #0e1524);
   --ym-soft: light-dark(#f4f6fa, #1a2029);
   --ym-line: light-dark(#e3e8ef, #2a3240);
   --ym-text: light-dark(#0f172a, #e8ecf6);
@@ -64,7 +64,16 @@
 // becomes a small round face higher up, so it never hides the send button.
 .ym-launcher.ym-launcher--above-composer {
   bottom: 112px;
-  padding: 6px;
+  padding: 4px;
+  opacity: 0.72;
+  transform: scale(0.8);
+  transform-origin: bottom right;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    transform: scale(0.9);
+  }
 
   .ym-launcher-label {
     display: none;

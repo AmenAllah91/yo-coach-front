@@ -2,15 +2,15 @@
    white cards with a light border on the #f8fafc background. */
 $brand: #44b4df;
 $brand-strong: #149ed0;
-$brand-soft: light-dark(#edf9ff, #1d313a);
+$brand-soft: light-dark(#edf9ff, #173450);
 $brand-line: light-dark(#75cdf0, #0f4f64);
 $dark: light-dark(#05070a, #ecf1f6);
 $dark-hover: light-dark(#1b2740, #d3dae4);
-$on-dark: light-dark(#fff, #0b0e12);
+$on-dark: light-dark(#fff, #090d18);
 $ink: light-dark(#12213d, #e5ebf4);
 $muted: light-dark(#5f7392, #a6acb4);
-$line: light-dark(#dce3ea, #353a40);
-$soft: light-dark(#f5f8fb, #161a1e);
+$line: light-dark(#dce3ea, #233658);
+$soft: light-dark(#f5f8fb, #101829);
 $error: #c0344a;
 
 :host { display: block; }
@@ -19,7 +19,7 @@ $error: #c0344a;
 .cf-page {
   min-height: calc(100vh - 56px);
   padding: 0 20px 40px;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   color: $ink;
   /* The app's sidebar eats part of the window: the columns depend on the page's own width, not the viewport's. */
   container-type: inline-size;
@@ -31,9 +31,9 @@ $error: #c0344a;
 .cf-button {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid light-dark(#cfd7e1, #373d45);
+  border: 1px solid light-dark(#cfd7e1, #25395c);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font-size: 13.5px;
   font-weight: 600;
@@ -47,7 +47,7 @@ $error: #c0344a;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 
   i-feather { width: 16px; height: 16px; }
-  &:hover:not(:disabled) { border-color: rgba(68, 180, 223, .5); background: light-dark(#f2fbff, #151b1e); color: $brand-strong; }
+  &:hover:not(:disabled) { border-color: rgba(68, 180, 223, .5); background: light-dark(#f2fbff, #101829); color: $brand-strong; }
   &:disabled { opacity: .5; cursor: not-allowed; }
   &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 }
@@ -154,7 +154,7 @@ $error: #c0344a;
 
 .cf-assistant__ignore {
   border: 1px solid $line;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
 }
 
@@ -184,7 +184,7 @@ $error: #c0344a;
   padding: 20px 22px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: inherit;
   text-decoration: none;
 }
@@ -288,9 +288,9 @@ $error: #c0344a;
   min-width: 0;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid light-dark(#cfd7e1, #373d45);
+  border: 1px solid light-dark(#cfd7e1, #25395c);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -331,14 +331,14 @@ $sketch: light-dark(#dbe3eb, #3a424b);
   height: 60px;
   border: 1px solid $line;
   border-radius: 7px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   overflow: hidden;
 
   i { position: absolute; display: block; background: $sketch; }
 }
 
 .look-where__cover { inset: 0 0 auto 0; height: 17px; }
-.look-where__avatar { top: 11px; inset-inline-start: 50%; width: 12px; height: 12px; margin-inline-start: -6px; border-radius: 50%; border: 2px solid light-dark(#fff, #1d2125); }
+.look-where__avatar { top: 11px; inset-inline-start: 50%; width: 12px; height: 12px; margin-inline-start: -6px; border-radius: 50%; border: 2px solid light-dark(#fff, #121e32); }
 .look-where__title { top: 28px; inset-inline-start: 9px; inset-inline-end: 9px; height: 4px; border-radius: 2px; }
 .look-where__field { top: 37px; inset-inline-start: 7px; inset-inline-end: 7px; height: 6px; border-radius: 2px; opacity: .6; }
 .look-where__field + .look-where__field { top: 47px; }
@@ -353,7 +353,7 @@ $sketch: light-dark(#dbe3eb, #3a424b);
   display: inline-flex;
   padding: 3px;
   border-radius: 10px;
-  background: light-dark(#eaf0f5, #272b2f);
+  background: light-dark(#eaf0f5, #1a2841);
 
   button {
     min-width: 108px;
@@ -367,7 +367,7 @@ $sketch: light-dark(#dbe3eb, #3a424b);
     font-weight: 650;
     cursor: pointer;
 
-    &.is-active { background: light-dark(#fff, #1d2125); color: $ink; box-shadow: 0 1px 3px rgba(18, 33, 61, .12); }
+    &.is-active { background: light-dark(#fff, #121e32); color: $ink; box-shadow: 0 1px 3px rgba(18, 33, 61, .12); }
     &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
     &:disabled { cursor: default; }
   }
@@ -399,7 +399,7 @@ textarea {
   width: 100%;
   min-height: 84px;
   padding: 11px 13px;
-  border: 1px solid light-dark(#cfd7e1, #373d45);
+  border: 1px solid light-dark(#cfd7e1, #25395c);
   border-radius: 8px;
   color: $ink;
   font: inherit;
@@ -567,7 +567,7 @@ textarea {
   background: #0b1220;
   box-shadow: 0 30px 60px rgba(0, 0, 0, .4);
 
-  app-public-contact-form { display: block; border-radius: 26px; overflow: hidden; background: light-dark(#fff, #1d2125); }
+  app-public-contact-form { display: block; border-radius: 26px; overflow: hidden; background: light-dark(#fff, #121e32); }
 }
 
 @container (max-width: 900px) {
@@ -602,9 +602,9 @@ textarea {
   width: 100%;
   height: 42px;
   padding: 0 12px;
-  border: 1px solid light-dark(#cfd7e1, #373d45);
+  border: 1px solid light-dark(#cfd7e1, #25395c);
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   font-size: 14px;
@@ -621,7 +621,7 @@ textarea {
   padding: 14px;
   border: 1.5px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   text-align: start;
@@ -649,7 +649,7 @@ textarea {
   background: $soft;
   color: $brand-strong;
   i-feather { width: 18px; height: 18px; }
-  .is-active & { background: light-dark(#fff, #1d2125); }
+  .is-active & { background: light-dark(#fff, #121e32); }
 }
 .tile__text { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-inline-end: 18px;
   strong { font-size: 14px; font-weight: 650; }
@@ -680,7 +680,7 @@ textarea {
 .q-row {
   border: 1px solid $line;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   transition: border-color .2s ease, box-shadow .2s ease, background-color .6s ease;
 
   &.is-open { border-color: $brand; box-shadow: 0 0 0 3px rgba(68, 180, 223, .10); }
@@ -728,7 +728,7 @@ textarea {
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: light-dark(#eef6fb, #1d313a);
+  background: light-dark(#eef6fb, #173450);
   color: $brand-strong;
   i-feather { width: 15px; height: 15px; }
 }
@@ -787,7 +787,7 @@ textarea {
   padding: 0 12px;
   border: 1px solid $line;
   border-radius: 99px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   font-size: 12.5px;
@@ -841,7 +841,7 @@ textarea {
   padding: 10px;
   border: 1px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 12px 32px rgba(18, 33, 61, .12);
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -884,7 +884,7 @@ textarea {
   cursor: pointer;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
   i-feather { width: 16px; height: 16px; stroke-width: 3; }
-  &.is-active { box-shadow: 0 0 0 2px light-dark(#fff, #1d2125), 0 0 0 4px $ink; }
+  &.is-active { box-shadow: 0 0 0 2px light-dark(#fff, #121e32), 0 0 0 4px $ink; }
   &:focus-visible { outline: 2px solid $brand; outline-offset: 3px; }
 }
 .swatch--default {
@@ -933,7 +933,7 @@ textarea {
   padding: 8px 8px 10px;
   border: 1.5px solid $line;
   border-radius: 12px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $ink;
   font: inherit;
   text-align: start;
@@ -953,7 +953,7 @@ textarea {
   &:disabled { cursor: default; }
 }
 
-.style-pick__check { position: absolute; top: 12px; inset-inline-end: 12px; width: 18px; height: 18px; color: $brand-strong; background: light-dark(#fff, #1d2125); border-radius: 50%; }
+.style-pick__check { position: absolute; top: 12px; inset-inline-end: 12px; width: 18px; height: 18px; color: $brand-strong; background: light-dark(#fff, #121e32); border-radius: 50%; }
 
 /* The drawing: a photo block and a card holding avatar, title, two lines and a button. */
 .style-sketch {
@@ -961,7 +961,7 @@ textarea {
   display: block;
   height: 72px;
   border-radius: 8px;
-  background: light-dark(#f3f6f9, #22272c);
+  background: light-dark(#f3f6f9, #172439);
   overflow: hidden;
 
   i { display: block; }
@@ -982,7 +982,7 @@ textarea {
   gap: 3px;
 }
 
-.style-sketch__avatar { width: 11px; height: 11px; border-radius: 50%; background: $brand; border: 1.5px solid light-dark(#fff, #1d2125); flex: none; }
+.style-sketch__avatar { width: 11px; height: 11px; border-radius: 50%; background: $brand; border: 1.5px solid light-dark(#fff, #121e32); flex: none; }
 .style-sketch__title { width: 60%; height: 4px; border-radius: 2px; background: light-dark(#8a99ad, #8d96a1); }
 .style-sketch__line { width: 100%; height: 5px; border-radius: 2px; background: light-dark(#dbe3eb, #3a424b); }
 .style-sketch__button { width: 100%; height: 6px; border-radius: 2px; background: $brand; margin-top: 1px; }
@@ -1003,13 +1003,13 @@ textarea {
 /* Photo behind the whole page, a card on top. */
 .style-sketch--immersive {
   .style-sketch__photo { inset: 0; background: linear-gradient(160deg, light-dark(#3d6f86, #24566b), light-dark(#0f2531, #0b151c)); }
-  .style-sketch__card { inset: 9px 20%; padding: 5px 6px; border-radius: 5px; background: light-dark(#fff, #1d2125); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+  .style-sketch__card { inset: 9px 20%; padding: 5px 6px; border-radius: 5px; background: light-dark(#fff, #121e32); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
   .style-sketch__title { width: 70%; }
 }
 
 /* No photo: big title on the left, a lot of space. */
 .style-sketch--minimal {
-  background: light-dark(#fff, #1a1e22);
+  background: light-dark(#fff, #121c2e);
   .style-sketch__photo { display: none; }
   .style-sketch__card { padding: 8px 12px; align-items: flex-start; gap: 4px; }
   .style-sketch__avatar { width: 8px; height: 8px; border: 0; }

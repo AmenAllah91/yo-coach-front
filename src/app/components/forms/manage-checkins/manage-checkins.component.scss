@@ -5,10 +5,10 @@ $sky-50: light-dark(#f0f9ff, #1f303b);
 $sky-100: light-dark(#e0f2fe, #143446);
 $sky-200: light-dark(#bae6fd, #0a3a4e);
 $sky-700: light-dark(#0369a1, #7dd3fc);
-$gray-50: light-dark(#f9fafb, #171b1f);
-$gray-100: light-dark(#f3f4f6, #15181c);
-$gray-200: light-dark(#e5e7eb, #2c3035);
-$gray-300: light-dark(#d1d5db, #36393e);
+$gray-50: light-dark(#f9fafb, #0f1a2c);
+$gray-100: light-dark(#f3f4f6, #0c1526);
+$gray-200: light-dark(#e5e7eb, #1b2a40);
+$gray-300: light-dark(#d1d5db, #233657);
 $gray-400: #9ca3af;
 $gray-500: light-dark(#6b7280, #a7abb4);
 $gray-600: light-dark(#4b5563, #bfc5cd);
@@ -25,8 +25,8 @@ $green-700: light-dark(#15803d, #6ee7a0);
 $amber-500: light-dark(#f59e0b, #fbbf24);
 $amber-700: light-dark(#b45309, #fcd34d);
 // Calm, neutral lines: blue only for what is active or clickable.
-$line: light-dark(#e8eaee, #2c3035);
-$line-soft: light-dark(#f1f3f5, #25292e);
+$line: light-dark(#e8eaee, #1b2a40);
+$line-soft: light-dark(#f1f3f5, #19263f);
 
 :host {
   display: block;
@@ -47,7 +47,7 @@ svg {
 /* ===== Page (aligned with the Clients page) ===== */
 .page {
   min-height: 100vh;
-  background: light-dark(#f8fafc, #171a1f);
+  background: light-dark(#f8fafc, #10192a);
   font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
   color: $gray-900;
 }
@@ -73,7 +73,7 @@ svg {
   padding: 0 10px;
   border: 1px solid $line;
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   font-size: 14px;
   color: $gray-900;
   outline: none;
@@ -103,7 +103,7 @@ svg {
   gap: 8px;
   border: 1px solid $line;
   border-radius: 8px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-500;
   font: inherit;
   font-size: 14px;
@@ -185,7 +185,7 @@ svg {
   max-width: calc(100vw - 32px);
   border: 1px solid $line;
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 10px 30px rgba(17, 24, 39, .14);
   overflow: hidden;
 }
@@ -313,7 +313,7 @@ svg {
 /* ===== Card ===== */
 .ck-card {
   margin: clamp(1rem, 1.8vw, 1.35rem) clamp(1.5rem, 2vw, 2rem) clamp(2rem, 3vw, 3rem);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border: 1px solid $line;
   border-radius: 12px;
   // clip, not hidden: hidden would stop the bar of the ticked check-ins from sticking to the bottom of the screen.
@@ -329,7 +329,7 @@ svg {
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: 0 20px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: inset 0 -1px 0 $line;
 
   .header-filters { padding: 8px 0; }
@@ -605,7 +605,7 @@ button.avatar {
 }
 
 .row-cta-open {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-700;
   border: 1px solid $line;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
@@ -619,11 +619,11 @@ button.avatar {
 }
 
 .row-cta-light {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-700;
   border: 1px solid $line;
 
-  &:hover { border-color: $brand; color: $brand; background: light-dark(#fff, #1d2125); }
+  &:hover { border-color: $brand; color: $brand; background: light-dark(#fff, #121e32); }
 }
 
 // « Arrêter » a send to come: red on hover, it stops something.
@@ -638,7 +638,7 @@ button.avatar {
   &:disabled { cursor: default; }
   &:disabled:not(.is-done) { opacity: .55; }
   &.is-done,
-  &.is-done:hover { border-color: $green-200; color: $green-700; background: light-dark(#fff, #1d2125); }
+  &.is-done:hover { border-color: $green-200; color: $green-700; background: light-dark(#fff, #121e32); }
 }
 
 .cta-icon {
@@ -781,7 +781,7 @@ button.avatar {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-radius: 1rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .25);
 }
@@ -896,7 +896,7 @@ button.avatar {
   --cd-actions-bottom: -1.5rem;
 
   &::-webkit-scrollbar { width: 8px; }
-  &::-webkit-scrollbar-track { background: light-dark(#f1f1f1, #13171b); border-radius: 10px; }
+  &::-webkit-scrollbar-track { background: light-dark(#f1f1f1, #0e1524); border-radius: 10px; }
   &::-webkit-scrollbar-thumb { background: $gray-300; border-radius: 10px; }
 }
 
@@ -907,7 +907,7 @@ button.avatar {
   gap: .75rem;
   padding: 1rem 1.5rem;
   border-top: 1px solid $gray-200;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   border-radius: 0 0 1rem 1rem;
 
   .spacer { flex: 1; }
@@ -936,7 +936,7 @@ button.avatar {
 }
 
 .btn-cancel {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: $gray-700;
   border: 1.5px solid $gray-300;
 
@@ -1114,7 +1114,7 @@ button.avatar {
   margin: 14px 18px 18px;
   border: 1px dashed $gray-300;
   border-radius: 10px;
-  background: light-dark(#fafafa, #1a1d21);
+  background: light-dark(#fafafa, #121b2e);
   overflow: hidden;
 }
 .ck-missed-head {
@@ -1146,7 +1146,7 @@ button.avatar {
 }
 .ck-missed-list {
   border-top: 1px solid $gray-200;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
 }
 
 .row-cta-danger {
@@ -1174,7 +1174,7 @@ button.avatar {
   gap: 10px;
   padding: 12px 18px;
   border-top: 1px solid $line;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 -4px 12px rgba(17, 24, 39, .08);
 
   .spacer { flex: 1; }
@@ -1237,7 +1237,7 @@ button.avatar {
     padding: 9px 12px;
     border: 1px solid $line;
     border-radius: 8px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     font-size: 13px;
 
     &:hover { border-color: $brand; }

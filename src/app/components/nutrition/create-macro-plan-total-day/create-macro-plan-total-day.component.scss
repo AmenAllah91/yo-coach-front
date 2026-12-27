@@ -5,10 +5,10 @@
   --np-brand-20: rgba(68,180,223,.20);
   --np-text:light-dark(#111827, #e8ecf6);         /* gray-900 */
   --np-muted:light-dark(#6b7280, #a7abb4);        /* gray-500 */
-  --np-border:light-dark(#e5e7eb, #34393f);       /* gray-200 */
-  --np-border-300:light-dark(#d1d5db, #3a3d42);   /* gray-300 */
-  --np-bg:light-dark(#f9fafb, #171b1f);           /* gray-50 */
-  --np-white:light-dark(#fff, #1d2125);
+  --np-border:light-dark(#e5e7eb, #24344c);       /* gray-200 */
+  --np-border-300:light-dark(#d1d5db, #25395c);   /* gray-300 */
+  --np-bg:light-dark(#f9fafb, #0f1a2c);           /* gray-50 */
+  --np-white:light-dark(#fff, #121e32);
   --np-danger:#ef4444;
   --np-card-shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
 }
@@ -33,11 +33,11 @@
 
 /* Day list */
 .np-dayrow{display:flex;gap:8px;align-items:center}
-.np-day{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border-radius:8px;border:none;background:light-dark(#fff, #1d2125);color:light-dark(#374151, #d1d6df);cursor:pointer}
-.np-day:hover{background:light-dark(#f9fafb, #171b1f)}
+.np-day{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border-radius:8px;border:none;background:light-dark(#fff, #121e32);color:light-dark(#374151, #d1d6df);cursor:pointer}
+.np-day:hover{background:light-dark(#f9fafb, #0f1a2c)}
 .np-day.is-active{background:var(--np-brand-10);color:var(--np-brand);font-weight:600}
 
-.np-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 14px;border:1px solid transparent;background:light-dark(#fff, #1d2125);cursor:pointer;font-weight:600}
+.np-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 14px;border:1px solid transparent;background:light-dark(#fff, #121e32);cursor:pointer;font-weight:600}
 .np-btn--full{width:100%}
 .np-btn--ghost{color:light-dark(#6b7280, #a7abb4);border:1px dashed var(--np-border-300);background:transparent}
 .np-btn--dash{border-style:dashed}
@@ -47,8 +47,8 @@
 .np-btn--save{background:#000;color:#fff}
 .np-btn--save:hover{background:var(--np-brand)}
 
-.np-iconbtn{width:32px;height:32px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center}
-.np-mini{width:28px;height:28px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center;margin-inline-start:8px}
+.np-iconbtn{width:32px;height:32px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #121e32);display:inline-flex;align-items:center;justify-content:center}
+.np-mini{width:28px;height:28px;border-radius:999px;border:1px solid var(--np-border);background:light-dark(#fff, #121e32);display:inline-flex;align-items:center;justify-content:center;margin-inline-start:8px}
 .np-ico{width:18px;height:18px;color:light-dark(#6b7280, #a7abb4)}
 
 /* Labels & inputs */
@@ -70,19 +70,19 @@
 .np-subtle{color:light-dark(#6b7280, #a7abb4);margin:8px 0 12px}
 
 /* Meal card */
-.np-meal{border:1px solid var(--np-border);border-radius:12px;overflow:hidden;background:light-dark(#fff, #1d2125);box-shadow:var(--np-card-shadow);margin:0 0 16px 0}
-.np-meal__head{display:flex;flex-direction:column;gap:12px;padding:16px;border-bottom:1px solid var(--np-border);background:light-dark(#f9fafb, #171b1f)}
+.np-meal{border:1px solid var(--np-border);border-radius:12px;overflow:hidden;background:light-dark(#fff, #121e32);box-shadow:var(--np-card-shadow);margin:0 0 16px 0}
+.np-meal__head{display:flex;flex-direction:column;gap:12px;padding:16px;border-bottom:1px solid var(--np-border);background:light-dark(#f9fafb, #0f1a2c)}
 .np-meal__left{display:flex;align-items:center}
 .np-meal__right{display:flex;align-items:center;gap:12px;justify-content:space-between}
 @media (min-width:768px){.np-meal__head{flex-direction:row;align-items:center;justify-content:space-between}}
 .np-badges{display:grid;grid-template-columns:repeat(4,auto);gap:8px}
-.np-badge{background:light-dark(#fff, #1d2125);border:1px solid var(--np-border);border-radius:8px;padding:8px 12px;text-align:center;min-width:96px}
+.np-badge{background:light-dark(#fff, #121e32);border:1px solid var(--np-border);border-radius:8px;padding:8px 12px;text-align:center;min-width:96px}
 .np-badge__label{font-size:11px;color:light-dark(#6b7280, #a7abb4)}
 .np-badge__val{font-weight:700}
 .np-meal__body{padding:24px}
 
 /* Empty state */
-.np-emptystate{border:1px solid var(--np-border);background:light-dark(#f9fafb, #171b1f);border-radius:10px;text-align:center;padding:48px;margin-bottom:24px}
+.np-emptystate{border:1px solid var(--np-border);background:light-dark(#f9fafb, #0f1a2c);border-radius:10px;text-align:center;padding:48px;margin-bottom:24px}
 .np-emptystate__title{color:light-dark(#6b7280, #a7abb4);margin-bottom:8px}
 .np-emptystate__hint{color:light-dark(#9ca3af, #8c9199);font-size:14px}
 .np-center{text-align:center}
@@ -94,10 +94,10 @@
 /* Sidebar utilities */
 .np-stack{margin-top:24px}
 .np-rowbtn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;border:none;background:transparent;color:light-dark(#374151, #d1d6df);cursor:pointer}
-.np-rowbtn:hover{background:light-dark(#f3f4f6, #15181c)}
+.np-rowbtn:hover{background:light-dark(#f3f4f6, #0c1526)}
 
 /* Sticky save */
-.np-sticky{position:sticky;bottom:0;inset-inline-start:0;inset-inline-end:0;padding:16px;background:light-dark(#fff, #1d2125);border-top:1px solid var(--np-border);box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+.np-sticky{position:sticky;bottom:0;inset-inline-start:0;inset-inline-end:0;padding:16px;background:light-dark(#fff, #121e32);border-top:1px solid var(--np-border);box-shadow:0 -6px 18px rgba(0,0,0,.06)}
 
 /* Headings */
 .np-h5{font-size:22px;font-weight:800;margin:0}
@@ -128,10 +128,10 @@
   --np-brand-18: rgba(68,180,223,.18);
   --np-text:light-dark(#0f172a, #e8ecf6);            /* gris très foncé */
   --np-muted:light-dark(#6b7280, #a7abb4);
-  --np-border:light-dark(#e6e9ee, #34383e);          /* plus clair que #e5e7eb */
-  --np-border-strong:light-dark(#d8dde6, #373b42);   /* pour cadres intérieurs */
-  --np-bg:light-dark(#f7f8fb, #161a1e);              /* fond app plus clair */
-  --np-white:light-dark(#fff, #1d2125);
+  --np-border:light-dark(#e6e9ee, #223555);          /* plus clair que #e5e7eb */
+  --np-border-strong:light-dark(#d8dde6, #24385a);   /* pour cadres intérieurs */
+  --np-bg:light-dark(#f7f8fb, #101829);              /* fond app plus clair */
+  --np-white:light-dark(#fff, #121e32);
 }
 
 /* Fond page & cartes (lumière/relief comme la capture) */
@@ -145,11 +145,11 @@
 /* Sidebar list */
 .np-aside{ border-inline-end:1px solid var(--np-border); }
 .np-day{
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
   border:1px solid transparent; /* pas de bord visible au repos */
   color:light-dark(#334155, #d1d7e0);
 }
-.np-day:hover{ background:light-dark(#fafcff, #1c2024); }
+.np-day:hover{ background:light-dark(#fafcff, #131e31); }
 .np-day.is-active{
   background:var(--np-brand-12);
   color:var(--np-brand);
@@ -169,7 +169,7 @@
 /* Inputs */
 .np-input{
   border:1px solid var(--np-border-strong);
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
 }
 .np-input:focus{
   border-color:var(--np-brand);
@@ -185,14 +185,14 @@
   border-radius:10px;
 }
 .np-meal__head{
-  background:light-dark(#f8fbfd, #171b1f);                 /* gris-bleuté très léger */
+  background:light-dark(#f8fbfd, #0f1a2c);                 /* gris-bleuté très léger */
   border-bottom:1px solid var(--np-border);
 }
 .np-meal__left .np-h6{ color:var(--np-brand); }
 
 /* Pastilles macros (CALORIES/PROTEIN/CARBS/FAT) en "pill" */
 .np-badge{
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
   border:1px solid var(--np-border-strong);
   border-radius:8px;
   padding:8px 10px;
@@ -209,7 +209,7 @@
 
 /* Bloc vide (empty state) : gris très clair + bord arrondi fin */
 .np-emptystate{
-  background:light-dark(#f8fafc, #171a1f);
+  background:light-dark(#f8fafc, #10192a);
   border:1px solid var(--np-border);
   border-radius:10px;
 }
@@ -234,14 +234,14 @@
 
 /* Conteneur repas (cadres intérieurs très fins) */
 .np-meal__body{
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
 }
 .np-meal__body > .np-center + .np-center{ border-top:1px solid var(--np-border); }
 
 /* Barre "Save Plan" noire, arrondie aux bords comme la capture */
 .np-sticky{
   border-top:1px solid var(--np-border);
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
   box-shadow:0 -4px 12px rgba(16,24,40,.06);
 }
 .np-btn--save{
@@ -254,8 +254,8 @@
 
 /* Petites icônes (kebab / trash) plus discrètes */
 .np-ico{ color:light-dark(#94a3b8, #8c919a); }
-.np-iconbtn{ border:1px solid var(--np-border-strong); background:light-dark(#fff, #1d2125); }
-.np-iconbtn:hover{ background:light-dark(#f3f6fb, #15191d); }
+.np-iconbtn{ border:1px solid var(--np-border-strong); background:light-dark(#fff, #121e32); }
+.np-iconbtn:hover{ background:light-dark(#f3f6fb, #0d1728); }
 
 /* Titres / couleurs comme la capture */
 .np-h5{ font-size:22px; font-weight:800; color:light-dark(#0f172a, #e8ecf6); }
@@ -329,12 +329,12 @@
   padding:12px 14px;
   border-radius:8px;
   border:1px solid transparent;
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
   color:light-dark(#334155, #d1d7e0);
   font-weight:600;
 }
 .np-day:hover{
-  background:light-dark(#f9fcff, #181b20);
+  background:light-dark(#f9fcff, #111a2b);
   border-color:light-dark(#e6f3fb, #2e383e);
 }
 
@@ -403,8 +403,8 @@
   height:44px;
   padding:10px 12px;
   border-radius:8px;
-  border:1px solid light-dark(#d8dde6, #373b42);      /* bord clair comme la capture */
-  background:light-dark(#fff, #1d2125);
+  border:1px solid light-dark(#d8dde6, #24385a);      /* bord clair comme la capture */
+  background:light-dark(#fff, #121e32);
   font-size:15px;
 }
 .np-input:focus{
@@ -429,7 +429,7 @@
 /* Séparateur fin */
 .np-sep{
   height:1px;
-  background:light-dark(#e6e9ee, #2b2f34);
+  background:light-dark(#e6e9ee, #1c2c48);
   margin:16px 0;
 }
 
@@ -459,7 +459,7 @@
 
 /* Carte "Meal" : bord fin, angles doux, légère ombre */
 .np-meal{
-  border:1px solid light-dark(#e6e9ee, #34383e);
+  border:1px solid light-dark(#e6e9ee, #223555);
   border-radius:10px;
   box-shadow:0 1px 2px rgba(16,24,40,.03);
   overflow:hidden;
@@ -467,8 +467,8 @@
 
 /* Header de la carte : fond gris très clair + ligne de séparation */
 .np-meal__head{
-  background:light-dark(#f7fafd, #171a1f);                 /* léger bleu-gris comme la capture */
-  border-bottom:1px solid light-dark(#e6e9ee, #34383e);
+  background:light-dark(#f7fafd, #10192a);                 /* léger bleu-gris comme la capture */
+  border-bottom:1px solid light-dark(#e6e9ee, #223555);
   padding:14px 16px;
 }
 
@@ -488,9 +488,9 @@
 .np-badges{ gap:10px; }
 .np-badge{
   min-width:88px;
-  border:1px solid light-dark(#e6e9ee, #34383e);
+  border:1px solid light-dark(#e6e9ee, #223555);
   border-radius:8px;
-  background:light-dark(#fff, #1d2125);
+  background:light-dark(#fff, #121e32);
   padding:8px 10px;
   text-align:center;
 }
@@ -509,8 +509,8 @@
 /* Kebab / icon button discret */
 .np-iconbtn{
   width:32px;height:32px;
-  border:1px solid light-dark(#e6e9ee, #34383e);
-  background:light-dark(#fff, #1d2125);
+  border:1px solid light-dark(#e6e9ee, #223555);
+  background:light-dark(#fff, #121e32);
 }
 .np-iconbtn .np-ico{ color:light-dark(#94a3b8, #8c919a); }
 
@@ -519,8 +519,8 @@
 
 /* Bloc "empty state" : fond très clair + bord arrondi fin */
 .np-emptystate{
-  background:light-dark(#f8fafc, #171a1f);
-  border:1px solid light-dark(#e6e9ee, #34383e);
+  background:light-dark(#f8fafc, #10192a);
+  border:1px solid light-dark(#e6e9ee, #223555);
   border-radius:10px;
   padding:40px 16px;
   text-align:center;
@@ -567,25 +567,25 @@
   position:absolute; top:8px; inset-inline-end:8px;
   width:24px; height:24px;
   border:1px solid var(--np-border);
-  border-radius:6px; background:light-dark(#fff, #1d2125);
+  border-radius:6px; background:light-dark(#fff, #121e32);
   display:flex; align-items:center; justify-content:center;
   color:light-dark(#94a3b8, #8c919a); cursor:pointer;
 }
-.np-close:hover{ background:light-dark(#f3f4f6, #15181c); }
+.np-close:hover{ background:light-dark(#f3f4f6, #0c1526); }
 /* ===== SEPARATEURS SIDEBAR & COLONNES ===== */
 
 /* Trait SOUS le titre "Nutrition Days" (plus visible) */
 .np-aside__head{
   padding: 14px 16px;
-  border-bottom: 1.5px solid light-dark(#d8dde6, #373b42); /* plus marqué que var(--np-border) */
+  border-bottom: 1.5px solid light-dark(#d8dde6, #24385a); /* plus marqué que var(--np-border) */
 }
 
 /* Trait VERTICAL entre la sidebar et le contenu */
 .np-aside{
   position: relative;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   /* on garde la bordure, mais on la rend un poil plus visible */
-  border-inline-end: 1px solid light-dark(#dfe5ee, #353940);
+  border-inline-end: 1px solid light-dark(#dfe5ee, #233657);
 }
 
 /* Option: petit filet supplémentaire très léger (effet comme la capture) */
@@ -594,7 +594,7 @@
   position: absolute;
   top: 0; inset-inline-end: -1px;
   width: 1px; height: 100%;
-  background: light-dark(#f1f4f8, #15181c);            /* liseré clair */
+  background: light-dark(#f1f4f8, #0c1526);            /* liseré clair */
   pointer-events: none;
 }
 
@@ -605,23 +605,23 @@
 
 /* Si tu veux un trait horizontal très léger sous la barre de page à droite */
 .np-pagehead{
-  border-bottom: 1px solid light-dark(#eef2f6, #32363c);
+  border-bottom: 1px solid light-dark(#eef2f6, #213352);
   padding-bottom: 12px;
   margin-bottom: 12px;
 }
 /* Séparateur vertical à droite de la sidebar */
 .np-main{
-  border-inline-start: 1px solid light-dark(#dfe5ee, #353940);   /* le trait de séparation */
+  border-inline-start: 1px solid light-dark(#dfe5ee, #233657);   /* le trait de séparation */
   padding-inline-start: 16px;               /* espace visuel côté contenu */
 }
 
 /* Optionnel : renforcer très légèrement la couleur en hover/focus global si tu veux plus visible */
 @media (min-width: 768px){
-  .np-main{ border-inline-start-color: light-dark(#e6e9ee, #34383e); }
+  .np-main{ border-inline-start-color: light-dark(#e6e9ee, #223555); }
 }
 /* Carte principale : bordure visible + arrondi doux */
 .np-card{
-  border: 1.5px solid light-dark(#e2e8f0, #34393f);   /* plus visible */
+  border: 1.5px solid light-dark(#e2e8f0, #24344c);   /* plus visible */
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(16,24,40,.03);
 }
@@ -656,32 +656,32 @@
 .np-modal__backdrop{position:absolute;inset:0;background:rgba(17,24,39,.45);backdrop-filter:saturate(120%) blur(2px)}
 .np-modal__panel{
   position:relative; z-index:1; width:100%; max-width:520px;
-  background:light-dark(#fff, #1d2125); border:1px solid light-dark(#e5e7eb, #34393f); border-radius:12px;
+  background:light-dark(#fff, #121e32); border:1px solid light-dark(#e5e7eb, #24344c); border-radius:12px;
   box-shadow:0 10px 30px rgba(0,0,0,.12); display:flex; flex-direction:column;
 }
 /* Head */
-.np-modal__head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid light-dark(#eef2f6, #32363c)}
+.np-modal__head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid light-dark(#eef2f6, #213352)}
 .np-modal__title{margin:0;font-size:20px;font-weight:800;color:light-dark(#0f172a, #e8ecf6)}
-.np-modal__close{width:34px;height:34px;border-radius:8px;border:1px solid light-dark(#e5e7eb, #34393f);background:light-dark(#fff, #1d2125);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.np-modal__close:hover{background:light-dark(#f8fafc, #171a1f)}
+.np-modal__close{width:34px;height:34px;border-radius:8px;border:1px solid light-dark(#e5e7eb, #24344c);background:light-dark(#fff, #121e32);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.np-modal__close:hover{background:light-dark(#f8fafc, #10192a)}
 /* Body */
 .np-modal__body{padding:16px 18px 8px}
-.np-modal__foot{padding:14px 18px;border-top:1px solid light-dark(#eef2f6, #32363c)}
+.np-modal__foot{padding:14px 18px;border-top:1px solid light-dark(#eef2f6, #213352)}
 .np-modal__sectionTitle{font-weight:700;color:light-dark(#0f172a, #e8ecf6);margin:6px 0 10px}
 /* Search */
 .np-searchwrap{position:relative}
 .np-searchwrap__ico{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:light-dark(#9aa3b2, #8c9199)}
 .np-searchwrap__input{padding-inline-start:38px}
 /* Food list */
-.np-foodlist{list-style:none;margin:0;padding:0;border:1px solid light-dark(#eef2f6, #32363c);border-radius:10px;overflow:hidden}
-.np-foodlist__item{padding:14px 14px;border-bottom:1px solid light-dark(#eef2f6, #32363c);cursor:pointer;background:light-dark(#fff, #1d2125)}
+.np-foodlist{list-style:none;margin:0;padding:0;border:1px solid light-dark(#eef2f6, #213352);border-radius:10px;overflow:hidden}
+.np-foodlist__item{padding:14px 14px;border-bottom:1px solid light-dark(#eef2f6, #213352);cursor:pointer;background:light-dark(#fff, #121e32)}
 .np-foodlist__item:last-child{border-bottom:none}
-.np-foodlist__item:hover{background:light-dark(#f8fbfd, #171b1f)}
+.np-foodlist__item:hover{background:light-dark(#f8fbfd, #0f1a2c)}
 .np-foodlist__name{font-weight:700;color:light-dark(#0f172a, #e8ecf6);margin-bottom:4px}
 .np-foodlist__meta{color:light-dark(#6b7280, #a7abb4);font-size:13px}
 /* Buttons reuse */
-.np-btn--ghost{color:light-dark(#374151, #d1d6df);border:1px solid light-dark(#e5e7eb, #34393f);background:light-dark(#fff, #1d2125)}
-.np-btn--ghost:hover{background:light-dark(#f3f4f6, #15181c)}
+.np-btn--ghost{color:light-dark(#374151, #d1d6df);border:1px solid light-dark(#e5e7eb, #24344c);background:light-dark(#fff, #121e32)}
+.np-btn--ghost:hover{background:light-dark(#f3f4f6, #0c1526)}
 /* Small screens */
 @media (max-width:520px){
   .np-modal{padding:10px}
@@ -712,7 +712,7 @@
 
 /* Conteneur footer */
 .np-modal--food .np-modal__foot {
-  border-top: 1px solid light-dark(#eef2f6, #32363c);
+  border-top: 1px solid light-dark(#eef2f6, #213352);
   padding: 14px 18px;
   display: flex;
   justify-content: flex-end;
@@ -737,13 +737,13 @@
 
 /* === Back gris clair === */
 .np-modal--food .np-btn--ghost {
-  background: light-dark(#f3f4f6, #15181c);
-  border: 1px solid light-dark(#e5e7eb, #34393f);
+  background: light-dark(#f3f4f6, #0c1526);
+  border: 1px solid light-dark(#e5e7eb, #24344c);
   color: light-dark(#374151, #d1d6df);
 }
 .np-modal--food .np-btn--ghost:hover {
-  background: light-dark(#e5e7eb, #2c3035);
-  border-color: light-dark(#d1d5db, #3a3d42);
+  background: light-dark(#e5e7eb, #1b2a40);
+  border-color: light-dark(#d1d5db, #25395c);
 }
 
 /* === Add Food bleu clair === */
@@ -779,7 +779,7 @@
   opacity: 1;
   padding-inline-end: 40px;
   background:
-    linear-gradient(light-dark(#fff, #1d2125),light-dark(#fff, #1d2125)) padding-box,
+    linear-gradient(light-dark(#fff, #121e32),light-dark(#fff, #121e32)) padding-box,
     url('data:image/svg+xml;utf8,\
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%236b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>')
     no-repeat right 12px center;
@@ -872,8 +872,8 @@
     grid-template-columns: 1fr auto;  /* titre à gauche, actions à droite */
     gap: 12px;
     padding: 12px 12px 10px;
-    background: light-dark(#f7fafd, #171a1f);
-    border-bottom: 1px solid light-dark(#e6e9ee, #34383e);
+    background: light-dark(#f7fafd, #10192a);
+    border-bottom: 1px solid light-dark(#e6e9ee, #223555);
   }
 
   .np-meal__left .np-h6{ font-size: 18px; }
@@ -895,8 +895,8 @@
   .np-meal__right .np-iconbtn{
     width: 32px; height: 32px;
     border-radius: 999px;
-    border: 1px solid light-dark(#e6e9ee, #34383e);
-    background: light-dark(#fff, #1d2125);
+    border: 1px solid light-dark(#e6e9ee, #223555);
+    background: light-dark(#fff, #121e32);
   }
 
   /* Séparateur fin sous l’entête */
@@ -928,9 +928,9 @@
     transform: translateY(-50%);
     min-width: 34px;
     padding: 4px 8px;
-    border: 1px solid light-dark(#e6e9ee, #34383e);
+    border: 1px solid light-dark(#e6e9ee, #223555);
     border-radius: 6px;
-    background: light-dark(#fff, #1d2125);
+    background: light-dark(#fff, #121e32);
     color: light-dark(#64748b, #a5abb4);
     font-size: 12px;
     text-align: center;
@@ -967,8 +967,8 @@
   margin:12px 0 18px;
 }
 .np-total{
-  background:light-dark(#f7fbff, #171b1f);                   /* fond très clair */
-  border:1px solid light-dark(#e6e9ee, #34383e);             /* bord fin */
+  background:light-dark(#f7fbff, #0f1a2c);                   /* fond très clair */
+  border:1px solid light-dark(#e6e9ee, #223555);             /* bord fin */
   border-radius:10px;
   padding:16px 14px;
   text-align:center;
@@ -1000,7 +1000,7 @@
 }
 .np-input--unit[data-unit]{
   background:
-    linear-gradient(light-dark(#fff, #1d2125),light-dark(#fff, #1d2125)) padding-box,
+    linear-gradient(light-dark(#fff, #121e32),light-dark(#fff, #121e32)) padding-box,
     linear-gradient(transparent,transparent) border-box;
 }
 .np-input--unit[data-unit]::after{
@@ -1038,8 +1038,8 @@
   inset-inline-end: 10px;
   transform: translateY(-50%);
   color: light-dark(#6b7280, #a7abb4);                  /* gris discret */
-  background: light-dark(#f9fafb, #171b1f);
-  border-inline-start: 1px solid light-dark(#e5e7eb, #34393f);  /* petit séparateur vertical */
+  background: light-dark(#f9fafb, #0f1a2c);
+  border-inline-start: 1px solid light-dark(#e5e7eb, #24344c);  /* petit séparateur vertical */
   padding-inline-start: 8px;
   min-width: 28px;
   text-align: center;
@@ -1083,8 +1083,8 @@
   font-weight: 700;
   font-size: 13px;
   color:light-dark(#6b7280, #a7abb4);
-  background:light-dark(#fff, #1d2125);
-  border-inline-start:1px solid light-dark(#e5e7eb, #34393f);   /* petit filet séparateur comme la maquette */
+  background:light-dark(#fff, #121e32);
+  border-inline-start:1px solid light-dark(#e5e7eb, #24344c);   /* petit filet séparateur comme la maquette */
   pointer-events:none;
 }
 
@@ -1122,7 +1122,7 @@
   padding: 16px 18px 18px;
   border-radius: 10px;
   border: 1px solid light-dark(#bfdbfe, #324966); /* proche de border-blue-200 */
-  background: linear-gradient(to right, light-dark(#eff6ff, #242f3d), light-dark(#ffffff, #1d2125)); /* from-blue-50 -> white */
+  background: linear-gradient(to right, light-dark(#eff6ff, #242f3d), light-dark(#ffffff, #121e32)); /* from-blue-50 -> white */
 }
 
 /* Titre + icône */
@@ -1209,10 +1209,10 @@
   width: 100%;
   padding-block: 10px 10px; padding-inline: 38px 12px; /* padding-left pour l’icône */
   border-radius: 8px;
-  border: 1px solid light-dark(#d1d5db, #3a3d42);
+  border: 1px solid light-dark(#d1d5db, #25395c);
   font-size: 0.875rem;
   color: light-dark(#111827, #e8ecf6);
-  background-color: light-dark(#ffffff, #1d2125);
+  background-color: light-dark(#ffffff, #121e32);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -1226,10 +1226,10 @@
 
 /* Input désactivé (End date) */
 .program-schedule-input--disabled {
-  background-color: light-dark(#f9fafb, #171b1f);
+  background-color: light-dark(#f9fafb, #0f1a2c);
   color: light-dark(#6b7280, #a7abb4);
   cursor: not-allowed;
-  border-color: light-dark(#e5e7eb, #34393f);
+  border-color: light-dark(#e5e7eb, #24344c);
   box-shadow: none;
 }
 
@@ -1582,7 +1582,7 @@
 .np-week-card {
   border: 1px solid light-dark(#dbeafe, #313943);
   border-radius: 8px;
-  background: light-dark(#f8fbff, #181b1f);
+  background: light-dark(#f8fbff, #10192b);
   padding: 10px;
 }
 
@@ -1648,7 +1648,7 @@
 
 /* Final builder section tint: keep Global Plan Settings white. */
 .np-card--settings {
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
 }
 
 .np-card--settings > .np-mobile-days,
@@ -1659,7 +1659,7 @@
 .np-card--settings > .np-addmeal,
 .np-card--settings > .np-totals,
 .np-card--settings > .np-macro-row {
-  background: light-dark(#f6fbff, #171b1f) !important;
+  background: light-dark(#f6fbff, #0f1a2c) !important;
   border: 1px solid light-dark(#d9edf7, #2d3a40) !important;
   border-inline-start: 3px solid #44b4df !important;
   border-radius: 8px !important;
@@ -1698,7 +1698,7 @@
   width: min(520px, 100%);
   border-radius: 12px;
   border: 1px solid light-dark(#dbeafe, #313943);
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
   padding: 28px;
   display: grid;
@@ -1771,7 +1771,7 @@
 }
 
 .duration-confirm__btn--ghost {
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#0f172a, #e8ecf6);
   border-color: light-dark(#d7e2ef, #333b44);
 }
@@ -1788,7 +1788,7 @@
 .np-card--settings > .np-grid-2,
 .np-card--settings > .np-addmeal,
 .np-dayhead ~ .np-link {
-  background: light-dark(#f6fbff, #171b1f) !important;
+  background: light-dark(#f6fbff, #0f1a2c) !important;
   border-inline-start: 3px solid #44b4df !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -1823,7 +1823,7 @@
 
 .builder-rail {
   margin: 0 !important;
-  background: light-dark(#f6fbff, #171b1f) !important;
+  background: light-dark(#f6fbff, #0f1a2c) !important;
   border: 1px solid light-dark(#d9edf7, #2d3a40) !important;
   border-inline-start: 3px solid #44b4df !important;
   border-radius: 0 !important;
@@ -1857,15 +1857,15 @@
 .np-main > .np-card--settings { margin-top: 16px; }
 .np-pagehead { display: none !important; }
 .np-aside__head .np-h6::before { content: none !important; }
-.np-aside__head { padding: 16px; border-bottom: 1px solid light-dark(#e6e9ee, #34383e); }
+.np-aside__head { padding: 16px; border-bottom: 1px solid light-dark(#e6e9ee, #223555); }
 .np-aside__sub { margin: 6px 0 0; color: light-dark(#64748b, #a5abb4); font-size: 12px; font-weight: 600; }
-.np-week-card { border: 1px solid light-dark(#dbeafe, #313943); border-radius: 8px; background: light-dark(#f8fbff, #181b1f); padding: 10px; margin-bottom: 12px; }
+.np-week-card { border: 1px solid light-dark(#dbeafe, #313943); border-radius: 8px; background: light-dark(#f8fbff, #10192b); padding: 10px; margin-bottom: 12px; }
 .np-week-card__head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:12px; }
 .np-week-card__head strong { color:light-dark(#0ea5e9, #29b1f6); font-size:12px; font-weight:800; }
 .np-week-card__head small { display:block; color:light-dark(#64748b, #a5abb4); font-size:11px; font-weight:700; margin-top:2px; }
-.np-week-card__count { color:light-dark(#64748b, #a5abb4); border:1px solid light-dark(#d7e5f3, #313a43); background:light-dark(#fff, #1d2125); border-radius:6px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; }
+.np-week-card__count { color:light-dark(#64748b, #a5abb4); border:1px solid light-dark(#d7e5f3, #313a43); background:light-dark(#fff, #121e32); border-radius:6px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; }
 .np-dayrow { display:flex; align-items:center; gap:10px; }
-.np-day { flex:1; justify-content:flex-start; border:1px solid transparent; border-radius:8px; background:light-dark(#fff, #1d2125); font-weight:700; color:light-dark(#0f172a, #e8ecf6); }
+.np-day { flex:1; justify-content:flex-start; border:1px solid transparent; border-radius:8px; background:light-dark(#fff, #121e32); font-weight:700; color:light-dark(#0f172a, #e8ecf6); }
 .np-day.is-active { background:light-dark(#EAF7FD, #1c323b); border-color:light-dark(#9BD7EE, #0f4f63); color:light-dark(#1EA2D2, #3bb5e6); }
 .np-day__title { display:block; }
 .np-day__meta { display:block; margin-top:4px; color:light-dark(#64748b, #a5abb4); font-size:11px; font-weight:600; }
@@ -1897,15 +1897,15 @@
 /* « Jour libre » (same look as the full meals builder) */
 .np-dayhead { justify-content: space-between; width: 100%; }
 .wk-day-editor__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.wk-restbox { margin-top: 12px; padding: 40px 16px; text-align: center; border: 2px dashed light-dark(#d1d5db, #3a3d42); border-radius: 10px; background: linear-gradient(135deg, light-dark(#fafafa, #171b1f) 0%, light-dark(#f3f4f6, #15181c) 100%); }
-.wk-restbox__icon { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 999px; color: light-dark(#6b7280, #a7abb4); background: light-dark(#e5e7eb, #2c3035); }
+.wk-restbox { margin-top: 12px; padding: 40px 16px; text-align: center; border: 2px dashed light-dark(#d1d5db, #25395c); border-radius: 10px; background: linear-gradient(135deg, light-dark(#fafafa, #0f1a2c) 0%, light-dark(#f3f4f6, #0c1526) 100%); }
+.wk-restbox__icon { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 999px; color: light-dark(#6b7280, #a7abb4); background: light-dark(#e5e7eb, #1b2a40); }
 .wk-restbox__icon i-feather { width: 40px; height: 40px; }
 .wk-restbox__title { margin: 6px 0 4px; font-size: 20px; font-weight: 800; color: light-dark(#374151, #d1d6df); }
 .wk-restbox__text { max-width: 640px; margin: 0 auto 8px; color: light-dark(#4b5563, #bfc5cd); }
 
 /* Library plan: the clients' copies do not follow the changes made here. */
-.np-copies-note { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; border: 1px solid light-dark(#e1e8f0, #33393f);
-  border-inline-start: 3px solid #44b4df; border-radius: 8px; background: light-dark(#fff, #1d2125); color: inherit; }
+.np-copies-note { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; border: 1px solid light-dark(#e1e8f0, #24344c);
+  border-inline-start: 3px solid #44b4df; border-radius: 8px; background: light-dark(#fff, #121e32); color: inherit; }
 
 /* Day macros as a donut, like MyFitnessPal (2026-11-24). */
 .np-totals.np-totals--chart {

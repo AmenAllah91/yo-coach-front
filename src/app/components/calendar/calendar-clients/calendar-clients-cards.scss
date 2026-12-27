@@ -33,11 +33,11 @@
 .wr-kebab:focus-visible { opacity: 1; }
 .wr-kebab:hover { color: #44b4df; background: light-dark(#e8f4fb, #1f323d); }
 @media (hover: none) { .wr-kebab { opacity: 1; } }
-.wr-menu__list { position: absolute; top: 26px; inset-inline-end: 0; z-index: 30; min-width: 220px; padding: 6px; border: 1px solid light-dark(#e5e7eb, #34393f);
-  border-radius: 10px; background: light-dark(#fff, #1d2125); box-shadow: 0 10px 30px rgba(15, 23, 42, .14); }
+.wr-menu__list { position: absolute; top: 26px; inset-inline-end: 0; z-index: 30; min-width: 220px; padding: 6px; border: 1px solid light-dark(#e5e7eb, #24344c);
+  border-radius: 10px; background: light-dark(#fff, #121e32); box-shadow: 0 10px 30px rgba(15, 23, 42, .14); }
 .wr-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none;
   color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13.5px; text-align: start; cursor: pointer; }
-.wr-menu__item:hover { background: light-dark(#f1f5f9, #262b31); }
+.wr-menu__item:hover { background: light-dark(#f1f5f9, #1a2842); }
 .wr-menu__ico { font-size: 17px; }
 .wr-card .wr-card__title { padding-inline-end: 20px; }
 
@@ -46,7 +46,7 @@
   border-radius: 10px; background: light-dark(#eef8fd, #172a31); color: light-dark(#0f6f93, #6abce3); font-size: 13.5px; font-weight: 600; }
 .cal-pick__text { flex: 1 1 auto; }
 .cal-pick__cancel { min-height: 32px; padding: 0 14px; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
-  background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13px; cursor: pointer; }
+  background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13px; cursor: pointer; }
 .wr-cardwrap.is-pick-target .wr-card { border: 2px dashed #44b4df; cursor: pointer; }
 .wr-cardwrap.is-pick-source .wr-card { border-color: #44b4df; box-shadow: 0 0 0 3px light-dark(#cdeefa, #1b4655); }
 .wr-cardwrap.is-pick-dim .wr-card { opacity: .4; pointer-events: none; }
@@ -60,7 +60,7 @@
 /* A rest day in the month: one grey line with the moon, no frame and no « Jour de repos » under it (the workouts stand
    out; most of a month is often rest). */
 .month-cell .wr-card.st-rest { padding: 1px 4px; border-color: transparent; background: transparent; box-shadow: none; }
-.month-cell .wr-card.st-rest:hover { transform: none; box-shadow: none; border-color: light-dark(#e5e7eb, #34393f); }
+.month-cell .wr-card.st-rest:hover { transform: none; box-shadow: none; border-color: light-dark(#e5e7eb, #24344c); }
 .month-cell .wr-card.st-rest .wr-card__title { color: light-dark(#94a3b8, #8c919a); font-weight: 500; }
 .month-cell .wr-card.st-rest .wr-card__meta,
 .month-cell .wr-card.st-rest .wr-card__status { display: none; }
@@ -79,7 +79,7 @@
 .dp-kebab { position: relative; display: inline-flex; }
 .dp-kebab .wr-menu { position: relative; top: auto; inset-inline-end: auto; }
 .dp-kebab .wr-kebab { width: 38px; height: 38px; opacity: 1; border: 1px solid light-dark(#cbd6e2, #353e47); border-radius: 8px;
-  background: light-dark(#fff, #1d2125); }
+  background: light-dark(#fff, #121e32); }
 .dp-kebab .wr-kebab .material-icons { font-size: 18px; }
 .dp-kebab .wr-menu__list { top: 42px; inset-inline-start: 0; inset-inline-end: auto; }
 

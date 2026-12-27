@@ -16,7 +16,7 @@
 }
 
 .modal-content {
-  background: light-dark(white, #1d2125);
+  background: light-dark(white, #121e32);
   border-radius: 8px;
   max-width: 90vw;
   max-height: 90vh;
@@ -29,7 +29,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 24px;
-  border-bottom: 1px solid light-dark(#e9ecef, #33383e);
+  border-bottom: 1px solid light-dark(#e9ecef, #223455);
 
   h2 {
     margin: 0;
@@ -47,7 +47,7 @@
     color: light-dark(#6c757d, #a3abb2);
 
     &:hover {
-      background: light-dark(#f8f9fa, #171a1e);
+      background: light-dark(#f8f9fa, #101829);
       color: light-dark(#495057, #c2cad2);
     }
 
@@ -64,7 +64,7 @@
 
 .modal-footer {
   padding: 16px 24px;
-  border-top: 1px solid light-dark(#e9ecef, #33383e);
+  border-top: 1px solid light-dark(#e9ecef, #223455);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -94,7 +94,7 @@
 
     .plan-option {
       padding: 32px 24px;
-      border: 1px solid light-dark(#e9ecef, #33383e);
+      border: 1px solid light-dark(#e9ecef, #223455);
       border-radius: 8px;
       text-align: start;
 
@@ -144,14 +144,14 @@
 
     .plan-option {
       padding: 32px 24px;
-      border: 1px solid light-dark(#e9ecef, #33383e);
+      border: 1px solid light-dark(#e9ecef, #223455);
       border-radius: 8px;
       text-align: start;
       transition: all 0.2s ease;
 
       /* ✅ Supprime le cadre bleu au hover */
       &:hover {
-        border-color: light-dark(#e9ecef, #33383e);
+        border-color: light-dark(#e9ecef, #223455);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
       }
 
@@ -195,15 +195,15 @@
 }
 .modal-footer {
   padding: 16px 24px;
-  border-top: 1px solid light-dark(#e9ecef, #33383e);
+  border-top: 1px solid light-dark(#e9ecef, #223455);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
 
   .btn-secondary {
-    background: light-dark(#f1f3f5, #14171c); /* ✅ gris clair comme 1ʳᵉ capture */
+    background: light-dark(#f1f3f5, #0e1625); /* ✅ gris clair comme 1ʳᵉ capture */
     color: light-dark(#212529, #e5eaf0);      /* ✅ texte gris foncé */
-    border: 1px solid light-dark(#dee2e6, #363a40);
+    border: 1px solid light-dark(#dee2e6, #233758);
     padding: 10px 22px;
     border-radius: 6px;
     font-size: 14px;
@@ -212,7 +212,7 @@
     transition: all 0.2s ease;
 
     &:hover {
-      background: light-dark(#e9ecef, #292d32); /* ✅ gris légèrement plus foncé (hover) */
+      background: light-dark(#e9ecef, #1b2a45); /* ✅ gris légèrement plus foncé (hover) */
     }
 
     &:focus {
@@ -221,7 +221,7 @@
     }
 
     &:active {
-      background: light-dark(#dee2e6, #303338);
+      background: light-dark(#dee2e6, #1f304e);
     }
   }
 }
@@ -246,7 +246,7 @@
 .choose-modal .modal-header {
   min-height: 78px !important;
   padding: 0 28px !important;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f) !important;
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c) !important;
 }
 
 .choose-modal .modal-header h2 {
@@ -266,7 +266,7 @@
 }
 
 .choose-modal .plan-option {
-  border: 1px solid light-dark(#dfe5ec, #353a3f) !important;
+  border: 1px solid light-dark(#dfe5ec, #233657) !important;
   border-radius: 8px !important;
   padding: 30px 24px !important;
   min-height: 220px !important;
@@ -318,16 +318,16 @@
 .choose-modal .modal-footer {
   min-height: 72px !important;
   padding: 16px 28px !important;
-  background: light-dark(#fff, #1d2125) !important;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f) !important;
+  background: light-dark(#fff, #121e32) !important;
+  border-top: 1px solid light-dark(#e5e7eb, #24344c) !important;
 }
 
 .choose-modal .modal-footer .btn-secondary {
   min-width: 90px !important;
   min-height: 42px !important;
   border-radius: 6px !important;
-  border: 1px solid light-dark(#d1d5db, #3a3d42) !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  border: 1px solid light-dark(#d1d5db, #25395c) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   color: light-dark(#111827, #e8ecf6) !important;
   font-weight: 700 !important;
 }
@@ -381,7 +381,7 @@
   height: 50px !important;
   border: 1px solid light-dark(#cbd5e1, #363e47) !important;
   border-radius: 8px !important;
-  background: light-dark(#fff, #1d2125) !important;
+  background: light-dark(#fff, #121e32) !important;
   color: light-dark(#0f172a, #e8ecf6) !important;
   font-size: 15px !important;
   padding: 0 14px !important;
@@ -458,7 +458,7 @@
 .choose-modal .modal-header {
   min-height: 78px !important;
   padding: 0 28px !important;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f) !important;
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c) !important;
 }
 
 .choose-modal .modal-header h2 {
@@ -478,7 +478,7 @@
 }
 
 .choose-modal .plan-option {
-  border: 1px solid light-dark(#dfe5ec, #353a3f) !important;
+  border: 1px solid light-dark(#dfe5ec, #233657) !important;
   border-radius: 8px !important;
   padding: 30px 24px !important;
   min-height: 220px !important;
@@ -530,16 +530,16 @@
 .choose-modal .modal-footer {
   min-height: 72px !important;
   padding: 16px 28px !important;
-  background: light-dark(#fff, #1d2125) !important;
-  border-top: 1px solid light-dark(#e5e7eb, #34393f) !important;
+  background: light-dark(#fff, #121e32) !important;
+  border-top: 1px solid light-dark(#e5e7eb, #24344c) !important;
 }
 
 .choose-modal .modal-footer .btn-secondary {
   min-width: 90px !important;
   min-height: 42px !important;
   border-radius: 6px !important;
-  border: 1px solid light-dark(#d1d5db, #3a3d42) !important;
-  background: light-dark(#f8fafc, #171a1f) !important;
+  border: 1px solid light-dark(#d1d5db, #25395c) !important;
+  background: light-dark(#f8fafc, #10192a) !important;
   color: light-dark(#111827, #e8ecf6) !important;
   font-weight: 700 !important;
 }
@@ -578,9 +578,9 @@
   gap: 6px;
   min-height: 132px;
   padding: 18px;
-  border: 1px solid light-dark(#dfe5ec, #353a3f);
+  border: 1px solid light-dark(#dfe5ec, #233657);
   border-radius: 10px;
-  background: light-dark(#fff, #1d2125);
+  background: light-dark(#fff, #121e32);
   color: light-dark(#1f2937, #e3e9f3);
   text-align: start;
   cursor: pointer;
@@ -615,7 +615,7 @@
 }
 
 .type-card[data-choice='file'] .type-card__icon {
-  background: light-dark(#f1f5f9, #23282e);
+  background: light-dark(#f1f5f9, #18263d);
   color: light-dark(#475569, #b6bfca);
 }
 

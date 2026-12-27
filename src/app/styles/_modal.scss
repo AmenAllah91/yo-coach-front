@@ -2,11 +2,11 @@
 $primary-color: #6366f1;
 $primary-hover: #4f46e5;
 $error-color: #ef4444;
-$border-color: light-dark(#e2e8f0, #34393f);
+$border-color: light-dark(#e2e8f0, #24344c);
 $text-color: light-dark(#1e293b, #e3e9f3);
 $text-muted: light-dark(#64748b, #a5abb4);
 $backdrop-color: rgba(0, 0, 0, 0.5);
-$white: light-dark(#ffffff, #1d2125);
+$white: light-dark(#ffffff, #121e32);
 $radius: 8px;
 $transition: all 0.2s ease;
 
@@ -31,7 +31,7 @@ $transition: all 0.2s ease;
   max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
-  background: $light-dark(white, #1d2125);
+  background: $light-dark(white, #121e32);
   border-radius: $radius;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
@@ -204,7 +204,7 @@ select {
   margin-inline-end: 0.5rem;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
-  border-top-color: $light-dark(white, #2f3339);
+  border-top-color: $light-dark(white, #1f2e45);
   animation: spin 0.8s linear infinite;
 }
 

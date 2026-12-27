@@ -61,11 +61,11 @@ export type OverlapChoice = 'SHIFT' | 'REMOVE';
     .po-ico { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
     .po-ico ::ng-deep svg { width: 16px; height: 16px; }
     .po-backdrop { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }
-    .po { width: min(480px, 100%); display: grid; gap: 12px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #1d2125); box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25); color: light-dark(#0f172a, #e8ecf6); }
+    .po { width: min(480px, 100%); display: grid; gap: 12px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #121e32); box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25); color: light-dark(#0f172a, #e8ecf6); }
     .po-title { margin: 0; font-size: 18px; font-weight: 600; }
     .po-sub { margin: 0; font-size: 14px; color: light-dark(#475569, #bfc5ce); line-height: 1.5; }
     .po-options { display: grid; gap: 8px; }
-    .po-option { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); text-align: start; font: inherit; cursor: pointer; }
+    .po-option { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); text-align: start; font: inherit; cursor: pointer; }
     .po-option.is-on { border-color: #0c86c8; background: light-dark(#f0f9ff, #1f303b); }
     .po-radio { width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid light-dark(#cbd5e1, #363e47); flex-shrink: 0; }
     .po-option.is-on .po-radio { border-color: #0c86c8; box-shadow: inset 0 0 0 3px #fff; background: #0c86c8; }
@@ -75,7 +75,7 @@ export type OverlapChoice = 'SHIFT' | 'REMOVE';
     .po-option-text .po-line { color: light-dark(#92400e, #f4996c); }
     .po-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
     .po-btn { min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .po-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
+    .po-btn--ghost { border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
     .po-btn--primary { border: 1px solid #0f172a; background: #0f172a; color: #fff; }
     /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .po-btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .po-btn--primary:hover:not(:disabled), .po-btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .po-btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .po-btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .po-btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
   `],

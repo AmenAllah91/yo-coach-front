@@ -36,24 +36,24 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
   `,
   styles: [`
     .cd-backdrop { position: fixed; inset: 0; z-index: 42000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }
-    .cd { width: min(440px, 100%); display: grid; gap: 10px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #1d2125); box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25); color: light-dark(#0f172a, #e8ecf6); }
+    .cd { width: min(440px, 100%); display: grid; gap: 10px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #121e32); box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25); color: light-dark(#0f172a, #e8ecf6); }
     .cd-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: light-dark(#fee2e2, #4c2426); color: light-dark(#b91c1c, #ff8a7d); }
     .cd-icon ::ng-deep svg { width: 20px; height: 20px; }
     .cd-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
     .cd-text { margin: 0; font-size: 14px; line-height: 1.5; color: light-dark(#475569, #bfc5ce); }
     .cd-text:empty { display: none; }
-    .cd-input { min-height: 42px; padding: 0 12px; border: 1px solid light-dark(#cbd5e1, #34393f); border-radius: 10px; background: light-dark(#fff, #15181b); color: inherit; font: inherit; font-size: 15px; }
+    .cd-input { min-height: 42px; padding: 0 12px; border: 1px solid light-dark(#cbd5e1, #24344c); border-radius: 10px; background: light-dark(#fff, #0e1626); color: inherit; font: inherit; font-size: 15px; }
     .cd-input:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 1px; }
-    .cd-check { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid light-dark(#e2e8f0, #34393f); border-radius: 12px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+    .cd-check { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px; font-size: 14px; line-height: 1.4; cursor: pointer; }
     .cd-check input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #18abe9; cursor: pointer; }
     .cd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #34393f); background: light-dark(#fff, #1d2125); color: light-dark(#0f172a, #e8ecf6); }
+    .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn--danger { border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
     .cd-btn--primary { border: 1px solid light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
     /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .cd-btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .cd-btn--primary:hover:not(:disabled), .cd-btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .cd-btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .cd-btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .cd-btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
-    .cd--primary .cd-icon { background: light-dark(#e2e8f0, #2a3038); color: light-dark(#0f172a, #e8ecf6); }
+    .cd--primary .cd-icon { background: light-dark(#e2e8f0, #1d2d4a); color: light-dark(#0f172a, #e8ecf6); }
     .cd-btn:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 2px; }
   `],
 })

@@ -29,8 +29,8 @@ import {
     <p class="np-copies-note" *ngIf="unknown" role="note"><span aria-hidden="true">ℹ</span> {{ 'LIBRARY_COPIES_NUTRITION' | translate }}</p>
   `,
   styles: [`
-    .np-copies-note { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; border: 1px solid light-dark(#e1e8f0, #33393f);
-      border-inline-start: 3px solid #44b4df; border-radius: 8px; background: light-dark(#fff, #1d2125); color: inherit; }
+    .np-copies-note { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; border: 1px solid light-dark(#e1e8f0, #24344c);
+      border-inline-start: 3px solid #44b4df; border-radius: 8px; background: light-dark(#fff, #121e32); color: inherit; }
     .np-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .np-copies__link { padding: 2px 10px; border-radius: 999px; background: light-dark(#e8f6fc, #1f3640); color: light-dark(#0b86b8, #5cc4ef);
       font-weight: 600; text-decoration: none; }

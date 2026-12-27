@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   padding: 1rem 2rem;
-  border-bottom: 1px solid light-dark(#e5e7eb, #34393f);
+  border-bottom: 1px solid light-dark(#e5e7eb, #24344c);
   gap: 1rem;
 
   @media (max-width: 768px) {
@@ -25,11 +25,11 @@
     border-radius: 6px;
     
     &:hover {
-      background-color: light-dark(#f3f4f6, #15181c);
+      background-color: light-dark(#f3f4f6, #0c1526);
     }
 
     &:active {
-      background-color: light-dark(#e5e7eb, #2c3035);
+      background-color: light-dark(#e5e7eb, #1b2a40);
     }
 
     @media (max-width: 768px) {
