@@ -30,7 +30,8 @@
     <span class="ym-credits-detail" *ngIf="status.total !== null">
       <ng-container *ngIf="status.monthlyLimit">{{ 'YOMATE.CREDITS_MONTH' | translate: { count: status.monthlyLeft, date: (status.resetAt | date: 'd MMM') } }}</ng-container>
       <ng-container *ngIf="status.monthlyLimit && status.bought"> · </ng-container>
-      <ng-container *ngIf="status.bought">{{ 'YOMATE.CREDITS_BOUGHT' | translate: { count: status.bought } }}</ng-container>
+      <ng-container *ngIf="status.bought && status.monthlyLimit">{{ 'YOMATE.CREDITS_BOUGHT' | translate: { count: status.bought } }}</ng-container>
+      <ng-container *ngIf="status.bought && !status.monthlyLimit">{{ 'YOMATE.CREDITS_NO_END' | translate }}</ng-container>
     </span>
   </p>
 
@@ -65,9 +66,6 @@
         {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 36, checkIn: status!.prices['CHECK_IN'] ?? 10, branding: status!.prices['BRANDING'] ?? 50, contactForm: status!.prices['CONTACT_FORM'] ?? 50 } }}<ng-container *ngIf="status!.prices['FILE']">{{ 'YOMATE.PRICES_FILE' | translate: { file: status!.prices['FILE'] } }}</ng-container><ng-container *ngIf="postersOn">{{ 'YOMATE.PRICES_POSTER' | translate: { poster: status!.prices['POSTER'] } }}</ng-container>
       </p>
       <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
-      <button type="button" class="ym-primary ym-action" *ngIf="noCredits" (click)="openPlans()">
-        {{ 'YOMATE.SEE_PLANS' | translate }}
-      </button>
       <div class="ym-chips" *ngIf="!noCredits">
         <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">
           {{ key | translate }}
@@ -134,9 +132,6 @@
   </div>
 
   <p class="ym-error" *ngIf="error" role="alert">{{ error }}</p>
-  <button type="button" class="ym-primary ym-action" *ngIf="error && noCredits && turns.length" (click)="openPlans()">
-    {{ 'YOMATE.SEE_PLANS' | translate }}
-  </button>
 
   <!-- The box. -->
   <form class="ym-compose" *ngIf="usable && !showHistory" (submit)="$event.preventDefault(); send()">

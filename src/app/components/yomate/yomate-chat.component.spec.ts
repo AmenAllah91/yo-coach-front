@@ -296,23 +296,30 @@ describe('YoMateChatComponent', () => {
   });
 
   it('shows the credits and blocks the box when none is left', () => {
-    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
     open();
     expect(component.noCredits).toBeTrue();
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS_UNTIL');
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
     expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
   });
 
-  it('offers the plans when no credit is left (buying a pack is not open yet)', () => {
-    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+  it('offers no plan when no credit is left: no plan gives Fenko credits (2026-12-27)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
     open();
-    const button: HTMLButtonElement | null = fixture.nativeElement.querySelector('.ym-welcome .ym-action');
-    expect(button?.textContent).toContain('YOMATE.SEE_PLANS');
-    button!.click();
-    expect(router.navigate).toHaveBeenCalledWith(['/subscription/change-plan']);
+    expect(fixture.nativeElement.querySelector('.ym-welcome .ym-action')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('YOMATE.SEE_PLANS');
     expect(component.links({ role: 'yomate', text: 'x', photos: [], actions: ['CREDITS'], error: false, at: '' } as any))
-      .toEqual([{ key: 'YOMATE.SEE_PLANS', path: ['/subscription/change-plan'] }]);
+      .toEqual([]);
+  });
+
+  it('shows the credits of the wallet, without end date (2026-12-27)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 120, total: 120, resetAt: null })));
+    open();
+    const detail = fixture.nativeElement.querySelector('.ym-credits-detail').textContent;
+    expect(detail).toContain('YOMATE.CREDITS_NO_END');
+    expect(detail).not.toContain('YOMATE.CREDITS_MONTH');
+    expect(detail).not.toContain('YOMATE.CREDITS_BOUGHT');
   });
 
   it('hides itself for someone the server refuses (a client, the staff)', () => {
