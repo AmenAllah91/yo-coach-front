@@ -85,3 +85,18 @@ export function weekBands(days: (string | null)[], files: CalendarFile[], seen: 
   bands.forEach((band) => (band.lane = lanes.indexOf(band.lane)));
   return { bands, lanes: lanes.length, covered };
 }
+
+/**
+ * What the client did on one day of a PDF / Excel program (audit PDF/Excel du calendrier 2026-12-25, point 1): the
+ * client taps « J'ai fait » in his app, the calendar says it. `done`: ticked; `unticked`: a past day not ticked;
+ * `today`: not ticked yet; `coming`: a day to come. Dates are `yyyy-MM-dd`, `today` is the client's day.
+ */
+export type FileDayState = 'done' | 'unticked' | 'today' | 'coming';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function fileDayState(plan: any, date: string, today: string): FileDayState {
+  const done = ((plan?.fileDoneDates || []) as unknown[]).some((day) => String(day).slice(0, 10) === date);
+  if (done) return 'done';
+  if (date < today) return 'unticked';
+  return date === today ? 'today' : 'coming';
+}
