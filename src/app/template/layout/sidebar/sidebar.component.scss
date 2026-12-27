@@ -973,3 +973,167 @@ $upgrade-amber: #fdb022;
     transition: padding $transition-speed ease;
   }
 }
+
+// 2026-12-27 (choice « C » of the user): a client's menu is in their coach's colors, like the bottom bar of the app:
+// white (a dark surface in dark mode), the open page in a light tint of the coach's color with its icon and a thin
+// line in that color. Colors: the --yc-* of client-ui.scss, set by ClientThemeService from the coach's Branding.
+// No YoCoach night here: in the client's space it is only on today's day of the app (Séances, Nutrition).
+$client-tint: color-mix(in srgb, var(--yc-primary) 12%, transparent);
+$client-hover: color-mix(in srgb, var(--yc-primary) 7%, transparent);
+// The open page's text: the coach's color pulled toward the text color, readable even with a light yellow or green.
+$client-active-text: color-mix(in srgb, var(--yc-primary) 60%, var(--yc-text-primary));
+
+.sidebar.sidebar--client {
+  color: var(--yc-text-primary);
+  background: var(--yc-surface);
+  border-inline-end: 1px solid var(--yc-border);
+
+  &::before { display: none; }
+
+  .sidebar-header::after,
+  .sidebar-account::before {
+    background: var(--yc-border);
+  }
+
+  .logo { filter: none; }
+
+  .logo-coach {
+    width: auto;
+    max-width: 150px;
+    max-height: 44px;
+    object-fit: contain;
+  }
+
+  .logo-mini.logo-coach {
+    max-width: 40px;
+    max-height: 40px;
+  }
+
+  .sidebar-toggle {
+    color: var(--yc-text-secondary);
+    background: transparent;
+    border-color: var(--yc-border);
+
+    &:hover {
+      color: var(--yc-primary);
+      background: $client-hover;
+      border-color: var(--yc-primary);
+    }
+  }
+
+  .nav-group-title {
+    color: var(--yc-text-secondary);
+    letter-spacing: 0.08em;
+
+    &::before { display: none; }
+  }
+
+  .nav-link,
+  .submenu-link {
+    color: var(--yc-text-secondary) !important;
+  }
+
+  .nav-link:hover,
+  .submenu-link:hover {
+    color: var(--yc-text-primary) !important;
+    background: $client-hover !important;
+  }
+
+  .nav-link.active,
+  .nav-item.active > .nav-link,
+  .submenu-item.active > .submenu-link,
+  a.router-link-active {
+    color: $client-active-text !important;
+    background: $client-tint !important;
+    border-color: transparent;
+    box-shadow: inset 3px 0 0 var(--yc-primary) !important;
+
+    .nav-icon,
+    .submenu-icon {
+      color: var(--yc-primary);
+      filter: none;
+    }
+  }
+
+  .nav-link.active:not(.has-submenu)::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  .nav-badge {
+    color: var(--yc-button-text);
+    background: var(--yc-primary);
+    border-color: transparent;
+  }
+
+  .submenu::before { background: var(--yc-border); }
+  .submenu-arrow { color: var(--yc-text-secondary); }
+
+  .sidebar-coach {
+    color: var(--yc-text-primary);
+    background: var(--yc-card-surface);
+    border-color: var(--yc-border);
+
+    &:hover,
+    &:focus-visible {
+      background: $client-hover;
+    }
+  }
+
+  .sidebar-coach__initials {
+    color: var(--yc-button-text);
+    background: var(--yc-primary);
+    border-color: transparent;
+  }
+
+  .sidebar-coach__copy small { color: var(--yc-text-secondary); }
+  .sidebar-coach__chat { color: var(--yc-primary); }
+
+  .account-trigger {
+    color: var(--yc-text-primary);
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: $client-hover;
+    }
+
+    img,
+    .account-avatar-fallback {
+      border-color: var(--yc-border);
+      box-shadow: none;
+    }
+
+    .account-avatar-fallback {
+      color: var(--yc-button-text);
+      background: var(--yc-primary);
+    }
+
+    > i-feather { color: var(--yc-text-secondary); }
+  }
+
+  .account-copy {
+    strong { color: var(--yc-text-primary); }
+    small { color: var(--yc-text-secondary); }
+  }
+}
+
+// Arabic: the line of the open page on the right, and the plain surface (no night light) on that side too.
+:host-context([dir='rtl']) .sidebar.sidebar--client {
+  background: var(--yc-surface);
+
+  .nav-link.active,
+  .nav-item.active > .nav-link,
+  .submenu-item.active > .submenu-link,
+  a.router-link-active {
+    background: $client-tint !important;
+    box-shadow: inset -3px 0 0 var(--yc-primary) !important;
+  }
+}
+
+// Dark mode: the coach's logo is made for the light app (Branding keeps light backgrounds), so a dark logo would vanish
+// on the dark menu: it sits on a small white plate.
+:host-context([data-theme='dark']) .sidebar.sidebar--client .logo-coach {
+  padding: 4px 8px;
+  background: #ffffff;
+  border-radius: 8px;
+}
