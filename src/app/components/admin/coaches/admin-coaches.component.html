@@ -53,6 +53,7 @@
         </ng-container>
         <button type="button" class="secondary-btn" [disabled]="foundingBusy || loading" (click)="toggleFounding()"><i-feather name="award"></i-feather>{{ (item.foundingCoach ? 'FOUNDING_REMOVE' : 'FOUNDING_GIVE') | translate }}</button>
         <button type="button" class="secondary-btn" [disabled]="testBusy || loading" (click)="toggleTest()"><i-feather name="tool"></i-feather>{{ (item.testAccount ? 'TEST_UNMARK' : 'TEST_MARK') | translate }}</button>
+        <app-fenko-gift-admin [coachId]="item.id" [coachName]="item.name"></app-fenko-gift-admin>
       </div>
       <p *ngIf="foundingError" role="alert" class="notice error">{{ 'FOUNDING_SAVE_ERROR' | translate }}</p>
       <p *ngIf="testError" role="alert" class="notice error">{{ 'TEST_SAVE_ERROR' | translate }}</p>
