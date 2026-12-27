@@ -276,7 +276,7 @@
             </div>
 
             <div class="cell-content" *ngIf="!narrow && day.plan as plan">
-              <ng-container *ngFor="let file of plan.files"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container>
+              <ng-container *ngFor="let file of plan.files"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container>
               <!-- The same as the week: a card opens its window, its ⋮ carries the quick changes; beside the cards: the day. -->
               <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
                 <div class="wr-card" role="button" tabindex="0" [ngClass]="'st-' + cell.status.tone"
@@ -345,8 +345,9 @@
         {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons rtl-mirror" aria-hidden="true">chevron_right</span>
       </button>
     </header>
-    <button type="button" class="wl-file" *ngFor="let file of plan.files" (click)="openFileProgram(file, file.kind)">
+    <button type="button" class="wl-file" *ngFor="let file of plan.files" [ngClass]="'is-' + fileDay(file, monthDay!.dateString)" (click)="openFileProgram(file, file.kind)">
       <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
+      <span class="wl-file__state" *ngIf="fileDayText(file, monthDay!.dateString) as state">· {{ state }}</span>
     </button>
     <div class="wr-cardwrap" *ngFor="let cell of plan.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
       <button type="button" class="wr-card" [ngClass]="'st-' + cell.status.tone" (click)="onCardClick('workout', monthDay!.dateString, cell.item)">
@@ -415,7 +416,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'workout')"
       >
-        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'workout'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'workout'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
         <button
           type="button"
@@ -461,7 +462,7 @@
         (dragleave)="onDayDragLeave(day)"
         (drop)="onDayDrop($event, day, 'nutrition')"
       >
-        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'nutrition'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file }"></ng-container></ng-container></ng-container>
+        <ng-container *ngFor="let file of day.files"><ng-container *ngIf="file.kind === 'nutrition'"><ng-container *ngTemplateOutlet="fileChip; context: { $implicit: file, date: day.dateString }"></ng-container></ng-container></ng-container>
         <div class="wr-cardwrap" *ngFor="let cell of day.nutrition" [ngClass]="pickState(cell.item, 'nutrition') ? 'is-pick-' + pickState(cell.item, 'nutrition') : ''">
         <button
           type="button"
@@ -562,8 +563,9 @@
           [attr.aria-label]="'CALENDAR_NEW_NOTE' | translate"></span>
         <span class="material-icons rtl-mirror wl-day__more" aria-hidden="true">chevron_right</span>
       </button>
-      <button type="button" class="wl-file" *ngFor="let file of day.files" (click)="openFileProgram(file, file.kind)">
+      <button type="button" class="wl-file" *ngFor="let file of day.files" [ngClass]="'is-' + fileDay(file, day.dateString)" (click)="openFileProgram(file, file.kind)">
         <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>{{ fileLabel(file) }}
+        <span class="wl-file__state" *ngIf="fileDayText(file, day.dateString) as state">· {{ state }}</span>
       </button>
       <!-- The same actions as the wide week: a click opens the day's window, the ⋮ carries the quick changes. -->
       <div class="wr-cardwrap" *ngFor="let cell of day.workout" [ngClass]="pickState(cell.item) ? 'is-pick-' + pickState(cell.item) : ''">
@@ -659,7 +661,8 @@
       type="button"
       *ngFor="let entry of detail.files"
       class="day-file"
-      [attr.title]="fileHint(entry.file)"
+      [attr.title]="fileHint(entry.file, detail.date)"
+      [ngClass]="'is-' + fileDay(entry.file, detail.date)"
       (click)="openFileProgram(entry.file, entry.kind)"
     >
       <span class="material-icons day-file__icon" aria-hidden="true">{{ entry.file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span>
@@ -667,6 +670,9 @@
         <strong class="day-file__name">{{ entry.file.name }}</strong>
         <span class="day-file__meta">
           {{ fileKind(entry.file) }} · {{ 'CALENDAR_FILE_DAY_OF' | translate: { day: entry.day, total: entry.total } }} · {{ fileDates(entry.file) }}
+        </span>
+        <span class="day-file__state" *ngIf="fileDayText(entry.file, detail.date) as state">
+          <span class="material-icons" aria-hidden="true" *ngIf="fileDayIcon(entry.file, detail.date) as icon">{{ icon }}</span>{{ state }}
         </span>
       </span>
       <span class="day-file__open">{{ 'CALENDAR_FILE_OPEN' | translate }}</span>
@@ -922,9 +928,12 @@
 </ng-template>
 
 <!-- Calendar check 2026-12-25 (S5): a day of a PDF / Excel program (« Programme PDF : nom », no band); a click opens the file. -->
-<ng-template #fileChip let-file>
-  <button type="button" class="wr-file" [attr.title]="fileHint(file)" (click)="$event.stopPropagation(); openFileProgram(file, file.kind)">
+<!-- Point 1 (2026-12-25): a mark after the name says whether the client ticked « J'ai fait » that day. -->
+<ng-template #fileChip let-file let-date="date">
+  <button type="button" class="wr-file" [ngClass]="'is-' + fileDay(file, date)" [attr.title]="fileHint(file, date)"
+    (click)="$event.stopPropagation(); openFileProgram(file, file.kind)">
     <span class="material-icons" aria-hidden="true">{{ file.resourceType === 'EXCEL' ? 'table_chart' : 'picture_as_pdf' }}</span><span class="wr-file__text">{{ fileLabel(file) }}</span>
+    <span class="material-icons wr-file__state" *ngIf="fileDayIcon(file, date) as icon" [attr.aria-label]="fileDayText(file, date)">{{ icon }}</span>
   </button>
 </ng-template>
 

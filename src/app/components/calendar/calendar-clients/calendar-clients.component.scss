@@ -2463,6 +2463,46 @@
   white-space: nowrap;
 }
 
+/* Audit PDF/Excel du calendrier 2026-12-25 (point 1): the client ticked « J'ai fait » (green) or not (grey, a past day). */
+.wr-file .material-icons.wr-file__state {
+  margin-inline-start: auto;
+  font-size: 14px;
+}
+
+.wr-file.is-done {
+  border-color: light-dark(#bbf7d0, #1f4d33);
+  background: light-dark(#f0fdf4, #0f1f17);
+}
+
+.wr-file.is-done .material-icons.wr-file__state,
+.wl-file.is-done .wl-file__state,
+.day-file.is-done .day-file__state {
+  color: light-dark(#15803d, #86efac);
+}
+
+.wr-file.is-unticked .material-icons.wr-file__state,
+.wl-file.is-unticked .wl-file__state,
+.day-file.is-unticked .day-file__state {
+  color: light-dark(#64748b, #94a3b8);
+}
+
+.wl-file__state {
+  margin-inline-start: 4px;
+  font-weight: 600;
+}
+
+.day-file__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.day-file__state .material-icons {
+  font-size: 15px;
+}
+
 /* ========= The week in rows (backlog-programmes.md, calendar lot C, L1) =========
    One row per subject (workout, nutrition, tasks, check-ins), one column per day; the file bands over the row of
    their type. A cell says the day's state by its color. */

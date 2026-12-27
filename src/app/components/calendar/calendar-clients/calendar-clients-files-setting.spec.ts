@@ -18,12 +18,15 @@ import { ClientService } from 'app/service/client.service';
 import { ChatService } from 'app/service/chat.service';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { KeycloakService } from 'keycloak-angular';
 import { CalendarClientsComponent } from './calendar-clients.component';
 
 /** The « Fichiers » view of the calendar follows the coach's PDF / Excel settings (2026-12-07). */
 describe('CalendarClientsComponent: « Fichiers » only when the settings turn files on', () => {
   let workoutFiles: boolean;
   let nutritionFiles: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mealPlans: any[] = [];
 
   const render = (): ComponentFixture<CalendarClientsComponent> => {
     TestBed.configureTestingModule({
@@ -49,7 +52,7 @@ describe('CalendarClientsComponent: « Fichiers » only when the settings turn f
         {
           provide: ProgramScheduleService,
           useValue: {
-            calendar: (_: string, from: string, to: string) => of({ from, to, workoutPlans: [], mealPlans: [] }),
+            calendar: (_: string, from: string, to: string) => of({ from, to, workoutPlans: [], mealPlans }),
             changed$: new Subject<void>(),
             formatDate: (date: Date) => date.toISOString().slice(0, 10),
             text: (key: string) => key,
@@ -57,6 +60,14 @@ describe('CalendarClientsComponent: « Fichiers » only when the settings turn f
         },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['error', 'warning', 'info', 'success']) },
         { provide: ClientTasksService, useValue: { calendar: () => of({ items: [], summary: {} }) } },
+        {
+          // No sign-in in a test (the team space reads the account through it).
+          provide: KeycloakService,
+          useValue: {
+            isLoggedIn: () => Promise.resolve(false), getToken: () => Promise.resolve(''), loadUserProfile: () => Promise.resolve({}),
+            getKeycloakInstance: () => ({ profile: {}, refreshTokenParsed: { exp: 0 } }), login: () => Promise.resolve(), logout: () => Promise.resolve(),
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(CalendarClientsComponent);
@@ -69,6 +80,8 @@ describe('CalendarClientsComponent: « Fichiers » only when the settings turn f
 
   const filesButton = (fixture: ComponentFixture<CalendarClientsComponent>) =>
     fixture.nativeElement.querySelector('.toggle-button--files') as HTMLButtonElement | null;
+
+  beforeEach(() => (mealPlans = []));
 
   it('hides « Fichiers » when files are off for training and nutrition', () => {
     workoutFiles = false;
@@ -93,5 +106,18 @@ describe('CalendarClientsComponent: « Fichiers » only when the settings turn f
     const fixture = render();
     expect(filesButton(fixture)).not.toBeNull();
     expect(fixture.componentInstance.fileKinds).toEqual(['WORKOUT', 'NUTRITION']);
+  });
+
+  // Audit PDF/Excel du calendrier 2026-12-25, point 3.
+  it('keeps « Fichiers » when files are off but the client still has a file, without offering an import', () => {
+    workoutFiles = false;
+    nutritionFiles = false;
+    mealPlans = [{ id: 'file-1', name: 'Sèche', nutritionPlanMode: 'FILE', resourceType: 'PDF', fileName: 'nutrition-programs/c/x/a.pdf',
+      startDate: '2020-01-06', endDate: '2099-12-27', mealDays: [] }];
+    const fixture = render();
+    fixture.detectChanges();
+    expect(filesButton(fixture)).not.toBeNull();
+    expect(fixture.componentInstance.fileKinds).toEqual(['NUTRITION']);
+    expect(fixture.componentInstance.importKinds).toEqual([]);
   });
 });
