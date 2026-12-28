@@ -5,6 +5,9 @@
  * Nothing here becomes HTML: the text is cut into parts that the template shows with interpolation only. A link is
  * kept only for the pages below (the same list as YoMateGuide.LINKS on the server and fenko_links.dart in the app:
  * keep the three in step); a web address or an unknown page shows its label as plain text.
+ *
+ * « Montre-moi » (2026-12-28): [label](yocoach:guide/<id>) or (yocoach:guide/<id>/<clientId>) becomes a button that shows
+ * the coach, on the page, where to click (the guides of show-me.guides.ts; the server's YoMateGuide.GUIDES).
  */
 
 export interface FenkoPageLink {
@@ -12,10 +15,16 @@ export interface FenkoPageLink {
   query?: Record<string, string>;
 }
 
+export interface FenkoGuideLink {
+  id: string;
+  clientId?: string;
+}
+
 export interface FenkoPart {
   text: string;
   bold?: boolean;
   link?: FenkoPageLink;
+  guide?: FenkoGuideLink;
 }
 
 export type FenkoLine = FenkoPart[];
@@ -57,6 +66,28 @@ const CLIENT_TABS = ['workouts', 'nutrition', 'progress', 'checkins', 'tasks'];
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+/**
+ * The guides Fenko may show (« Montre-moi »): the ids of SHOW_ME_GUIDES and of YoMateGuide.GUIDES on the server
+ * (tests/show-me.test.cjs checks the three lists).
+ */
+export const FENKO_GUIDES = [
+  'invite-client', 'view-as-client', 'send-message', 'message-all',
+  'create-program', 'assign-program', 'create-exercise',
+  'create-meal-plan', 'assign-meal-plan',
+  'create-questionnaire', 'send-questionnaire', 'review-answers',
+  'profile-photo', 'branding', 'contact-form',
+];
+
+/** The guide of a link "yocoach:guide/<id>[/<clientId>]", or null. */
+export function fenkoGuide(target: string): FenkoGuideLink | null {
+  if (!target.startsWith('yocoach:guide/')) return null;
+  const parts = target.slice('yocoach:guide/'.length).replace(/\/+$/g, '').split('/');
+  const [id, clientId] = parts;
+  if (parts.length > 2 || !FENKO_GUIDES.includes(id)) return null;
+  if (parts.length === 1) return { id };
+  return clientId && ID.test(clientId) ? { id, clientId } : null;
+}
+
 /** The page of a link "yocoach:<page>", or null (unknown page, web address, bad id): then no link. */
 export function fenkoPage(target: string): FenkoPageLink | null {
   if (!target.startsWith('yocoach:')) return null;
@@ -83,7 +114,7 @@ export function fenkoLine(line: string): FenkoLine {
   const push = (part: FenkoPart) => {
     if (!part.text) return;
     const last = parts[parts.length - 1];
-    if (last && !last.bold && !last.link && !part.bold && !part.link) last.text += part.text;
+    if (last && !last.bold && !last.link && !last.guide && !part.bold && !part.link && !part.guide) last.text += part.text;
     else parts.push(part);
   };
   let at = 0;
@@ -91,8 +122,9 @@ export function fenkoLine(line: string): FenkoLine {
     push({ text: line.slice(at, m.index) });
     if (m[1] !== undefined) {
       const label = m[1].replace(/\*\*/g, '');
-      const link = fenkoPage(m[2]);
-      push(link ? { text: label, link } : { text: label });
+      const guide = fenkoGuide(m[2]);
+      const link = guide ? null : fenkoPage(m[2]);
+      push(guide ? { text: label, guide } : link ? { text: label, link } : { text: label });
     } else {
       push({ text: m[3], bold: true });
     }

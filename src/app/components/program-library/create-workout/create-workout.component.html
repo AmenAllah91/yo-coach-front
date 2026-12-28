@@ -51,7 +51,7 @@
         <ng-container *ngIf="!savingDraft && !saveError && !unsaved && savedAt"><svg class="np-toolbar__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="np-toolbar__savedlabel">{{ 'WORKOUT_SAVED' | translate }}</span> {{ savedAt | date:'HH:mm' }}</ng-container>
         <ng-container *ngIf="!savingDraft && !saveError && !unsaved && !savedAt && !workoutPlan.id && !planLoading">{{ 'UNSAVED' | translate }}</ng-container>
       </span>
-      <button type="button" class="np-toolbar__savebtn" [class.has-changes]="unsaved && !savingDraft" [class.is-busy]="savingDraft" [attr.aria-busy]="savingDraft" (click)="savePlan()" [disabled]="savingDraft || planLoading || planLoadError" [attr.aria-label]="'SAVE' | translate">
+      <button data-guide="program.save" type="button" class="np-toolbar__savebtn" [class.has-changes]="unsaved && !savingDraft" [class.is-busy]="savingDraft" [attr.aria-busy]="savingDraft" (click)="savePlan()" [disabled]="savingDraft || planLoading || planLoadError" [attr.aria-label]="'SAVE' | translate">
         <span class="np-toolbar__spinner" *ngIf="savingDraft" aria-hidden="true"></span>
         <svg *ngIf="!savingDraft" viewBox="0 0 24 24" class="np-ico" aria-hidden="true">
           <path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -1129,7 +1129,7 @@
               <i-feather name="plus-circle" class="wklib-slot__ico"></i-feather>
               {{ 'LIB_DROP_HERE' | translate }}
             </div>
-            <button type="button" class="wkex-addexercise" [class.wkex-addexercise--after-group]="facade.trailingGroupType" (click)="openExerciseSelector()">
+            <button data-guide="program.add-exercise" type="button" class="wkex-addexercise" [class.wkex-addexercise--after-group]="facade.trailingGroupType" (click)="openExerciseSelector()">
               <span class="wkex-plus">＋</span>
               {{ 'ADD_EXERCISE' | translate }}
             </button>
@@ -1261,7 +1261,7 @@
                 </div>
               </div>
 
-              <button
+              <button data-guide="program.exercise-add"
                 *ngIf="!isExerciseAdded(ex)"
                 type="button"
                 class="wkdrawer__add"

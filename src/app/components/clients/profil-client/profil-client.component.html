@@ -137,7 +137,7 @@
         <button class="hero-btn" type="button" (click)="openProfilePanel()">
           <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : enOrAr('Profile') }}</span>
         </button>
-        <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
+        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
         <button class="hero-btn hero-btn--primary" type="button" (click)="openChatPanel()">
@@ -243,16 +243,16 @@
         <button type="button" class="tab-link" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">
           {{ 'PROFILE_OVERVIEW_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
+        <button data-guide="client.tab-workouts" type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
           {{ 'PROFILE_WORKOUTS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
+        <button data-guide="client.tab-nutrition" type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
           {{ 'NUTRITION' | translate }}
         </button>
         <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING') || teamSpace.canRead('PHOTOS')" [class.active]="isProgressTab" (click)="openProgress()">
           {{ 'PROFILE_PROGRESS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
+        <button data-guide="client.tab-checkins" type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
           {{ 'CHECK_INS' | translate }}
         </button>
         <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
@@ -718,7 +718,7 @@
             <button type="button" class="ck-link" (click)="openDeleteScheduled(s, $event)">{{ 'CIWHEN.STOP' | translate }}</button>
           </p>
         </div>
-        <button type="button" class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
+        <button data-guide="client.send-checkin" type="button" class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
           <i class="fas fa-plus"></i>
           <span>{{ 'PROFILE_CHECKINS.SEND_CHECKIN' | translate }}</span>
         </button>

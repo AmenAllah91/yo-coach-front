@@ -14,7 +14,7 @@
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createButton>
-      <button class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
+      <button data-guide="programs.create" class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_PROGRAM') | translate }}
       </button>
@@ -276,7 +276,7 @@
         <div class="workout-type-card">
           <h4>{{ 'NORMAL_WORKOUT_PLAN' | translate }}</h4>
           <p>{{ 'NORMAL_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
+          <button data-guide="programs.normal" class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
         </div>
         <div class="workout-type-card workout-type-card--ai" *ifFeatureOn="'ai.workout'">
           <h4>✨ {{ 'AI_WORKOUT_CARD_TITLE' | translate }}</h4>
@@ -306,7 +306,7 @@
       <div class="workout-create-body">
         <label class="workout-create-field">
           <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
-          <input
+          <input data-guide="programs.name"
             type="text"
             [(ngModel)]="createWorkoutName"
             [placeholder]="'WORKOUT_PROGRAM_NAME_EXAMPLE' | translate"
@@ -334,7 +334,7 @@
 
       <div class="workout-create-footer">
         <button type="button" class="workout-create-cancel" (click)="closeWorkoutCreateModal()">{{ 'CANCEL' | translate }}</button>
-        <button
+        <button data-guide="programs.create-confirm"
           type="button"
           class="workout-create-submit"
           [disabled]="!createWorkoutName.trim()"
