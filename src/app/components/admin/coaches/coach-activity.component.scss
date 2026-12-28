@@ -1,0 +1,51 @@
+@import './admin-coaches.component.scss';
+
+:host { display: block; }
+.activity-card h3 { margin: 24px 0 12px; font-size: 13px; font-weight: 600; color: light-dark(#334155, #d1d7e0); }
+.last-visit-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 20px;
+  .label { color: light-dark(#64748b, #a5abb4); font-size: 13px; }
+  .seen { font-size: 18px; i-feather { width: 16px; height: 16px; } }
+  small { margin: 0; } }
+.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  > div { padding: 14px 16px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 10px; min-width: 0; }
+  small { margin: 0 0 8px; }
+  strong { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; span { font-size: 14px; font-weight: 400; color: light-dark(#64748b, #a5abb4); } } }
+
+// 30 squares, the oldest day first; the number of visits written inside.
+.days { list-style: none; display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0;
+  li { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+  .square { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-width: 30px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    font-variant-numeric: tabular-nums; background: light-dark(#f1f5f9, #0c1526); color: light-dark(#020c20, #e9eff9); }
+  .date { font-size: 10px; color: light-dark(#94a3b8, #8c919a); font-variant-numeric: tabular-nums; }
+  li.today .date { color: light-dark(#109ac5, #40b7e3); font-weight: 600; }
+  li[data-level='1'] .square { background: light-dark(#d8f1fb, #173a4a); }
+  li[data-level='2'] .square { background: light-dark(#9fdcf4, #1d5a75); }
+  li[data-level='3'] .square { background: light-dark(#4fc0ea, #2384ad); color: white; }
+  li[data-level='4'] .square { background: light-dark(#109ac5, #40b7e3); color: white; } }
+.legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 12px; font-size: 11px; color: light-dark(#64748b, #a5abb4);
+  span { margin: 0 4px; }
+  i { width: 12px; height: 12px; border-radius: 3px; background: light-dark(#f1f5f9, #0c1526);
+    &[data-level='1'] { background: light-dark(#d8f1fb, #173a4a); } &[data-level='2'] { background: light-dark(#9fdcf4, #1d5a75); }
+    &[data-level='3'] { background: light-dark(#4fc0ea, #2384ad); } &[data-level='4'] { background: light-dark(#109ac5, #40b7e3); } } }
+.activity-card .hint { margin: 16px 0 0; }
+
+.activity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+.steps-summary { margin: 0 0 14px; font-size: 13px; color: light-dark(#64748b, #a5abb4); &.complete { color: light-dark(#059669, #4fc494); font-weight: 600; } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
+  li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: light-dark(#64748b, #a5abb4);
+    i-feather { width: 18px; height: 18px; color: light-dark(#cbd5e1, #495669); }
+    small { margin: 0; flex-basis: 100%; padding-inline-start: 28px; }
+    &.done { color: light-dark(#020c20, #e9eff9); i-feather { color: light-dark(#059669, #4fc494); } } } }
+.empty-line { margin: 0; font-size: 13px; color: light-dark(#64748b, #a5abb4); }
+.assistants { list-style: none; margin: 0; padding: 0;
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid light-dark(#edf1f6, #213353);
+    &:last-child { border-bottom: 0; } }
+  .who { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; strong { font-size: 13px; font-weight: 600; } }
+  .when { text-align: end; .seen { font-size: 13px; i-feather { width: 14px; height: 14px; } } small { margin-top: 4px; } } }
+
+@media (max-width: 1024px) { .days { grid-template-columns: repeat(15, minmax(0, 1fr)); row-gap: 10px; } }
+@media (max-width: 768px) {
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); > div { padding: 12px; } strong { font-size: 18px; } }
+  .activity-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+  .days { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}

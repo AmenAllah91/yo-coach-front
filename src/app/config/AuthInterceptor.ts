@@ -18,6 +18,7 @@ import { TeamSpaceService } from '../service/team-space.service';
 import { SessionExpiryService } from '../service/session-expiry.service';
 import { ConnectionStatusService } from '../service/connection-status.service';
 import { environment } from '@env/environment';
+import { BACKGROUND_HEADER, isBackgroundMoment } from '../service/presence-activity';
 
 /** Team of coaches (TEAM-10): the refusals of the team filter, in the language of the app (English if not loaded). */
 const TEAM_REFUSALS: Record<string, [string, string]> = {
@@ -95,6 +96,10 @@ export class AuthInterceptor implements HttpInterceptor {
     const teamOwner = TeamSpaceService.storedOwnerId();
     if (teamOwner && environment.baseApiUrl && req.url.startsWith(environment.baseApiUrl) && !req.headers.has('X-Team-Owner')) {
       cleanReq = cleanReq.clone({ setHeaders: { 'X-Team-Owner': teamOwner } });
+    }
+    // Activité des coachs (2026-12-28): a request sent while nobody uses the page is not counted as a visit.
+    if (environment.baseApiUrl && req.url.startsWith(environment.baseApiUrl) && isBackgroundMoment()) {
+      cleanReq = cleanReq.clone({ setHeaders: { [BACKGROUND_HEADER]: '1' } });
     }
 
     if (skipToast || skipLoader) {

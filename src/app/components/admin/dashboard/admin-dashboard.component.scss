@@ -76,3 +76,30 @@ article h2, article p, article strong, nav a { overflow-wrap: anywhere; }
 .payments-table-wrap { max-width: 100%; overscroll-behavior-inline: contain; }
 .payments-table-wrap td:not(:first-child) { text-align: end; }
 @media (max-width: 768px) { .secondary-btn { min-height: 44px; } nav a { max-width: 100%; min-height: 44px; } }
+
+// Activité des coachs (2026-12-28)
+.metrics--activity { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.panel { margin-bottom: 24px; background: light-dark(white, #121e32); border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); min-width: 0; }
+.section-heading .heading-link { margin-inline-start: auto; text-decoration: none; }
+.trials-table { min-width: 760px;
+  th, td { text-align: start; padding: 14px 20px; }
+  th:first-child { width: 24%; }
+  td { vertical-align: middle; }
+  small { display: block; margin-top: 4px; font-size: 12px; color: light-dark(#64748b, #a5abb4); } }
+.coach-link { color: light-dark(#020c20, #e9eff9); font-weight: 600; text-decoration: none; &:hover { color: light-dark(#0284c7, #4eb5fb); } }
+.ends { color: light-dark(#876219, #d1a965); &--today { color: light-dark(#a6352c, #ff8b7d); } }
+.seen { display: inline-flex; align-items: center; gap: 6px; i-feather { width: 14px; height: 14px; color: light-dark(#109ac5, #40b7e3); }
+  &--never { color: light-dark(#94a3b8, #8c919a); } }
+.funnel-steps { list-style: none; margin: 0; padding: 4px 24px 8px; display: grid; gap: 14px;
+  li { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 120px; align-items: center; gap: 16px; font-size: 13px; }
+  .step-name { color: light-dark(#334155, #d1d7e0); }
+  .bar { display: block; height: 12px; border-radius: 6px; background: light-dark(#f1f5f9, #0c1526); overflow: hidden;
+    span { display: block; height: 100%; border-radius: 6px; background: light-dark(#109ac5, #40b7e3); min-width: 0; } }
+  .step-count { text-align: end; font-variant-numeric: tabular-nums; color: light-dark(#64748b, #a5abb4);
+    strong { color: light-dark(#020c20, #e9eff9); font-size: 15px; } small { margin-inline-start: 8px; } } }
+@media (max-width: 1200px) { .metrics--activity { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .section-heading { flex-wrap: wrap; .heading-link { margin-inline-start: 0; } }
+  .funnel-steps { padding: 4px 18px 8px; li { grid-template-columns: 1fr auto; gap: 6px 12px; .bar { grid-column: 1 / -1; grid-row: 2; } } }
+}
+@media (max-width: 480px) { .metrics--activity { grid-template-columns: 1fr; } }

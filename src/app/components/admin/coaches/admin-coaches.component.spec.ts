@@ -58,8 +58,32 @@ describe('Admin coaches flow', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => {http.verify();sessionStorage.removeItem('roles');});
+  // The coach's page also loads its activity (2026-12-28), tested in coach-activity.component.spec.ts.
+  afterEach(() => {http.match(r => r.url.endsWith('/activity'));http.verify();sessionStorage.removeItem('roles');});
   const page = (content: AdminCoach[]) => ({content,totalElements:content.length,page:0,size:10,billingAvailable:true,plans:[{id:10,name:'Pro'}]});
+
+  it('shows the last visit of each coach and sorts or filters by it (2026-12-28)', () => {
+    const fixture = TestBed.createComponent(AdminCoachesComponent);
+    fixture.detectChanges();
+    const seen = new Date(Date.now() - 3 * 3600000).toISOString();
+    http.expectOne(r => r.url === url).flush(page([{...coach, lastSeenAt: seen, lastSeenChannel: 'APP', visits7Days: 4},
+      {...coach, id: 'coach-2', name: 'Coach Two', lastSeenAt: null, lastSeenChannel: null, visits7Days: 0}]));
+    fixture.detectChanges();
+    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+    expect(fixture.nativeElement.querySelector('thead').textContent).toContain('ADMIN_ACTIVITY.LAST_VISIT');
+    expect(rows[0].querySelector('.last-visit')?.textContent).toContain('ADMIN_ACTIVITY.HOURS');
+    expect(rows[0].querySelector('.last-visit i-feather')).toBeTruthy();
+    expect(rows[1].querySelector('.last-visit i-feather')).toBeNull();
+    expect(rows[1].querySelector('.last-visit')?.textContent).toContain('ADMIN_ACTIVITY.NEVER');
+    const component = fixture.componentInstance;
+    component.filters.sort = 'LAST_SEEN'; component.applyFilters();
+    http.expectOne(r => r.url === url && r.params.get('sort') === 'LAST_SEEN').flush(page([]));
+    component.filters.trial = 'ENDING_SOON'; component.applyFilters();
+    http.expectOne(r => r.params.get('trial') === 'ENDING_SOON' && r.params.get('sort') === 'LAST_SEEN').flush(page([]));
+    component.reset();
+    http.expectOne(r => r.url === url && !r.params.has('sort') && !r.params.has('trial')).flush(page([]));
+    expect(Array.from(fixture.nativeElement.querySelectorAll('select option')).map((o: any) => o.value)).toContain('ENDING_SOON');
+  });
 
   it('keeps headers and cells visible inside a narrow scrollable table despite global mobile card styles', () => {
     const fixture = TestBed.createComponent(AdminCoachesComponent);
