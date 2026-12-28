@@ -173,8 +173,17 @@
 
         <div class="advanced__group" *ngFor="let group of advancedGroups">
           <h3>{{ group.title | translate }}</h3>
-          <div class="color-row" *ngFor="let control of controlsOf(group); trackBy: trackByKey">
-            <span>{{ control.label | translate }}</span>
+          <div
+            class="color-row"
+            *ngFor="let control of controlsOf(group); trackBy: trackByKey"
+            [class.is-shown]="shownKey === control.key"
+            (pointerdown)="showInPreview(control.key)"
+            (focusin)="showInPreview(control.key)"
+          >
+            <span class="color-row__name">
+              <span>{{ control.label | translate }}</span>
+              <small>{{ whereKey(control.key) | translate }}</small>
+            </span>
             <div class="color-picker">
               <input
                 type="color"
