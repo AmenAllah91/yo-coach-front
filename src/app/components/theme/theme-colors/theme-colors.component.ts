@@ -71,6 +71,8 @@ interface AdvancedGroup {
 /** Messages exchanged with the Flutter preview (yo-coach-mobile/lib/services/web_theme_bridge_web.dart). */
 const PREVIEW_THEME_MESSAGE = 'YOCOACH_THEME_UPDATE';
 const PREVIEW_READY_MESSAGE = 'YOCOACH_PREVIEW_READY';
+/** « Show me what this color changes » (2026-12-28): the phone opens a screen where the color shows and blinks it. */
+const PREVIEW_FOCUS_MESSAGE = 'YOCOACH_PREVIEW_FOCUS';
 
 /** The preview says it listens within a couple of seconds; past this, something is wrong with it. */
 const PREVIEW_READY_TIMEOUT_MS = 20_000;
@@ -84,13 +86,15 @@ const LOGO_MAX_MB = 2;
 
 /**
  * « Réglages avancés »: every color, by group. The colors the clients' app never reads (secondary, header gradient)
- * are not offered; they follow the brand color.
+ * are not offered; they follow the brand color. Nor are the two the clients hardly ever see (2026-12-28):
+ * successLight (coach screens only) and emptyStateBg (a few corners of the conversation); they are still worked out
+ * from the brand color and saved with the theme. Every color offered here shows on the phone when touched.
  */
 const ADVANCED_GROUPS: AdvancedGroup[] = [
   { title: 'BRAND_COLORS', keys: ['primary', 'buttonText'] },
-  { title: 'BACKGROUND_AND_CARDS', keys: ['background', 'surface', 'card', 'cardSurface', 'border', 'divider', 'emptyStateBg'] },
+  { title: 'BACKGROUND_AND_CARDS', keys: ['background', 'surface', 'card', 'cardSurface', 'border', 'divider'] },
   { title: 'TEXT_COLORS', keys: ['textPrimary', 'textSecondary', 'textHint', 'disabled'] },
-  { title: 'STATUS_COLORS', keys: ['success', 'successLight', 'error', 'errorLight', 'warning', 'warningLight'] },
+  { title: 'STATUS_COLORS', keys: ['success', 'error', 'errorLight', 'warning', 'warningLight'] },
   { title: 'NAVIGATION_AND_HEADER', keys: ['selectedTabBg', 'activeBg', 'dragHandle'] },
 ];
 
@@ -152,6 +156,10 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   private previewDraftContent: Record<string, any> | null = null;
   private lastDraftContent = '';
   private draftTimer?: ReturnType<typeof setInterval>;
+
+  /** The color of « Réglages avancés » last shown on the phone (its row is marked). */
+  shownKey: ColorField | null = null;
+  private shownAt = 0;
 
   readonly swatches = BRAND_SWATCHES;
   readonly advancedGroups = ADVANCED_GROUPS;
@@ -628,6 +636,25 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
 
   trackByKey(_: number, control: ColorControl): string {
     return control.key;
+  }
+
+  /** Where the color shows in the clients' app, said under its name. */
+  whereKey(key: ColorField): string {
+    return `BRAND_WHERE_${key}`;
+  }
+
+  /**
+   * The coach touched a color of « Réglages avancés »: the phone opens a screen where it shows and makes it blink
+   * twice. Pointer and focus both ask (Safari does not focus a color input on click); one ask is enough.
+   */
+  showInPreview(key: ColorField): void {
+    const now = Date.now();
+    if (this.shownKey === key && now - this.shownAt < 600) return;
+    this.shownKey = key;
+    this.shownAt = now;
+    const target = this.flutterPreview?.nativeElement?.contentWindow;
+    if (!target || !this.previewReady) return;
+    target.postMessage(JSON.stringify({ type: PREVIEW_FOCUS_MESSAGE, key }), window.location.origin);
   }
 
   // --- preview -------------------------------------------------------------------------------------------------------
