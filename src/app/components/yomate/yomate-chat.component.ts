@@ -128,6 +128,11 @@ export class YoMateChatComponent implements OnDestroy {
     return !!this.status && this.status.total !== null && this.status.total <= 0;
   }
 
+  /** A new coach who never had a credit (2026-12-28): a welcome and the packs, never "your credits are all used". */
+  get firstTime(): boolean {
+    return this.noCredits && !!this.status?.firstTime;
+  }
+
   /** The cost of a message, shown under the box. */
   get messageCost(): number {
     return this.status?.prices?.['MESSAGE'] ?? 2;

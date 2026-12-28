@@ -8233,6 +8233,7 @@
     "PRICES_POSTER": " · a poster = {{poster}} credits",
     "PAUSE": "Fenko is taking a short break and will be back very soon. Your credits are safe: nothing was taken. Try again a little later.",
     "NO_CREDITS": "Your Fenko credits are all used.",
+    "FIRST_TIME": "To start, choose a pack of credits. They never expire.",
     "PACKS_OPEN": "Buy credits",
     "PACKS_TITLE": "Buy Fenko credits",
     "PACKS_BACK": "Back",
