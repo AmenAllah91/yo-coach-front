@@ -49,7 +49,7 @@
       </div>
 
       <div class="exercises-section" *ngIf="filteredExercises.length > 0">
-        <h3>{{ 'EXERCISES' | translate }} ({{ filteredExercises.length }})</h3>
+        <h3>{{ 'EXERCISE_LIST_TITLE' | translate: { count: filteredExercises.length } }}</h3>
 
         <div class="exercise-list">
           <div

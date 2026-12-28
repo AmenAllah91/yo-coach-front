@@ -1157,6 +1157,7 @@
   "EXERCISE_FILTER_LABEL": "عرض",
   "EXERCISE_FILTER_ALL": "الكل",
   "EXERCISE_FILTER_MINE": "تماريني",
+  "EXERCISE_LIST_TITLE": "التمارين ({{count}})",
   "EXERCISE_MINE_EMPTY": "لم تنشئ أي تمرين بعد.",
   "EXERCISE_CREATED": "تم إنشاء التمرين",
   "EXERCISE_UPDATED": "تم حفظ التمرين",
