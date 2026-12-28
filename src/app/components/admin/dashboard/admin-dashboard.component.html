@@ -1,17 +1,25 @@
-<main class="page-container admin-dashboard" [attr.aria-busy]="usersLoading || billingLoading">
+<main class="page-container admin-dashboard" [attr.aria-busy]="usersLoading || billingLoading || activityLoading">
   <header class="page-header">
     <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
     <div class="header-content"><h1>{{ 'ADMIN_DASHBOARD' | translate }}</h1><p>{{ 'ADMIN_DASHBOARD_DESCRIPTION' | translate }}</p></div>
-    <div class="header-actions"><button class="secondary-btn refresh-btn" type="button" (click)="refresh()" [disabled]="usersLoading || billingLoading"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button></div>
+    <div class="header-actions"><button class="secondary-btn refresh-btn" type="button" (click)="refresh()" [disabled]="usersLoading || billingLoading || activityLoading"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button></div>
   </header>
   <div class="dashboard-content">
   <p *ngIf="usersLoading || billingLoading" role="status">{{ 'ADMIN_LOADING' | translate }}</p>
   <p *ngIf="usersError" role="alert" class="error">{{ 'ADMIN_USERS_ERROR' | translate }}</p>
   <p *ngIf="billingError" role="alert" class="error">{{ 'ADMIN_BILLING_ERROR' | translate }}</p>
+  <p *ngIf="activityError" role="alert" class="error">{{ 'ADMIN_ACTIVITY.DASHBOARD_ERROR' | translate }}</p>
   <section class="metrics metrics--people" [attr.aria-label]="'USERS_MANAGEMENT' | translate">
     <article><span class="metric-icon"><i-feather name="users"></i-feather></span><div><h2>{{ 'ADMIN_TOTAL_COACHES' | translate }}</h2><strong>{{ users?.totalCoaches ?? '—' }}</strong></div></article>
     <article><span class="metric-icon"><i-feather name="user-plus"></i-feather></span><div><h2>{{ 'ADMIN_NEW_COACHES' | translate }}</h2><strong>{{ users?.newCoaches ?? '—' }}</strong><p>{{ 'ADMIN_LAST_30_DAYS' | translate }}</p></div></article>
     <article><span class="metric-icon"><i-feather name="user-check"></i-feather></span><div><h2>{{ 'ADMIN_TOTAL_CLIENTS' | translate }}</h2><strong>{{ users?.totalClients ?? '—' }}</strong><p>{{ 'ADMIN_DEMO_EXCLUDED' | translate }}</p></div></article>
+  </section>
+  <!-- Activité des coachs (2026-12-28) -->
+  <section class="metrics metrics--activity" [attr.aria-label]="'ADMIN_ACTIVITY.SECTION_TITLE' | translate">
+    <article><span class="metric-icon metric-icon--active"><i-feather name="zap"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.ACTIVE_TODAY' | translate }}</h2><strong>{{ activity?.activity?.activeToday ?? '—' }}</strong><p>{{ 'ADMIN_ACTIVITY.OUT_OF' | translate:{ n: activity?.activity?.coaches ?? '—' } }}</p></div></article>
+    <article><span class="metric-icon metric-icon--active"><i-feather name="calendar"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.ACTIVE_7' | translate }}</h2><strong>{{ activity?.activity?.active7Days ?? '—' }}</strong><p>{{ 'ADMIN_ACTIVITY.OUT_OF' | translate:{ n: activity?.activity?.coaches ?? '—' } }}</p></div></article>
+    <article><span class="metric-icon metric-icon--active"><i-feather name="trending-up"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.ACTIVE_30' | translate }}</h2><strong>{{ activity?.activity?.active30Days ?? '—' }}</strong><p>{{ 'ADMIN_ACTIVITY.OUT_OF' | translate:{ n: activity?.activity?.coaches ?? '—' } }}</p></div></article>
+    <article><span class="metric-icon"><i-feather name="smartphone"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.CHANNELS' | translate }}</h2><strong>{{ appShare === null ? '—' : appShare + ' %' }}</strong><p>{{ (appShare === null ? 'ADMIN_ACTIVITY.NO_VISITS' : 'ADMIN_ACTIVITY.CHANNELS_NOTE') | translate:{ web: 100 - (appShare || 0) } }}</p></div></article>
   </section>
   <section class="metrics metrics--subscriptions" [attr.aria-label]="'SUBSCRIPTIONS' | translate">
     <article><span class="metric-icon metric-icon--trial"><i-feather name="clock"></i-feather></span><div><h2>{{ 'ADMIN_TRIAL_COACHES' | translate }}</h2><strong>{{ billing?.trialCoaches ?? '—' }}</strong></div></article>
@@ -19,6 +27,36 @@
     <article><span class="metric-icon metric-icon--expired"><i-feather name="alert-circle"></i-feather></span><div><h2>{{ 'ADMIN_EXPIRED_SUBSCRIPTIONS' | translate }}</h2><strong>{{ billing?.expiredSubscriptions ?? '—' }}</strong></div></article>
     <article><span class="metric-icon metric-icon--blocked"><i-feather name="lock"></i-feather></span><div><h2>{{ 'ADMIN_BLOCKED_COACHES' | translate }}</h2><strong>{{ billing?.blockedCoaches ?? '—' }}</strong><p>{{ 'ADMIN_BLOCKED_DESCRIPTION' | translate }}</p></div></article>
   </section>
+  <ng-container *ngIf="activity as act">
+    <section class="panel trials">
+      <div class="section-heading"><span class="metric-icon metric-icon--trial"><i-feather name="clock"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.TRIALS_TITLE' | translate }}</h2><p *ngIf="act.trials.available">{{ 'ADMIN_ACTIVITY.TRIALS_SUMMARY' | translate:{ running: act.trials.running, soon: act.trials.endingSoon.length } }}</p></div>
+        <a class="secondary-btn heading-link" routerLink="/admin/coaches" [queryParams]="{ trial: 'RUNNING', sort: 'TRIAL_END' }">{{ 'ADMIN_ACTIVITY.SEE_ALL_TRIALS' | translate }}<i-feather name="arrow-right"></i-feather></a></div>
+      <p class="empty-payments" *ngIf="!act.trials.available">{{ 'ADMIN_ACTIVITY.TRIALS_UNAVAILABLE' | translate }}</p>
+      <p class="empty-payments" *ngIf="act.trials.available && !act.trials.endingSoon.length">{{ 'ADMIN_ACTIVITY.TRIALS_EMPTY' | translate }}</p>
+      <div class="payments-table-wrap" *ngIf="act.trials.endingSoon.length">
+        <table class="trials-table">
+          <thead><tr><th scope="col">{{ 'ADMIN_ACTIVITY.COL_COACH' | translate }}</th><th scope="col">{{ 'ADMIN_ACTIVITY.COL_TRIAL_END' | translate }}</th><th scope="col">{{ 'ADMIN_ACTIVITY.LAST_VISIT' | translate }}</th><th scope="col">{{ 'ADMIN_ACTIVITY.COL_VISITS_7' | translate }}</th><th scope="col">{{ 'ADMIN_ACTIVITY.FIRST_STEPS' | translate }}</th><th scope="col">{{ 'ADMIN_ACTIVITY.COL_CLIENTS' | translate }}</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let t of act.trials.endingSoon">
+              <td><a class="coach-link" [routerLink]="['/admin/coaches', t.id]">{{ t.name }}</a></td>
+              <td><strong class="ends" [class.ends--today]="t.daysLeft === 0">{{ (t.daysLeft === 0 ? 'ADMIN_ACTIVITY.TRIAL_TODAY' : 'ADMIN_ACTIVITY.TRIAL_IN_DAYS') | translate:{ n: t.daysLeft } }}</strong><small>{{ t.trialEndsAt | date:'mediumDate' }}</small></td>
+              <td><ng-container *ngIf="seen(t.lastSeenAt) as ago"><span class="seen" [class.seen--never]="!t.lastSeenAt"><i-feather *ngIf="t.lastSeenChannel" [name]="t.lastSeenChannel === 'APP' ? 'smartphone' : 'monitor'"></i-feather>{{ ago.key | translate:ago.params }}</span></ng-container></td>
+              <td>{{ t.visits7Days }}</td>
+              <td>{{ t.stepsDone }} / {{ t.stepsTotal }}</td>
+              <td>{{ t.activeClients ?? '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel funnel">
+      <div class="section-heading"><span class="metric-icon"><i-feather name="flag"></i-feather></span><div><h2>{{ 'ADMIN_ACTIVITY.FUNNEL_TITLE' | translate }}</h2><p>{{ 'ADMIN_ACTIVITY.FUNNEL_NOTE' | translate:{ n: act.funnelCoaches } }}</p></div></div>
+      <ol class="funnel-steps">
+        <li *ngFor="let step of act.funnel"><span class="step-name">{{ ('ADMIN_ACTIVITY.STEP.' + step.key) | translate }}</span><span class="bar" aria-hidden="true"><span [style.width.%]="share(step.count)"></span></span><span class="step-count"><strong>{{ step.count }}</strong> / {{ act.funnelCoaches }}<small>{{ share(step.count) }} %</small></span></li>
+      </ol>
+      <p class="updated"><i-feather name="clock"></i-feather>{{ 'ADMIN_UPDATED_AT' | translate }} {{ act.funnelUpdatedAt | date:'short' }}</p>
+    </section>
+  </ng-container>
   <section class="payments" *ngIf="billing as data">
     <div class="section-heading"><span class="metric-icon"><i-feather name="credit-card"></i-feather></span><div><h2>{{ 'ADMIN_PAYMENTS' | translate }}</h2><p>{{ 'ADMIN_PAYMENTS_DESCRIPTION' | translate }}</p></div></div>
     <p class="empty-payments" *ngIf="!data.revenues.length">{{ 'ADMIN_NO_PAYMENTS' | translate }}</p>
