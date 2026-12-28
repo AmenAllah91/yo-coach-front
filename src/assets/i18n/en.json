@@ -1157,6 +1157,7 @@
   "EXERCISE_FILTER_LABEL": "Show",
   "EXERCISE_FILTER_ALL": "All",
   "EXERCISE_FILTER_MINE": "My exercises",
+  "EXERCISE_LIST_TITLE": "Exercises ({{count}})",
   "EXERCISE_MINE_EMPTY": "You have not created an exercise yet.",
   "EXERCISE_CREATED": "Exercise created",
   "EXERCISE_UPDATED": "Exercise saved",

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ExerciseFilterBarComponent } from './exercise-filter-bar.component';
 import { BodyFilter } from './body-map-rules';
 
@@ -91,5 +91,39 @@ describe('ExerciseFilterBarComponent', () => {
     document.body.click();
     expect(bar.open).toBe('');
     fixture.destroy();
+  });
+
+  /** 2026-12-28 : dans la colonne de 404 px de la bibliothèque, « My exercises » tombait seul sur une 2e ligne. */
+  it('dans une colonne étroite, les 4 boutons font 2 × 2 à largeur égale, sans texte coupé', async () => {
+    const english = { 'BODY_FILTER.BUTTON': 'Body', 'BODY_FILTER.STEP_MUSCLES': 'Muscles', 'BODY_FILTER.STEP_EQUIPMENT': 'Equipment', EXERCISE_FILTER_MINE: 'My exercises' };
+    const check = async (mineCount: number | null) => {
+      const { fixture, el, buttons } = await make(undefined, mineCount);
+      TestBed.inject(TranslateService).setTranslation('en', english);
+      TestBed.inject(TranslateService).use('en');
+      const column = document.createElement('div');
+      column.style.width = '404px';
+      column.appendChild(el);
+      document.body.appendChild(column);
+      fixture.detectChanges();
+      const boxes = buttons().map((b) => b.getBoundingClientRect());
+      const clipped = buttons().filter((b) => Array.from(b.querySelectorAll<HTMLElement>('.xf-label')).some((l) => l.scrollWidth > l.clientWidth + 1));
+      column.remove();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      return { boxes, clipped };
+    };
+
+    const four = await check(7);
+    const [body, muscles, equipment, mine] = four.boxes;
+    expect(muscles.top).toBe(body.top);
+    expect(equipment.top).toBeGreaterThan(body.top);
+    expect(mine.top).toBe(equipment.top);
+    expect(Math.round(equipment.left)).toBe(Math.round(body.left));
+    for (const box of four.boxes) expect(Math.round(box.width)).toBe(Math.round(body.width));
+    expect(four.clipped.length).toBe(0);
+
+    const three = await check(null);
+    expect(new Set(three.boxes.map((b) => Math.round(b.top))).size).toBe(1);
+    expect(three.clipped.length).toBe(0);
   });
 });

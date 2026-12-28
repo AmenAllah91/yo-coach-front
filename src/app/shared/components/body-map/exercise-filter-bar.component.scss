@@ -1,20 +1,28 @@
 :host { display: block; }
 
-.xf-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/*
+ * 2 × 2, à largeur égale (2026-12-28) : les colonnes où vit la rangée (bibliothèque, ajout d'exercice de l'éditeur,
+ * fenêtre du téléphone) font 350 à 415 px, et les 4 boutons en demandent ~460 (en anglais) : « Mes exercices »
+ * tombait seul sur une 2e ligne. Sans « Mes exercices », 3 colonnes sur une ligne.
+ */
+.xf-row { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.xf-row--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .xf-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 8px; cursor: pointer;
   border: 1px solid light-dark(#cfd7e3, #363d46); background: light-dark(#ffffff, #121e32); color: light-dark(#334155, #c9ced6);
+  justify-content: center; min-width: 0;
   font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
   &:hover, &.is-open { border-color: #44b4df; }
   &.active { border-color: #44b4df; background: light-dark(#e8f6fd, #173040); color: light-dark(#0b6a96, #8fd3f3); }
   &:focus-visible { outline: 2px solid #44b4df; outline-offset: 1px; }
 }
-.xf-ico { width: 18px; height: 18px; }
-.xf-chev { width: 15px; height: 15px; margin-inline-start: -2px; opacity: .7; transition: transform .15s; }
+.xf-ico { flex: none; width: 18px; height: 18px; }
+.xf-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xf-chev { flex: none; width: 15px; height: 15px; margin-inline-start: -2px; opacity: .7; transition: transform .15s; }
 .xf-btn.is-open .xf-chev { transform: rotate(180deg); }
 .xf-count {
-  min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 11px; text-align: center;
+  flex: none; min-width: 20px; padding: 1px 6px; border-radius: 999px; font-size: 11px; text-align: center;
   background: #1EA2D2; color: #fff;
 }
 .xf-count--plain { background: light-dark(#f1f5f9, #1c2c48); color: inherit; }
