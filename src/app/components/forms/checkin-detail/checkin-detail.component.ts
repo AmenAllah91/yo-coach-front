@@ -16,6 +16,7 @@ import { SubmissionsApiService } from '../services/submissions-api.service';
 import { selectedOptionIds } from '../checkin-pages';
 import { CheckinPhotosComponent } from '../checkin-photos/checkin-photos.component';
 import { CheckinPhotosCompareComponent } from '../checkin-photos/checkin-photos-compare.component';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 export interface DetailOption { id: string; label: string; }
 
@@ -79,6 +80,12 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   saving = false;
   cancelingCorrection = false;
   actionError: string | null = null;
+  /**
+   * Audit équipe 2026-12-28: an assistant with « Questionnaires » in « Lecture » reads the answers; reviewing, the
+   * comment and cancelling a correction are disabled before he types anything (the server refuses them). Always false
+   * in one's own space.
+   */
+  readonly readOnly = !TeamSpaceService.storedCanEdit('TRACKING');
 
   private ownPreview: CheckinPreview | null = null;
   private loadSub?: Subscription;
@@ -372,7 +379,7 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
 
   /** Marks the check-in reviewed with the optional comment the client reads (or saves the edited comment). */
   saveReview(goNext = false): void {
-    if (!this.assignment || this.saving) return;
+    if (!this.assignment || this.saving || this.readOnly) return;
     const feedback = this.feedback.trim() || null;
     this.saving = true;
     this.actionError = null;

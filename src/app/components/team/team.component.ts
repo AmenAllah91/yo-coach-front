@@ -86,8 +86,24 @@ export class TeamComponent implements OnInit {
     return this.team?.members.filter((m) => m.status === 'ACTIVE').length ?? 0;
   }
 
+  /** Invitations still waiting for an answer: an expired one is not counted (audit équipe 2026-12-28). */
   get invitedCount(): number {
-    return this.team?.members.filter((m) => m.status === 'INVITED').length ?? 0;
+    return this.team?.members.filter((m) => m.status === 'INVITED' && !this.isExpired(m)).length ?? 0;
+  }
+
+  /**
+   * An invitation past its date (audit équipe 2026-12-28): shown « Expirée », no longer « Invité » (pending); « Renvoyer »
+   * gives it a new date. The server stops counting it in the seats.
+   */
+  isExpired(member: TeamMember): boolean {
+    if (member.status !== 'INVITED' || !member.invitationExpiresAt) return false;
+    const end = Date.parse(member.invitationExpiresAt);
+    return Number.isFinite(end) && end < Date.now();
+  }
+
+  /** The badge of a member: his status, or « Expirée » for an invitation past its date. */
+  statusOf(member: TeamMember): string {
+    return this.isExpired(member) ? 'EXPIRED' : member.status;
   }
 
   get filteredClients(): ClientChoice[] {

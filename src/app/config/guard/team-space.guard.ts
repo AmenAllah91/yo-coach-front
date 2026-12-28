@@ -44,8 +44,11 @@ export const teamSpaceGuard: CanActivateFn = async () => {
   return true;
 };
 
-/** Pages of the head coach himself (plan, website, settings, team…): never in a team space. */
-const OWNER_ONLY = ['/team', '/subscription', '/billing', '/payment', '/referral', '/websites', '/grow',
+/**
+ * Pages of the head coach himself (plan, website, settings, team…): never in a team space. « /payments » (his clients'
+ * payments, audit équipe 2026-12-28): its menu entry was hidden, the address still opened a page the server refuses.
+ */
+const OWNER_ONLY = ['/team', '/subscription', '/billing', '/payment', '/payments', '/referral', '/websites', '/grow',
   '/configuration', '/theme', '/coach-onboarding', '/coach-welcome'];
 
 /** Pages of each module (TEAM-10): closed to an assistant whose level for it is « None ». */
@@ -81,6 +84,13 @@ export function teamPageOpen(url: string, canRead: (module: TeamModule) => boole
   const modules = teamModulesOfUrl(path);
   return !modules.length || modules.some(canRead);
 }
+
+/**
+ * « Mon compte » (audit équipe 2026-12-28): the assistant's own account while he works in a head coach's space. In
+ * one's own space the account is in Réglages: the page sends there.
+ */
+export const teamAccountGuard: CanActivateFn = () =>
+  TeamSpaceService.storedOwnerId() ? true : inject(Router).createUrlTree(['/configuration']);
 
 export const ownerOnlyChildGuard: CanActivateChildFn = (_route, state) => {
   if (!TeamSpaceService.storedOwnerId()) return true;

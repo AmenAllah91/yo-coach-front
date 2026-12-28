@@ -63,7 +63,8 @@ import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activiti
 import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
-import { TeamSpaceService } from '../../../service/team-space.service';
+import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
+import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
 import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
 import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
@@ -106,6 +107,16 @@ type TabId =
 
 /** Sections grouped under the "Progress" main tab (sub-tabs). */
 const PROGRESS_TABS: readonly TabId[] = ['measurements', 'pictures', 'progress'];
+
+/**
+ * Audit équipe 2026-12-28: the team module of each tab (the read-only banner, the tabs an address may open in a team
+ * space). The overview mixes several parts (each says it itself, the notes included); the payments are the head coach's.
+ */
+const TAB_MODULES: Partial<Record<TabId, TeamModule[]>> = {
+  workouts: ['TRAINING'], nutrition: ['NUTRITION'], calendar: ['TRAINING', 'NUTRITION'], chat: ['CHAT'],
+  checkins: ['TRACKING'], tasks: ['TRACKING'], measurements: ['TRACKING'], progress: ['TRACKING'], pictures: ['PHOTOS'],
+};
+const NO_TAB_MODULES: TeamModule[] = [];
 
 
 
@@ -153,7 +164,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent,
+  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -335,7 +346,30 @@ export class ProfilClientComponent implements OnDestroy {
    * ready in the message field (a missed workout), the coach changes it or sends it.
    */
   openChatPanel(draft?: string | null): void {
+    // Audit équipe 2026-12-28: an assistant without the messages has no chat to open (the server refuses it).
+    if (!this.teamSpace.canRead('CHAT')) return;
     if (this.clientId) this.chatService.openPanelWithClient(this.clientId, draft || undefined);
+  }
+
+  /** The team modules of the open tab (same arrays each time: the banner's input does not change for nothing). */
+  get activeTabModules(): TeamModule[] {
+    return TAB_MODULES[this.activeTab] ?? NO_TAB_MODULES;
+  }
+
+  /**
+   * Audit équipe 2026-12-28: an address may open, in a team space, only a tab the assistant can read; never the head
+   * coach's payments. Everything in one's own space.
+   */
+  private tabOpenInTeam(tab: TabId): boolean {
+    if (!this.teamSpace.isTeamSpace()) return true;
+    if (tab === 'payments') return false;
+    const modules = TAB_MODULES[tab];
+    return !modules || modules.some((module) => this.teamSpace.canRead(module));
+  }
+
+  /** « Questionnaires » (check-ins, tasks, measurements) in « Lecture » for an assistant: nothing sent or changed here. */
+  get trackingLocked(): boolean {
+    return !this.teamSpace.canEdit('TRACKING');
   }
 
   setTab(tab: TabId) {
@@ -1286,6 +1320,7 @@ export class ProfilClientComponent implements OnDestroy {
         tab = 'dashboard';
         setTimeout(() => this.openChatPanel());
       }
+      if (tab && !this.tabOpenInTeam(tab)) tab = 'dashboard';
       if (tab) {
         this.activeTab = tab;
         this.loadTabData(tab);
@@ -3519,7 +3554,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   openCheckinModal() {
-    if (!this.canCoach()) return;
+    if (!this.canCoach() || this.trackingLocked) return;
     this.closeAllOverlays();
     this.assignType = 'CHECKIN';
     // The list of check-ins opens directly, « + Créer un nouveau check-in » on top (2026-12-09).
