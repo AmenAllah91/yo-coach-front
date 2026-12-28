@@ -30,6 +30,8 @@ export interface YoMateStatus {
   prices: Record<string, number>;
   /** The coach never got a credit (none bought, none offered): welcomed, not told the credits are all used (2026-12-28). */
   firstTime?: boolean;
+  /** The coach accepted that Fenko sends what it needs to the AI provider (audit 2026-12-28); false: asked first. */
+  agreed?: boolean;
 }
 
 export interface YoMatePhoto {
@@ -213,6 +215,11 @@ export class YoMateService {
 
   status(): Observable<YoMateStatus> {
     return this.http.get<YoMateStatus>(`${this.base}/status`);
+  }
+
+  /** The coach accepts, once, that Fenko sends what it needs to the AI provider (audit 2026-12-28). */
+  agree(): Observable<YoMateStatus> {
+    return this.http.post<YoMateStatus>(`${this.base}/agreement`, { from: 'site' }, { headers: { 'X-Skip-Toast': 'true' } });
   }
 
   /** Credits offered by YoCoach that the coach has not celebrated yet (2026-12-27). */
