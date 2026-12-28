@@ -1410,6 +1410,44 @@ img.yo-img { box-sizing: border-box; object-fit: contain !important; padding: 18
     linear-gradient(180deg, #0f2747 0%, #071327 100%);
 }
 
+/* Red buttons « Rouge électrique » (2026-12-28): the red twin of « Nuit lumineuse » for what deletes. A vivid red, a
+   lighter light in the corner (start side), a thin bright edge drawn as an inset shadow; on hover the light grows and
+   the button glows red. White text stays readable (about 4.5:1 in the middle, bold). One place for the whole site. */
+:root {
+  --yc-btn-danger: radial-gradient(130% 160% at 0% 0%, rgba(255, 150, 165, 0.55) 0%, rgba(255, 150, 165, 0) 58%),
+    linear-gradient(180deg, #fb2443 0%, #d40d2c 100%);
+  --yc-btn-danger-hover: radial-gradient(130% 160% at 0% 0%, rgba(255, 170, 182, 0.78) 0%, rgba(255, 170, 182, 0) 64%),
+    linear-gradient(180deg, #ff2a49 0%, #dc0f30 100%);
+  --yc-btn-danger-shadow: inset 0 0 0 1px rgba(255, 175, 186, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 18px -6px rgba(240, 28, 59, 0.55);
+  --yc-btn-danger-shadow-hover: inset 0 0 0 1px rgba(255, 200, 208, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 10px 28px -6px rgba(255, 40, 70, 0.75);
+  --yc-btn-danger-shadow-active: inset 0 0 0 1px rgba(255, 168, 178, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 3px 8px -4px rgba(150, 10, 30, 0.8);
+}
+[dir='rtl'] {
+  --yc-btn-danger: radial-gradient(130% 160% at 100% 0%, rgba(255, 150, 165, 0.55) 0%, rgba(255, 150, 165, 0) 58%),
+    linear-gradient(180deg, #fb2443 0%, #d40d2c 100%);
+  --yc-btn-danger-hover: radial-gradient(130% 160% at 100% 0%, rgba(255, 170, 182, 0.78) 0%, rgba(255, 170, 182, 0) 64%),
+    linear-gradient(180deg, #ff2a49 0%, #dc0f30 100%);
+}
+.yc-btn-danger {
+  border: 0 !important;
+  background: var(--yc-btn-danger) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 1px rgba(120, 0, 20, 0.35);
+  box-shadow: var(--yc-btn-danger-shadow) !important;
+  transition: box-shadow 0.18s ease, background 0.18s ease, transform 0.08s ease;
+}
+.yc-btn-danger:hover:not(:disabled),
+.yc-btn-danger:focus-visible {
+  background: var(--yc-btn-danger-hover) !important;
+  box-shadow: var(--yc-btn-danger-shadow-hover) !important;
+}
+.yc-btn-danger:focus-visible { outline: 2px solid #ff8a98 !important; outline-offset: 2px; }
+.yc-btn-danger:active:not(:disabled) { box-shadow: var(--yc-btn-danger-shadow-active) !important; transform: translateY(1px); }
+.yc-btn-danger:disabled { opacity: 0.6 !important; cursor: not-allowed !important; }
+
 /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
    every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */
 body .page-header.page-header.page-header .primary-btn.primary-btn,

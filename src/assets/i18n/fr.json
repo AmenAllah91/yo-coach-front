@@ -1192,7 +1192,7 @@
   "CREATE_EXERCISE": "Créer l’exercice",
   "DELETE_EXERCISE": "Supprimer l’exercice",
   "ARE_YOU_SURE": "Êtes-vous sûr ?",
-  "DELETE_EXERCISE_CONFIRMATION": "Cette action est irréversible. Elle supprimera définitivement l’exercice « {{name}} ».",
+  "DELETE_EXERCISE_CONFIRMATION": "Il sera retiré définitivement de votre bibliothèque. Cette action est irréversible.",
   "EXERCISE_EQUIPMENT_BARBELL": "Barre",
   "EXERCISE_EQUIPMENT_DUMBBELL": "Haltère",
   "EXERCISE_EQUIPMENT_CABLE": "Câble",
