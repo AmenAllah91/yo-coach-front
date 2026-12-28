@@ -13,14 +13,16 @@ import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.s
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 import { FenkoGiftAdminComponent } from './fenko-gift-admin.component';
+import { CoachActivityComponent } from './coach-activity.component';
+import { seenAgo } from '../../../service/admin-activity.service';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
-  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 };
+  filters: CoachFilters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', sort: '', page: 0, size: 10 };
   /** The Founding Coach badge being saved (2026-12-18). */
   foundingBusy = false;
   foundingError = false;
@@ -150,6 +152,7 @@ export class AdminCoachesComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     this.filters = { search: query.get('search') || '', account: query.get('account') || '',
       trial: query.get('trial') || '', planId: query.get('planId') || '', usage:query.get('usage')||'', founding: query.get('founding') || '',
+      sort: query.get('sort') || '',
       page: Math.max(0, Math.floor(Number(query.get('page')) || 0)), size: 10 };
     this.listQuery = { ...this.filters };
     this.detailId = this.route.snapshot.paramMap.get('id');
@@ -172,7 +175,9 @@ export class AdminCoachesComponent implements OnInit {
   }
   search(value: string): void { this.filters.search = value; this.search$.next(value); }
   applyFilters(): void { this.filters.page = 0; this.reload$.next(); }
-  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', page: 0, size: 10 }; this.reload$.next(); }
+  reset(): void { this.filters = { search: '', account: '', trial: '', planId: '', usage:'', founding: '', sort: '', page: 0, size: 10 }; this.reload$.next(); }
+  /** Activité des coachs (2026-12-28): « Il y a 3 h ». */
+  seen(iso: string | null | undefined) { return seenAgo(iso); }
   /** Gives or takes away the Founding Coach badge, after a confirmation (2026-12-18). */
   async toggleFounding(): Promise<void> {
     const coach = this.coach;

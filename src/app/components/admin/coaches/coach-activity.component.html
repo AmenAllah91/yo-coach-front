@@ -1,0 +1,61 @@
+<div class="activity" [attr.aria-busy]="loading">
+  <p *ngIf="loading" role="status" class="notice">{{ 'ADMIN_LOADING' | translate }}</p>
+  <div *ngIf="error" role="alert" class="notice error">{{ 'ADMIN_ACTIVITY.LOAD_ERROR' | translate }} <button type="button" (click)="load()">{{ 'COACH_RETRY' | translate }}</button></div>
+  <ng-container *ngIf="data as d">
+    <section class="detail-card activity-card">
+      <h2><i-feather name="activity"></i-feather>{{ 'ADMIN_ACTIVITY.TITLE' | translate }}</h2>
+      <div class="last-visit-line">
+        <span class="label">{{ 'ADMIN_ACTIVITY.LAST_VISIT' | translate }}</span>
+        <ng-container *ngIf="seen(d.lastSeenAt) as ago">
+          <strong class="seen" [class.seen--never]="!d.lastSeenAt"><i-feather *ngIf="d.lastSeenChannel" [name]="d.lastSeenChannel === 'APP' ? 'smartphone' : 'monitor'"></i-feather>{{ ago.key | translate:ago.params }}</strong>
+        </ng-container>
+        <small *ngIf="d.lastSeenAt">{{ d.lastSeenAt | date:'medium' }} · {{ ('ADMIN_ACTIVITY.' + d.lastSeenChannel) | translate }}</small>
+      </div>
+      <div class="totals">
+        <div><small>{{ 'ADMIN_ACTIVITY.VISITS_7' | translate }}</small><strong>{{ d.totals.visits7Days }}</strong></div>
+        <div><small>{{ 'ADMIN_ACTIVITY.VISITS_30' | translate }}</small><strong>{{ d.totals.visits30Days }}</strong></div>
+        <div><small>{{ 'ADMIN_ACTIVITY.ACTIVE_DAYS' | translate }}</small><strong>{{ d.totals.activeDays30 }}<span> / 30</span></strong></div>
+        <div *ngIf="dur(d.totals.minutes30Days) as time"><small>{{ 'ADMIN_ACTIVITY.TIME_30' | translate }}</small><strong>≈ {{ time.key | translate:time.params }}</strong></div>
+      </div>
+      <h3>{{ 'ADMIN_ACTIVITY.VISITS_PER_DAY' | translate }}</h3>
+      <ol class="days">
+        <li *ngFor="let day of d.days; let last = last" [attr.data-level]="level(day.visits)" [class.today]="last" [title]="dayTitle(day)">
+          <span class="square" [attr.aria-label]="dayTitle(day)">{{ day.visits || '' }}</span>
+          <span class="date" aria-hidden="true">{{ dayOfMonth(day.day) }}</span>
+        </li>
+      </ol>
+      <div class="legend" aria-hidden="true"><span>{{ 'ADMIN_ACTIVITY.LEGEND_NONE' | translate }}</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>{{ 'ADMIN_ACTIVITY.LEGEND_MANY' | translate }}</span></div>
+      <p class="hint">{{ 'ADMIN_ACTIVITY.HOW_COUNTED' | translate }}</p>
+    </section>
+
+    <div class="activity-grid">
+      <section class="detail-card steps-card">
+        <h2><i-feather name="flag"></i-feather>{{ 'ADMIN_ACTIVITY.FIRST_STEPS' | translate }}</h2>
+        <p *ngIf="!d.firstStepsAvailable" class="notice warning">{{ 'ADMIN_ACTIVITY.FIRST_STEPS_UNAVAILABLE' | translate }}</p>
+        <ng-container *ngIf="d.firstStepsAvailable">
+          <p class="steps-summary" [class.complete]="d.firstStepsCompleted">{{ (d.firstStepsCompleted ? 'ADMIN_ACTIVITY.FIRST_STEPS_COMPLETED' : 'ADMIN_ACTIVITY.FIRST_STEPS_DONE') | translate:{ done: stepsDone, total: stepsTotal } }}</p>
+          <ul class="steps">
+            <li *ngFor="let step of d.firstSteps" [class.done]="step.done">
+              <i-feather [name]="step.done ? 'check-circle' : 'circle'"></i-feather>
+              <span>{{ ('ADMIN_ACTIVITY.STEP.' + step.key) | translate }}</span>
+              <small *ngIf="!step.done && step.optional">{{ 'ADMIN_ACTIVITY.STEP_OPTIONAL' | translate }}</small>
+              <small *ngIf="!step.done && !step.optional && step.waiting">{{ 'ADMIN_ACTIVITY.STEP_WAITING' | translate }}</small>
+            </li>
+          </ul>
+        </ng-container>
+      </section>
+
+      <section class="detail-card assistants-card">
+        <h2><i-feather name="users"></i-feather>{{ 'ADMIN_ACTIVITY.ASSISTANTS' | translate }}</h2>
+        <p *ngIf="!d.assistants.length" class="empty-line">{{ 'ADMIN_ACTIVITY.NO_ASSISTANTS' | translate }}</p>
+        <ul class="assistants" *ngIf="d.assistants.length">
+          <li *ngFor="let a of d.assistants">
+            <div class="who"><strong>{{ a.name }}</strong><span *ngIf="a.status === 'SUSPENDED'" class="status">{{ 'ADMIN_ACTIVITY.ASSISTANT_SUSPENDED' | translate }}</span></div>
+            <div class="when" *ngIf="seen(a.lastSeenAt) as ago"><span class="seen" [class.seen--never]="!a.lastSeenAt"><i-feather *ngIf="a.lastSeenChannel" [name]="a.lastSeenChannel === 'APP' ? 'smartphone' : 'monitor'"></i-feather>{{ ago.key | translate:ago.params }}</span>
+              <small *ngIf="dur(a.minutes30Days) as time">{{ 'ADMIN_ACTIVITY.ASSISTANT_30' | translate:{ n: a.visits30Days, time: (time.key | translate:time.params) } }}</small></div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </ng-container>
+</div>
