@@ -74,6 +74,8 @@ export interface YoMateTurn {
   errorKind?: string | null;
   /** Credits this answer cost. */
   credits?: number;
+  /** 2026-12-29: 2 or 3 short answers Fenko offers (« Oui, prépare les messages »), shown as buttons; missing before. */
+  replies?: string[];
   at: string;
 }
 
@@ -86,6 +88,8 @@ export interface YoMateConversation {
   /** The conversation is long: a new one must be started. */
   full: boolean;
   updatedAt: string;
+  /** 2026-12-29: while Fenko writes, what it is doing, in order (EXERCISES, PROGRAM, WEBSITE...); missing before. */
+  steps?: string[];
 }
 
 export interface YoMatePoster {
