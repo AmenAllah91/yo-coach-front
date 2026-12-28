@@ -483,6 +483,63 @@ describe('YoMateChatComponent', () => {
     expect(send).toHaveBeenCalled();
   });
 
+  /** A paste into the box (the browser then keeps what fits: done by hand in the tests). */
+  function paste(text: string, box: HTMLTextAreaElement): void {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    const event = new ClipboardEvent('paste', { clipboardData: data });
+    Object.defineProperty(event, 'target', { value: box });
+    component.onPaste(event);
+  }
+
+  it('stops the box at 2,000 characters, as the server, and shows the count from 1,600 (2026-12-28)', () => {
+    open();
+    const box: HTMLTextAreaElement = fixture.nativeElement.querySelector('.ym-compose textarea');
+    expect(box.getAttribute('maxlength')).toBe('2000');
+    component.text = 'a'.repeat(1599);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-length')).toBeNull();
+    component.text = 'a'.repeat(1850);
+    fixture.detectChanges();
+    const length = fixture.nativeElement.querySelector('.ym-length');
+    expect(length.textContent).toMatch(/1.?850 \/ 2.?000/);
+    expect(length.classList).not.toContain('ym-length--full');
+    component.text = 'a'.repeat(2000);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-length').classList).toContain('ym-length--full');
+  });
+
+  it('says a long paste was cut and how to send a longer text, then forgets it (2026-12-28)', () => {
+    open();
+    const box: HTMLTextAreaElement = fixture.nativeElement.querySelector('.ym-compose textarea');
+    component.text = 'Bonjour ';
+    box.value = component.text;
+    box.setSelectionRange(8, 8);
+    paste('x'.repeat(2100), box);
+    expect(component.textCut).toBeTrue();
+    component.text = ('Bonjour ' + 'x'.repeat(2100)).slice(0, 2000); // what the browser keeps
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-length-cut').textContent).toContain('YOMATE.TEXT_CUT');
+    component.onTextChange(component.text); // what the box kept
+    expect(component.textCut).toBeTrue();
+    component.onTextChange(component.text.slice(0, 1990));
+    expect(component.textCut).toBeFalse();
+  });
+
+  it('does not speak of a cut when the paste fits, even replacing a selection (2026-12-28)', () => {
+    open();
+    const box: HTMLTextAreaElement = fixture.nativeElement.querySelector('.ym-compose textarea');
+    component.text = 'y'.repeat(1500);
+    fixture.detectChanges();
+    box.value = component.text;
+    box.setSelectionRange(0, 1000);
+    paste('z'.repeat(1400), box); // 1,500 - 1,000 + 1,400 = 1,900
+    expect(component.textCut).toBeFalse();
+    box.setSelectionRange(1500, 1500);
+    paste('z'.repeat(501), box); // 2,001
+    expect(component.textCut).toBeTrue();
+  });
+
   it('puts a suggestion of the dashboard card in the box', () => {
     api.draft.set('Crée mon site de coach');
     open();

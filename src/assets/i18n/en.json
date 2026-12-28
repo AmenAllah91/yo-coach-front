@@ -8703,6 +8703,8 @@
     "AGREEMENT_ACCEPT": "I agree",
     "AGREEMENT_NEEDED": "First agree to send the information to Fenko to continue.",
     "ERROR_TOO_LONG": "This message is too long (2,000 characters at most).",
+    "TEXT_CUT": "Text cut at {{max}} characters. For a longer text, add it as a file (PDF or Word).",
+    "TEXT_LENGTH": "{{count}} of {{max}} characters",
     "ERROR_BUSY": "Fenko is still writing its answer.",
     "ERROR_GENERIC": "Something went wrong. Try again.",
     "ERROR_SLOW": "Fenko is taking a while. Open this conversation again in a moment.",

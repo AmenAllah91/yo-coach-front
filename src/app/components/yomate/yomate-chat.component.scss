@@ -618,6 +618,31 @@
   }
 }
 
+/* 2026-12-28: the length of the message, from 1,600 characters; orange at the limit or when a paste was cut. */
+.ym-length {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 5px 6px 0;
+  font-size: 11.5px;
+  color: var(--ym-muted);
+}
+
+.ym-length-cut {
+  flex: 1;
+  text-align: start;
+}
+
+.ym-length-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ym-length--full {
+  color: light-dark(#92400e, #fbbf77);
+}
+
 .ym-note {
   margin: 6px 4px 0;
   font-size: 11.5px;
