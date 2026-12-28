@@ -920,6 +920,16 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.exerciseToDelete = exercise;
     this.deleteError = '';
     this.showDeleteModal = true;
+    // « Annuler » has the focus, as in the site's other questions: Enter never deletes by mistake.
+    setTimeout(() => this.deleteCancelButton?.nativeElement.focus());
+  }
+
+  @ViewChild('deleteCancelButton') private deleteCancelButton?: ElementRef<HTMLButtonElement>;
+
+  /** Escape closes the delete window (not while the delete is being sent). */
+  @HostListener('document:keydown.escape')
+  closeDeleteOnEscape(): void {
+    if (this.showDeleteModal) this.closeDeleteModal();
   }
 
   confirmDelete() {
