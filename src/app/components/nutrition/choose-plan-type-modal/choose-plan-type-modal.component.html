@@ -20,7 +20,7 @@
       <!-- One choice, 4 cards (2026-12-09): the 3 kinds of plan, or a file the coach already has. -->
       <ng-container *ngIf="choices.length; else noPlanTypes">
         <div class="type-cards" [class.type-cards--odd]="choices.length % 2 === 1">
-          <button type="button" class="type-card" *ngFor="let choice of choices" [attr.data-choice]="choice" (click)="choose(choice)">
+          <button data-guide="mealplans.type" type="button" class="type-card" *ngFor="let choice of choices" [attr.data-choice]="choice" (click)="choose(choice)">
             <span class="type-card__icon" aria-hidden="true"><i-feather [name]="choiceIcons[choice]"></i-feather></span>
             <span class="type-card__title">{{ choiceTitles[choice] | translate }}</span>
             <span class="type-card__text">{{ choiceTexts[choice] | translate }}</span>
@@ -65,7 +65,7 @@
     <div class="modal-body">
       <label class="nutrition-duration-field">
         <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
-        <input
+        <input data-guide="mealplans.name"
           type="text"
           [(ngModel)]="nutritionProgramName"
           [placeholder]="'NUTRITION_PROGRAM_NAME_EXAMPLE' | translate"
@@ -100,7 +100,7 @@
           ✨ {{ 'AI_WORKOUT_CARD_BUTTON' | translate }}<app-ai-quota code="ai.nutrition" variant="badge"></app-ai-quota>
         </button>
       </ng-container>
-      <button
+      <button data-guide="mealplans.create-confirm"
         class="btn-primary nutrition-duration-submit"
         type="button"
         [disabled]="!nutritionProgramName.trim()"

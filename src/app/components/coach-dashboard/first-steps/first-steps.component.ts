@@ -12,6 +12,7 @@ import {
 } from '../../../service/coach-guide.service';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { ShowMeService } from 'app/components/show-me/show-me.service';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 /**
@@ -69,6 +70,7 @@ export class FirstStepsComponent implements OnInit {
 
   /** Feature switches (2026-12-11): the AI step goes away while the admin turned the AI off. */
   private readonly switches = inject(FeatureSwitchService);
+  private readonly guides = inject(ShowMeService);
 
   get discoverSteps(): CoachGuideStep<string>[] {
     const steps = this.status?.discover ?? [];
@@ -132,6 +134,19 @@ export class FirstStepsComponent implements OnInit {
       case 'ASSIGN': this.startAction.emit(this.assignNutrition ? 'assign-nutrition' : 'assign-workout'); break;
       case 'CHECKIN': this.startAction.emit('checkin'); break;
     }
+  }
+
+  /** « Montre-moi » (2026-12-28): the guide of the step, shown on the page. */
+  showMe(step: CoachGuideStartStep): void {
+    const guides: Record<CoachGuideStartStep, string> = {
+      PROFILE: 'profile-photo',
+      WORKOUT_PROGRAM: 'create-program',
+      NUTRITION_PLAN: 'create-meal-plan',
+      INVITE: 'invite-client',
+      ASSIGN: this.assignNutrition ? 'assign-meal-plan' : 'assign-program',
+      CHECKIN: 'send-questionnaire',
+    };
+    void this.guides.show(guides[step]);
   }
 
   /**

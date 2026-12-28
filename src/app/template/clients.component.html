@@ -11,7 +11,7 @@
       <h1>{{ 'CLIENTS' | translate }}</h1>
       <p>{{ 'CLIENTS_SUBTITLE' | translate }}</p>
     </div>
-    <button *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
+    <button data-guide="clients.invite" *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
       <i-feather name="plus"></i-feather>
       {{ 'ADD_CLIENT' | translate }}
     </button>
@@ -215,7 +215,7 @@
       </div>
 
       <div class="table-body">
-        <div class="client-row" *ngFor="let client of clients"
+        <div data-guide="clients.row" class="client-row" *ngFor="let client of clients"
              (click)="viewProfile(client)"
              (mouseenter)="prefetchProfile(client)"
              (mouseleave)="cancelProfilePrefetch()"

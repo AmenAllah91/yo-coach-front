@@ -17,7 +17,7 @@
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createNutritionButton>
-      <button class="primary-btn" type="button" appWriteAction="NUTRITION" *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
+      <button data-guide="mealplans.create" class="primary-btn" type="button" appWriteAction="NUTRITION" *ngIf="!readOnlyTemplates" (click)="openChooseModal()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_NUTRITION_PLAN') | translate }}
       </button>
