@@ -12,7 +12,7 @@ import { AuthGuard } from '@config/guard/auth.guard';
 import { coachOnboardingChildGuard, coachOnboardingEntryGuard, coachOnboardingGuard } from './config/guard/coach-onboarding.guard';
 import { unsavedChangesGuard } from './config/guard/unsaved-changes.guard';
 import { clientOnboardingEntryGuard, clientOnboardingGuard } from './config/guard/client-onboarding.guard';
-import { ownerOnlyChildGuard, teamSpaceGuard } from './config/guard/team-space.guard';
+import { ownerOnlyChildGuard, teamAccountGuard, teamSpaceGuard } from './config/guard/team-space.guard';
 import { toSubscriptionPage } from './components/my-subscription/subscription-page';
 import { featureOnGuard } from '@shared/feature-switch/feature-on.guard';
 import { clientPagesChildGuard, coachPageGuard } from './config/guard/client-pages.guard';
@@ -74,6 +74,9 @@ export const APP_ROUTE: Route[] = [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       // Team of coaches (TEAM-09): the head coach's team page.
       { path: 'team', loadComponent: () => import('./components/team/team.component').then((m) => m.TeamComponent) },
+      // « Mon compte » of an assistant in a head coach's space (audit équipe 2026-12-28): password, e-mail, delete his
+      // account. Not under an owner-only address (Réglages are the head coach's there).
+      { path: 'my-account', canActivate: [teamAccountGuard], loadComponent: () => import('./components/team/team-account.component').then((m) => m.TeamAccountComponent) },
       {path:'admin/subscriptions',canActivate:[staffGuard('ROLE_FINANCE')],data:{mode:'subscriptions'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/plans',canActivate:[adminGuard],data:{mode:'plans'},loadComponent:()=>import('./components/admin/billing/admin-billing.component').then(m=>m.AdminBillingComponent)},
       {path:'admin/payments',canActivate:[staffGuard('ROLE_FINANCE')],loadComponent:()=>import('./components/admin/payments/admin-payments.component').then(m=>m.AdminPaymentsComponent)},

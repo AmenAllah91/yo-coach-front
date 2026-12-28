@@ -21,13 +21,17 @@
           <button type="button" role="menuitem" appWriteAction="TRACKING" (click)="pickClientFor('checkin')"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_SEND_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
           <button type="button" role="menuitem" appWriteAction="TRAINING" (click)="pickClientFor('workout')"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_ASSIGN_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="NUTRITION" (click)="pickClientFor('nutrition')"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_ASSIGN_NUTRITION' | translate }}</button>
-          <button type="button" role="menuitem" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
+          <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
+          <button type="button" role="menuitem" *ngIf="teamSpace.canRead('CHAT')" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
           <p class="popover-title" role="presentation">{{ 'CDASH.NEW_TEMPLATE' | translate }}</p>
           <button type="button" role="menuitem" appWriteAction="TRAINING" (click)="addWorkoutPlan()"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_TEMPLATE_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="NUTRITION" (click)="addNutritionPlan()"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_TEMPLATE_NUTRITION' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="TRACKING" (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_TEMPLATE_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
-          <hr class="popover-divider" />
-          <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
+          <!-- Audit équipe 2026-12-28: inviting a client is the head coach's (the server refuses it to an assistant). -->
+          <ng-container *ngIf="!teamSpace.isTeamSpace()">
+            <hr class="popover-divider" />
+            <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
+          </ng-container>
         </div>
       </div>
 
@@ -181,7 +185,9 @@
       <app-checkins-widget *ngIf="isVisible('CHECK_INS')" [lang]="lang" [refreshKey]="refreshKey"
                            [counts]="summary?.checkIns ?? null"></app-checkins-widget>
       <app-messages-widget *ngIf="isVisible('MESSAGES')" [lang]="lang"></app-messages-widget>
-      <ng-container *ifFeatureOn="'feature.client_payments'"><app-payments-widget *ngIf="isVisible('PAYMENTS')"></app-payments-widget></ng-container>
+      <!-- Audit équipe 2026-12-28: the clients' payments are the head coach's: never read in a team space (it showed
+           « Accès non accordé » at each opening). -->
+      <ng-container *ifFeatureOn="'feature.client_payments'"><app-payments-widget *ngIf="isVisible('PAYMENTS') && !teamSpace.isTeamSpace()"></app-payments-widget></ng-container>
     </aside>
   </div>
 

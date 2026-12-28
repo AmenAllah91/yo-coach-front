@@ -83,7 +83,8 @@ export class CoachDashboardComponent implements OnInit {
   readonly featureSwitches = inject(FeatureSwitchService);
   /** 2026-12-18: the small Founding Coach tag under « Hello » (never in a head coach's team space). */
   readonly founding = inject(FoundingWelcomeService).isFoundingCoach;
-  readonly widgets = DASHBOARD_WIDGETS;
+  /** The « Personnaliser » switches; no « Paiements » in a team space (audit équipe 2026-12-28: never shown there). */
+  readonly widgets = this.teamSpace.isTeamSpace() ? DASHBOARD_WIDGETS.filter((widget) => widget !== 'PAYMENTS') : DASHBOARD_WIDGETS;
   readonly alertTypes = TODO_ALERT_TYPES;
   readonly alertIcons = ALERT_ICONS;
 

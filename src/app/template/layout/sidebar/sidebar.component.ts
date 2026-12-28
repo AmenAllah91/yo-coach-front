@@ -602,6 +602,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (window.innerWidth < 1024) this.closeSidebar();
   }
 
+  /** « Mon compte » of an assistant in a head coach's space (audit équipe 2026-12-28). */
+  openMyAccount(): void {
+    this.accountMenuOpen = false;
+    void this.router.navigate(['/my-account']);
+    if (window.innerWidth < 1024) this.closeSidebar();
+  }
+
   logout(): void {
     this.accountMenuOpen = false;
     this.authService.logout();

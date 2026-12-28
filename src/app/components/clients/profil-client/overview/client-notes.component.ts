@@ -6,6 +6,7 @@ import { ClientNote, ClientNotesService } from 'app/service/client-notes.service
 import { ConfirmDialogService } from 'app/shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 /**
  * Profile dashboard, right column: the coach's private notes on this client (2026-11-18), newest first.
@@ -26,9 +27,10 @@ import { intlLocale } from '@shared/i18n/app-lang';
         </span>
       </header>
 
+      <!-- Audit équipe 2026-12-28: Notes in « Lecture » for an assistant = the field is off, and says why. -->
       <form class="notes-new" (ngSubmit)="add()">
-        <textarea name="newNote" rows="2" [(ngModel)]="draft" [maxlength]="maxLength"
-                  [placeholder]="'CLIENT_NOTES_PLACEHOLDER' | translate"
+        <textarea name="newNote" rows="2" [(ngModel)]="draft" [maxlength]="maxLength" [disabled]="readOnly"
+                  [placeholder]="(readOnly ? 'COACH_TEAM_READ_ONLY_HINT' : 'CLIENT_NOTES_PLACEHOLDER') | translate"
                   [attr.aria-label]="'CLIENT_NOTES_PLACEHOLDER' | translate"
                   (keydown.control.enter)="add()" (keydown.meta.enter)="add()"></textarea>
         <div class="notes-new__bar" *ngIf="draft.trim()">
@@ -50,10 +52,13 @@ import { intlLocale } from '@shared/i18n/app-lang';
             <p class="note__text">{{ note.text }}</p>
             <div class="note__meta">
               <time>{{ note.createdAt | date: 'd MMM y':undefined:locale }}</time>
+              <!-- In a team space, an assistant changes or deletes only the notes he wrote (2026-12-28). -->
+              <ng-container *ngIf="canChange(note)">
               <button type="button" class="note__icon" (click)="edit(note)"
                       [attr.aria-label]="'EDIT' | translate" [title]="'EDIT' | translate"><i class="fas fa-pen"></i></button>
               <button type="button" class="note__icon note__icon--danger" (click)="remove(note)"
                       [attr.aria-label]="'DELETE' | translate" [title]="'DELETE' | translate"><i class="fas fa-trash-can"></i></button>
+              </ng-container>
             </div>
           </ng-container>
           <ng-template #editNote>
@@ -87,6 +92,13 @@ export class ClientNotesComponent implements OnChanges {
   editText = '';
   /** The last 3 notes, then « Voir les N notes ». */
   shown = 3;
+  /**
+   * Team of coaches (audit équipe 2026-12-28), read from this tab's space (the space does not change without loading
+   * the app again): « Lecture » in Notes = nothing added, changed or deleted.
+   */
+  readonly readOnly = !TeamSpaceService.storedCanEdit('NOTES');
+  /** In a head coach's space, the assistant signed in (null in one's own space: every note is the coach's to change). */
+  private readonly authorId = TeamSpaceService.storedOwnerId() ? sessionStorage.getItem('actorId') || '' : null;
 
   constructor(
     private service: ClientNotesService,
@@ -98,6 +110,16 @@ export class ClientNotesComponent implements OnChanges {
   /** Dates in the language of the interface (« 19 nov. 2026 »). */
   get locale(): string {
     return intlLocale(this.translate.currentLang || this.translate.defaultLang || '', 'en', 'fr');
+  }
+
+  /**
+   * Edit and delete (2026-12-28, as the server): the head coach in his own space, every note; an assistant, only those
+   * he wrote (a note without author is the head coach's).
+   */
+  canChange(note: ClientNote): boolean {
+    if (this.readOnly) return false;
+    if (this.authorId === null) return true;
+    return !!this.authorId && note.authorId === this.authorId;
   }
 
   get visibleNotes(): ClientNote[] {
@@ -140,7 +162,7 @@ export class ClientNotesComponent implements OnChanges {
   add(): void {
     const text = this.draft.trim();
     const clientId = this.clientId;
-    if (!text || this.saving || !clientId) return;
+    if (!text || this.saving || !clientId || this.readOnly) return;
     this.saving = true;
     this.service.addNote(clientId, text).subscribe({
       next: (note) => {
@@ -154,6 +176,7 @@ export class ClientNotesComponent implements OnChanges {
   }
 
   edit(note: ClientNote): void {
+    if (!this.canChange(note)) return;
     this.editingId = note.id;
     this.editText = note.text;
   }
@@ -175,6 +198,7 @@ export class ClientNotesComponent implements OnChanges {
   }
 
   async remove(note: ClientNote): Promise<void> {
+    if (!this.canChange(note)) return;
     const clientId = this.clientId;
     const ok = await this.confirm.ask({ title: 'CLIENT_NOTES_DELETE_TITLE', text: 'CLIENT_NOTES_DELETE_TEXT', confirm: 'DELETE', icon: 'trash-2' });
     if (!ok || clientId !== this.clientId || !this.notes.some((item) => item.id === note.id)) return;
