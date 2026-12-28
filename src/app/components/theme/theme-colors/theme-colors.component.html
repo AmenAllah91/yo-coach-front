@@ -8,6 +8,8 @@
       <h1>{{ 'BRAND_PAGE_TITLE' | translate }}</h1>
       <p>{{ 'BRAND_PAGE_SUBTITLE' | translate }}</p>
     </div>
+    <!-- 2026-12-29 (lot rapide): Fenko where the coach chooses the colors. -->
+    <app-fenko-ask-button label="YOMATE.ASK_BRANDING" request="YOMATE.SUGGEST_BRANDING"></app-fenko-ask-button>
   </header>
 
   <div class="assistant-color" *ngIf="previewDraftLoaded && !brandingLocked" role="status">

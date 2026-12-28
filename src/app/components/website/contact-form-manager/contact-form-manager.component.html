@@ -5,6 +5,8 @@
       <h1>{{ 'CONTACT_FORM' | translate }}</h1>
       <p>{{ 'CONTACT_FORM_PAGE_SUBTITLE' | translate }}</p>
     </div>
+    <!-- 2026-12-29 (lot rapide): Fenko where the coach makes the contact form. -->
+    <app-fenko-ask-button label="YOMATE.ASK_CONTACT_FORM" request="YOMATE.SUGGEST_CONTACT_FORM"></app-fenko-ask-button>
   </header>
 
   <div class="cf-state" *ngIf="loading">
