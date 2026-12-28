@@ -84,3 +84,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: middle;
   background: #fff4e5; color: #9a5b00; font-size: 11px; font-weight: 600; line-height: 16px;
 }
+
+// Activité des coachs (2026-12-28): the last visit in the list.
+.last-visit { white-space: nowrap; }
+.seen { display: inline-flex; align-items: center; gap: 6px; color: light-dark(#020c20, #e9eff9); font-weight: 500;
+  i-feather { width: 14px; height: 14px; color: light-dark(#109ac5, #40b7e3); }
+  &--never { color: light-dark(#94a3b8, #8c919a); font-weight: 400; } }
+app-coach-activity { display: block; margin-top: 24px; }
