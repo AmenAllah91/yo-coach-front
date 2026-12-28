@@ -32,6 +32,10 @@ const POLL_MS = 2500;
 /** After this, the chat stops waiting and tells the coach to come back. */
 const POLL_LIMIT_MS = 9 * 60 * 1000; // 2026-12-27: a long website is written piece by piece (server: 10 minutes)
 const MAX_PHOTOS = 4;
+/** 2026-12-28: what the server takes in one message (YoMateService.MAX_TEXT); the box stops there. */
+const MAX_TEXT = 2000;
+/** The count shows from here, so the coach sees the end coming. */
+const SHOW_LENGTH_FROM = 1600;
 /** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
 
@@ -66,6 +70,13 @@ export class YoMateChatComponent implements OnDestroy {
   history: YoMateSummary[] = [];
   showHistory = false;
   text = '';
+  readonly maxText = MAX_TEXT;
+  /**
+   * 2026-12-28: a paste went past {@link MAX_TEXT} and the box kept its beginning: the coach is told, until the
+   * text gets shorter than what was kept.
+   */
+  textCut = false;
+  private cutLength: number | null = null;
   photos: PickedPhoto[] = [];
   /** Files chosen in the box (PDF, Excel, Word, text), read just before they are sent. */
   files: File[] = [];
@@ -494,6 +505,46 @@ export class YoMateChatComponent implements OnDestroy {
 
   // ------------------------------------------------------------------ send
 
+  /** The count under the box, from 1,600 characters (2026-12-28). */
+  get showLength(): boolean {
+    return this.textCut || this.text.length >= SHOW_LENGTH_FROM;
+  }
+
+  get textFull(): boolean {
+    return this.text.length >= MAX_TEXT;
+  }
+
+  /** A number written the way the coach reads it (« 2 000 », « 2,000 »), always in Latin digits. */
+  lengthLabel(n: number): string {
+    try {
+      return new Intl.NumberFormat(this.screenLang(), { numberingSystem: 'latn' } as Intl.NumberFormatOptions).format(n);
+    } catch {
+      return String(n);
+    }
+  }
+
+  /** The box keeps {@link MAX_TEXT} characters of a paste: when it cuts, the coach is told why (2026-12-28). */
+  onPaste(event: ClipboardEvent): void {
+    const pasted = (event.clipboardData?.getData('text') ?? '').replace(/\r\n?/g, '\n');
+    const box = event.target as HTMLTextAreaElement | null;
+    const selected = box ? Math.max(0, (box.selectionEnd ?? 0) - (box.selectionStart ?? 0)) : 0;
+    if (this.text.length - selected + pasted.length > MAX_TEXT) {
+      this.textCut = true;
+      this.cutLength = null;
+    }
+  }
+
+  onTextChange(value: string): void {
+    if (!this.textCut) return;
+    const length = (value ?? '').length;
+    if (this.cutLength === null) {
+      this.cutLength = length;
+    } else if (length < this.cutLength) {
+      this.textCut = false;
+      this.cutLength = null;
+    }
+  }
+
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -512,6 +563,8 @@ export class YoMateChatComponent implements OnDestroy {
       files: this.files.map((f, i) => ({ id: `newfile${i}`, name: f.name, kind: fileKindOf(f) === 'PDF' ? 'PDF' : 'TEXT' })),
     };
     this.text = '';
+    this.textCut = false;
+    this.cutLength = null;
     this.scrollDown();
     let files: YoMateFileInput[];
     try {
