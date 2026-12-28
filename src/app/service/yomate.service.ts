@@ -28,6 +28,8 @@ export interface YoMateStatus {
   resetAt: string | null;
   /** The price of each action: MESSAGE, WEBSITE_CREATE, WEBSITE_CHANGE, PHOTOS. */
   prices: Record<string, number>;
+  /** The coach never got a credit (none bought, none offered): welcomed, not told the credits are all used (2026-12-28). */
+  firstTime?: boolean;
 }
 
 export interface YoMatePhoto {

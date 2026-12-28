@@ -223,6 +223,11 @@
   color: #b45309 !important;
 }
 
+/* A new coach (2026-12-28): a calm invitation to start, not a warning. */
+.ym-welcome-start {
+  font-weight: 600;
+}
+
 .ym-chips {
   display: flex;
   flex-direction: column;
