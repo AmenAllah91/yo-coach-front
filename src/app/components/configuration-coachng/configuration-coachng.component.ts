@@ -39,6 +39,7 @@ import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
@@ -70,7 +71,7 @@ type SettingsTabGroup = { title: string; tabs: { id: SettingsTab; label: string 
 @Component({
   selector: 'app-configuration-coachng',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
+  imports: [DeleteDialogComponent, CommonModule, FormsModule, TranslateModule, PlanBillingTabComponent, AiConnectTabComponent, FeatherModule],
   templateUrl: './configuration-coachng.component.html',
   styleUrl: './configuration-coachng.component.scss',
 })

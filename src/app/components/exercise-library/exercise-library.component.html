@@ -436,39 +436,18 @@
     </div>
   </div>
 
-  <div
-    class="modal-overlay"
-    [class.show]="showDeleteModal"
-    (click)="closeDeleteModal()"
-  >
-    <div class="modal-content delete" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ 'DELETE_EXERCISE' | translate }}</h2>
-
-        <button class="close-btn" (click)="closeDeleteModal()">
-          <i-feather name="x"></i-feather>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div class="delete-icon">
-          <i-feather name="trash-2" size="24"></i-feather>
-        </div>
-
-        <h3>{{ 'ARE_YOU_SURE' | translate }}</h3>
-
-        <p>
-          {{ 'DELETE_EXERCISE_CONFIRMATION' | translate:{ name: exerciseToDelete?.name } }}
-        </p>
-        <!-- A refused delete is said here (2026-12-09): before, the window closed and nothing changed. -->
-        <p class="field-error delete-error" *ngIf="deleteError" role="alert">{{ deleteError | translate }}</p>
-      </div>
-
-      <div class="modal-footer">
-        <button class="cancel-btn" (click)="closeDeleteModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="confirm-btn danger" [disabled]="deleting" [attr.aria-busy]="deleting" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
-      </div>
-    </div>
-  </div>
+  <!-- Delete window: the site's one delete window (app-delete-dialog, 2026-12-28), with the exercise as the list shows it. -->
+  <app-delete-dialog
+    *ngIf="showDeleteModal && exerciseToDelete as exercise"
+    [title]="'DELETE_EXERCISE' | translate"
+    [itemName]="exercise.name || ''"
+    [itemMeta]="exercise.muscle ? (getMuscleTranslationKey(exercise.muscle) | translate) + ' • ' + equipmentLabel(exercise) : ''"
+    [itemImage]="getExerciseThumbnail(exercise) || ''"
+    [text]="'DELETE_EXERCISE_CONFIRMATION' | translate: { name: exercise.name }"
+    [error]="deleteError ? (deleteError | translate) : ''"
+    [busy]="deleting"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  ></app-delete-dialog>
 </div>
 

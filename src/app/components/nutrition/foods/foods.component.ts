@@ -5,11 +5,12 @@ import { FeatherModule } from 'angular-feather';
 import { NutritionService, Food } from '../../../service/nutrition.service';
 import { ScrollLoaderComponent } from '../../scroll-loader/scroll-loader.component';
 import { TranslateModule } from '@ngx-translate/core';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 @Component({
   selector: 'app-foods',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, ScrollLoaderComponent, TranslateModule],
+  imports: [DeleteDialogComponent, CommonModule, FormsModule, FeatherModule, ScrollLoaderComponent, TranslateModule],
   templateUrl: './foods.component.html',
   styleUrls: ['./foods.component.scss']
 })
