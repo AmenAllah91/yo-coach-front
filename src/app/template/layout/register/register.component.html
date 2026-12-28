@@ -45,6 +45,7 @@
           <div>
             <strong>{{ 'INVITE_WELCOME' | translate }}</strong>
             <p>{{ 'INVITE_WELCOME_TEXT' | translate:{ plan: invite.planName, period: invitePeriod } }}</p>
+            <p *ngIf="invite.fenkoCredits">{{ 'INVITE_WELCOME_FENKO' | translate:{ count: invite.fenkoCredits } }}</p>
           </div>
         </div>
 

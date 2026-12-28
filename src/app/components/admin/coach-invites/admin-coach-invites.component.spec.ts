@@ -52,7 +52,7 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
 
     expect(api.create).toHaveBeenCalledOnceWith({
       name: 'Sami', email: null, note: null, planId: 9, duration: 'DATE', amount: null, endDate: '2027-03-31',
-      foundingCoach: false, testAccount: false,
+      foundingCoach: false, testAccount: false, fenkoCredits: null,
     });
     expect(component.lastCreated).toBe(created);
     expect(component.items[0]).toBe(created);
@@ -69,6 +69,59 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
     component.form.foundingCoach = true;
     component.save();
     expect(api.create.calls.mostRecent().args[0].foundingCoach).toBeTrue();
+  });
+
+  describe('Fenko credits (2026-12-28)', () => {
+    afterEach(() => sessionStorage.removeItem('roles'));
+
+    const ready = () => {
+      api.create.and.returnValue(of(invite({ fenkoCredits: 500 })));
+      component.openNew();
+      component.form.name = 'Sami';
+      component.form.duration = 'INDEFINITE';
+    };
+
+    it('an administrator chooses how many credits the invitation gives', () => {
+      sessionStorage.setItem('roles', JSON.stringify(['ROLE_ADMIN']));
+      ready();
+      expect(component.canGiveCredits).toBeTrue();
+      expect(component.form.fenkoCredits).toBe(0);
+      component.form.fenkoCredits = 500;
+
+      component.save();
+
+      expect(api.create.calls.mostRecent().args[0].fenkoCredits).toBe(500);
+    });
+
+    it('no credit chosen sends none', () => {
+      sessionStorage.setItem('roles', JSON.stringify(['ROLE_ADMIN']));
+      ready();
+      component.form.fenkoCredits = null;
+      expect(component.valid).toBeTrue();
+      component.save();
+      expect(api.create.calls.mostRecent().args[0].fenkoCredits).toBeNull();
+    });
+
+    it('a wrong number of credits blocks the invitation', () => {
+      sessionStorage.setItem('roles', JSON.stringify(['ROLE_ADMIN']));
+      ready();
+      for (const wrong of [-1, 12.5, 10001]) {
+        component.form.fenkoCredits = wrong;
+        expect(component.creditsOk).withContext(String(wrong)).toBeFalse();
+        expect(component.valid).withContext(String(wrong)).toBeFalse();
+      }
+      component.save();
+      expect(api.create).not.toHaveBeenCalled();
+    });
+
+    it('the Support role never sends credits', () => {
+      sessionStorage.setItem('roles', JSON.stringify(['ROLE_SUPPORT']));
+      ready();
+      expect(component.canGiveCredits).toBeFalse();
+      component.form.fenkoCredits = 500;
+      component.save();
+      expect(api.create.calls.mostRecent().args[0].fenkoCredits).toBeNull();
+    });
   });
 
   it('never sends an incomplete invitation', () => {
