@@ -86,8 +86,18 @@
       <p *ngIf="status.enabled && status.reason === 'READ_ONLY'">{{ 'YOMATE.LOCK_READ_ONLY' | translate }}</p>
     </div>
 
+    <!-- Audit 2026-12-28 (App Store 5.1.2): before anything is sent to the AI provider, the coach accepts once. -->
+    <div class="ym-welcome ym-agreement" *ngIf="needsAgreement">
+      <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
+      <h3>{{ 'YOMATE.AGREEMENT_TITLE' | translate }}</h3>
+      <p>{{ 'YOMATE.AGREEMENT_TEXT' | translate }}</p>
+      <p class="ym-agreement-note">{{ 'YOMATE.AGREEMENT_NOTE' | translate }}</p>
+      <button type="button" class="ym-primary" [disabled]="agreeing" (click)="agree()">{{ 'YOMATE.AGREEMENT_ACCEPT' | translate }}</button>
+      <p class="ym-welcome-quota" *ngIf="agreementError" role="alert">{{ agreementError }}</p>
+    </div>
+
     <!-- Welcome: what Fenko does, and ideas to start. -->
-    <div class="ym-welcome" *ngIf="usable && !turns.length">
+    <div class="ym-welcome" *ngIf="usable && !needsAgreement && !turns.length">
       <app-yomate-mark [size]="132" [full]="true" [live]="true"></app-yomate-mark>
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
@@ -104,8 +114,8 @@
       </div>
     </div>
 
-    <!-- The conversation. -->
-    <ng-container *ngFor="let turn of turns">
+    <!-- The conversation (once the coach accepted). -->
+    <ng-container *ngFor="let turn of (needsAgreement ? [] : turns)">
       <div class="ym-turn" [class.ym-turn--coach]="turn.role === 'coach'" [class.ym-turn--yomate]="turn.role === 'yomate'">
         <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="30" class="ym-turn-mark"></app-yomate-mark>
         <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
@@ -176,7 +186,7 @@
   </p>
 
   <!-- The box. -->
-  <form class="ym-compose" *ngIf="usable && !showHistory && !showPacks" (submit)="$event.preventDefault(); send()">
+  <form class="ym-compose" *ngIf="usable && !needsAgreement && !showHistory && !showPacks" (submit)="$event.preventDefault(); send()">
     <div class="ym-picked" *ngIf="photos.length || files.length">
       <span class="ym-picked-item" *ngFor="let p of photos; let i = index">
         <img [src]="p.thumb" [alt]="p.file.name" />

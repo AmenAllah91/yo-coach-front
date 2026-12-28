@@ -38,7 +38,7 @@ describe('YoMateChatComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<YoMateService>('YoMateService',
-      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks']);
+      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree']);
     (api as any).showPacks = signal(false);
     api.packs.and.returnValue(of(PACKS));
     api.syncPacks.and.returnValue(of({ added: 0 }));
@@ -84,6 +84,26 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(component.suggestions.length);
+  });
+
+  it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
+    api.status.and.returnValue(of(status({ agreed: false })));
+    api.agree.and.returnValue(of(status({ agreed: true })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(0);
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    fixture.detectChanges();
+    expect(api.agree).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeTruthy();
+  });
+
+  it('does not ask again once the coach accepted, nor when an older server says nothing', () => {
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeTruthy();
   });
 
   it('suggests no poster and gives no poster price while the server sends no price for it (2026-12-27)', () => {

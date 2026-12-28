@@ -38,6 +38,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
@@ -45,8 +46,12 @@ type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnec
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
 type EditableTab = 'account' | 'publicProfile' | 'preferences' | 'automaticMessages' | 'notifications';
 
-/** 2026-12-26: coaches never see ChatGPT / Claude named; the linking tab stays in the code, hidden. */
-const AI_CONNECT_TAB_SHOWN = false;
+/**
+ * 2026-12-26: hidden (Fenko is the only AI shown). 2026-12-28: shown again — the server refuses ChatGPT / Claude until
+ * the coach accepts here (AGREEMENT_NEEDED), so a hidden tab blocked the link for every coach. This settings page is the
+ * one place where ChatGPT / Claude may be named.
+ */
+const AI_CONNECT_TAB_SHOWN = true;
 
 const TAB_LABELS: Record<Exclude<SettingsTab, 'password'>, string> = {
   account: 'ACCOUNT',
@@ -184,12 +189,14 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
 
   /** Feature switches (2026-12-11): « ChatGPT / Claude » disappears while the admin turned it off. */
   private readonly featureSwitches = inject(FeatureSwitchService);
+  private readonly teamSpace = inject(TeamSpaceService);
 
-  /** 2026-12-26: false, the « ChatGPT / Claude » tab is hidden for coaches. */
+  /** The « ChatGPT / Claude » tab (hidden 2026-12-26, shown again 2026-12-28). */
   readonly aiConnectTabShown = AI_CONNECT_TAB_SHOWN;
 
+  /** On for YoCoach, and never in a head coach's team space (the link is the account owner's, refused to assistants). */
   get aiConnectOn(): boolean {
-    return this.featureSwitches.isOn('feature.ai_connect');
+    return this.featureSwitches.isOn('feature.ai_connect') && !this.teamSpace.isTeamSpace();
   }
 
   /** The tabs shown (the same arrays while nothing changes, so the buttons are not drawn again). */
@@ -210,8 +217,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     const tabs = [
       tab('account'), tab('publicProfile'), tab('plan'),
       tab('preferences'), tab('automaticMessages'), tab('notifications'),
-      // 2026-12-26: the « ChatGPT / Claude » tab is hidden for every coach (Fenko is the only AI shown). The
-      // component stays; with the tab gone, ?tab=aiConnect is ignored and Réglages opens on « Compte ».
+      // « ChatGPT / Claude » (shown again 2026-12-28): the coach accepts here before ChatGPT / Claude can read.
       ...(this.isCoach && AI_CONNECT_TAB_SHOWN ? [tab('aiConnect')] : []),
     ];
     return [{ title: '', tabs }];
