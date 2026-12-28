@@ -14,7 +14,9 @@ import { CoachSettingsService } from '../../service/coach-settings.service';
 import { ChatUnreadService } from '../../service/chat-unread.service';
 import { CheckinInboxService } from '../../service/checkin-inbox.service';
 import { WidgetStateComponent } from './shared/widget-state.component';
-import { DashboardSummary } from '../../models/coach-dashboard.model';
+import { DashboardSummary, DashboardTrends } from '../../models/coach-dashboard.model';
+import { ClientPaymentsService } from '../../service/client-payments.service';
+import { TeamSpaceService } from '../../service/team-space.service';
 import { CoachSubscriptionStateService } from '../../service/coach-subscription-state.service';
 import { CoachSubscriptionState } from '../../models/coach-subscription-state.model';
 
@@ -40,6 +42,7 @@ describe('CoachDashboardComponent', () => {
   let fixture: ComponentFixture<CoachDashboardComponent>;
   let component: CoachDashboardComponent;
   let dashboard: jasmine.SpyObj<CoachDashboardService>;
+  let payments: jasmine.SpyObj<ClientPaymentsService>;
   const unreadCounts = new BehaviorSubject(new Map<string, number>([['conv1', 2], ['conv2', 1], ['conv3', 0]]));
   const synced = new BehaviorSubject<boolean | null>(true);
   const subscriptionStates = new BehaviorSubject<CoachSubscriptionState | null>(null);
@@ -56,7 +59,11 @@ describe('CoachDashboardComponent', () => {
   }
 
   beforeEach(() => {
-    dashboard = jasmine.createSpyObj<CoachDashboardService>('CoachDashboardService', ['getSummary', 'savePreferences']);
+    dashboard = jasmine.createSpyObj<CoachDashboardService>('CoachDashboardService', ['getSummary', 'savePreferences', 'getTrends']);
+    // No curve unless a test gives one (the figures never wait for them).
+    dashboard.getTrends.and.returnValue(throwError(() => new Error('none')));
+    payments = jasmine.createSpyObj<ClientPaymentsService>('ClientPaymentsService', ['account']);
+    payments.account.and.returnValue(throwError(() => new Error('none')));
     TestBed.configureTestingModule({
       imports: [CoachDashboardComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
@@ -76,6 +83,7 @@ describe('CoachDashboardComponent', () => {
         { provide: ChatUnreadService, useValue: { unreadCounts$: unreadCounts, synced$: synced, refresh: jasmine.createSpy('refresh') } },
         { provide: CheckinInboxService, useValue: { submitted$: new Subject<void>() } },
         { provide: CoachSubscriptionStateService, useValue: { states$: subscriptionStates } },
+        { provide: ClientPaymentsService, useValue: payments },
       ],
     });
     // Shallow: the self-loading widgets and the modals have their own tests.
@@ -84,17 +92,20 @@ describe('CoachDashboardComponent', () => {
     });
   });
 
-  it('shows the KPIs and the "To do" counters of the summary', () => {
+  it('shows the KPIs and the "To do" counters of the summary, the tiles with someone first', () => {
     create(summary());
     expect(text()).toContain('CDASH.WELCOME');
-    expect(fixture.nativeElement.querySelectorAll('.kpi').length).toBe(4);
+    // 2026-12-28: clients actifs, assiduité, questionnaires à relire (no « à surveiller », no « non lues »).
+    expect(fixture.nativeElement.querySelectorAll('.kpi').length).toBe(3);
+    expect(text()).not.toContain('CDASH.KPI.TO_WATCH');
+    expect(text()).not.toContain('CDASH.KPI.UNREAD_MESSAGES');
+    expect(text()).toContain('CDASH.KPI.TO_REVIEW');
     const counts = Array.from(fixture.nativeElement.querySelectorAll('.todo-count')).map((el: any) => el.textContent.trim());
-    // 2026-12-09: « Nouveaux prospects » (0) is not shown; « Demandes » (3) is.
-    expect(counts).toEqual(['2', '1', '2', '0', '1', '5', '3']);
+    // 2026-12-09: « Nouveaux prospects » (0) is not shown; « Demandes » (3) is. 2026-12-28: the zeros last.
+    expect(counts).toEqual(['2', '1', '2', '1', '5', '3', '0', '0']);
+    expect(component.visibleAlertTypes.slice(-2)).toEqual(['ENDING_SOON', 'LOW_ADHERENCE']);
     expect(component.checkInsPending).toBe(3);
-    expect(component.watchDetail).toEqual({ key: 'CDASH.KPI.W_EXPIRED', count: 2 });
-    expect(component.unreadConversations).toBe(2);
-    expect(component.unreadMessages).toBe(3);
+    expect(component.toReviewDetail).toEqual({ key: 'CDASH.KPI.LATE', count: 1 });
   });
 
   it('keeps the other widgets when the summary fails, and retries', () => {
@@ -129,7 +140,8 @@ describe('CoachDashboardComponent', () => {
     create(summary({ preferences: { hiddenWidgets: ['MESSAGES', 'ALERT_NO_NUTRITION'] } }));
     expect(fixture.nativeElement.querySelector('app-messages-widget')).toBeNull();
     expect(component.visibleAlertTypes).not.toContain('NO_NUTRITION');
-    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(6); // NEW_LEADS (0) is not shown either
+    // NEW_LEADS (0) is not shown either; LOW_ADHERENCE (2026-12-28) is.
+    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(7);
   });
 
   it('saves a preference and restores the previous one when the save fails', () => {
@@ -182,5 +194,62 @@ describe('CoachDashboardComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/websites/leads'], { queryParams: undefined });
     expect(component.drawerType).toBeNull();
     expect(component.countKey('JOIN_REQUESTS')).toBe('CDASH.N_REQUESTS');
+  });
+
+  // ---- Accueil lot A (2026-12-28)
+
+  const trends = (partial: Partial<DashboardTrends> = {}): DashboardTrends => ({
+    adherence: [
+      { from: '2026-10-07', to: '2026-10-13', done: 6, planned: 10, rate: 60 },
+      { from: '2026-10-14', to: '2026-10-20', done: 62, planned: 80, rate: 78 },
+    ],
+    activeClients: [{ weekStart: '2026-10-12', count: 10 }, { weekStart: '2026-10-19', count: 12 }],
+    received: [
+      { month: '2026-09', currency: 'TND', amountMinor: 38000, amount: '380.00' },
+      { month: '2026-10', currency: 'TND', amountMinor: 45000, amount: '450.00' },
+    ],
+    ...partial,
+  });
+
+  it('shows « Encaissé ce mois » instead of the check-ins when the payments are set up, with the curves', () => {
+    dashboard.getTrends.and.returnValue(of(trends()));
+    payments.account.and.returnValue(of({ stripeConnected: true, paypalConnected: false } as any));
+    create(summary());
+
+    expect(component.showReceived).toBeTrue();
+    expect(component.showToReview).toBeFalse();
+    expect(fixture.nativeElement.querySelectorAll('.kpi').length).toBe(3);
+    expect(text()).toContain('CDASH.KPI.RECEIVED');
+    expect(component.receivedThisMonth).toContain('450');
+    expect(component.receivedLastMonth).toContain('380');
+    expect(component.receivedPoints.map((p) => p.value)).toEqual([0, 0, 0, 0, 38000, 45000]);
+    expect(component.adherencePoints.map((p) => p.value)).toEqual([60, 78]);
+    expect(component.clientPoints.map((p) => p.value)).toEqual([10, 12]);
+    expect(fixture.nativeElement.querySelectorAll('app-sparkline').length).toBe(3);
+  });
+
+  it('keeps « Questionnaires à relire » when nothing is linked nor received, and reads no curve in a team space', () => {
+    dashboard.getTrends.and.returnValue(of(trends({ received: [] })));
+    payments.account.and.returnValue(of({ stripeConnected: false, paypalConnected: false } as any));
+    create(summary());
+    expect(component.showReceived).toBeFalse();
+    expect(component.showToReview).toBeTrue();
+
+    dashboard.getTrends.calls.reset();
+    payments.account.calls.reset();
+    spyOn(TestBed.inject(TeamSpaceService), 'isTeamSpace').and.returnValue(true);
+    create(summary());
+    expect(dashboard.getTrends).not.toHaveBeenCalled();
+    expect(payments.account).not.toHaveBeenCalled();
+    expect(component.showReceived).toBeFalse();
+  });
+
+  it('reads the counts again when a client is marked « Fait » in the drawer', () => {
+    create(summary());
+    dashboard.getSummary.calls.reset();
+    dashboard.getSummary.and.returnValue(of(summary({ todoClients: 8 })));
+    component.loadSummary();
+    expect(dashboard.getSummary).toHaveBeenCalledTimes(1);
+    expect(component.summary?.todoClients).toBe(8);
   });
 });

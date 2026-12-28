@@ -5716,7 +5716,14 @@
       "ADHERENCE_NONE": "No workout planned",
       "TREND_UP": "+{{points}} pts vs last week",
       "TREND_DOWN": "−{{points}} pts vs last week",
-      "TREND_SAME": "stable vs last week"
+      "TREND_SAME": "stable vs last week",
+      "RECEIVED": "Received this month",
+      "RECEIVED_LAST_MONTH": "Last month: {{amount}}",
+      "RECEIVED_FIRST": "First month received",
+      "RECEIVED_NOTHING": "Nothing received this month",
+      "TO_REVIEW": "Check-ins to review",
+      "TO_REVIEW_WAITING": "{{count}} answer(s) to read",
+      "TO_REVIEW_NONE": "All reviewed"
     },
     "TODO": "To do",
     "TODO_HINT": "Clients who need you, by category.",
@@ -5778,6 +5785,12 @@
         "SHORT": "due date passed",
         "HINT": "Assigned check-ins whose due date has passed without an answer.",
         "EMPTY": "No late check-in."
+      },
+      "LOW_ADHERENCE": {
+        "TITLE": "Low adherence",
+        "SHORT": "under 50% over 14 days",
+        "HINT": "Less than half of the planned workouts done over the last 14 days (3 planned at least). Inactive clients are in “Inactive clients”.",
+        "EMPTY": "No client under 50%: well done!"
       }
     },
     "ENDED_ON": "Ended on {{date}}",
@@ -5871,6 +5884,30 @@
       "MEALS": "{{meals}}",
       "EXERCISES": "{{count}}/{{total}} exercises",
       "PLAN": "Plan “{{title}}”"
+    },
+    "LOW_ADHERENCE_DETAIL": "{{done}}/{{planned}} workouts in 14 days",
+    "DONE": {
+      "BUTTON": "Done",
+      "HINT": "Take this client off the list for 3 days",
+      "OUT_FOR_3_DAYS": "Off the list for 3 days",
+      "UNDO": "Undo",
+      "FAILED": "Not possible right now. Please try again."
+    },
+    "GROUP": {
+      "TITLE": "Message to these clients",
+      "WRITE_TO": "Write to these {{count}} clients",
+      "WRITE_TO_ALL": "Write to these clients",
+      "RECIPIENTS": "{{count}} recipient(s)",
+      "LOAD_ERROR": "The list could not be read. Please try again."
+    },
+    "TREND": {
+      "CLIENTS_LABEL": "Active clients, week by week",
+      "CLIENTS_POINT": "Week of {{date}}: {{count}} active clients",
+      "ADHERENCE_LABEL": "Adherence over the last 8 weeks",
+      "ADHERENCE_POINT": "{{from}} to {{to}}: {{rate}}% ({{done}}/{{planned}} workouts)",
+      "ADHERENCE_NONE": "{{from}} to {{to}}: no workout planned",
+      "MONEY_LABEL": "Received over the last 6 months",
+      "MONEY_POINT": "{{month}}: {{amount}}"
     }
   },
   "SCHED": {
