@@ -436,45 +436,18 @@
     </div>
   </div>
 
-  <!-- Delete window (2026-12-28): a small card in the middle of the screen, the look of the site's other questions
-       (app-confirm-dialog), with the « Rouge électrique » button. Before, it was a full-height side panel. -->
-  <div class="ex-del-backdrop" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
-    <div class="ex-del" role="alertdialog" aria-modal="true" aria-labelledby="ex-del-title" aria-describedby="ex-del-text"
-         (click)="$event.stopPropagation()">
-      <button type="button" class="ex-del__close" [attr.aria-label]="'CLOSE' | translate" [disabled]="deleting" (click)="closeDeleteModal()">
-        <i-feather name="x"></i-feather>
-      </button>
-
-      <span class="ex-del__icon" aria-hidden="true"><i-feather name="trash-2"></i-feather></span>
-
-      <h3 class="ex-del__title" id="ex-del-title">{{ 'DELETE_EXERCISE' | translate }}</h3>
-
-      <!-- The exercise itself, as in the list: the coach sees exactly what goes. -->
-      <div class="ex-del__exercise" *ngIf="exerciseToDelete as exercise">
-        <span class="ex-del__thumb">
-          <img *ngIf="getExerciseThumbnail(exercise); else delThumbEmpty" appYoFallback [src]="getExerciseThumbnail(exercise)" alt="">
-          <ng-template #delThumbEmpty><span class="yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
-        </span>
-        <span class="ex-del__info">
-          <span class="ex-del__name">{{ exercise.name }}</span>
-          <span class="ex-del__meta" *ngIf="exercise.muscle">{{ getMuscleTranslationKey(exercise.muscle) | translate }} &bull; {{ equipmentLabel(exercise) }}</span>
-        </span>
-      </div>
-
-      <p class="ex-del__text" id="ex-del-text">{{ 'DELETE_EXERCISE_CONFIRMATION' | translate:{ name: exerciseToDelete?.name } }}</p>
-      <!-- A refused delete is said here (2026-12-09): before, the window closed and nothing changed. -->
-      <p class="ex-del__error" *ngIf="deleteError" role="alert">{{ deleteError | translate }}</p>
-
-      <div class="ex-del__actions">
-        <button #deleteCancelButton type="button" class="ex-del__btn ex-del__btn--ghost" [disabled]="deleting" (click)="closeDeleteModal()">
-          {{ 'CANCEL' | translate }}
-        </button>
-        <button type="button" class="ex-del__btn yc-btn-danger" [disabled]="deleting" [attr.aria-busy]="deleting" (click)="confirmDelete()">
-          <span class="ex-del__spinner" *ngIf="deleting" aria-hidden="true"></span>
-          {{ (deleting ? 'DELETING' : 'DELETE') | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- Delete window: the site's one delete window (app-delete-dialog, 2026-12-28), with the exercise as the list shows it. -->
+  <app-delete-dialog
+    *ngIf="showDeleteModal && exerciseToDelete as exercise"
+    [title]="'DELETE_EXERCISE' | translate"
+    [itemName]="exercise.name || ''"
+    [itemMeta]="exercise.muscle ? (getMuscleTranslationKey(exercise.muscle) | translate) + ' • ' + equipmentLabel(exercise) : ''"
+    [itemImage]="getExerciseThumbnail(exercise) || ''"
+    [text]="'DELETE_EXERCISE_CONFIRMATION' | translate: { name: exercise.name }"
+    [error]="deleteError ? (deleteError | translate) : ''"
+    [busy]="deleting"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  ></app-delete-dialog>
 </div>
 

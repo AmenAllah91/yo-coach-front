@@ -99,22 +99,17 @@
     </section>
   </div>
 
-  <!-- Delete confirmation -->
-  <div *ngIf="confirmDelete" class="yc-sheet-backdrop" (click)="confirmDelete = null">
-    <section class="yc-sheet confirm" (click)="$event.stopPropagation()">
-      <header class="yc-sheet-header"><div class="yc-sheet-header__row">
-        <div class="yc-sheet-header__copy"><h2 class="yc-sheet-header__title">{{ t('Delete Picture', 'Supprimer la photo') }}</h2></div>
-        <button type="button" class="yc-sheet-header__close" (click)="confirmDelete = null"><i-feather name="x"></i-feather></button>
-      </div></header>
-      <div class="yc-sheet__body">
-        <p>{{ t('Are you sure you want to delete this picture?', 'Voulez-vous vraiment supprimer cette photo ?') }}</p>
-        <div class="detail__actions">
-          <button type="button" class="yc-btn yc-btn--secondary" (click)="confirmDelete = null">{{ t('Cancel', 'Annuler') }}</button>
-          <button type="button" class="yc-btn danger-fill" (click)="deletePicture()">{{ t('Delete', 'Supprimer') }}</button>
-        </div>
-      </div>
-    </section>
-  </div>
+  <!-- Delete confirmation: the site's one delete window (app-delete-dialog, 2026-12-28). -->
+  <app-delete-dialog
+    *ngIf="confirmDelete"
+    icon="image"
+    [title]="t('Delete Picture', 'Supprimer la photo')"
+    [text]="t('Are you sure you want to delete this picture?', 'Voulez-vous vraiment supprimer cette photo ?')"
+    [cancelLabel]="t('Cancel', 'Annuler')"
+    [confirmLabel]="t('Delete', 'Supprimer')"
+    (confirmed)="deletePicture()"
+    (cancelled)="confirmDelete = null"
+  ></app-delete-dialog>
 
   <!-- Add / edit -->
   <div *ngIf="sheetOpen" class="yc-sheet-backdrop" (click)="closeSheet()">

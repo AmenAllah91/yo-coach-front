@@ -25,10 +25,11 @@ interface MonthGroup { key: string; label: string; pictures: Picture[]; }
  * delete for the client's own pictures, and the add sheet (one photo per requested pose, weight, note, date).
  */
 import { ProgressTabsComponent } from '../shared/progress-tabs.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 @Component({
   selector: 'app-client-progress',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, ProgressTabsComponent],
+  imports: [DeleteDialogComponent, CommonModule, FormsModule, FeatherModule, ProgressTabsComponent],
   templateUrl: './client-progress.component.html',
   styleUrl: './client-progress.component.scss',
 })

@@ -57,19 +57,22 @@
   <!-- The example client: remove it, or bring it back -->
   <footer class="fs-example">
     <ng-container *ngIf="status.example.active; else noExample">
-      <ng-container *ngIf="!confirmRemove; else confirmBox">
-        <span>{{ 'COACH_GUIDE.EXAMPLE_ACTIVE' | translate: { name: exampleName } }}</span>
-        <button type="button" class="fs-link" (click)="confirmRemove = true">{{ 'COACH_GUIDE.REMOVE_EXAMPLE' | translate }}</button>
-      </ng-container>
-      <ng-template #confirmBox>
-        <span role="alert">{{ 'COACH_GUIDE.REMOVE_CONFIRM' | translate: { name: exampleName } }}</span>
-        <span class="fs-buttons">
-          <button type="button" class="fs-danger" [disabled]="busy" (click)="removeExample()">
-            {{ (busy ? 'COACH_GUIDE.REMOVING' : 'COACH_GUIDE.REMOVE') | translate }}
-          </button>
-          <button type="button" class="fs-link" [disabled]="busy" (click)="confirmRemove = false">{{ 'COACH_GUIDE.CANCEL' | translate }}</button>
-        </span>
-      </ng-template>
+      <span>{{ 'COACH_GUIDE.EXAMPLE_ACTIVE' | translate: { name: exampleName } }}</span>
+      <button type="button" class="fs-link" (click)="confirmRemove = true">{{ 'COACH_GUIDE.REMOVE_EXAMPLE' | translate }}</button>
+      <!-- The site's one delete window (app-delete-dialog, 2026-12-28), as « Supprimer le client exemple » of the client list. -->
+      <app-delete-dialog
+        *ngIf="confirmRemove"
+        icon="user-minus"
+        [title]="'COACH_GUIDE.REMOVE_EXAMPLE' | translate"
+        [text]="'COACH_GUIDE.REMOVE_CONFIRM' | translate: { name: exampleName }"
+        [confirmLabel]="'COACH_GUIDE.REMOVE' | translate"
+        [busyLabel]="'COACH_GUIDE.REMOVING' | translate"
+        [cancelLabel]="'COACH_GUIDE.CANCEL' | translate"
+        [error]="failed ? ('COACH_GUIDE.START_ERROR' | translate) : ''"
+        [busy]="busy"
+        (confirmed)="removeExample()"
+        (cancelled)="confirmRemove = false"
+      ></app-delete-dialog>
     </ng-container>
     <ng-template #noExample>
       <span>{{ 'COACH_GUIDE.EXAMPLE_NONE' | translate }}</span>

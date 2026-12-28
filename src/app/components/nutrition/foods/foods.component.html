@@ -181,22 +181,12 @@
     </div>
   </div>
 
-  <!-- Delete Confirmation Modal -->
-  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
-    <div class="modal-content small" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ 'DELETE_FOOD' | translate }}</h2>
-        <button class="close-btn" (click)="closeDeleteModal()">
-          <i-feather name="x"></i-feather>
-        </button>
-      </div>
-      <div class="modal-body">
-        <p>{{ 'DELETE_FOOD_QUESTION' | translate:{ name: foodToDelete?.name } }}</p>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeDeleteModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="btn-danger" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
-      </div>
-    </div>
-  </div>
+  <!-- Delete confirmation: the site's one delete window (app-delete-dialog, 2026-12-28). -->
+  <app-delete-dialog
+    *ngIf="showDeleteModal"
+    [title]="'DELETE_FOOD' | translate"
+    [text]="'DELETE_FOOD_QUESTION' | translate: { name: foodToDelete?.name }"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  ></app-delete-dialog>
 </div>
