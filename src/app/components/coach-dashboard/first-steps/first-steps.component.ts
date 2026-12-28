@@ -12,6 +12,7 @@ import {
 } from '../../../service/coach-guide.service';
 import { AddClientModalComponent } from '../../clients/add-client-modal/add-client-modal.component';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 /**
  * What the dashboard opens for a « start for real » step (2026-12-20): the nutrition chooser of « Nouveau », or the
@@ -27,7 +28,7 @@ export type FirstStepsAction = 'nutrition-plan' | 'assign-workout' | 'assign-nut
 @Component({
   selector: 'app-first-steps',
   standalone: true,
-  imports: [CommonModule, TranslateModule, AddClientModalComponent],
+  imports: [DeleteDialogComponent, CommonModule, TranslateModule, AddClientModalComponent],
   templateUrl: './first-steps.component.html',
   styleUrl: './first-steps.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

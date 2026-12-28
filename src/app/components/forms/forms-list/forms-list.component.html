@@ -298,59 +298,30 @@
       </div>
     </div>
 
-    <!-- ══ DELETE MODAL ══ -->
-    <div class="modal-backdrop" *ngIf="confirmOpen()" (click)="closeDelete()"></div>
+    <!-- ══ DELETE: the site's one delete window (app-delete-dialog, 2026-12-28) ══ -->
+    <!-- Already sent: the clients' answers are kept, so the check-in is archived instead of deleted
+         (n° 19 2026-12-25: what archiving stops, as « Archiver » says it). -->
+    <app-delete-dialog
+      *ngIf="confirmOpen() && deleteBlocked()"
+      icon="archive"
+      [title]="'CHECKIN_ALREADY_SENT_TITLE' | translate"
+      [text]="('FORM_ALREADY_SENT_ARCHIVE_INSTEAD' | translate) + '\n\n' + (archiveImpactKey(archiveStops()) | translate: { count: archiveStops() })
+              + (archiveMentionsResume(archiveStops()) ? ' ' + ('CHECKIN_ARCHIVE.RESUME' | translate) : '')"
+      [confirmLabel]="'ARCHIVE' | translate"
+      [busy]="deleting()"
+      [confirmDisabled]="archiveStops() === null"
+      (confirmed)="archiveInsteadOfDelete()"
+      (cancelled)="closeDelete()"
+    ></app-delete-dialog>
 
-    <div class="modal" *ngIf="confirmOpen()" role="dialog" aria-modal="true">
-      <div class="modal__content">
-        <div class="modal__title">{{ (deleteBlocked() ? 'CHECKIN_ALREADY_SENT_TITLE' : 'CONFIRM_DELETION') | translate }}</div>
-
-        <div class="modal__text" *ngIf="!deleteBlocked()">
-          {{ 'DELETE_FORM_CONFIRMATION' | translate:{ title: (selectedToDelete()?.title || ('UNTITLED' | translate)) } }}
-          <div class="modal__hint">{{ 'ACTION_IRREVERSIBLE' | translate }}</div>
-        </div>
-
-        <!-- Already sent: the clients' answers are kept, so the check-in is archived instead of deleted. -->
-        <div class="modal__text" *ngIf="deleteBlocked()">
-          {{ 'FORM_ALREADY_SENT_ARCHIVE_INSTEAD' | translate }}
-          <!-- n° 19 2026-12-25: what archiving stops, as « Archiver » says it. -->
-          <div class="modal__hint">
-            {{ archiveImpactKey(archiveStops()) | translate:{ count: archiveStops() } }}
-            <ng-container *ngIf="archiveMentionsResume(archiveStops())">{{ 'CHECKIN_ARCHIVE.RESUME' | translate }}</ng-container>
-          </div>
-        </div>
-
-        <div class="modal__actions" *ngIf="deleteBlocked()">
-          <button class="btn btn--ghost" type="button" (click)="closeDelete()" [disabled]="deleting()">
-            {{ 'CANCEL' | translate }}
-          </button>
-          <button class="btn btn--danger" type="button" (click)="archiveInsteadOfDelete()" [disabled]="deleting() || archiveStops() === null">
-            {{ 'ARCHIVE' | translate }}
-          </button>
-        </div>
-
-        <div class="modal__actions" *ngIf="!deleteBlocked()">
-          <button
-            class="btn btn--ghost"
-            type="button"
-            (click)="closeDelete()"
-            [disabled]="deleting()"
-          >
-            {{ 'CANCEL' | translate }}
-          </button>
-
-          <button
-            class="btn btn--danger"
-            type="button"
-            (click)="confirmDelete()"
-            [disabled]="deleting()"
-          >
-            <span *ngIf="!deleting()">{{ 'DELETE' | translate }}</span>
-            <span *ngIf="deleting()">{{ 'DELETING' | translate }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-delete-dialog
+      *ngIf="confirmOpen() && !deleteBlocked()"
+      [title]="'CONFIRM_DELETION' | translate"
+      [text]="('DELETE_FORM_CONFIRMATION' | translate: { title: (selectedToDelete()?.title || ('UNTITLED' | translate)) }) + ' ' + ('ACTION_IRREVERSIBLE' | translate)"
+      [busy]="deleting()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="closeDelete()"
+    ></app-delete-dialog>
   </div>
 
   <!-- ══ ARCHIVE MODAL (n° 19 2026-12-25: asks first, says how many clients' scheduled sends stop) ══ -->

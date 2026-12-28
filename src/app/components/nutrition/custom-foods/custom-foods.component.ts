@@ -21,11 +21,12 @@ import { FoodToggleComponent } from './food-toggle.component';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
+  imports: [DeleteDialogComponent, WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })

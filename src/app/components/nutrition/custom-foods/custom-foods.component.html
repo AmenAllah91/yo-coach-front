@@ -391,28 +391,17 @@
   </div>
 
   <!-- Delete Food Modal -->
-  <div class="modal-overlay" [class.show]="showDeleteModal" (click)="closeDeleteModal()">
-    <div class="modal-content delete" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ (foodToDelete?.isGeneral?'ARCHIVE_FOOD':'DELETE_FOOD') | translate }}</h2>
-        <button class="close-btn" (click)="closeDeleteModal()">
-          <i-feather name="x"></i-feather>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div class="delete-icon">
-          <i-feather name="trash-2" size="24"></i-feather>
-        </div>
-        <h3>{{ 'ARE_YOU_SURE' | translate }}</h3>
-        <p>{{ (foodToDelete?.isGeneral ? 'ARCHIVE_FOOD_CONFIRMATION' : 'DELETE_FOOD_CONFIRMATION') | translate:{ name: foodToDelete?.name } }}</p>
-        <p *ngIf="deleteError" class="field-error" role="alert">{{deleteError|translate}}</p>
-      </div>
-
-      <div class="modal-footer">
-        <button class="cancel-btn" [disabled]="deleting" (click)="closeDeleteModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="confirm-btn danger" [disabled]="deleting" (click)="confirmDelete()">{{ (deleting?'COACH_ACTION_SAVING':foodToDelete?.isGeneral?'ARCHIVE':'DELETE') | translate }}</button>
-      </div>
-    </div>
-  </div>
+  <!-- The site's one delete window (app-delete-dialog, 2026-12-28); a general food is archived, not deleted. -->
+  <app-delete-dialog
+    *ngIf="showDeleteModal && foodToDelete as food"
+    [icon]="food.isGeneral ? 'archive' : 'trash-2'"
+    [title]="(food.isGeneral ? 'ARCHIVE_FOOD' : 'DELETE_FOOD') | translate"
+    [text]="(food.isGeneral ? 'ARCHIVE_FOOD_CONFIRMATION' : 'DELETE_FOOD_CONFIRMATION') | translate: { name: food.name }"
+    [confirmLabel]="(food.isGeneral ? 'ARCHIVE' : 'DELETE') | translate"
+    [busyLabel]="'COACH_ACTION_SAVING' | translate"
+    [error]="deleteError ? (deleteError | translate) : ''"
+    [busy]="deleting"
+    (confirmed)="confirmDelete()"
+    (cancelled)="closeDeleteModal()"
+  ></app-delete-dialog>
 </div>

@@ -35,11 +35,15 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     </div>
   `,
   styles: [`
-    .cd-backdrop { position: fixed; inset: 0; z-index: 42000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }
-    .cd { width: min(440px, 100%); display: grid; gap: 10px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #121e32); box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25); color: light-dark(#0f172a, #e8ecf6); }
-    .cd-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: light-dark(#fee2e2, #4c2426); color: light-dark(#b91c1c, #ff8a7d); }
-    .cd-icon ::ng-deep svg { width: 20px; height: 20px; }
-    .cd-title { margin: 4px 0 0; font-size: 18px; font-weight: 600; }
+    /* The look of the site's delete window (app-delete-dialog, 2026-12-28): every question of the site looks the same. */
+    .cd-backdrop { position: fixed; inset: 0; z-index: 42000; display: grid; place-items: center; padding: 16px; background: rgba(4, 11, 22, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: cd-fade .16s ease-out; }
+    .cd { width: min(420px, 100%); display: grid; gap: 12px; padding: 24px; border-radius: 18px; background: light-dark(#fff, #121e32); box-shadow: 0 24px 64px rgba(4, 11, 22, 0.35), 0 0 0 1px light-dark(rgba(15, 23, 42, 0.06), rgba(120, 190, 255, 0.12)); color: light-dark(#0f172a, #e8ecf6); animation: cd-in .2s cubic-bezier(.2, .9, .3, 1.2); }
+    @keyframes cd-fade { from { opacity: 0; } }
+    @keyframes cd-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+    @media (prefers-reduced-motion: reduce) { .cd-backdrop, .cd { animation: none; } }
+    .cd-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: light-dark(#ffe4e8, #3d1a22); color: light-dark(#e11d48, #ff6b81); box-shadow: inset 0 0 0 1px light-dark(rgba(225, 29, 72, .14), rgba(255, 107, 129, .22)); }
+    .cd-icon ::ng-deep svg { width: 21px; height: 21px; }
+    .cd-title { margin: 4px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
     .cd-text { margin: 0; font-size: 14px; line-height: 1.5; color: light-dark(#475569, #bfc5ce); }
     .cd-text:empty { display: none; }
     .cd-input { min-height: 42px; padding: 0 12px; border: 1px solid light-dark(#cbd5e1, #24344c); border-radius: 10px; background: light-dark(#fff, #0e1626); color: inherit; font: inherit; font-size: 15px; }
@@ -47,8 +51,9 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-check { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid light-dark(#e2e8f0, #24344c); border-radius: 12px; font-size: 14px; line-height: 1.4; cursor: pointer; }
     .cd-check input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #18abe9; cursor: pointer; }
     .cd-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-    .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .cd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    @media (max-width: 480px) { .cd-actions { flex-direction: column-reverse; } .cd-actions .cd-btn { width: 100%; } }
+    .cd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 20px; border-radius: 11px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .cd-btn--ghost { border: 1px solid light-dark(#e2e8f0, #24344c); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
     /* Red button « Rouge électrique » (2026-12-28), the same as the exercise delete window: --yc-btn-danger* in src/styles.scss. */
     .cd-btn--danger { border: 0; background: var(--yc-btn-danger); color: #fff; text-shadow: 0 1px 1px rgba(120, 0, 20, 0.35); box-shadow: var(--yc-btn-danger-shadow); transition: box-shadow .18s ease, background .18s ease; }
@@ -56,7 +61,7 @@ import { ConfirmDialogService, ConfirmRequest } from './confirm-dialog.service';
     .cd-btn--danger:active:not(:disabled) { box-shadow: var(--yc-btn-danger-shadow-active); }
     .cd-btn--primary { border: 1px solid light-dark(#0f172a, #e8ecf6); background: light-dark(#0f172a, #e8ecf6); color: light-dark(#fff, #0f172a); }
     /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on every page. The colors are in one place: --yc-btn-night* in src/styles.scss. */ .cd-btn--primary { background: var(--yc-btn-night) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow) !important; } .cd-btn--primary:hover:not(:disabled), .cd-btn--primary:focus-visible { background: var(--yc-btn-night-hover) !important; border-color: transparent !important; color: #fff !important; box-shadow: var(--yc-btn-night-shadow-hover) !important; } .cd-btn--primary:focus-visible { outline: 2px solid #5cc6ff !important; outline-offset: 2px; } .cd-btn--primary:active:not(:disabled) { box-shadow: var(--yc-btn-night-shadow-active) !important; } .cd-btn--primary:disabled { opacity: .55 !important; box-shadow: none !important; cursor: not-allowed !important; }
-    .cd--primary .cd-icon { background: light-dark(#e2e8f0, #1d2d4a); color: light-dark(#0f172a, #e8ecf6); }
+    .cd--primary .cd-icon { background: light-dark(#e2e8f0, #1d2d4a); color: light-dark(#0f172a, #e8ecf6); box-shadow: none; }
     .cd-btn:focus-visible { outline: 2px solid light-dark(#0f172a, #e8ecf6); outline-offset: 2px; }
   `],
 })

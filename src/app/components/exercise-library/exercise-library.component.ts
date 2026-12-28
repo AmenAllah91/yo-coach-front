@@ -24,6 +24,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 
 @Component({
@@ -39,6 +40,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
     TranslateModule,
     AuthorTagComponent,
     MineFilterComponent,
+    DeleteDialogComponent,
   ],
   templateUrl: './exercise-library.component.html',
   styleUrls: [
@@ -920,16 +922,6 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
     this.exerciseToDelete = exercise;
     this.deleteError = '';
     this.showDeleteModal = true;
-    // « Annuler » has the focus, as in the site's other questions: Enter never deletes by mistake.
-    setTimeout(() => this.deleteCancelButton?.nativeElement.focus());
-  }
-
-  @ViewChild('deleteCancelButton') private deleteCancelButton?: ElementRef<HTMLButtonElement>;
-
-  /** Escape closes the delete window (not while the delete is being sent). */
-  @HostListener('document:keydown.escape')
-  closeDeleteOnEscape(): void {
-    if (this.showDeleteModal) this.closeDeleteModal();
   }
 
   confirmDelete() {

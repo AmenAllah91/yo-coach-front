@@ -1,5 +1,6 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { ChatReport, ChatReportsService, ChatReportStatus } from 'app/service/chat-reports.service';
@@ -33,6 +34,8 @@ export class AdminChatReportsComponent implements OnInit {
   busyId: string | null = null;
 
   constructor(private reports: ChatReportsService, private location: Location, private translate: TranslateService) {}
+
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   ngOnInit(): void { this.load(); }
 
@@ -77,9 +80,11 @@ export class AdminChatReportsComponent implements OnInit {
     });
   }
 
-  removeMessage(item: ChatReport): void {
+  async removeMessage(item: ChatReport): Promise<void> {
     if (this.busyId || !item.messageId) return;
-    if (!window.confirm(this.translate.instant('CHAT_REPORTS_REMOVE_CONFIRM'))) return;
+    // The site's delete window look (2026-12-28), instead of the browser's grey window.
+    const confirmed = await this.confirmDialog.ask({ title: 'CHAT_REPORTS_REMOVE', text: 'CHAT_REPORTS_REMOVE_CONFIRM', confirm: 'CHAT_REPORTS_REMOVE', icon: 'trash-2' });
+    if (!confirmed || this.busyId) return;
     this.busyId = item.id;
     this.reports.removeMessage(item.id).subscribe({
       next: () => { this.busyId = null; this.load(); },

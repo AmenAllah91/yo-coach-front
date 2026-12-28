@@ -23,6 +23,7 @@ import { isRowOpen } from '@shared/row-click';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -37,7 +38,7 @@ export function formSearchText(value: string | null | undefined): string {
 @Component({
   selector: 'app-forms-list',
   standalone: true,
-  imports: [WriteActionDirective, EmptyStateComponent,
+  imports: [DeleteDialogComponent, WriteActionDirective, EmptyStateComponent,
     CommonModule,
     FeatherModule,
     ReactiveFormsModule,
