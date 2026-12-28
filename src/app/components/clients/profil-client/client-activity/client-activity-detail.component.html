@@ -223,7 +223,7 @@
           </span>
         </header>
         <ng-container *ngIf="workoutActivityLog(activity, exercise, exerciseIndex) as exerciseLog">
-          <p class="activity-skip-reason" *ngIf="exerciseLog.skipped">
+          <p class="activity-skip-reason" *ngIf="exerciseLog.skipped || exerciseLog.skipReason">
             <i class="fas fa-circle-minus"></i>
             <strong>{{ 'EXERCISE_ACTIVITY_SKIPPED' | translate }} :</strong> {{ exerciseLog.skipReason || exerciseLog.reason || ('NO_REASON_PROVIDED' | translate) }}
           </p>
