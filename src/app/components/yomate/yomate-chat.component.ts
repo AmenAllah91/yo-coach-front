@@ -76,6 +76,9 @@ export class YoMateChatComponent implements OnDestroy {
   outgoing: YoMateTurn | null = null;
   /** 2026-12-27: the error is « no credits left »: a button opens the packs under it. */
   errorOffersPacks = false;
+  /** The agreement before the first message (audit 2026-12-28): being sent, and why it failed. */
+  agreeing = false;
+  agreementError = '';
   /** The packs of credits on sale, loaded when they are first shown. */
   packs: YoMatePack[] = [];
   private readonly blocksCache = new Map<string, FenkoBlock[]>();
@@ -124,6 +127,32 @@ export class YoMateChatComponent implements OnDestroy {
   /** Fenko can be used now (switched on and in the plan). Unknown plan: the server decides at the first message. */
   get usable(): boolean {
     return !!this.status && this.status.enabled && (!this.status.reason || this.status.reason === 'UNKNOWN');
+  }
+
+  /**
+   * Audit 2026-12-28 (App Store 5.1.2): the coach has not yet accepted that Fenko sends what it needs to the AI provider.
+   * Only a clear « no » from the server asks (an older server says nothing: the server decides at the first message).
+   */
+  get needsAgreement(): boolean {
+    return this.usable && this.status?.agreed === false;
+  }
+
+  /** The coach accepts: kept on the server, once for the site and the app. */
+  agree(): void {
+    if (this.agreeing) return;
+    this.agreeing = true;
+    this.agreementError = '';
+    this.yomate.agree().subscribe({
+      next: (status) => {
+        this.agreeing = false;
+        this.status = status;
+        setTimeout(() => this.box?.nativeElement.focus(), 50);
+      },
+      error: () => {
+        this.agreeing = false;
+        this.agreementError = this.translate.instant('YOMATE.ERROR_GENERIC');
+      },
+    });
   }
 
   /** No credit left at all: nothing can be sent until the month's credits come back or a pack is bought. */
@@ -604,6 +633,11 @@ export class YoMateChatComponent implements OnDestroy {
         return this.translate.instant('YOMATE.PAUSE');
       case 'AI_RATE_LIMITED':
         return this.translate.instant('YOMATE.ERROR_RATE');
+      case 'YOMATE_AGREEMENT_NEEDED': // audit 2026-12-28: the agreement comes back on screen
+        this.loadStatus();
+        return this.translate.instant('YOMATE.AGREEMENT_NEEDED');
+      case 'YOMATE_DAY_LIMIT': // audit 2026-12-28: the coach's day costs more than its credits are worth
+        return this.translate.instant('YOMATE.ERROR_DAY_LIMIT');
       case 'AI_INPUT_TOO_LONG':
         return this.translate.instant('YOMATE.ERROR_TOO_LONG');
       default:

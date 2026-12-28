@@ -223,6 +223,12 @@
   color: #b45309 !important;
 }
 
+/* The agreement before the first message (audit 2026-12-28): the reassuring line a little smaller. */
+.ym-agreement-note {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* A new coach (2026-12-28): a calm invitation to start, not a warning. */
 .ym-welcome-start {
   font-weight: 600;
