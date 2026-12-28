@@ -22,7 +22,7 @@
 
   <!-- The coach's credits: the month's first, then the bought ones. -->
   <p class="ym-count" *ngIf="status && usable && status.reason !== 'UNKNOWN'">
-    <span class="ym-credits" [class.ym-credits--empty]="noCredits">
+    <span class="ym-credits" [class.ym-credits--empty]="noCredits && !firstTime">
       <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>
       <ng-container *ngIf="status.total !== null; else unlimited">{{ 'YOMATE.CREDITS' | translate: { count: status.total } }}</ng-container>
       <ng-template #unlimited>{{ 'YOMATE.CREDITS_UNLIMITED' | translate }}</ng-template>
@@ -91,10 +91,11 @@
       <app-yomate-mark [size]="132" [full]="true" [live]="true"></app-yomate-mark>
       <h3>{{ 'YOMATE.WELCOME_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.WELCOME_TEXT' | translate }}</p>
-      <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && !noCredits">
+      <p class="ym-welcome-prices" *ngIf="status?.prices?.['MESSAGE'] && (!noCredits || firstTime)">
         {{ 'YOMATE.PRICES' | translate: { message: status!.prices['MESSAGE'], site: status!.prices['WEBSITE_CREATE'], change: status!.prices['WEBSITE_CHANGE'], program: status!.prices['PROGRAM'] ?? 36, checkIn: status!.prices['CHECK_IN'] ?? 10, branding: status!.prices['BRANDING'] ?? 50, contactForm: status!.prices['CONTACT_FORM'] ?? 50 } }}<ng-container *ngIf="status!.prices['FILE']">{{ 'YOMATE.PRICES_FILE' | translate: { file: status!.prices['FILE'] } }}</ng-container><ng-container *ngIf="postersOn">{{ 'YOMATE.PRICES_POSTER' | translate: { poster: status!.prices['POSTER'] } }}</ng-container>
       </p>
-      <p class="ym-welcome-quota" *ngIf="noCredits">{{ noCreditsText(status?.resetAt ?? null) }}</p>
+      <p class="ym-welcome-quota" *ngIf="noCredits && !firstTime">{{ noCreditsText(status?.resetAt ?? null) }}</p>
+      <p class="ym-welcome-start" *ngIf="firstTime">{{ 'YOMATE.FIRST_TIME' | translate }}</p>
       <button type="button" class="ym-primary" *ngIf="noCredits" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
       <div class="ym-chips" *ngIf="!noCredits">
         <button type="button" class="ym-chip" *ngFor="let key of suggestions" (click)="useSuggestion(key)">

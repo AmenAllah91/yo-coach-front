@@ -386,6 +386,19 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
   });
 
+  it('welcomes a new coach who never had a credit, without saying the credits are all used (2026-12-28)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, firstTime: true })));
+    open();
+    expect(component.firstTime).toBeTrue();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('YOMATE.FIRST_TIME');
+    expect(text).toContain('YOMATE.PRICES');
+    expect(text).not.toContain('YOMATE.NO_CREDITS');
+    expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-welcome .ym-primary')).toBeTruthy(); // « Acheter des crédits »
+    expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
+  });
+
   it('offers no plan when no credit is left: no plan gives Fenko credits (2026-12-27)', () => {
     api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
     open();

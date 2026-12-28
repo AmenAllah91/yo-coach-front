@@ -8715,6 +8715,7 @@
     "PRICES_POSTER": " · une affiche = {{poster}} crédits",
     "PAUSE": "Fenko fait une petite pause et revient très vite. Vos crédits sont bien gardés : rien n'a été retiré. Réessayez un peu plus tard.",
     "NO_CREDITS": "Vos crédits Fenko sont tous utilisés.",
+    "FIRST_TIME": "Pour commencer, choisissez un pack de crédits. Ils n'expirent jamais.",
     "PACKS_OPEN": "Acheter des crédits",
     "PACKS_TITLE": "Acheter des crédits Fenko",
     "PACKS_BACK": "Retour",
