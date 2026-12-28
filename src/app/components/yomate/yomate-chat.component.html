@@ -120,7 +120,15 @@
             </span>
           </div>
           <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : turn.errorKind === 'INTERRUPTED' ? 'YOMATE.INTERRUPTED' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
-          <p *ngIf="!turn.error && turn.text" class="ym-text">{{ turn.text }}</p>
+          <p *ngIf="!turn.error && turn.text && turn.role !== 'yomate'" class="ym-text">{{ turn.text }}</p>
+          <!-- Fenko's answer (2026-12-28): paragraphs, lists, steps, bold words and blue links to YoCoach pages. -->
+          <div *ngIf="!turn.error && turn.text && turn.role === 'yomate'" class="ym-text ym-rich">
+            <ng-container *ngFor="let block of blocks(turn.text)">
+              <p *ngIf="block.kind === 'p'"><ng-container *ngFor="let line of block.lines; let last = last"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container><br *ngIf="!last" /></ng-container></p>
+              <ul *ngIf="block.kind === 'ul'"><li *ngFor="let line of block.lines"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container></li></ul>
+              <ol *ngIf="block.kind === 'ol'" [attr.start]="block.start"><li *ngFor="let line of block.lines"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container></li></ol>
+            </ng-container>
+          </div>
           <button type="button" class="ym-primary ym-action" *ngIf="turn.actions.includes('WEBSITE')" (click)="openWebsite()">
             {{ 'YOMATE.SEE_WEBSITE' | translate }}
           </button>
@@ -196,3 +204,6 @@
   </form>
 </section>
 }
+
+<!-- One line of a Fenko answer: plain text, bold words and blue links (never HTML from the answer). -->
+<ng-template #fenkoLine let-parts><ng-container *ngFor="let part of parts"><a *ngIf="part.link; else notLink" class="ym-page-link" [attr.href]="pageHref(part.link)" (click)="openPage($event, part.link)">{{ part.text }}</a><ng-template #notLink><strong *ngIf="part.bold; else plain">{{ part.text }}</strong><ng-template #plain>{{ part.text }}</ng-template></ng-template></ng-container></ng-template>

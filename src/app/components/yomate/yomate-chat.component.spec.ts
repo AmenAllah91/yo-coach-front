@@ -51,7 +51,8 @@ describe('YoMateChatComponent', () => {
     (api as any).markOpened = jasmine.createSpy('markOpened');
     api.status.and.returnValue(of(status()));
     api.list.and.returnValue(of([]));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate', 'createUrlTree', 'serializeUrl']);
+    router.serializeUrl.and.returnValue('/workout/program-library');
     chat = jasmine.createSpyObj<ChatService>('ChatService', ['openPanelWithClient']);
     await TestBed.configureTestingModule({
       imports: [YoMateChatComponent, TranslateModule.forRoot()],
@@ -269,6 +270,27 @@ describe('YoMateChatComponent', () => {
     ]);
     component.openLink(links[0].path);
     expect(router.navigate).toHaveBeenCalledWith(['/workout/edit-workout', 'p1']);
+    expect(api.open()).toBeFalse();
+  });
+
+  it('shows the answer with steps, bold words and a blue link that opens the page (2026-12-28)', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    api.get.and.returnValue(of(conversation({ turns: [
+      { role: 'coach', text: 'Comment créer un programme ? **non**', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+      { role: 'yomate', text: 'Voici :\n1. Ouvrez [Programmes](yocoach:programs)\n2. Cliquez sur **Créer un programme**\nOu [ce site](https://evil.example).',
+        photos: [], actions: [], error: false, at: '2026-12-25T10:00:05Z' },
+    ] })));
+    open();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelectorAll('.ym-rich ol li').length).toBe(2);
+    expect(page.querySelector('.ym-rich strong')?.textContent).toBe('Créer un programme');
+    const links = page.querySelectorAll<HTMLAnchorElement>('.ym-page-link');
+    expect(links.length).toBe(1); // the web address is only text
+    expect(links[0].textContent).toBe('Programmes');
+    expect(page.textContent).toContain('Ou ce site.');
+    expect(page.textContent).toContain('Comment créer un programme ? **non**'); // the coach's own text stays as typed
+    links[0].click();
+    expect(router.navigate).toHaveBeenCalledWith(['/workout/program-library'], { queryParams: undefined });
     expect(api.open()).toBeFalse();
   });
 

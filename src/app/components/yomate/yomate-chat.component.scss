@@ -299,6 +299,31 @@
   overflow-wrap: anywhere;
 }
 
+/* Fenko's answer (2026-12-28): short paragraphs, lists and steps that breathe, blue links to YoCoach pages. */
+.ym-rich {
+  white-space: normal;
+
+  p, ul, ol { margin: 0 0 8px; }
+  > :last-child { margin-bottom: 0; }
+  ul, ol { padding-inline-start: 22px; }
+  ul { list-style: disc outside; }
+  ol { list-style: decimal outside; }
+  li { display: list-item; margin: 3px 0; padding-inline-start: 2px; }
+  li::marker { color: var(--ym-blue); font-weight: 700; }
+  strong { font-weight: 700; color: var(--ym-text); }
+}
+
+.ym-page-link {
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover, &:focus-visible { color: light-dark(#075f88, #8fd9f8); }
+}
+
 .ym-photos {
   display: flex;
   flex-wrap: wrap;
