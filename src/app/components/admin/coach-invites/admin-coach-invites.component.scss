@@ -41,3 +41,18 @@ a.secondary-btn { text-decoration: none; }
   display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: middle;
   background: #fff4e5; color: #9a5b00; font-size: 11px; font-weight: 600; line-height: 16px;
 }
+
+/* 2026-12-28: Fenko credits offered with the code. */
+.fenko-credits .credit-choices {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+
+  button {
+    min-width: 56px; min-height: 36px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid light-dark(#d9e2ec, #233759); background: light-dark(#fff, #121e32);
+    color: light-dark(#334155, #d1d7e0); font: inherit; font-size: 13px; font-weight: 600;
+  }
+  button.active { background: #18aae8; border-color: #18aae8; color: #fff; }
+  input[type='number'] { width: 110px; flex: 0 0 110px; }
+}
+.fenko-credits .hint.danger { color: light-dark(#b42318, #f97066); }
+td small.fenko-line { color: light-dark(#1d6f8f, #70bcdf); font-weight: 600; }
