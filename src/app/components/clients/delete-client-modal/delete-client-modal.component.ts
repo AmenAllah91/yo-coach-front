@@ -2,13 +2,13 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule } from '@ngx-translate/core';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 @Component({
   selector: 'app-delete-client-modal',
   standalone: true,
-  imports: [CommonModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FeatherModule, TranslateModule, DeleteDialogComponent],
   templateUrl: './delete-client-modal.component.html',
-  styleUrls: ['./delete-client-modal.component.scss']
 })
 export class DeleteClientModalComponent {
   @Input() isVisible = false;

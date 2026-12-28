@@ -24,6 +24,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '../../config/guard/unsaved-changes.guard';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 
 @Component({
@@ -39,6 +40,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
     TranslateModule,
     AuthorTagComponent,
     MineFilterComponent,
+    DeleteDialogComponent,
   ],
   templateUrl: './exercise-library.component.html',
   styleUrls: [

@@ -1192,7 +1192,7 @@
   "CREATE_EXERCISE": "Create Exercise",
   "DELETE_EXERCISE": "Delete Exercise",
   "ARE_YOU_SURE": "Are you sure?",
-  "DELETE_EXERCISE_CONFIRMATION": "This action cannot be undone. This will permanently delete the exercise “{{name}}”.",
+  "DELETE_EXERCISE_CONFIRMATION": "It will be permanently removed from your library. This can't be undone.",
   "EXERCISE_EQUIPMENT_BARBELL": "Barbell",
   "EXERCISE_EQUIPMENT_DUMBBELL": "Dumbbell",
   "EXERCISE_EQUIPMENT_CABLE": "Cable",

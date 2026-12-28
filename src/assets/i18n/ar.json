@@ -1192,7 +1192,7 @@
   "CREATE_EXERCISE": "إنشاء التمرين",
   "DELETE_EXERCISE": "حذف التمرين",
   "ARE_YOU_SURE": "هل أنت متأكد؟",
-  "DELETE_EXERCISE_CONFIRMATION": "لا يمكن التراجع عن هذا الإجراء. سيؤدي ذلك إلى حذف التمرين «{{name}}» نهائيًا.",
+  "DELETE_EXERCISE_CONFIRMATION": "سيُحذف نهائيًا من مكتبتك. لا يمكن التراجع عن هذا الإجراء.",
   "EXERCISE_EQUIPMENT_BARBELL": "البار",
   "EXERCISE_EQUIPMENT_DUMBBELL": "الدمبل",
   "EXERCISE_EQUIPMENT_CABLE": "الكابل",

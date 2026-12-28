@@ -1,23 +1,8 @@
-<div class="modal-overlay" [class.show]="isVisible" (click)="closeModal()">
-  <div class="modal-content delete" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ 'DELETE_NUTRITION_PLAN' | translate }}</h2>
-      <button class="close-btn" (click)="closeModal()">
-        <i-feather name="x"></i-feather>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="delete-icon">
-        <i-feather name="trash-2" size="24"></i-feather>
-      </div>
-      <h3>{{ 'ARE_YOU_SURE' | translate }}</h3>
-      <p>{{ 'DELETE_NUTRITION_PLAN_CONFIRMATION' | translate:{ name: planName } }}</p>
-    </div>
-
-    <div class="modal-footer">
-      <button class="cancel-btn" (click)="closeModal()">{{ 'CANCEL' | translate }}</button>
-      <button class="confirm-btn danger" (click)="confirmDelete()">{{ 'DELETE' | translate }}</button>
-    </div>
-  </div>
-</div>
+<!-- The site's one delete window (app-delete-dialog, 2026-12-28). -->
+<app-delete-dialog
+  *ngIf="isVisible"
+  [title]="'DELETE_NUTRITION_PLAN' | translate"
+  [text]="'DELETE_NUTRITION_PLAN_CONFIRMATION' | translate: { name: planName }"
+  (confirmed)="confirmDelete()"
+  (cancelled)="closeModal()"
+></app-delete-dialog>
