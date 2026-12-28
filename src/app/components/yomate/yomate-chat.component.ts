@@ -15,6 +15,7 @@ import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto 
 import { YoMatePosterComponent } from './yomate-poster.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
+import { FenkoBlock, FenkoPageLink, fenkoBlocks } from './yomate-links';
 
 /** A photo chosen in the box, before it is sent. */
 interface PickedPhoto {
@@ -77,6 +78,8 @@ export class YoMateChatComponent implements OnDestroy {
   errorOffersPacks = false;
   /** The packs of credits on sale, loaded when they are first shown. */
   packs: YoMatePack[] = [];
+  private readonly blocksCache = new Map<string, FenkoBlock[]>();
+
   /** The pack being bought (its payment page is opening). */
   buying: string | null = null;
   packError = '';
@@ -687,6 +690,30 @@ export class YoMateChatComponent implements OnDestroy {
   openLink(path: string[]): void {
     this.close();
     this.router.navigate(path);
+  }
+
+  /** An answer cut into paragraphs, lists and links, kept so it is not cut again at every refresh (2026-12-28). */
+  blocks(text: string): FenkoBlock[] {
+    let blocks = this.blocksCache.get(text);
+    if (!blocks) {
+      if (this.blocksCache.size > 200) this.blocksCache.clear();
+      blocks = fenkoBlocks(text);
+      this.blocksCache.set(text, blocks);
+    }
+    return blocks;
+  }
+
+  /** The address of a blue link, so it can also be opened in a new tab. */
+  pageHref(link: FenkoPageLink): string {
+    return this.router.serializeUrl(this.router.createUrlTree(link.path, { queryParams: link.query }));
+  }
+
+  /** A blue link of an answer: the chat closes and the page opens (a new tab with Ctrl/⌘ or the middle button). */
+  openPage(event: MouseEvent, link: FenkoPageLink): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) return;
+    event.preventDefault();
+    this.close();
+    this.router.navigate(link.path, { queryParams: link.query });
   }
 
   /** The language of the coach's screen, so Fenko names the buttons as the coach sees them. */
