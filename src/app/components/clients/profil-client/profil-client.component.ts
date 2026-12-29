@@ -70,7 +70,6 @@ import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } fr
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
 import { ClientTrendsComponent } from './overview/client-trends.component';
 import { ClientWinsComponent } from './overview/client-wins.component';
-import { ClientFenkoReviewComponent } from './overview/client-fenko-review.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
 import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
 import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
@@ -195,7 +194,6 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     ClientProgressGlanceComponent,
     ClientTrendsComponent,
     ClientWinsComponent,
-    ClientFenkoReviewComponent,
     ClientNotesComponent,
     ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,

@@ -1,5 +1,5 @@
 /**
- * Fiche client D1, D3, D4 (2026-12-29): « Faire le point avec Fenko », the curves of the last 8 weeks
+ * Fiche client D3, D4 (2026-12-29): the curves of the last 8 weeks
  * (GET /api/coach/dashboard/client-trends/{id}) and the client's wins (GET /api/coach/dashboard/client-wins/{id}).
  * Pure functions: the cards only draw what is computed here.
  */
@@ -166,35 +166,4 @@ export function trendsEmpty(trends: ClientTrends | null | undefined): boolean {
 /** Nothing won lately: no run, no record, no habit run. */
 export function winsEmpty(wins: ClientWins | null | undefined): boolean {
   return !wins || (!(wins.streak >= 2) && !wins.records?.length && !wins.habits?.length);
-}
-
-/** Weeks Fenko may look back on for « Faire le point ». */
-export const FENKO_REVIEW_WEEKS = [2, 4, 8] as const;
-
-/**
- * The request put in Fenko's box (never sent by itself): the client by name and id (Fenko's tools read by id),
- * the period, a 4-line review and a short message to reread before sending.
- */
-export function fenkoReviewRequest(
-  lang: 'fr' | 'en' | 'ar' | string,
-  client: { id: string; fullName: string; firstName?: string | null },
-  weeks: number,
-): string {
-  const fr = lang === 'fr';
-  const ar = lang === 'ar';
-  const first = (client.firstName || client.fullName || '').trim() || (fr ? 'ce client' : ar ? 'هذا العميل' : 'this client');
-  if (fr) {
-    return `Fais le point sur ${client.fullName} (identifiant ${client.id}) sur les ${weeks} dernières semaines : `
-      + 'séances, nutrition, poids et questionnaires. En 4 lignes courtes : ce qui va bien, ce qui coince, '
-      + `ce qu'il faut surveiller, la suite que tu proposes. Puis prépare un court message pour ${first}, `
-      + 'que je relirai avant de l\'envoyer.';
-  }
-  if (ar) {
-    return `راجع وضع ${client.fullName} (المعرّف ${client.id}) خلال آخر ${weeks} أسابيع: الحصص والتغذية والوزن والاستبيانات. `
-      + 'في 4 أسطر قصيرة: ما يسير جيداً، ما يتعثّر، ما يجب مراقبته، والخطوة التالية التي تقترحها. '
-      + `ثم حضّر رسالة قصيرة إلى ${first} سأراجعها قبل إرسالها.`;
-  }
-  return `Review ${client.fullName} (id ${client.id}) over the last ${weeks} weeks: workouts, nutrition, weight and `
-    + 'check-ins. In 4 short lines: what goes well, what is stuck, what to watch, the next step you suggest. '
-    + `Then draft a short message to ${first} that I will reread before sending it.`;
 }
