@@ -1,7 +1,7 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { ToastService } from 'app/service/toast.service';
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,12 +11,14 @@ import { catchError, concatMap, finalize, map, switchMap } from 'rxjs/operators'
 import { Observable, from, of } from 'rxjs';
 import { TaskOtherClientsComponent } from './task-other-clients.component';
 import { PickedClient, SendResult, namesLine, sendSummary } from './task-several-clients.rules';
-import { ClientTaskPayload, ClientTasksService, ClientTaskType, HabitPayload, HabitUnit, TaskCalendarItem, TaskCalendarResponse } from 'app/service/client-tasks.service';
+import { ClientTaskPayload, ClientTasksService, ClientTaskType, HabitPayload, HabitTemplate, HabitUnit, TaskCalendarItem, TaskCalendarResponse, TaskRepeat } from 'app/service/client-tasks.service';
 import { ProgressPose } from 'app/components/progress-pictures-module/add-progress-picture-modal/add-progress-picture-modal.component';
 import { MANUAL_MEASUREMENT_TYPES, MeasurementTypeItem } from 'app/models/measurement-type.model';
 import { Form, FormsApiService } from 'app/components/forms/services/forms-api.service';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
+import { TeamLibraryService } from 'app/service/team-library.service';
 
 type TaskKind = 'general' | 'progress' | 'metrics' | 'form' | 'habit';
 type TaskStatus = 'done' | 'missed' | 'upcoming';
@@ -34,7 +36,31 @@ interface CalendarTask {
 interface CalendarDay { date: Date; key: string; isToday: boolean; isPast: boolean; tasks: CalendarTask[]; }
 interface TaskMenu { day: CalendarDay; task: CalendarTask; top: number; left: number; }
 interface TaskTypeOption { kind: TaskKind; icon: string; titleKey: string; descriptionKey: string; examplesKey: string; }
-interface HabitPreset { name: string; goal: string; icon: string; tone: string; value?: number; unit?: string; }
+/**
+ * A ready-made habit (2026-12-23): its name in the coach's language, and the same 12 habits, goals and days as the
+ * coach app (they were in English, and « 3 times a week » created a habit for every day).
+ */
+interface HabitPreset { key: string; name: string; goal: string; icon: string; tone: string; value: number; unit: string; customUnitKey?: string; days?: string[]; }
+type HabitPresetDef = Omit<HabitPreset, 'name' | 'goal'>;
+const PRESETS: Record<string, HabitPresetDef> = {
+  WATER: { key: 'WATER', icon: 'droplets', tone: 'sky', value: 8, unit: 'CUSTOM', customUnitKey: 'TASKS_PRESET_UNIT_GLASSES' },
+  LOG_MEALS: { key: 'LOG_MEALS', icon: 'utensils', tone: 'amber', value: 3, unit: 'TIMES' },
+  WALK: { key: 'WALK', icon: 'footprints', tone: 'green', value: 8000, unit: 'STEPS' },
+  SLEEP: { key: 'SLEEP', icon: 'moon', tone: 'violet', value: 8, unit: 'HOURS' },
+  CARDIO: { key: 'CARDIO', icon: 'heart-pulse', tone: 'rose', value: 30, unit: 'MINUTES', days: ['MONDAY', 'WEDNESDAY', 'FRIDAY'] },
+  VEGETABLES: { key: 'VEGETABLES', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
+  MORNING_RUN: { key: 'MORNING_RUN', icon: 'person-standing', tone: 'orange', value: 20, unit: 'MINUTES' },
+  STRETCHING: { key: 'STRETCHING', icon: 'accessibility', tone: 'sky', value: 10, unit: 'MINUTES' },
+  YOGA: { key: 'YOGA', icon: 'flower-2', tone: 'violet', value: 20, unit: 'MINUTES', days: ['TUESDAY', 'THURSDAY'] },
+  FRUITS: { key: 'FRUITS', icon: 'apple', tone: 'rose', value: 2, unit: 'SERVINGS' },
+  PROTEIN: { key: 'PROTEIN', icon: 'fish', tone: 'sky', value: 3, unit: 'SERVINGS' },
+  VITAMINS: { key: 'VITAMINS', icon: 'pill', tone: 'amber', value: 1, unit: 'TIMES' },
+};
+const PRESET_GROUPS: { titleKey: string; keys: string[] }[] = [
+  { titleKey: 'TASKS_HABITS_POPULAR', keys: ['WATER', 'LOG_MEALS', 'WALK', 'SLEEP', 'CARDIO', 'VEGETABLES'] },
+  { titleKey: 'TASKS_HABITS_EXERCISE', keys: ['MORNING_RUN', 'WALK', 'STRETCHING', 'CARDIO', 'YOGA'] },
+  { titleKey: 'TASKS_HABITS_NUTRITION', keys: ['WATER', 'VEGETABLES', 'FRUITS', 'PROTEIN', 'VITAMINS', 'LOG_MEALS'] },
+];
 interface HabitCategory { titleKey: string; habits: HabitPreset[]; }
 /** Fields shared by the client progress and body metrics forms, the ones the Tasks backend stores. */
 interface TaskRequestForm { title: string; note: string; date: string; reminder: boolean; reminderTime: string; allowComments: boolean; }
@@ -46,13 +72,13 @@ const TYPE_TO_KIND: Record<ClientTaskType, TaskKind> = { GENERAL: 'general', CLI
 const KIND_TO_TYPE: Partial<Record<TaskKind, ClientTaskType>> = { general: 'GENERAL', progress: 'CLIENT_PROGRESS', metrics: 'BODY_METRICS', form: 'FORM' };
 const WEEK_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent, TaskOtherClientsComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
+@Component({ selector: 'app-client-tasks-tab', standalone: true, imports: [WriteActionDirective, CommonModule, FormsModule, TranslateModule, FeatherModule, SectionLoaderComponent, TaskOtherClientsComponent, AuthorTagComponent], templateUrl: './client-tasks-tab.component.html', styleUrls: ['./client-tasks-tab.component.scss'] })
 export class ClientTasksTabComponent implements OnChanges {
   @Input() clientId = '';
   @Input() archived = false;
   private canCoach(): boolean {
     if (!this.archived) return true;
-    this.toast.error('This client is archived. Reactivate the client to continue coaching.');
+    this.toast.error(this.translate.instant('ARCHIVED_CLIENT_NOTICE'));
     return false;
   }
   @Input() clientName = '';
@@ -100,7 +126,16 @@ export class ClientTasksTabComponent implements OnChanges {
   /** The calendar could not be read: said instead of empty days (which would look like « nothing planned »). */
   calendarError = false;
   readonly weekOptions: WeeksShown[] = [1, 2, 4];
-  readonly weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  /** Mon … Sun initials in the coach's language (they were English letters). 2026-12-07 was a Monday. */
+  get weekdayInitials(): string[] {
+    const lang = this.translate.currentLang || 'fr';
+    let format: Intl.DateTimeFormat;
+    try { format = new Intl.DateTimeFormat(lang, { weekday: 'narrow' }); } catch { format = new Intl.DateTimeFormat('fr', { weekday: 'narrow' }); }
+    const initials = Array.from({ length: 7 }, (_, i) => format.format(new Date(2026, 11, 7 + i, 12)));
+    if (initials.join() !== this.initials.join()) this.initials = initials;
+    return this.initials;
+  }
+  private initials: string[] = [];
   readonly units = ['TIMES', 'MINUTES', 'HOURS', 'LITERS', 'SERVINGS', 'STEPS', 'CUSTOM'];
   readonly nameMax = 90;
   readonly taskTypes: TaskTypeOption[] = [
@@ -111,23 +146,27 @@ export class ClientTasksTabComponent implements OnChanges {
     // The check-in tasks already sent still show and open as before.
     { kind: 'habit', icon: KIND_ICON.habit, titleKey: 'TASKS_TYPE_HABIT', descriptionKey: 'TASKS_TYPE_HABIT_DESC', examplesKey: 'TASKS_TYPE_HABIT_EXAMPLES' },
   ];
-  readonly habitCategories: HabitCategory[] = [
-    { titleKey: 'TASKS_HABITS_POPULAR', habits: [
-      { name: 'Drink water', goal: '8 cups a day', icon: 'droplets', tone: 'sky', value: 8, unit: 'TIMES' }, { name: 'Log meals', goal: '1 time a day', icon: 'utensils', tone: 'amber', value: 1, unit: 'TIMES' },
-      { name: 'Walk outdoors', goal: '30 minutes a day', icon: 'footprints', tone: 'green', value: 30, unit: 'MINUTES' }, { name: 'Sleep 8+ hours', goal: '5 times a week', icon: 'moon', tone: 'violet', value: 8, unit: 'HOURS' },
-      { name: 'Cardio workout', goal: '3 times a week', icon: 'heart-pulse', tone: 'rose', value: 1, unit: 'TIMES' }, { name: 'Eat vegetables', goal: '3 servings a day', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
-    ] },
-    { titleKey: 'TASKS_HABITS_EXERCISE', habits: [
-      { name: 'Morning run', goal: '15 minutes a day', icon: 'person-standing', tone: 'orange', value: 15, unit: 'MINUTES' }, { name: 'Walk outdoors', goal: '30 minutes a day', icon: 'footprints', tone: 'green', value: 30, unit: 'MINUTES' },
-      { name: 'Daily stretching', goal: '1 time a day', icon: 'accessibility', tone: 'sky', value: 1, unit: 'TIMES' }, { name: 'Cardio workout', goal: '3 times a week', icon: 'heart-pulse', tone: 'rose', value: 1, unit: 'TIMES' },
-      { name: 'Try new yoga pose', goal: '2 times a week', icon: 'flower-2', tone: 'violet', value: 1, unit: 'TIMES' },
-    ] },
-    { titleKey: 'TASKS_HABITS_NUTRITION', habits: [
-      { name: 'Drink water', goal: '8 cups a day', icon: 'droplets', tone: 'sky', value: 8, unit: 'TIMES' }, { name: 'Eat vegetables', goal: '3 servings a day', icon: 'salad', tone: 'green', value: 3, unit: 'SERVINGS' },
-      { name: 'Eat fruits', goal: '2 servings a day', icon: 'apple', tone: 'rose', value: 2, unit: 'SERVINGS' }, { name: 'Eat low-fat protein', goal: '5 servings a week', icon: 'fish', tone: 'sky', value: 1, unit: 'SERVINGS' },
-      { name: 'Take daily vitamins', goal: '1 time a day', icon: 'pill', tone: 'amber', value: 1, unit: 'TIMES' }, { name: 'Log meals', goal: '1 time a day', icon: 'utensils', tone: 'amber', value: 1, unit: 'TIMES' },
-    ] },
-  ];
+  /** Built in the coach's language each time it is read (the language can change while the page is open). */
+  get habitCategories(): HabitCategory[] {
+    // Kept while the language and its texts stay the same: the same cards, not new ones at each refresh of the page.
+    const stamp = (this.translate.currentLang || '') + '|' + this.translate.instant('TASKS_PRESET_WATER');
+    if (stamp !== this.presetStamp) {
+      this.presetStamp = stamp;
+      this.presetCategories = PRESET_GROUPS.map(group => ({ titleKey: group.titleKey, habits: group.keys.map(key => this.presetOf(PRESETS[key])) }));
+    }
+    return this.presetCategories;
+  }
+  private presetStamp = '';
+  private presetCategories: HabitCategory[] = [];
+  private presetOf(def: HabitPresetDef): HabitPreset {
+    const name = this.translate.instant('TASKS_PRESET_' + def.key);
+    const unit = def.customUnitKey ? this.translate.instant(def.customUnitKey) : this.translate.instant('TASKS_UNIT_' + def.unit).toLowerCase();
+    const value = def.value.toLocaleString(this.translate.currentLang || 'fr');
+    const goal = def.days
+      ? this.translate.instant('TASKS_PRESET_GOAL_WEEK', { value, unit, count: def.days.length })
+      : this.translate.instant('TASKS_PRESET_GOAL_DAY', { value, unit });
+    return { ...def, name, goal };
+  }
 
   constructor(private toast: ToastService, private api: ClientTasksService, private translate: TranslateService, private formsApi: FormsApiService, private router: Router, private route: ActivatedRoute, private confirmDialog: ConfirmDialogService) {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
@@ -218,7 +257,7 @@ export class ClientTasksTabComponent implements OnChanges {
     const kind: TaskKind = item.itemType === 'HABIT' ? 'habit' : TYPE_TO_KIND[item.taskType || 'GENERAL'];
     // « 2 liters », « 8000 steps » in the coach's language, not the stored code (« 2 LITERS », 2026-12-10).
     const unit = item.unit === 'CUSTOM' ? item.customUnit : item.unit ? this.translate.instant('TASKS_UNIT_' + item.unit).toLowerCase() : '';
-    const subtitle = kind === 'habit' ? `${item.goalValue ?? ''} ${unit || ''}`.trim() : kind === 'progress' ? 'Progress Pictures' : kind === 'metrics' ? 'Body Metrics' : kind === 'form' ? 'Form' : 'General task';
+    const subtitle = kind === 'habit' ? `${item.goalValue ?? ''} ${unit || ''}`.trim() : this.translate.instant(kind === 'progress' ? 'TASKS_TYPE_PROGRESS' : kind === 'metrics' ? 'TASKS_TYPE_METRICS' : kind === 'form' ? 'TASKS_TYPE_FORM' : 'TASKS_TYPE_GENERAL');
     return { id: item.id, occurrence: item.occurrenceId, title: item.title, subtitle, kind, icon: KIND_ICON[kind], status: item.status.toLowerCase() as TaskStatus, goalValue: item.goalValue, unit: item.unit, source: item, poses: item.requestedPoses, measurements: item.requestedMeasurements };
   }
   toggleTaskMenu(event: MouseEvent, day: CalendarDay, task: CalendarTask): void {
@@ -237,7 +276,7 @@ export class ClientTasksTabComponent implements OnChanges {
   editCalendarTask(day: CalendarDay, task: CalendarTask): void { if (!this.canCoach()) return;
     this.closeTaskMenu(); this.modalDate = day.date; this.editing = true; this.editingId = task.id; this.taskSaveError = ''; this.taskSaving = false; const s = task.source;
     if (task.kind === 'habit') {
-      this.habit = { name: s.title, icon: task.icon, tone: 'sky', goalValue: s.goalValue ?? null, unit: s.unit || 'TIMES', customUnit: s.customUnit || '', startDate: s.startDate || s.date, endDate: s.endDate || '', repeat: s.repeatType || 'DAILY', repeatDays: WEEK_DAYS.map(d => !!s.weekDays?.includes(d)), reminder: s.reminderEnabled, reminderTime: s.reminderTime || '08:00', allowComments: s.allowClientComment };
+      this.habit = { name: s.title, instructions: s.instructions || '', icon: task.icon, tone: 'sky', goalValue: s.goalValue ?? null, unit: s.unit || 'TIMES', customUnit: s.customUnit || '', startDate: s.startDate || s.date, endDate: s.endDate || '', repeat: s.repeatType || 'DAILY', repeatDays: WEEK_DAYS.map(d => !!s.weekDays?.includes(d)), reminder: s.reminderEnabled, reminderTime: s.reminderTime || '08:00', allowComments: s.allowClientComment };
       this.modalStep = 'custom';
     } else if (task.kind === 'progress' || task.kind === 'metrics') {
       const saved = { note: s.instructions || '', date: s.date, reminder: s.reminderEnabled, reminderTime: s.reminderTime || '08:00', allowComments: s.allowClientComment };
@@ -255,27 +294,114 @@ export class ClientTasksTabComponent implements OnChanges {
     this.advancedOpen = false;
   }
   /** The client stops seeing it at once (a habit: all its days): always asked. */
-  async deleteTask(): Promise<void> { if (!this.canCoach()) return;
+  /** `following`: a repeated task, this one and the next ones (2026-12-23). */
+  async deleteTask(following = false): Promise<void> { if (!this.canCoach()) return;
     if (!this.taskMenu) return; const task = this.taskMenu.task; this.closeTaskMenu();
     const habit = task.kind === 'habit';
     const confirmed = await this.confirmDialog.ask({
       title: habit ? 'CONFIRM_ACTION.DELETE_HABIT_TITLE' : 'CONFIRM_ACTION.DELETE_TASK_TITLE',
-      text: habit ? 'CONFIRM_ACTION.DELETE_HABIT_TEXT' : 'CONFIRM_ACTION.DELETE_TASK_TEXT',
+      text: habit ? 'CONFIRM_ACTION.DELETE_HABIT_TEXT' : following ? 'CONFIRM_ACTION.DELETE_TASK_FOLLOWING_TEXT' : 'CONFIRM_ACTION.DELETE_TASK_TEXT',
       params: { name: task.title },
       confirm: 'DELETE',
       icon: 'trash-2',
     });
     if (!confirmed) return;
     // Removed at once; the calendar comes back as it was if the server refuses.
-    this.days.forEach(day => day.tasks = day.tasks.filter(item => item.id !== task.id));
-    (task.kind === 'habit' ? this.api.deleteHabit(task.id) : this.api.deleteTask(task.id)).subscribe({
+    const fromDate = task.source.date;
+    this.days.forEach(day => day.tasks = day.tasks.filter(item => item.id !== task.id
+      && !(following && task.source.seriesId && item.source.seriesId === task.source.seriesId && item.source.date >= fromDate)));
+    (task.kind === 'habit' ? this.api.deleteHabit(task.id) : this.api.deleteTask(task.id, following)).subscribe({
       next: () => this.refresh(true),
       error: () => { this.toast.error(this.translate.instant('TASK_DELETE_ERROR')); this.refresh(true); },
     });
   }
-  openCreateTask(date?: Date): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = date || this.today; this.modalStep = 'type'; }
+  /**
+   * Two buttons (2026-12-23): « + Tâche » shows the task types only, « + Habitude » the habits at once. The « + » of a
+   * day still offers both.
+   */
+  openCreateTask(date?: Date, withHabit = true): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = date || this.today; this.typesWithHabit = withHabit; this.habitDirect = false; this.modalStep = 'type'; }
+  openCreateHabit(): void { if (!this.canCoach()) return; this.closeTaskMenu(); this.editing = false; this.editingId = null; this.otherClients = []; this.modalDate = this.today; this.habitDirect = true; this.habitSearch = ''; this.loadMyHabits(); this.modalStep = 'habits'; }
+
+  // ---- « Répéter » a task (2026-12-23): one task per date, the client told once ----
+  repeatEvery: '' | TaskRepeat = '';
+  repeatCount = 4;
+  readonly repeatCounts = [2, 3, 4, 5, 6, 8, 10, 12];
+  private withRepeat(payload: ClientTaskPayload): ClientTaskPayload {
+    return this.editingId || !this.repeatEvery ? payload : { ...payload, repeatEvery: this.repeatEvery, repeatCount: this.repeatCount };
+  }
+  private repeatedDates(date: string): string[] {
+    if (this.editingId || !this.repeatEvery) return [date];
+    const first = new Date(date + 'T12:00:00');
+    return Array.from({ length: this.repeatCount }, (_, i) => toInputDate(this.repeatEvery === 'MONTH'
+      ? new Date(first.getFullYear(), first.getMonth() + i, first.getDate(), 12)
+      : addDays(first, i * (this.repeatEvery === 'TWO_WEEKS' ? 14 : 7))));
+  }
+
+  // ---- « Mes habitudes » (2026-12-23) ----
+  myHabits: HabitTemplate[] = [];
+  /** The habits a team shares (2026-12-24): « Créé par Sami »; the ones an assistant may not remove. */
+  readonly teamLibrary = inject(TeamLibraryService);
+  saveAsMine = false;
+  private loadMyHabits(): void {
+    this.api.habitTemplates().subscribe({ next: list => this.myHabits = list || [], error: () => this.myHabits = [] });
+  }
+  get filteredMyHabits(): HabitTemplate[] {
+    const term = this.habitSearch.trim().toLowerCase();
+    return term ? this.myHabits.filter(h => h.name.toLowerCase().includes(term)) : this.myHabits;
+  }
+  myHabitGoal(value: HabitTemplate): string {
+    const unit = value.unit === 'CUSTOM' ? value.customUnit || '' : this.translate.instant('TASKS_UNIT_' + value.unit).toLowerCase();
+    const amount = value.goalValue.toLocaleString(this.translate.currentLang || 'fr');
+    return value.repeatType === 'WEEKLY'
+      ? this.translate.instant('TASKS_PRESET_GOAL_WEEK', { value: amount, unit, count: value.weekDays.length })
+      : this.translate.instant('TASKS_PRESET_GOAL_DAY', { value: amount, unit });
+  }
+  openMyHabit(value: HabitTemplate): void {
+    this.openCustomHabit();
+    this.habit.name = value.name; this.habit.instructions = value.instructions || ''; this.habit.goalValue = value.goalValue;
+    this.habit.unit = value.unit; this.habit.customUnit = value.customUnit || ''; this.habit.repeat = value.repeatType;
+    if (value.repeatType === 'WEEKLY') this.habit.repeatDays = WEEK_DAYS.map(day => value.weekDays.includes(day));
+  }
+  async removeMyHabit(event: Event, value: HabitTemplate): Promise<void> {
+    event.stopPropagation();
+    if (!value.id) return;
+    const confirmed = await this.confirmDialog.ask({ title: 'TASKS_MY_HABIT_REMOVE_TITLE', text: 'TASKS_MY_HABIT_REMOVE_TEXT', params: { name: value.name }, confirm: 'DELETE', icon: 'trash-2' });
+    if (!confirmed) return;
+    this.myHabits = this.myHabits.filter(h => h.id !== value.id);
+    this.api.deleteHabitTemplate(value.id).subscribe({ error: () => this.loadMyHabits() });
+  }
+
+  // ---- Follow-up of the coach (2026-12-23): « 82 % fait » and the streak of today ----
+  get hasSummary(): boolean { return this.summary.done + this.summary.missed > 0; }
+  streakOf(task: CalendarTask, day: CalendarDay): number { return task.kind === 'habit' && day.isToday ? task.source.streak || 0 : 0; }
+  typesWithHabit = true;
+  private habitDirect = false;
+  get shownTaskTypes(): TaskTypeOption[] { return this.typesWithHabit ? this.taskTypes : this.taskTypes.filter(type => type.kind !== 'habit'); }
+
+  /** « Arrêter » is offered while the habit still has days to come (2026-12-23). */
+  canStop(task: CalendarTask): boolean {
+    return task.kind === 'habit' && (!task.source.endDate || task.source.endDate >= toInputDate(this.today));
+  }
+  /** « Arrêter »: no day from today on; the days already lived stay, with their ticks (2026-12-23). */
+  async stopHabit(): Promise<void> { if (!this.canCoach()) return;
+    if (!this.taskMenu) return; const task = this.taskMenu.task; this.closeTaskMenu();
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.STOP_HABIT_TITLE',
+      text: 'CONFIRM_ACTION.STOP_HABIT_TEXT',
+      params: { name: task.title },
+      confirm: 'TASKS_STOP_HABIT',
+      icon: 'pause-circle',
+      tone: 'primary',
+    });
+    if (!confirmed) return;
+    this.api.stopHabit(task.id).subscribe({
+      next: () => this.refresh(true),
+      error: () => { this.toast.error(this.translate.instant('TASK_DELETE_ERROR')); this.refresh(true); },
+    });
+  }
   chooseTaskType(option: TaskTypeOption): void {
-    if (option.kind === 'habit') { this.habitSearch = ''; this.modalStep = 'habits'; return; }
+    this.repeatEvery = ''; this.repeatCount = 4;
+    if (option.kind === 'habit') { this.habitSearch = ''; this.loadMyHabits(); this.modalStep = 'habits'; return; }
     this.selectedTaskType = KIND_TO_TYPE[option.kind] || 'GENERAL'; this.advancedOpen = false;
     if (option.kind === 'progress') { this.progressTask = this.emptyProgressTaskForm(); this.modalStep = 'progress'; return; }
     if (option.kind === 'metrics') { this.openMetricsForm(); return; }
@@ -284,18 +410,27 @@ export class ClientTasksTabComponent implements OnChanges {
   }
   get filteredHabitCategories(): HabitCategory[] { const term = this.habitSearch.trim().toLowerCase(); if (!term) return this.habitCategories; return this.habitCategories.map(c => ({ ...c, habits: c.habits.filter(h => h.name.toLowerCase().includes(term)) })).filter(c => c.habits.length); }
   openCustomHabit(preset?: HabitPreset): void {
-    this.habit = this.emptyHabitForm(); if (preset) { this.habit.name = preset.name; this.habit.icon = preset.icon; this.habit.tone = preset.tone; this.habit.goalValue = preset.value ?? null; this.habit.unit = preset.unit || 'TIMES'; }
+    this.habit = this.emptyHabitForm(); if (preset) { this.habit.name = preset.name; this.habit.icon = preset.icon; this.habit.tone = preset.tone; this.habit.goalValue = preset.value ?? null; this.habit.unit = preset.unit || 'TIMES';
+      if (preset.customUnitKey) this.habit.customUnit = this.translate.instant(preset.customUnitKey);
+      // « 3 times a week »: weekly, on the days of the preset (it was created for every day).
+      if (preset.days?.length) { this.habit.repeat = 'WEEKLY'; this.habit.repeatDays = WEEK_DAYS.map(day => preset.days!.includes(day)); } }
     this.advancedOpen = false; this.editing = false; this.editingId = null; this.modalStep = 'custom';
   }
   toggleRepeatDay(index: number): void { this.habit.repeatDays[index] = !this.habit.repeatDays[index]; }
-  back(): void { if (this.editing) { this.closeModal(); return; } this.modalStep = this.modalStep === 'custom' ? 'habits' : 'type'; }
+  back(): void {
+    if (this.editing) { this.closeModal(); return; }
+    // Opened by « + Habitude »: back from the list closes (there is no type chooser behind it).
+    if (this.modalStep === 'habits' && this.habitDirect) { this.closeModal(); return; }
+    this.modalStep = this.modalStep === 'custom' ? 'habits' : 'type';
+  }
   createGeneralTask(): void { if (!this.canCoach()) return;
     if (!this.generalTask.title.trim() || !this.clientId) return;
     const payload: ClientTaskPayload = { clientId: this.clientId, type: this.selectedTaskType, title: this.generalTask.title.trim(), instructions: this.generalTask.instructions.trim(), date: this.generalTask.date, reminderEnabled: this.generalTask.reminder, reminderTime: this.generalTask.reminder ? this.generalTask.reminderTime : undefined, allowClientComment: this.generalTask.allowComments, formId: this.generalTask.formId || undefined };
     if (!this.editingId) {
       const kind = TYPE_TO_KIND[payload.type];
-      this.alsoForOtherClients((clientId) => this.api.createTask({ ...payload, clientId }));
-      this.createInBackground(this.api.createTask(payload), this.showPending(payload.title, kind, kind === 'form' ? 'Form' : 'General task', [payload.date]));
+      const repeated = this.withRepeat(payload);
+      this.alsoForOtherClients((clientId) => this.api.createTask({ ...repeated, clientId }));
+      this.createInBackground(this.api.createTask(repeated), this.showPending(payload.title, kind, this.translate.instant(kind === 'form' ? 'TASKS_TYPE_FORM' : 'TASKS_TYPE_GENERAL'), this.repeatedDates(payload.date)));
       return;
     }
     this.saveEdit(this.api.updateTask(this.editingId, payload));
@@ -456,8 +591,9 @@ export class ClientTasksTabComponent implements OnChanges {
     if (!this.editingId) {
       this.taskSaving = false;
       const kind = TYPE_TO_KIND[type];
-      this.alsoForOtherClients((clientId) => this.api.createTask({ ...payload, clientId }));
-      this.createInBackground(this.api.createTask(payload), this.showPending(payload.title, kind, kind === 'progress' ? 'Progress Pictures' : 'Body Metrics', [payload.date]));
+      const repeated = this.withRepeat(payload);
+      this.alsoForOtherClients((clientId) => this.api.createTask({ ...repeated, clientId }));
+      this.createInBackground(this.api.createTask(repeated), this.showPending(payload.title, kind, this.translate.instant(kind === 'progress' ? 'TASKS_TYPE_PROGRESS' : 'TASKS_TYPE_METRICS'), this.repeatedDates(payload.date)));
       return;
     }
     (this.editingId ? this.api.updateTask(this.editingId, payload) : this.api.createTask(payload))
@@ -479,10 +615,14 @@ export class ClientTasksTabComponent implements OnChanges {
 
   saveHabit(): void { if (!this.canCoach()) return;
     if (!this.clientId || !this.habit.name.trim() || !this.habit.goalValue) return;
-    const payload: HabitPayload = { clientId: this.clientId, name: this.habit.name.trim(), goalValue: this.habit.goalValue, unit: this.habit.unit as HabitUnit, customUnit: this.habit.unit === 'CUSTOM' ? this.habit.customUnit.trim() : undefined, startDate: this.habit.startDate, endDate: this.habit.endDate || null, repeatType: this.habit.repeat, weekDays: this.habit.repeat === 'WEEKLY' ? WEEK_DAYS.filter((_, i) => this.habit.repeatDays[i]) : [], reminderEnabled: this.habit.reminder, reminderTime: this.habit.reminder ? this.habit.reminderTime : undefined, allowClientComment: this.habit.allowComments };
+    const payload: HabitPayload = { clientId: this.clientId, name: this.habit.name.trim(), instructions: this.habit.instructions.trim() || undefined, goalValue: this.habit.goalValue, unit: this.habit.unit as HabitUnit, customUnit: this.habit.unit === 'CUSTOM' ? this.habit.customUnit.trim() : undefined, startDate: this.habit.startDate, endDate: this.habit.endDate || null, repeatType: this.habit.repeat, weekDays: this.habit.repeat === 'WEEKLY' ? WEEK_DAYS.filter((_, i) => this.habit.repeatDays[i]) : [], reminderEnabled: this.habit.reminder, reminderTime: this.habit.reminder ? this.habit.reminderTime : undefined, allowClientComment: this.habit.allowComments };
     if (!this.editingId) {
       const dates = this.habitDates(payload.startDate, payload.endDate || null, payload.repeatType, payload.weekDays || []);
       this.alsoForOtherClients((clientId) => this.api.createHabit({ ...payload, clientId }));
+      if (this.saveAsMine && payload.goalValue) {
+        this.api.saveHabitTemplate({ name: payload.name, instructions: payload.instructions, goalValue: payload.goalValue, unit: payload.unit, customUnit: payload.customUnit, repeatType: payload.repeatType, weekDays: payload.weekDays })
+          .subscribe({ next: () => this.toast.success(this.translate.instant('TASKS_MY_HABIT_SAVED')), error: () => this.toast.error(this.translate.instant('TASKS_MY_HABIT_SAVE_ERROR')) });
+      }
       this.createInBackground(this.api.createHabit(payload), this.showPending(payload.name, 'habit', `${payload.goalValue ?? ''} ${payload.unit === 'CUSTOM' ? payload.customUnit || '' : payload.unit}`.trim(), dates));
       return;
     }
@@ -571,7 +711,7 @@ export class ClientTasksTabComponent implements OnChanges {
     };
   }
 
-  private emptyHabitForm() { const weekday = this.modalDate?.getDay?.() ?? new Date().getDay(); const repeatDays = [false, false, false, false, false, false, false]; repeatDays[(weekday + 6) % 7] = true; return { name: '', icon: 'dumbbell', tone: 'orange', goalValue: null as number | null, unit: 'TIMES', customUnit: '', startDate: toInputDate(this.modalDate || new Date()), endDate: '', repeat: 'DAILY' as 'DAILY' | 'WEEKLY', repeatDays, reminder: false, reminderTime: '08:00', allowComments: true }; }
+  private emptyHabitForm() { const weekday = this.modalDate?.getDay?.() ?? new Date().getDay(); const repeatDays = [false, false, false, false, false, false, false]; repeatDays[(weekday + 6) % 7] = true; this.saveAsMine = false; return { name: '', instructions: '', icon: 'dumbbell', tone: 'orange', goalValue: null as number | null, unit: 'TIMES', customUnit: '', startDate: toInputDate(this.modalDate || new Date()), endDate: '', repeat: 'DAILY' as 'DAILY' | 'WEEKLY', repeatDays, reminder: false, reminderTime: '08:00', allowComments: true }; }
 }
 function startOfDay(date: Date): Date { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
 function addDays(date: Date, days: number): Date { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days); }

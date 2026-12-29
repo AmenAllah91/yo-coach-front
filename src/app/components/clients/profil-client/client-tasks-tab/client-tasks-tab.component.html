@@ -9,10 +9,17 @@
       </div>
     </div>
 
-    <button data-guide="tasks.add" type="button" class="tasks-btn-primary" appWriteAction="TRACKING" (click)="openCreateTask()">
-      <i-feather name="plus"></i-feather>
-      {{ 'TASKS_ADD' | translate }}
-    </button>
+    <!-- Two buttons, one for each (2026-12-23): a habit was hidden behind « Ajouter une tâche ». -->
+    <div class="tasks-head__actions">
+      <button data-guide="tasks.add" type="button" class="tasks-btn-ghost" appWriteAction="TRACKING" (click)="openCreateTask(undefined, false)">
+        <i-feather name="plus"></i-feather>
+        {{ 'TASKS_ADD_TASK_ONLY' | translate }}
+      </button>
+      <button data-guide="tasks.add-habit" type="button" class="tasks-btn-primary" appWriteAction="TRACKING" (click)="openCreateHabit()">
+        <i-feather name="plus"></i-feather>
+        {{ 'TASKS_ADD_HABIT_ONLY' | translate }}
+      </button>
+    </div>
   </header>
 
   <!-- « Assigner à plusieurs clients »: sending to the other clients, then who did not get it (2026-12-09). -->
@@ -64,6 +71,13 @@
     </div>
   </div>
 
+  <!-- Follow-up of the coach (2026-12-23): how much of the days shown is done. -->
+  <div class="tasks-summary" *ngIf="loaded && hasSummary && !calendarError" role="status">
+    <strong>{{ 'TASKS_SUMMARY_PERCENT' | translate: { percent: summary.completionPercent } }}</strong>
+    <span>{{ 'TASKS_SUMMARY_COUNTS' | translate: { done: summary.done, missed: summary.missed } }}</span>
+    <span class="tasks-summary__bar" aria-hidden="true"><span [style.width.%]="summary.completionPercent"></span></span>
+  </div>
+
   <!-- Calendar view -->
   <app-section-loader *ngIf="!loaded"></app-section-loader>
   <!-- Not read (2026-12-24): said, with « Réessayer », instead of empty days that look like « nothing planned ». -->
@@ -109,6 +123,7 @@
           <span class="task-chip__text">
             <strong>{{ task.title }}</strong>
             <small *ngIf="!compactCards">{{ task.subtitle }}</small>
+            <small *ngIf="streakOf(task, day) >= 2" class="task-chip__streak">🔥 {{ 'TASKS_STREAK_DAYS' | translate: { count: streakOf(task, day) } }}</small>
           </span>
           <i-feather *ngIf="task.status === 'done'" name="check-circle" class="task-chip__done"></i-feather>
           <!-- Actions button shown on hover (replaces the status icon). -->
@@ -144,6 +159,15 @@
       <i-feather name="edit-2"></i-feather>
       {{ (taskMenu.task.kind === 'habit' ? 'TASKS_EDIT_HABIT' : 'TASKS_EDIT_TASK') | translate }}
     </button>
+    <button *ngIf="canStop(taskMenu.task)" type="button" role="menuitem" (click)="stopHabit()">
+      <i-feather name="pause-circle"></i-feather>
+      {{ 'TASKS_STOP_HABIT' | translate }}
+    </button>
+    <!-- A repeated task (2026-12-23): this one and the next ones at once. -->
+    <button *ngIf="taskMenu.task.kind !== 'habit' && taskMenu.task.source.seriesId" type="button" role="menuitem" class="danger" (click)="deleteTask(true)">
+      <i-feather name="trash-2"></i-feather>
+      {{ 'TASKS_DELETE_FOLLOWING' | translate }}
+    </button>
     <button type="button" role="menuitem" class="danger" (click)="deleteTask()">
       <i-feather name="trash-2"></i-feather>
       {{ (taskMenu.task.kind === 'habit' ? 'TASKS_DELETE_HABIT' : 'TASKS_DELETE_TASK') | translate }}
@@ -169,7 +193,7 @@
       <div class="tasks-modal__body">
         <div class="task-types">
           <button [attr.data-guide]="type.kind === 'habit' ? 'task.type-habit' : type.kind === 'general' ? 'task.type-general' : null"
-            *ngFor="let type of taskTypes"
+            *ngFor="let type of shownTaskTypes"
             type="button"
             class="task-type"
             [ngClass]="'kind-' + type.kind"
@@ -212,6 +236,25 @@
           <i-feather name="search"></i-feather>
           <input type="search" [(ngModel)]="habitSearch" [placeholder]="'TASKS_SEARCH_HABIT' | translate" />
         </label>
+
+        <!-- « Mes habitudes » (2026-12-23): the coach's own, first. -->
+        <section class="habit-group" *ngIf="filteredMyHabits.length">
+          <h5>{{ 'TASKS_MY_HABITS' | translate }}</h5>
+          <div class="habit-grid">
+            <div *ngFor="let mine of filteredMyHabits" class="habit-card habit-card--mine" role="button" tabindex="0"
+              (click)="openMyHabit(mine)" (keydown.enter)="openMyHabit(mine)">
+              <span class="habit-card__icon tone-sky"><i-feather name="star"></i-feather></span>
+              <span class="habit-card__text">
+                <strong>{{ mine.name }}</strong>
+                <small>{{ myHabitGoal(mine) }}</small>
+                <app-author-tag [item]="mine"></app-author-tag>
+              </span>
+              <button type="button" class="habit-card__remove" *ngIf="teamLibrary.removable(mine)" (click)="removeMyHabit($event, mine)" [attr.aria-label]="'TASKS_MY_HABIT_REMOVE_TITLE' | translate">
+                <i-feather name="x"></i-feather>
+              </button>
+            </div>
+          </div>
+        </section>
 
         <section class="habit-group" *ngFor="let category of filteredHabitCategories">
           <h5>{{ category.titleKey | translate }}</h5>
@@ -261,6 +304,13 @@
           <small class="habit-counter">{{ habit.name.length }} / {{ nameMax }}</small>
         </div>
 
+        <!-- « Pourquoi / comment » for the client (2026-12-23), optional. -->
+        <div class="habit-field">
+          <label for="habitInstructions">{{ 'TASKS_HABIT_WHY' | translate }} <em>{{ 'OPTIONAL' | translate }}</em></label>
+          <textarea id="habitInstructions" name="habitInstructions" class="habit-input" rows="2" maxlength="2000"
+            [(ngModel)]="habit.instructions" [placeholder]="'TASKS_HABIT_WHY_PLACEHOLDER' | translate"></textarea>
+        </div>
+
         <div class="habit-goal">
           <div class="habit-field">
             <label for="habitGoal">{{ 'TASKS_GOAL_VALUE' | translate }}</label>
@@ -272,7 +322,7 @@
               <select id="habitUnit" name="habitUnit" class="habit-input" [(ngModel)]="habit.unit">
                 <option *ngFor="let unit of units" [value]="unit">{{ ('TASKS_UNIT_' + unit) | translate }}</option>
               </select>
-              <span class="habit-per">{{ 'TASKS_PER_DAY' | translate }}</span>
+              <span class="habit-per">{{ (habit.repeat === 'WEEKLY' ? 'TASKS_PER_CHOSEN_DAY' : 'TASKS_PER_DAY') | translate }}</span>
             </div>
             <input
               *ngIf="habit.unit === 'CUSTOM'"
@@ -323,6 +373,12 @@
 
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: habit, offKey: 'TASKS_REMINDER_OFF' }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: habit, id: 'habit' }"></ng-container>
+
+        <!-- « Mes habitudes » (2026-12-23): saved to give it again in one tap. -->
+        <label *ngIf="!editing" class="habit-save-mine">
+          <input type="checkbox" name="saveAsMine" [(ngModel)]="saveAsMine" />
+          <span>{{ 'TASKS_SAVE_AS_MINE' | translate }}</span>
+        </label>
 
         <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
@@ -383,6 +439,7 @@
 
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: generalTask, offKey: 'TASKS_REMINDER_OFF_TASK' }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: generalTask, id: 'general' }"></ng-container>
+        <ng-container *ngIf="!editing"><ng-container *ngTemplateOutlet="repeatTpl"></ng-container></ng-container>
 
         <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
@@ -466,6 +523,7 @@
 
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: progressTask, offKey: 'TASKS_REMINDER_AT_TIME', onKey: 'TASKS_REMINDER_AT_TIME', optional: true }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: progressTask, id: 'progress', labelKey: 'TASKS_ALLOW_COMMENTS', hintKey: 'TASKS_ALLOW_COMMENTS_HINT' }"></ng-container>
+        <ng-container *ngIf="!editing"><ng-container *ngTemplateOutlet="repeatTpl"></ng-container></ng-container>
 
         <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
         <app-task-other-clients *ngIf="!editing" [currentClientId]="clientId" [currentClientName]="clientName"
@@ -567,6 +625,7 @@
         <ng-container *ngTemplateOutlet="reminderTpl; context: { $implicit: metricsTask, offKey: 'TASKS_REMINDER_AT_TIME', onKey: 'TASKS_REMINDER_AT_TIME', optional: true }"></ng-container>
         <ng-container *ngTemplateOutlet="advancedTpl; context: { $implicit: metricsTask, id: 'metrics', labelKey: 'TASKS_ALLOW_COMMENTS', hintKey: 'TASKS_ALLOW_COMMENTS_HINT' }"></ng-container>
 
+        <ng-container *ngIf="!editing"><ng-container *ngTemplateOutlet="repeatTpl"></ng-container></ng-container>
         <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
 
         <!-- « Assigner à plusieurs clients » (2026-12-09): new task or habit only. -->
@@ -665,6 +724,24 @@
 </div>
 
 <!-- Shared form blocks (habit, general task, client progress, body metrics, form) -->
+<!-- « Répéter » a task (2026-12-23): one task per date, on creation only. -->
+<ng-template #repeatTpl>
+  <div class="habit-field task-repeat">
+    <label for="taskRepeat">{{ 'TASKS_REPEAT' | translate }}</label>
+    <div class="task-repeat__row">
+      <select id="taskRepeat" class="habit-input" [(ngModel)]="repeatEvery" [ngModelOptions]="{ standalone: true }">
+        <option value="">{{ 'TASKS_REPEAT_NONE' | translate }}</option>
+        <option value="WEEK">{{ 'TASKS_REPEAT_WEEK' | translate }}</option>
+        <option value="TWO_WEEKS">{{ 'TASKS_REPEAT_TWO_WEEKS' | translate }}</option>
+        <option value="MONTH">{{ 'TASKS_REPEAT_MONTH' | translate }}</option>
+      </select>
+      <select *ngIf="repeatEvery" class="habit-input" [(ngModel)]="repeatCount" [ngModelOptions]="{ standalone: true }" [attr.aria-label]="'TASKS_REPEAT_COUNT' | translate">
+        <option *ngFor="let n of repeatCounts" [ngValue]="n">{{ 'TASKS_REPEAT_TIMES' | translate: { count: n } }}</option>
+      </select>
+    </div>
+  </div>
+</ng-template>
+
 <ng-template #reminderTpl let-form let-offKey="offKey" let-onKey="onKey" let-optional="optional">
   <div class="habit-reminder">
     <button
