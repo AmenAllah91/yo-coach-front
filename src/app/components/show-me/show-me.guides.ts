@@ -267,9 +267,9 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
         target: 'tasks.add',
         click: true,
         text: {
-          fr: 'Cliquez sur {TASKS_ADD}.',
-          en: 'Click {TASKS_ADD}.',
-          ar: 'انقر على {TASKS_ADD}.',
+          fr: 'Cliquez sur {TASKS_ADD_TASK_ONLY}.',
+          en: 'Click {TASKS_ADD_TASK_ONLY}.',
+          ar: 'انقر على {TASKS_ADD_TASK_ONLY}.',
         },
       },
       {
@@ -328,21 +328,12 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
         },
       },
       {
-        target: 'tasks.add',
+        target: 'tasks.add-habit',
         click: true,
         text: {
-          fr: 'Cliquez sur {TASKS_ADD}.',
-          en: 'Click {TASKS_ADD}.',
-          ar: 'انقر على {TASKS_ADD}.',
-        },
-      },
-      {
-        target: 'task.type-habit',
-        click: true,
-        text: {
-          fr: 'Choisissez {TASKS_TYPE_HABIT}.',
-          en: 'Choose {TASKS_TYPE_HABIT}.',
-          ar: 'اختر {TASKS_TYPE_HABIT}.',
+          fr: 'Cliquez sur {TASKS_ADD_HABIT_ONLY}.',
+          en: 'Click {TASKS_ADD_HABIT_ONLY}.',
+          ar: 'انقر على {TASKS_ADD_HABIT_ONLY}.',
         },
       },
       {
