@@ -1,4 +1,4 @@
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +9,7 @@ import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 import { ToastrModule } from 'ngx-toastr';
 import { ChatService } from 'app/service/chat.service';
+import { ChatUnreadService } from 'app/service/chat-unread.service';
 
 import { ProfilClientComponent } from './profil-client.component';
 
@@ -24,6 +25,8 @@ describe('ProfilClientComponent', () => {
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         // The chat opens a websocket with the signed-in user: not needed to open the page.
         { provide: ChatService, useValue: jasmine.createSpyObj('ChatService', ['openPanelWithClient']) },
+        // The unread messages of the badge on « Envoyer un message » (2026-12-29): none here.
+        { provide: ChatUnreadService, useValue: { unreadCounts$: of(new Map<string, number>()) } },
       ],
     })
     .compileComponents();
