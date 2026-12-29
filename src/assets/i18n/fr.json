@@ -8765,7 +8765,6 @@
     "ERROR_BUSY": "Fenko écrit encore sa réponse.",
     "ERROR_GENERIC": "Quelque chose n'a pas marché. Réessayez.",
     "ERROR_SLOW": "Fenko met du temps à répondre. Rouvrez cette conversation dans un moment.",
-    "CARD_KICKER": "Nouveau · Fenko",
     "CARD_TITLE": "Votre assistant, directement dans YoCoach",
     "CARD_TEXT": "Parlez à Fenko comme à un collègue : il vous dit ce qui est urgent chez vos clients et prépare vos programmes, vos plans de repas, vos questionnaires et votre site.",
     "CARD_OPEN": "Demander à Fenko",
