@@ -3023,6 +3023,41 @@ body.client-preview-open { overflow: hidden; }
 
 .client-hero__picker { margin-bottom: 14px; }
 
+/* Fiche client lot C (2026-12-29): 4 figures at a glance, then why the client is « à surveiller ». */
+.client-glance {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hero-line);
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.glance-item {
+  display: grid; gap: 2px; min-width: 132px; padding: 8px 12px; border-radius: 12px; text-align: start;
+  border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); font: inherit;
+  small { font-size: 11.5px; color: var(--hero-muted); }
+  strong { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 650; }
+  &[data-level='low'] strong { color: light-dark(#c62828, #ff8a80); }
+  &[data-level='mid'] strong { color: light-dark(#b45309, #fbbf24); }
+  &[data-level='good'] strong { color: light-dark(#15803d, #4ade80); }
+  &.is-late strong { color: light-dark(#c62828, #ff8a80); }
+  &.is-alert { border-color: light-dark(#bfe3f7, #1c4a6b); background: light-dark(#f2f9fe, #10263b); }
+}
+.glance-item__muted { font-weight: 500; color: var(--hero-muted); }
+.glance-item__trend { width: 16px; height: 16px; }
+.glance-item__trend[data-trend='up'] { color: light-dark(#15803d, #4ade80); }
+.glance-item__trend[data-trend='down'] { color: light-dark(#c62828, #ff8a80); }
+.glance-item--link { cursor: pointer; }
+.glance-item--link:hover { border-color: var(--hero-brand); }
+.client-watch {
+  margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid light-dark(#fde2b8, #5b3d12); background: light-dark(#fff8ec, #2a1f0d); color: var(--hero-ink); font-size: 13.5px;
+}
+.client-watch__title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: light-dark(#b45309, #fbbf24);
+  i-feather { width: 15px; height: 15px; } }
+.client-watch__reason {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: light-dark(#ffffff, #1b1408); border: 1px solid light-dark(#fbd38d, #5b3d12);
+  button { border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    background: var(--hero-brand); color: #fff; }
+}
+
 /* Fiche client lot B (2026-12-29): injuries and limits (soft red), then the pinned notes, under the identity. */
 .client-sheet-strip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hero-line); display: grid; gap: 8px; }
 .limits-box {

@@ -31,6 +31,7 @@ import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-det
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { CoachDashboardService } from 'app/service/coach-dashboard.service';
+import { ClientGlance, GlanceReason, adherenceLevel, adherenceTrend, daysSince, glanceReasons } from 'app/template/client-glance';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { ClientLimits, ClientProfileSaved, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
 import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
@@ -735,6 +736,96 @@ export class ProfilClientComponent implements OnDestroy {
   /** « Dernière activité » of the client list (fiche client 2026-12-29: the panel said another day than the list). */
   listLastActivityAt: string | null = null;
   private listLastActivityOf = '';
+
+  // ------------------------------------------------------------------ lot C: the header at a glance (2026-12-29)
+
+  /** The 4 figures under the name and the reasons « à surveiller », with the client list's own rules. */
+  glance: ClientGlance | null = null;
+  glanceReasons: GlanceReason[] = [];
+
+  private loadGlance(): void {
+    const clientId = this.clientId;
+    this.glance = null;
+    this.glanceReasons = [];
+    if (!clientId) return;
+    this.coachDashboard.getClientGlance(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (glance) => {
+        if (clientId !== this.clientId || !glance) return;
+        this.glance = glance;
+        this.glanceReasons = this.clientArchived ? [] : glanceReasons(glance);
+        // The profile panel's « Dernière activité » is the same figure (no second request).
+        this.listLastActivityAt = glance.lastActivity || null;
+        this.listLastActivityOf = clientId;
+      },
+      // An older server or a refusal: the header stays as before.
+      error: () => undefined,
+    });
+  }
+
+  /** The adherence is shown when the server sent it (not to an assistant without « Entraînement »). */
+  get glanceAdherenceShown(): boolean {
+    return this.glance?.planned != null;
+  }
+
+  get glanceAdherenceLevel(): string {
+    return adherenceLevel(this.glance?.planned ? this.glance.rate : null);
+  }
+
+  get glanceTrend(): 'up' | 'down' | null {
+    return adherenceTrend(this.glance);
+  }
+
+  get glanceTrendTitle(): string {
+    const trend = this.glanceTrend;
+    if (!trend || this.glance?.previousRate == null) return '';
+    return this.translate.instant(trend === 'up' ? 'CLIENT_GLANCE_TREND_UP' : 'CLIENT_GLANCE_TREND_DOWN',
+      { previous: this.glance.previousRate });
+  }
+
+  get glanceLastActivityLabel(): string {
+    const days = daysSince(this.glance?.lastActivity);
+    if (days === null) return this.translate.instant('LAST_ACTIVITY_NEVER');
+    if (days === 0) return this.translate.instant('LAST_ACTIVITY_TODAY');
+    if (days === 1) return this.translate.instant('LAST_ACTIVITY_YESTERDAY');
+    return this.translate.instant('LAST_ACTIVITY_DAYS', { count: days });
+  }
+
+  get glanceLastActivityLate(): boolean {
+    return !!this.glance?.inactive;
+  }
+
+  get glanceCheckinsLabel(): string {
+    const toReview = this.glance?.toReview || 0;
+    if (toReview === 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_ONE');
+    if (toReview > 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_MANY', { count: toReview });
+    const next = this.shortDate(this.glance?.nextCheckInAt);
+    return next ? this.translate.instant('CLIENT_GLANCE_NEXT_SEND', { date: next })
+      : this.translate.instant('CLIENT_GLANCE_NONE_PLANNED');
+  }
+
+  get glancePaymentLabel(): string {
+    const until = this.shortDate(this.glance?.paidUntil);
+    switch (this.glance?.paymentState) {
+      case 'PAID': return this.translate.instant('CLIENT_GLANCE_PAID_UNTIL', { date: until });
+      case 'EXPIRED': return this.translate.instant('CLIENT_GLANCE_PAID_ENDED', { date: until });
+      case 'PROCESSING': return this.translate.instant('CLIENT_GLANCE_PAYMENT_PROCESSING');
+      default: return this.translate.instant('CLIENT_GLANCE_PAYMENT_PENDING');
+    }
+  }
+
+  /** The button of a reason, when the coach (or the assistant) may do it here. */
+  glanceActionOpen(reason: GlanceReason): boolean {
+    if (reason.action === 'assign') return this.teamSpace.canEdit('TRAINING');
+    if (reason.action === 'message') return this.teamSpace.canRead('CHAT');
+    return this.teamSpace.canRead('TRACKING');
+  }
+
+  glanceAct(reason: GlanceReason): void {
+    if (!this.glanceActionOpen(reason)) return;
+    if (reason.action === 'assign') this.openAssignProgramModal('WORKOUT');
+    else if (reason.action === 'message') this.openChatPanel();
+    else this.setTab('checkins');
+  }
 
   private loadListLastActivity(): void {
     const clientId = this.clientId;
@@ -1648,6 +1739,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.loadTabData(this.activeTab);
     this.prefetchCheckins();
     this.loadSheet();
+    this.loadGlance();
   }
 
   private checkinsPrefetch?: ReturnType<typeof setTimeout>;
