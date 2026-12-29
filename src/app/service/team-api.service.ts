@@ -97,6 +97,35 @@ export interface TeamActivityFilter {
   size?: number;
 }
 
+/**
+ * GET /api/team/follow-up (Équipe 2026-12-29): how one assistant follows his clients, for the head coach. Only members
+ * ACTIVE or SUSPENDED are listed. A null count means his right on that module is « Aucun ».
+ */
+export interface TeamFollowUpMember {
+  memberId: string;
+  userId: string | null;
+  /** His active clients (all the head coach's when his scope is « Tous les clients »). */
+  clients: number;
+  /** His last use of YoCoach; null if never. */
+  lastSeenAt: string | null;
+  lastChannel: 'WEB' | 'APP' | null;
+  /** Conversations of his clients whose last message is from the client; null when « Messages » is « Aucun ». */
+  messagesWaiting: number | null;
+  oldestWaitingAt: string | null;
+  /** Questionnaires answered and not reviewed yet; null when « Suivi » is « Aucun ». */
+  checkInsToReview: number | null;
+  /** % of planned workouts done in the last `days` days; null when nothing planned or « Entraînement » is « Aucun ». */
+  adherenceRate: number | null;
+  adherenceDone: number;
+  adherencePlanned: number;
+}
+
+export interface TeamFollowUp {
+  /** The window of the adherence, in days (28). */
+  days: number;
+  members: TeamFollowUpMember[];
+}
+
 /** Team of coaches (TEAM-09): calls of the team page, the invitation page and the space selector. */
 @Injectable({ providedIn: 'root' })
 export class TeamApiService {
@@ -120,6 +149,14 @@ export class TeamApiService {
   /** [quiet]: no error toast (the team is only an extra on the client pages). */
   team(quiet = false): Observable<TeamView> {
     return this.http.get<TeamView>(this.api, quiet ? { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } } : {});
+  }
+
+  /**
+   * Équipe 2026-12-29: the follow-up of each assistant (clients, last visit, messages waiting, questionnaires to review,
+   * adherence). Quiet: the team page works without it when it fails.
+   */
+  followUp(): Observable<TeamFollowUp> {
+    return this.http.get<TeamFollowUp>(`${this.api}/follow-up`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 
   /** The names behind « Créé par … » (2026-12-24): an extra on the library pages, quiet. */
