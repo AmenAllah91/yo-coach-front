@@ -38,6 +38,9 @@
       <i-feather name="users" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'EDITOR_ASSIGN_BUTTON' | translate }}</span>
     </button>
+    <!-- 2026-12-29 (Fenko lot 2): « Améliorer ce programme », Fenko knows which one. -->
+    <app-fenko-ask-button *ngIf="fenkoPlace as place" label="YOMATE.ASK_IMPROVE_PROGRAM" request="YOMATE.SUGGEST_IMPROVE_PROGRAM"
+      [inline]="true" [place]="place"></app-fenko-ask-button>
     <button type="button" class="np-toolbar__weeks" (click)="toggleMobileStructure()" [attr.aria-expanded]="mobileStructureOpen" [attr.aria-label]="'PROGRAM_STRUCTURE' | translate">
       <i-feather name="list" class="np-ico"></i-feather>
       <span>{{ 'PROGRAM_STRUCTURE' | translate }}</span>

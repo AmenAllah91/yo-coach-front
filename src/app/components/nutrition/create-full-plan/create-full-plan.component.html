@@ -25,6 +25,9 @@
       <i-feather name="edit-2" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'PLAN_EDIT_BUTTON' | translate }}</span>
     </button>
+    <!-- 2026-12-29 (Fenko lot 2): « Améliorer ce plan », Fenko knows which one. -->
+    <app-fenko-ask-button *ngIf="fenkoPlace as place" label="YOMATE.ASK_IMPROVE_MEAL_PLAN" request="YOMATE.SUGGEST_IMPROVE_MEAL_PLAN"
+      [inline]="true" [place]="place"></app-fenko-ask-button>
     <!-- « Adapter les calories » : un seul facteur pour tous les jours modifiables, rien n'est enregistré tout seul. -->
     <button type="button" class="np-toolbar__edit" *ngIf="!draft.readOnly" (click)="scaleOpen = true"
             [title]="'NUTRITION_SCALE.HINT' | translate" [attr.aria-label]="'NUTRITION_SCALE.BUTTON' | translate">

@@ -898,6 +898,7 @@
 
               <app-checkin-detail
                 [assignment]="current"
+                [clientName]="clientFirstName"
                 [hasNext]="!!nextToReview"
                 (reviewed)="onCheckinReviewed($event)"
                 (next)="selectNextToReview()"

@@ -291,3 +291,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+// 2026-12-29 (Fenko lot 2): « Résumer les réponses » above the answers (hidden when Fenko is not offered).
+.cd-fenko {
+  display: flex;
+  justify-content: flex-end;
+}
+
+:host ::ng-deep .cd-fenko .fenko-ask-wrap { margin-bottom: 10px; }
