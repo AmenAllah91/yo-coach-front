@@ -151,7 +151,6 @@
       <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
       <h3>{{ 'YOMATE.AGREEMENT_TITLE' | translate }}</h3>
       <p>{{ 'YOMATE.AGREEMENT_TEXT' | translate }}</p>
-      <p class="ym-agreement-note">{{ 'YOMATE.AGREEMENT_NOTE' | translate }}</p>
       <button type="button" class="ym-primary" [disabled]="agreeing" (click)="agree()">{{ 'YOMATE.AGREEMENT_ACCEPT' | translate }}</button>
       <p class="ym-welcome-quota" *ngIf="agreementError" role="alert">{{ agreementError }}</p>
     </div>
