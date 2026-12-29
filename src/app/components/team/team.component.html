@@ -120,6 +120,20 @@
               </div>
             </div>
           </div>
+          <!-- Équipe 2026-12-29: how he follows his clients (GET /api/team/follow-up); nothing when it could not be read. -->
+          <div class="col-follow" *ngIf="followUpOf(m) as line">
+            <span class="follow-label" aria-hidden="true">{{ 'TEAM_FOLLOW_UP.LABEL' | translate }}</span>
+            <ul class="follow-chips" [attr.aria-label]="'TEAM_FOLLOW_UP.LIST_LABEL' | translate:{ name: firstNameOf(m) }">
+              <li class="follow-chip" *ngFor="let c of line.chips; trackBy: byKind" [class.follow-chip--warn]="c.warn"
+                  [attr.data-kind]="c.kind" [attr.title]="c.hint ? (c.hint.key | translate:c.hint.params) : null">
+                <i-feather [name]="c.icon" aria-hidden="true"></i-feather>
+                <span>{{ c.text.key | translate:c.text.params }}<ng-container *ngIf="c.more"> {{ c.more.key | translate:c.more.params }}</ng-container><span class="sr-only" *ngIf="c.warn"> · {{ 'TEAM_FOLLOW_UP.WATCH' | translate }}</span></span>
+              </li>
+            </ul>
+            <button type="button" class="see-work" *ngIf="m.userId" (click)="showWork(m)">
+              <i-feather name="clock" aria-hidden="true"></i-feather>{{ 'TEAM_FOLLOW_UP.SEE_WORK' | translate:{ name: firstNameOf(m) } }}
+            </button>
+          </div>
         </li>
       </ul>
     </div>
@@ -127,7 +141,7 @@
 
     <!-- TEAM-16: who changed what, by the head coach or his team. -->
     <app-team-history *ngIf="team" [members]="team.members" [clients]="clients" [ownerId]="ownerId"
-                      [initialClientId]="historyClientId" [version]="version"></app-team-history>
+                      [initialClientId]="historyClientId" [initialActorId]="historyActorId" [version]="version"></app-team-history>
   </div>
 
   <!-- Invite a coach / change his access -->

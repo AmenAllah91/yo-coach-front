@@ -26,6 +26,8 @@ $on-danger: light-dark(#c2412d, #f3a08e);
 .history-heading {
   min-width: 0;
   h2 { margin: 0; font-size: 16px; font-weight: 650; color: $ink; line-height: 1.35; }
+  // Focused by « Voir ce qu'a fait … » of the team page (Équipe 2026-12-29), only to move the reading there.
+  h2:focus { outline: none; }
   p { margin: 3px 0 0; font-size: 12.5px; color: $muted; line-height: 1.45; }
 }
 

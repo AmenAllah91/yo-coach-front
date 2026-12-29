@@ -59,6 +59,22 @@ describe('TeamHistoryComponent (TEAM-16)', () => {
     expect(history.people.length).toBe(1);
   });
 
+  // Équipe 2026-12-29: « Voir ce qu'a fait … » of the team page, and ?historyPerson=.
+  it('opens on one person, with every client and module', () => {
+    const asked: any[] = [];
+    const history = new TeamHistoryComponent({ activity: (filter: any) => { asked.push(filter); return of({ items: [], page: 0, size: 30, total: 0 }); } } as any);
+    history.initialActorId = 'sami';
+    history.ngOnChanges({ initialActorId: { currentValue: 'sami' } as any });
+    expect(history.actorId).toBe('sami');
+
+    history.clientId = 'c1';
+    history.module = 'NUTRITION';
+    history.showPerson('lina');
+    expect([history.actorId, history.clientId, history.module]).toEqual(['lina', null, null]);
+    history.showPerson('lina'); // asked again even when already chosen
+    expect(asked.map((f) => f.actorId)).toEqual(['sami', 'lina', 'lina']);
+  });
+
   // Équipe 2026-12-29: an assistant removed from the team stays in the filter « who », marked as a former member.
   it('lists the members first, then the former members of the history, each once', () => {
     const members = [
