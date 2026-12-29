@@ -8001,7 +8001,7 @@
   "WIZ_PHOTOS_SAVED": "Vos photos sont enregistrées.",
   "WIZ_LOGO_HINT": "Affiché en haut de votre site, à la place de vos initiales. Un fond transparent (PNG) rend mieux.",
   "AIPROG": {
-    "TITLE": "Préparé par Fenko",
+    "TITLE": "Préparé pour vous",
     "SUBTITLE": "Rien n'est envoyé à vos clients avant votre clic.",
     "ASSIGN_LINE": "Assigner « {{program}} » à {{clients}}, à partir du {{date}}",
     "CHANGE_LINE_WORKOUT": "Changer le programme de {{client}} (« {{program}} ») :",
@@ -8286,6 +8286,15 @@
     "SUGGEST_POSTER": "Fais-moi une affiche Instagram pour mon offre",
     "POSTER_LOADING": "Préparation de l'affiche…",
     "POSTER_ERROR": "L'affiche n'a pas pu s'afficher. Réessayez plus tard.",
-    "POSTER_DOWNLOAD": "Télécharger l'affiche"
+    "POSTER_DOWNLOAD": "Télécharger l'affiche",
+    "ANSWER_TOO_LONG": "Cette conversation est devenue trop longue pour moi. Vos crédits vous sont rendus : commencez une nouvelle conversation.",
+    "REPORT": "Signaler cette réponse",
+    "REPORTED": "Réponse signalée. Merci, l'équipe YoCoach va la relire.",
+    "REPORT_WHY": "Qu'est-ce qui ne va pas ?",
+    "REPORT_PLACEHOLDER": "Facultatif : réponse fausse, dangereuse, choquante…",
+    "REPORT_CANCEL": "Annuler",
+    "REPORT_SEND": "Signaler",
+    "DELETE_TITLE": "Supprimer la conversation ?",
+    "DELETE_TEXT": "La conversation et ses fichiers seront supprimés. Cela ne peut pas être annulé."
   }
 }

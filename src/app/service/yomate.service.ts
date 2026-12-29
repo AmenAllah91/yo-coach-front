@@ -70,11 +70,16 @@ export interface YoMateTurn {
   /** The messages prepared for clients (one per MESSAGE:<clientId>); missing in older answers. */
   clientMessages?: YoMateClientMessage[];
   error: boolean;
-  /** Why the answer did not come: PAUSE (Fenko pauses for everyone). */
+  /**
+   * Why the answer did not come: PAUSE (Fenko pauses for everyone), INTERRUPTED, FULL (the conversation is too long
+   * for Fenko: a new one is needed, audit 2026-12-28).
+   */
   errorKind?: string | null;
   /** Credits this answer cost. */
   credits?: number;
   at: string;
+  /** Audit 2026-12-28: the coach reported this answer of Fenko. */
+  reported?: boolean | null;
 }
 
 export interface YoMateConversation {
@@ -232,24 +237,35 @@ export class YoMateService {
     return this.http.post<void>(`${this.base}/gifts/seen`, {}, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
+  // Audit 2026-12-28: the chat shows its own messages for these calls (no red toast of the site on top of them).
+
   list(): Observable<YoMateSummary[]> {
-    return this.http.get<YoMateSummary[]>(`${this.base}/conversations`);
+    return this.http.get<YoMateSummary[]>(`${this.base}/conversations`, QUIET);
   }
 
   get(id: string): Observable<YoMateConversation> {
-    return this.http.get<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}`,
-      { headers: { 'X-Skip-Loader': 'true' } });
+    return this.http.get<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}`, QUIET);
   }
 
-  /** A new conversation with its first message (one of the plan's conversations). */
-  start(text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = []): Observable<YoMateConversation> {
-    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang, files },
-      { headers: { 'X-Skip-Loader': 'true' } });
+  /**
+   * A new conversation with its first message (one of the plan's conversations). {@code requestId}: the same id when
+   * the coach sends the same message again after a network error, so it is never answered nor paid twice.
+   */
+  start(text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = [],
+        requestId?: string): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang, files, requestId }, QUIET);
   }
 
-  send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = []): Observable<YoMateConversation> {
+  send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = [],
+       requestId?: string): Observable<YoMateConversation> {
     return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
-      { text, photos, lang, files }, { headers: { 'X-Skip-Loader': 'true' } });
+      { text, photos, lang, files, requestId }, QUIET);
+  }
+
+  /** The coach reports an answer of Fenko (audit 2026-12-28); {@code turn}: its place in the conversation. */
+  report(id: string, turn: number, reason: string): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/report`,
+      { turn, reason, from: 'site' }, QUIET);
   }
 
   /** A poster made by Fenko (2026-12-26): its texts; the picture and the logo come as files. */
@@ -269,8 +285,18 @@ export class YoMateService {
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/conversations/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${this.base}/conversations/${encodeURIComponent(id)}`, QUIET);
   }
+}
+
+const QUIET = { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } };
+
+/** An id for one message of the coach (audit 2026-12-28), kept when the same message is sent again. */
+export function newRequestId(): string {
+  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+  return `site-${random}`.slice(0, 64);
 }
 
 /** The base64 of a file, without the « data:...;base64, » prefix. */
