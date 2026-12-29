@@ -9,10 +9,9 @@ import { TeamSpaceService } from 'app/service/team-space.service';
 import { ClientTrends, ClientWins } from 'app/template/client-insights';
 import { ClientTrendsComponent } from './client-trends.component';
 import { ClientWinsComponent } from './client-wins.component';
-import { ClientFenkoReviewComponent } from './client-fenko-review.component';
 
-/** Fiche client D1, D3, D4 (2026-12-29): « Faire le point », the 8-week curves and the client's wins. */
-describe('fiche client: Fenko review, curves and wins', () => {
+/** Fiche client D3, D4 (2026-12-29): the 8-week curves and the client's wins. */
+describe('fiche client: curves and wins', () => {
   const settings = {
     getWeightUnit: () => 'kg',
     convertWeightFromKg: (value: number | null) => value,
@@ -27,7 +26,7 @@ describe('fiche client: Fenko review, curves and wins', () => {
     const switches = { isOn: (code: string) => code === 'ai.yomate' };
     const team = { isTeamSpace: () => false };
     TestBed.configureTestingModule({
-      imports: [ClientTrendsComponent, ClientWinsComponent, ClientFenkoReviewComponent],
+      imports: [ClientTrendsComponent, ClientWinsComponent],
       providers: [
         { provide: CoachDashboardService, useValue: dashboard },
         { provide: CoachSettingsService, useValue: settings },
@@ -106,36 +105,5 @@ describe('fiche client: Fenko review, curves and wins', () => {
     const c = TestBed.createComponent(ClientWinsComponent).componentInstance;
     expect(c.amount({ name: 'Gainage', metric: 'SEC', value: 95, date: '2026-12-26' }, 95)).toBe('1:35');
     expect(c.amount({ name: 'Gainage', metric: 'SEC', value: 45, date: '2026-12-26' }, 45)).toBe('45 s');
-  });
-
-  it('« Faire le point »: Fenko opens with the request ready, never for an archived client nor a team space', () => {
-    const { yomate, team } = setup();
-    const fixture = TestBed.createComponent(ClientFenkoReviewComponent);
-    const c = fixture.componentInstance;
-    c.clientId = 'c1';
-    c.fullName = 'Sami Ben Ali';
-    c.firstName = 'Sami';
-    c.fr = true;
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-
-    (el.querySelector('[data-test="fenko-review"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    (el.querySelector('[data-test="fenko-review-4"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(yomate.openChat).toHaveBeenCalledTimes(1);
-    const text = yomate.openChat.calls.mostRecent().args[0] as string;
-    expect(text).toContain('identifiant c1');
-    expect(text).toContain('4 dernières semaines');
-    expect(c.open).toBeFalse();
-
-    c.current = false;
-    fixture.detectChanges();
-    expect(el.querySelector('[data-test="fenko-review"]')).toBeNull();
-    c.current = true;
-    team.isTeamSpace = () => true;
-    fixture.detectChanges();
-    expect(el.querySelector('[data-test="fenko-review"]')).toBeNull();
   });
 });
