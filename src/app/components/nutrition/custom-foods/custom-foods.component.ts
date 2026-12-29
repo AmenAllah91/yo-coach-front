@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { Component, HostListener, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CLOSE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/guard/unsaved-changes.guard';
@@ -27,7 +28,7 @@ import { goBackInApp } from '../../../service/back-navigation.service';
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [DeleteDialogComponent, WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
+  imports: [DeleteDialogComponent, WriteActionDirective, ShowMeHintComponent, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })

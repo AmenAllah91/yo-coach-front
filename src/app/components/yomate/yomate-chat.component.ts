@@ -1317,7 +1317,7 @@ export class YoMateChatComponent implements OnDestroy {
   /** « Montre-moi » in an answer of Fenko: the chat closes and the page shows where to click. */
   showGuide(guide: FenkoGuideLink): void {
     this.close();
-    void this.showMe.show(guide.id, guide.clientId);
+    void this.showMe.show(guide.id, guide.clientId, 'fenko');
   }
 
   /** The address of a blue link, so it can also be opened in a new tab. */

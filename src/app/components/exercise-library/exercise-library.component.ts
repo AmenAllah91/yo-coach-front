@@ -1,4 +1,5 @@
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { BodyFilter, BodyMapExercise, EMPTY_BODY_FILTER, matchesBodyFilter } from '@shared/components/body-map/body-map-rules';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { YoFallbackDirective } from 'app/shared/yo-fallback.directive';
@@ -31,7 +32,7 @@ import { goBackInApp } from '../../service/back-navigation.service';
 @Component({
   selector: 'app-exercise-library',
   standalone: true,
-  imports: [ExerciseFilterBarComponent, WriteActionDirective, YoFallbackDirective, 
+  imports: [ExerciseFilterBarComponent, ShowMeHintComponent, WriteActionDirective, YoFallbackDirective, 
     CommonModule,
     FormsModule,
     HttpClientModule,

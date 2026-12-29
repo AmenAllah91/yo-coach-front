@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { goBackInApp } from '../../../service/back-navigation.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -22,7 +23,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
 @Component({
   selector: 'app-meals-list',
   standalone: true,
-  imports: [WriteActionDirective, 
+  imports: [WriteActionDirective, ShowMeHintComponent, 
     CommonModule,
     FormsModule,
     RouterModule,

@@ -150,6 +150,7 @@
                 title="EMPTY_CHECKINS_TITLE"
                 text="EMPTY_CHECKINS_TEXT"
                 actionLabel="CREATE_FORM"
+                guide="create-questionnaire"
                 (action)="onAdd()"></app-empty-state>
               <ng-template #noFormFound>{{ searching() ? ('FORMS_SEARCH_NO_RESULT' | translate: { term: formSearch().trim() }) : ((mineOnly() ? 'TEAM_LIBRARY.NONE_MINE' : 'NO_FORMS_FOUND') | translate) }}</ng-template>
             </td>

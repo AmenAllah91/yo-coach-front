@@ -1,13 +1,19 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FeatherModule } from 'angular-feather';
+import { allIcons } from 'angular-feather/icons';
 import { YoMateService } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ShowMeService } from './show-me.service';
 import { ShowMePanelComponent } from './show-me-panel.component';
 import { ShowMeTourComponent } from './show-me-tour.component';
+import { ShowMeHintComponent } from './show-me-hint.component';
+import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 
 @Component({ standalone: true, template: '' })
 class BlankComponent {}
@@ -39,7 +45,7 @@ describe('« Montre-moi » (guides of the site)', () => {
     teamSpace = { isTeamSpace: signal(false) };
     fenko = { open: signal(false), available: signal(true), openChat: jasmine.createSpy('openChat') };
     await TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot()],
+      imports: [TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         provideRouter([
           { path: 'coach-dashboard', component: BlankComponent },
@@ -49,8 +55,14 @@ describe('« Montre-moi » (guides of the site)', () => {
           { path: 'websites/create', component: BlankComponent },
         ]),
         { provide: YoMateService, useValue: fenko },
-        { provide: TeamSpaceService, useValue: { isTeamSpace: () => teamSpace.isTeamSpace() } },
+        {
+          provide: TeamSpaceService,
+          // me / ownerId: read by the « write » buttons (WriteActionDirective) of the empty block.
+          useValue: { isTeamSpace: () => teamSpace.isTeamSpace(), me: signal(null), ownerId: signal(null), canEdit: () => true },
+        },
         { provide: FeatureSwitchService, useValue: { isOn: (key: string) => !switchedOff.includes(key) } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     }).compileComponents();
     const translate = TestBed.inject(TranslateService);
@@ -325,6 +337,115 @@ describe('« Montre-moi » (guides of the site)', () => {
       expect(show.tour()).toBeNull();
       expect(show.panelOpen()).toBeTrue();
       expect(show.notHere()).toBeTrue();
+    });
+  });
+
+  describe('the figures of the admin (2026-12-29)', () => {
+    let http: HttpTestingController;
+    /** What the guide told the server, in order. */
+    const sent = () => http.match((req) => req.url.endsWith('/api/show-me/events')).map((req) => {
+      expect(req.request.method).toBe('POST');
+      expect(req.request.headers.has('X-Skip-Toast')).toBeTrue();
+      expect(req.request.headers.has('X-Skip-Loader')).toBeTrue();
+      return req.request.body;
+    });
+
+    beforeEach(() => {
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    it('tells each step: the start with where it was opened, the steps, a button not found, the end', async () => {
+      await router.navigateByUrl('/clients');
+      put('<a data-guide="menu:/clients">Clients</a>');
+      await show.show('invite-client', null, 'page');
+      show.next();
+      show.missing();
+      show.goTo(5);
+      show.quit(); // already over: nothing more
+      const events = sent();
+      expect(events.map((e: { event: string }) => e.event)).toEqual(['START', 'STEP', 'MISSING', 'DONE']);
+      const run = events[0].run;
+      expect(run).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+      expect(events.every((e: { run: string; guide: string; source: string }) => e.run === run && e.guide === 'invite-client' && e.source === 'page')).toBeTrue();
+      expect(events[0]).toEqual(jasmine.objectContaining({ index: 0, steps: 3, step: 'clients.invite' }));
+      expect(events[1]).toEqual(jasmine.objectContaining({ index: 1, step: show.guide('invite-client')!.steps[1].target }));
+      expect(events[2]).toEqual(jasmine.objectContaining({ event: 'MISSING', index: 1 }));
+      expect(events[3]).toEqual(jasmine.objectContaining({ index: 3, step: null }));
+    });
+
+    it('says when the coach closes it before the end, or starts another guide over it', async () => {
+      await router.navigateByUrl('/clients');
+      put('<a data-guide="menu:/clients">Clients</a>');
+      put('<a data-guide="menu:/chat">Messages</a>');
+      await show.show('invite-client');
+      await show.show('send-message', null, 'fenko');
+      show.quit();
+      const events = sent();
+      expect(events.map((e: { event: string; guide: string }) => `${e.event} ${e.guide}`)).toEqual([
+        'START invite-client', 'CLOSE invite-client', 'START send-message', 'CLOSE send-message']);
+      expect(events[0].source).toBe('list');
+      expect(events[2].source).toBe('fenko');
+      expect(events[0].run).not.toBe(events[2].run);
+    });
+
+    it('a guide this space cannot do sends nothing', async () => {
+      teamSpace.isTeamSpace.set(true);
+      await show.show('invite-client');
+      expect(sent()).toEqual([]);
+    });
+  });
+
+  describe('« Montre-moi comment » on an empty page (2026-12-29)', () => {
+    const link = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.sm-hint');
+
+    async function hint(guide: string): Promise<ComponentFixture<ShowMeHintComponent>> {
+      const fixture = TestBed.createComponent(ShowMeHintComponent);
+      fixture.componentInstance.guide = guide;
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await frames(20);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('starts the guide of the page from there, and hides while the guide is on screen', async () => {
+      await router.navigateByUrl('/clients');
+      put('<a data-guide="menu:/clients">Clients</a>');
+      const fixture = await hint('invite-client');
+      const button = link(fixture.nativeElement)!;
+      expect(button).not.toBeNull();
+      expect(button.title).toBe('Inviter un client');
+      button.click();
+      await fixture.whenStable();
+      await frames(20);
+      expect(show.tour()?.guide.id).toBe('invite-client');
+      expect(show.tour()?.source).toBe('page');
+      fixture.detectChanges();
+      expect(link(fixture.nativeElement)).toBeNull();
+      show.quit();
+      fixture.detectChanges();
+      expect(link(fixture.nativeElement)).not.toBeNull();
+    });
+
+    it('is not there when the guide cannot be done here (its page not in the menu, a team space)', async () => {
+      expect(link((await hint('invite-client')).nativeElement)).toBeNull(); // no « Clients » in the menu
+      put('<a data-guide="menu:/team">Équipe</a>');
+      teamSpace.isTeamSpace.set(true);
+      expect(link((await hint('add-team-member')).nativeElement)).toBeNull();
+      expect(link((await hint('no-such-guide')).nativeElement)).toBeNull();
+    });
+
+    it('comes under the button of the shared empty block when it names a guide', async () => {
+      put('<a data-guide="menu:/clients">Clients</a>');
+      const fixture = TestBed.createComponent(EmptyStateComponent);
+      fixture.componentInstance.title = 'EMPTY_CLIENTS_TITLE';
+      fixture.componentInstance.actionLabel = 'ADD_CLIENT';
+      fixture.componentInstance.guide = 'invite-client';
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await frames(20);
+      fixture.detectChanges();
+      expect(link(fixture.nativeElement)).not.toBeNull();
     });
   });
 });

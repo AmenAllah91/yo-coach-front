@@ -134,6 +134,7 @@
         <h2 class="select-client-state__title">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
         <p class="empty-calendar__text">{{ 'CALENDAR_EMPTY_TEXT' | translate }}</p>
         <button type="button" class="empty-calendar__button" (click)="showAddClient = true">+ {{ 'ADD_CLIENT' | translate }}</button>
+        <app-show-me-hint guide="invite-client"></app-show-me-hint>
         <a class="select-client-state__link" routerLink="/clients">{{ 'CALENDAR_GO_TO_CLIENTS' | translate }}</a>
       </ng-template>
     </ng-container>
