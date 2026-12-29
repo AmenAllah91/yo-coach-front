@@ -95,6 +95,11 @@ interface ProfileRow {
               <span>{{ t('Date de naissance', 'Date of birth') }}</span>
               <input type="date" name="birthDate" [max]="maxBirthDate" [(ngModel)]="form.birthDate" />
             </label>
+            <!-- Inscription du client (2026-12-29): the height, optional (calories, BMI). -->
+            <label class="cpp-field">
+              <span>{{ t('Taille', 'Height') }} (cm)</span>
+              <input type="number" name="heightCm" inputmode="numeric" step="1" min="100" max="250" [(ngModel)]="form.heightCm" />
+            </label>
             <p class="cpp-edit__error" *ngIf="saveError" role="alert">{{ saveError }}</p>
             <div class="cpp-edit__bar">
               <button type="button" class="cpp-btn" (click)="editing = false">{{ t('Annuler', 'Cancel') }}</button>
@@ -288,7 +293,7 @@ export class ClientProfilePanelComponent {
   editing = false;
   saving = false;
   saveError = '';
-  form = { targetWeight: null as number | null, goals: [] as string[], phone: '', birthDate: '' };
+  form = { targetWeight: null as number | null, goals: [] as string[], phone: '', birthDate: '', heightCm: null as number | null };
 
   photoFailed = false;
   copied = '';
@@ -347,6 +352,7 @@ export class ClientProfilePanelComponent {
       goals: clientObjectives(this.client),
       phone: this.phone,
       birthDate: /^\d{4}-\d{2}-\d{2}/.test(String(this.client?.birthDate || '')) ? String(this.client.birthDate).slice(0, 10) : '',
+      heightCm: Number(this.client?.heightCm) > 0 ? Number(this.client.heightCm) : null,
     };
     this.saveError = '';
     this.editing = true;
@@ -365,6 +371,12 @@ export class ClientProfilePanelComponent {
       this.saveError = this.t('Poids cible entre 20 et 400 kg.', 'Target weight between 20 and 400 kg.');
       return;
     }
+    const rawHeight = this.form.heightCm;
+    const height = rawHeight === null || (rawHeight as unknown) === '' ? 0 : Math.round(Number(String(rawHeight).replace(',', '.')));
+    if (height !== 0 && (!Number.isFinite(height) || height < 100 || height > 250)) {
+      this.saveError = this.t('Taille entre 100 et 250 cm.', 'Height between 100 and 250 cm.');
+      return;
+    }
     const clientId = this.clientId;
     this.saving = true;
     this.saveError = '';
@@ -374,6 +386,7 @@ export class ClientProfilePanelComponent {
       mainObjectives: this.goals.map((goal) => goal.code as string).filter((code) => this.form.goals.includes(code)),
       phoneNumber: this.form.phone.trim(),
       birthDate: this.form.birthDate || '',
+      heightCm: height,
     }).subscribe({
       next: (saved) => {
         this.saving = false;
@@ -392,7 +405,9 @@ export class ClientProfilePanelComponent {
             ? this.t('Cette date de naissance n’est pas valide.', 'This date of birth is not valid.')
             : code.includes('INVALID_TARGET_WEIGHT')
               ? this.t('Poids cible entre 20 et 400 kg.', 'Target weight between 20 and 400 kg.')
-              : this.t('Le profil n’a pas pu être enregistré. Réessayez.', 'The profile could not be saved. Try again.');
+              : code.includes('INVALID_HEIGHT')
+                ? this.t('Taille entre 100 et 250 cm.', 'Height between 100 and 250 cm.')
+                : this.t('Le profil n’a pas pu être enregistré. Réessayez.', 'The profile could not be saved. Try again.');
       },
     });
   }
@@ -451,6 +466,7 @@ export class ClientProfilePanelComponent {
             hint: age !== null ? this.t(`${age} ans`, `${age} years old`) : undefined,
           },
           { icon: 'user', label: this.t('Genre', 'Gender'), value: this.gender },
+          { icon: 'maximize-2', label: this.t('Taille', 'Height'), value: Number(this.client?.heightCm) > 0 ? `${this.client.heightCm} cm` : '' },
           // Fiche client lot B (2026-12-29): when to write to the client, and in which language.
           ...(this.sheet && !this.limited ? [
             { icon: 'clock', label: this.t('Heure locale', 'Local time'), ...this.localTime },

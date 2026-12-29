@@ -181,5 +181,8 @@ export function nutritionPrefillFromClient(client: any, today = new Date()): Par
   // 2026-12-29: the latest weigh-in (the server keeps every weight in kg); currentWeight is only the signup weight.
   const kg = Number(client.latestWeight ?? client.currentWeight);
   if (Number.isFinite(kg) && kg >= 25 && kg <= 300) prefill.weightKg = Math.round(kg);
+  // Inscription du client (2026-12-29): the height given at signup or by the coach.
+  const height = Number(client.heightCm);
+  if (Number.isFinite(height) && height >= 100 && height <= 250) prefill.heightCm = Math.round(height);
   return prefill;
 }

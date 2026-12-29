@@ -803,4 +803,6 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "The check-in due on {0} is removed from the client's list. This can not be undone.": "تُحذف المتابعة المستحقة في {0} من قائمة العميل. لا يمكن التراجع عن ذلك.",
   "The check-in is removed from the client's list. This can not be undone.": "تُحذف المتابعة من قائمة العميل. لا يمكن التراجع عن ذلك.",
   "Could not delete it. Try again.": "تعذّر الحذف. أعد المحاولة.",
+  "Height": "الطول",
+  "Height between 100 and 250 cm.": "الطول بين 100 و250 سم.",
 };
