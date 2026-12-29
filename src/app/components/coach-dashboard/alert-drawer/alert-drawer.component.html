@@ -17,11 +17,54 @@
         <h2 id="alert-drawer-title">{{ 'CDASH.ALERT.' + type + '.TITLE' | translate }}</h2>
         <p>{{ hintKey | translate: { days: inactiveDays } }}</p>
       </div>
-      <span class="drawer-count" *ngIf="status === 'ready'">{{ total }}</span>
-      <button type="button" class="icon-btn" (click)="close()" [attr.aria-label]="'CLOSE' | translate">
+      <span class="drawer-count" *ngIf="status === 'ready'">{{ remaining }}</span>
+      <button type="button" class="icon-btn" (click)="close()" [attr.aria-label]="'CLOSE' | translate" [disabled]="group === 'sending'">
         <i-feather name="x"></i-feather>
       </button>
     </header>
+
+    <!-- « Écrire à ces clients » (2026-12-28): one message, each client receives it in their own private conversation. -->
+    <div class="group" *ngIf="canWriteGroup || group">
+      <button type="button" class="btn btn--primary group-open" *ngIf="!group" (click)="openGroup()">
+        <i-feather name="send"></i-feather>
+        <ng-container *ngIf="groupCount !== null; else groupNoCount">{{ 'CDASH.GROUP.WRITE_TO' | translate: { count: groupCount } }}</ng-container>
+        <ng-template #groupNoCount>{{ 'CDASH.GROUP.WRITE_TO_ALL' | translate }}</ng-template>
+      </button>
+
+      <div class="group-box" *ngIf="group" role="group" [attr.aria-label]="'CDASH.GROUP.TITLE' | translate">
+        <p class="group-title">
+          <i-feather name="send"></i-feather>
+          <ng-container *ngIf="group === 'loading'; else groupWho">{{ 'LOADING' | translate }}</ng-container>
+          <ng-template #groupWho>{{ 'CDASH.GROUP.RECIPIENTS' | translate: { count: groupRecipients.length } }}</ng-template>
+        </p>
+        <p class="group-hint">{{ 'BROADCAST_CHAT_SUB' | translate }} · {{ 'BROADCAST_NAME_HINT' | translate }}</p>
+
+        <ng-container *ngIf="group !== 'sent'">
+          <textarea class="group-text" rows="4" [(ngModel)]="groupText" [maxlength]="groupMaxLength"
+                    [placeholder]="'BROADCAST_PLACEHOLDER' | translate" [disabled]="group === 'loading' || group === 'sending'"
+                    [attr.aria-label]="'CDASH.GROUP.TITLE' | translate"></textarea>
+          <p class="group-error" *ngIf="group === 'error' && groupErrorKey" role="alert">{{ groupErrorKey | translate }}</p>
+          <div class="group-actions">
+            <button type="button" class="btn btn--ghost" (click)="closeGroup()" [disabled]="group === 'sending'">{{ 'CANCEL' | translate }}</button>
+            <button type="button" class="btn btn--send" (click)="sendGroup()" [disabled]="!canSendGroup || group === 'sending'">
+              <i-feather name="send"></i-feather>{{ (group === 'sending' ? 'BROADCAST_SENDING' : 'BROADCAST_SEND') | translate }}
+            </button>
+          </div>
+        </ng-container>
+
+        <div class="group-result" *ngIf="group === 'sent' && groupResult" role="status">
+          <p class="group-ok" *ngIf="groupResult.sent > 0; else noneSent">
+            <i-feather name="check-circle"></i-feather>{{ 'BROADCAST_DONE' | translate: { count: groupResult.sent } }}
+          </p>
+          <ng-template #noneSent><p class="group-error">{{ 'BROADCAST_NONE_SENT' | translate }}</p></ng-template>
+          <p class="group-hint" *ngIf="groupResult.skipped > 0">{{ 'BROADCAST_SKIPPED' | translate: { count: groupResult.skipped } }}</p>
+          <p class="group-error" *ngIf="groupResult.failed > 0">{{ 'BROADCAST_FAILED' | translate: { count: groupResult.failed } }}</p>
+          <div class="group-actions">
+            <button type="button" class="btn" (click)="closeGroup()">{{ 'CLOSE' | translate }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="drawer-body">
       <app-widget-state
@@ -34,7 +77,7 @@
       ></app-widget-state>
 
       <ul class="rows" *ngIf="status === 'ready' && items.length">
-        <li class="drow" *ngFor="let item of items; trackBy: trackByRow">
+        <li class="drow" *ngFor="let item of items; trackBy: trackByRow" [class.drow--done]="doneState(item) === 'done' || doneState(item) === 'undoing'">
           <button type="button" class="avatar tone-{{ tone(item) }}" (click)="viewProfile(item)" [attr.aria-label]="'VIEW_PROFILE' | translate">
             <img *ngIf="item.avatarUrl && !brokenAvatars.has(item.clientId); else fallback"
                  [src]="item.avatarUrl" alt="" (error)="brokenAvatars.add(item.clientId)" />
@@ -67,6 +110,11 @@
                 <span class="strong">{{ item.formName || ('CHECK_IN' | translate) }}</span>
                 <span>{{ 'CDASH.RECEIVED' | translate: { when: ago(item.submittedAt) } }}</span>
               </p>
+              <p class="meta" *ngSwitchCase="'LOW_ADHERENCE'">
+                <span>{{ 'CDASH.LOW_ADHERENCE_DETAIL' | translate: { done: item.done ?? 0, planned: item.planned ?? 0 } }}</span>
+                <span class="pill pill--warn">{{ item.rate ?? 0 }} %</span>
+                <span *ngIf="item.programName">· {{ item.programName }}</span>
+              </p>
               <p class="meta" *ngSwitchCase="'CHECK_INS_OVERDUE'">
                 <span class="strong">{{ item.formName || ('CHECK_IN' | translate) }}</span>
                 <span class="pill pill--danger">{{ 'CDASH.LATE_DAYS' | translate: { count: item.days } }}</span>
@@ -74,6 +122,15 @@
             </ng-container>
           </div>
 
+          <!-- « ✓ Fait » (2026-12-28): out of this list for 3 days, « Annuler » brings the client back at once. -->
+          <div class="row-done" *ngIf="doneState(item) === 'done' || doneState(item) === 'undoing'; else rowActions" role="status">
+            <i-feather name="check"></i-feather>
+            <span>{{ 'CDASH.DONE.OUT_FOR_3_DAYS' | translate }}</span>
+            <button type="button" class="link-btn" (click)="undoDone(item)" [disabled]="doneState(item) === 'undoing'">{{ 'CDASH.DONE.UNDO' | translate }}</button>
+          </div>
+          <p class="row-failed" *ngIf="doneFailed.has(item.clientId)" role="alert">{{ 'CDASH.DONE.FAILED' | translate }}</p>
+
+          <ng-template #rowActions>
           <div class="row-actions" [ngSwitch]="type">
             <ng-container *ngSwitchCase="'EXPIRED_PROGRAMS'">
               <button type="button" class="btn btn--primary" (click)="assignProgram(item)">{{ 'CDASH.ASSIGN_PROGRAM' | translate }}</button>
@@ -94,6 +151,12 @@
                 <i-feather name="message-square"></i-feather>{{ 'CDASH.MESSAGE' | translate }}
               </button>
             </ng-container>
+            <ng-container *ngSwitchCase="'LOW_ADHERENCE'">
+              <button type="button" class="btn btn--primary" (click)="message(item)">
+                <i-feather name="message-square"></i-feather>{{ 'CDASH.MESSAGE' | translate }}
+              </button>
+              <button type="button" class="btn" (click)="viewProgram(item)">{{ 'CDASH.VIEW_PROGRAM' | translate }}</button>
+            </ng-container>
             <ng-container *ngSwitchCase="'CHECK_INS_TO_REVIEW'">
               <button type="button" class="btn btn--primary" (click)="review(item)">{{ 'CDASH.REVIEW' | translate }}</button>
             </ng-container>
@@ -104,7 +167,12 @@
                     [title]="'VIEW_PROFILE' | translate">
               <i-feather name="user"></i-feather>
             </button>
+            <button type="button" class="btn btn--done" *ngIf="canMarkDone" (click)="markDone(item)"
+                    [disabled]="doneState(item) === 'saving'" [title]="'CDASH.DONE.HINT' | translate">
+              <i-feather name="check"></i-feather>{{ 'CDASH.DONE.BUTTON' | translate }}
+            </button>
           </div>
+          </ng-template>
         </li>
       </ul>
 

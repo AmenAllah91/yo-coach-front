@@ -5716,7 +5716,14 @@
       "ADHERENCE_NONE": "Aucune séance prévue",
       "TREND_UP": "+{{points}} pts vs sem. passée",
       "TREND_DOWN": "−{{points}} pts vs sem. passée",
-      "TREND_SAME": "stable vs sem. passée"
+      "TREND_SAME": "stable vs sem. passée",
+      "RECEIVED": "Encaissé ce mois",
+      "RECEIVED_LAST_MONTH": "Mois dernier : {{amount}}",
+      "RECEIVED_FIRST": "Premier mois encaissé",
+      "RECEIVED_NOTHING": "Rien encaissé ce mois-ci",
+      "TO_REVIEW": "Questionnaires à relire",
+      "TO_REVIEW_WAITING": "{{count}} réponse(s) à lire",
+      "TO_REVIEW_NONE": "Tout est relu"
     },
     "TODO": "À traiter",
     "TODO_HINT": "Les clients qui ont besoin de vous, par catégorie.",
@@ -5778,6 +5785,12 @@
         "SHORT": "échéance dépassée",
         "HINT": "Questionnaires assignés dont la date d’échéance est passée sans réponse.",
         "EMPTY": "Aucun questionnaire en retard."
+      },
+      "LOW_ADHERENCE": {
+        "TITLE": "Assiduité faible",
+        "SHORT": "moins de 50 % sur 14 j",
+        "HINT": "Moins de la moitié des séances prévues faites ces 14 derniers jours (au moins 3 prévues). Les clients inactifs sont dans « Clients inactifs ».",
+        "EMPTY": "Aucun client sous 50 % : bravo !"
       }
     },
     "ENDED_ON": "Terminé le {{date}}",
@@ -5871,6 +5884,30 @@
       "MEALS": "{{meals}}",
       "EXERCISES": "{{count}}/{{total}} exercices",
       "PLAN": "Plan « {{title}} »"
+    },
+    "LOW_ADHERENCE_DETAIL": "{{done}}/{{planned}} séances en 14 jours",
+    "DONE": {
+      "BUTTON": "Fait",
+      "HINT": "Retirer ce client de la liste pendant 3 jours",
+      "OUT_FOR_3_DAYS": "Retiré de la liste pour 3 jours",
+      "UNDO": "Annuler",
+      "FAILED": "Impossible pour le moment. Réessayez."
+    },
+    "GROUP": {
+      "TITLE": "Message à ces clients",
+      "WRITE_TO": "Écrire à ces {{count}} clients",
+      "WRITE_TO_ALL": "Écrire à ces clients",
+      "RECIPIENTS": "{{count}} destinataire(s)",
+      "LOAD_ERROR": "La liste n'a pas pu être lue. Réessayez."
+    },
+    "TREND": {
+      "CLIENTS_LABEL": "Clients actifs, semaine par semaine",
+      "CLIENTS_POINT": "Semaine du {{date}} : {{count}} clients actifs",
+      "ADHERENCE_LABEL": "Assiduité des 8 dernières semaines",
+      "ADHERENCE_POINT": "Du {{from}} au {{to}} : {{rate}} % ({{done}}/{{planned}} séances)",
+      "ADHERENCE_NONE": "Du {{from}} au {{to}} : aucune séance prévue",
+      "MONEY_LABEL": "Encaissé ces 6 derniers mois",
+      "MONEY_POINT": "{{month}} : {{amount}}"
     }
   },
   "SCHED": {

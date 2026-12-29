@@ -99,8 +99,9 @@
 
 // ---------------------------------------------------------------- KPIs
 
+// 2026-12-28: 3 figures (2 when the check-ins are not in the plan and the payments are off): they share the row.
 .kpis {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px;
 }
 
 .kpi {
@@ -112,6 +113,14 @@
   &:hover { border-color: light-dark(#cbd5e1, #363e47); box-shadow: 0 4px 14px rgba(15, 23, 42, .06); }
   &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
 }
+
+// « Questionnaires à relire » is a button (it opens the list): it looks like the other figures.
+button.kpi { width: 100%; font: inherit; }
+
+// The small curves (2026-12-28): the color of the figure; the dot ringed with the card's background.
+.kpi-spark { color: $brand-strong; --spark-ring: #{$surface}; }
+.kpi-spark--success { color: light-dark(#15803d, #4ade80); }
+.kpi--hero .kpi-spark { color: #5cc6ff; --spark-ring: #0b1a33; }
 
 // The most important card, « Clients actifs » (2026-12-25): the YoCoach night of the menu and the main buttons,
 // with the logo's blue light in the corner (--yc-btn-night* in src/styles.scss). White text, the same in light and dark.
@@ -135,6 +144,7 @@
 .kpi-icon {
   position: absolute; top: 14px; inset-inline-end: 14px; width: 15px; height: 15px; color: $faint;
   &--danger { color: $danger; }
+  &--success { color: light-dark(#15803d, #4ade80); }
 }
 
 .kpi-value {
@@ -156,7 +166,11 @@
   margin-top: 3px; font-size: 11.5px; color: $muted; line-height: 1.4;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   &--error { color: $danger; }
+  &--warn { color: light-dark(#b45309, #fbbf24); }
 }
+
+// Several currencies may follow each other: smaller, and cut with « … » rather than overflowing.
+.kpi-value--money { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .kpi-trend {
   &[data-trend='CDASH.KPI.TREND_UP'] { color: light-dark(#15803d, #4ade80); }
@@ -224,7 +238,7 @@ app-widget-state { padding: 0 16px 12px; }
   .todo-count { color: light-dark(#dc2f2f, #ff8175); }
 }
 
-[data-type='CHECK_INS_TO_REVIEW'], [data-type='ENDING_SOON'], [data-type='INACTIVE'] {
+[data-type='CHECK_INS_TO_REVIEW'], [data-type='ENDING_SOON'], [data-type='INACTIVE'], [data-type='LOW_ADHERENCE'] {
   .todo-icon { background: light-dark(#fdf2e2, #3c2b10); color: light-dark(#c47a12, #e1953a); }
   .todo-count { color: light-dark(#c47a12, #e1953a); }
 }
@@ -249,9 +263,6 @@ app-widget-state { padding: 0 16px 12px; }
 
 // ---------------------------------------------------------------- responsive
 
-@media (max-width: 1180px) {
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 @media (max-width: 980px) {
   .cdash-grid { grid-template-columns: minmax(0, 1fr); }
@@ -260,6 +271,8 @@ app-widget-state { padding: 0 16px 12px; }
 
 @media (max-width: 720px) {
   .cdash { padding: 16px 12px 24px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis .kpi--hero { grid-column: 1 / -1; }
   .todo-grid { grid-template-columns: minmax(0, 1fr); }
   .todo-item:nth-child(odd) { border-inline-end: 0; }
   .todo-grid .todo-item:nth-last-child(-n + 2):nth-child(odd) { border-bottom: 1px solid $line-soft; }

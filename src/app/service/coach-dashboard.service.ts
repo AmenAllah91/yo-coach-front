@@ -11,7 +11,9 @@ import {
   DashboardConversation,
   DashboardPage,
   DashboardPreferences,
+  DashboardSnooze,
   DashboardSummary,
+  DashboardTrends,
   DashboardWatchedClient,
 } from '../models/coach-dashboard.model';
 
@@ -31,6 +33,21 @@ export class CoachDashboardService {
   getAlerts(type: DashboardAlertType, page = 0, size = 20): Observable<DashboardPage<DashboardAlertItem>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<DashboardPage<DashboardAlertItem>>(`${this.baseUrl}/alerts/${type}`, { params, headers: this.widgetHeaders });
+  }
+
+  /** « ✓ Fait » (2026-12-28): the client leaves this category for 3 days. The account owner only. */
+  snooze(type: DashboardAlertType, clientId: string): Observable<DashboardSnooze> {
+    return this.http.post<DashboardSnooze>(`${this.baseUrl}/alerts/${type}/snoozes`, { clientId }, { headers: this.widgetHeaders });
+  }
+
+  /** « Annuler » after « Fait »: the client is back in the category. */
+  unsnooze(type: DashboardAlertType, clientId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/alerts/${type}/snoozes/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
+  }
+
+  /** The small curves under the figures (2026-12-28). The account owner only (it shows money). */
+  getTrends(): Observable<DashboardTrends> {
+    return this.http.get<DashboardTrends>(`${this.baseUrl}/trends`, { headers: this.widgetHeaders });
   }
 
   getActivities(query: ActivityQuery = {}): Observable<ClientActivityPage> {
