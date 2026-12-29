@@ -15,6 +15,14 @@ import { TeamHistoryComponent } from './team-history.component';
 const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'CHAT', 'NOTES'];
 const LEVELS: TeamLevel[] = ['NONE', 'READ', 'EDIT'];
 
+/**
+ * The levels a new invitation starts with (Équipe 2026-12-29, audit 11): private notes and messages in « Lecture »,
+ * the rest in « Modification ». PHOTOS goes with TRACKING, as everywhere else.
+ */
+const INVITE_DEFAULT: Record<TeamModule, TeamLevel> = {
+  TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', PHOTOS: 'EDIT', CHAT: 'READ', NOTES: 'READ',
+};
+
 /** Ready-made access, then adjusted module by module (spec, « Accès par module »). */
 const PROFILES: Record<string, Record<TeamModule, TeamLevel>> = {
   FULL: { TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', PHOTOS: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' },
@@ -78,6 +86,10 @@ export class TeamComponent implements OnInit {
   version = 0;
   /** The app's own question window (2026-12-09), instead of the browser's. */
   private readonly confirmDialog = inject(ConfirmDialogService);
+  /** The form as it opened: a change since then is not closed by Escape or a click beside it without asking. */
+  private draftStart = '';
+  /** The « close without saving? » question is open. */
+  private askingClose = false;
 
   constructor(public api: TeamApiService, private auth: AuthService, private clientService: ClientService,
               private translate: TranslateService, private route: ActivatedRoute, private location: Location) {}
@@ -172,13 +184,47 @@ export class TeamComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.draft) this.closeDraft();
+    if (this.draft) void this.requestCloseDraft();
     else this.menuFor = null;
   }
 
   closeDraft(): void {
     this.draft = null;
     this.draftError = '';
+  }
+
+  /** Something typed or chosen since the form opened. */
+  get draftChanged(): boolean {
+    return !!this.draft && JSON.stringify(this.draft) !== this.draftStart;
+  }
+
+  /**
+   * Équipe 2026-12-29 (audit 11): Escape or a click beside the form closed it and what was typed was lost. Now it asks
+   * first when something changed.
+   */
+  async requestCloseDraft(): Promise<void> {
+    if (!this.draft || this.askingClose || this.busy) return;
+    if (!this.draftChanged) {
+      this.closeDraft();
+      return;
+    }
+    this.askingClose = true;
+    try {
+      const close = await this.confirmDialog.ask({
+        title: this.draft.memberId ? 'COACH_TEAM_DISCARD_EDIT_TITLE' : 'COACH_TEAM_DISCARD_INVITE_TITLE',
+        text: 'COACH_TEAM_DISCARD_TEXT',
+        confirm: 'COACH_TEAM_DISCARD_CONFIRM',
+        cancel: 'COACH_TEAM_DISCARD_KEEP',
+      });
+      if (close) this.closeDraft();
+    } finally {
+      this.askingClose = false;
+    }
+  }
+
+  /** Assigned clients chosen, but none: the coach would see no client at all. */
+  noClientChosen(draft: Draft): boolean {
+    return draft.scope === 'ASSIGNED' && !draft.assignedClientIds.length;
   }
 
   get full(): boolean {
@@ -205,7 +251,8 @@ export class TeamComponent implements OnInit {
     this.clientSearch = '';
     this.draftError = '';
     this.draft = { memberId: null, email: '', firstName: '', lastName: '', scope: 'ASSIGNED', assignedClientIds: [],
-      permissions: { ...PROFILES['FULL'] }, libraryEdit: false };
+      permissions: { ...INVITE_DEFAULT }, libraryEdit: false };
+    this.draftStart = JSON.stringify(this.draft);
     setTimeout(() => this.emailField?.nativeElement.focus());
   }
 
@@ -218,6 +265,7 @@ export class TeamComponent implements OnInit {
     this.draft = { memberId: member.id, email: member.email, firstName: member.firstName, lastName: member.lastName,
       scope: member.scope, assignedClientIds: [...member.assignedClientIds], permissions,
       libraryEdit: member.libraryEdit === true };
+    this.draftStart = JSON.stringify(this.draft);
   }
 
   applyProfile(profile: string): void {
@@ -232,7 +280,20 @@ export class TeamComponent implements OnInit {
 
   async save(): Promise<void> {
     const draft = this.draft;
-    if (!draft) return;
+    if (!draft || this.busy) return;
+    // Équipe 2026-12-29 (audit 11): an invitation with « Clients assignés » and no client is asked once more.
+    if (!draft.memberId && this.noClientChosen(draft)) {
+      this.busy = true;
+      const send = await this.confirmDialog.ask({
+        title: 'COACH_TEAM_NO_CLIENT_TITLE',
+        text: 'COACH_TEAM_NO_CLIENT_WARNING',
+        confirm: 'COACH_TEAM_SEND_INVITE',
+        tone: 'primary',
+        icon: 'users',
+      });
+      this.busy = false;
+      if (!send || this.draft !== draft) return;
+    }
     this.busy = true;
     this.draftError = '';
     try {
@@ -271,6 +332,35 @@ export class TeamComponent implements OnInit {
     await this.run(this.api.remove(member.id));
   }
 
+  /** Équipe 2026-12-29 (audit 11): « Annuler l'invitation » asks first (the link stops working). */
+  async cancelInvite(member: TeamMember): Promise<void> {
+    this.menuFor = null;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'CONFIRM_ACTION.CANCEL_INVITATION_TITLE',
+      text: 'CONFIRM_ACTION.CANCEL_INVITATION_TEXT',
+      params: { email: member.email },
+      confirm: 'COACH_TEAM_CANCEL_INVITE',
+      cancel: 'CONFIRM_ACTION.KEEP',
+      icon: 'x-circle',
+    });
+    if (!confirmed) return;
+    await this.run(this.api.cancel(member.id));
+  }
+
+  /** Équipe 2026-12-29 (audit 11): « Suspendre » asks first (he loses access to the clients at once). */
+  async suspend(member: TeamMember): Promise<void> {
+    this.menuFor = null;
+    const confirmed = await this.confirmDialog.ask({
+      title: 'COACH_TEAM_SUSPEND_TITLE',
+      text: 'COACH_TEAM_SUSPEND_TEXT',
+      params: { name: this.nameOf(member) },
+      confirm: 'COACH_TEAM_SUSPEND',
+      icon: 'pause-circle',
+    });
+    if (!confirmed) return;
+    await this.run(this.api.suspend(member.id));
+  }
+
   async run(call: import('rxjs').Observable<unknown>): Promise<void> {
     this.menuFor = null;
     this.error = '';
@@ -285,7 +375,8 @@ export class TeamComponent implements OnInit {
 
   private async reload(): Promise<void> {
     try {
-      this.team = await firstValueFrom(this.api.team());
+      // Quiet (Équipe 2026-12-29): the failure is said once, under the list.
+      this.team = await firstValueFrom(this.api.team(true));
     } catch {
       this.error = 'COACH_TEAM_ERR_GENERIC';
     }

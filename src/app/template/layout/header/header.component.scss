@@ -1125,6 +1125,24 @@
 
 // Team of coaches (TEAM-10): space selector and badge.
 .team-space { position: relative; }
+/* Équipe 2026-12-29: unread notifications of the other spaces. */
+.team-space__unread {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
 .team-space__icon { display: none; }
 .team-space select {
   border: 1px solid light-dark(#cbd5e1, #273d62);

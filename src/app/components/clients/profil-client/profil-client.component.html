@@ -1113,20 +1113,21 @@
               <span class="client-preview-avatar"><img [src]="profilePhotoUrl || defaultAvatarUrl" [alt]="fullName" (error)="$any($event.target).src = defaultAvatarUrl" /><i class="fas fa-caret-down"></i></span>
             </div>
           </div>
+          <!-- Équipe 2026-12-29: an assistant sees only the parts of his modules (previewSectionOpen). -->
           <div class="client-preview-real-content" (click)="$event.stopPropagation()">
-            <app-client-workouts *ngIf="clientPreviewSection === 'workouts'" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-workouts>
-            <app-client-nutrition *ngIf="clientPreviewSection === 'nutrition'" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-nutrition>
-            <app-my-tasks *ngIf="clientPreviewSection === 'tasks'" [previewMode]="true" [previewClientId]="clientId"></app-my-tasks>
-            <app-chat *ngIf="clientPreviewSection === 'chat'" [embeddedMode]="true" [clientPreview]="true" [embeddedClientId]="clientId" [embeddedCoachId]="userid || ''"></app-chat>
-            <app-my-assignments *ngIf="clientPreviewSection === 'checkins'" [previewMode]="true" [previewClientId]="clientId"></app-my-assignments>
+            <app-client-workouts *ngIf="clientPreviewSection === 'workouts' && previewSectionOpen('workouts')" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-workouts>
+            <app-client-nutrition *ngIf="clientPreviewSection === 'nutrition' && previewSectionOpen('nutrition')" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-nutrition>
+            <app-my-tasks *ngIf="clientPreviewSection === 'tasks' && previewSectionOpen('tasks')" [previewMode]="true" [previewClientId]="clientId"></app-my-tasks>
+            <app-chat *ngIf="clientPreviewSection === 'chat' && previewSectionOpen('chat')" [embeddedMode]="true" [clientPreview]="true" [embeddedClientId]="clientId" [embeddedCoachId]="userid || ''"></app-chat>
+            <app-my-assignments *ngIf="clientPreviewSection === 'checkins' && previewSectionOpen('checkins')" [previewMode]="true" [previewClientId]="clientId"></app-my-assignments>
             <div class="client-preview-settings" *ngIf="clientPreviewSection === 'settings'">
               <i-feather name="settings"></i-feather>
               <strong>{{ 'SETTINGS' | translate }}</strong>
               <p>{{ 'CLIENT_PREVIEW_SETTINGS_NOTE' | translate }}</p>
             </div>
             <!-- Read only, as the rest of the preview: no « Ajouter » that would save a measure or a photo for the client. -->
-            <app-body-measurements *ngIf="clientPreviewSection === 'measurements'" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
-            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures' && teamSpace.canRead('PHOTOS')" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
+            <app-body-measurements *ngIf="clientPreviewSection === 'measurements' && previewSectionOpen('measurements')" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
+            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures' && previewSectionOpen('pictures')" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
           </div>
         </main>
       </div>

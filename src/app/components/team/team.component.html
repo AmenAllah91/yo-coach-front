@@ -103,11 +103,11 @@
                   <button type="button" role="menuitem" class="dropdown-item" (click)="run(api.resend(m.id))">
                     <i-feather name="send" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_RESEND' | translate }}
                   </button>
-                  <button type="button" role="menuitem" class="dropdown-item delete" (click)="run(api.cancel(m.id))">
+                  <button type="button" role="menuitem" class="dropdown-item delete" (click)="cancelInvite(m)">
                     <i-feather name="x-circle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_CANCEL_INVITE' | translate }}
                   </button>
                 </ng-container>
-                <button type="button" role="menuitem" class="dropdown-item" *ngIf="m.status === 'ACTIVE'" (click)="run(api.suspend(m.id))">
+                <button type="button" role="menuitem" class="dropdown-item" *ngIf="m.status === 'ACTIVE'" (click)="suspend(m)">
                   <i-feather name="pause-circle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_SUSPEND' | translate }}
                 </button>
                 <button type="button" role="menuitem" class="dropdown-item success" *ngIf="m.status === 'SUSPENDED'" (click)="run(api.reactivate(m.id))">
@@ -130,7 +130,7 @@
   </div>
 
   <!-- Invite a coach / change his access -->
-  <div class="drawer-backdrop" *ngIf="draft" (click)="closeDraft()"></div>
+  <div class="drawer-backdrop" *ngIf="draft" (click)="requestCloseDraft()"></div>
   <aside class="drawer" *ngIf="draft" role="dialog" aria-modal="true" aria-labelledby="team-drawer-title">
     <header class="drawer-header">
       <span class="drawer-icon"><i-feather [name]="draft.memberId ? 'sliders' : 'user-plus'" aria-hidden="true"></i-feather></span>
@@ -199,6 +199,10 @@
           </ul>
           <ng-template #noClients><p class="hint">{{ 'COACH_TEAM_NO_CLIENTS' | translate }}</p></ng-template>
           <p class="hint" *ngIf="clients.length">{{ 'COACH_TEAM_SELECTED_COUNT' | translate:{ count: draft.assignedClientIds.length } }}</p>
+          <!-- Équipe 2026-12-29: no client chosen = a coach who sees nobody; said here, and asked again before sending. -->
+          <p class="notice notice--in-form" *ngIf="noClientChosen(draft)" role="status">
+            <i-feather name="alert-triangle" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_NO_CLIENT_WARNING' | translate }}
+          </p>
         </ng-container>
       </section>
 

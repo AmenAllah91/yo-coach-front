@@ -37,6 +37,8 @@ $on-danger: light-dark(#c2412d, #f3a08e);
 }
 
 .error { margin: 0; color: $on-danger; font-size: 13.5px; }
+// Équipe 2026-12-29: the warning under the client list of the invite form.
+.notice--in-form { margin-top: 10px; }
 
 // ------------------------------------------------------------------ counters
 

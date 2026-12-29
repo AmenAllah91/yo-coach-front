@@ -125,6 +125,15 @@ export class UsersService {
       { headers: { 'X-Skip-Toast': 'true' } });
   }
 
+  /**
+   * Équipe 2026-12-29: one's own first and last name (the account itself; the team header is ignored by the server).
+   * The page shows the refusal (ACCOUNT_NAMES_INVALID): no generic error popup.
+   */
+  updateMyNames(firstName: string, lastName: string): Observable<UserDto> {
+    return this.http.put<UserDto>(`${this.userServiceUrl}/api/users/me/names`, { firstName, lastName },
+      { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
   updateUser(id: string, user: Partial<UserDto>): Observable<UserDto> {
     return this.http.put<UserDto>(`${this.userServiceUrl}/api/users/${id}`, user);
   }
