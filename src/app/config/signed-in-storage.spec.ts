@@ -27,6 +27,8 @@ describe('Sign-out removes the account kept in the browser', () => {
     localStorage.setItem('lastName', 'Ben Salah');
     localStorage.setItem('email', 'amira@example.com');
     localStorage.setItem('coach-settings-config-cache', '{"publicProfile":{"displayName":"Amira"}}');
+    // Équipe 2026-12-29: the settings kept for a head coach's space go too.
+    localStorage.setItem('coach-settings-config-cache:head-coach', '{"publicProfile":{"displayName":"Karim"}}');
     localStorage.setItem('yc.teamOwnerId', 'head-coach');
     sessionStorage.setItem('userId', 'user-1');
     sessionStorage.setItem('username', 'amira');
@@ -34,7 +36,7 @@ describe('Sign-out removes the account kept in the browser', () => {
   };
 
   const expectSignedOut = () => {
-    for (const key of [...SIGNED_IN_LOCAL_KEYS, 'yc.teamOwnerId']) {
+    for (const key of [...SIGNED_IN_LOCAL_KEYS, 'coach-settings-config-cache:head-coach', 'yc.teamOwnerId']) {
       expect(localStorage.getItem(key)).withContext(key).toBeNull();
     }
     for (const key of ['userId', 'username', 'roles']) {

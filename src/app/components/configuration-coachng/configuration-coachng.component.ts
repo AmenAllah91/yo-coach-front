@@ -41,6 +41,7 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { emailChangeCode, emailChangeErrorText, emailFieldError, passwordChangeRefusal, passwordFormErrors } from '@shared/account-form-rules';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
 /** The tabs saved by the page's one « Enregistrer » (the others have their own actions: billing, ChatGPT / Claude). */
@@ -477,7 +478,7 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     });
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/'); }
 
   private async loadCurrentUserProfile(): Promise<void> {
     const account = await this.authService.getCurrentUserDetails();

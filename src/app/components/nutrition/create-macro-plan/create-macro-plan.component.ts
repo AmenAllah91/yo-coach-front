@@ -41,6 +41,7 @@ import { MacroGrams, nutritionDayLocked } from '../nutrition-scale';
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { NutritionMealCopy } from '../nutrition-meal-copy';
 import { mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-create-macro-plan',
@@ -901,6 +902,6 @@ export class CreateMacroPlanComponent implements OnInit, OnDestroy, DoCheck, Aft
 
   /** Standard application back action used by the shared Workout/Nutrition header. */
   goBack(): void {
-    if (!this.clientMode.goBack()) window.history.back();
+    if (!this.clientMode.goBack()) goBackInApp('/nutrition/plans');
   }
 }

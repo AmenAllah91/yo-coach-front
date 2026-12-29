@@ -11,6 +11,7 @@ import {
 } from '../models/website-design';
 import { trackMetaPixelEvent } from '../models/meta-pixel';
 import { PageLanguage, pageDirection, pageLanguage, pageTranslateProviders, usePageLanguage } from '../models/page-language';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 interface SocialEntry { key: keyof SocialLinks; url: string; label: string; }
 
@@ -190,7 +191,7 @@ export class CoachLandingPreviewComponent implements OnChanges {
   get year(): number { return new Date().getFullYear(); }
 
   closePreview(): void {
-    if (!this.publicMode) this.location.back();
+    if (!this.publicMode) goBackInApp('/websites/create');
   }
 
   getStars(count: number): string[] {

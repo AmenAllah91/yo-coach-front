@@ -184,6 +184,21 @@ describe('CoachDashboardComponent', () => {
     expect(text()).toContain('CDASH.KPI.ADHERENCE_NONE');
   });
 
+  // Équipe 2026-12-29: an assistant without « Entraînement » sees no adherence (the server sends empty numbers then).
+  it('hides the adherence in a team space without « Entraînement », and never shows « 0 % » for nothing planned', () => {
+    const space = TestBed.inject(TeamSpaceService);
+    spyOn(space, 'isTeamSpace').and.returnValue(true);
+    spyOn(space, 'canRead').and.callFake((module) => module !== 'TRAINING');
+    create(summary({ adherence: { done: 0, planned: 0, rate: null, previousRate: null } }));
+    expect(component.showAdherence).toBeFalse();
+    expect(text()).not.toContain('CDASH.KPI.ADHERENCE');
+    expect(text()).not.toContain('%');
+    expect(component.alertTypes).not.toContain('LOW_ADHERENCE');
+
+    create(summary({ adherence: { done: 0, planned: 0, rate: 0, previousRate: 0 } }));
+    expect(component.adherenceRate).toBeNull();
+  });
+
   it('opens the requests tab and the prospects page instead of a drawer', () => {
     create(summary());
     const router = TestBed.inject(Router);

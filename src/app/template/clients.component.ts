@@ -38,6 +38,7 @@ import {
   chunk,
   sortClientList,
 } from './client-list-order';
+import { goBackInApp } from '../service/back-navigation.service';
 
 interface StatusCountResponse {
   active: number;
@@ -457,7 +458,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   async loadClients() {
@@ -883,10 +884,25 @@ export class ClientsComponent implements OnInit, OnDestroy {
     return client.id ? this.clientStats.get(client.id) : undefined;
   }
 
+  /**
+   * Équipe 2026-12-29: adherence counts workouts (done / planned). In a head coach's space, an assistant whose
+   * « Entraînement » is « Aucun » does not see the column (the server sends empty numbers then).
+   */
+  get showAdherence(): boolean {
+    return this.teamSpaceState.canRead('TRAINING');
+  }
+
+  /** The rate shown; null when nothing was planned (« — », never « 0 % »). */
+  adherenceRate(stats: DashboardClientStats | undefined): number | null {
+    if (!stats?.planned) return null;
+    return stats.rate ?? null;
+  }
+
   /** Red under 50 %, orange under 75 %, green from 75 % (same thresholds as the dashboard card). */
   adherenceLevel(stats: DashboardClientStats | undefined): 'low' | 'mid' | 'good' | 'none' {
-    if (stats?.rate == null) return 'none';
-    return stats.rate < 50 ? 'low' : stats.rate < 75 ? 'mid' : 'good';
+    const rate = this.adherenceRate(stats);
+    if (rate === null) return 'none';
+    return rate < 50 ? 'low' : rate < 75 ? 'mid' : 'good';
   }
 
   /** "Today", "Yesterday", "3 d ago" or "Never", by calendar day. */

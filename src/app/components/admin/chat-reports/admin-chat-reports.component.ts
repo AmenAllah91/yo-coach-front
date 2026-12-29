@@ -4,6 +4,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { ChatReport, ChatReportsService, ChatReportStatus } from 'app/service/chat-reports.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /**
  * « Signalements » (messages audit 2026-12-25, G5): what coaches and clients reported in a conversation, newest first.
@@ -39,7 +40,7 @@ export class AdminChatReportsComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
-  back(): void { this.location.back(); }
+  back(): void { goBackInApp('/'); }
 
   setFilter(value: ChatReportStatus | ''): void {
     if (this.filter === value) return;

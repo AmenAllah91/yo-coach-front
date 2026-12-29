@@ -26,6 +26,7 @@ import { AuthorTagComponent } from '@shared/components/team-library/author-tag.c
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 @Component({
   selector: 'app-exercise-library',
@@ -703,7 +704,7 @@ export class ExerciseLibraryComponent implements OnInit, OnDestroy, LeavesUnsave
   }
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/coach-dashboard');
   }
 
   private hideLayoutBackButton(): void {

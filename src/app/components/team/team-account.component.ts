@@ -21,6 +21,7 @@ import {
   passwordChangeRefusal,
   passwordFormErrors,
 } from '@shared/account-form-rules';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 /**
  * « Mon compte » of an assistant in a head coach's space (audit équipe 2026-12-28, point 1). Réglages are the head
@@ -109,7 +110,7 @@ export class TeamAccountComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     if (this.embedded) this.back.emit();
-    else this.location.back();
+    else goBackInApp('/');
   }
 
   // ── Names (Équipe 2026-12-29): PUT /api/users/me/names, then the menu shows the new name ──

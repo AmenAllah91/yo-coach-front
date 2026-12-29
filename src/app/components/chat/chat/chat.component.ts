@@ -28,6 +28,7 @@ import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
 import { YoMateService } from '../../../service/yomate.service';
+import { canGoBackInApp, goBackInApp } from '../../../service/back-navigation.service';
 /** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
 export interface Client { id: string; name: string; avatar: string; active?: boolean; }
 export interface Member { id: string; name: string; avatar: string; }
@@ -402,7 +403,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/');
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -2127,7 +2128,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   }
 
   clientBack(): void {
-    if (this.clientOpenedDirectly) { window.history.back(); return; }
+    // Équipe 2026-12-29: opened from outside (notification, e-mail, reload): the list of conversations, never another site.
+    if (this.clientOpenedDirectly && canGoBackInApp()) { goBackInApp('/'); return; }
     this.selectedConv = null;
     this.displayMessages = [];
     this.chatService.notifyConversationOpened(null);

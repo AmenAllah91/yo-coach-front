@@ -7,6 +7,7 @@ import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Subject, debounceTime, distinctUntilChanged, switchMap, tap, catchError, of } from 'rxjs';
 import { AdminHistoryService, AdminHistoryEntry, AdminHistoryPage } from '../../../service/admin-history.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 @Component({selector:'app-admin-history',standalone:true,imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule],
   templateUrl:'./admin-history.component.html',styleUrl:'./admin-history.component.scss'})
 export class AdminHistoryComponent implements OnInit {
@@ -18,7 +19,7 @@ export class AdminHistoryComponent implements OnInit {
     takeUntilDestroyed(this.destroyRef)).subscribe(data=>{this.result=data;this.loading=false;});
     this.search$.pipe(debounceTime(300),distinctUntilChanged(),takeUntilDestroyed(this.destroyRef)).subscribe(()=>this.apply());}
   search(value:string){this.filters.search=value;this.search$.next(value);}
-  apply(){this.filters.page=0;this.refresh();}refresh(){this.reload$.next();}back(){this.location.back();}
+  apply(){this.filters.page=0;this.refresh();}refresh(){this.reload$.next();}back(){goBackInApp('/');}
   reset(){this.filters={search:'',action:'',page:0,size:10};this.refresh();}page(delta:number){this.filters.page+=delta;this.refresh();}
   changes(e:AdminHistoryEntry){return [...new Set([...Object.keys(e.oldValues||{}),...Object.keys(e.newValues||{})])]
     .filter(key=>e.oldValues?.[key]!==e.newValues?.[key]).map(key=>({key,before:e.oldValues?.[key],after:e.newValues?.[key]}));}

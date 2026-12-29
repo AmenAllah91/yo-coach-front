@@ -19,6 +19,7 @@ import { AddClientModalComponent } from '../../clients/add-client-modal/add-clie
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { formatLeadAnswer } from '../models/lead-answers';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type StatusFilter = LeadStatus | '';
 type SourceFilter = LeadSource | '';
@@ -98,7 +99,7 @@ export class WebsiteLeadsComponent implements OnInit, OnDestroy {
     if (this.openedLead) document.body.style.overflow = '';
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   get hasFilters(): boolean {
     return !!this.searchTerm.trim() || !!this.status || !!this.source;

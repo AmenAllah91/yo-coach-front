@@ -205,8 +205,9 @@
     <div class="clients-table" *ngIf="!showInvited && !showRequests">
       <div class="table-header">
         <div class="col-client">{{ 'CLIENT' | translate }}</div>
-        <div class="col-workouts client-stats-head">
-          <span>{{ 'CLIENT_ADHERENCE' | translate }}</span>
+        <!-- Équipe 2026-12-29: no adherence (workouts) for an assistant without « Entraînement ». -->
+        <div class="col-workouts client-stats-head" [class.client-stats--single]="!showAdherence">
+          <span *ngIf="showAdherence">{{ 'CLIENT_ADHERENCE' | translate }}</span>
           <span>{{ 'LAST_ACTIVITY' | translate }}</span>
         </div>
         <div class="col-status">{{ 'STATUS' | translate }}</div>
@@ -250,10 +251,10 @@
           </div>
 
           <div class="col-workouts">
-            <div class="client-stats" *ngIf="statsOf(client) as stats; else statsPending">
-              <span class="stat-adherence" [attr.data-level]="adherenceLevel(stats)"
+            <div class="client-stats" [class.client-stats--single]="!showAdherence" *ngIf="statsOf(client) as stats; else statsPending">
+              <span class="stat-adherence" *ngIf="showAdherence" [attr.data-level]="adherenceLevel(stats)"
                     [title]="stats.planned ? ('CLIENT_ADHERENCE_DETAIL' | translate: { done: stats.done, planned: stats.planned }) : ('CLIENT_ADHERENCE_NONE' | translate)">
-                <ng-container *ngIf="stats.rate !== null; else noRate">{{ stats.rate }} %</ng-container>
+                <ng-container *ngIf="adherenceRate(stats) !== null; else noRate">{{ adherenceRate(stats) }} %</ng-container>
                 <ng-template #noRate>—</ng-template>
               </span>
               <span class="stat-last" [class.stat-last--late]="lastActivityLate(stats)">{{ lastActivityLabel(stats) }}</span>
