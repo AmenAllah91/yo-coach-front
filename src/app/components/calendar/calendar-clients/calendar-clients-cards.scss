@@ -39,6 +39,9 @@
   color: light-dark(#0f172a, #e8ecf6); font: inherit; font-size: 13.5px; text-align: start; cursor: pointer; }
 .wr-menu__item:hover { background: light-dark(#f1f5f9, #1a2842); }
 .wr-menu__ico { font-size: 17px; }
+/* « Retirer ce programme » (2026-12-29): the last line, red, apart from the others. */
+.wr-menu__item.is-danger { margin-top: 4px; border-top: 1px solid light-dark(#eef1f5, #1f2c42); border-radius: 0 0 8px 8px; padding-top: 11px; color: light-dark(#e11d48, #ff6b81); }
+.wr-menu__item.is-danger:hover { background: light-dark(#fff1f3, #3d1a22); }
 .wr-card .wr-card__title { padding-inline-end: 20px; }
 
 /* Picking a day: the days that can be chosen stand out. */

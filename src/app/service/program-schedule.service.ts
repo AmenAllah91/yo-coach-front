@@ -230,6 +230,15 @@ export class ProgramScheduleService {
     return this.http.post<ShiftResult>(`${this.url}/shift`, { type: kind, programId, from, days }, { headers: SKIP_LOADER });
   }
 
+  /**
+   * « Arrêter aujourd'hui » (2026-12-29): a program the client already followed (it cannot be removed) ends today, what
+   * the client did stays; `undoId`: « Annuler » for 15 s. 409 PROGRAM_NOTHING_TO_STOP: nothing left to stop.
+   */
+  stop(kind: ProgramKind, programId: string): Observable<ShiftResult> {
+    return this.http.post<ShiftResult>(`${this.url}/stop`, { type: kind, programId },
+      { headers: { ...SKIP_LOADER, 'X-Skip-Toast': 'true' } });
+  }
+
   undo(undoId: string): Observable<{ removed: number; restored: number }> {
     return this.http.post<{ removed: number; restored: number }>(`${this.url}/undo/${undoId}`, {}, { headers: SKIP_LOADER });
   }

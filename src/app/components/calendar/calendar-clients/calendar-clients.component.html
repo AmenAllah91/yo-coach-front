@@ -750,7 +750,7 @@
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
         <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('workout') && entry.item.programId" (click)="removeFrom('workout', entry.item)">
-          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CLIENT_PROGRAMS.REMOVE_PROGRAM' | translate }}
         </button>
       </div>
     </article>
@@ -796,7 +796,7 @@
           {{ 'CALENDAR_SHIFT' | translate }}
         </button>
         <button type="button" class="dp-button dp-button--danger" *ngIf="canWrite('nutrition') && entry.item.programId" (click)="removeFrom('nutrition', entry.item)">
-          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CALENDAR_REMOVE_PROGRAM' | translate }}
+          <span class="material-icons" aria-hidden="true">delete_outline</span>{{ 'CLIENT_PROGRAMS.REMOVE_PLAN' | translate }}
         </button>
       </div>
     </article>
@@ -921,7 +921,7 @@
       <span class="material-icons" aria-hidden="true">more_vert</span>
     </button>
     <div class="wr-menu__list" role="menu" *ngIf="isMenuOpen(item)">
-      <button type="button" role="menuitem" class="wr-menu__item" *ngFor="let entry of cardMenuItems(kind, item, inDay)" (click)="cardAction(entry.type, kind, date, item)">
+      <button type="button" role="menuitem" class="wr-menu__item" [class.is-danger]="entry.danger" *ngFor="let entry of cardMenuItems(kind, item, inDay)" (click)="cardAction(entry.type, kind, date, item)">
         <span class="material-icons wr-menu__ico" aria-hidden="true">{{ entry.icon }}</span>{{ entry.label }}
       </button>
     </div>
