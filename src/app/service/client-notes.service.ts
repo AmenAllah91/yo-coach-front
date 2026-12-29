@@ -9,6 +9,8 @@ export interface ClientNote {
   text: string;
   createdAt: string;
   updatedAt?: string;
+  /** Who wrote it (team of coaches, 2026-12-28): empty = the head coach; otherwise the assistant's account id. */
+  authorId?: string | null;
 }
 
 /**

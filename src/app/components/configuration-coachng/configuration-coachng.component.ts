@@ -38,7 +38,7 @@ import { CoachSubscriptionStateService } from 'app/service/coach-subscription-st
 import { enOrAr, isRtlLang } from '@shared/i18n/app-lang';
 import { INACTIVE_DAY_CHOICES, MAX_REST_SECONDS, PROGRAM_WEEK_CHOICES } from '@shared/models/coach-defaults';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
-import { tooManyPasswordAttemptsText } from '@shared/password-attempts';
+import { emailChangeCode, emailChangeErrorText, emailFieldError, passwordChangeRefusal, passwordFormErrors } from '@shared/account-form-rules';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 
 type SettingsTab = 'account' | 'publicProfile' | 'password' | 'plan' | 'aiConnect' | 'notifications' | 'automaticMessages' | 'preferences';
@@ -1013,9 +1013,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
     if (!lastName) errors.lastName = this.translate.instant('ACCOUNT_LAST_NAME_REQUIRED');
     else if (lastName.length > 100) errors.lastName = this.translate.instant('ACCOUNT_LAST_NAME_MAX_LENGTH');
 
-    if (!email) errors.email = this.translate.instant('ACCOUNT_EMAIL_REQUIRED');
-    else if (email.length > 254) errors.email = this.translate.instant('ACCOUNT_EMAIL_MAX_LENGTH');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = this.translate.instant('ACCOUNT_EMAIL_INVALID');
+    const emailError = emailFieldError(email, this.translate); // shared with « Mon compte » (2026-12-28)
+    if (emailError) errors.email = emailError;
 
     return { ...errors, ...this.accountServerErrors };
   }
@@ -1025,23 +1024,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   get passwordValidationErrors(): Partial<Record<'oldPassword' | 'newPassword' | 'confirmPassword', string>> {
-    const errors: Partial<Record<'oldPassword' | 'newPassword' | 'confirmPassword', string>> = {};
-    const { oldPassword, newPassword, confirmPassword } = this.passwordFormModel;
-    const commonPasswords = new Set(['password', 'password123', '12345678', '123456789', '1234567890', 'qwerty123', 'azerty123']);
-
-    if (!oldPassword) errors.oldPassword = this.translate.instant('PASSWORD_CURRENT_REQUIRED');
-    if (this.currentPasswordServerError) errors.oldPassword = this.currentPasswordServerError;
-
-    if (!newPassword) errors.newPassword = this.translate.instant('PASSWORD_NEW_REQUIRED');
-    else if (newPassword.length < 10) errors.newPassword = this.translate.instant('PASSWORD_MIN_LENGTH_10');
-    else if (newPassword.length > 128) errors.newPassword = this.translate.instant('PASSWORD_MAX_LENGTH_128');
-    else if (newPassword === oldPassword) errors.newPassword = this.translate.instant('PASSWORD_MUST_DIFFER');
-    else if (commonPasswords.has(newPassword.toLowerCase())) errors.newPassword = this.translate.instant('PASSWORD_TOO_COMMON');
-
-    if (!confirmPassword) errors.confirmPassword = this.translate.instant('PASSWORD_CONFIRM_REQUIRED');
-    else if (confirmPassword !== newPassword) errors.confirmPassword = this.translate.instant('PASSWORDS_DO_NOT_MATCH');
-
-    return errors;
+    // The same checks as « Mon compte » of an assistant (2026-12-28).
+    return passwordFormErrors(this.passwordFormModel, this.currentPasswordServerError, this.translate);
   }
 
   get passwordSaveDisabled(): boolean {
@@ -1143,15 +1127,10 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
       },
       error: (error) => {
         this.isChangingPassword = false;
-        const details = JSON.stringify(error?.error ?? error ?? '').toLowerCase();
-        const tooMany = tooManyPasswordAttemptsText(error, this.translate);
-        if (tooMany) {
-          this.passwordError = tooMany;
-        } else if (details.includes('current password is incorrect')) {
-          this.currentPasswordServerError = this.translate.instant('PASSWORD_CURRENT_INCORRECT');
-        } else {
-          this.passwordError = this.translate.instant('PASSWORD_CHANGE_ERROR');
-        }
+        // Too many tries, a wrong current password, anything else: the same texts as « Mon compte » (2026-12-28).
+        const refusal = passwordChangeRefusal(error, this.translate);
+        if (refusal.currentPassword) this.currentPasswordServerError = refusal.currentPassword;
+        else this.passwordError = refusal.message ?? '';
       },
     });
   }
@@ -1286,21 +1265,12 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
   }
 
   private serverCode(error: any): string {
-    return String(error?.error?.code ?? '');
+    return emailChangeCode(error);
   }
 
-  /** The text of a refusal of the change of address (codes of the server, see EmailChangeService). */
+  /** The text of a refusal of the change of address (shared with « Mon compte » since 2026-12-28). */
   private emailChangeError(error: any): string {
-    const keys: Record<string, string> = {
-      EMAIL_IN_USE: 'ACCOUNT_EMAIL_IN_USE',
-      EMAIL_INVALID: 'ACCOUNT_EMAIL_INVALID',
-      EMAIL_CODE_REQUIRED: 'EMAIL_CODE_REQUIRED',
-      EMAIL_CODE_EXPIRED: 'EMAIL_CODE_EXPIRED',
-      EMAIL_CODE_LIMIT: 'EMAIL_CODE_LIMIT',
-      EMAIL_CODE_NOT_SENT: 'EMAIL_CODE_NOT_SENT',
-      TOO_MANY_EMAIL_CODES: 'PLEASE_TRY_AGAIN_LATER',
-    };
-    return this.translate.instant(keys[this.serverCode(error)] || 'ACCOUNT_EMAIL_CHANGE_FAILED');
+    return emailChangeErrorText(error, this.translate);
   }
 
   private startEmailChangeCountdown(seconds: number): void {

@@ -2,6 +2,7 @@ import { SimpleChange } from '@angular/core';
 import { Subject } from 'rxjs';
 import { ClientNote } from 'app/service/client-notes.service';
 import { ClientNotesComponent } from './client-notes.component';
+import { TeamSpaceService } from 'app/service/team-space.service';
 
 /**
  * 2026-12-24: the private notes follow the client shown. Going to another client empties the list and the note being
@@ -97,5 +98,51 @@ describe('ClientNotesComponent (changing client)', () => {
     answers['delete:n1'].error({ status: 500 });
 
     expect(c.notes).toEqual([]);
+  });
+});
+
+/** Audit équipe 2026-12-28: in a head coach's space, an assistant changes only his own notes; « Lecture » = none. */
+describe('ClientNotesComponent (team space)', () => {
+  const note = (id: string, authorId: string | null) =>
+    ({ id, clientId: 'c1', text: 'Genou', createdAt: '2026-12-20T10:00:00Z', authorId }) as ClientNote;
+
+  function build(level: 'READ' | 'EDIT') {
+    localStorage.setItem('yc.teamOwnerId', 'owner-1');
+    localStorage.setItem('yc.teamMe', JSON.stringify({ ownSpace: false, teams: [{ ownerId: 'owner-1', ownerName: 'Héla',
+      scope: 'ALL', permissions: { NOTES: level } }] }));
+    sessionStorage.setItem('actorId', 'assistant-1');
+    TeamSpaceService.resetTabForTests();
+    const translate = { instant: (key: string) => key, currentLang: 'fr' };
+    return new ClientNotesComponent({} as any, {} as any, {} as any, translate as any);
+  }
+
+  afterEach(() => {
+    localStorage.removeItem('yc.teamOwnerId');
+    localStorage.removeItem('yc.teamMe');
+    sessionStorage.removeItem('actorId');
+    TeamSpaceService.resetTabForTests();
+  });
+
+  it('« Modification »: only the notes he wrote (none of the head coach, none of another assistant)', () => {
+    const c = build('EDIT');
+    expect(c.readOnly).toBeFalse();
+    expect(c.canChange(note('n1', 'assistant-1'))).toBeTrue();
+    expect(c.canChange(note('n2', null))).toBeFalse();
+    expect(c.canChange(note('n3', 'assistant-2'))).toBeFalse();
+  });
+
+  it('« Lecture »: nothing to add, change or delete', () => {
+    const c = build('READ');
+    expect(c.readOnly).toBeTrue();
+    expect(c.canChange(note('n1', 'assistant-1'))).toBeFalse();
+  });
+
+  it('the head coach in his own space: every note', () => {
+    TeamSpaceService.resetTabForTests();
+    const translate = { instant: (key: string) => key, currentLang: 'fr' };
+    const c = new ClientNotesComponent({} as any, {} as any, {} as any, translate as any);
+    expect(c.readOnly).toBeFalse();
+    expect(c.canChange(note('n2', null))).toBeTrue();
+    expect(c.canChange(note('n3', 'assistant-2'))).toBeTrue();
   });
 });

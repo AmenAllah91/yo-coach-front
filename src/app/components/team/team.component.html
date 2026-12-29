@@ -71,7 +71,9 @@
             </span>
           </div>
           <div class="col-status">
-            <span class="status-badge" [attr.data-status]="m.status">{{ ('COACH_TEAM_STATUS_' + m.status) | translate }}</span>
+            <!-- An invitation past its date: « Expirée », with « Renvoyer » kept in Actions (2026-12-28). -->
+            <span class="status-badge" [attr.data-status]="statusOf(m)"
+                  [title]="isExpired(m) ? ('COACH_TEAM_INVITE_EXPIRED_HINT' | translate) : null">{{ ('COACH_TEAM_STATUS_' + statusOf(m)) | translate }}</span>
           </div>
           <div class="col-scope">
             <i-feather name="users" aria-hidden="true"></i-feather>

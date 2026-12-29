@@ -142,6 +142,8 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
   &[data-status='ACTIVE'] { background: $success-soft; color: $on-success; }
   &[data-status='INVITED'] { background: $brand-soft; color: $on-brand; }
   &[data-status='SUSPENDED'] { background: $warn-soft; color: $on-warn; }
+  // An invitation past its date (2026-12-28): grey, like something that waits for nothing.
+  &[data-status='EXPIRED'] { background: light-dark(#f1f5f9, #0c1526); color: $muted; }
 }
 
 .col-scope {

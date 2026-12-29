@@ -21,7 +21,7 @@
     <!-- 2026-11-23: a former client (joined another coach...) cannot be reactivated, only removed from the list -->
     <ng-container *ngIf="!clientFormer; else formerClientNotice">
       {{ 'ARCHIVED_CLIENT_NOTICE' | translate }}
-      <button type="button" (click)="fileActions?.ask('ACTIVE')">{{ 'REACTIVATE_CLIENT' | translate }}</button>
+      <button type="button" *ngIf="!teamSpace.isTeamSpace()" (click)="fileActions?.ask('ACTIVE')">{{ 'REACTIVATE_CLIENT' | translate }}</button>
     </ng-container>
     <ng-template #formerClientNotice>
       <!-- 2026-12-24: the server sends a former coach the name and what was kept only (no e-mail, phone, weight…). -->
@@ -140,7 +140,8 @@
         <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
-        <button class="hero-btn hero-btn--primary" type="button" (click)="openChatPanel()">
+        <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
+        <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
         </button>
         <!-- Archive, reactivate or remove, as from the client list (2026-12-09) -->
@@ -258,9 +259,12 @@
         <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
           {{ 'TASKS' | translate }}
         </button>
+        <!-- The clients' payments are the head coach's (audit équipe 2026-12-28): no tab in a team space. -->
+        <ng-container *ngIf="!teamSpace.isTeamSpace()">
         <button *ifFeatureOn="'feature.client_payments'" type="button" class="tab-link" [class.active]="activeTab === 'payments'" (click)="setTab('payments')">
           {{ 'PAY_TAB' | translate }}
         </button>
+        </ng-container>
       </nav>
       <!-- Web only: hidden on small screens (see .stats-toggle-btn in the scss). -->
       <button
@@ -287,6 +291,9 @@
       </button>
     </nav>
   </div>
+
+  <!-- Audit équipe 2026-12-28: an assistant who may only read the open tab's part is told so above it, at once. -->
+  <app-team-read-only-banner [modules]="activeTabModules"></app-team-read-only-banner>
 
   <div class="tab-content">
     <div
@@ -713,12 +720,13 @@
             <span *ngIf="isSendingPaused" class="ck-plan__paused">· {{ 'CIWHEN.PAUSED_LINE' | translate }}</span>
             <span *ngIf="!isSendingPaused && isRepeating(s) && plannedSendDate(s) as next" class="ck-plan__next">· {{ 'PROFILE_CHECKINS.SUMMARY_NEXT_SEND' | translate: { date: next } }}</span>
             <span aria-hidden="true">·</span>
-            <button type="button" class="ck-link" (click)="editPlanned = s">{{ 'CIWHEN.MODIFY' | translate }}</button>
+            <button type="button" class="ck-link" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="editPlanned = s">{{ 'CIWHEN.MODIFY' | translate }}</button>
             <span aria-hidden="true">·</span>
-            <button type="button" class="ck-link" (click)="openDeleteScheduled(s, $event)">{{ 'CIWHEN.STOP' | translate }}</button>
+            <button type="button" class="ck-link" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openDeleteScheduled(s, $event)">{{ 'CIWHEN.STOP' | translate }}</button>
           </p>
         </div>
-        <button type="button" class="btn-add-checkin" (click)="openCheckinModal(); $event.stopPropagation()">
+        <!-- Audit équipe 2026-12-28: « Questionnaires » in « Lecture » = nothing sent, reminded or changed from here. -->
+        <button type="button" class="btn-add-checkin" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openCheckinModal(); $event.stopPropagation()">
           <i class="fas fa-plus"></i>
           <span>{{ 'PROFILE_CHECKINS.SEND_CHECKIN' | translate }}</span>
         </button>
@@ -785,15 +793,15 @@
                 <!-- Not answered yet: remind (late or missed) and withdraw (sent by mistake) without opening it -->
                 <div class="ck-item__actions" *ngIf="item.kind === 'late' || item.kind === 'due' || item.kind === 'missed'">
                   <button *ngIf="item.kind !== 'due'" type="button" class="ck-nudge"
-                          [disabled]="nudgedToday(item.assignment) || nudgingId === item.assignment.id"
-                          [title]="(nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
+                          [disabled]="trackingLocked || nudgedToday(item.assignment) || nudgingId === item.assignment.id"
+                          [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : ((nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate)"
                           (click)="nudgeAssignment(item.assignment, $event)">
                     <i class="fas" [class.fa-bell]="!nudgedToday(item.assignment)" [class.fa-check]="nudgedToday(item.assignment)"></i>
                     {{ (nudgedToday(item.assignment) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
                   </button>
                   <!-- G5 2026-12-25: never on a check-in holding the client's answers (sent back for a correction) -->
-                  <button *ngIf="!hasAnswers(item.assignment)" type="button" class="ck-withdraw"
-                          [title]="'PROFILE_CHECKINS.WITHDRAW' | translate"
+                  <button *ngIf="!hasAnswers(item.assignment)" type="button" class="ck-withdraw" [disabled]="trackingLocked"
+                          [title]="(trackingLocked ? 'COACH_TEAM_READ_ONLY_HINT' : 'PROFILE_CHECKINS.WITHDRAW') | translate"
                           (click)="askWithdraw(item.assignment, $event)">
                     <i class="fas fa-trash-alt" aria-hidden="true"></i>
                     {{ 'PROFILE_CHECKINS.WITHDRAW_SHORT' | translate }}
@@ -824,7 +832,7 @@
                     <ng-container *ngTemplateOutlet="checkinRow; context: { $implicit: item }"></ng-container>
                   </ng-container>
                 </div>
-                <button *ngIf="withdrawableMissed.length" type="button" class="ck-link ck-link--danger" (click)="askWithdraw('missed', $event)">
+                <button *ngIf="withdrawableMissed.length" type="button" class="ck-link ck-link--danger" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="askWithdraw('missed', $event)">
                   {{ 'PROFILE_CHECKINS.WITHDRAW_ALL' | translate }}
                 </button>
               </ng-container>
@@ -873,26 +881,26 @@
                 </div>
                 <div class="ck-pane__actions" *ngIf="current.status === 'ASSIGNED' || current.status === 'OPENED'">
                   <button type="button" class="ck-nudge"
-                          [disabled]="nudgedToday(current) || nudgingId === current.id"
-                          [title]="(nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate"
+                          [disabled]="trackingLocked || nudgedToday(current) || nudgingId === current.id"
+                          [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : ((nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGE_ALREADY' : 'PROFILE_CHECKINS.NUDGE_HINT') | translate)"
                           (click)="nudgeAssignment(current, $event)">
                     <i class="fas" [class.fa-bell]="!nudgedToday(current)" [class.fa-check]="nudgedToday(current)"></i>
                     {{ (nudgedToday(current) ? 'PROFILE_CHECKINS.NUDGED' : 'PROFILE_CHECKINS.NUDGE') | translate }}
                   </button>
-                  <button type="button" class="ck-withdraw ck-action" (click)="openDateEdit(current)" [class.is-on]="checkinEdit === 'date'">
+                  <button type="button" class="ck-withdraw ck-action" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openDateEdit(current)" [class.is-on]="checkinEdit === 'date'">
                     <i class="far fa-calendar-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.CHANGE_DATE' | translate }}
                   </button>
-                  <button *ngIf="!hasAnswers(current)" type="button" class="ck-withdraw" (click)="askWithdraw(current, $event)">
+                  <button *ngIf="!hasAnswers(current)" type="button" class="ck-withdraw" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="askWithdraw(current, $event)">
                     <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.WITHDRAW' | translate }}
                   </button>
                 </div>
                 <!-- Answered: send it back to correct, or put a reviewed one back to review -->
                 <div class="ck-pane__actions" *ngIf="current.status === 'SUBMITTED' || current.status === 'REVIEWED'">
-                  <button type="button" class="ck-withdraw ck-action" (click)="openCorrectionEdit()" [class.is-on]="checkinEdit === 'correction'">
+                  <button type="button" class="ck-withdraw ck-action" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openCorrectionEdit()" [class.is-on]="checkinEdit === 'correction'">
                     <i class="fas fa-undo-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.ASK_CORRECTION' | translate }}
                   </button>
                   <button *ngIf="current.status === 'REVIEWED'" type="button" class="ck-withdraw ck-action"
-                          [disabled]="checkinEditBusy" (click)="unreviewCheckin(current)">
+                          [disabled]="trackingLocked || checkinEditBusy" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="unreviewCheckin(current)">
                     <i class="fas fa-redo-alt" aria-hidden="true"></i> {{ 'PROFILE_CHECKINS.UNREVIEW' | translate }}
                   </button>
                 </div>
@@ -991,7 +999,7 @@
     >
       <app-body-measurements
         [clientId]="clientId"
-        [allowAdd]="true"
+        [allowAdd]="!trackingLocked"
         [allowDelete]="false"
         [targetWeight]="clientTargetWeight"
       ></app-body-measurements>
@@ -1017,7 +1025,7 @@
     </div>
 
     <ng-container *ifFeatureOn="'feature.client_payments'">
-    <div class="tab-pane" *ngIf="isTabOpened('payments')" [class.active]="activeTab === 'payments'">
+    <div class="tab-pane" *ngIf="isTabOpened('payments') && !teamSpace.isTeamSpace()" [class.active]="activeTab === 'payments'">
       <app-client-payments-tab [archived]="clientArchived" [clientId]="clientId" [clientName]="client?.firstName || fullName"></app-client-payments-tab>
     </div>
     </ng-container>
