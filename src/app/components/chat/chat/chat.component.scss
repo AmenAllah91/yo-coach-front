@@ -4049,3 +4049,22 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-typing__dots i { animation: none; opacity: 0.7; }
 }
+
+/* 2026-12-29: a client who opens the header bubble gets this layout (panelMode), so their send button was the
+   coach's « Nuit lumineuse » one. It now looks like the one of their Messages page (.cc-send): grey while empty,
+   the coach's Branding color (--yc-primary) as soon as there is something to send. Keep after the rules above. */
+.chat-send-btn.chat-send-btn--client {
+  width: 42px;
+  height: 42px;
+  background: light-dark(#e9ecf1, #1b2a45);
+  box-shadow: none;
+  color: var(--yc-text-hint);
+}
+.chat-send-btn.chat-send-btn--client:disabled { opacity: 1; }
+.chat-send-btn.chat-send-btn--client i-feather { width: 18px; height: 18px; }
+.chat-send-btn.chat-send-btn--client.active:not(:disabled),
+.chat-send-btn.chat-send-btn--client.active:not(:disabled):hover {
+  background: var(--yc-primary);
+  box-shadow: none;
+  color: #fff;
+}
