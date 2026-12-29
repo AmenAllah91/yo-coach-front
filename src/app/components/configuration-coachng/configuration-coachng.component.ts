@@ -1436,7 +1436,8 @@ export class ConfigurationCoachngComponent implements OnInit, OnDestroy, LeavesU
         console.error('[ACCOUNT] Account deletion failed', err);
         this.isDeletingAccount = false;
         this.showDeleteAccountModal = false;
-        this.showPopup('error');
+        // Audit 2026-12-29 (G2): the subscription could not be stopped, so the account was kept: say so.
+        this.showPopup('error', err?.error?.code === 'ACCOUNT_CLOSURE_FAILED' ? 'DELETE_ACCOUNT_BILLING_FAILED' : undefined);
       },
     });
   }

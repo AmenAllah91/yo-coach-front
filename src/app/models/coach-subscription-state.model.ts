@@ -7,8 +7,18 @@ export interface CoachSubscriptionState {
   /** Null when the coach has no subscription. */
   status?: CoachSubscriptionStatus | null;
   readOnly: boolean;
-  /** 2026-12-18: personal invitation (access offered by YoCoach): shown as « Invité » only, nothing promised after. */
+  /**
+   * An offered period is running (it decides the rights). 2026-12-18: personal invitation shown as « Invité » only;
+   * since the audit of 2026-12-29 (G3) the screens go by {@link isInvitedCoach}, not by this alone.
+   */
   complimentary?: boolean;
+  /** Audit 2026-12-29 (G3): why the access is offered (PAYMENT_INCIDENT included). */
+  complimentaryReason?: string | null;
+  /**
+   * Audit 2026-12-29 (G3, sent by YoSales): « Invité, rien à payer ». False for a paying coach given a free period, an
+   * invoice still to pay or a payment-incident access. Absent from an older server: {@link complimentary} decides.
+   */
+  invited?: boolean | null;
   trialEndsAt?: string | null;
   /** Days of trial left in the coach's time zone, today included (1 = last day, 0 = over). Null outside a trial. */
   trialDaysLeft?: number | null;
@@ -183,4 +193,14 @@ export interface CoachFeature {
   allowed: boolean;
   /** QUANTITY: allowed in the period (null = no limit). */
   limit?: number | null;
+}
+
+/**
+ * Audit 2026-12-29 (G3): the coach is shown « Invité, rien à payer » (no plan, no price, no invoices). Before, any
+ * offered period did it, so a paying coach given a free month or a coach during a payment incident lost the sight of
+ * his invoice to pay.
+ */
+export function isInvitedCoach(state: Pick<CoachSubscriptionState, 'complimentary' | 'invited'> | null | undefined): boolean {
+  if (!state?.complimentary) return false;
+  return state.invited ?? true;
 }
