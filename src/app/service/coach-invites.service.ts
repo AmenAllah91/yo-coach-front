@@ -33,6 +33,10 @@ export interface CoachInvite {
   foundingGiven?: boolean | null;
   /** 2026-12-18: the coach who signs up with it is a test account (no Founding number). */
   testAccount?: boolean;
+  /** 2026-12-28: Fenko credits offered at the sign-up (null: none). */
+  fenkoCredits?: number | null;
+  /** After the sign-up: false when the credits could not be given (offer them from the coach's page). */
+  fenkoCreditsGiven?: boolean | null;
 }
 
 export interface CoachInviteRequest {
@@ -45,6 +49,8 @@ export interface CoachInviteRequest {
   endDate: string | null;
   foundingCoach: boolean;
   testAccount: boolean;
+  /** 2026-12-28: administrators only (the server refuses it from the Support role). */
+  fenkoCredits: number | null;
 }
 
 /** What the sign-up page may know about a code (never who it was made for). */
@@ -56,6 +62,8 @@ export interface InviteCheck {
   duration?: InviteDuration;
   amount?: number | null;
   endDate?: string | null;
+  /** 2026-12-28: Fenko credits offered with the code. */
+  fenkoCredits?: number | null;
 }
 
 /** The sign-up link of a code, on this site. */

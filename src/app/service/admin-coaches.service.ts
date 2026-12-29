@@ -22,6 +22,10 @@ export interface AdminCoach {
   foundingCoachNumber?: number | null;
   /** Test account (2026-12-18): never counted in the Founding Coach numbers. */
   testAccount?: boolean;
+  /** Activité des coachs (2026-12-28): the last visit, site (WEB) or phone (APP), and the visits of the last 7 days. */
+  lastSeenAt?: string | null;
+  lastSeenChannel?: 'WEB' | 'APP' | null;
+  visits7Days?: number;
   subscription: {
     subscriptionId: number | null;
     status: string | null;
@@ -61,7 +65,9 @@ export interface CoachPage {
 }
 /** The number a coach would get (null: test account), and how many Founding Coaches would move back one place. */
 export interface FoundingPreview { number: number | null; test: boolean; already: boolean; movedBack: number; }
-export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string; page: number; size: number; }
+export interface CoachFilters { search: string; account: string; trial: string; planId: string; usage?: string; founding?: string;
+  /** 2026-12-28: '' = newest sign-up first, LAST_SEEN, TRIAL_END. */
+  sort?: string; page: number; size: number; }
 export interface CoachInvoice {
   id: number; amount: number; currency: string; status: string; invoiceDate: string | null;
   dueDate: string | null; planName: string | null;
@@ -95,7 +101,7 @@ export class AdminCoachesService {
   constructor(private http: HttpClient) {}
   list(filters: CoachFilters) {
     let params = new HttpParams().set('page', filters.page).set('size', filters.size);
-    for (const key of ['search', 'account', 'trial', 'planId', 'usage', 'founding'] as const) {
+    for (const key of ['search', 'account', 'trial', 'planId', 'usage', 'founding', 'sort'] as const) {
       if (filters[key]?.trim()) params = params.set(key, filters[key]!.trim());
     }
     return this.http.get<CoachPage>(this.url, { params });

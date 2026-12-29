@@ -199,7 +199,8 @@ a.pay-open { text-decoration: none; &:hover { color: #fff; } }
 }
 .pay-cell--amount { color: $ink !important; font-weight: 600; }
 .pay-method { display: inline; margin-inline-start: 8px; font-size: 12px; color: $muted; }
-.pay-cell--status { white-space: nowrap; }
+.pay-cell--status { white-space: normal; > * { white-space: nowrap; } }
+.pay-cell--client { min-width: 150px; }
 .pay-more { display: flex; margin: 14px auto 0; }
 
 /* Phone: each payment becomes a small card (client and amount, offer, status and date, actions), no sideways scrolling. */
@@ -235,3 +236,55 @@ a.pay-open { text-decoration: none; &:hover { color: #fff; } }
 .pay-test-warning { margin: 12px 0 0; }
 /* 2026-12-25: payments YoCoach cannot read, above the accounts. */
 .pay-to-verify { margin: 0 0 16px; }
+
+/* 2026-12-28: the rights the Stripe key still needs for automatic renewal and refunds. */
+.pay-rights {
+  margin: 12px 0 0; padding: 14px 16px; border-radius: 12px;
+  background: bx.$bx-warn-bg; border: 1px solid bx.$bx-warn-line; color: $ink; font-size: 13.5px; line-height: 1.5;
+  strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  p { margin: 0 0 6px; }
+  ul { margin: 4px 0 8px; padding-inline-start: 18px; }
+  li span { color: $muted; }
+}
+.pay-rights__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; .pay-button { text-decoration: none; } }
+.pay-rights-ok { display: flex; align-items: center; gap: 6px; margin: 10px 0 0;
+  i-feather { width: 15px; height: 15px; color: bx.$bx-ok; flex: none; } }
+
+/* 2026-12-28: what an offer gives at once. */
+.pay-offer__gives { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; font-size: 13px; color: $muted; line-height: 1.45;
+  i-feather { width: 14px; height: 14px; flex: none; margin-top: 2px; } span { overflow-wrap: anywhere; } }
+
+/* 2026-12-28: a box to tick with its explanation (offer window, promotion window). */
+.pay-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+  input { margin-top: 3px; flex: none; }
+  span { display: flex; flex-direction: column; gap: 2px; }
+  strong { font-size: 14px; font-weight: 650; }
+  small { font-size: 12.5px; color: $muted; line-height: 1.45; } }
+.pay-check__warn { color: bx.$bx-warn !important; }
+.pay-after { border: 1px solid $line; border-radius: 12px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  legend { padding: 0 6px; font-size: 13.5px; font-weight: 700; }
+  .pay-hint { margin: 0; } }
+.pay-choice { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px;
+  label { display: flex; align-items: center; gap: 8px; cursor: pointer; } }
+.pay-choice__item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; overflow-wrap: anywhere; }
+
+/* 2026-12-28: promotions. */
+.pay-promos { display: flex; flex-direction: column; gap: 10px; }
+.pay-promo {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  background: $surface; border: 1px solid $line; border-radius: 14px; padding: 14px 16px; box-shadow: bx.$bx-shadow;
+}
+.pay-promo--off { opacity: .7; }
+.pay-promo__main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pay-promo__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  strong { font-size: 14.5px; overflow-wrap: anywhere; } }
+.pay-promo__off { font-weight: 750; color: bx.$bx-ok; font-variant-numeric: tabular-nums; }
+.pay-promo__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: $muted; }
+.pay-promo__code { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: $ink; letter-spacing: .04em;
+  i-feather { width: 13px; height: 13px; } }
+
+/* 2026-12-28: the refund panel under a payment. */
+.pay-refund-row td { padding-top: 0 !important; }
+@container (max-width: 560px) {
+  .pay-table tr.pay-refund-row { display: block; padding-top: 0; }
+}

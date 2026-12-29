@@ -3190,6 +3190,8 @@ body.client-preview-open { overflow: hidden; }
 .ck-plan__paused { font-weight: 700; color: light-dark(#c2410c, #fdba74); }
 .ck-link { padding: 0; border: 0; background: none; color: light-dark(#168bb5, #52b8e4); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ck-link--danger { margin: 8px 12px 4px; color: light-dark(#b91c1c, #fca5a5); }
+/* Audit équipe 2026-12-28: « Questionnaires » in « Lecture » for an assistant. */
+.ck-link:disabled { opacity: .5; cursor: not-allowed; }
 .ck-top .btn-add-checkin { flex: 0 0 auto; margin-inline-start: auto; border-radius: 8px; }
 
 .ck-layout { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }

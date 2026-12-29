@@ -12,8 +12,9 @@ import {
   CoachOffer,
   PaymentAccount,
 } from 'app/service/client-payments.service';
-import { PaymentFormat, copyText, paymentStatusClass, paymentStatusKey } from '../../../payments/payment-format';
-import { CANCEL_PAYMENT_REQUEST_QUESTION } from '../../../payments/payment-questions';
+import { PaymentFormat, chargeErrorKey, copyText, paymentStatusClass, paymentStatusKey } from '../../../payments/payment-format';
+import { RefundFormComponent, refundableMinor } from '../../../payments/refund-form.component';
+import { CANCEL_PAYMENT_REQUEST_QUESTION, STOP_AUTO_RENEW_QUESTION } from '../../../payments/payment-questions';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
 /**
@@ -23,7 +24,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 @Component({
   selector: 'app-client-payments-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, RouterModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, RouterModule, RefundFormComponent],
   templateUrl: './client-payments-tab.component.html',
   styleUrls: ['./client-payments-tab.component.scss'],
 })
@@ -49,6 +50,11 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
   /** A price for this client only (empty: the offer's price). */
   customPrice: number | null = null;
   sending = false;
+
+  /** 2026-12-28: the payment being refunded (its panel open). */
+  refunding: ClientPayment | null = null;
+  readonly canRefund = (payment: ClientPayment): boolean => refundableMinor(payment) > 0;
+  readonly chargeErrorKey = chargeErrorKey;
 
   private destroy$ = new Subject<void>();
   /** The app's own question window (2026-12-09), instead of the browser's. */
@@ -151,6 +157,29 @@ export class ClientPaymentsTabComponent implements OnChanges, OnDestroy {
   async copyLink(payment: ClientPayment): Promise<void> {
     if (!payment.payUrl) return;
     this.notice = this.translate.instant((await copyText(payment.payUrl)) ? 'PAY_LINK_COPIED' : 'PAY_ERROR');
+  }
+
+  openRefund(payment: ClientPayment): void {
+    this.notice = '';
+    this.error = '';
+    this.refunding = payment;
+  }
+
+  refunded(message: string): void {
+    this.refunding = null;
+    this.notice = message;
+    this.load();
+  }
+
+  async stopAutoRenew(): Promise<void> {
+    if (!(await this.confirmDialog.ask({ ...STOP_AUTO_RENEW_QUESTION, params: { name: this.clientName } }))) return;
+    this.payments.stopAutoRenew(this.clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (data) => {
+        this.data = data;
+        this.notice = this.translate.instant('PAY_AUTO_STOPPED');
+      },
+      error: () => (this.error = this.translate.instant('PAY_ERROR')),
+    });
   }
 
   async cancel(payment: ClientPayment): Promise<void> {

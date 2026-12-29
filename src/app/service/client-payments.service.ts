@@ -28,6 +28,12 @@ export interface PaymentAccount {
   currencies: string[];
   /** The currencies PayPal takes (the others: card only). */
   paypalCurrencies: string[];
+  /**
+   * 2026-12-28: what the coach's Stripe key may do. false: Stripe refused (the coach adds the right in Stripe, then
+   * « Vérifier à nouveau »); null: not known yet.
+   */
+  stripeCanCharge?: boolean | null;
+  stripeCanRefund?: boolean | null;
 }
 
 export interface CoachOffer {
@@ -41,6 +47,15 @@ export interface CoachOffer {
   durationDays: number;
   /** The offer's public buying link: a new client buys it, then joins the coach. */
   buyUrl: string | null;
+  /** 2026-12-28: the client may let their card be charged at each renewal. */
+  autoRenew?: boolean;
+  /** 2026-12-28: given to the client after the purchase (their own library). */
+  workoutProgramId?: string | null;
+  workoutProgramName?: string | null;
+  nutritionProgramId?: string | null;
+  nutritionProgramName?: string | null;
+  questionnaireId?: string | null;
+  questionnaireName?: string | null;
 }
 
 export interface CoachOfferRequest {
@@ -49,6 +64,70 @@ export interface CoachOfferRequest {
   amount: number;
   currency: string;
   durationDays: number;
+  autoRenew?: boolean;
+  /** "" removes it. */
+  workoutProgramId?: string;
+  nutritionProgramId?: string;
+  questionnaireId?: string;
+}
+
+/** 2026-12-28: a promotion of the coach: with a code typed by the client, or for everyone (no code). */
+export interface CoachPromotion {
+  id: string;
+  name: string;
+  code: string | null;
+  percentOff: number | null;
+  amountOffMinor: number | null;
+  amountOff: string | null;
+  currency: string | null;
+  /** Empty: all the offers. */
+  offerIds: string[];
+  startsOn: string | null;
+  endsOn: string | null;
+  maxUses: number | null;
+  usedCount: number;
+  onRenewals: boolean;
+  state: 'ACTIVE' | 'SCHEDULED' | 'ENDED' | 'USED_UP';
+}
+
+export interface CoachPromotionRequest {
+  name: string;
+  code: string | null;
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string | null;
+  offerIds: string[];
+  startsOn: string | null;
+  endsOn: string | null;
+  maxUses: number | null;
+  onRenewals: boolean;
+}
+
+/** 2026-12-28: the coach's library programs and questionnaires an offer can give at once. */
+export interface OfferChoice {
+  id: string;
+  name: string;
+}
+
+export interface OfferChoices {
+  workouts: OfferChoice[];
+  nutrition: OfferChoice[];
+  questionnaires: OfferChoice[];
+}
+
+/** 2026-12-28: what the coach's page shows of the coach on the payment pages. */
+export interface CoachBrand {
+  name: string;
+  logo: string | null;
+  color: string | null;
+}
+
+/** 2026-12-28: a promotion as the payment pages show it. */
+export interface PromotionShown {
+  name: string;
+  amountBefore: string;
+  endsOn: string | null;
+  code: string | null;
 }
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'CANCELLED';
@@ -80,6 +159,31 @@ export interface ClientPayment {
    * can be paid again (no `payUrl`).
    */
   progress?: PaymentProgress | null;
+  /** 2026-12-28: paid: the next period will be charged on the saved card; waiting: the charge is planned. */
+  autoRenew?: boolean;
+  cardLabel?: string | null;
+  /** Waiting: the day the saved card is charged. */
+  chargeOn?: string | null;
+  /** The last charge did not go through: DECLINED, AUTHENTICATION_REQUIRED, NO_RIGHT... */
+  chargeError?: string | null;
+  refundedMinor?: number;
+  /** "50.00" when something was refunded. */
+  refunded?: string | null;
+  /** Fully refunded or ended by the refund: the paid days stopped. */
+  refundEndedPeriod?: boolean;
+  promotionName?: string | null;
+  /** The price before the promotion. */
+  amountBeforePromotion?: string | null;
+}
+
+/** 2026-12-28: where the automatic renewal of a client stands. */
+export interface AutoRenew {
+  active: boolean;
+  cardLabel: string | null;
+  nextChargeOn: string | null;
+  amount: string;
+  currency: string;
+  error: string | null;
 }
 
 export type PaymentProgress = 'PROCESSING' | 'TO_VERIFY';
@@ -95,6 +199,8 @@ export interface ClientPayments {
   paidUntil: string | null;
   pending: ClientPayment | null;
   history: ClientPayment[];
+  /** 2026-12-28: null when nothing renews automatically. */
+  autoRenew?: AutoRenew | null;
 }
 
 /** The coach's payments at a glance. */
@@ -134,7 +240,22 @@ export interface PublicPayment {
   closedReason?: 'CLIENT_LEFT' | null;
   /** 2026-12-25: paid in test mode: no real money was taken. */
   test?: boolean;
+  /** 2026-12-28: the coach's name, logo and color: the page is the coach's, not YoCoach's. */
+  brand?: CoachBrand | null;
+  /** 2026-12-28: the client may let the card be charged at each renewal (checkbox, ticked). */
+  autoRenew?: boolean;
+  /** Paid: the next automatic charge (or waiting: the planned charge), and on which card. */
+  chargeOn?: string | null;
+  cardLabel?: string | null;
+  promotionName?: string | null;
+  amountBeforePromotion?: string | null;
+  /** The coach has codes: the page shows the « Code promo » field. */
+  promoCodes?: boolean;
+  /** Paid: what comes next (ACCOUNT, ONBOARDING, QUESTIONNAIRE, PROGRAM). */
+  nextSteps?: NextStep[];
 }
+
+export type NextStep = 'ACCOUNT' | 'ONBOARDING' | 'QUESTIONNAIRE' | 'PROGRAM';
 
 /** The public buying page of an offer (no sign-in). */
 export interface PublicOffer {
@@ -146,6 +267,33 @@ export interface PublicOffer {
   durationDays: number;
   card: boolean;
   paypal: boolean;
+  /** 2026-12-28: false when the coach takes no new client now (the page says so instead of letting someone pay). */
+  newClients?: boolean;
+  brand?: CoachBrand | null;
+  autoRenew?: boolean;
+  /** A promotion for everyone lowers the price: `amount` is already lowered. */
+  promotion?: PromotionShown | null;
+  promoCodes?: boolean;
+}
+
+/** 2026-12-28: the price with a code typed on the buying page. */
+export interface PricePreview {
+  amount: string;
+  currency: string;
+  promotion: PromotionShown | null;
+}
+
+/** 2026-12-28: `amount` null: all that is left; `viaProvider` false: only noted (cash, bank transfer...). */
+export interface RefundRequest {
+  amount: number | null;
+  viaProvider: boolean;
+  endPeriod: boolean;
+}
+
+/** 2026-12-28: the coach's buying links sell now, or why not. */
+export interface BuyStatus {
+  open: boolean;
+  reason: 'NO_JOIN_LINK' | 'CLIENT_LIMIT' | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -178,9 +326,50 @@ export class ClientPaymentsService {
     return this.http.delete<PaymentAccount>(`${this.api}/account/paypal`);
   }
 
+  /** 2026-12-28: « Vérifier à nouveau » the rights of the Stripe key (after the coach added some in Stripe). */
+  checkStripeRights(): Observable<PaymentAccount> {
+    return this.http.post<PaymentAccount>(`${this.api}/account/stripe/rights`, {});
+  }
+
+  // ── Coach: promotions (2026-12-28) ──
+  promotions(): Observable<CoachPromotion[]> {
+    return this.http.get<CoachPromotion[]>(`${this.api}/promotions`);
+  }
+
+  createPromotion(promotion: CoachPromotionRequest): Observable<CoachPromotion> {
+    return this.http.post<CoachPromotion>(`${this.api}/promotions`, promotion);
+  }
+
+  updatePromotion(id: string, promotion: CoachPromotionRequest): Observable<CoachPromotion> {
+    return this.http.put<CoachPromotion>(`${this.api}/promotions/${encodeURIComponent(id)}`, promotion);
+  }
+
+  archivePromotion(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/promotions/${encodeURIComponent(id)}`);
+  }
+
+  // ── Coach: refunds and automatic renewal (2026-12-28) ──
+  refund(paymentId: string, request: RefundRequest): Observable<ClientPayment> {
+    return this.http.post<ClientPayment>(`${this.api}/${encodeURIComponent(paymentId)}/refund`, request);
+  }
+
+  stopAutoRenew(clientId: string): Observable<ClientPayments> {
+    return this.http.post<ClientPayments>(`${this.api}/clients/${encodeURIComponent(clientId)}/auto-renew/stop`, {});
+  }
+
   // ── Coach: offers ──
   offers(): Observable<CoachOffer[]> {
     return this.http.get<CoachOffer[]>(`${this.api}/offers`);
+  }
+
+  /** 2026-12-28: what an offer can give at once (library programs, questionnaires). */
+  offerChoices(): Observable<OfferChoices> {
+    return this.http.get<OfferChoices>(`${this.api}/offers/choices`);
+  }
+
+  /** 2026-12-28: the offers' buying links sell now, or why not (sign-up link off, no free client slot). */
+  buyStatus(): Observable<BuyStatus> {
+    return this.http.get<BuyStatus>(`${this.api}/offers/buy-status`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
   createOffer(offer: CoachOfferRequest): Observable<CoachOffer> {
@@ -228,13 +417,25 @@ export class ClientPaymentsService {
     return this.http.get<ClientPayments>(`${this.api}/me`);
   }
 
+  /** 2026-12-28: the client stops their automatic renewal. */
+  stopMyAutoRenew(): Observable<ClientPayments> {
+    return this.http.post<ClientPayments>(`${this.api}/me/auto-renew/stop`, {});
+  }
+
   // ── The payment link (no sign-in) ──
   publicPayment(token: string): Observable<PublicPayment> {
     return this.http.get<PublicPayment>(`${this.publicApi}/${encodeURIComponent(token)}`);
   }
 
-  startStripe(token: string): Observable<{ url: string }> {
-    return this.http.post<{ url: string }>(`${this.publicApi}/${encodeURIComponent(token)}/stripe`, {});
+  /** `autoRenew` (2026-12-28): the client's choice of the automatic renewal, when the offer has it. */
+  startStripe(token: string, autoRenew: boolean | null = null): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.publicApi}/${encodeURIComponent(token)}/stripe`, { autoRenew });
+  }
+
+  /** 2026-12-28: a promo code typed on the payment page: the page with the lowered price. */
+  applyPromo(token: string, code: string): Observable<PublicPayment> {
+    return this.http.post<PublicPayment>(`${this.publicApi}/${encodeURIComponent(token)}/promo`, { code },
+      { headers: { 'X-Skip-Toast': 'true' } });
   }
 
   startPayPal(token: string): Observable<{ url: string }> {
@@ -250,10 +451,20 @@ export class ClientPaymentsService {
     return this.http.get<PublicOffer>(`${environment.baseApiUrl}/public/offers/${encodeURIComponent(buyToken)}`);
   }
 
-  /** `method`: CARD or PAYPAL; answers Stripe's or PayPal's page. */
-  buy(buyToken: string, name: string, email: string, method: 'CARD' | 'PAYPAL'): Observable<{ url: string }> {
+  /** 2026-12-28: the price with a code typed on the buying page (nothing kept). */
+  previewPromo(buyToken: string, code: string): Observable<PricePreview> {
+    return this.http.post<PricePreview>(`${environment.baseApiUrl}/public/offers/${encodeURIComponent(buyToken)}/promo`,
+      { code }, { headers: { 'X-Skip-Toast': 'true' } });
+  }
+
+  /**
+   * `method`: CARD or PAYPAL; answers Stripe's or PayPal's page. 2026-12-28: `promoCode` typed, `autoRenew` the
+   * client's choice of the automatic renewal (card only).
+   */
+  buy(buyToken: string, name: string, email: string, method: 'CARD' | 'PAYPAL', promoCode: string | null = null,
+      autoRenew: boolean | null = null): Observable<{ url: string }> {
     return this.http.post<{ url: string }>(`${environment.baseApiUrl}/public/offers/${encodeURIComponent(buyToken)}/buy`,
-      { name, email, method });
+      { name, email, method, promoCode, autoRenew });
   }
 }
 

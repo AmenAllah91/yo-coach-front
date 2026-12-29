@@ -16,7 +16,9 @@ import { YoMatePosterComponent } from './yomate-poster.component';
 import { DeleteDialogComponent } from 'app/shared/components/delete-dialog/delete-dialog.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
-import { FenkoBlock, FenkoPageLink, fenkoBlocks } from './yomate-links';
+import { FenkoBlock, FenkoGuideLink, FenkoPageLink, fenkoBlocks } from './yomate-links';
+import { ShowMeService } from '../show-me/show-me.service';
+import type { ShowMeGuide } from '../show-me/show-me.model';
 
 /** A photo chosen in the box, before it is sent. */
 interface PickedPhoto {
@@ -30,11 +32,44 @@ const PICK_ACCEPT = `image/png,image/jpeg,image/webp,${FILE_ACCEPT}`;
 /** Largest side of the preview Fenko looks at (the site gets the full photo). */
 const PREVIEW_SIDE = 1024;
 const POLL_MS = 2500;
+
+/** 2026-12-29 (lot rapide): one idea of the welcome; a file idea also opens the file picker. */
+export interface FenkoItem {
+  label: string;
+  text: string;
+  /** Its price in credits (« 5+ » for a file, paid by 10 pages); null when the server does not say. */
+  price: string | null;
+  /** « guides »: the free guides of « Montre-moi », open even without credits (2026-12-29). */
+  kind?: 'file' | 'help' | 'guides';
+}
+
+export interface FenkoGroup {
+  key: 'clients' | 'programs' | 'brand' | 'help';
+  title: string;
+  items: FenkoItem[];
+}
+
+/** The steps the server may send while Fenko writes (YoMateService.stepOf); an unknown one is not shown. */
+const STEPS = new Set(['FILES', 'EXERCISES', 'FOODS', 'LIBRARY', 'PROGRAM', 'MEAL_PLAN', 'CHECK_IN', 'CLIENTS',
+  'CLIENT_CHANGE', 'MESSAGE', 'WEBSITE_READ', 'WEBSITE', 'PHOTOS', 'BRANDING', 'CONTACT_FORM', 'POSTER']);
+const NO_REPLIES: string[] = [];
+
+/** The prices of « Tarifs », in the order of the welcome. */
+const PRICE_LABELS: [string, string][] = [
+  ['MESSAGE', 'YOMATE.PRICE_MESSAGE'], ['PROGRAM', 'YOMATE.PRICE_PROGRAM'], ['CHECK_IN', 'YOMATE.PRICE_CHECK_IN'],
+  ['FILE', 'YOMATE.PRICE_FILE'], ['WEBSITE_CREATE', 'YOMATE.PRICE_WEBSITE_CREATE'],
+  ['WEBSITE_CHANGE', 'YOMATE.PRICE_WEBSITE_CHANGE'], ['BRANDING', 'YOMATE.PRICE_BRANDING'],
+  ['CONTACT_FORM', 'YOMATE.PRICE_CONTACT_FORM'], ['POSTER', 'YOMATE.PRICE_POSTER'],
+];
 /** After this, the chat stops waiting and tells the coach to come back. */
 // 2026-12-27: a long website is written piece by piece. Audit 2026-12-28: past the server's 10 minutes (it then
 // gives the answer up), so the chat never stops waiting while Fenko still writes.
 const POLL_LIMIT_MS = 11 * 60 * 1000;
 const MAX_PHOTOS = 4;
+/** 2026-12-28: what the server takes in one message (YoMateService.MAX_TEXT); the box stops there. */
+const MAX_TEXT = 2000;
+/** The count shows from here, so the coach sees the end coming. */
+const SHOW_LENGTH_FROM = 1600;
 /** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
 
@@ -57,6 +92,8 @@ export class YoMateChatComponent implements OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly chat = inject(ChatService);
   private readonly subscriptionState = inject(CoachSubscriptionStateService);
+  /** « Montre-moi » (2026-12-28): the free guides, offered while the coach types and in Fenko's answers. */
+  readonly showMe = inject(ShowMeService);
 
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
@@ -69,6 +106,13 @@ export class YoMateChatComponent implements OnDestroy {
   history: YoMateSummary[] = [];
   showHistory = false;
   text = '';
+  readonly maxText = MAX_TEXT;
+  /**
+   * 2026-12-28: a paste went past {@link MAX_TEXT} and the box kept its beginning: the coach is told, until the
+   * text gets shorter than what was kept.
+   */
+  textCut = false;
+  private cutLength: number | null = null;
   photos: PickedPhoto[] = [];
   /** Files chosen in the box (PDF, Excel, Word, text), read just before they are sent. */
   files: File[] = [];
@@ -95,15 +139,117 @@ export class YoMateChatComponent implements OnDestroy {
   copied: YoMateClientMessage | null = null;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private readonly allSuggestions = ['YOMATE.SUGGEST_URGENT', 'YOMATE.SUGGEST_REVIEW', 'YOMATE.SUGGEST_WORKOUT', 'YOMATE.SUGGEST_MEAL_PLAN', 'YOMATE.SUGGEST_CHECK_IN', 'YOMATE.SUGGEST_POSTER', 'YOMATE.SUGGEST_SITE', 'YOMATE.SUGGEST_HELP'];
-  private readonly suggestionsWithoutPoster = this.allSuggestions.filter((key) => key !== 'YOMATE.SUGGEST_POSTER');
+  /** 2026-12-29 (lot rapide): the full list of prices, under the welcome, opened by « Tarifs ». */
+  showPrices = false;
+  private groupsCache: { status: YoMateStatus | null; groups: FenkoGroup[] } | null = null;
 
   /**
-   * The suggestions of an empty chat. The poster one only while Fenko makes posters: the server then sends the price
-   * of a poster (off since 2026-12-27).
+   * 2026-12-29 (lot rapide): the welcome of an empty chat, in 4 groups (clients, programs and nutrition, the coach's
+   * image, help), each idea with its price in credits. A click puts the idea in the box, nothing is sent. The poster
+   * only while Fenko makes posters (the server then sends its price; off since 2026-12-27).
    */
-  get suggestions(): string[] {
-    return this.postersOn ? this.allSuggestions : this.suggestionsWithoutPoster;
+  get groups(): FenkoGroup[] {
+    if (this.groupsCache?.status === this.status) return this.groupsCache.groups;
+    const price = (code: string, plus = false): string | null => {
+      const value = this.status?.prices?.[code];
+      return value == null ? null : `${value}${plus ? '+' : ''}`;
+    };
+    const brand: FenkoItem[] = [
+      { label: 'YOMATE.ITEM_SITE', text: 'YOMATE.SUGGEST_SITE', price: price('WEBSITE_CREATE') },
+      { label: 'YOMATE.ITEM_BRANDING', text: 'YOMATE.SUGGEST_BRANDING', price: price('BRANDING') },
+      { label: 'YOMATE.ITEM_CONTACT_FORM', text: 'YOMATE.SUGGEST_CONTACT_FORM', price: price('CONTACT_FORM') },
+    ];
+    if (this.postersOn) brand.push({ label: 'YOMATE.ITEM_POSTER', text: 'YOMATE.SUGGEST_POSTER', price: price('POSTER') });
+    const groups: FenkoGroup[] = [
+      { key: 'clients', title: 'YOMATE.GROUP_CLIENTS', items: [
+        { label: 'YOMATE.ITEM_URGENT', text: 'YOMATE.SUGGEST_URGENT', price: null },
+        { label: 'YOMATE.ITEM_REVIEW', text: 'YOMATE.SUGGEST_REVIEW', price: null },
+        { label: 'YOMATE.ITEM_CLIENT_MESSAGE', text: 'YOMATE.SUGGEST_CLIENT_MESSAGE', price: null },
+      ] },
+      { key: 'programs', title: 'YOMATE.GROUP_PROGRAMS', items: [
+        { label: 'YOMATE.ITEM_WORKOUT', text: 'YOMATE.SUGGEST_WORKOUT_ANY', price: price('PROGRAM') },
+        { label: 'YOMATE.ITEM_MEAL_PLAN', text: 'YOMATE.SUGGEST_MEAL_PLAN_ANY', price: price('PROGRAM') },
+        { label: 'YOMATE.ITEM_CHECK_IN', text: 'YOMATE.SUGGEST_CHECK_IN', price: price('CHECK_IN') },
+        { label: 'YOMATE.ITEM_FILE', text: 'YOMATE.SUGGEST_FILE', price: price('FILE', true), kind: 'file' },
+      ] },
+      { key: 'brand', title: 'YOMATE.GROUP_BRAND', items: brand },
+      { key: 'help', title: 'YOMATE.GROUP_HELP', items: [
+        { label: 'YOMATE.ITEM_HELP', text: 'YOMATE.HELP_START', price: null, kind: 'help' },
+        { label: 'YOMATE.ITEM_GUIDES', text: '', price: null, kind: 'guides' },
+      ] },
+    ];
+    this.groupsCache = { status: this.status, groups };
+    return groups;
+  }
+
+  /** The full list of prices (« Tarifs »), in the order of the welcome. */
+  get priceList(): { label: string; count: number }[] {
+    const prices = this.status?.prices ?? {};
+    return PRICE_LABELS.filter(([code]) => prices[code] != null && (code !== 'POSTER' || this.postersOn))
+      .map(([code, label]) => ({ label, count: prices[code] }));
+  }
+
+  /** An idea of the welcome: its text goes in the box (never sent by itself); a file opens the file picker; the guides open the free guides. */
+  useItem(item: FenkoItem): void {
+    if (item.kind === 'guides') {
+      this.openGuides(); // free: no credit needed, nothing goes in the box
+      return;
+    }
+    if (this.noCredits) {
+      this.openPacks(); // nothing can be sent: the packs, to start
+      return;
+    }
+    this.text = this.translate.instant(item.text);
+    if (item.kind === 'file') this.pickPhotos();
+    setTimeout(() => {
+      const box = this.box?.nativeElement;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(this.text.length, this.text.length);
+    }, 0);
+  }
+
+  /**
+   * 2026-12-29 (lot rapide): the short answers Fenko offers under its last answer, as buttons. Gone while it writes,
+   * once the coach starts writing, and when nothing can be sent.
+   */
+  get replies(): string[] {
+    if (!this.usable || this.needsAgreement || this.waiting || this.noCredits || this.conversation?.full) return NO_REPLIES;
+    if (this.text.trim() || this.photos.length || this.files.length) return NO_REPLIES;
+    const turns = this.conversation?.turns ?? [];
+    const last = turns[turns.length - 1];
+    if (!last || last.role !== 'yomate' || last.error) return NO_REPLIES;
+    return last.replies?.length ? last.replies : NO_REPLIES;
+  }
+
+  /** A short answer clicked: sent at once as the coach's message. */
+  sendReply(reply: string): void {
+    if (this.waiting) return;
+    this.text = reply;
+    void this.send();
+  }
+
+  /** 2026-12-29 (lot rapide): what Fenko is doing while it writes (the codes this chat knows, in order). */
+  get steps(): string[] {
+    if (!this.conversation?.pending) return NO_REPLIES;
+    const steps = this.conversation.steps ?? [];
+    if (steps === this.stepsSeen) return this.stepsShown;
+    this.stepsSeen = steps;
+    this.stepsShown = steps.filter((s) => STEPS.has(s));
+    return this.stepsShown;
+  }
+  private stepsSeen: string[] | null = null;
+  private stepsShown: string[] = [];
+
+  /** « 1 crédit utilisé » / « 38 crédits utilisés ». */
+  costKey(count: number): string {
+    return count === 1 ? 'YOMATE.COST_ONE' : 'YOMATE.COST';
+  }
+
+  /** The words in the box: an invitation, or why nothing can be written (no credit yet, all used). */
+  get placeholder(): string {
+    if (!this.noCredits) return 'YOMATE.PLACEHOLDER';
+    return this.firstTime ? 'YOMATE.PLACEHOLDER_FIRST_TIME' : 'YOMATE.PLACEHOLDER_NO_CREDITS';
   }
 
   /** Fenko makes posters (YOMATE_POSTERS_ENABLED on the server): the price of a poster is sent. */
@@ -213,6 +359,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   private onOpen(): void {
     this.yomate.markOpened();
+    void this.showMe.load();
     if (this.showPacks) this.loadPacks();
     this.syncPacks();
     const suggestion = this.yomate.draft();
@@ -461,11 +608,6 @@ export class YoMateChatComponent implements OnDestroy {
     });
   }
 
-  useSuggestion(key: string): void {
-    this.text = this.translate.instant(key);
-    this.box?.nativeElement.focus();
-  }
-
   // ------------------------------------------------------------------ photos
 
   pickPhotos(): void {
@@ -559,6 +701,47 @@ export class YoMateChatComponent implements OnDestroy {
 
   // ------------------------------------------------------------------ send
 
+  /** The count under the box, from 1,600 characters (2026-12-28). */
+  get showLength(): boolean {
+    return this.textCut || this.text.length >= SHOW_LENGTH_FROM;
+  }
+
+  get textFull(): boolean {
+    return this.text.length >= MAX_TEXT;
+  }
+
+  /** A number written the way the coach reads it (« 2 000 », « 2,000 »), always in Latin digits. */
+  lengthLabel(n: number): string {
+    try {
+      return new Intl.NumberFormat(this.screenLang(), { numberingSystem: 'latn' } as Intl.NumberFormatOptions).format(n);
+    } catch {
+      return String(n);
+    }
+  }
+
+  /** The box keeps {@link MAX_TEXT} characters of a paste: when it cuts, the coach is told why (2026-12-28). */
+  onPaste(event: ClipboardEvent): void {
+    const pasted = (event.clipboardData?.getData('text') ?? '').replace(/\r\n?/g, '\n');
+    const box = event.target as HTMLTextAreaElement | null;
+    const selected = box ? Math.max(0, (box.selectionEnd ?? 0) - (box.selectionStart ?? 0)) : 0;
+    if (this.text.length - selected + pasted.length > MAX_TEXT) {
+      this.textCut = true;
+      this.cutLength = null;
+    }
+  }
+
+  onTextChange(value: string): void {
+    this.lookForGuides(value);
+    if (!this.textCut) return;
+    const length = (value ?? '').length;
+    if (this.cutLength === null) {
+      this.cutLength = length;
+    } else if (length < this.cutLength) {
+      this.textCut = false;
+      this.cutLength = null;
+    }
+  }
+
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -577,6 +760,9 @@ export class YoMateChatComponent implements OnDestroy {
       files: this.files.map((f, i) => ({ id: `newfile${i}`, name: f.name, kind: fileKindOf(f) === 'PDF' ? 'PDF' : 'TEXT' })),
     };
     this.text = '';
+    this.lookForGuides('');
+    this.textCut = false;
+    this.cutLength = null;
     this.scrollDown();
     let files: YoMateFileInput[];
     try {
@@ -664,8 +850,9 @@ export class YoMateChatComponent implements OnDestroy {
         next: (c) => {
           if (this.conversation?.id !== id) return;
           const before = this.conversation.turns.length;
+          const stepsBefore = this.conversation.steps?.length ?? 0;
           this.conversation = c;
-          if (c.turns.length !== before) this.scrollDown();
+          if (c.turns.length !== before || (c.steps?.length ?? 0) !== stepsBefore) this.scrollDown();
           if (c.pending) this.pollTimer = setTimeout(tick, POLL_MS);
           else this.loadStatus(); // the credits Fenko's actions took
         },
@@ -817,6 +1004,45 @@ export class YoMateChatComponent implements OnDestroy {
     return blocks;
   }
 
+  // ------------------------------------------------------------------ « Montre-moi » (2026-12-28)
+
+  /** The free guides that answer what the coach is typing (nothing is sent, no credit). */
+  guideHints: ShowMeGuide[] = [];
+  private guideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private lookForGuides(value: string): void {
+    if (this.guideTimer) clearTimeout(this.guideTimer);
+    this.guideTimer = null;
+    const question = (value ?? '').trim();
+    if (question.length < 4) {
+      this.guideHints = [];
+      return;
+    }
+    this.guideTimer = setTimeout(() => {
+      this.guideTimer = null;
+      this.guideHints = this.showMe.search(question, 2);
+    }, 250);
+  }
+
+  guideTitle(guide: ShowMeGuide): string {
+    return this.showMe.say(guide.title);
+  }
+
+  /** A guide offered while typing: its steps open in the list of guides (Fenko makes room). */
+  openGuide(guide: ShowMeGuide): void {
+    void this.showMe.openPanel(guide.id);
+  }
+
+  openGuides(): void {
+    void this.showMe.openPanel();
+  }
+
+  /** « Montre-moi » in an answer of Fenko: the chat closes and the page shows where to click. */
+  showGuide(guide: FenkoGuideLink): void {
+    this.close();
+    void this.showMe.show(guide.id, guide.clientId);
+  }
+
   /** The address of a blue link, so it can also be opened in a new tab. */
   pageHref(link: FenkoPageLink): string {
     return this.router.serializeUrl(this.router.createUrlTree(link.path, { queryParams: link.query }));
@@ -844,6 +1070,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.guideTimer) clearTimeout(this.guideTimer);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
   }

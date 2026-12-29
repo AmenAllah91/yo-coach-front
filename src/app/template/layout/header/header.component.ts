@@ -38,6 +38,7 @@ import { SupportService } from 'app/service/support.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
 import { YoMateService } from 'app/service/yomate.service';
+import { ShowMeService } from 'app/components/show-me/show-me.service';
 import { YoMateMarkComponent } from 'app/components/yomate/yomate-mark.component';
 
 @Component({
@@ -156,6 +157,13 @@ this.translate.use(lang);}
 
   toggleFenko(): void {
     this.fenko.open.set(!this.fenko.open());
+  }
+
+  /** « Montre-moi » (2026-12-28): the free guides of the site, top right. */
+  private readonly showMe = inject(ShowMeService);
+
+  openGuides(): void {
+    void this.showMe.openPanel();
   }
 
   openSupport(): void {

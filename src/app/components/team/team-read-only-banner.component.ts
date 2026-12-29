@@ -1,11 +1,11 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, Input, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 
 import { teamModulesOfUrl } from 'app/config/guard/team-space.guard';
-import { TeamSpaceService } from 'app/service/team-space.service';
+import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 
 /**
  * Audit équipe 2026-12-24: an assistant opening a page of a module he may only read is told so at once, above the page,
@@ -33,6 +33,17 @@ export class TeamReadOnlyBannerComponent {
   private readonly router = inject(Router);
   private readonly teamSpace = inject(TeamSpaceService);
   readOnly = false;
+  /** The modules given by the page (null: those of the address). */
+  private given: TeamModule[] | null = null;
+
+  /**
+   * A page of several parts gives the modules of the one shown (the client profile's open tab, audit équipe
+   * 2026-12-28): its address alone says nothing.
+   */
+  @Input() set modules(value: TeamModule[] | null | undefined) {
+    this.given = value ?? null;
+    this.update(this.router.url);
+  }
 
   constructor() {
     this.update(this.router.url);
@@ -42,7 +53,7 @@ export class TeamReadOnlyBannerComponent {
 
   private update(url: string): void {
     // A page of several modules (the calendar, 2026-12-25): read only when none of them may be changed.
-    const modules = teamModulesOfUrl(url);
+    const modules = this.given ?? teamModulesOfUrl(url);
     this.readOnly = modules.length > 0 && this.teamSpace.isTeamSpace()
       && modules.some((module) => this.teamSpace.canRead(module)) && !modules.some((module) => this.teamSpace.canEdit(module));
   }

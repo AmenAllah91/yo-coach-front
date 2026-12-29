@@ -73,6 +73,7 @@ export const ALERT_ICONS: Record<DashboardAlertType, string> = {
   ENDING_SOON: 'clock',
   INACTIVE: 'user-minus',
   NO_NUTRITION: 'coffee',
+  LOW_ADHERENCE: 'trending-down',
   JOIN_REQUESTS: 'user-plus',
   NEW_LEADS: 'inbox',
   CHECK_INS_OVERDUE: 'alert-circle',

@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, map, of, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { CoachDashboardService } from '../../service/coach-dashboard.service';
 import { CoachSettingsService } from '../../service/coach-settings.service';
@@ -17,6 +17,7 @@ import {
   DASHBOARD_WIDGETS,
   DashboardAlertType,
   DashboardSummary,
+  DashboardTrends,
   DashboardWidgetKey,
   TODO_ALERT_TYPES,
   WidgetStatus,
@@ -40,7 +41,10 @@ import { PickerAction } from './client-picker/client-picker.rules';
 import { FirstStepsAction, FirstStepsComponent } from './first-steps/first-steps.component';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
-import { ALERT_ICONS, localeOf } from './shared/dashboard-format';
+import { ALERT_ICONS, localeOf, shortDate } from './shared/dashboard-format';
+import { SparkPoint, SparklineComponent } from './shared/sparkline.component';
+import { ClientPaymentsService, PaymentAccount } from '../../service/client-payments.service';
+import { PaymentFormat } from '../payments/payment-format';
 import { ALERT_FEATURES, alertTileShown } from './shared/dashboard-features';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from '../../service/coach-subscription-state.service';
 import { CoachSubscriptionState } from '../../models/coach-subscription-state.model';
@@ -72,6 +76,7 @@ const STALE_AFTER_MS = 60_000;
     ClientPickerComponent,
     FirstStepsComponent,
     FoundingBadgeComponent,
+    SparklineComponent,
   ],
   templateUrl: './coach-dashboard.component.html',
   styleUrl: './coach-dashboard.component.scss',
@@ -83,7 +88,8 @@ export class CoachDashboardComponent implements OnInit {
   readonly featureSwitches = inject(FeatureSwitchService);
   /** 2026-12-18: the small Founding Coach tag under « Hello » (never in a head coach's team space). */
   readonly founding = inject(FoundingWelcomeService).isFoundingCoach;
-  readonly widgets = DASHBOARD_WIDGETS;
+  /** The « Personnaliser » switches; no « Paiements » in a team space (audit équipe 2026-12-28: never shown there). */
+  readonly widgets = this.teamSpace.isTeamSpace() ? DASHBOARD_WIDGETS.filter((widget) => widget !== 'PAYMENTS') : DASHBOARD_WIDGETS;
   readonly alertTypes = TODO_ALERT_TYPES;
   readonly alertIcons = ALERT_ICONS;
 
@@ -102,9 +108,14 @@ export class CoachDashboardComponent implements OnInit {
 
   drawerType: DashboardAlertType | null = null;
 
-  unreadConversations = 0;
-  unreadMessages = 0;
-  unreadKnown = false;
+  /**
+   * The small curves under the figures (Accueil lot A, 2026-12-28): the account owner only (they show money), null
+   * while unknown (no curve, the figures stay).
+   */
+  trends: DashboardTrends | null = null;
+  /** Stripe / PayPal of the coach, for « Encaissé ce mois » (null: unknown or not asked). */
+  paymentAccount: PaymentAccount | null = null;
+  private readonly money: PaymentFormat;
 
   showAddClientModal = false;
   showChoosePlanTypeModal = false;
@@ -118,6 +129,7 @@ export class CoachDashboardComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   /** Plan features (padlocks on the tiles and in « Nouveau », like in the menu). */
   private readonly subscriptionStates = inject(CoachSubscriptionStateService);
+  private readonly payments = inject(ClientPaymentsService);
   private subscriptionState: CoachSubscriptionState | null = null;
 
   constructor(
@@ -128,7 +140,9 @@ export class CoachDashboardComponent implements OnInit {
     private router: Router,
     private cdr: ChangeDetectorRef,
     private checkinInbox: CheckinInboxService,
-  ) {}
+  ) {
+    this.money = new PaymentFormat(this.translate);
+  }
 
   ngOnInit(): void {
     this.subscriptionStates.states$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((state) => {
@@ -163,17 +177,6 @@ export class CoachDashboardComponent implements OnInit {
         this.cdr.markForCheck();
       });
 
-    this.chatUnread.unreadCounts$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((counts) => {
-      const unread = [...counts.values()].filter((count) => count > 0);
-      this.unreadConversations = unread.length;
-      this.unreadMessages = unread.reduce((sum, count) => sum + count, 0);
-      this.cdr.markForCheck();
-    });
-    this.chatUnread.synced$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((synced) => {
-      this.unreadKnown = synced === true;
-      this.cdr.markForCheck();
-    });
-
     // A client sent a check-in: the counts and the check-ins widget follow at once.
     this.checkinInbox.submitted$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.loadSummary();
@@ -184,6 +187,7 @@ export class CoachDashboardComponent implements OnInit {
     // Quick actions read the "assign after creating" options.
     this.coachSettings.loadConfig(true).subscribe({ error: () => undefined });
     this.loadSummary();
+    this.loadTrends();
   }
 
   // ---- loading
@@ -195,6 +199,7 @@ export class CoachDashboardComponent implements OnInit {
 
   refresh(): void {
     this.loadSummary();
+    this.loadTrends();
     this.refreshKey++;
     this.chatUnread.refresh();
   }
@@ -218,16 +223,6 @@ export class CoachDashboardComponent implements OnInit {
   }
 
   // ---- KPIs and "To do"
-
-  /** Main reason under "Clients to watch" (all reasons in the card tooltip). */
-  get watchDetail(): { key: string; count: number } {
-    const watch = this.summary?.clientsToWatch;
-    if (!watch?.count) return { key: 'CDASH.KPI.ALL_GOOD', count: 0 };
-    if (watch.expiredPrograms) return { key: 'CDASH.KPI.W_EXPIRED', count: watch.expiredPrograms };
-    if (watch.noProgram) return { key: 'CDASH.KPI.W_NO_PROGRAM', count: watch.noProgram };
-    if (watch.inactive) return { key: 'CDASH.KPI.W_INACTIVE', count: watch.inactive };
-    return { key: 'CDASH.KPI.W_LATE', count: watch.overdueCheckIns };
-  }
 
   get checkInsPending(): number {
     return (this.summary?.checkIns.toReview || 0) + (this.summary?.checkIns.overdue || 0);
@@ -254,7 +249,6 @@ export class CoachDashboardComponent implements OnInit {
     return { key: points > 0 ? 'CDASH.KPI.TREND_UP' : 'CDASH.KPI.TREND_DOWN', points: Math.abs(points) };
   }
 
-  /** "N clients", "N check-ins", "N requests" or "N prospects" under a "To do" category. */
   /** Settings › Notifications (2026-12-09): after how many days a client is « inactif » (7 unless chosen). */
   get inactiveDays(): number {
     return this.coachSettings.getInactiveDays();
@@ -265,6 +259,7 @@ export class CoachDashboardComponent implements OnInit {
     return alertTextKey(type, part);
   }
 
+  /** "N clients", "N check-ins", "N requests" or "N prospects" under a "To do" category. */
   countKey(type: DashboardAlertType): string {
     switch (type) {
       case 'CHECK_INS_TO_REVIEW':
@@ -287,7 +282,9 @@ export class CoachDashboardComponent implements OnInit {
    * only when someone is waiting.
    */
   get visibleAlertTypes(): DashboardAlertType[] {
-    return this.alertTypes.filter((type) => !this.hidden.has(alertWidgetKey(type)) && alertTileShown(type, this.alertCount(type)));
+    const shown = this.alertTypes.filter((type) => !this.hidden.has(alertWidgetKey(type)) && alertTileShown(type, this.alertCount(type)));
+    // 2026-12-28: the tiles with someone in them first (the usual order otherwise): « À traiter » reads top down.
+    return [...shown.filter((type) => this.alertCount(type) > 0), ...shown.filter((type) => this.alertCount(type) === 0)];
   }
 
   /** Padlock of a tile whose feature the plan does not include (same rule as the menu). */
@@ -321,6 +318,140 @@ export class CoachDashboardComponent implements OnInit {
 
   closeDrawer(): void {
     this.drawerType = null;
+  }
+
+  // ---- third figure and curves (Accueil lot A, 2026-12-28)
+
+  /**
+   * The curves and the Stripe / PayPal of the coach, read once with the figures. Never in a head coach's team space (the
+   * server refuses: they show money).
+   */
+  loadTrends(): void {
+    if (this.teamSpace.isTeamSpace()) return;
+    forkJoin({
+      trends: this.dashboard.getTrends().pipe(catchError(() => of(null))),
+      account: this.featureSwitches.isOn('feature.client_payments')
+        ? this.payments.account().pipe(catchError(() => of(null)))
+        : of(null),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ trends, account }) => {
+        this.trends = trends;
+        this.paymentAccount = account;
+        this.cdr.markForCheck();
+      });
+  }
+
+  /**
+   * Third figure: « Encaissé ce mois » when the client payments are on and set up (Stripe or PayPal linked, or money
+   * already received); never in a team space.
+   */
+  get showReceived(): boolean {
+    if (this.teamSpace.isTeamSpace() || !this.featureSwitches.isOn('feature.client_payments') || !this.trends) return false;
+    const linked = !!this.paymentAccount && (this.paymentAccount.stripeConnected || this.paymentAccount.paypalConnected);
+    return linked || this.trends.received.length > 0;
+  }
+
+  /** Otherwise « Questionnaires à relire », unless the plan does not include the check-ins. */
+  get showToReview(): boolean {
+    return !this.showReceived && !this.checkInsLocked;
+  }
+
+  /** « 2026-12 » of today (the server's date of the summary, the browser's otherwise). */
+  private get currentMonth(): string {
+    const today = this.summary?.today;
+    if (today) return today.slice(0, 7);
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  private previousMonthOf(month: string): string {
+    const [year, m] = month.split('-').map(Number);
+    const date = new Date(year, m - 2, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  /** The currency of the curve: the one with the most money over the 6 months. */
+  get mainCurrency(): string | null {
+    const totals = new Map<string, number>();
+    for (const row of this.trends?.received || []) totals.set(row.currency, (totals.get(row.currency) || 0) + row.amountMinor);
+    let best: string | null = null;
+    totals.forEach((total, currency) => {
+      if (best === null || total > (totals.get(best) || 0)) best = currency;
+    });
+    return best;
+  }
+
+  /** "450,00 € · 120,00 $" received this month (one amount per currency), '' when nothing yet. */
+  get receivedThisMonth(): string {
+    const month = this.currentMonth;
+    return (this.trends?.received || [])
+      .filter((row) => row.month === month)
+      .map((row) => this.money.money(row.amount, row.currency))
+      .join(' · ');
+  }
+
+  /** Last month in the main currency, for the line under the figure ('' when nothing). */
+  get receivedLastMonth(): string {
+    const currency = this.mainCurrency;
+    const month = this.previousMonthOf(this.currentMonth);
+    const row = (this.trends?.received || []).find((r) => r.month === month && r.currency === currency);
+    return row ? this.money.money(row.amount, row.currency) : '';
+  }
+
+  /** 6 months of the main currency, a month without payment at 0. */
+  get receivedPoints(): SparkPoint[] {
+    const currency = this.mainCurrency;
+    if (!currency) return [];
+    const months: string[] = [];
+    let month = this.currentMonth;
+    for (let i = 0; i < 6; i++) {
+      months.unshift(month);
+      month = this.previousMonthOf(month);
+    }
+    return months.map((m) => {
+      const row = this.trends!.received.find((r) => r.month === m && r.currency === currency);
+      const [year, mm] = m.split('-').map(Number);
+      const label = new Date(year, mm - 1, 1).toLocaleDateString(localeOf(this.lang), { month: 'long', year: 'numeric' });
+      return {
+        value: row ? row.amountMinor : 0,
+        title: this.translate.instant('CDASH.TREND.MONEY_POINT', {
+          month: label,
+          amount: this.money.money(row ? row.amount : '0', currency),
+        }),
+      };
+    });
+  }
+
+  /** Adherence week by week (8 weeks, the last one ends today). */
+  get adherencePoints(): SparkPoint[] {
+    return (this.trends?.adherence || []).map((week) => ({
+      value: week.rate,
+      title: week.rate === null
+        ? this.translate.instant('CDASH.TREND.ADHERENCE_NONE', { from: shortDate(week.from, this.lang), to: shortDate(week.to, this.lang) })
+        : this.translate.instant('CDASH.TREND.ADHERENCE_POINT', {
+            from: shortDate(week.from, this.lang),
+            to: shortDate(week.to, this.lang),
+            rate: week.rate,
+            done: week.done,
+            planned: week.planned,
+          }),
+    }));
+  }
+
+  /** Active clients, the weeks recorded so far (12 at most). */
+  get clientPoints(): SparkPoint[] {
+    return (this.trends?.activeClients || []).map((week) => ({
+      value: week.count,
+      title: this.translate.instant('CDASH.TREND.CLIENTS_POINT', { date: shortDate(week.weekStart, this.lang), count: week.count }),
+    }));
+  }
+
+  /** Under « Questionnaires à relire »: how many are late, or that all is read. */
+  get toReviewDetail(): { key: string; count: number } {
+    const checkIns = this.summary?.checkIns;
+    if (checkIns?.overdue) return { key: 'CDASH.KPI.LATE', count: checkIns.overdue };
+    return checkIns?.toReview ? { key: 'CDASH.KPI.TO_REVIEW_WAITING', count: checkIns.toReview } : { key: 'CDASH.KPI.TO_REVIEW_NONE', count: 0 };
   }
 
   openCheckIns(): void {

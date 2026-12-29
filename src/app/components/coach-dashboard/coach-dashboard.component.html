@@ -21,13 +21,17 @@
           <button type="button" role="menuitem" appWriteAction="TRACKING" (click)="pickClientFor('checkin')"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_SEND_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
           <button type="button" role="menuitem" appWriteAction="TRAINING" (click)="pickClientFor('workout')"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_ASSIGN_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="NUTRITION" (click)="pickClientFor('nutrition')"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_ASSIGN_NUTRITION' | translate }}</button>
-          <button type="button" role="menuitem" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
+          <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
+          <button type="button" role="menuitem" *ngIf="teamSpace.canRead('CHAT')" (click)="pickClientFor('message')"><i-feather name="message-square"></i-feather>{{ 'CDASH.NEW_WRITE_TO' | translate }}</button>
           <p class="popover-title" role="presentation">{{ 'CDASH.NEW_TEMPLATE' | translate }}</p>
           <button type="button" role="menuitem" appWriteAction="TRAINING" (click)="addWorkoutPlan()"><i-feather name="activity"></i-feather>{{ 'CDASH.NEW_TEMPLATE_PROGRAM' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="NUTRITION" (click)="addNutritionPlan()"><i-feather name="coffee"></i-feather>{{ 'CDASH.NEW_TEMPLATE_NUTRITION' | translate }}</button>
           <button type="button" role="menuitem" appWriteAction="TRACKING" (click)="addCheckIn()"><i-feather name="clipboard"></i-feather>{{ 'CDASH.NEW_TEMPLATE_CHECK_IN' | translate }}<i-feather *ngIf="checkInsLocked" name="lock" class="menu-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate" [title]="'PLAN_FEATURE_LOCKED' | translate"></i-feather></button>
-          <hr class="popover-divider" />
-          <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
+          <!-- Audit équipe 2026-12-28: inviting a client is the head coach's (the server refuses it to an assistant). -->
+          <ng-container *ngIf="!teamSpace.isTeamSpace()">
+            <hr class="popover-divider" />
+            <button type="button" role="menuitem" appWriteAction (click)="addClient()"><i-feather name="user-plus"></i-feather>{{ 'ADD_CLIENT' | translate }}</button>
+          </ng-container>
         </div>
       </div>
 
@@ -74,6 +78,11 @@
   <app-ai-program-proposals *ngIf="!teamSpace.isTeamSpace()" [lang]="lang || 'fr'" [refreshKey]="refreshKey" (changed)="refresh()"></app-ai-program-proposals>
 
   <!-- ===================== KPIs ===================== -->
+  <!--
+    2026-12-28 (Accueil lot A): three figures, none repeated elsewhere. The clients who need the coach are in « À traiter »
+    only (no more « Clients à surveiller »), the unread messages in the Messages block and the menu (no more figure).
+    Each figure has its small curve (the account owner only).
+  -->
   <section class="kpis" *ngIf="isVisible('KPIS')" [attr.aria-label]="'CDASH.KPIS' | translate">
     <!-- The most important number (2026-12-25, as on Converty's dashboard): on the brand's night background. -->
     <a class="kpi kpi--hero" routerLink="/clients">
@@ -86,16 +95,7 @@
           <ng-container *ngIf="summary.activeClients.limit && summary.activeClients.newLast30Days"> · </ng-container>
           <ng-container *ngIf="summary.activeClients.newLast30Days">{{ 'CDASH.KPI.NEW_30_DAYS' | translate: { count: summary.activeClients.newLast30Days } }}</ng-container>
         </span>
-      </ng-container>
-    </a>
-
-    <!-- The client list, only the clients to watch (each with why). -->
-    <a class="kpi" routerLink="/clients" [queryParams]="{ watch: 1 }" [title]="'CDASH.KPI.TO_WATCH_RULE_DAYS' | translate: { days: inactiveDays }">
-      <span class="kpi-label">{{ 'CDASH.KPI.TO_WATCH' | translate }}</span>
-      <i-feather class="kpi-icon kpi-icon--danger" name="alert-circle"></i-feather>
-      <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
-        <span class="kpi-value" [class.kpi-value--danger]="summary.clientsToWatch.count > 0">{{ summary.clientsToWatch.count }}</span>
-        <span class="kpi-sub">{{ watchDetail.key | translate: { count: watchDetail.count } }}</span>
+        <app-sparkline class="kpi-spark" [points]="clientPoints" [floor]="0" [minSpan]="4" [label]="'CDASH.TREND.CLIENTS_LABEL' | translate"></app-sparkline>
       </ng-container>
     </a>
 
@@ -117,21 +117,35 @@
           <span class="kpi-value">—</span>
           <span class="kpi-sub">{{ 'CDASH.KPI.ADHERENCE_NONE' | translate }}</span>
         </ng-template>
+        <app-sparkline class="kpi-spark kpi-spark--brand" [points]="adherencePoints" [floor]="0" [ceil]="100" [minSpan]="20"
+                       [label]="'CDASH.TREND.ADHERENCE_LABEL' | translate"></app-sparkline>
       </ng-container>
     </a>
 
-    <a class="kpi" routerLink="/chat">
-      <span class="kpi-label">{{ 'CDASH.KPI.UNREAD_MESSAGES' | translate }}</span>
-      <i-feather class="kpi-icon" name="message-circle"></i-feather>
-      <ng-container *ngIf="unreadKnown; else unreadPending">
-        <span class="kpi-value">{{ unreadConversations }}</span>
-        <span class="kpi-sub">{{ 'CDASH.KPI.MESSAGES_DETAIL' | translate: { count: unreadMessages } }}</span>
+    <!-- Money received from the clients this month (payments on and set up), with its 6 months. -->
+    <a class="kpi" routerLink="/payments" *ngIf="showReceived">
+      <span class="kpi-label">{{ 'CDASH.KPI.RECEIVED' | translate }}</span>
+      <i-feather class="kpi-icon kpi-icon--success" name="credit-card"></i-feather>
+      <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
+        <span class="kpi-value kpi-value--money">{{ receivedThisMonth || '—' }}</span>
+        <span class="kpi-sub">
+          <ng-container *ngIf="receivedLastMonth; else nothingLastMonth">{{ 'CDASH.KPI.RECEIVED_LAST_MONTH' | translate: { amount: receivedLastMonth } }}</ng-container>
+          <ng-template #nothingLastMonth>{{ (receivedThisMonth ? 'CDASH.KPI.RECEIVED_FIRST' : 'CDASH.KPI.RECEIVED_NOTHING') | translate }}</ng-template>
+        </span>
+        <app-sparkline class="kpi-spark kpi-spark--success" [points]="receivedPoints" [floor]="0"
+                       [label]="'CDASH.TREND.MONEY_LABEL' | translate"></app-sparkline>
       </ng-container>
     </a>
 
-    <ng-template #unreadPending>
-      <span class="kpi-value kpi-value--pending" aria-busy="true"><span></span></span>
-    </ng-template>
+    <!-- Otherwise: the check-ins waiting for the coach (opens the same list as the « À traiter » tile). -->
+    <button type="button" class="kpi" *ngIf="showToReview" (click)="openCheckIns()">
+      <span class="kpi-label">{{ 'CDASH.KPI.TO_REVIEW' | translate }}</span>
+      <i-feather class="kpi-icon" name="clipboard"></i-feather>
+      <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">
+        <span class="kpi-value">{{ summary.checkIns.toReview }}</span>
+        <span class="kpi-sub" [class.kpi-sub--warn]="summary.checkIns.overdue > 0">{{ toReviewDetail.key | translate: { count: toReviewDetail.count } }}</span>
+      </ng-container>
+    </button>
 
     <ng-template #kpiPending>
       <span class="kpi-value kpi-value--pending" *ngIf="summaryStatus !== 'error'" aria-busy="true"><span></span></span>
@@ -181,11 +195,15 @@
       <app-checkins-widget *ngIf="isVisible('CHECK_INS')" [lang]="lang" [refreshKey]="refreshKey"
                            [counts]="summary?.checkIns ?? null"></app-checkins-widget>
       <app-messages-widget *ngIf="isVisible('MESSAGES')" [lang]="lang"></app-messages-widget>
-      <ng-container *ifFeatureOn="'feature.client_payments'"><app-payments-widget *ngIf="isVisible('PAYMENTS')"></app-payments-widget></ng-container>
+      <!-- Audit équipe 2026-12-28: the clients' payments are the head coach's: never read in a team space (it showed
+           « Accès non accordé » at each opening). -->
+      <ng-container *ifFeatureOn="'feature.client_payments'"><app-payments-widget *ngIf="isVisible('PAYMENTS') && !teamSpace.isTeamSpace()"></app-payments-widget></ng-container>
     </aside>
   </div>
 
-  <app-alert-drawer [type]="drawerType" [lang]="lang" [inactiveDays]="inactiveDays" (closed)="closeDrawer()"></app-alert-drawer>
+  <!-- 2026-12-28: « ✓ Fait » and « Écrire à ces clients » for the account owner only (the server refuses them in a team space). -->
+  <app-alert-drawer [type]="drawerType" [lang]="lang" [inactiveDays]="inactiveDays" [ownerActions]="!teamSpace.isTeamSpace()"
+                    (changed)="loadSummary()" (closed)="closeDrawer()"></app-alert-drawer>
 
   <app-add-client-modal [isVisible]="showAddClientModal" (onClose)="showAddClientModal = false"></app-add-client-modal>
 

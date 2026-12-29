@@ -8,6 +8,8 @@
       <h1>{{ 'BRAND_PAGE_TITLE' | translate }}</h1>
       <p>{{ 'BRAND_PAGE_SUBTITLE' | translate }}</p>
     </div>
+    <!-- 2026-12-29 (lot rapide): Fenko where the coach chooses the colors. -->
+    <app-fenko-ask-button label="YOMATE.ASK_BRANDING" request="YOMATE.SUGGEST_BRANDING"></app-fenko-ask-button>
   </header>
 
   <div class="assistant-color" *ngIf="previewDraftLoaded && !brandingLocked" role="status">
@@ -32,7 +34,7 @@
         <h2><span class="brand-step">1</span>{{ 'BRAND_STEP_LOGO' | translate }}</h2>
         <p class="brand-card__hint">{{ 'BRAND_STEP_LOGO_HINT' | translate }}</p>
 
-        <label
+        <label data-guide="brand.logo"
           class="logo-drop"
           [class.is-dragging]="draggingLogo"
           [class.has-logo]="hasLogo"
@@ -77,7 +79,7 @@
         <h2><span class="brand-step">2</span>{{ 'BRAND_STEP_COLOR' | translate }}</h2>
         <p class="brand-card__hint">{{ 'BRAND_STEP_COLOR_HINT' | translate }}</p>
 
-        <div class="swatches" role="radiogroup" [attr.aria-label]="'BRAND_STEP_COLOR' | translate">
+        <div data-guide="brand.color" class="swatches" role="radiogroup" [attr.aria-label]="'BRAND_STEP_COLOR' | translate">
           <button
             *ngIf="logoColor"
             type="button"
@@ -146,12 +148,12 @@
       <!-- 3. Publish -->
       <section class="brand-card brand-card--publish">
         <ng-container *ngIf="brandingLocked">
-          <button type="button" class="publish-btn" (click)="goPublishWithPro()" [disabled]="uploadingLogo">
+          <button data-guide="brand.publish" type="button" class="publish-btn" (click)="goPublishWithPro()" [disabled]="uploadingLogo">
             {{ 'PRO_PUBLISH_BUTTON' | translate }}
           </button>
           <p class="publish-state">{{ 'PRO_PREVIEW_BRAND_HINT' | translate }}</p>
         </ng-container>
-        <button *ngIf="!brandingLocked" type="button" class="publish-btn" (click)="publish()" [disabled]="saving || uploadingLogo">
+        <button data-guide="brand.publish" *ngIf="!brandingLocked" type="button" class="publish-btn" (click)="publish()" [disabled]="saving || uploadingLogo">
           <span *ngIf="saving" class="publish-btn__spinner" aria-hidden="true"></span>
           {{ (saving ? 'BRAND_PUBLISHING' : 'BRAND_PUBLISH') | translate }}
         </button>

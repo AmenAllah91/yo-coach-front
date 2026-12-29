@@ -11,7 +11,7 @@
       <h1>{{ 'CLIENTS' | translate }}</h1>
       <p>{{ 'CLIENTS_SUBTITLE' | translate }}</p>
     </div>
-    <button *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
+    <button data-guide="clients.invite" *ngIf="!inTeamSpace" class="primary-btn" (click)="openAddModal()">
       <i-feather name="plus"></i-feather>
       {{ 'ADD_CLIENT' | translate }}
     </button>
@@ -225,7 +225,7 @@
       </div>
 
       <div class="table-body">
-        <div class="client-row" *ngFor="let client of clients"
+        <div data-guide="clients.row" class="client-row" *ngFor="let client of clients"
              (click)="viewProfile(client)"
              (mouseenter)="prefetchProfile(client)"
              (mouseleave)="cancelProfilePrefetch()"
@@ -243,7 +243,8 @@
               <div class="client-details">
                 <h4>{{ client.firstName | displayName }} {{ client.lastName | displayName }} <span class="example-badge" *ngIf="client.demo">{{ 'COACH_GUIDE.EXAMPLE_BADGE' | translate }}</span>
                   <!-- The example client can be removed in one click, right on its line (2026-12-20). -->
-                  <button type="button" class="example-remove-btn" *ngIf="client.demo"
+                  <!-- Not in a team space (audit équipe 2026-12-28): the example is the head coach's guide, the server refuses it. -->
+                  <button type="button" class="example-remove-btn" *ngIf="client.demo && !inTeamSpace"
                           [title]="'COACH_GUIDE.REMOVE_EXAMPLE' | translate"
                           (click)="deleteClient(client); $event.stopPropagation()">
                     <i-feather name="trash-2"></i-feather>{{ 'DELETE' | translate }}
@@ -305,6 +306,9 @@
                   {{ 'VIEW_CLIENT' | translate }}
                 </button>
 
+                <!-- Archive, reactivate, remove: the head coach's only (audit équipe 2026-12-28: the server refuses them to
+                     an assistant, who saw them and got an error). -->
+                <ng-container *ngIf="!inTeamSpace">
                 <button
                   *ngIf="canReactivate(client)"
                   class="dropdown-item success"
@@ -325,6 +329,7 @@
                   <i-feather name="user-minus"></i-feather>
                   {{ (client.demo ? 'COACH_GUIDE.REMOVE_EXAMPLE' : 'DELETE_CLIENT') | translate }}
                 </button>
+                </ng-container>
               </div>
             </div>
           </div>

@@ -183,7 +183,7 @@
     </footer>
     <footer class="afm__foot afm__foot--done" *ngIf="step === 'list' && addedCount">
       <span class="afm__count">{{ (addedCount === 1 ? 'AFM_ADDED_ONE' : 'AFM_ADDED_MANY') | translate:{ count: addedCount } }}</span>
-      <button type="button" class="afm__btn afm__btn--primary" (click)="close()">{{ 'DONE' | translate }}</button>
+      <button data-guide="food.done" type="button" class="afm__btn afm__btn--primary" (click)="close()">{{ 'DONE' | translate }}</button>
     </footer>
     <footer class="afm__foot afm__foot--two" *ngIf="step === 'detail' && !serving.formOpen">
       <button type="button" class="afm__btn afm__btn--ghost" (click)="backToList()">{{ 'BACK' | translate }}</button>

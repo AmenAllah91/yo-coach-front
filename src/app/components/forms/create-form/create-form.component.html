@@ -28,7 +28,7 @@
         </svg>
         {{ 'PREVIEW_FORM' | translate }}
       </button>
-      <button class="fb-savebtn fb-savebtn--desktop" type="button" *ngIf="!lockedForm" (click)="saveForm()" [disabled]="isSaving || isLoading || teamReadOnly">
+      <button data-guide="form.save" class="fb-savebtn fb-savebtn--desktop" type="button" *ngIf="!lockedForm" (click)="saveForm()" [disabled]="isSaving || isLoading || teamReadOnly">
         {{ (isSaving ? 'SAVING' : 'SAVE') | translate }}
       </button>
     </div>
@@ -69,7 +69,7 @@
         </label>
         <div class="cf-setup__field">
           <i class="fa-solid fa-pen cf-setup__icon" aria-hidden="true"></i>
-          <input
+          <input data-guide="form.title"
             id="checkin-form-title"
             class="cf-setup__title"
             type="text"
@@ -112,7 +112,7 @@
             <p>{{ 'QUESTIONS_ORDER_HINT' | translate }}</p>
           </div>
           <div class="question-add-anchor question-add-anchor--header" *ngIf="questions.length > 0">
-            <button
+            <button data-guide="form.add-question"
               id="add-question-button"
               class="btn questions-panel__add"
               type="button"
@@ -141,7 +141,7 @@
           <h3>{{ 'NO_QUESTIONS_YET' | translate }}</h3>
           <p class="fb-hint">{{ 'START_FORM_BUILDING_HINT' | translate }}</p>
           <div class="question-add-anchor question-add-anchor--empty">
-            <button id="add-question-button" class="btn btn-black" type="button" (click)="openTypeDrawer($event)" [attr.aria-expanded]="showQuestionSidebar">
+            <button data-guide="form.add-question" id="add-question-button" class="btn btn-black" type="button" (click)="openTypeDrawer($event)" [attr.aria-expanded]="showQuestionSidebar">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M12 5v14M5 12h14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -149,7 +149,7 @@
             </button>
             <ng-container *ngTemplateOutlet="questionTypeMenu"></ng-container>
           </div>
-          <button *ngIf="starters.length" type="button" class="starter-open" (click)="openStarterModal()">
+          <button data-guide="form.ready" *ngIf="starters.length" type="button" class="starter-open" (click)="openStarterModal()">
             {{ 'CHECKIN_STARTER_OPEN' | translate }}
           </button>
         </div>
@@ -227,7 +227,7 @@
 
   <!-- Save bar -->
   <div class="fb-savebar" *ngIf="!lockedForm">
-    <button class="fb-savebtn" type="button" (click)="saveForm()" [disabled]="isSaving || isLoading || teamReadOnly">
+    <button data-guide="form.save" class="fb-savebtn" type="button" (click)="saveForm()" [disabled]="isSaving || isLoading || teamReadOnly">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor">
         <path d="M19 21H5a2 2 0 0 1-2-2V7l4-4h9l4 4v12a2 2 0 0 1-2 2z" stroke-width="2"/>
         <path d="M17 21v-8H7v8M7 3v4h8V3" stroke-width="2"/>
@@ -615,7 +615,7 @@
       <ng-container *ngTemplateOutlet="starterList"></ng-container>
     </div>
     <div class="starter-actions">
-      <button class="starter-actions__add" type="button" [disabled]="!pickedStarterCount" (click)="addStarters()">{{ addStartersLabel }}</button>
+      <button data-guide="form.ready-add" class="starter-actions__add" type="button" [disabled]="!pickedStarterCount" (click)="addStarters()">{{ addStartersLabel }}</button>
       <button class="starter-actions__other" type="button" (click)="closeStarterModal()">{{ 'CANCEL' | translate }}</button>
     </div>
   </section>

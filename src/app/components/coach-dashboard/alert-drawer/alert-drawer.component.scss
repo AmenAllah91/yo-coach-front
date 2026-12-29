@@ -30,7 +30,7 @@
   background: $brand-soft; color: $brand-strong;
   i-feather { width: 17px; height: 17px; }
   &[data-type='EXPIRED_PROGRAMS'], &[data-type='CHECK_INS_OVERDUE'] { background: $danger-soft; color: $danger; }
-  &[data-type='ENDING_SOON'] { background: $warn-soft; color: $warn; }
+  &[data-type='ENDING_SOON'], &[data-type='LOW_ADHERENCE'] { background: $warn-soft; color: $warn; }
   &[data-type='INACTIVE'] { background: light-dark(#f1f5f9, #0c1526); color: $muted; }
   &[data-type='NO_NUTRITION'] { background: $success-soft; color: $success; }
   &[data-type='CHECK_INS_TO_REVIEW'] { background: $violet-soft; color: $violet; }
@@ -109,6 +109,66 @@
 .load-more {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 14px;
   .load-more-error { margin: 0; font-size: 12px; color: $danger; }
+}
+
+// « ✓ Fait » (2026-12-28): at the end of the actions, green when pressed; the row then says it left the list.
+.btn--done {
+  margin-inline-start: auto; color: $success; border-color: light-dark(#bbe5c8, #2c5a3b);
+  &:hover:not(:disabled) { background: $success-soft; border-color: light-dark(#86cf9c, #3a7a4f); }
+}
+
+.drow--done .row-main { opacity: .55; }
+
+.row-done {
+  grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px;
+  font-size: 12px; color: $success; font-weight: 600;
+  i-feather { width: 14px; height: 14px; }
+}
+
+.row-failed { grid-column: 2; margin: 4px 0 0; font-size: 12px; color: $danger; }
+
+.link-btn {
+  padding: 0; font-size: 12px; font-weight: 600; color: $brand-strong; text-decoration: underline; cursor: pointer;
+  &:disabled { opacity: .6; cursor: wait; }
+}
+
+// « Écrire à ces clients » (2026-12-28): under the header, the composer opens in place.
+.group { padding: 12px 18px; border-bottom: 1px solid $line; }
+
+.group-open { width: 100%; justify-content: center; height: 34px; }
+
+.group-box { display: grid; gap: 8px; }
+
+.group-title {
+  margin: 0; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; color: $ink;
+  i-feather { width: 14px; height: 14px; color: $brand-strong; }
+}
+
+.group-hint { margin: 0; font-size: 12px; color: $muted; line-height: 1.45; }
+
+.group-text {
+  width: 100%; min-height: 88px; padding: 9px 11px; border: 1px solid $line-strong; border-radius: 8px; resize: vertical;
+  background: light-dark(#fff, #0f1a2c); color: $ink; font: inherit; font-size: 13px; line-height: 1.5;
+  &:focus { outline: none; border-color: $brand; box-shadow: 0 0 0 3px light-dark(rgba(68, 180, 223, .18), rgba(68, 180, 223, .28)); }
+  &:disabled { opacity: .7; }
+}
+
+.group-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+// The main action of the composer: the YoCoach night of the main buttons (--yc-btn-night*, src/styles.scss).
+.btn--send {
+  border-color: transparent; background: var(--yc-btn-night); color: #fff; box-shadow: var(--yc-btn-night-shadow);
+  &:hover:not(:disabled) { background: var(--yc-btn-night-hover); border-color: transparent; box-shadow: var(--yc-btn-night-shadow-hover); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+.group-error { margin: 0; font-size: 12px; color: $danger; }
+
+.group-result { display: grid; gap: 6px; }
+
+.group-ok {
+  margin: 0; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: $success;
+  i-feather { width: 15px; height: 15px; }
 }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

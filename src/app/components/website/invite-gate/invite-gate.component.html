@@ -126,6 +126,10 @@
             <i class="bi bi-gift" aria-hidden="true"></i>
             <span>{{ 'INVITE_GATE_GIFT' | translate:{ plan: invite?.planName, period: period } }}</span>
           </p>
+          <p class="ig-welcome__gift" *ngIf="invite?.fenkoCredits">
+            <i class="bi bi-stars" aria-hidden="true"></i>
+            <span>{{ 'INVITE_GATE_GIFT_FENKO' | translate:{ count: invite?.fenkoCredits } }}</span>
+          </p>
           <button type="button" class="ig-submit" (click)="open()">
             <span>{{ 'INVITE_GATE_CONTINUE' | translate }}</span>
             <i class="bi bi-arrow-right ig-submit__arrow" aria-hidden="true"></i>
