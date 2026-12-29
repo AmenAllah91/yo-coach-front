@@ -142,9 +142,10 @@
         <div class="chat-header__info" [class.chat-header__info--clickable]="selectedConv && !selectedConv.isGroup && selectedClientId !== selectedConv.coachId" (click)="openClientProfilePage()">
           <ng-container *ngIf="selectedConv.isGroup; else singleHeader">
             <div class="chat-avatar chat-avatar--group chat-avatar--sm"><i-feather name="users"></i-feather></div>
-            <div>
+            <div class="chat-header__text">
               <div class="chat-header__name">{{ selectedConv.name }}</div>
-              <div class="chat-header__sub">{{ selectedConv.memberIds?.length || 0 }} {{ 'MEMBERS' | translate }}</div>
+              <!-- In the narrow Messages bubble and on a phone, the names stay on this one line (the chips below are hidden there). -->
+              <div class="chat-header__sub" [attr.title]="selectedConvMembers.length ? selectedConvMembersLine : null">{{ selectedConv.memberIds?.length || 0 }} {{ 'MEMBERS' | translate }}<span class="chat-header__names" *ngIf="selectedConvMembers.length"> · {{ selectedConvMembersLine }}</span></div>
               <div class="chat-header__members" *ngIf="selectedConvMembers.length">
                 <span *ngFor="let m of (showAllMembers ? selectedConvMembers : selectedConvMembers.slice(0, 3))" class="chat-header__member-chip">{{ m.name }}</span>
                 <span *ngIf="!showAllMembers && selectedConvMembers.length > 3" class="chat-header__member-chip chat-header__member-chip--more" (click)="showAllMembers = true; $event.stopPropagation()">+{{ selectedConvMembers.length - 3 }} {{ 'MORE' | translate }}</span>
@@ -218,7 +219,7 @@
           <ng-container [ngSwitch]="entry.message.type">
             <div class="message-content call-invite" *ngSwitchCase="'CALL'">
               <span class="call-invite__text">
-                <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+                <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ callLabel(entry.message.text) }}
               </span>
               <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
                 {{ 'VIDEO_CALL_JOIN' | translate }}
@@ -535,7 +536,7 @@
                 <span *ngSwitchCase="'TEXT'" class="cc-bubble__text">{{ entry.message.text }}</span>
                 <div *ngSwitchCase="'CALL'" class="call-invite">
                   <span class="call-invite__text">
-                    <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ entry.message.text }}
+                    <i-feather [name]="entry.message.callKind === 'audio' ? 'phone' : 'video'"></i-feather>{{ callLabel(entry.message.text) }}
                   </span>
                   <button *ngIf="canJoinCall(entry.message)" type="button" class="call-invite__join" (click)="joinCall(entry.message)">
                     {{ ct('Join the call', 'Rejoindre l’appel') }}
