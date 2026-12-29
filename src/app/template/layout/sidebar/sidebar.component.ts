@@ -17,7 +17,7 @@ import { ChatService } from 'app/service/chat.service';
 import { DocumentService } from 'app/service/document.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from 'app/service/coach-subscription-state.service';
-import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, isInvitedCoach } from 'app/models/coach-subscription-state.model';
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SupportService } from 'app/service/support.service';
@@ -239,7 +239,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((state) => {
         // 2026-12-20: an invited coach never sees the upgrade card (no plan, no price while the invitation runs).
-        const invited = !!state?.complimentary;
+        const invited = isInvitedCoach(state);
         this.trialDaysLeft =
           !invited && state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
         this.freePlanUsage = !invited && state?.freePlan

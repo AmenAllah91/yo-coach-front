@@ -12,6 +12,7 @@ import { KEEP_CLIENTS_PATH } from 'app/components/free-plan-keep-clients/keep-cl
 import { formatAmount } from 'app/models/subscription-onboarding.model';
 import { CoachSubscriptionStateService, featureLabel } from 'app/service/coach-subscription-state.service';
 import { TranslateService } from '@ngx-translate/core';
+import { isInvitedCoach } from '../../models/coach-subscription-state.model';
 
 export interface NoticeView {
   icon: string;
@@ -54,7 +55,7 @@ export class SubscriptionNoticeComponent implements OnInit, OnDestroy {
           && (state?.freePlan || state?.status === 'TRIAL')) {
         this.view = { ...this.view, actionPath: CHECKOUT_PATH }; // the first paid plan is chosen on the payment screen
       }
-      if (state?.complimentary && this.view) {
+      if (isInvitedCoach(state) && this.view) {
         this.view = SubscriptionNoticeComponent.invitedView(this.view, notice);
       }
       if (notice.code === 'FEATURE_LOCKED') {

@@ -16,6 +16,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { RouterLink } from '@angular/router';
 import { JoinLink, JoinRequestService } from '../../../service/join-request.service';
 import { INVITE_FIRST_NAME_MAX, hasTyping, normalizeFirstName } from './add-client-modal.rules';
+import { isInvitedCoach } from '../../../models/coach-subscription-state.model';
 
 /**
  * Two ways to add clients. "By email": one client at a time, with an optional first name; the link is created for that
@@ -78,7 +79,7 @@ export class AddClientModalComponent implements OnChanges {
 
   /** 2026-12-20: an invited coach is never sent to the plans. */
   get invited(): boolean {
-    return !!this.subscriptionState.snapshot?.complimentary;
+    return isInvitedCoach(this.subscriptionState.snapshot);
   }
 
   ngOnChanges(): void {
