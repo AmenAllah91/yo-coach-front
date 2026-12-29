@@ -800,21 +800,6 @@ $upgrade-amber: #fdb022;
   }
 }
 
-// The small glowing dot at the end of the open page (not on a group with its arrow, nor when a badge, a padlock or
-// « Pro » already sits there).
-.sidebar .nav-link.active:not(.has-submenu):not(:has(.nav-badge, .nav-lock))::after {
-  content: '';
-  position: absolute;
-  inset-inline-end: 12px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: $glow;
-  box-shadow: 0 0 10px $blue;
-}
-
 @media (max-width: 1023.98px) {
   .sidebar {
     width: $sidebar-mobile-width;
@@ -945,11 +930,6 @@ $upgrade-amber: #fdb022;
       }
     }
 
-    // No room for the dot next to the icon.
-    .nav-link::after {
-      display: none;
-    }
-
     .submenu::before {
       display: none;
     }
@@ -1053,11 +1033,6 @@ $client-active-text: color-mix(in srgb, var(--yc-primary) 60%, var(--yc-text-pri
       color: var(--yc-primary);
       filter: none;
     }
-  }
-
-  .nav-link.active:not(.has-submenu)::after {
-    content: none !important;
-    display: none !important;
   }
 
   .nav-badge {
