@@ -80,6 +80,7 @@ export class ShowMeService {
    */
   isAvailable(guide: ShowMeGuide): boolean {
     if (guide.ownerOnly && this.teamSpace.isTeamSpace()) return false;
+    if (guide.feature && !this.switches.isOn(guide.feature)) return false;
     return guide.noMenu || !!document.querySelector(`[data-guide~="menu:${guide.route}"]`);
   }
 
@@ -142,6 +143,13 @@ export class ShowMeService {
     const tour = this.tour();
     if (!tour) return;
     const index = tour.index + 1;
+    this.tour.set(index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true });
+  }
+
+  /** Goes to a step further on (an optional step left out), or ends when there is none. */
+  goTo(index: number): void {
+    const tour = this.tour();
+    if (!tour || index <= tour.index) return;
     this.tour.set(index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true });
   }
 

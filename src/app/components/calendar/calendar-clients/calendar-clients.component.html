@@ -115,7 +115,7 @@
           (keydown.enter)="chooseFirstFound()" [placeholder]="'CALENDAR_SEARCH_CLIENT' | translate"
           [attr.aria-label]="'CALENDAR_SEARCH_CLIENT' | translate" />
         <div class="client-cards">
-          <button type="button" class="client-card" *ngFor="let c of filteredClients; trackBy: trackClient" (click)="chooseClient(c)">
+          <button data-guide="cal.client" type="button" class="client-card" *ngFor="let c of filteredClients; trackBy: trackClient" (click)="chooseClient(c)">
             <ng-container *ngTemplateOutlet="pickerAvatar; context: { $implicit: c, size: 'lg' }"></ng-container>
             <span class="client-card__name">{{ clientName(c) }}</span>
             <span class="client-card__email" *ngIf="c.email">{{ c.email }}</span>
@@ -378,7 +378,7 @@
   <div class="calendar-week week-rows" [class.is-detailed]="weekDetailed" *ngIf="!narrow && hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan">
     <div class="wr-grid wr-head">
       <div class="wr-label"></div>
-      <button
+      <button data-guide="cal.day"
         type="button"
         *ngFor="let day of weekPlan.days; trackBy: trackDay"
         class="wr-day-head"
@@ -556,7 +556,7 @@
       [class.is-today]="day.isToday"
       [class.is-selected]="selectedDate === day.dateString"
     >
-      <button type="button" class="wl-day__head" (click)="selectDay(day.dateString)">
+      <button data-guide="cal.day" type="button" class="wl-day__head" (click)="selectDay(day.dateString)">
         <span class="wl-day__name">{{ day.weekdayLabel }} {{ day.dayNumber }}</span>
         <span class="wl-day__today" *ngIf="day.isToday">{{ 'CALENDAR_LEGEND_TODAY' | translate }}</span>
         <span class="new-note-dot" *ngIf="day.unreadNote" [attr.title]="'CALENDAR_NEW_NOTE' | translate"
@@ -802,7 +802,7 @@
 
     <!-- Nothing planned yet (and no file): add a workout or a nutrition day from here. -->
     <div class="dp-adds" *ngIf="detail.addWorkout || detail.addNutrition">
-      <button type="button" class="dp-add" *ngIf="detail.addWorkout" (click)="addItem(detail.date, 'workout')">
+      <button data-guide="cal.add-workout" type="button" class="dp-add" *ngIf="detail.addWorkout" (click)="addItem(detail.date, 'workout')">
         <span class="material-icons" aria-hidden="true">add_circle_outline</span>{{ 'CALENDAR_ADD_WORKOUT' | translate }}
       </button>
       <button type="button" class="dp-add" *ngIf="detail.addNutrition" (click)="addItem(detail.date, 'nutrition')">
@@ -1079,7 +1079,7 @@
     </div>
     <div class="modal-body">
       <div class="calendar-create-kinds">
-        <button type="button" class="calendar-create-kind" (click)="chooseAdd('library')">
+        <button data-guide="cal.from-library" type="button" class="calendar-create-kind" (click)="chooseAdd('library')">
           <span class="material-icons calendar-create-kind__icon" aria-hidden="true">library_books</span>
           <span class="calendar-create-kind__title">{{ 'CALENDAR_ADD_FROM_LIBRARY' | translate }}</span>
           <span class="calendar-create-kind__text">{{ 'CALENDAR_ADD_FROM_LIBRARY_HINT' | translate }}</span>
