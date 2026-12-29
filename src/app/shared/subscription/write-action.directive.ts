@@ -1,4 +1,4 @@
-import { Directive, ElementRef, Input, OnDestroy, OnInit, Renderer2, inject } from '@angular/core';
+import { Directive, ElementRef, Input, OnDestroy, OnInit, Renderer2, effect, inject, untracked } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
@@ -24,6 +24,20 @@ export class WriteActionDirective implements OnInit, OnDestroy {
   private readonly teamSpace = inject(TeamSpaceService);
   /** The module the action writes to; empty = only the subscription rule. */
   @Input('appWriteAction') module: TeamModule | '' = '';
+  /** The last answer of the subscription rule. */
+  private accountReadOnly = false;
+  private ready = false;
+  /**
+   * Équipe 2026-12-29: rights read again while the page is open (TeamRightsWatchService) disable or enable the button
+   * at once (TeamSpaceService.me is a signal).
+   */
+  private readonly teamWatch = effect(() => {
+    this.teamSpace.me();
+    this.teamSpace.ownerId();
+    untracked(() => {
+      if (this.ready) this.apply(this.accountReadOnly, this.teamReadOnly());
+    });
+  });
 
   constructor(
     private element: ElementRef<HTMLElement>,
@@ -34,8 +48,11 @@ export class WriteActionDirective implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Unknown state (CE or YoSales unavailable) = not read-only (SUB-24 policy).
-    this.subscription = this.stateService.states$.subscribe((state) =>
-      this.apply(!!state?.readOnly, this.teamReadOnly()));
+    this.ready = true;
+    this.subscription = this.stateService.states$.subscribe((state) => {
+      this.accountReadOnly = !!state?.readOnly;
+      this.apply(this.accountReadOnly, this.teamReadOnly());
+    });
     // In a team space the head coach's subscription is never read (states$ may stay silent): the module rule applies now.
     if (this.teamReadOnly()) this.apply(false, true);
     this.stateService.getState().subscribe();

@@ -13,6 +13,8 @@ describe('TeamHistoryComponent (TEAM-16)', () => {
     const history = new TeamHistoryComponent({} as any);
     expect(history.sentenceKey(item())).toBe('COACH_TEAM_ACTION_UPDATED');
     expect(history.sentenceKey(item({ resource: 'TEAM_MEMBER', action: 'INVITED' }))).toBe('COACH_TEAM_EVENT_INVITED');
+    // Équipe 2026-12-29: an assistant who left the team himself.
+    expect(history.sentenceKey(item({ resource: 'TEAM_MEMBER', action: 'LEFT' }))).toBe('COACH_TEAM_EVENT_LEFT');
     expect(history.moduleLabel('NUTRITION')).toBe('COACH_TEAM_MODULE_NUTRITION');
     expect(history.moduleLabel('CLIENTS')).toBe('COACH_TEAM_HISTORY_MODULE_CLIENTS');
     expect(history.moduleLabel('TEAM')).toBe('COACH_TEAM_MENU');

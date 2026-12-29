@@ -14,6 +14,8 @@ export interface WorkoutReaction {
   note: string | null;
   createdAt: string;
   seen: boolean;
+  /** Équipe 2026-12-29: the assistant who reacted; null = the head coach. */
+  authorName?: string | null;
 }
 
 /** The reactions the coach can choose (the same as the server and the app). */
@@ -31,6 +33,7 @@ export const WORKOUT_REACTION_NOTE_MAX = 200;
   template: `
     <section class="workout-reaction" *ngIf="clientId && planId && dayId">
       <strong>{{ (saved ? 'WORKOUT_REACTION_YOURS' : 'WORKOUT_REACTION_TITLE') | translate }}</strong>
+      <small class="workout-reaction__by" *ngIf="saved?.authorName">{{ 'WORKOUT_REACTION_BY' | translate:{ name: saved?.authorName } }}</small>
       <div class="workout-reaction__emojis" role="group" [attr.aria-label]="'WORKOUT_REACTION_TITLE' | translate">
         <button type="button" *ngFor="let choice of emojis" [class.is-selected]="emoji === choice"
                 [attr.aria-pressed]="emoji === choice" [disabled]="loading" (click)="emoji = choice">{{ choice }}</button>
@@ -48,6 +51,7 @@ export const WORKOUT_REACTION_NOTE_MAX = 200;
   styles: [`
     .workout-reaction { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 14px; background: var(--card-bg, #fff); display: flex; flex-direction: column; gap: 10px; }
     .workout-reaction > strong { font-size: 14px; }
+    .workout-reaction__by { margin-top: -6px; font-size: 12px; opacity: .7; }
     .workout-reaction__emojis { display: flex; gap: 10px; flex-wrap: wrap; }
     .workout-reaction__emojis button { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--border-color, #e5e7eb); background: transparent; font-size: 22px; line-height: 1; cursor: pointer; transition: transform .12s, border-color .12s, background .12s; }
     .workout-reaction__emojis button:hover:not(:disabled) { transform: scale(1.08); }

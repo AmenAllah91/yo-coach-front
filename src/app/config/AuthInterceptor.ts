@@ -15,6 +15,7 @@ import { SubscriptionNoticeService } from '../service/subscription-notice.servic
 import { Observable, from, switchMap, catchError, finalize, throwError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 import { TeamSpaceService } from '../service/team-space.service';
+import { TeamRightsWatchService } from '../service/team-rights-watch.service';
 import { SessionExpiryService } from '../service/session-expiry.service';
 import { ConnectionStatusService } from '../service/connection-status.service';
 import { environment } from '@env/environment';
@@ -118,6 +119,8 @@ export class AuthInterceptor implements HttpInterceptor {
       if(this.accountAccess.publishIfRefusal(error.error)) return throwError(()=>error);
       // Team of coaches (TEAM-10): a refusal of the head coach's settings is explained, not a technical error.
       const teamCode = error.status === 403 ? String(error.error?.code ?? '') : '';
+      // Équipe 2026-12-29: a refusal of the team filter may mean new rights: they are read again at once.
+      if (teamCode.startsWith('TEAM_') && teamOwner) this.injector?.get(TeamRightsWatchService, null)?.afterRefusal();
       if (teamCode.startsWith('TEAM_') && !skipToast) {
         this.toastService.error(this.teamRefusal(teamCode));
         return throwError(() => error);
