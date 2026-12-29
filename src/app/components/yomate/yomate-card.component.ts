@@ -7,7 +7,8 @@ import { YoMateMarkComponent } from './yomate-mark.component';
 /**
  * Fenko (2026-12-25): the big card of the coach's dashboard, with one button that opens the chat.
  * 2026-12-29: the « Qu'est-ce qui est urgent aujourd'hui ? » button is gone (it took too much room); the idea stays
- * in the chat's own suggestions. The button reads « Demander à Fenko », as on the client sheet.
+ * in the chat's own suggestions. The button reads « Demander à Fenko », as on the client sheet. The small
+ * « Nouveau · Fenko » line above the title is gone too (« Nouveau » would soon be untrue; the name is already there).
  */
 @Component({
   selector: 'app-yomate-card',
@@ -18,7 +19,6 @@ import { YoMateMarkComponent } from './yomate-mark.component';
       <div class="ymc-main">
         <app-yomate-mark class="ymc-fennec" [size]="104" [full]="true" [live]="true"></app-yomate-mark>
         <div class="ymc-text">
-          <p class="ymc-kicker">{{ 'YOMATE.CARD_KICKER' | translate }}</p>
           <h2>{{ 'YOMATE.CARD_TITLE' | translate }}</h2>
           <p>{{ 'YOMATE.CARD_TEXT' | translate }}</p>
         </div>
@@ -39,7 +39,6 @@ import { YoMateMarkComponent } from './yomate-mark.component';
     .ymc-main { display: flex; gap: 14px; align-items: center; flex: 1 1 340px; min-width: 0; }
     .ymc-text { min-width: 0; }
     .ymc-fennec { margin: -14px -4px -18px -8px; }
-    .ymc-kicker { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5cc6ff; }
     h2 { margin: 0 0 6px; font-size: 21px; font-weight: 750; color: #fff; }
     .ymc-text p:last-child { margin: 0; color: rgba(255, 255, 255, .78); line-height: 1.5; max-width: 560px; }
     .ymc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
