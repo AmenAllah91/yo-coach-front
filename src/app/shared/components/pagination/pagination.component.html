@@ -1,0 +1,24 @@
+<nav class="yc-pager" *ngIf="totalPages > 1" [attr.aria-label]="'PAGINATION' | translate" [attr.aria-busy]="disabled || null">
+  <button type="button" class="yc-pager__btn yc-pager__arrow"
+          [disabled]="current === 0"
+          [attr.aria-label]="'PREVIOUS_PAGE' | translate"
+          (click)="go(current - 1)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+  </button>
+
+  <ng-container *ngFor="let p of pages; trackBy: trackPage">
+    <span *ngIf="p === null" class="yc-pager__gap" aria-hidden="true">…</span>
+    <button *ngIf="p !== null" type="button" class="yc-pager__btn"
+            [class.is-active]="p === current"
+            [attr.aria-current]="p === current ? 'page' : null"
+            [attr.aria-label]="('PAGE' | translate) + ' ' + (p + 1)"
+            (click)="go(p)">{{ p + 1 }}</button>
+  </ng-container>
+
+  <button type="button" class="yc-pager__btn yc-pager__arrow"
+          [disabled]="current >= totalPages - 1"
+          [attr.aria-label]="'NEXT_PAGE' | translate"
+          (click)="go(current + 1)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+  </button>
+</nav>

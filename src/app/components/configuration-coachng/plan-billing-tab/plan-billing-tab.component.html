@@ -217,11 +217,7 @@
     </div>
 
     <footer class="bx-card__foot invoices-foot" *ngIf="invoicePageCount > 1">
-      <span class="bx-muted bx-num">{{ 'BILLING_PAGE_OF' | translate: { page: invoicePage + 1, count: invoicePageCount } }}</span>
-      <div class="pager">
-        <button type="button" class="bx-btn bx-btn--sm" [disabled]="invoicePage === 0" [attr.aria-label]="'PREVIOUS_PAGE' | translate" (click)="goToInvoicePage(invoicePage - 1)"><i-feather name="chevron-left" class="dir-flip"></i-feather></button>
-        <button type="button" class="bx-btn bx-btn--sm" [disabled]="invoicePage === invoicePageCount - 1" [attr.aria-label]="'NEXT_PAGE' | translate" (click)="goToInvoicePage(invoicePage + 1)"><i-feather name="chevron-right" class="dir-flip"></i-feather></button>
-      </div>
+      <app-pagination [page]="invoicePage" [totalPages]="invoicePageCount" (pageChange)="goToInvoicePage($event)"></app-pagination>
     </footer>
   </section>
 </ng-container>

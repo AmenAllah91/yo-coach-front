@@ -58,11 +58,7 @@
       </div>
       <div class="pagination" *ngIf="data.totalElements > size">
         <span>{{ 'ADMIN_EMAILS_COUNT' | translate: { count: data.totalElements } }}</span>
-        <div>
-          <button type="button" class="secondary-btn" [disabled]="page === 0 || loading" (click)="goTo(-1)">{{ 'COACH_PREVIOUS' | translate }}</button>
-          <span>{{ page + 1 }}</span>
-          <button type="button" class="secondary-btn" [disabled]="lastPage || loading" (click)="goTo(1)">{{ 'COACH_NEXT' | translate }}</button>
-        </div>
+        <app-pagination [page]="page" [totalPages]="pageCount" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination>
       </div>
       <p *ngIf="data.totalElements > 0 && data.totalElements <= size" class="hint">{{ 'ADMIN_EMAILS_COUNT' | translate: { count: data.totalElements } }}</p>
     </ng-container>

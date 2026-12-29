@@ -95,11 +95,7 @@
 
       <app-scroll-loader [isLoading]="isLoading" loadingText="LOADING_FOODS"></app-scroll-loader>
 
-      <div class="pagination" *ngIf="totalPages > 1">
-        <button (click)="previousPage()" [disabled]="currentPage === 0">{{ 'PREVIOUS' | translate }}</button>
-        <span>{{ 'PAGE_OF' | translate:{ page: currentPage + 1, total: totalPages } }}</span>
-        <button (click)="nextPage()" [disabled]="currentPage === totalPages - 1">{{ 'NEXT' | translate }}</button>
-      </div>
+      <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="isLoading" (pageChange)="onPageChange($event)"></app-pagination>
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !isLoading">
         <p>{{ 'NO_FOODS_FOUND' | translate }}</p>

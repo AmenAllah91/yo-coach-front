@@ -8,7 +8,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Subject, debounceTime, distinctUntilChanged, switchMap, tap, catchError, of } from 'rxjs';
 import { AdminHistoryService, AdminHistoryEntry, AdminHistoryPage } from '../../../service/admin-history.service';
 import { goBackInApp } from '../../../service/back-navigation.service';
-@Component({selector:'app-admin-history',standalone:true,imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule],
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+@Component({selector:'app-admin-history',standalone:true,imports:[PaginationComponent, CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule],
   templateUrl:'./admin-history.component.html',styleUrl:'./admin-history.component.scss'})
 export class AdminHistoryComponent implements OnInit {
   filters={search:'',action:'',page:0,size:10};result:AdminHistoryPage|null=null;loading=true;error=false;
@@ -21,6 +22,8 @@ export class AdminHistoryComponent implements OnInit {
   search(value:string){this.filters.search=value;this.search$.next(value);}
   apply(){this.filters.page=0;this.refresh();}refresh(){this.reload$.next();}back(){goBackInApp('/');}
   reset(){this.filters={search:'',action:'',page:0,size:10};this.refresh();}page(delta:number){this.filters.page+=delta;this.refresh();}
+  goToPage(page:number){this.filters.page=page;this.refresh();}
+  get pageCount(){return this.result?Math.ceil(this.result.totalElements/this.filters.size):0;}
   changes(e:AdminHistoryEntry){return [...new Set([...Object.keys(e.oldValues||{}),...Object.keys(e.newValues||{})])]
     .filter(key=>e.oldValues?.[key]!==e.newValues?.[key]).map(key=>({key,before:e.oldValues?.[key],after:e.newValues?.[key]}));}
   value(key:string,value:string|undefined){if(value===undefined||value==='')return '—';if(key==='maxClients'&&(value==='2147483647'||value==='Unlimited'))return 'COACH_UNLIMITED';

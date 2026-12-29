@@ -38,7 +38,7 @@
           </tbody>
         </table>
       </div>
-      <div class="pagination"><span>{{ 'COACH_RESULTS' | translate:{count:data.totalElements} }}</span><div><button type="button" class="secondary-btn" [disabled]="filters.page === 0" (click)="page(-1)"><i-feather name="chevron-left"></i-feather>{{ 'COACH_PREVIOUS' | translate }}</button><span>{{ filters.page + 1 }}</span><button type="button" class="secondary-btn" [disabled]="lastPage" (click)="page(1)">{{ 'COACH_NEXT' | translate }}<i-feather name="chevron-right"></i-feather></button></div></div>
+      <div class="pagination"><span>{{ 'COACH_RESULTS' | translate:{count:data.totalElements} }}</span><app-pagination [page]="filters.page" [totalPages]="pageCount" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination></div>
     </ng-container>
     <ng-container *ngIf="coach as item">
       <p *ngIf="!item.billingAvailable" role="status" class="notice warning">{{ 'COACH_BILLING_WARNING' | translate }}</p>

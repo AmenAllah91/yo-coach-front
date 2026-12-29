@@ -23,11 +23,12 @@ import { TeamLibraryService } from 'app/service/team-library.service';
 import { FoodSheetComponent } from '../food-sheet/food-sheet.component';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-custom-foods',
   standalone: true,
-  imports: [DeleteDialogComponent, WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
+  imports: [PaginationComponent, DeleteDialogComponent, WriteActionDirective, CommonModule, FormsModule, FeatherModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe, FoodToggleComponent, FoodSheetComponent, AuthorTagComponent],
   templateUrl: './custom-foods.component.html',
   styleUrls: ['./custom-foods.component.scss']
 })

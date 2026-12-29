@@ -33,6 +33,7 @@ import { AuthorTagComponent } from '@shared/components/team-library/author-tag.c
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 type ViewMode = 'LIST' | 'EDITOR';
 
@@ -45,7 +46,7 @@ interface FoodSelection {
 @Component({
   selector: 'app-food-replacement-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, ServingUnitPipe, DeleteConfirmModalComponent, AuthorTagComponent, MineFilterComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, TranslateModule, ServingUnitPipe, DeleteConfirmModalComponent, AuthorTagComponent, MineFilterComponent],
   templateUrl: './food-replacement-groups.component.html',
   styleUrls: ['./food-replacement-groups.component.scss', './_replacement-add-modal.scss', './_replacement-editor.scss'],
 })
@@ -72,7 +73,6 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pagesArray: number[] = [];
 
   editingGroup: FoodReplacementGroup | null = null;
 
@@ -275,7 +275,6 @@ export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, Leaves
           this.totalElements = page.totalElements || 0;
           this.totalPages = page.totalPages || 0;
           this.currentPage = page.number ?? this.currentPage;
-          this.pagesArray = Array.from({ length: this.totalPages }, (_, i) => i);
           this.loading = false;
         },
         error: (error) => {

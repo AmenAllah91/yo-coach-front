@@ -174,15 +174,7 @@
     </div>
   </div>
 
-  <nav class="leads-pagination" *ngIf="totalPages > 1" [attr.aria-label]="'PAGINATION' | translate">
-    <button class="leads-button" type="button" [disabled]="page === 0 || loading" (click)="goToPage(page - 1)">
-      <i-feather name="chevron-left"></i-feather>{{ 'PREVIOUS' | translate }}
-    </button>
-    <span>{{ 'LEADS_PAGE_OF' | translate:{ page: page + 1, total: totalPages } }}</span>
-    <button class="leads-button" type="button" [disabled]="page >= totalPages - 1 || loading" (click)="goToPage(page + 1)">
-      {{ 'NEXT' | translate }}<i-feather name="chevron-right"></i-feather>
-    </button>
-  </nav>
+  <app-pagination [page]="page" [totalPages]="totalPages" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination>
 </section>
 
 <!-- All the answers of one lead, on the side. -->

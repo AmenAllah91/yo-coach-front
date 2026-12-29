@@ -20,6 +20,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { formatLeadAnswer } from '../models/lead-answers';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 type StatusFilter = LeadStatus | '';
 type SourceFilter = LeadSource | '';
@@ -28,7 +29,7 @@ type SourceFilter = LeadSource | '';
 @Component({
   selector: 'app-website-leads',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule, IfFeatureOnDirective],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, RouterModule, AddClientModalComponent, TranslateModule, IfFeatureOnDirective],
   templateUrl: './website-leads.component.html',
   styleUrls: ['./website-leads.component.scss'],
 })

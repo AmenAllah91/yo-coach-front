@@ -47,10 +47,11 @@ import { AuthorTagComponent } from '@shared/components/team-library/author-tag.c
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { offerToAssign } from '@shared/created-to-assign';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 @Component({
   selector: 'app-nutrition-plans',
   standalone: true,
-  imports: [FileDropDirective, WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
+  imports: [PaginationComponent, FileDropDirective, WriteActionDirective, EmptyStateComponent, ProgramDaysBadgeComponent, ProgramFileViewerComponent, 
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -101,7 +102,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pagesArray: number[] = [];
 
   showChooseModal = false;
   showDeleteModal = false;
@@ -326,7 +326,6 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
     if (this.currentPage > this.totalPages - 1) {
       this.currentPage = 0;
     }
-    this.pagesArray = Array.from({ length: this.totalPages }, (_, i) => i);
   }
 
   private extractPlans(response: any): NutritionPlan[] {

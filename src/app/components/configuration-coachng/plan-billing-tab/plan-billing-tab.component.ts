@@ -14,6 +14,7 @@ import { CoachInvoice } from 'app/models/coach-invoice.model';
 import { guaranteedPriceOf } from 'app/models/coach-subscription-state.model';
 import { isUnlimitedUnits } from 'app/models/subscription-onboarding.model';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 export type BillingTone = 'ok' | 'info' | 'warn' | 'bad' | 'brand';
 
@@ -49,7 +50,7 @@ export function invoiceTone(status: string | null | undefined): BillingTone | 'n
 @Component({
   selector: 'app-plan-billing-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent,
+  imports: [PaginationComponent, CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent,
     SubscriptionCheckoutComponent, ChangePlanComponent],
   templateUrl: './plan-billing-tab.component.html',
   styleUrl: './plan-billing-tab.component.scss',
