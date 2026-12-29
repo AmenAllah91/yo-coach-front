@@ -1,13 +1,15 @@
+import { FeatherModule } from 'angular-feather';
+import { allIcons } from 'angular-feather/icons';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
-import { YoMateConversation, YoMatePack, YoMateService, YoMateStatus } from 'app/service/yomate.service';
-import { YoMateChatComponent } from './yomate-chat.component';
+import { YoMateConversation, YoMatePack, YoMateService, YoMateStatus, YoMateTurn } from 'app/service/yomate.service';
+import { YoMateChatComponent, cardOf, groupHistory } from './yomate-chat.component';
 
 describe('YoMateChatComponent', () => {
   let fixture: ComponentFixture<YoMateChatComponent>;
@@ -38,7 +40,11 @@ describe('YoMateChatComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<YoMateService>('YoMateService',
-      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree']);
+      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree', 'report',
+        'confirm', 'profile', 'saveProfile', 'warmUp', 'takeWarmList']);
+    (api as any).place = signal(null);
+    (api as any).lastStatus = signal(null);
+    (api as any).listWanted = true;
     (api as any).showPacks = signal(false);
     api.packs.and.returnValue(of(PACKS));
     api.syncPacks.and.returnValue(of({ added: 0 }));
@@ -55,7 +61,7 @@ describe('YoMateChatComponent', () => {
     router.serializeUrl.and.returnValue('/workout/program-library');
     chat = jasmine.createSpyObj<ChatService>('ChatService', ['openPanelWithClient']);
     await TestBed.configureTestingModule({
-      imports: [YoMateChatComponent, TranslateModule.forRoot()],
+      imports: [YoMateChatComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         { provide: YoMateService, useValue: api },
         { provide: Router, useValue: router },
@@ -83,8 +89,9 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(11);
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.ym-idea').length).toBe(3); // « Mes clients » first
+    expect(fixture.nativeElement.querySelector('.ym-guides')).toBeTruthy();
   });
 
   it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
@@ -93,7 +100,7 @@ describe('YoMateChatComponent', () => {
     open();
     expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('.ym-idea').length).toBe(0);
     fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
     fixture.detectChanges();
     expect(api.agree).toHaveBeenCalledTimes(1);
@@ -129,7 +136,10 @@ describe('YoMateChatComponent', () => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, WEBSITE_CREATE: 48, WEBSITE_CHANGE: 16, FILE: 5 } })));
     open();
     expect(component.priceList.map((p) => p.label)).toContain('YOMATE.PRICE_FILE');
-    expect(fixture.nativeElement.querySelector('[data-group="programs"]').textContent).toContain('5+');
+    (fixture.nativeElement.querySelector('.ym-tab[data-group="programs"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-idea-list[data-group="programs"] .ym-idea-price')).toBeTruthy();
+    expect(component.tabGroup.items.find((i) => i.kind === 'file')!.price).toBe('5+');
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
     expect(input.accept).toContain('.pdf');
     expect(input.accept).toContain('.xlsx');
@@ -244,7 +254,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Fais mon site';
     component.send();
     tick();
-    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined, []);
+    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined, [], jasmine.any(String), null);
     expect(component.waiting).toBeTrue();
     expect(component.status?.total).toBe(27); // the message's credit, at once
     tick(2500);
@@ -328,7 +338,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Plus de bleu';
     component.send();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined, []);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined, [], jasmine.any(String), null);
     expect(api.start).not.toHaveBeenCalled();
 
     flush();
@@ -429,7 +439,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
     // 2026-12-29: the ideas stay visible, quieter, and open the packs
-    expect(fixture.nativeElement.querySelector('.ym-group--off')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-ideas--off')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_NO_CREDITS');
   });
 
@@ -444,8 +454,53 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeNull();
     expect(fixture.nativeElement.querySelector('.ym-start .ym-primary')).toBeTruthy(); // « Acheter des crédits »
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_FIRST_TIME');
-    (fixture.nativeElement.querySelector('.ym-item') as HTMLButtonElement).click(); // an idea opens the packs
+    (fixture.nativeElement.querySelector('.ym-idea') as HTMLButtonElement).click(); // an idea opens the packs
     expect(api.showPacks()).toBeTrue();
+  });
+
+  it('shows a new coach what Fenko makes, each with its price, then the packs (C4, 2026-12-29)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, firstTime: true,
+      prices: { MESSAGE: 2, WEBSITE_CREATE: 48, PROGRAM: 36 } })));
+    open();
+    const box: HTMLElement = fixture.nativeElement.querySelector('.ym-examples');
+    expect(box).toBeTruthy();
+    const tabs = Array.from(box.querySelectorAll('[role=tab]')) as HTMLButtonElement[];
+    expect(tabs.map((t) => t.textContent!.trim())).toEqual(['YOMATE.EXAMPLE_TAB_SITE', 'YOMATE.EXAMPLE_TAB_URGENT',
+      'YOMATE.EXAMPLE_TAB_PROGRAM']);
+    // the site, as Fenko shows it: the coach's words, then the card of the site, and its price
+    expect(box.querySelector('.ym-turn--coach')!.textContent).toContain('YOMATE.EXAMPLE_SITE_ASK');
+    expect(box.querySelector('.ym-card-site')).toBeTruthy();
+    expect(box.querySelector('.ym-example-tag')!.textContent).toContain('YOMATE.EXAMPLE_TAG');
+    expect(component.examplePrice(component.example)).toBe(48);
+    tabs[1].click();
+    fixture.detectChanges();
+    expect(component.example.key).toBe('urgent');
+    expect(box.querySelector('.ym-example .ym-rich')).toBeTruthy();
+    expect(component.examplePrice(component.example)).toBe(2);
+    tabs[2].click();
+    fixture.detectChanges();
+    expect(box.querySelector('.ym-card[data-kind=WORKOUT]')).toBeTruthy();
+    expect(component.examplePrice(component.example)).toBe(36);
+    // the packs come after the examples; still no free credit
+    (box.querySelector('.ym-start-credits .ym-primary') as HTMLButtonElement).click();
+    expect(api.showPacks()).toBeTrue();
+  });
+
+  it('reminds a new coach that « Mon site en 5 minutes » is free (C4, 2026-12-29)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, firstTime: true })));
+    open();
+    const free: HTMLElement = fixture.nativeElement.querySelector('.ym-example-free');
+    expect(free.textContent).toContain('YOMATE.FREE_SITE');
+    (free.querySelector('.ym-link') as HTMLButtonElement).click();
+    expect(router.navigate).toHaveBeenCalledWith(['/websites/create'], { queryParams: { assistant: 'start' } });
+    expect(api.open()).toBeFalse();
+  });
+
+  it('shows no examples to a coach who already had credits', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-examples')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
   });
 
   it('offers no plan when no credit is left: no plan gives Fenko credits (2026-12-27)', () => {
@@ -464,6 +519,18 @@ describe('YoMateChatComponent', () => {
     expect(detail).toContain('YOMATE.CREDITS_NO_END');
     expect(detail).not.toContain('YOMATE.CREDITS_MONTH');
     expect(detail).not.toContain('YOMATE.CREDITS_BOUGHT');
+  });
+
+  it('says how many credits are owed after a pack was refunded once used (2026-12-30)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, owed: 80 })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-owed').textContent).toContain('YOMATE.CREDITS_OWED');
+  });
+
+  it('says nothing is owed when nothing is', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 120, total: 120, resetAt: null })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-owed')).toBeNull();
   });
 
   it('hides itself for someone the server refuses (a client, the staff)', () => {
@@ -578,18 +645,111 @@ describe('YoMateChatComponent', () => {
     expect(api.open()).toBeFalse();
     expect(chat.openPanelWithClient).toHaveBeenCalledWith('client-1', 'Salut Sami !');
   });
+
+  // ------------------------------------------------------------------ audit 2026-12-28
+
+  it('sends the same message again with the same id after a network error, never twice the same id otherwise', fakeAsync(() => {
+    open();
+    api.start.and.returnValues(throwError(() => ({ status: 0 })), of(conversation()));
+    component.text = 'Bonjour';
+    component.send();
+    tick();
+    expect(component.text).toBe('Bonjour');
+    component.send();
+    tick();
+    const first = api.start.calls.argsFor(0)[4];
+    expect(first).toMatch(/^site-[A-Za-z0-9]{8,}/);
+    expect(api.start.calls.argsFor(1)[4]).toBe(first);
+
+    api.send.and.returnValue(of(conversation()));
+    component.text = 'Autre chose';
+    component.send();
+    tick();
+    expect(api.send.calls.mostRecent().args[5]).not.toBe(first);
+    flush();
+  }));
+
+  it('asks before deleting a conversation, in the common delete window', () => {
+    open();
+    api.delete.and.returnValue(of(undefined));
+    component.history = [{ id: 'c1', title: 'Mon site', updatedAt: '2026-12-25T10:00:00Z' }];
+    component.deleteConversation(component.history[0], new Event('click'));
+    fixture.detectChanges();
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('app-delete-dialog')).not.toBeNull();
+
+    component.confirmDelete();
+    expect(api.delete).toHaveBeenCalledWith('c1');
+    expect(component.history).toEqual([]);
+    expect(component.toDelete).toBeNull();
+  });
+
+  it('keeps the delete window open with a message when the conversation could not be deleted', () => {
+    open();
+    api.delete.and.returnValue(throwError(() => ({ status: 500 })));
+    component.history = [{ id: 'c1', title: 'Mon site', updatedAt: '2026-12-25T10:00:00Z' }];
+    component.deleteConversation(component.history[0], new Event('click'));
+    component.confirmDelete();
+    expect(component.toDelete).not.toBeNull();
+    expect(component.deleteError).toBe('YOMATE.ERROR_GENERIC');
+  });
+
+  it('says to start a new conversation when it became too long for Fenko', () => {
+    open();
+    component.conversation = conversation({ full: true, turns: [
+      { role: 'coach', text: 'Analyse', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+      { role: 'yomate', text: null, photos: [], actions: [], error: true, errorKind: 'FULL', at: '2026-12-25T10:00:01Z' },
+    ] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.ANSWER_TOO_LONG');
+    expect(component.canSend).toBeFalse();
+  });
+
+  it('reports an answer of Fenko once, with what is wrong', () => {
+    open();
+    const answered = conversation({ turns: [
+      { role: 'coach', text: 'Un régime', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+      { role: 'yomate', text: 'Mangez 500 kcal', photos: [], actions: [], error: false, at: '2026-12-25T10:00:01Z' },
+    ] });
+    component.conversation = answered;
+    fixture.detectChanges();
+    const link: HTMLButtonElement = fixture.nativeElement.querySelector('.ym-report-link');
+    expect(link).not.toBeNull();
+    link.click();
+    fixture.detectChanges();
+    component.reportReason = ' Dangereux ';
+    const reported = { ...answered, turns: [answered.turns[0], { ...answered.turns[1], reported: true }] };
+    api.report.and.returnValue(of(reported));
+    component.sendReport();
+    fixture.detectChanges();
+    expect(api.report).toHaveBeenCalledWith('c1', 1, 'Dangereux');
+    expect(fixture.nativeElement.querySelector('.ym-report-link')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.REPORTED');
+  });
+
   // ------------------------------------------------------------------ 2026-12-29 (lot rapide)
 
-  it('welcomes in 4 groups, each idea with its price, and puts the idea in the box without sending it', fakeAsync(() => {
+  it('welcomes in 3 tabs, each idea with its price, and puts the idea in the box without sending it (2026-12-30)', fakeAsync(() => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, PROGRAM: 36, CHECK_IN: 10, FILE: 5, WEBSITE_CREATE: 48,
       WEBSITE_CHANGE: 32, BRANDING: 50, CONTACT_FORM: 50 } })));
     open();
-    const groups = Array.from(fixture.nativeElement.querySelectorAll('.ym-group')) as HTMLElement[];
-    expect(groups.map((g) => g.getAttribute('data-group'))).toEqual(['clients', 'programs', 'brand', 'help']);
-    expect(groups[2].textContent).toContain('YOMATE.ITEM_BRANDING');
-    expect(groups[2].textContent).toContain('50');
-    expect(groups[2].textContent).toContain('YOMATE.ITEM_CONTACT_FORM');
-    (groups[1].querySelector('.ym-item') as HTMLButtonElement).click();
+    const el = fixture.nativeElement as HTMLElement;
+    const tabs = Array.from(el.querySelectorAll('.ym-tab')) as HTMLButtonElement[];
+    expect(tabs.map((t) => t.getAttribute('data-group'))).toEqual(['clients', 'programs', 'brand']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(el.querySelector('.ym-idea-list')!.textContent).toContain('YOMATE.ITEM_URGENT');
+    expect(el.querySelector('.ym-idea-price')).toBeNull(); // the client ideas cost a message only
+    tabs[2].click();
+    fixture.detectChanges();
+    const brand = el.querySelector('.ym-idea-list') as HTMLElement;
+    expect(brand.getAttribute('data-group')).toBe('brand');
+    expect(brand.textContent).toContain('YOMATE.ITEM_BRANDING');
+    expect(brand.textContent).toContain('YOMATE.ITEM_CONTACT_FORM');
+    expect(brand.textContent).not.toContain('YOMATE.ITEM_URGENT');
+    expect(el.querySelectorAll('.ym-idea-price').length).toBe(3); // « 48 crédits »… in words (no price sent for a part)
+    tabs[1].click();
+    fixture.detectChanges();
+    (el.querySelector('.ym-idea') as HTMLButtonElement).click();
     tick();
     expect(component.text).toBe('YOMATE.SUGGEST_WORKOUT_ANY');
     expect(api.start).not.toHaveBeenCalled();
@@ -601,6 +761,23 @@ describe('YoMateChatComponent', () => {
     (fixture.nativeElement.querySelector('.ym-start-foot .ym-link') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ym-price-list li').length).toBe(8);
+    flush();
+  }));
+
+  it('opens the free guides from their own card, even without credits, and puts nothing in the box', fakeAsync(() => {
+    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    open();
+    const opened = spyOn(component.showMe, 'openPanel').and.returnValue(Promise.resolve());
+    const free = fixture.nativeElement.querySelector('.ym-guides') as HTMLButtonElement;
+    expect(free.textContent).toContain('SHOW_ME.MENU_ITEM');
+    expect(free.textContent).toContain('YOMATE.GUIDES_FREE');
+    expect(free.closest('.ym-ideas--off')).toBeNull(); // never greyed
+    free.click();
+    tick();
+    expect(opened).toHaveBeenCalled();
+    expect(component.text).toBe('');
+    expect(component.noCredits).toBeTrue();
+    expect((api as any).showPacks()).toBeFalse(); // free: the packs do not open
     flush();
   }));
 
@@ -633,7 +810,7 @@ describe('YoMateChatComponent', () => {
     api.send.and.returnValue(of(conversation({ pending: true })));
     (fixture.nativeElement.querySelector('.ym-reply') as HTMLButtonElement).click();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Oui, prépare-le', [], undefined, []);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Oui, prépare-le', [], undefined, [], jasmine.stringMatching(/^site-/), null);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ym-reply').length).toBe(0); // gone while Fenko writes
     component.newConversation(false);
@@ -674,4 +851,271 @@ describe('YoMateChatComponent', () => {
     expect(component.costKey(1)).toBe('YOMATE.COST_ONE');
     expect(component.costKey(38)).toBe('YOMATE.COST');
   });
+  // ------------------------------------------------------------------ lot 2 (2026-12-29)
+
+  const answer = (over: Partial<YoMateTurn> = {}): YoMateTurn =>
+    ({ role: 'yomate', text: 'Prêt', photos: [], actions: [], error: false, at: '2026-12-29T10:01:00Z', ...over });
+
+  it('sends the page the chat was opened from with the next message, shows it, then forgets it (lot 2)', fakeAsync(() => {
+    open();
+    (api as any).place.set({ kind: 'CLIENT', id: 'client-1', label: 'Sami' });
+    fixture.detectChanges();
+    const chip: HTMLElement = fixture.nativeElement.querySelector('.ym-place-chip');
+    expect(chip.textContent).toContain('YOMATE.PLACE_CLIENT');
+    api.start.and.returnValue(of(conversation()));
+    component.text = 'Fais son bilan';
+    component.send();
+    tick();
+    expect(api.start).toHaveBeenCalledWith('Fais son bilan', [], undefined, [], jasmine.any(String),
+      { kind: 'CLIENT', id: 'client-1', label: 'Sami' });
+    expect((api as any).place()).toBeNull();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-place-chip')).toBeNull();
+
+    flush();
+  }));
+
+  it('the coach can take the page away before sending (lot 2)', () => {
+    open();
+    (api as any).place.set({ kind: 'PROGRAM', id: 'p1', label: null });
+    fixture.detectChanges();
+    expect(component.placeText('PROGRAM', null)).toBe('YOMATE.PLACE_THIS_PROGRAM');
+    fixture.nativeElement.querySelector('.ym-place-chip button').click();
+    expect((api as any).place()).toBeNull();
+  });
+
+  it('shows what Fenko made as cards, with « Ouvrir », and no second button for it (lot 2)', () => {
+    open();
+    const turn = answer({
+      actions: ['WORKOUT:p1', 'DASHBOARD'],
+      results: [{ kind: 'WORKOUT', id: 'p1', name: 'Full Body', weeks: 8, daysPerWeek: 3, exercises: 1 } as any],
+    });
+    component.conversation = conversation({ turns: [...conversation().turns, turn] });
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement.querySelector('.ym-card');
+    expect(card.textContent).toContain('Full Body');
+    expect(card.textContent).toContain('YOMATE.RESULT_WORKOUT');
+    expect(component.cards(turn)[0].facts.map((f) => f.key)).toEqual(['YOMATE.FACT_WEEKS', 'YOMATE.FACT_DAYS', 'YOMATE.FACT_EXERCISES_ONE']);
+    expect(component.links(turn).map((l) => l.path)).toEqual([['/coach-dashboard']]);
+    (card.querySelector('.ym-card-open') as HTMLButtonElement).click();
+    expect(router.navigate).toHaveBeenCalledWith(['/workout/edit-workout', 'p1']);
+  });
+
+  it('the website card takes the place of « Voir mon site » and shows its colors (lot 2)', () => {
+    open();
+    const turn = answer({
+      actions: ['WEBSITE'],
+      results: [{ kind: 'WEBSITE', name: 'Coach Sami', subtitle: 'Plus fort chaque semaine', colors: ['#112233', '#ff6600', 'red'] } as any],
+    });
+    component.conversation = conversation({ turns: [...conversation().turns, turn] });
+    fixture.detectChanges();
+    expect(component.websiteButton(turn)).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.ym-card-site-title').textContent).toContain('Coach Sami');
+    expect(component.cards(turn)[0].colors).toEqual(['#112233', '#ff6600']); // only real colors
+    fixture.nativeElement.querySelector('.ym-card-open').click();
+    expect(router.navigate).toHaveBeenCalledWith(['/websites/create']);
+    // an older answer, without cards, keeps its button
+    expect(component.websiteButton(answer({ actions: ['WEBSITE'] }))).toBeTrue();
+  });
+
+  it('says « 1 semaine », the form of an application, and the calories rounded (lot 2)', () => {
+    expect(cardOf({ kind: 'MEAL_PLAN', weeks: 1, kcal: 1847 } as any).facts).toEqual([
+      { key: 'YOMATE.FACT_WEEKS_ONE', count: 1 }, { key: 'YOMATE.FACT_KCAL', count: 1850 },
+    ]);
+    expect(cardOf({ kind: 'CONTACT_FORM', form: 'APPLICATION', questions: 6 } as any).kind).toBe('YOMATE.RESULT_APPLICATION');
+  });
+
+  it('shows the price before a big job; « Créer » makes it, « Changer ma demande » only puts the coach in the box (lot 2)', fakeAsync(() => {
+    open();
+    const proposal = { job: 'WEBSITE', what: 'Votre site de coach', credits: 48 };
+    component.conversation = conversation({ turns: [...conversation().turns, answer({ text: 'Voici le prix.', proposal })] });
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement.querySelector('.ym-proposal');
+    expect(card.textContent).toContain('Votre site de coach');
+    expect(card.textContent).toContain('YOMATE.CREDITS');
+    const [change, create] = Array.from(card.querySelectorAll('button')) as HTMLButtonElement[];
+    change.click();
+    tick();
+    expect(api.confirm).not.toHaveBeenCalled();
+    api.confirm.and.returnValue(of(conversation({ pending: true })));
+    api.get.and.returnValue(of(conversation()));
+    create.click();
+    tick();
+    expect(api.confirm).toHaveBeenCalledWith('c1', undefined, jasmine.any(String));
+    expect(api.send).not.toHaveBeenCalled();
+    tick(2500);
+    expect(api.get).toHaveBeenCalledWith('c1');
+
+    flush();
+  }));
+
+  it('an older price card has no button any more (lot 2)', () => {
+    open();
+    const proposal = { job: 'PROGRAM', what: 'Programme 8 semaines', credits: 36 };
+    component.conversation = conversation({
+      turns: [...conversation().turns, answer({ proposal }), { role: 'coach', text: 'Non, plutôt 4 semaines', photos: [], actions: [], error: false, at: '' }],
+    });
+    fixture.detectChanges();
+    const card: HTMLElement = fixture.nativeElement.querySelector('.ym-proposal');
+    expect(card.classList).toContain('ym-proposal--past');
+    expect(card.querySelectorAll('button').length).toBe(0);
+  });
+
+  it('ranks the conversations by today, this week and older (lot 2)', () => {
+    const now = new Date(2026, 11, 29, 15, 0);
+    const groups = groupHistory([
+      { id: 'a', title: 'Ancien', updatedAt: new Date(2026, 10, 2).toISOString() },
+      { id: 't', title: 'Ce matin', updatedAt: new Date(2026, 11, 29, 8, 0).toISOString() },
+      { id: 'w', title: 'Lundi', updatedAt: new Date(2026, 11, 24, 9, 0).toISOString() },
+    ] as any, now);
+    expect(groups.map((g) => [g.key, g.items.map((i) => i.id)])).toEqual([
+      ['YOMATE.HISTORY_TODAY', ['t']], ['YOMATE.HISTORY_WEEK', ['w']], ['YOMATE.HISTORY_OLDER', ['a']],
+    ]);
+  });
+
+  it('searches the conversations once the coach stops typing (lot 2)', fakeAsync(() => {
+    open();
+    api.list.calls.reset();
+    component.openHistory();
+    expect(api.list).toHaveBeenCalledWith('');
+    api.list.and.returnValue(of([{ id: 'c9', title: 'Bilan de Sami', updatedAt: new Date().toISOString(), topic: 'CLIENT' }] as any));
+    component.onSearch('sa');
+    component.onSearch('sami');
+    tick(299);
+    expect(api.list).not.toHaveBeenCalledWith('sami');
+    tick(1);
+    expect(api.list.calls.allArgs().filter((a) => a[0] !== '')).toEqual([['sami']]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-topic').getAttribute('data-topic')).toBe('CLIENT');
+    expect(fixture.nativeElement.querySelector('.ym-history-group h4').textContent).toContain('YOMATE.HISTORY_TODAY');
+
+    flush();
+  }));
+
+  it('« Ce que Fenko sait de vous »: read, changed and saved by the coach (lot 2)', () => {
+    open();
+    api.profile.and.returnValue(of({ specialty: 'Perte de poids', clients: null, place: 'Sousse', tone: null, equipment: null,
+      offers: null, other: null, saved: false, updatedAt: null } as any));
+    component.openProfile();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-profile-signup')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
+    component.setProfileValue('tone', 'Chaleureux');
+    api.saveProfile.and.returnValue(of({ specialty: 'Perte de poids', place: 'Sousse', tone: 'Chaleureux', saved: true } as any));
+    component.saveProfile();
+    expect(api.saveProfile).toHaveBeenCalledWith({ specialty: 'Perte de poids', clients: null, place: 'Sousse', tone: 'Chaleureux',
+      equipment: null, offers: null, other: null } as any);
+    expect(component.profileSaved).toBeTrue();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-profile-signup')).toBeNull();
+  });
+  // ------------------------------------------------------------------ 2026-12-29 « Fenko est long à s'ouvrir »
+
+  it('opens at once on the last status read, and reads it again behind', () => {
+    (api as any).lastStatus.set(status({ total: 40 }));
+    const fresh = new Subject<YoMateStatus>();
+    api.status.and.returnValue(fresh);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
+    expect(component.status?.total).toBe(40);
+    fresh.next(status({ total: 12 }));
+    fresh.complete();
+    expect(component.status?.total).toBe(12);
+  });
+
+  it('shows Fenko waiting, never an empty window, while the first status is read', () => {
+    const first = new Subject<YoMateStatus>();
+    api.status.and.returnValue(first);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeTruthy();
+    first.next(status());
+    first.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
+  });
+
+  it('uses the list asked when the mouse came over Fenko\'s round', () => {
+    api.takeWarmList.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    api.get.and.returnValue(of(conversation()));
+    open();
+    expect(api.list).not.toHaveBeenCalled();
+    expect(component.conversation?.id).toBe('c1');
+  });
+
+  it('shows Fenko waiting instead of the welcome while the last conversation comes back', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    const last = new Subject<YoMateConversation>();
+    api.get.and.returnValue(last);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-start')).toBeNull();
+    last.next(conversation());
+    last.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(component.conversation?.id).toBe('c1');
+  });
+
+  it('never replaces what the coach started while the last conversation was read', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    const last = new Subject<YoMateConversation>();
+    api.get.and.returnValue(last);
+    open();
+    component.newConversation(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-start')).toBeTruthy();
+    last.next(conversation());
+    last.complete();
+    expect(component.conversation).toBeNull();
+  });
+
+  it('opens Fenko at once on « Accepter »; nothing is sent before the server keeps the « oui »', () => {
+    api.status.and.returnValue(of(status({ agreed: false })));
+    const kept = new Subject<YoMateStatus>();
+    api.agree.and.returnValue(kept);
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeTruthy();
+    component.text = 'Bonjour';
+    expect(component.canSend).toBeFalse();
+    kept.next(status({ agreed: true }));
+    kept.complete();
+    expect(component.canSend).toBeTrue();
+  });
+
+  it('brings the agreement back with why when the « oui » could not be kept', () => {
+    api.status.and.returnValue(of(status({ agreed: false })));
+    api.agree.and.returnValue(throwError(() => ({ status: 500 })));
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
+    expect(component.agreementError).toBe('YOMATE.ERROR_GENERIC');
+  });
+
+  it('keeps Fenko open when a status read before the « oui » arrives late', () => {
+    const late = new Subject<YoMateStatus>();
+    (api as any).lastStatus.set(status({ agreed: false }));
+    api.status.and.returnValue(late);
+    api.agree.and.returnValue(new Subject<YoMateStatus>());
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    late.next(status({ agreed: false }));
+    late.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+  });
+
+  it('asks the status before the first click, once the page is calm', fakeAsync(() => {
+    const again = TestBed.createComponent(YoMateChatComponent);
+    again.detectChanges();
+    expect(api.warmUp).not.toHaveBeenCalled();
+    tick(2000);
+    expect(api.warmUp).toHaveBeenCalled();
+    again.destroy();
+  }));
 });

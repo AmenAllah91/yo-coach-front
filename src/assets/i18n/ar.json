@@ -1622,7 +1622,10 @@
     "APPLICATION_FORM": "نموذج الاتصال",
     "BACK_TO_LIST": "رجوع",
     "CHOOSE_ONE": "اختر متابعة من القائمة.",
-    "DUE_ON": "موعد التسليم {{date}}"
+    "DUE_ON": "موعد التسليم {{date}}",
+    "WITHDRAW_TITLE": "سحب هذه المتابعة؟",
+    "WITHDRAW_TEXT": "لن يراها العميل في التطبيق بعد الآن. المتابعة التي تحتوي مسبقًا على إجابات العميل لا تُسحب أبدًا.",
+    "WITHDRAW_WHAT": "«{{title}}»، أُرسلت في {{date}}"
   },
   "REVIEWED": "تمت المراجعة",
   "PENDING_REVIEW": "بانتظار المراجعة",
@@ -6316,7 +6319,15 @@
     "RESTED": "تم تحويل {{count}} أيام إلى أيام راحة",
     "REST_NOTHING": "لم يُحوَّل أي يوم إلى يوم راحة: فهي مخطط لها أو منقضية أو منجزة بالفعل.",
     "COPIED_TO": "تم نسخ الحصة التدريبية إلى {{date}}",
-    "DAY_PREVIEW_FAILED": "تعذّر عرض هذا اليوم حاليًا. حاول مرة أخرى."
+    "DAY_PREVIEW_FAILED": "تعذّر عرض هذا اليوم حاليًا. حاول مرة أخرى.",
+    "REMOVE": "إزالة من التقويم",
+    "REMOVE_LOSS_WORKOUT": "سيتم حذف {{count}} حصص أنجزها العميل.",
+    "REMOVE_LOSS_ONE_WORKOUT": "سيتم حذف الحصة التي أنجزها العميل.",
+    "REMOVE_LOSS_NUTRITION": "سيتم حذف {{count}} أيام سجّلها العميل.",
+    "REMOVE_LOSS_ONE_NUTRITION": "سيتم حذف اليوم الذي سجّله العميل.",
+    "REMOVE_NO_LOSS": "لن يضيع أي شيء مما أنجزه العميل.",
+    "REMOVE_BLOCKED_HINT": "لاستبداله، أسند إليه برنامجًا جديدًا: سيتوقف هذا البرنامج في اليوم السابق.",
+    "REMOVE_BLOCKED_HINT_NUTRITION": "لاستبدالها، أسند إليه خطة جديدة: ستتوقف هذه الخطة في اليوم السابق."
   },
   "PROGRAM_DAYS_FILLED_SHORT": "{{count}}/{{total}} مُعبّأة",
   "NUTRITION_WEEKS_INCOMPLETE": "يحتوي هذا البرنامج على {{count}} أيام: يتكوّن البرنامج الغذائي من أسابيع كاملة من 7 أيام. اختر مدته بالأسابيع في الإعدادات.",
@@ -8422,7 +8433,7 @@
   "WIZ_PHOTOS_SAVED": "تم حفظ صورك.",
   "WIZ_LOGO_HINT": "يظهر أعلى موقعك بدل الأحرف الأولى. الخلفية الشفافة (PNG) أفضل.",
   "AIPROG": {
-    "TITLE": "أعدّه Fenko",
+    "TITLE": "مُعدّ لك",
     "SUBTITLE": "لا يُرسل أي شيء إلى عملائك قبل نقرتك.",
     "ASSIGN_LINE": "تعيين «{{program}}» إلى {{clients}}، ابتداءً من {{date}}",
     "CHANGE_LINE_WORKOUT": "تعديل برنامج {{client}} («{{program}}»):",
@@ -8835,7 +8846,16 @@
     "STEP_CONTACT_FORM": "أحضّر النموذج",
     "STEP_POSTER": "أحضّر الملصق",
     "ASK_BRANDING": "اختر ألواني مع Fenko",
-    "ASK_CONTACT_FORM": "أنشئ نموذجي مع Fenko"
+    "ASK_CONTACT_FORM": "أنشئ نموذجي مع Fenko",
+    "ANSWER_TOO_LONG": "أصبحت هذه المحادثة طويلة جدًا بالنسبة لي. أُعيد إليك رصيدك: ابدأ محادثة جديدة.",
+    "REPORT": "الإبلاغ عن هذا الرد",
+    "REPORTED": "تم الإبلاغ عن الرد. شكرًا، سيعيد فريق YoCoach قراءته.",
+    "REPORT_WHY": "ما المشكلة؟",
+    "REPORT_PLACEHOLDER": "اختياري: رد خاطئ، خطير، صادم…",
+    "REPORT_CANCEL": "إلغاء",
+    "REPORT_SEND": "إبلاغ",
+    "DELETE_TITLE": "حذف المحادثة؟",
+    "DELETE_TEXT": "سيتم حذف المحادثة وملفاتها. لا يمكن التراجع عن ذلك."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "آخر زيارة",
@@ -8935,5 +8955,26 @@
     "MORE_SETTINGS": "الإعدادات",
     "MORE_SETTINGS_HINT": "الوحدات، الإشعارات، اللغة",
     "MENU": "القائمة"
-  }
+  },
+  "CLIENT_TAG_FILTER_LABEL": "الوسم",
+  "CLIENT_TAG_FILTER_ALL": "الكل",
+  "CLIENT_TAG_FILTER_CLEAR": "إزالة التصفية",
+  "DELETE_SCHEDULED_CHECKIN_WARNING": "بعد الحذف، لن تتمكن من استعادة هذه المتابعة المجدولة! سيتم إلغاء كل الإرسالات المستقبلية نهائيًا.",
+  "CLIENT_TAGS": "وسوم العميل",
+  "CLIENT_TAGS_ADD": "إضافة وسم",
+  "CLIENT_TAGS_ADD_SHORT": "وسم",
+  "CLIENT_TAGS_PLACEHOLDER": "مثال: إنقاص الوزن",
+  "CLIENT_TAGS_REMOVE": "إزالة الوسم {{tag}}",
+  "CLIENT_TAGS_SAVE_ERROR": "تعذّر حفظ الوسم. يرجى المحاولة مرة أخرى.",
+  "CHK_CANCEL_TITLE": "إلغاء هذه المتابعة؟",
+  "CHK_CANCEL_TEXT": "لن يُطلب «{{form}}» من {{client}} بعد الآن. لن تتغير المتابعات الأخرى.",
+  "CHK_CANCEL_CONFIRM": "إلغاء المتابعة",
+  "CHK_STOP_SCHEDULED": "إيقاف",
+  "CHK_STOP_SCHEDULED_TITLE": "إيقاف هذا الإرسال؟",
+  "CHK_STOP_SCHEDULED_TEXT": "لن يتلقى {{client}} «{{form}}» تلقائيًا بعد الآن. تبقى المتابعات المُرسلة سابقًا.",
+  "CHK_STOP_SCHEDULED_ONCE_TEXT": "لن يتلقى {{client}} «{{form}}» في {{date}}.",
+  "CHK_STOP_SCHEDULED_CONFIRM": "إيقاف الإرسال",
+  "CALENDAR_REMOVE_PROGRAM": "إزالة هذا البرنامج",
+  "FEATURE_SWITCH_SITE_OPEN": "الموقع التعريفي مفتوح",
+  "FEATURE_SWITCH_SITE_OPEN_HINT": "عند الإيقاف: لا يعرض yo-coach.app إلا صفحة « الدخول بدعوة ». يبقى تسجيل الدخول والصفحات القانونية والتواصل متاحة."
 }

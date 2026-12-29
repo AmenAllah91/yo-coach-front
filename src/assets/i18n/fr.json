@@ -1622,7 +1622,10 @@
     "APPLICATION_FORM": "Formulaire de contact",
     "BACK_TO_LIST": "Retour",
     "CHOOSE_ONE": "Choisissez un questionnaire dans la liste.",
-    "DUE_ON": "À rendre le {{date}}"
+    "DUE_ON": "À rendre le {{date}}",
+    "WITHDRAW_TITLE": "Retirer ce questionnaire ?",
+    "WITHDRAW_TEXT": "Le client ne le verra plus dans son application. Un questionnaire qui contient déjà des réponses du client n’est jamais retiré.",
+    "WITHDRAW_WHAT": "« {{title}} », envoyé le {{date}}"
   },
   "REVIEWED": "Relu",
   "PENDING_REVIEW": "À relire",
@@ -6324,7 +6327,15 @@
     "RESTED": "{{count}} jours mis en repos",
     "REST_NOTHING": "Aucun jour n'a été mis en repos : ils sont déjà prévus, passés ou faits.",
     "COPIED_TO": "Séance copiée le {{date}}",
-    "DAY_PREVIEW_FAILED": "Impossible d'afficher ce jour pour le moment. Réessayez."
+    "DAY_PREVIEW_FAILED": "Impossible d'afficher ce jour pour le moment. Réessayez.",
+    "REMOVE": "Retirer du calendrier",
+    "REMOVE_LOSS_WORKOUT": "Les {{count}} séances que le client a faites seront supprimées.",
+    "REMOVE_LOSS_ONE_WORKOUT": "La séance que le client a faite sera supprimée.",
+    "REMOVE_LOSS_NUTRITION": "Les {{count}} jours que le client a suivis seront supprimés.",
+    "REMOVE_LOSS_ONE_NUTRITION": "Le jour que le client a suivi sera supprimé.",
+    "REMOVE_NO_LOSS": "Rien de ce que le client a fait n'est perdu.",
+    "REMOVE_BLOCKED_HINT": "Pour le remplacer, assignez-lui un nouveau programme : celui-ci s’arrêtera la veille.",
+    "REMOVE_BLOCKED_HINT_NUTRITION": "Pour le remplacer, assignez-lui un nouveau plan : celui-ci s’arrêtera la veille."
   },
   "PROGRAM_DAYS_FILLED_SHORT": "{{count}}/{{total}} remplis",
   "NUTRITION_WEEKS_INCOMPLETE": "Ce programme a {{count}} jours : un programme nutrition se fait en semaines complètes de 7 jours. Choisissez sa durée en semaines dans les paramètres.",
@@ -8430,7 +8441,7 @@
   "WIZ_PHOTOS_SAVED": "Vos photos sont enregistrées.",
   "WIZ_LOGO_HINT": "Affiché en haut de votre site, à la place de vos initiales. Un fond transparent (PNG) rend mieux.",
   "AIPROG": {
-    "TITLE": "Préparé par Fenko",
+    "TITLE": "Préparé pour vous",
     "SUBTITLE": "Rien n'est envoyé à vos clients avant votre clic.",
     "ASSIGN_LINE": "Assigner « {{program}} » à {{clients}}, à partir du {{date}}",
     "CHANGE_LINE_WORKOUT": "Changer le programme de {{client}} (« {{program}} ») :",
@@ -8834,7 +8845,16 @@
     "STEP_CONTACT_FORM": "Je prépare le formulaire",
     "STEP_POSTER": "Je prépare l'affiche",
     "ASK_BRANDING": "Choisir mes couleurs avec Fenko",
-    "ASK_CONTACT_FORM": "Créer mon formulaire avec Fenko"
+    "ASK_CONTACT_FORM": "Créer mon formulaire avec Fenko",
+    "ANSWER_TOO_LONG": "Cette conversation est devenue trop longue pour moi. Vos crédits vous sont rendus : commencez une nouvelle conversation.",
+    "REPORT": "Signaler cette réponse",
+    "REPORTED": "Réponse signalée. Merci, l'équipe YoCoach va la relire.",
+    "REPORT_WHY": "Qu'est-ce qui ne va pas ?",
+    "REPORT_PLACEHOLDER": "Facultatif : réponse fausse, dangereuse, choquante…",
+    "REPORT_CANCEL": "Annuler",
+    "REPORT_SEND": "Signaler",
+    "DELETE_TITLE": "Supprimer la conversation ?",
+    "DELETE_TEXT": "La conversation et ses fichiers seront supprimés. Cela ne peut pas être annulé."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Dernière visite",
@@ -8934,5 +8954,26 @@
     "MORE_SETTINGS": "Paramètres",
     "MORE_SETTINGS_HINT": "Langue, unités, rappels",
     "MENU": "Menu"
-  }
+  },
+  "CLIENT_TAG_FILTER_LABEL": "Étiquette",
+  "CLIENT_TAG_FILTER_ALL": "Toutes",
+  "CLIENT_TAG_FILTER_CLEAR": "Retirer le filtre",
+  "DELETE_SCHEDULED_CHECKIN_WARNING": "Après sa suppression, ce questionnaire planifié ne pourra pas être récupéré. Tous les futurs envois seront définitivement annulés.",
+  "CLIENT_TAGS": "Étiquettes du client",
+  "CLIENT_TAGS_ADD": "Ajouter une étiquette",
+  "CLIENT_TAGS_ADD_SHORT": "Étiquette",
+  "CLIENT_TAGS_PLACEHOLDER": "Ex. : Perte de poids",
+  "CLIENT_TAGS_REMOVE": "Retirer l'étiquette {{tag}}",
+  "CLIENT_TAGS_SAVE_ERROR": "L'étiquette n'a pas pu être enregistrée. Réessayez.",
+  "CHK_CANCEL_TITLE": "Annuler ce questionnaire ?",
+  "CHK_CANCEL_TEXT": "« {{form}} » ne sera plus demandé à {{client}}. Les autres questionnaires ne changent pas.",
+  "CHK_CANCEL_CONFIRM": "Annuler le questionnaire",
+  "CHK_STOP_SCHEDULED": "Arrêter",
+  "CHK_STOP_SCHEDULED_TITLE": "Arrêter cet envoi ?",
+  "CHK_STOP_SCHEDULED_TEXT": "{{client}} ne recevra plus « {{form}} » automatiquement. Les questionnaires déjà envoyés restent.",
+  "CHK_STOP_SCHEDULED_ONCE_TEXT": "{{client}} ne recevra pas « {{form}} » le {{date}}.",
+  "CHK_STOP_SCHEDULED_CONFIRM": "Arrêter l'envoi",
+  "CALENDAR_REMOVE_PROGRAM": "Retirer ce programme",
+  "FEATURE_SWITCH_SITE_OPEN": "Site vitrine ouvert",
+  "FEATURE_SWITCH_SITE_OPEN_HINT": "Coupé : yo-coach.app n'affiche que la page « Accès sur invitation ». Connexion, pages légales et contact restent ouverts."
 }

@@ -1622,7 +1622,10 @@
     "APPLICATION_FORM": "Contact form",
     "BACK_TO_LIST": "Back",
     "CHOOSE_ONE": "Choose a check-in in the list.",
-    "DUE_ON": "Due {{date}}"
+    "DUE_ON": "Due {{date}}",
+    "WITHDRAW_TITLE": "Withdraw this check-in?",
+    "WITHDRAW_TEXT": "The client will no longer see it in the app. A check-in that already holds the client's answers is never withdrawn.",
+    "WITHDRAW_WHAT": "“{{title}}”, sent on {{date}}"
   },
   "REVIEWED": "Reviewed",
   "PENDING_REVIEW": "Pending review",
@@ -6324,7 +6327,15 @@
     "RESTED": "{{count}} days made rest days",
     "REST_NOTHING": "No day was made a rest day: they are already planned, past or done.",
     "COPIED_TO": "Workout copied to {{date}}",
-    "DAY_PREVIEW_FAILED": "This day cannot be shown right now. Try again."
+    "DAY_PREVIEW_FAILED": "This day cannot be shown right now. Try again.",
+    "REMOVE": "Remove from the calendar",
+    "REMOVE_LOSS_WORKOUT": "The {{count}} sessions the client did will be deleted.",
+    "REMOVE_LOSS_ONE_WORKOUT": "The session the client did will be deleted.",
+    "REMOVE_LOSS_NUTRITION": "The {{count}} days the client logged will be deleted.",
+    "REMOVE_LOSS_ONE_NUTRITION": "The day the client logged will be deleted.",
+    "REMOVE_NO_LOSS": "Nothing the client did is lost.",
+    "REMOVE_BLOCKED_HINT": "To replace it, assign them a new program: this one will stop the day before.",
+    "REMOVE_BLOCKED_HINT_NUTRITION": "To replace it, assign them a new plan: this one will stop the day before."
   },
   "PROGRAM_DAYS_FILLED_SHORT": "{{count}}/{{total}} filled",
   "NUTRITION_WEEKS_INCOMPLETE": "This program has {{count}} days: a nutrition program is made of full weeks of 7 days. Choose its length in weeks in the settings.",
@@ -8430,7 +8441,7 @@
   "WIZ_PHOTOS_SAVED": "Your photos are saved.",
   "WIZ_LOGO_HINT": "Shown at the top of your site instead of your initials. A transparent background (PNG) looks best.",
   "AIPROG": {
-    "TITLE": "Prepared by Fenko",
+    "TITLE": "Prepared for you",
     "SUBTITLE": "Nothing is sent to your clients before you click.",
     "ASSIGN_LINE": "Assign “{{program}}” to {{clients}}, starting {{date}}",
     "CHANGE_LINE_WORKOUT": "Change {{client}}'s program (“{{program}}”):",
@@ -8834,7 +8845,16 @@
     "STEP_CONTACT_FORM": "Preparing the form",
     "STEP_POSTER": "Preparing the poster",
     "ASK_BRANDING": "Choose my colors with Fenko",
-    "ASK_CONTACT_FORM": "Create my form with Fenko"
+    "ASK_CONTACT_FORM": "Create my form with Fenko",
+    "ANSWER_TOO_LONG": "This conversation has become too long for me. Your credits are given back: start a new conversation.",
+    "REPORT": "Report this answer",
+    "REPORTED": "Answer reported. Thank you, the YoCoach team will read it again.",
+    "REPORT_WHY": "What is wrong?",
+    "REPORT_PLACEHOLDER": "Optional: wrong, dangerous, shocking answer…",
+    "REPORT_CANCEL": "Cancel",
+    "REPORT_SEND": "Report",
+    "DELETE_TITLE": "Delete the conversation?",
+    "DELETE_TEXT": "The conversation and its files will be deleted. This cannot be undone."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",
@@ -8934,5 +8954,26 @@
     "MORE_SETTINGS": "Settings",
     "MORE_SETTINGS_HINT": "Language, units, reminders",
     "MENU": "Menu"
-  }
+  },
+  "CLIENT_TAG_FILTER_LABEL": "Label",
+  "CLIENT_TAG_FILTER_ALL": "All",
+  "CLIENT_TAG_FILTER_CLEAR": "Remove the filter",
+  "DELETE_SCHEDULED_CHECKIN_WARNING": "Once deleted, you will not be able to recover this scheduled check-in! All future sends will be permanently cancelled.",
+  "CLIENT_TAGS": "Client labels",
+  "CLIENT_TAGS_ADD": "Add a label",
+  "CLIENT_TAGS_ADD_SHORT": "Label",
+  "CLIENT_TAGS_PLACEHOLDER": "E.g. Weight loss",
+  "CLIENT_TAGS_REMOVE": "Remove the label {{tag}}",
+  "CLIENT_TAGS_SAVE_ERROR": "The label could not be saved. Please try again.",
+  "CHK_CANCEL_TITLE": "Cancel this check-in?",
+  "CHK_CANCEL_TEXT": "\"{{form}}\" will no longer be asked of {{client}}. Other check-ins are unchanged.",
+  "CHK_CANCEL_CONFIRM": "Cancel check-in",
+  "CHK_STOP_SCHEDULED": "Stop",
+  "CHK_STOP_SCHEDULED_TITLE": "Stop this send?",
+  "CHK_STOP_SCHEDULED_TEXT": "{{client}} will no longer get “{{form}}” automatically. Check-ins already sent stay.",
+  "CHK_STOP_SCHEDULED_ONCE_TEXT": "{{client}} will not get “{{form}}” on {{date}}.",
+  "CHK_STOP_SCHEDULED_CONFIRM": "Stop sending",
+  "CALENDAR_REMOVE_PROGRAM": "Remove this program",
+  "FEATURE_SWITCH_SITE_OPEN": "Showcase website open",
+  "FEATURE_SWITCH_SITE_OPEN_HINT": "Off: yo-coach.app shows only the « On invitation » page. Login, legal pages and contact stay open."
 }
