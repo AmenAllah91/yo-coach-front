@@ -213,7 +213,17 @@ export interface WebsiteAssistantDraft extends WebsiteAiDraft {
   profileImage?: string | null;
   logo?: string | null;
   heroImage?: string | null;
+  /**
+   * Fenko (2026-12-29): only this part of the page changed (top, about, services, faq, stats, links, look); null = the
+   * whole website. The other fields hold the rest as it was.
+   */
+  part?: WebsiteDraftPart | null;
+  /** The draft this one was made from (its createdAt); null = made from the saved website. */
+  basedOn?: string | null;
 }
+
+/** The parts of the website Fenko can change alone (WebsitePartTool.PARTS). */
+export type WebsiteDraftPart = 'top' | 'about' | 'services' | 'faq' | 'stats' | 'links' | 'look';
 
 @Injectable({
   providedIn: 'root'

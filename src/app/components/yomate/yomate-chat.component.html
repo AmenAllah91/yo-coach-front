@@ -166,10 +166,70 @@
           <p>{{ 'YOMATE.WELCOME_ASK' | translate }}</p>
         </div>
       </div>
-      <div class="ym-start-credits" *ngIf="noCredits">
-        <p [class.ym-welcome-start]="firstTime" [class.ym-welcome-quota]="!firstTime">
-          {{ firstTime ? ('YOMATE.FIRST_TIME' | translate) : noCreditsText(status?.resetAt ?? null) }}
+      <!-- C4 « montrer avant de vendre » (2026-12-29): a coach who never had a credit first sees what Fenko makes,
+           as Fenko shows it, each with its price; then the packs, and the free « Mon site en 5 minutes ». -->
+      <section class="ym-examples" *ngIf="firstTime">
+        <h4>{{ 'YOMATE.EXAMPLES_TITLE' | translate }}</h4>
+        <div class="ym-example-tabs" role="tablist">
+          <button type="button" role="tab" *ngFor="let item of examples" [attr.aria-selected]="example === item"
+                  [class.is-on]="example === item" (click)="example = item">{{ item.tab | translate }}</button>
+        </div>
+        <div class="ym-example" role="tabpanel" [attr.data-example]="example.key">
+          <div class="ym-turn ym-turn--coach">
+            <div class="ym-bubble"><p class="ym-text">{{ example.ask | translate }}</p></div>
+          </div>
+          <div class="ym-turn ym-turn--yomate">
+            <app-yomate-mark [size]="30" class="ym-turn-mark"></app-yomate-mark>
+            <div class="ym-bubble" [ngSwitch]="example.key">
+              <div *ngSwitchCase="'urgent'" class="ym-text ym-rich">
+                <ng-container *ngFor="let block of blocks('YOMATE.EXAMPLE_URGENT_ANSWER' | translate)">
+                  <p *ngIf="block.kind === 'p'"><ng-container *ngFor="let line of block.lines; let last = last"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container><br *ngIf="!last" /></ng-container></p>
+                  <ul *ngIf="block.kind === 'ul'"><li *ngFor="let line of block.lines"><ng-container *ngTemplateOutlet="fenkoLine; context: { $implicit: line }"></ng-container></li></ul>
+                </ng-container>
+              </div>
+              <ng-container *ngSwitchCase="'site'">
+                <p class="ym-text">{{ 'YOMATE.EXAMPLE_SITE_ANSWER' | translate }}</p>
+                <div class="ym-card" data-kind="WEBSITE">
+                  <div class="ym-card-site ym-card-site--example">
+                    <span class="ym-card-site-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="ym-card-site-title">{{ 'YOMATE.EXAMPLE_SITE_TITLE' | translate }}</span>
+                    <span class="ym-card-site-slogan">{{ 'YOMATE.EXAMPLE_SITE_SLOGAN' | translate }}</span>
+                    <span class="ym-card-site-button" aria-hidden="true"></span>
+                  </div>
+                  <div class="ym-card-body">
+                    <span class="ym-card-kind">{{ 'YOMATE.RESULT_WEBSITE' | translate }}</span>
+                    <span class="ym-card-facts">{{ 'YOMATE.EXAMPLE_SITE_FACTS' | translate }}</span>
+                  </div>
+                </div>
+              </ng-container>
+              <ng-container *ngSwitchDefault>
+                <p class="ym-text">{{ 'YOMATE.EXAMPLE_PROGRAM_ANSWER' | translate }}</p>
+                <div class="ym-card" data-kind="WORKOUT">
+                  <div class="ym-card-body">
+                    <span class="ym-card-kind">{{ 'YOMATE.RESULT_WORKOUT' | translate }}</span>
+                    <strong class="ym-card-name">{{ 'YOMATE.EXAMPLE_PROGRAM_NAME' | translate }}</strong>
+                    <span class="ym-card-facts">{{ 'YOMATE.FACT_WEEKS' | translate: { count: 8 } }} · {{ 'YOMATE.FACT_DAYS' | translate: { count: 3 } }} · {{ 'YOMATE.FACT_EXERCISES' | translate: { count: 18 } }}</span>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+          <p class="ym-example-foot">
+            <span class="ym-example-tag">{{ 'YOMATE.EXAMPLE_TAG' | translate }}</span>
+            <span class="ym-price" *ngIf="examplePrice(example) as count">{{ example.priceLabel | translate: { count: count } }}</span>
+          </p>
+        </div>
+        <div class="ym-start-credits">
+          <p class="ym-welcome-start">{{ 'YOMATE.FIRST_TIME' | translate }}</p>
+          <button type="button" class="ym-primary" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
+        </div>
+        <p class="ym-example-free" *ngIf="freeSiteOn">
+          {{ 'YOMATE.FREE_SITE' | translate }}
+          <button type="button" class="ym-link" (click)="openFreeSite()">{{ 'WIZ_OPEN' | translate }}</button>
         </p>
+      </section>
+      <div class="ym-start-credits" *ngIf="noCredits && !firstTime">
+        <p class="ym-welcome-quota">{{ noCreditsText(status?.resetAt ?? null) }}</p>
         <button type="button" class="ym-primary" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
       </div>
       <section class="ym-group" *ngFor="let group of groups" [class.ym-group--off]="noCredits" [attr.data-group]="group.key">
