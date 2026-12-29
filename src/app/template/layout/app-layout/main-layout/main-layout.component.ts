@@ -16,6 +16,8 @@ import { SupportDialogComponent } from '@shared/components/support-dialog/suppor
 import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feedback-dialog.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/founding-welcome.component';
+import { LaunchCelebrationComponent } from '@shared/components/launch-celebration/launch-celebration.component';
+import { PlatformLaunchService } from 'app/service/platform-launch.service';
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component';
 import { FenkoGiftCelebrationComponent } from 'app/components/yomate/fenko-gift-celebration.component';
@@ -45,6 +47,7 @@ import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
     FeedbackDialogComponent,
     PostCreateAssignComponent,
     FoundingWelcomeComponent,
+    LaunchCelebrationComponent,
     YoMateChatComponent,
     FenkoGiftCelebrationComponent,
     ShowMePanelComponent,
@@ -65,6 +68,7 @@ export class MainLayoutComponent implements OnInit {
     readonly teamSpace: TeamSpaceService,
     private authService: AuthService,
     private teamRights: TeamRightsWatchService,
+    private launch: PlatformLaunchService,
   ) {}
 
   ngOnInit(): void {
@@ -72,7 +76,11 @@ export class MainLayoutComponent implements OnInit {
     this.featureSwitches.start();
     // Équipe 2026-12-29: an assistant's rights read again while he works (tab shown again, every minute, after a refusal).
     this.teamRights.start();
-    this.authService.extractRoles().then((roles) => (this.isCoach = roles.includes('ROLE_COACH')));
+    this.authService.extractRoles().then((roles) => {
+      this.isCoach = roles.includes('ROLE_COACH');
+      // Official launch (2026-12-29): the celebration window, once, for a coach who was there before.
+      if (this.isCoach) this.launch.check();
+    });
     const storedLanguage = localStorage.getItem('lang');
     if (storedLanguage && this.languageService.languages.includes(storedLanguage)) {
       return;

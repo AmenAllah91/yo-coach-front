@@ -87,6 +87,8 @@ export const APP_ROUTE: Route[] = [
       {path:'admin/announcements',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/announcements/admin-announcements.component').then(m=>m.AdminAnnouncementsComponent)},
       // 2026-12-11: turn a feature off for every coach (AI, referral, video calls), then on again.
       {path:'admin/features',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/feature-switches/admin-feature-switches.component').then(m=>m.AdminFeatureSwitchesComponent)},
+      // 2026-12-29: the official launch (the day, the invited coaches, the celebration window), administrators only.
+      {path:'admin/launch',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/launch/admin-launch.component').then(m=>m.AdminLaunchComponent)},
       {path:'admin/invitations',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/coach-invites/admin-coach-invites.component').then(m=>m.AdminCoachInvitesComponent)},
       // 2026-12-14: « Ton avis » sent by the users, read by administrators and Support.
       // Messages audit 2026-12-25 (G5): « Signaler » from the apps, handled within 24 hours.
