@@ -38,6 +38,23 @@ describe('FenkoAskButtonComponent (2026-12-29)', () => {
     expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_BRANDING', null);
   });
 
+  it('is a small round button without words when iconOnly, its words on hover (2026-12-29)', () => {
+    on = true;
+    team = false;
+    const fixture = make();
+    fixture.componentInstance.label = 'YOMATE.ASK_IMPROVE_PROGRAM';
+    fixture.componentInstance.request = 'YOMATE.SUGGEST_IMPROVE_PROGRAM';
+    fixture.componentInstance.iconOnly = true;
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.fenko-ask');
+    expect(button.classList).toContain('fenko-ask--icon');
+    expect(button.querySelector('span')).toBeNull();
+    expect(button.getAttribute('title')).toBe('YOMATE.ASK_IMPROVE_PROGRAM');
+    expect(button.getAttribute('aria-label')).toBe('YOMATE.ASK_IMPROVE_PROGRAM');
+    button.click();
+    expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_IMPROVE_PROGRAM', null);
+  });
+
   it('is not shown when Fenko is off or in the space of a team', () => {
     on = false;
     team = false;

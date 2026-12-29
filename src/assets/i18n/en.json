@@ -8972,7 +8972,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "Your program is in your library, ready to assign.",
     "EXAMPLE_PROGRAM_NAME": "Weight loss · 3 workouts a week",
     "EXAMPLE_TAG": "Example",
-    "FREE_SITE": "Free, no credits:"
+    "FREE_SITE": "Free, no credits:",
+    "SUGGEST_CREATE_PROGRAM": "Create a {{weeks}}-week workout program, 3 workouts a week, for ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",
@@ -9045,5 +9047,10 @@
       "ASSIGN": "Program assigned to a client",
       "CHECKIN": "Questionnaire sent"
     }
+  },
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "New program",
+    "MYSELF": "Do it myself",
+    "WITH_FENKO": "Create with Fenko"
   }
 }

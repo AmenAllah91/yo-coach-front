@@ -8973,7 +8973,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "برنامجك في مكتبتك، جاهز للإسناد.",
     "EXAMPLE_PROGRAM_NAME": "إنقاص الوزن · 3 حصص في الأسبوع",
     "EXAMPLE_TAG": "مثال",
-    "FREE_SITE": "مجانًا، دون أرصدة:"
+    "FREE_SITE": "مجانًا، دون أرصدة:",
+    "SUGGEST_CREATE_PROGRAM": "أنشئ لي برنامجًا تدريبيًا (عدد الأسابيع: {{weeks}})، 3 حصص في الأسبوع، لـ ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "أنشئ لي برنامجًا تدريبيًا لمدة أسبوع واحد، 3 حصص في الأسبوع، لـ "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "آخر زيارة",
@@ -9046,5 +9048,10 @@
       "ASSIGN": "إسناد برنامج لعميل",
       "CHECKIN": "إرسال استبيان"
     }
+  },
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "برنامج جديد",
+    "MYSELF": "أنشئه بنفسي",
+    "WITH_FENKO": "أنشئه مع Fenko"
   }
 }

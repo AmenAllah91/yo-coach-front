@@ -8972,7 +8972,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "Votre programme est dans votre bibliothèque, prêt à assigner.",
     "EXAMPLE_PROGRAM_NAME": "Perte de poids · 3 séances par semaine",
     "EXAMPLE_TAG": "Exemple",
-    "FREE_SITE": "Gratuit, sans crédits :"
+    "FREE_SITE": "Gratuit, sans crédits :",
+    "SUGGEST_CREATE_PROGRAM": "Crée-moi un programme d'entraînement de {{weeks}} semaines, 3 séances par semaine, pour ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "Crée-moi un programme d'entraînement d'une semaine, 3 séances par semaine, pour "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Dernière visite",
@@ -9045,5 +9047,10 @@
       "ASSIGN": "Programme assigné à un client",
       "CHECKIN": "Questionnaire envoyé"
     }
+  },
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "Nouveau programme",
+    "MYSELF": "Le faire moi-même",
+    "WITH_FENKO": "Créer avec Fenko"
   }
 }
