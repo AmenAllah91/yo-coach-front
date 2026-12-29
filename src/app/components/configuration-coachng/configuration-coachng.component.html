@@ -115,7 +115,7 @@
     <div class="account-danger">
       <div>
         <h3>{{ 'DELETE_ACCOUNT' | translate }}</h3>
-        <p>{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }} {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}</p>
+        <p>{{ 'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate }} {{ 'DELETE_ACCOUNT_BILLING_NOTE' | translate }} {{ 'DELETE_ACCOUNT_MODAL_WARNING' | translate }}</p>
       </div>
       <button class="btn account-danger__button" type="button" [disabled]="isDeletingAccount" (click)="requestDeleteAccount()">
         {{ (isDeletingAccount ? 'DELETING' : 'DELETE_ACCOUNT') | translate }}
@@ -1136,7 +1136,7 @@
 <app-delete-dialog
   *ngIf="showDeleteAccountModal"
   [title]="'DELETE_ACCOUNT_MODAL_TITLE' | translate"
-  [text]="'DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate"
+  [text]="('DELETE_ACCOUNT_MODAL_DESCRIPTION' | translate) + ' ' + ('DELETE_ACCOUNT_BILLING_NOTE' | translate)"
   [warning]="'DELETE_ACCOUNT_MODAL_WARNING' | translate"
   [confirmLabel]="'DELETE_ACCOUNT' | translate"
   [busy]="isDeletingAccount"

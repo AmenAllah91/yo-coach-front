@@ -92,7 +92,10 @@ export class AdminCoachesComponent implements OnInit {
     this.service.subscriptionChange(this.coach.id,this.billingAction!,{subscriptionId:s.subscriptionId,expectedPlanId:s.planId,expectedStatus:s.status,
       expectedTrialEnd:s.trialEndsAt,reason:this.billingReason.trim(),newPlanId:this.billingAction==='ASSIGN_PLAN'?Number(this.newPlanId):null,days:this.billingAction==='EXTEND_TRIAL'?this.extendDays:this.billingAction==='DEFER_CUTOFF'?this.deferDays:null})
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:()=>{this.billingBusy=false;this.closeBillingAction();this.billingSuccess=true;this.reload$.next();},
-        error:e=>{this.billingBusy=false;this.billingError=this.billingAction==='DEFER_CUTOFF'&&e.status===409&&!/refresh/i.test(e?.error?.message||'')?'COACH_DEFER_NOT_POSSIBLE'
+        // Audit 2026-12-29 (G5): Support never on its own account, 30 days of extension in all for one coach.
+        error:e=>{this.billingBusy=false;this.billingError=this.billingAction==='EXTEND_TRIAL'&&e.status===403?'COACH_EXTEND_NOT_OWN'
+          :this.billingAction==='EXTEND_TRIAL'&&e.status===409&&/Support can add/.test(e?.error?.message||'')?'COACH_EXTEND_SUPPORT_MAX'
+          :this.billingAction==='DEFER_CUTOFF'&&e.status===409&&!/refresh/i.test(e?.error?.message||'')?'COACH_DEFER_NOT_POSSIBLE'
           :e.status===409?'COACH_BILLING_CONFLICT':e.status===400?'COACH_BILLING_INVALID':'COACH_BILLING_ACTION_ERROR';}});
   }
   billingTitle(action:string|null) {return action==='ASSIGN_PLAN'?'COACH_ASSIGN_PLAN':action==='DEFER_CUTOFF'?'COACH_DEFER_CUTOFF':'COACH_EXTEND_TRIAL';}
