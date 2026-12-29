@@ -1,3 +1,5 @@
+import { FenkoAskButtonComponent } from 'app/components/yomate/fenko-ask-button.component';
+import type { YoMatePlaceInput } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { programErrorKey } from '@shared/models/http-error-message';
 import { sessionDisplayName } from '@shared/models/session-name';
@@ -110,7 +112,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent, FenkoAskButtonComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -403,6 +405,21 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   /** La fenêtre « Assigner à des clients » ouverte depuis l'éditeur. */
   assignOpen = false;
+
+  /** 2026-12-29 (Fenko lot 2): the program Fenko is asked about (saved, the coach's own, not a YoCoach model). */
+  private fenkoPlaceCache: YoMatePlaceInput | null = null;
+  get fenkoPlace(): YoMatePlaceInput | null {
+    const id = this.workoutPlan?.id;
+    if (!id || !this.isEditMode || this.readOnly || this.embedded || this.planLoading || this.planLoadError
+      || this.workoutPlan.isWorkoutPlanTemplate) {
+      return null;
+    }
+    const label = this.workoutPlan.name?.trim() || null;
+    if (this.fenkoPlaceCache?.id !== id || this.fenkoPlaceCache.label !== label) {
+      this.fenkoPlaceCache = { kind: 'PROGRAM', id, label };
+    }
+    return this.fenkoPlaceCache;
+  }
 
   /** Assigné : la liste ne le proposera pas une 2e fois au retour. */
   onAssignedFromEditor(): void {

@@ -35,7 +35,7 @@ describe('FenkoAskButtonComponent (2026-12-29)', () => {
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('.fenko-ask');
     expect(button.textContent).toContain('YOMATE.ASK_BRANDING');
     button.click();
-    expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_BRANDING');
+    expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_BRANDING', null);
   });
 
   it('is not shown when Fenko is off or in the space of a team', () => {
@@ -46,5 +46,42 @@ describe('FenkoAskButtonComponent (2026-12-29)', () => {
     on = true;
     team = true;
     expect(make().nativeElement.querySelector('.fenko-ask')).toBeNull();
+  });
+
+  it('offers several requests in a small menu and opens Fenko on the page (2026-12-29, lot 2)', () => {
+    on = true;
+    team = false;
+    const fixture = make();
+    const component = fixture.componentInstance;
+    component.label = 'YOMATE.ASK_FENKO';
+    component.choices = [
+      { label: 'YOMATE.ASK_CLIENT_REVIEW', request: 'YOMATE.SUGGEST_CLIENT_REVIEW' },
+      { label: 'YOMATE.ASK_CLIENT_MESSAGE', request: 'YOMATE.SUGGEST_CLIENT_MESSAGE_FOR' },
+    ];
+    component.place = { kind: 'CLIENT', id: 'client-1', label: 'Sami' };
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.fenko-ask').click();
+    fixture.detectChanges();
+    expect(yomate.openChat).not.toHaveBeenCalled();
+    const items = fixture.nativeElement.querySelectorAll('.fenko-ask-menu button');
+    expect(items.length).toBe(2);
+    items[1].click();
+    fixture.detectChanges();
+    expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_CLIENT_MESSAGE_FOR', { kind: 'CLIENT', id: 'client-1', label: 'Sami' });
+    expect(fixture.nativeElement.querySelector('.fenko-ask-menu')).toBeNull();
+  });
+
+  it('closes its menu on a click elsewhere (lot 2)', () => {
+    on = true;
+    team = false;
+    const fixture = make();
+    fixture.componentInstance.choices = [{ label: 'A', request: 'B' }];
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.fenko-ask').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.fenko-ask-menu')).toBeTruthy();
+    document.body.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.fenko-ask-menu')).toBeNull();
   });
 });

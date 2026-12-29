@@ -406,6 +406,7 @@
       <app-checkin-detail
         *ngIf="selectedAssignment as current"
         [assignment]="current"
+        [clientName]="selected.name"
         [preview]="knownPreview(selected)"
         [hasNext]="hasNextToReview"
         (reviewed)="onReviewed($event)"

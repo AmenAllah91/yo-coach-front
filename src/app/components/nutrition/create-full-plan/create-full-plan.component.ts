@@ -1,3 +1,5 @@
+import { FenkoAskButtonComponent } from 'app/components/yomate/fenko-ask-button.component';
+import type { YoMatePlaceInput } from 'app/service/yomate.service';
 import { DayGoal, DayGoalForm, GOAL_MACROS, dayGoalErrors, dayGoalOf, emptyGoalForm, goalProgress, readDayGoal } from '../day-goal';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { NutritionCopiesComponent } from '../../../shared/nutrition-copies/nutrition-copies.component';
@@ -71,7 +73,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-create-full-plan',
   standalone: true,
-  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, ModalAssignToclientComponent],
+  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, MealTemplatePickerComponent, MealTimeFieldComponent, TranslateModule, ServingUnitPipe, EmptyDaysModalComponent, AddFoodModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, ModalAssignToclientComponent, FenkoAskButtonComponent],
   templateUrl: './create-full-plan.component.html',
   styleUrls: ['./create-full-plan.component.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../_nutrition-foods.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss', '../_nutrition-meal-options.scss'],
 })
@@ -121,6 +123,18 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
   trackByWeekDay = (_: number, item: { day: MealDay; index: number }) => item.day.id ?? item.index;
   trackByMeal = (_: number, m: Meal) => m.id;
   planId: string | null = null;
+
+  /** 2026-12-29 (Fenko lot 2): the saved plan Fenko is asked about (its address, never a draft's). */
+  private fenkoPlaceCache: YoMatePlaceInput | null = null;
+  get fenkoPlace(): YoMatePlaceInput | null {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id || !this.draft.hasPlan || this.draft.readOnly || this.cal.embedded) return null;
+    const label = this.planName?.trim() || null;
+    if (this.fenkoPlaceCache?.id !== id || this.fenkoPlaceCache.label !== label) {
+      this.fenkoPlaceCache = { kind: 'MEAL_PLAN', id, label };
+    }
+    return this.fenkoPlaceCache;
+  }
 
   constructor(
     private router: Router,
