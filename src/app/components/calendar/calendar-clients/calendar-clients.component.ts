@@ -728,9 +728,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /** The ⋮ of a card: the same as the client's profile (moves and copies saved at once, with « Annuler »). */
-  cardMenuItems(kind: CalendarType, item: WorkoutProgram | NutritionProgram, inDay = false): { type: string; label: string; icon: string }[] {
+  cardMenuItems(kind: CalendarType, item: WorkoutProgram | NutritionProgram, inDay = false): { type: string; label: string; icon: string; danger?: boolean }[] {
     const t = (key: string) => this.translate.instant(`CLIENT_PROGRAMS.${key}`);
-    const items: { type: string; label: string; icon: string }[] = [];
+    const items: { type: string; label: string; icon: string; danger?: boolean }[] = [];
     if (!item.programId) return items;
     const empty = !!(item as { emptyDay?: boolean }).emptyDay;
     if (!this.canWrite(kind)) {
@@ -754,8 +754,12 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       items.push({ type: 'copyTo', label: t('DAY_COPY_TO'), icon: 'content_copy' });
     }
     items.push({ type: 'day', label: this.ht('See the day', 'Voir la journée'), icon: 'calendar_view_day' });
-    // In the day panel: « Ouvrir dans l'éditeur » is already its main button, and the day is the one shown.
-    return inDay ? items.filter((entry) => entry.type !== 'edit' && entry.type !== 'day') : items;
+    // 2026-12-29: « Retirer ce programme » right here, the same last line as in the « Programmes » tabs (⋮ → Retirer →
+    // confirm). A program the client already followed gets « Arrêter aujourd'hui » in the window instead.
+    items.push({ type: 'remove', label: t(kind === 'workout' ? 'REMOVE_PROGRAM' : 'REMOVE_PLAN'), icon: 'delete_outline', danger: true });
+    // In the day panel: « Ouvrir dans l'éditeur » is already its main button, the day is the one shown, and
+    // « Retirer ce programme » is its red button.
+    return inDay ? items.filter((entry) => entry.type !== 'edit' && entry.type !== 'day' && entry.type !== 'remove') : items;
   }
 
   cardAction(type: string, kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
@@ -767,6 +771,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       case 'copyTo': this.startPick('COPY_TO', kind, item, date); break;
       case 'copyHere': this.startPick('COPY_FROM', kind, item, date); break;
       case 'rest': this.restDay(kind, item); break;
+      case 'remove': this.removeFrom(kind, item); break;
     }
   }
 
@@ -2564,7 +2569,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     const plan = (kind === 'workout' ? this.workoutPlansById : this.mealPlansById).get(id);
     const days: unknown[] = (kind === 'workout' ? plan?.workoutDays : plan?.mealDays) || [];
     const doneDays = days.filter((day) => (kind === 'workout' ? workoutDayActive(day) : mealDayActive(day))).length;
-    this.removeTarget = { kind, item: { id, name: item.programName || item.title, file: false, doneDays } as OverviewItem };
+    // Its dates at once (the window says which days leave the calendar), then the tab's own figures.
+    const startDate = (plan as { startDate?: string } | undefined)?.startDate || null;
+    const endDate = (plan as { endDate?: string } | undefined)?.endDate || null;
+    const stoppedAt = (plan as { stoppedAt?: string } | undefined)?.stoppedAt || null;
+    this.removeTarget = {
+      kind,
+      item: { id, name: item.programName || item.title, file: false, doneDays, startDate, endDate, stoppedAt } as OverviewItem,
+    };
     this.programSchedule.overview(kind === 'workout' ? 'WORKOUT' : 'NUTRITION', this.selectedClient).subscribe({
       next: (overview) => {
         const found = [overview.current?.program, overview.next?.program, ...overview.upcoming, ...overview.finished]

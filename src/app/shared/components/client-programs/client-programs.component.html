@@ -459,7 +459,7 @@
         <i-feather name="copy" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.DUPLICATE' | translate }}
       </button>
       <button type="button" role="menuitem" class="is-danger" *ngIf="writable" (click)="emit({ type: 'remove', item, programId: item.id })">
-        <i-feather name="trash-2" class="cp-ico"></i-feather>{{ 'CLIENT_PROGRAMS.REMOVE' | translate }}
+        <i-feather name="trash-2" class="cp-ico"></i-feather>{{ (kind === 'WORKOUT' ? 'CLIENT_PROGRAMS.REMOVE_PROGRAM' : 'CLIENT_PROGRAMS.REMOVE_PLAN') | translate }}
       </button>
     </div>
   </div>

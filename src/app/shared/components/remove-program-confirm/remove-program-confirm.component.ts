@@ -1,13 +1,16 @@
-import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
-import { OverviewItem, ProgramKind } from '@shared/models/program-schedule';
+import { OverviewItem, ProgramKind, isNothingToStopError } from '@shared/models/program-schedule';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { ToastService } from 'app/service/toast.service';
 
 /**
- * « Retirer » a client program (backlog-programmes.md P10): always asked, and it says what the client loses. A program
- * the client already followed (a session done, a nutrition day logged) is not removed (its history stays): the window
- * says so instead of offering it.
+ * « Retirer » a client program (backlog-programmes.md P10): always asked, short, with the dates that leave the calendar
+ * (2026-12-29: the coach sees at once it is the right one). A program the client already followed (a session done, a
+ * nutrition day logged) is not removed (its history stays): « Arrêter aujourd'hui » instead, what the client did stays,
+ * the days to come go, « Annuler » 15 s. A finished or stopped one only says it stays in the history.
  */
 @Component({
   selector: 'app-remove-program-confirm',
@@ -16,27 +19,39 @@ import { OverviewItem, ProgramKind } from '@shared/models/program-schedule';
   template: `
     <div class="rp-backdrop" (click)="cancel()">
       <div class="rp" role="alertdialog" aria-modal="true" aria-labelledby="rp-title" (click)="$event.stopPropagation()">
-        <!-- A program the client already followed (sessions done, nutrition days logged): the server keeps it (its history), the window says so first. -->
         <ng-container *ngIf="blocked; else removable">
-          <span class="rp-icon rp-icon--info" aria-hidden="true"><i-feather name="lock"></i-feather></span>
-          <h3 class="rp-title" id="rp-title">{{ 'CLIENT_PROGRAMS.REMOVE_BLOCKED_TITLE' | translate: { name: item?.name || '' } }}</h3>
-          <p class="rp-loss rp-loss--info">
-            <i-feather name="info" class="rp-ico"></i-feather>
-            <span>{{ blockedKey | translate: { count: lost } }}</span>
-          </p>
-          <p class="rp-text">{{ (kind === 'WORKOUT' ? 'CLIENT_PROGRAMS.REMOVE_BLOCKED_HINT' : 'CLIENT_PROGRAMS.REMOVE_BLOCKED_HINT_NUTRITION') | translate }}</p>
-          <div class="rp-actions">
-            <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()">{{ 'CLOSE' | translate }}</button>
-          </div>
+          <!-- Followed and still going: « Arrêter aujourd'hui » (2026-12-29), its history stays. -->
+          <ng-container *ngIf="stoppable; else finished">
+            <span class="rp-icon" aria-hidden="true"><i-feather name="stop-circle"></i-feather></span>
+            <h3 class="rp-title" id="rp-title">{{ 'CLIENT_PROGRAMS.STOP_TITLE' | translate: { name: item?.name || '' } }}</h3>
+            <p class="rp-text">
+              {{ blockedKey | translate: { count: lost } }}
+              {{ (kind === 'WORKOUT' ? 'CLIENT_PROGRAMS.STOP_TEXT_WORKOUT' : 'CLIENT_PROGRAMS.STOP_TEXT_NUTRITION') | translate }}
+            </p>
+            <div class="rp-actions">
+              <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()" [disabled]="stopping">{{ 'CLIENT_PROGRAMS.CANCEL' | translate }}</button>
+              <button type="button" class="rp-btn rp-btn--danger" (click)="stop()" [disabled]="stopping">
+                <span class="rp-spinner" *ngIf="stopping" aria-hidden="true"></span>{{ 'CLIENT_PROGRAMS.STOP_CONFIRM' | translate }}
+              </button>
+            </div>
+          </ng-container>
+          <!-- Finished or already stopped: nothing to remove nor stop, it stays in the history. -->
+          <ng-template #finished>
+            <span class="rp-icon rp-icon--info" aria-hidden="true"><i-feather name="lock"></i-feather></span>
+            <h3 class="rp-title" id="rp-title">{{ 'CLIENT_PROGRAMS.REMOVE_BLOCKED_TITLE' | translate: { name: item?.name || '' } }}</h3>
+            <p class="rp-loss rp-loss--info">
+              <i-feather name="info" class="rp-ico"></i-feather>
+              <span>{{ blockedKey | translate: { count: lost } }}</span>
+            </p>
+            <div class="rp-actions">
+              <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()">{{ 'CLOSE' | translate }}</button>
+            </div>
+          </ng-template>
         </ng-container>
         <ng-template #removable>
           <span class="rp-icon" aria-hidden="true"><i-feather name="trash-2"></i-feather></span>
           <h3 class="rp-title" id="rp-title">{{ 'CLIENT_PROGRAMS.REMOVE_TITLE' | translate: { name: item?.name || '' } }}</h3>
-          <p class="rp-text">{{ 'CLIENT_PROGRAMS.REMOVE_TEXT' | translate: { client: clientName } }}</p>
-          <p class="rp-loss" [class.rp-loss--none]="!lost">
-            <i-feather [name]="lost ? 'alert-triangle' : 'check-circle'" class="rp-ico"></i-feather>
-            <span>{{ lossKey | translate: { count: lost } }}</span>
-          </p>
+          <p class="rp-text">{{ removeText }}</p>
           <p class="rp-note">{{ 'CLIENT_PROGRAMS.REMOVE_LIBRARY' | translate }}</p>
           <div class="rp-actions">
             <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()" [disabled]="busy">{{ 'CLIENT_PROGRAMS.CANCEL' | translate }}</button>
@@ -80,20 +95,32 @@ export class RemoveProgramConfirmComponent {
   @Input() clientName = '';
   @Input() busy = false;
   @Output() confirmed = new EventEmitter<void>();
+  /** The window closes: « Annuler », Échap, or the program was stopped (the calendar and the tabs read it again). */
   @Output() cancelled = new EventEmitter<void>();
 
-  /** The days the client did (a file program: the days the client marked done, they go too). */
+  private readonly schedule = inject(ProgramScheduleService);
+  private readonly translate = inject(TranslateService);
+  private readonly toast = inject(ToastService);
+
+  /** « Arrêter aujourd'hui » is being sent. */
+  stopping = false;
+
+  /** The days the client did (a file program: the days the client marked done). */
   get lost(): number {
     return this.item?.doneDays || 0;
   }
 
   /**
    * A program the client already followed (sessions done, nutrition days logged; app or file program): the server
-   * refuses to remove it, its history stays (PROGRAM_HAS_ACTIVITY). There is no « stop » for it: assigning a new
-   * program stops it the day before.
+   * refuses to remove it, its history stays (PROGRAM_HAS_ACTIVITY).
    */
   get blocked(): boolean {
     return this.lost > 0;
+  }
+
+  /** Still going or to come: it can be stopped today. A finished or stopped one cannot (it is read only). */
+  get stoppable(): boolean {
+    return !!this.item && this.item.status !== 'FINISHED' && !this.item.stoppedAt;
   }
 
   get blockedKey(): string {
@@ -101,14 +128,45 @@ export class RemoveProgramConfirmComponent {
     return this.lost === 1 ? `CLIENT_PROGRAMS.REMOVE_BLOCKED_ONE_${kind}` : `CLIENT_PROGRAMS.REMOVE_BLOCKED_${kind}`;
   }
 
-  get lossKey(): string {
-    if (!this.lost) return 'CLIENT_PROGRAMS.REMOVE_NO_LOSS';
-    const kind = this.kind === 'WORKOUT' ? 'WORKOUT' : 'NUTRITION';
-    return this.lost === 1 ? `CLIENT_PROGRAMS.REMOVE_LOSS_ONE_${kind}` : `CLIENT_PROGRAMS.REMOVE_LOSS_${kind}`;
+  /** « Il disparaît du calendrier de Sami : du lun. 5 janv. au dim. 1 févr. » (without dates: without them). */
+  get removeText(): string {
+    const start = this.item?.startDate;
+    const end = this.item?.stoppedAt || this.item?.endDate;
+    if (!start || !end) return this.translate.instant('CLIENT_PROGRAMS.REMOVE_TEXT', { client: this.clientName });
+    return this.translate.instant('CLIENT_PROGRAMS.REMOVE_DATES', {
+      client: this.clientName,
+      start: this.schedule.formatDate(start),
+      end: this.schedule.formatDate(end),
+    });
+  }
+
+  stop(): void {
+    const item = this.item;
+    if (!item || this.stopping) return;
+    this.stopping = true;
+    this.schedule.stop(this.kind, item.id).subscribe({
+      next: (result) => {
+        this.stopping = false;
+        // « Annuler » 15 s; the calendar and the client's tabs read the program again.
+        this.schedule.announceCalendarChange(result?.undoId || null,
+          this.translate.instant('CLIENT_PROGRAMS.STOPPED', { name: item.name || '' }));
+        this.cancelled.emit();
+      },
+      error: (error) => {
+        this.stopping = false;
+        if (isNothingToStopError(error)) {
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.STOP_NOTHING') });
+          this.schedule.changed$.next();
+          this.cancelled.emit();
+          return;
+        }
+        this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.STOP_FAILED') });
+      },
+    });
   }
 
   @HostListener('document:keydown.escape')
   cancel(): void {
-    if (!this.busy) this.cancelled.emit();
+    if (!this.busy && !this.stopping) this.cancelled.emit();
   }
 }
