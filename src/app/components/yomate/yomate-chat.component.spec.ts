@@ -83,7 +83,8 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(component.suggestions.length);
+    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(12);
   });
 
   it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
@@ -92,7 +93,7 @@ describe('YoMateChatComponent', () => {
     open();
     expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ym-chip').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(0);
     fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
     fixture.detectChanges();
     expect(api.agree).toHaveBeenCalledTimes(1);
@@ -109,24 +110,26 @@ describe('YoMateChatComponent', () => {
   it('suggests no poster and gives no poster price while the server sends no price for it (2026-12-27)', () => {
     open();
     expect(component.postersOn).toBeFalse();
-    expect(component.suggestions).not.toContain('YOMATE.SUGGEST_POSTER');
-    expect(component.suggestions.length).toBe(7);
-    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).not.toContain('YOMATE.PRICES_POSTER');
+    const texts = component.groups.flatMap((g) => g.items.map((i) => i.text));
+    expect(texts).not.toContain('YOMATE.SUGGEST_POSTER');
+    expect(texts.length).toBe(12);
+    expect(component.priceList.map((p) => p.label)).not.toContain('YOMATE.PRICE_POSTER');
   });
 
   it('suggests a poster and gives its price when posters are back on the server', () => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 1, WEBSITE_CREATE: 10, WEBSITE_CHANGE: 5, POSTER: 5 } })));
     open();
     expect(component.postersOn).toBeTrue();
-    expect(component.suggestions).toContain('YOMATE.SUGGEST_POSTER');
-    expect(component.suggestions).toBe(component.suggestions); // the same list each time: no endless redraw
-    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_POSTER');
+    expect(component.groups.find((g) => g.key === 'brand')!.items.map((i) => i.text)).toContain('YOMATE.SUGGEST_POSTER');
+    expect(component.groups).toBe(component.groups); // the same list each time: no endless redraw
+    expect(component.priceList.map((p) => p.label)).toContain('YOMATE.PRICE_POSTER');
   });
 
   it('sends a PDF and an Excel file for Fenko to read, and counts a credit for each (2026-12-27)', async () => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, WEBSITE_CREATE: 48, WEBSITE_CHANGE: 16, FILE: 5 } })));
     open();
-    expect(fixture.nativeElement.querySelector('.ym-welcome-prices').textContent).toContain('YOMATE.PRICES_FILE');
+    expect(component.priceList.map((p) => p.label)).toContain('YOMATE.PRICE_FILE');
+    expect(fixture.nativeElement.querySelector('[data-group="programs"]').textContent).toContain('5+');
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
     expect(input.accept).toContain('.pdf');
     expect(input.accept).toContain('.xlsx');
@@ -425,7 +428,9 @@ describe('YoMateChatComponent', () => {
     expect(component.noCredits).toBeTrue();
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
-    expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
+    // 2026-12-29: the ideas stay visible, quieter, and open the packs
+    expect(fixture.nativeElement.querySelector('.ym-group--off')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_NO_CREDITS');
   });
 
   it('welcomes a new coach who never had a credit, without saying the credits are all used (2026-12-28)', () => {
@@ -434,17 +439,19 @@ describe('YoMateChatComponent', () => {
     expect(component.firstTime).toBeTrue();
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('YOMATE.FIRST_TIME');
-    expect(text).toContain('YOMATE.PRICES');
+    expect(text).toContain('YOMATE.MESSAGE_PRICE');
     expect(text).not.toContain('YOMATE.NO_CREDITS');
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.ym-welcome .ym-primary')).toBeTruthy(); // « Acheter des crédits »
-    expect(fixture.nativeElement.querySelector('.ym-chip')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-start .ym-primary')).toBeTruthy(); // « Acheter des crédits »
+    expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_FIRST_TIME');
+    (fixture.nativeElement.querySelector('.ym-item') as HTMLButtonElement).click(); // an idea opens the packs
+    expect(api.showPacks()).toBeTrue();
   });
 
   it('offers no plan when no credit is left: no plan gives Fenko credits (2026-12-27)', () => {
     api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
     open();
-    expect(fixture.nativeElement.querySelector('.ym-welcome .ym-action')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-start .ym-action')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('YOMATE.SEE_PLANS');
     expect(component.links({ role: 'yomate', text: 'x', photos: [], actions: ['CREDITS'], error: false, at: '' } as any))
       .toEqual([]);
@@ -570,5 +577,118 @@ describe('YoMateChatComponent', () => {
     component.openClientConversation(message);
     expect(api.open()).toBeFalse();
     expect(chat.openPanelWithClient).toHaveBeenCalledWith('client-1', 'Salut Sami !');
+  });
+  // ------------------------------------------------------------------ 2026-12-29 (lot rapide)
+
+  it('welcomes in 4 groups, each idea with its price, and puts the idea in the box without sending it', fakeAsync(() => {
+    api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, PROGRAM: 36, CHECK_IN: 10, FILE: 5, WEBSITE_CREATE: 48,
+      WEBSITE_CHANGE: 32, BRANDING: 50, CONTACT_FORM: 50 } })));
+    open();
+    const groups = Array.from(fixture.nativeElement.querySelectorAll('.ym-group')) as HTMLElement[];
+    expect(groups.map((g) => g.getAttribute('data-group'))).toEqual(['clients', 'programs', 'brand', 'help']);
+    expect(groups[2].textContent).toContain('YOMATE.ITEM_BRANDING');
+    expect(groups[2].textContent).toContain('50');
+    expect(groups[2].textContent).toContain('YOMATE.ITEM_CONTACT_FORM');
+    (groups[1].querySelector('.ym-item') as HTMLButtonElement).click();
+    tick();
+    expect(component.text).toBe('YOMATE.SUGGEST_WORKOUT_ANY');
+    expect(api.start).not.toHaveBeenCalled();
+    expect(api.send).not.toHaveBeenCalled();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.MESSAGE_PRICE');
+    expect(component.priceList.length).toBe(8);
+    expect(fixture.nativeElement.querySelector('.ym-price-list')).toBeNull();
+    (fixture.nativeElement.querySelector('.ym-start-foot .ym-link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.ym-price-list li').length).toBe(8);
+    flush();
+  }));
+
+  it('opens the free guides from « Aide YoCoach », even without credits, and puts nothing in the box', fakeAsync(() => {
+    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    open();
+    const opened = spyOn(component.showMe, 'openPanel').and.returnValue(Promise.resolve());
+    const help = fixture.nativeElement.querySelector('.ym-group[data-group="help"]') as HTMLElement;
+    const free = help.querySelector('.ym-item--free') as HTMLButtonElement;
+    expect(free.textContent).toContain('YOMATE.ITEM_GUIDES');
+    expect(free.querySelector('.ym-price')).toBeNull();
+    free.click();
+    tick();
+    expect(opened).toHaveBeenCalled();
+    expect(component.text).toBe('');
+    expect(component.noCredits).toBeTrue();
+    expect((api as any).showPacks()).toBeFalse(); // free: the packs do not open
+    flush();
+  }));
+
+  it('opens the file picker for « Recopier un PDF ou un Excel »', fakeAsync(() => {
+    open();
+    const pick = spyOn(component, 'pickPhotos');
+    const file = component.groups.find((g) => g.key === 'programs')!.items.find((i) => i.kind === 'file')!;
+    component.useItem(file);
+    tick();
+    expect(pick).toHaveBeenCalled();
+    expect(component.text).toBe('YOMATE.SUGGEST_FILE');
+    flush();
+  }));
+
+  it('shows the short answers of Fenko under its last answer and sends the one clicked', fakeAsync(() => {
+    open();
+    component.conversation = conversation({ turns: [
+      { role: 'coach', text: 'Urgent ?', photos: [], actions: [], error: false, at: '2026-12-29T09:00:00Z' },
+      { role: 'yomate', text: 'Sami ne fait plus rien. Je prépare un message ?', photos: [], actions: [], error: false,
+        credits: 2, replies: ['Oui, prépare-le', 'Non merci'], at: '2026-12-29T09:00:10Z' },
+    ] });
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll('.ym-reply');
+    expect(buttons.length).toBe(2);
+    component.text = 'Autre chose';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.ym-reply').length).toBe(0); // the coach writes: they go
+    component.text = '';
+    fixture.detectChanges();
+    api.send.and.returnValue(of(conversation({ pending: true })));
+    (fixture.nativeElement.querySelector('.ym-reply') as HTMLButtonElement).click();
+    tick();
+    expect(api.send).toHaveBeenCalledWith('c1', 'Oui, prépare-le', [], undefined, []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.ym-reply').length).toBe(0); // gone while Fenko writes
+    component.newConversation(false);
+    flush();
+  }));
+
+  it('shows no short answer under an older answer, an error or a coach message', () => {
+    open();
+    component.conversation = conversation({ turns: [
+      { role: 'yomate', text: 'Avant', photos: [], actions: [], error: false, replies: ['Oui'], at: '' },
+      { role: 'coach', text: 'Bonjour', photos: [], actions: [], error: false, at: '' },
+    ] });
+    expect(component.replies).toEqual([]);
+    component.conversation = conversation({ turns: [
+      { role: 'yomate', text: null, photos: [], actions: [], error: true, replies: ['Oui'], at: '' },
+    ] });
+    expect(component.replies).toEqual([]);
+  });
+
+  it('shows what Fenko is doing while it writes, done steps checked, an unknown one left out', () => {
+    open();
+    component.conversation = conversation({ pending: true, steps: ['CLIENTS', 'SOMETHING_NEW', 'PROGRAM'] });
+    fixture.detectChanges();
+    const steps = Array.from(fixture.nativeElement.querySelectorAll('.ym-step')) as HTMLElement[];
+    expect(steps.length).toBe(2);
+    expect(steps[0].textContent).toContain('YOMATE.STEP_CLIENTS');
+    expect(steps[0].querySelector('svg')).toBeTruthy();
+    expect(steps[1].classList).toContain('ym-step--now');
+    expect(steps[1].querySelector('.ym-dots')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-typing')).toBeNull();
+    component.conversation = conversation({ pending: true });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-typing')).toBeTruthy(); // no step yet: « Fenko écrit… »
+    component.newConversation(false);
+  });
+
+  it('says « 1 crédit utilisé » and « 38 crédits utilisés »', () => {
+    expect(component.costKey(1)).toBe('YOMATE.COST_ONE');
+    expect(component.costKey(38)).toBe('YOMATE.COST');
   });
 });

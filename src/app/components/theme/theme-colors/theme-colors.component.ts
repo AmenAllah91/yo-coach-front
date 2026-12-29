@@ -26,6 +26,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ThemeModeService } from 'app/core/service/theme-mode.service';
 import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
 import { BRAND_SWATCHES, YOCOACH_BLUE, logoMainColor, tooLightOn, withBrandColor } from './brand-colors';
+import { FenkoAskButtonComponent } from '../../yomate/fenko-ask-button.component';
 
 type ColorField = keyof Pick<
   AppThemeColors,
@@ -104,7 +105,7 @@ const ADVANCED_GROUPS: AdvancedGroup[] = [
 @Component({
   selector: 'app-theme-colors',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, BrandingLockBannerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, BrandingLockBannerComponent, FenkoAskButtonComponent],
   templateUrl: './theme-colors.component.html',
   styleUrls: ['./theme-colors.component.scss'],
 })
