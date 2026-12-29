@@ -8,6 +8,7 @@ import { FeatherModule } from 'angular-feather';
 import {
   CoachInvite,
   CoachInvitesService,
+  EndingAccess,
   InviteDuration,
   inviteLink,
 } from 'app/service/coach-invites.service';
@@ -46,7 +47,10 @@ export interface InviteForm {
   styleUrl: './admin-coach-invites.component.scss',
 })
 export class AdminCoachInvitesComponent implements OnInit {
-  readonly durations: InviteDuration[] = ['DATE', 'MONTHS', 'DAYS', 'INDEFINITE'];
+  /** Audit 2026-12-29 (G5): Support never offers a period without end (the server refuses it too). */
+  get durations(): InviteDuration[] {
+    return this.isAdmin ? ['DATE', 'MONTHS', 'DAYS', 'INDEFINITE'] : ['DATE', 'MONTHS', 'DAYS'];
+  }
   /** 2026-12-28: quick choices of Fenko credits (same limit as « Offrir des crédits Fenko » on a coach's page). */
   readonly creditChoices = [0, 50, 100, 200, 500];
   readonly maxCredits = 10000;
@@ -90,7 +94,12 @@ export class AdminCoachInvitesComponent implements OnInit {
     });
   }
 
+  /** Audit 2026-12-29 (G4): the offered periods that end in the next 30 days. */
+  ending: EndingAccess[] = [];
+  endingError = false;
+
   refresh(): void {
+    this.loadEnding();
     this.loading = true;
     this.error = false;
     this.api.list().subscribe({
@@ -105,6 +114,22 @@ export class AdminCoachInvitesComponent implements OnInit {
     });
   }
 
+  loadEnding(): void {
+    this.endingError = false;
+    this.api.ending(30).subscribe({
+      next: (rows) => (this.ending = rows ?? []),
+      error: () => {
+        this.ending = [];
+        this.endingError = true;
+      },
+    });
+  }
+
+  /** The reminder e-mail {@code kind} was sent for this period. */
+  emailSent(row: EndingAccess, kind: 'ENDS_IN_7_DAYS' | 'ENDS_IN_1_DAY'): boolean {
+    return (row.emailsSent ?? []).includes(kind);
+  }
+
   back(): void {
     goBackInApp('/');
   }
@@ -116,12 +141,25 @@ export class AdminCoachInvitesComponent implements OnInit {
 
   /** 2026-12-28: Fenko credits cost YoCoach money: administrators only, not the Support role (the server checks it too). */
   get canGiveCredits(): boolean {
+    return this.isAdmin;
+  }
+
+  /**
+   * Audit 2026-12-29 (G5): administrator (not the Support role). Support offers 3 months at most, without the Founding
+   * badge nor a test account, and sees in full only its own codes; the server checks it too.
+   */
+  get isAdmin(): boolean {
     try {
       return JSON.parse(sessionStorage.getItem('roles') || '[]').some((r: string) => ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'].includes(r));
     } catch {
       return false;
     }
   }
+  /** Audit 2026-12-29 (G5): a code made by someone else, masked for the Support role: nothing to copy. */
+  masked(invite: { code?: string | null }): boolean {
+    return !!invite.code && invite.code.includes('•');
+  }
+
 
   /** The number of Fenko credits typed, 0 when the box is empty. */
   get credits(): number {
@@ -193,9 +231,11 @@ export class AdminCoachInvitesComponent implements OnInit {
         this.lastCreated = invite;
         this.items = [invite, ...this.items];
       },
-      error: () => {
+      error: (err) => {
         this.saving = false;
-        this.formError = this.translate.instant('INVITE_ERR_SAVE');
+        const code = err?.error?.code;
+        this.formError = this.translate.instant(code === 'INVITATION_TOO_LONG' ? 'INVITE_SUPPORT_MAX'
+          : code === 'INVITATION_ADMIN_ONLY' ? 'INVITE_SUPPORT_ADMIN_ONLY' : 'INVITE_ERR_SAVE');
       },
     });
   }

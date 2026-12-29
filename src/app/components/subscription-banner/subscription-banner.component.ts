@@ -8,7 +8,7 @@ import { filter, switchMap, takeUntil } from 'rxjs/operators';
 
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { SubscriptionNoticeService } from 'app/service/subscription-notice.service';
-import { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, isInvitedCoach } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH, PAY_INVOICE_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { KEEP_CLIENTS_PATH } from 'app/components/free-plan-keep-clients/keep-clients.path';
 import { BANNER_HIDDEN_ON_KEY, bannerCanBeHidden, bannerHiddenToday, localDay } from './banner-hide';
@@ -127,7 +127,7 @@ export class SubscriptionBannerComponent implements OnInit, OnDestroy {
 
   static viewOf(state: CoachSubscriptionState | null): BannerView | null {
     // 2026-12-20: invited coach: full access and nothing to pay, so no trial, plan or payment banner.
-    if (!state || state.complimentary) return null;
+    if (!state || isInvitedCoach(state)) return null;
     // Payment incident (admin switch): paying is impossible for now, nobody is cut; no button to press.
     if (state.paymentIncident && state.status && (state.status !== 'ACTIVE' || state.openInvoiceId)) {
       return { tone: 'info', icon: 'info', textKey: 'BANNER_PAYMENT_INCIDENT' };

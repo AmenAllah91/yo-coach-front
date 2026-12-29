@@ -11,7 +11,7 @@ import Swal from 'sweetalert2';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachInvoice } from 'app/models/coach-invoice.model';
-import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd, isInvitedCoach } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
@@ -241,7 +241,7 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
    * pay or change, no card, no invoices, no referral credit. Everything comes back by itself once the invitation ends.
    */
   get isInvited(): boolean {
-    return !!this.state?.complimentary;
+    return isInvitedCoach(this.state);
   }
 
   /** The badge says "Free" on the free plan, the status otherwise. */
