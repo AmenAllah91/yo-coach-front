@@ -496,9 +496,9 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
         click: true,
         optional: true,
         text: {
-          fr: 'Choisissez {CREATE_NORMAL_WORKOUT}.',
-          en: 'Choose {CREATE_NORMAL_WORKOUT}.',
-          ar: 'اختر {CREATE_NORMAL_WORKOUT}.',
+          fr: 'Choisissez {PROGRAM_CREATE_CHOICE.MYSELF}.',
+          en: 'Choose {PROGRAM_CREATE_CHOICE.MYSELF}.',
+          ar: 'اختر {PROGRAM_CREATE_CHOICE.MYSELF}.',
         },
       },
       {
