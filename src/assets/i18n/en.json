@@ -3726,6 +3726,7 @@
   "CHAT_SUBTITLE_CLIENT": "Send messages, documents and voice notes to your coach",
   "SEARCH": "Search",
   "MEMBERS": "members",
+  "CHAT_YOU": "You",
   "NO_CONVERSATION_SELECTED": "No Conversation Selected",
   "SELECT_OR_CREATE_CONVERSATION": "Select a conversation or start a new one.",
   "NEW_CHAT": "New conversation",

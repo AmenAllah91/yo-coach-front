@@ -395,6 +395,19 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     this.calls.join(this.selectedConv.id, message?.callKind === 'audio' ? 'audio' : 'video', this.selectedConv.name || '');
   }
 
+  /** The server starts a call message with 📞 / 📹 (for the list and the notifications); the bubble draws its own icon. */
+  callLabel(text: string | null | undefined): string {
+    return (text || '').replace(/^\s*(?:📞|📹)\uFE0F?\s*/u, '');
+  }
+
+  /** Group header on one line, for the narrow Messages bubble and a phone: "You, Sami Trabelsi, Test Client 1". */
+  get selectedConvMembersLine(): string {
+    const you = this.translate.instant('CHAT_YOU');
+    const own = this.selectedConvMembers.filter(m => m.id === this.currentUserId).map(() => you);
+    const others = this.selectedConvMembers.filter(m => m.id !== this.currentUserId).map(m => m.name);
+    return [...own, ...others].join(', ');
+  }
+
   /** A recent "call started" message, while calls are available. */
   canJoinCall(message: { type?: string; createdAtRaw?: string } | null | undefined): boolean {
     if (!this.videoCallEnabled || !message || message.type !== 'CALL') return false;
