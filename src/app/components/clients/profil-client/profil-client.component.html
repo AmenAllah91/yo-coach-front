@@ -142,9 +142,6 @@
         <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
-        <!-- Fiche client D1 (2026-12-29): « Faire le point » — Fenko opens with the request ready, never sent by itself. -->
-        <app-client-fenko-review [clientId]="clientId" [fullName]="fullName" [firstName]="client?.firstName || null"
-          [fr]="heroFr" [current]="!clientArchived && !clientFormer"></app-client-fenko-review>
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
