@@ -1234,6 +1234,9 @@ export class ProfilClientComponent implements OnDestroy {
     return this.previewLogoFailed ? null : ClientThemeService.current?.mobileLogoUrl?.trim() || null;
   }
 
+  /** The coach's colors in « Voir comme mon client », read again at each opening (2026-12-27). */
+  private readonly clientTheme = inject(ClientThemeService);
+
   preselectFormId: string | null = null;
   loadingScheduled = false;
   /** The automatic sends could not be read (the line above the list). */
@@ -3214,6 +3217,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientPreviewOpen = true;
     this.previewLogoFailed = false;
     document.body.classList.add('client-preview-open');
+    this.clientTheme.refresh(); // the colors published since the last opening, without reloading the page
   }
 
   closeClientPreview(): void {
