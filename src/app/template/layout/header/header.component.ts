@@ -150,6 +150,11 @@ this.translate.use(lang);}
   /** 2026-12-27: Fenko opens from its round in the top bar (it used to float bottom right, over the pages). */
   readonly fenko = inject(YoMateService);
 
+  /** Audit 2026-12-28: the Fenko round follows the chat's rule (main layout): no team space, the switch on. */
+  get fenkoSwitchedOn(): boolean {
+    return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
+  }
+
   toggleFenko(): void {
     this.fenko.open.set(!this.fenko.open());
   }

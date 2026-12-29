@@ -143,7 +143,7 @@
     </div>
 
     <!-- The conversation (once the coach accepted). -->
-    <ng-container *ngFor="let turn of (needsAgreement ? [] : turns)">
+    <ng-container *ngFor="let turn of (needsAgreement ? [] : turns); let i = index">
       <div class="ym-turn" [class.ym-turn--coach]="turn.role === 'coach'" [class.ym-turn--yomate]="turn.role === 'yomate'">
         <app-yomate-mark *ngIf="turn.role === 'yomate'" [size]="30" class="ym-turn-mark"></app-yomate-mark>
         <div class="ym-bubble" [class.ym-bubble--error]="turn.error">
@@ -157,7 +157,7 @@
               <span class="ym-file-pages" *ngIf="f.pages">· {{ 'YOMATE.FILE_PAGES' | translate: { count: f.pages } }}</span>
             </span>
           </div>
-          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : turn.errorKind === 'INTERRUPTED' ? 'YOMATE.INTERRUPTED' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
+          <p *ngIf="turn.error">{{ (turn.errorKind === 'PAUSE' ? 'YOMATE.PAUSE' : turn.errorKind === 'INTERRUPTED' ? 'YOMATE.INTERRUPTED' : turn.errorKind === 'FULL' ? 'YOMATE.ANSWER_TOO_LONG' : 'YOMATE.ANSWER_ERROR') | translate }}</p>
           <p *ngIf="!turn.error && turn.text && turn.role !== 'yomate'" class="ym-text">{{ turn.text }}</p>
           <!-- Fenko's answer (2026-12-28): paragraphs, lists, steps, bold words and blue links to YoCoach pages. -->
           <div *ngIf="!turn.error && turn.text && turn.role === 'yomate'" class="ym-text ym-rich">
@@ -190,6 +190,22 @@
           <span class="ym-cost" *ngIf="turn.role === 'yomate' && !turn.error && turn.credits">
             {{ costKey(turn.credits) | translate: { count: turn.credits } }}
           </span>
+          <!-- Audit 2026-12-28: an answer of Fenko can be reported (wrong, unsafe, shocking). -->
+          <ng-container *ngIf="turn.role === 'yomate' && !turn.error && turn.text && conversation && i < conversation.turns.length">
+            <span class="ym-reported" *ngIf="turn.reported">{{ 'YOMATE.REPORTED' | translate }}</span>
+            <button type="button" class="ym-report-link" *ngIf="!turn.reported && reporting !== i" (click)="startReport(i)">
+              {{ 'YOMATE.REPORT' | translate }}
+            </button>
+            <div class="ym-report" *ngIf="!turn.reported && reporting === i">
+              <label class="ym-report-label" [for]="'ym-report-' + i">{{ 'YOMATE.REPORT_WHY' | translate }}</label>
+              <textarea [id]="'ym-report-' + i" rows="2" maxlength="500" [(ngModel)]="reportReason"
+                        [placeholder]="'YOMATE.REPORT_PLACEHOLDER' | translate"></textarea>
+              <div class="ym-report-actions">
+                <button type="button" class="ym-secondary" (click)="cancelReport()" [disabled]="reportBusy">{{ 'YOMATE.REPORT_CANCEL' | translate }}</button>
+                <button type="button" class="ym-primary" (click)="sendReport()" [disabled]="reportBusy">{{ 'YOMATE.REPORT_SEND' | translate }}</button>
+              </div>
+            </div>
+          </ng-container>
         </div>
       </div>
     </ng-container>
@@ -270,6 +286,19 @@
     <p class="ym-note">{{ 'YOMATE.NOTE' | translate }}</p>
   </form>
 </section>
+
+<!-- Audit 2026-12-28: deleting a conversation is asked first, in the common delete window. -->
+<app-delete-dialog
+  *ngIf="toDelete as item"
+  [title]="'YOMATE.DELETE_TITLE' | translate"
+  [itemName]="item.title"
+  [itemMeta]="(item.updatedAt | date: 'd MMM, HH:mm') || ''"
+  [text]="'YOMATE.DELETE_TEXT' | translate"
+  [error]="deleteError"
+  [busy]="deleting"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-delete-dialog>
 }
 
 <!-- One line of a Fenko answer: plain text, bold words and blue links (never HTML from the answer). -->

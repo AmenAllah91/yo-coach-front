@@ -9,10 +9,11 @@ import { ChatService } from 'app/service/chat.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import {
   YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePack, YoMatePhotoInput, YoMateService, YoMateStatus,
-  YoMateSummary, YoMateTurn, fileToBase64,
+  YoMateSummary, YoMateTurn, fileToBase64, newRequestId,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
 import { YoMatePosterComponent } from './yomate-poster.component';
+import { DeleteDialogComponent } from 'app/shared/components/delete-dialog/delete-dialog.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
 import { FenkoBlock, FenkoGuideLink, FenkoPageLink, fenkoBlocks } from './yomate-links';
@@ -61,7 +62,9 @@ const PRICE_LABELS: [string, string][] = [
   ['CONTACT_FORM', 'YOMATE.PRICE_CONTACT_FORM'], ['POSTER', 'YOMATE.PRICE_POSTER'],
 ];
 /** After this, the chat stops waiting and tells the coach to come back. */
-const POLL_LIMIT_MS = 9 * 60 * 1000; // 2026-12-27: a long website is written piece by piece (server: 10 minutes)
+// 2026-12-27: a long website is written piece by piece. Audit 2026-12-28: past the server's 10 minutes (it then
+// gives the answer up), so the chat never stops waiting while Fenko still writes.
+const POLL_LIMIT_MS = 11 * 60 * 1000;
 const MAX_PHOTOS = 4;
 /** 2026-12-28: what the server takes in one message (YoMateService.MAX_TEXT); the box stops there. */
 const MAX_TEXT = 2000;
@@ -78,7 +81,7 @@ const RECENT_MS = 24 * 60 * 60 * 1000;
 @Component({
   selector: 'app-yomate-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, YoMateMarkComponent, YoMatePosterComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, YoMateMarkComponent, YoMatePosterComponent, DeleteDialogComponent],
   templateUrl: './yomate-chat.component.html',
   styleUrls: ['./yomate-chat.component.scss'],
 })
@@ -255,6 +258,16 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Audit 2026-12-28: the conversation the coach asked to delete (the common delete window is open). */
+  toDelete: YoMateSummary | null = null;
+  deleting = false;
+  deleteError = '';
+  /** Audit 2026-12-28: the message that did not leave (network) and its id, kept when the coach sends it again. */
+  private retry: { text: string; id: string } | null = null;
+  /** Audit 2026-12-28: the answer the coach is reporting (its place in the conversation) and what is wrong. */
+  reporting: number | null = null;
+  reportReason = '';
+  reportBusy = false;
   private pollStarted = 0;
 
   constructor() {
@@ -533,12 +546,64 @@ export class YoMateChatComponent implements OnDestroy {
     });
   }
 
+  /** Audit 2026-12-28: asked first, in the common delete window (red « Supprimer »). */
   deleteConversation(item: YoMateSummary, event: Event): void {
     event.stopPropagation();
+    this.toDelete = item;
+    this.deleteError = '';
+  }
+
+  confirmDelete(): void {
+    const item = this.toDelete;
+    if (!item || this.deleting) return;
+    this.deleting = true;
+    this.deleteError = '';
     this.yomate.delete(item.id).subscribe({
       next: () => {
+        this.deleting = false;
+        this.toDelete = null;
         this.history = this.history.filter((h) => h.id !== item.id);
         if (this.conversation?.id === item.id) this.newConversation(false);
+      },
+      error: () => {
+        this.deleting = false;
+        this.deleteError = this.translate.instant('YOMATE.ERROR_GENERIC');
+      },
+    });
+  }
+
+  cancelDelete(): void {
+    if (this.deleting) return;
+    this.toDelete = null;
+    this.deleteError = '';
+  }
+
+  // ------------------------------------------------------------------ report an answer (audit 2026-12-28)
+
+  startReport(index: number): void {
+    this.reporting = index;
+    this.reportReason = '';
+  }
+
+  cancelReport(): void {
+    if (this.reportBusy) return;
+    this.reporting = null;
+  }
+
+  sendReport(): void {
+    const id = this.conversation?.id;
+    const index = this.reporting;
+    if (!id || index === null || this.reportBusy) return;
+    this.reportBusy = true;
+    this.yomate.report(id, index, this.reportReason.trim()).subscribe({
+      next: (c) => {
+        this.reportBusy = false;
+        this.reporting = null;
+        if (this.conversation?.id === c.id) this.conversation = c;
+      },
+      error: () => {
+        this.reportBusy = false;
+        this.error = this.translate.instant('YOMATE.ERROR_GENERIC');
       },
     });
   }
@@ -713,9 +778,12 @@ export class YoMateChatComponent implements OnDestroy {
       this.failSend(text, this.translate.instant('YOMATE.ERROR_UPLOAD'));
       return;
     }
+    // Audit 2026-12-28: the same id when the same message is sent again after a network error (never paid twice).
+    const requestId = this.retry && this.retry.text === text ? this.retry.id : newRequestId();
+    this.retry = null;
     const request = this.conversation
-      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang(), files)
-      : this.yomate.start(text, photos, this.screenLang(), files);
+      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang(), files, requestId)
+      : this.yomate.start(text, photos, this.screenLang(), files, requestId);
     request.subscribe({
       next: (c) => {
         this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
@@ -731,7 +799,11 @@ export class YoMateChatComponent implements OnDestroy {
         this.scrollDown();
         this.poll();
       },
-      error: (e) => this.failSend(text, this.messageOf(e)),
+      error: (e) => {
+        // no answer from the server (network, proxy): the message may have arrived, its id is kept for the next try
+        if (!e?.status || e.status === 0 || e.status === 502 || e.status === 504) this.retry = { text, id: requestId };
+        this.failSend(text, this.messageOf(e));
+      },
     });
   }
 
@@ -763,7 +835,15 @@ export class YoMateChatComponent implements OnDestroy {
       const id = this.conversation?.id;
       if (!id || !this.conversation?.pending) return;
       if (Date.now() - this.pollStarted > POLL_LIMIT_MS) {
-        this.error = this.translate.instant('YOMATE.ERROR_SLOW');
+        // Audit 2026-12-28: read once more; the server gave the answer up, the box can send again
+        this.yomate.get(id).subscribe({
+          next: (c) => {
+            if (this.conversation?.id !== id) return;
+            this.conversation = c;
+            this.error = this.translate.instant('YOMATE.ERROR_SLOW');
+          },
+          error: () => (this.error = this.translate.instant('YOMATE.ERROR_SLOW')),
+        });
         return;
       }
       this.yomate.get(id).subscribe({

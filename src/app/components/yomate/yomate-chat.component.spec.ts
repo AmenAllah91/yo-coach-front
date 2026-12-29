@@ -1,3 +1,5 @@
+import { FeatherModule } from 'angular-feather';
+import { allIcons } from 'angular-feather/icons';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -38,7 +40,7 @@ describe('YoMateChatComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<YoMateService>('YoMateService',
-      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree']);
+      ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree', 'report']);
     (api as any).showPacks = signal(false);
     api.packs.and.returnValue(of(PACKS));
     api.syncPacks.and.returnValue(of({ added: 0 }));
@@ -55,7 +57,7 @@ describe('YoMateChatComponent', () => {
     router.serializeUrl.and.returnValue('/workout/program-library');
     chat = jasmine.createSpyObj<ChatService>('ChatService', ['openPanelWithClient']);
     await TestBed.configureTestingModule({
-      imports: [YoMateChatComponent, TranslateModule.forRoot()],
+      imports: [YoMateChatComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
       providers: [
         { provide: YoMateService, useValue: api },
         { provide: Router, useValue: router },
@@ -244,7 +246,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Fais mon site';
     component.send();
     tick();
-    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined, []);
+    expect(api.start).toHaveBeenCalledWith('Fais mon site', [], undefined, [], jasmine.any(String));
     expect(component.waiting).toBeTrue();
     expect(component.status?.total).toBe(27); // the message's credit, at once
     tick(2500);
@@ -328,7 +330,7 @@ describe('YoMateChatComponent', () => {
     component.text = 'Plus de bleu';
     component.send();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined, []);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Plus de bleu', [], undefined, [], jasmine.any(String));
     expect(api.start).not.toHaveBeenCalled();
 
     flush();
@@ -578,6 +580,88 @@ describe('YoMateChatComponent', () => {
     expect(api.open()).toBeFalse();
     expect(chat.openPanelWithClient).toHaveBeenCalledWith('client-1', 'Salut Sami !');
   });
+
+  // ------------------------------------------------------------------ audit 2026-12-28
+
+  it('sends the same message again with the same id after a network error, never twice the same id otherwise', fakeAsync(() => {
+    open();
+    api.start.and.returnValues(throwError(() => ({ status: 0 })), of(conversation()));
+    component.text = 'Bonjour';
+    component.send();
+    tick();
+    expect(component.text).toBe('Bonjour');
+    component.send();
+    tick();
+    const first = api.start.calls.argsFor(0)[4];
+    expect(first).toMatch(/^site-[A-Za-z0-9]{8,}/);
+    expect(api.start.calls.argsFor(1)[4]).toBe(first);
+
+    api.send.and.returnValue(of(conversation()));
+    component.text = 'Autre chose';
+    component.send();
+    tick();
+    expect(api.send.calls.mostRecent().args[5]).not.toBe(first);
+    flush();
+  }));
+
+  it('asks before deleting a conversation, in the common delete window', () => {
+    open();
+    api.delete.and.returnValue(of(undefined));
+    component.history = [{ id: 'c1', title: 'Mon site', updatedAt: '2026-12-25T10:00:00Z' }];
+    component.deleteConversation(component.history[0], new Event('click'));
+    fixture.detectChanges();
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('app-delete-dialog')).not.toBeNull();
+
+    component.confirmDelete();
+    expect(api.delete).toHaveBeenCalledWith('c1');
+    expect(component.history).toEqual([]);
+    expect(component.toDelete).toBeNull();
+  });
+
+  it('keeps the delete window open with a message when the conversation could not be deleted', () => {
+    open();
+    api.delete.and.returnValue(throwError(() => ({ status: 500 })));
+    component.history = [{ id: 'c1', title: 'Mon site', updatedAt: '2026-12-25T10:00:00Z' }];
+    component.deleteConversation(component.history[0], new Event('click'));
+    component.confirmDelete();
+    expect(component.toDelete).not.toBeNull();
+    expect(component.deleteError).toBe('YOMATE.ERROR_GENERIC');
+  });
+
+  it('says to start a new conversation when it became too long for Fenko', () => {
+    open();
+    component.conversation = conversation({ full: true, turns: [
+      { role: 'coach', text: 'Analyse', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+      { role: 'yomate', text: null, photos: [], actions: [], error: true, errorKind: 'FULL', at: '2026-12-25T10:00:01Z' },
+    ] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.ANSWER_TOO_LONG');
+    expect(component.canSend).toBeFalse();
+  });
+
+  it('reports an answer of Fenko once, with what is wrong', () => {
+    open();
+    const answered = conversation({ turns: [
+      { role: 'coach', text: 'Un régime', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+      { role: 'yomate', text: 'Mangez 500 kcal', photos: [], actions: [], error: false, at: '2026-12-25T10:00:01Z' },
+    ] });
+    component.conversation = answered;
+    fixture.detectChanges();
+    const link: HTMLButtonElement = fixture.nativeElement.querySelector('.ym-report-link');
+    expect(link).not.toBeNull();
+    link.click();
+    fixture.detectChanges();
+    component.reportReason = ' Dangereux ';
+    const reported = { ...answered, turns: [answered.turns[0], { ...answered.turns[1], reported: true }] };
+    api.report.and.returnValue(of(reported));
+    component.sendReport();
+    fixture.detectChanges();
+    expect(api.report).toHaveBeenCalledWith('c1', 1, 'Dangereux');
+    expect(fixture.nativeElement.querySelector('.ym-report-link')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.REPORTED');
+  });
+
   // ------------------------------------------------------------------ 2026-12-29 (lot rapide)
 
   it('welcomes in 4 groups, each idea with its price, and puts the idea in the box without sending it', fakeAsync(() => {
@@ -650,7 +734,7 @@ describe('YoMateChatComponent', () => {
     api.send.and.returnValue(of(conversation({ pending: true })));
     (fixture.nativeElement.querySelector('.ym-reply') as HTMLButtonElement).click();
     tick();
-    expect(api.send).toHaveBeenCalledWith('c1', 'Oui, prépare-le', [], undefined, []);
+    expect(api.send).toHaveBeenCalledWith('c1', 'Oui, prépare-le', [], undefined, [], jasmine.stringMatching(/^site-/));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ym-reply').length).toBe(0); // gone while Fenko writes
     component.newConversation(false);

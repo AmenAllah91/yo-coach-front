@@ -92,8 +92,9 @@
       }
 
       <!-- 2026-12-27: Fenko, the coach's assistant: its face in a round, a blue dot until it was opened once.
-           Never in a team space (audit équipe 2026-12-28): the panel is not there and the server refuses Fenko to an assistant. -->
-      @if (isCoach && fenko.available() && !teamSpace.isTeamSpace()) {
+           Never in a team space (audit équipe 2026-12-28): the panel is not there and the server refuses Fenko to an assistant.
+           Audit 2026-12-28: same rule as the chat (main layout), so only while Fenko is switched on. -->
+      @if (isCoach && fenko.available() && fenkoSwitchedOn) {
         <button type="button" class="header-round header-fenko" [class.header-fenko--open]="fenko.open()" (click)="toggleFenko()"
                 [attr.aria-expanded]="fenko.open()" [attr.aria-label]="(fenko.open() ? 'YOMATE.CLOSE' : 'YOMATE.OPEN') | translate"
                 [title]="'Fenko'">
