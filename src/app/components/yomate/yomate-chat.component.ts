@@ -15,7 +15,9 @@ import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto 
 import { YoMatePosterComponent } from './yomate-poster.component';
 import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
-import { FenkoBlock, FenkoPageLink, fenkoBlocks } from './yomate-links';
+import { FenkoBlock, FenkoGuideLink, FenkoPageLink, fenkoBlocks } from './yomate-links';
+import { ShowMeService } from '../show-me/show-me.service';
+import type { ShowMeGuide } from '../show-me/show-me.model';
 
 /** A photo chosen in the box, before it is sent. */
 interface PickedPhoto {
@@ -58,6 +60,8 @@ export class YoMateChatComponent implements OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly chat = inject(ChatService);
   private readonly subscriptionState = inject(CoachSubscriptionStateService);
+  /** « Montre-moi » (2026-12-28): the free guides, offered while the coach types and in Fenko's answers. */
+  readonly showMe = inject(ShowMeService);
 
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
@@ -211,6 +215,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   private onOpen(): void {
     this.yomate.markOpened();
+    void this.showMe.load();
     if (this.showPacks) this.loadPacks();
     this.syncPacks();
     const suggestion = this.yomate.draft();
@@ -535,6 +540,7 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   onTextChange(value: string): void {
+    this.lookForGuides(value);
     if (!this.textCut) return;
     const length = (value ?? '').length;
     if (this.cutLength === null) {
@@ -563,6 +569,7 @@ export class YoMateChatComponent implements OnDestroy {
       files: this.files.map((f, i) => ({ id: `newfile${i}`, name: f.name, kind: fileKindOf(f) === 'PDF' ? 'PDF' : 'TEXT' })),
     };
     this.text = '';
+    this.lookForGuides('');
     this.textCut = false;
     this.cutLength = null;
     this.scrollDown();
@@ -790,6 +797,45 @@ export class YoMateChatComponent implements OnDestroy {
     return blocks;
   }
 
+  // ------------------------------------------------------------------ « Montre-moi » (2026-12-28)
+
+  /** The free guides that answer what the coach is typing (nothing is sent, no credit). */
+  guideHints: ShowMeGuide[] = [];
+  private guideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private lookForGuides(value: string): void {
+    if (this.guideTimer) clearTimeout(this.guideTimer);
+    this.guideTimer = null;
+    const question = (value ?? '').trim();
+    if (question.length < 4) {
+      this.guideHints = [];
+      return;
+    }
+    this.guideTimer = setTimeout(() => {
+      this.guideTimer = null;
+      this.guideHints = this.showMe.search(question, 2);
+    }, 250);
+  }
+
+  guideTitle(guide: ShowMeGuide): string {
+    return this.showMe.say(guide.title);
+  }
+
+  /** A guide offered while typing: its steps open in the list of guides (Fenko makes room). */
+  openGuide(guide: ShowMeGuide): void {
+    void this.showMe.openPanel(guide.id);
+  }
+
+  openGuides(): void {
+    void this.showMe.openPanel();
+  }
+
+  /** « Montre-moi » in an answer of Fenko: the chat closes and the page shows where to click. */
+  showGuide(guide: FenkoGuideLink): void {
+    this.close();
+    void this.showMe.show(guide.id, guide.clientId);
+  }
+
   /** The address of a blue link, so it can also be opened in a new tab. */
   pageHref(link: FenkoPageLink): string {
     return this.router.serializeUrl(this.router.createUrlTree(link.path, { queryParams: link.query }));
@@ -817,6 +863,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.guideTimer) clearTimeout(this.guideTimer);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
   }
