@@ -10,7 +10,7 @@ $surface: light-dark(#ffffff, #121e32);
   input {
     width: 100%; box-sizing: border-box; padding: 11px 12px; font: inherit; font-size: 15px;
     border: 1px solid $line; border-radius: 10px; background: $surface; color: $ink; outline: none;
-    &:focus { border-color: #44b4df; box-shadow: 0 0 0 3px rgba(68, 180, 223, .14); }
+    &:focus { border-color: var(--pp-accent, #44b4df); box-shadow: 0 0 0 3px light-dark(rgba(68, 180, 223, .14), rgba(68, 180, 223, .24)); }
   }
 }
 .bp-error { color: light-dark(#b42335, #ff8989); font-size: 12.5px; }

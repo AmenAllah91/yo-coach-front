@@ -22,6 +22,17 @@
       </button>
     </div>
 
+    <!-- 2026-12-28: the automatic renewal on the client's saved card -->
+    <div class="cp-auto" *ngIf="data.autoRenew as a">
+      <span class="cp-auto__icon" aria-hidden="true"><i-feather name="refresh-cw"></i-feather></span>
+      <div class="cp-auto__text">
+        <strong>{{ (a.active ? 'PAY_AUTO_COACH_ON' : 'PAY_AUTO_COACH_FAILED') | translate }}</strong>
+        <span *ngIf="a.active && a.nextChargeOn">{{ 'PAY_AUTO_COACH_NEXT' | translate: { date: format.date(a.nextChargeOn), amount: format.money(a.amount, a.currency), card: a.cardLabel || ('PAY_AUTO_YOUR_CARD' | translate) } }}</span>
+        <span *ngIf="a.error">{{ chargeErrorKey(a.error) | translate }}</span>
+      </div>
+      <button *ngIf="a.active && !archived" class="pay-button pay-button--quiet" type="button" (click)="stopAutoRenew()">{{ 'PAY_AUTO_STOP' | translate }}</button>
+    </div>
+
     <!-- Ask for a payment -->
     <div class="cp-ask" *ngIf="asking">
       <h3>{{ 'PAY_REQUEST_TITLE' | translate }}</h3>
@@ -89,11 +100,20 @@
           <strong>{{ p.offerName }}</strong>
           <span *ngIf="p.status === 'PAID' && p.coveredFrom">{{ 'PAY_PERIOD' | translate: { from: format.date(p.coveredFrom), until: format.date(p.coveredUntil) } }}</span>
           <span *ngIf="p.status === 'PENDING'">{{ 'PAY_ASKED_ON' | translate: { date: format.date(p.createdAt) } }}</span>
+          <!-- 2026-12-28: promotion, automatic charge planned -->
+          <span *ngIf="p.promotionName">{{ 'PAY_WITH_PROMOTION' | translate: { name: p.promotionName, before: format.money(p.amountBeforePromotion || p.amount, p.currency) } }}</span>
+          <span *ngIf="p.status === 'PENDING' && p.chargeOn">{{ 'PAY_CHARGE_PLANNED' | translate: { date: format.date(p.chargeOn) } }}</span>
         </div>
         <div class="cp-history__side">
           <span class="cp-amount">{{ format.money(p.amount, p.currency) }}</span>
           <span class="pay-status" [ngClass]="statusClass(p)">{{ statusKey(p) | translate }}</span>
+          <span class="pay-status pay-status--refunded" *ngIf="p.refunded">{{ 'PAY_REFUNDED_AMOUNT' | translate: { amount: format.money(p.refunded, p.currency) } }}</span>
+          <button *ngIf="canRefund(p) && refunding !== p" class="pay-button pay-button--quiet cp-refund-open" type="button" (click)="openRefund(p)">
+            {{ 'PAY_REFUND' | translate }}
+          </button>
         </div>
+        <!-- 2026-12-28: give money back -->
+        <app-refund-form *ngIf="refunding === p" [payment]="p" (done)="refunded($event)" (cancelled)="refunding = null"></app-refund-form>
       </li>
     </ul>
   </ng-container>

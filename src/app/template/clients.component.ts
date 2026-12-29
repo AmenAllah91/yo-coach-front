@@ -438,6 +438,8 @@ export class ClientsComponent implements OnInit, OnDestroy {
     if (this.route.snapshot.queryParamMap.get('tab') !== 'requests') this.loadJoinRequests();
     this.route.queryParamMap.subscribe((params) => {
       if (params.get('tab') === 'requests') this.openRequests();
+      // 2026-12-28: « /clients?invite=1 » (Payments page: the sign-up link to turn on) opens « Inviter un client ».
+      if (params.get('invite') === '1' && !this.showAddModal) this.openAddModal();
       const tag = (params.get('tag') || '').trim();
       const watch = parseWatch(params.get('watch'));
       if (tag === this.tagFilter && watch === this.watchOnly) return;

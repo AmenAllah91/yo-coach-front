@@ -15,6 +15,24 @@
       <span class="pay-status pay-status--{{ data.state | lowercase }}">{{ stateLabel }}</span>
     </div>
 
+    <!-- 2026-12-28: the automatic renewal on the saved card: when, how much, and « Arrêter » -->
+    <div class="mp-auto" *ngIf="data.autoRenew as a">
+      <i-feather name="refresh-cw" class="mp-auto__icon"></i-feather>
+      <div class="mp-auto__text">
+        <strong>{{ (a.active ? 'PAY_MY_AUTO_ON' : 'PAY_MY_AUTO_FAILED') | translate }}</strong>
+        <span *ngIf="a.active && a.nextChargeOn">{{ 'PAY_MY_AUTO_NEXT' | translate: { date: format.date(a.nextChargeOn), amount: format.money(a.amount, a.currency), card: a.cardLabel || ('PAY_AUTO_YOUR_CARD' | translate) } }}</span>
+        <span *ngIf="!a.active">{{ 'PAY_MY_AUTO_FAILED_TEXT' | translate }}</span>
+        <ng-container *ngIf="confirmStop">
+          <span class="mp-auto__confirm">{{ 'PAY_MY_AUTO_STOP_CONFIRM' | translate }}</span>
+          <span class="mp-auto__actions">
+            <button type="button" class="pay-button pay-button--danger" [disabled]="stopping" (click)="stopAutoRenew()">{{ 'PAY_MY_AUTO_STOP_YES' | translate }}</button>
+            <button type="button" class="pay-button pay-button--quiet" (click)="confirmStop = false">{{ 'PAY_MY_AUTO_KEEP' | translate }}</button>
+          </span>
+        </ng-container>
+      </div>
+      <button type="button" class="pay-button" *ngIf="a.active && !confirmStop" (click)="confirmStop = true">{{ 'PAY_MY_AUTO_STOP' | translate }}</button>
+    </div>
+
     <div class="mp-pending" *ngIf="data.pending as p">
       <div>
         <strong>{{ p.offerName }}</strong>
@@ -37,6 +55,8 @@
         <div class="mp-history__side">
           <span class="mp-amount">{{ format.money(p.amount, p.currency) }}</span>
           <span class="pay-status" [ngClass]="statusClass(p)">{{ statusKey(p) | translate }}</span>
+          <!-- 2026-12-28: money given back by the coach -->
+          <span class="pay-status pay-status--refunded" *ngIf="p.refunded">{{ 'PAY_REFUNDED_AMOUNT' | translate: { amount: format.money(p.refunded, p.currency) } }}</span>
         </div>
       </li>
     </ul>

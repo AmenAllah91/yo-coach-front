@@ -17,6 +17,9 @@ export class MyPaymentsComponent implements OnInit {
   data: ClientPayments | null = null;
   loading = true;
   error = '';
+  /** 2026-12-28: « Arrêter le prélèvement automatique », asked twice. */
+  confirmStop = false;
+  stopping = false;
   readonly format: PaymentFormat;
   readonly statusKey = (p: ClientPayment): string => paymentStatusKey(p, true);
   readonly statusClass = (p: ClientPayment): string => paymentStatusClass(p, true);
@@ -48,6 +51,22 @@ export class MyPaymentsComponent implements OnInit {
       case 'EXPIRED': return this.translate.instant('PAY_STATE_EXPIRED', { date: this.format.date(data.paidUntil) });
       default: return this.translate.instant('PAY_MY_NONE');
     }
+  }
+
+  stopAutoRenew(): void {
+    if (this.stopping) return;
+    this.stopping = true;
+    this.payments.stopMyAutoRenew().subscribe({
+      next: (data) => {
+        this.data = data;
+        this.stopping = false;
+        this.confirmStop = false;
+      },
+      error: () => {
+        this.stopping = false;
+        this.error = this.translate.instant('PAY_ERROR');
+      },
+    });
   }
 
   goBack(): void {
