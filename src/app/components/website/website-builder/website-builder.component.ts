@@ -35,6 +35,7 @@ import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { YoMateService } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type DescriptionBlockType = 'text' | 'heading' | 'image';
 
@@ -630,7 +631,7 @@ export class WebsiteBuilderComponent implements OnInit, OnDestroy {
     this.assistantSignal = this.assistantSignals.on('WEBSITE').subscribe(() => this.loadAssistantDraft());
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   loadWebsiteOrUserData(): void {
     const saved = this.builderState.getDraft();

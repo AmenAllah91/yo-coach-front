@@ -17,6 +17,7 @@ import {
 } from '../add-progress-picture-modal/add-progress-picture-modal.component';
 import localeFr from '@angular/common/locales/fr';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 registerLocaleData(localeFr);
 
 import { CoachSettingsService } from 'app/service/coach-settings.service';
@@ -91,7 +92,7 @@ export class ProgressPicturesComponent implements OnInit {
   }
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   loadPictures(): void {

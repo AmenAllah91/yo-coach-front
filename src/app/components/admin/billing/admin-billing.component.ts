@@ -6,6 +6,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AdminBillingService, SalesPlan, SalesPlanQuota, SubscriptionPage } from '../../../service/admin-billing.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /** IA-01: same rules as YoSales (lower case code, unique on the plan, French label, limit empty or 0..1 000 000). */
 const QUOTA_CODE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -70,7 +71,7 @@ export class AdminBillingComponent implements OnInit, OnDestroy {
   ngOnInit() {this.plansMode=this.route.snapshot.data['mode']==='plans';this.refresh();
     this.searchRequest=this.search$.pipe(debounceTime(350),distinctUntilChanged()).subscribe(()=>{this.filters.page=0;this.load();});}
   ngOnDestroy() {this.loadRequest?.unsubscribe();this.plansRequest?.unsubscribe();this.searchRequest?.unsubscribe();this.saveRequest?.unsubscribe();}
-  back() {this.location.back();}
+  back() {goBackInApp('/');}
   search(value:string) {this.filters.search=value;this.search$.next(value);}
   apply() {this.filters.page=0;this.load();}
   page(delta:number) {this.filters.page+=delta;this.load();}

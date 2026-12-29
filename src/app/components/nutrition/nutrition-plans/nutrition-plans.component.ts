@@ -25,6 +25,7 @@ import { ToastService } from 'app/service/toast.service';
 
 import { NutritionPlanKind as AppPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type NutritionPlanKind = AppPlanKind | 'PDF' | 'EXCEL';
 
@@ -193,7 +194,7 @@ export class NutritionPlansComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   ngOnInit() {

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of, shareReplay, tap, map, switchMap } from 'rxjs';
 import { environment } from '@env/environment';
+import { TeamSpaceService } from './team-space.service';
 import {
   DEFAULT_INACTIVE_DAYS, DEFAULT_PROGRAM_WEEKS, DEFAULT_REST_SECONDS, inactiveDaysOf, programWeeksOf, restSecondsOf,
 } from '@shared/models/coach-defaults';
@@ -238,6 +239,13 @@ export function formatWorkingHours(hours: WorkingHours | null | undefined, dayLa
   });
 }
 
+/** The browser's copy of the settings: the account's own space, or `…:<head coach>` in a team space. */
+export const COACH_SETTINGS_CACHE_KEY = 'coach-settings-config-cache';
+
+export function coachSettingsCacheKey(teamOwnerId: string | null | undefined): string {
+  return teamOwnerId ? `${COACH_SETTINGS_CACHE_KEY}:${teamOwnerId}` : COACH_SETTINGS_CACHE_KEY;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -245,7 +253,11 @@ export class CoachSettingsService {
   private readonly apiBase = environment.baseApiUrl.replace(/\/$/, '');
   private readonly baseUrl = `${this.apiBase}/api/coach-settings`;
   private readonly demoWorkspaceUrl = `${this.apiBase}/api/demo-workspace`;
-  private readonly cacheKey = 'coach-settings-config-cache';
+  /**
+   * The settings kept in this browser for the next page load. Équipe 2026-12-29: one copy per space (a head coach's
+   * space has his own settings): after a change of space the page never starts with the other space's settings.
+   */
+  private readonly cacheKey = coachSettingsCacheKey(TeamSpaceService.storedOwnerId());
 
   private cachedConfig: CoachSettingsConfig = this.loadCachedOrDefault();
   private readonly configSubject = new BehaviorSubject<CoachSettingsConfig>(this.cachedConfig);

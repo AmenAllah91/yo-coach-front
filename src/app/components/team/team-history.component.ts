@@ -5,12 +5,41 @@ import { RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { firstValueFrom } from 'rxjs';
-import { TeamActivityItem, TeamApiService, TeamMember } from '../../service/team-api.service';
+import { TeamActivityItem, TeamActivityPerson, TeamApiService, TeamMember } from '../../service/team-api.service';
 import { intlLocale } from '../../shared/i18n/app-lang';
 
 export interface HistoryClient {
   id: string;
   name: string;
+}
+
+/** A person of the filter « who »: a member of the team, or (former) an assistant who has left it. */
+export interface HistoryPerson {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  former: boolean;
+}
+
+/**
+ * Équipe 2026-12-29: the filter « who » lists the current members (those with an account) first, then the people of
+ * the history who are no longer in the team (GET /api/team/activity/people), each once.
+ */
+export function historyPeople(members: TeamMember[] | null | undefined,
+                              seen: TeamActivityPerson[] | null | undefined): HistoryPerson[] {
+  const people: HistoryPerson[] = [];
+  const ids = new Set<string>();
+  for (const member of members ?? []) {
+    if (!member?.userId || ids.has(member.userId)) continue;
+    ids.add(member.userId);
+    people.push({ userId: member.userId, firstName: member.firstName ?? '', lastName: member.lastName ?? '', former: false });
+  }
+  for (const person of seen ?? []) {
+    if (!person?.userId || ids.has(person.userId)) continue;
+    ids.add(person.userId);
+    people.push({ userId: person.userId, firstName: person.firstName ?? '', lastName: person.lastName ?? '', former: true });
+  }
+  return people;
 }
 
 const PAGE_SIZE = 30;
@@ -42,7 +71,7 @@ const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'NOTES',
           <select [(ngModel)]="actorId" (ngModelChange)="load(true)" [attr.aria-label]="'COACH_TEAM_HISTORY_WHO' | translate">
             <option [ngValue]="null">{{ 'COACH_TEAM_HISTORY_ALL_PEOPLE' | translate }}</option>
             <option *ngIf="ownerId" [ngValue]="ownerId">{{ 'COACH_TEAM_HISTORY_YOU' | translate }}</option>
-            <option *ngFor="let m of people" [ngValue]="m.userId">{{ m.firstName }} {{ m.lastName }}</option>
+            <option *ngFor="let m of people; trackBy: byUserId" [ngValue]="m.userId">{{ m.firstName }} {{ m.lastName }}<ng-container *ngIf="m.former"> {{ 'COACH_TEAM_HISTORY_FORMER' | translate }}</ng-container></option>
           </select>
           <i-feather class="chevron" name="chevron-down" aria-hidden="true"></i-feather>
         </label>
@@ -117,6 +146,9 @@ export class TeamHistoryComponent implements OnChanges {
   module: string | null = null;
   private page = 0;
   private request = 0;
+  /** Équipe 2026-12-29: everyone seen in the history (removed assistants too); empty until read or when it fails. */
+  private seenPeople: TeamActivityPerson[] = [];
+  private peopleAsked = false;
 
   // TranslateService optional: tests build the component by hand (French dates then).
   constructor(private api: TeamApiService, private translate?: TranslateService) {}
@@ -129,14 +161,34 @@ export class TeamHistoryComponent implements OnChanges {
       { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
   }
 
-  /** Members who can have changed something (an invitation not accepted yet has no account). */
-  get people(): TeamMember[] {
-    return this.members.filter((m) => !!m.userId);
+  /**
+   * People who can have changed something: the members with an account (an invitation not accepted yet has none),
+   * then the assistants who have left the team, marked « (ancien membre) ».
+   */
+  get people(): HistoryPerson[] {
+    return historyPeople(this.members, this.seenPeople);
+  }
+
+  byUserId(_index: number, person: HistoryPerson): string {
+    return person.userId;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialClientId'] && this.initialClientId) this.clientId = this.initialClientId;
     if (changes['version'] || changes['initialClientId']) void this.load(true);
+    // Read once, then again when the team page changed something (an assistant removed is now a former member).
+    if (changes['version'] || !this.peopleAsked) void this.loadPeople();
+  }
+
+  /** GET /api/team/activity/people; when it fails, the filter keeps the current members only. */
+  async loadPeople(): Promise<void> {
+    this.peopleAsked = true;
+    try {
+      const people = await firstValueFrom(this.api.activityPeople());
+      this.seenPeople = Array.isArray(people) ? people : [];
+    } catch {
+      /* the current members stay */
+    }
   }
 
   async load(fresh: boolean): Promise<void> {

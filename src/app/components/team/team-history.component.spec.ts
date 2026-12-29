@@ -1,6 +1,6 @@
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { TeamActivityItem } from '../../service/team-api.service';
-import { TeamHistoryComponent } from './team-history.component';
+import { TeamHistoryComponent, historyPeople } from './team-history.component';
 
 describe('TeamHistoryComponent (TEAM-16)', () => {
   const item = (change: Partial<TeamActivityItem> = {}): TeamActivityItem => ({
@@ -57,5 +57,42 @@ describe('TeamHistoryComponent (TEAM-16)', () => {
 
     history.members = [{ userId: null } as any, { userId: 'sarah' } as any];
     expect(history.people.length).toBe(1);
+  });
+
+  // Équipe 2026-12-29: an assistant removed from the team stays in the filter « who », marked as a former member.
+  it('lists the members first, then the former members of the history, each once', () => {
+    const members = [
+      { userId: 'sarah', firstName: 'Sarah', lastName: 'B' } as any,
+      { userId: null, firstName: 'Invited', lastName: 'Only' } as any,
+    ];
+    const seen = [
+      { userId: 'sarah', firstName: 'Sarah', lastName: 'B', removed: false },
+      { userId: 'sami', firstName: 'Sami', lastName: 'K', removed: true },
+      { userId: 'sami', firstName: 'Sami', lastName: 'K', removed: true },
+    ];
+    expect(historyPeople(members, seen)).toEqual([
+      { userId: 'sarah', firstName: 'Sarah', lastName: 'B', former: false },
+      { userId: 'sami', firstName: 'Sami', lastName: 'K', former: true },
+    ]);
+    expect(historyPeople(members, null).map((p) => p.userId)).toEqual(['sarah']);
+    expect(historyPeople(null, seen).map((p) => p.userId)).toEqual(['sarah', 'sami']);
+  });
+
+  it('reads the people of the history, and keeps the members when that fails', async () => {
+    const page = of({ items: [], page: 0, size: 30, total: 0 });
+    const members = [{ userId: 'sarah', firstName: 'Sarah', lastName: 'B' } as any];
+
+    const history = new TeamHistoryComponent({
+      activity: () => page,
+      activityPeople: () => of([{ userId: 'sami', firstName: 'Sami', lastName: 'K', removed: true }]),
+    } as any);
+    history.members = members;
+    await history.loadPeople();
+    expect(history.people.map((p) => [p.userId, p.former])).toEqual([['sarah', false], ['sami', true]]);
+
+    const failing = new TeamHistoryComponent({ activity: () => page, activityPeople: () => throwError(() => new Error('403')) } as any);
+    failing.members = members;
+    await failing.loadPeople();
+    expect(failing.people.map((p) => p.userId)).toEqual(['sarah']);
   });
 });

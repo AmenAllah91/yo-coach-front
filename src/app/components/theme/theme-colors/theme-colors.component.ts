@@ -27,6 +27,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ThemeModeService } from 'app/core/service/theme-mode.service';
 import { LeavesUnsavedChanges, SavedContent, warnBeforeUnload } from 'app/config/guard/unsaved-changes.guard';
 import { BRAND_SWATCHES, YOCOACH_BLUE, logoMainColor, tooLightOn, withBrandColor } from './brand-colors';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type ColorField = keyof Pick<
   AppThemeColors,
@@ -312,7 +313,7 @@ export class ThemeColorsComponent implements OnInit, AfterViewInit, OnDestroy, L
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   // --- unsaved changes -----------------------------------------------------------------------------------------------

@@ -26,6 +26,7 @@ import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { plannedSendDate, sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
+import { goBackInApp } from '../../../service/back-navigation.service';
 /** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
 export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed' | 'scheduled';
 /** missed = late by more than MISSED_AFTER_DAYS days: folded under the late list (CE CheckinInboxService). */
@@ -208,7 +209,7 @@ export class ManageCheckinsComponent implements OnInit {
       : sendDate(row.dueAt, this.translate.currentLang);
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   // ───────────────────────── Loading ─────────────────────────
 

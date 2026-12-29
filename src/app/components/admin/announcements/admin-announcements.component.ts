@@ -15,6 +15,7 @@ import {
 import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 export type AnnouncementStatus = 'PLANNED' | 'RUNNING' | 'ENDED';
 
@@ -86,7 +87,7 @@ export class AdminAnnouncementsComponent implements OnInit {
   }
 
   back(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   openNew(): void {

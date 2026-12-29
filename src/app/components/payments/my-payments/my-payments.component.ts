@@ -4,6 +4,7 @@ import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ClientPayment, ClientPayments, ClientPaymentsService } from 'app/service/client-payments.service';
 import { PaymentFormat, paymentStatusClass, paymentStatusKey } from '../payment-format';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /** « Mes paiements » of a client (2026-11-30): paid until when, the payment waiting (with « Payer »), the history. */
 @Component({
@@ -70,6 +71,6 @@ export class MyPaymentsComponent implements OnInit {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/client-dashboard');
   }
 }
