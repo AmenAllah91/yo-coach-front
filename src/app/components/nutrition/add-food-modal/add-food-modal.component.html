@@ -42,7 +42,7 @@
 
       <ul class="afm__list">
         <li *ngFor="let food of pagedFoods">
-          <button type="button" class="afm__food" [disabled]="isExcluded(food)" (click)="choose(food)">
+          <button data-guide="food.pick" type="button" class="afm__food" [disabled]="isExcluded(food)" (click)="choose(food)">
             <span class="afm__thumb" aria-hidden="true">
               {{ (food.name || '?').charAt(0).toUpperCase() }}
               <img *ngIf="foodImage(food)" [src]="foodImage(food)" alt="" loading="lazy" (error)="$any($event.target).hidden = true" />
@@ -187,7 +187,7 @@
     </footer>
     <footer class="afm__foot afm__foot--two" *ngIf="step === 'detail' && !serving.formOpen">
       <button type="button" class="afm__btn afm__btn--ghost" (click)="backToList()">{{ 'BACK' | translate }}</button>
-      <button type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ (replacing ? 'SWAP_FOOD.PICK' : 'ADD_FOOD') | translate }}</button>
+      <button data-guide="food.add" type="button" class="afm__btn afm__btn--primary" (click)="add()">{{ (replacing ? 'SWAP_FOOD.PICK' : 'ADD_FOOD') | translate }}</button>
     </footer>
   </div>
 </div>

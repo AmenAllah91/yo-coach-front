@@ -61,6 +61,33 @@ const ASSIGN_WHEN_AND_CONFIRM = [
   },
 ];
 
+/** The same window of « Assigner », when the calendar opens it (2026-12-29): each part left out when it does not come. */
+const ASSIGN_IF_IT_OPENS = [
+  {
+    target: 'assign.program',
+    click: true,
+    optional: true,
+    text: {
+      fr: 'Choisissez le programme dans la liste.',
+      en: 'Choose the program in the list.',
+      ar: 'اختر البرنامج من القائمة.',
+    },
+  },
+  ...ASSIGN_WHEN_AND_CONFIRM.map((step) => ({ ...step, optional: true })),
+];
+
+/** « Enregistrer » of the settings page: its bar shows once something changed, else the guide ends without it. */
+const SAVE_SETTINGS = {
+  target: 'profile.save',
+  click: true,
+  optional: true,
+  text: {
+    fr: 'Cliquez sur {SAVE} en bas de la page.',
+    en: 'Click {SAVE} at the bottom of the page.',
+    ar: 'انقر على {SAVE} أسفل الصفحة.',
+  },
+};
+
 export const SHOW_ME_GUIDES: ShowMeGuide[] = [
   // ------------------------------------------------------------------ clients and messages
   {
@@ -212,6 +239,245 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     },
   },
 
+  {
+    id: 'client-task',
+    theme: 'clients',
+    route: '/clients',
+    clientTab: 'tasks',
+    words: 'tache taches donner ajouter faire a faire rappel consigne devoir todo task tasks give add to do '
+      + 'reminder homework مهمه مهام اعطاء اضافه تذكير واجب',
+    title: { fr: 'Donner une tâche à un client', en: 'Give a task to a client', ar: 'إعطاء مهمة لعميل' },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.tab-tasks',
+        click: true,
+        pickClient: true,
+        text: {
+          fr: 'Ouvrez l’onglet {TASKS}.',
+          en: 'Open the {TASKS} tab.',
+          ar: 'افتح تبويب {TASKS}.',
+        },
+      },
+      {
+        target: 'tasks.add',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {TASKS_ADD}.',
+          en: 'Click {TASKS_ADD}.',
+          ar: 'انقر على {TASKS_ADD}.',
+        },
+      },
+      {
+        target: 'task.type-general',
+        click: true,
+        text: {
+          fr: 'Choisissez {TASKS_TYPE_GENERAL}.',
+          en: 'Choose {TASKS_TYPE_GENERAL}.',
+          ar: 'اختر {TASKS_TYPE_GENERAL}.',
+        },
+      },
+      {
+        target: 'task.title',
+        text: {
+          fr: 'Écrivez ce que votre client doit faire. Les instructions et la date, en dessous, sont facultatives.',
+          en: 'Write what your client has to do. The instructions and the date, below, are optional.',
+          ar: 'اكتب ما يجب على عميلك فعله. التعليمات والتاريخ، في الأسفل، اختيارية.',
+        },
+      },
+      {
+        target: 'task.create',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {TASKS_CREATE_TASK}.',
+          en: 'Click {TASKS_CREATE_TASK}.',
+          ar: 'انقر على {TASKS_CREATE_TASK}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Votre client voit la tâche dans son application, le jour choisi.',
+      en: 'Your client sees the task in their app, on the chosen day.',
+      ar: 'يرى عميلك المهمة في تطبيقه، في اليوم المختار.',
+    },
+  },
+  {
+    id: 'client-habit',
+    theme: 'clients',
+    route: '/clients',
+    clientTab: 'tasks',
+    words: 'habitude habitudes ajouter donner quotidienne chaque jour eau sommeil pas marche boire routine habit habits add give daily water sleep '
+      + 'steps walk drink routine عاده عادات يومي يوميه ماء نوم خطوات مشي روتين',
+    title: { fr: 'Donner une habitude à un client', en: 'Give a habit to a client', ar: 'إعطاء عادة لعميل' },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.tab-tasks',
+        click: true,
+        pickClient: true,
+        text: {
+          fr: 'Ouvrez l’onglet {TASKS}.',
+          en: 'Open the {TASKS} tab.',
+          ar: 'افتح تبويب {TASKS}.',
+        },
+      },
+      {
+        target: 'tasks.add',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {TASKS_ADD}.',
+          en: 'Click {TASKS_ADD}.',
+          ar: 'انقر على {TASKS_ADD}.',
+        },
+      },
+      {
+        target: 'task.type-habit',
+        click: true,
+        text: {
+          fr: 'Choisissez {TASKS_TYPE_HABIT}.',
+          en: 'Choose {TASKS_TYPE_HABIT}.',
+          ar: 'اختر {TASKS_TYPE_HABIT}.',
+        },
+      },
+      {
+        target: 'habit.new',
+        click: true,
+        text: {
+          fr: 'Choisissez une habitude prête, ou cliquez sur {TASKS_CREATE_CUSTOM_HABIT}.',
+          en: 'Choose a ready-made habit, or click {TASKS_CREATE_CUSTOM_HABIT}.',
+          ar: 'اختر عادة جاهزة، أو انقر على {TASKS_CREATE_CUSTOM_HABIT}.',
+        },
+      },
+      {
+        target: 'habit.name',
+        text: {
+          fr: 'Vérifiez le {TASKS_HABIT_NAME}, l’{TASKS_GOAL_VALUE} et les jours ({TASKS_REPEAT}).',
+          en: 'Check the {TASKS_HABIT_NAME}, the {TASKS_GOAL_VALUE} and the days ({TASKS_REPEAT}).',
+          ar: 'تحقّق من {TASKS_HABIT_NAME} و{TASKS_GOAL_VALUE} والأيام ({TASKS_REPEAT}).',
+        },
+      },
+      {
+        target: 'habit.save',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {TASKS_SAVE_HABIT}.',
+          en: 'Click {TASKS_SAVE_HABIT}.',
+          ar: 'انقر على {TASKS_SAVE_HABIT}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Chaque jour prévu, votre client coche son habitude dans son application.',
+      en: 'On each planned day, your client ticks the habit in their app.',
+      ar: 'في كل يوم مخطط، يضع عميلك علامة على عادته في تطبيقه.',
+    },
+  },
+  {
+    id: 'client-progress',
+    theme: 'clients',
+    route: '/clients',
+    clientTab: 'measurements',
+    words: 'progression progres suivre evolution mensurations mesures poids taille photos avant apres comparer courbe '
+      + 'progress track measurements weight waist photos before after compare chart تقدم متابعه قياسات وزن صور قبل بعد مقارنه',
+    title: { fr: 'Suivre la progression d’un client', en: 'Follow a client’s progress', ar: 'متابعة تقدم عميل' },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.tab-progress',
+        click: true,
+        pickClient: true,
+        text: {
+          fr: 'Ouvrez l’onglet {PROFILE_PROGRESS_TAB}.',
+          en: 'Open the {PROFILE_PROGRESS_TAB} tab.',
+          ar: 'افتح تبويب {PROFILE_PROGRESS_TAB}.',
+        },
+      },
+      {
+        target: 'measure.types',
+        text: {
+          fr: 'Choisissez une mesure dans la liste, par exemple {BODYWEIGHT} : la courbe montre son évolution.',
+          en: 'Choose a measurement in the list, for example {BODYWEIGHT}: the chart shows how it changes.',
+          ar: 'اختر قياسًا من القائمة، مثل {BODYWEIGHT}: يُظهر المنحنى تطوّره.',
+        },
+      },
+      {
+        target: 'measure.period',
+        text: {
+          fr: 'Pour une période, choisissez {MEASUREMENTS_PERIOD_FROM} et {MEASUREMENTS_PERIOD_TO}.',
+          en: 'For a period, choose {MEASUREMENTS_PERIOD_FROM} and {MEASUREMENTS_PERIOD_TO}.',
+          ar: 'لفترة محددة، اختر {MEASUREMENTS_PERIOD_FROM} و{MEASUREMENTS_PERIOD_TO}.',
+        },
+      },
+      {
+        target: 'progress.pictures',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Pour les photos, cliquez sur {PROGRESS_PICTURES}.',
+          en: 'For the photos, click {PROGRESS_PICTURES}.',
+          ar: 'للصور، انقر على {PROGRESS_PICTURES}.',
+        },
+      },
+      {
+        target: 'pictures.compare',
+        optional: true,
+        text: {
+          fr: '{COMPARE} met deux photos côte à côte.',
+          en: '{COMPARE} puts two photos side by side.',
+          ar: '{COMPARE} يضع صورتين جنبًا إلى جنب.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Vous pouvez aussi noter une mesure pour votre client avec {ADD_MEASUREMENT}.',
+      en: 'You can also write down a measurement for your client with {ADD_MEASUREMENT}.',
+      ar: 'يمكنك أيضًا تسجيل قياس لعميلك عبر {ADD_MEASUREMENT}.',
+    },
+  },
+  {
+    id: 'auto-messages',
+    theme: 'clients',
+    route: '/configuration',
+    query: { tab: 'automaticMessages' },
+    noMenu: true,
+    ownerOnly: true,
+    words: 'messages automatiques bienvenue accueil nouveaux rappels rappel relance oubli automatic welcome reminder '
+      + 'reminders رسائل تلقائيه ترحيب تذكير تذكيرات',
+    title: { fr: 'Régler les messages automatiques', en: 'Set the automatic messages', ar: 'ضبط الرسائل التلقائية' },
+    steps: [
+      {
+        target: 'auto.welcome',
+        text: {
+          fr: 'Si le {WELCOME_MESSAGE} est éteint, allumez-le : chaque nouveau client le reçoit.',
+          en: 'If the {WELCOME_MESSAGE} is off, switch it on: each new client gets it.',
+          ar: 'إذا كانت {WELCOME_MESSAGE} متوقفة، فعّلها: يتلقاها كل عميل جديد.',
+        },
+      },
+      {
+        target: 'auto.welcome-text',
+        optional: true,
+        text: {
+          fr: 'Écrivez votre message. {WELCOME_INSERT_FIRST_NAME} met le prénom de chaque client.',
+          en: 'Write your message. {WELCOME_INSERT_FIRST_NAME} puts in each client’s first name.',
+          ar: 'اكتب رسالتك. {WELCOME_INSERT_FIRST_NAME} يضع اسم كل عميل.',
+        },
+      },
+      {
+        target: 'auto.reminders',
+        text: {
+          fr: 'Plus bas, choisissez les {CLIENT_REMINDERS_TITLE}.',
+          en: 'Further down, choose the {CLIENT_REMINDERS_TITLE}.',
+          ar: 'في الأسفل، اختر {CLIENT_REMINDERS_TITLE}.',
+        },
+      },
+      SAVE_SETTINGS,
+    ],
+    note: {
+      fr: 'Plus tard, cette page s’ouvre en cliquant sur votre nom en bas du menu, puis {SETTINGS} › {AUTO_MESSAGES}.',
+      en: 'Later, open this page by clicking your name at the bottom of the menu, then {SETTINGS} › {AUTO_MESSAGES}.',
+      ar: 'لاحقًا، تُفتح هذه الصفحة بالنقر على اسمك أسفل القائمة، ثم {SETTINGS} › {AUTO_MESSAGES}.',
+    },
+  },
   // ------------------------------------------------------------------ workout
   {
     id: 'create-program',
@@ -389,6 +655,85 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     },
   },
 
+  {
+    id: 'plan-session',
+    theme: 'workout',
+    route: '/calendar',
+    words: 'planifier programmer ajouter seance calendrier jour date planning agenda plan schedule add workout session '
+      + 'calendar day date جدوله تخطيط اضافه حصه تقويم يوم موعد',
+    title: { fr: 'Planifier une séance dans le calendrier', en: 'Plan a workout in the calendar', ar: 'تخطيط حصة تدريبية في التقويم' },
+    steps: [
+      {
+        target: 'cal.client',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Choisissez le client.',
+          en: 'Choose the client.',
+          ar: 'اختر العميل.',
+        },
+      },
+      {
+        target: 'cal.day',
+        click: true,
+        text: {
+          fr: 'Cliquez sur un jour sans séance, en haut de sa colonne.',
+          en: 'Click a day with no workout, at the top of its column.',
+          ar: 'انقر على يوم بلا حصة، أعلى عموده.',
+        },
+      },
+      {
+        target: 'cal.add-workout',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CALENDAR_ADD_WORKOUT}.',
+          en: 'Click {CALENDAR_ADD_WORKOUT}.',
+          ar: 'انقر على {CALENDAR_ADD_WORKOUT}.',
+        },
+      },
+      {
+        target: 'cal.from-library',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Ce jour n’a pas encore de programme : cliquez sur {CALENDAR_ADD_FROM_LIBRARY}.',
+          en: 'This day has no program yet: click {CALENDAR_ADD_FROM_LIBRARY}.',
+          ar: 'لا يوجد برنامج في هذا اليوم بعد: انقر على {CALENDAR_ADD_FROM_LIBRARY}.',
+        },
+      },
+      ...ASSIGN_IF_IT_OPENS,
+      {
+        target: 'program.add-exercise',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Le jour s’ouvre : cliquez sur {ADD_EXERCISE}.',
+          en: 'The day opens: click {ADD_EXERCISE}.',
+          ar: 'يُفتح اليوم: انقر على {ADD_EXERCISE}.',
+        },
+      },
+      {
+        target: 'program.save',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Ajoutez les exercices, puis cliquez sur {SAVE}.',
+          en: 'Add the exercises, then click {SAVE}.',
+          ar: 'أضف التمارين، ثم انقر على {SAVE}.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Pour changer une séance déjà prévue : cliquez sur son jour, puis sur {CALENDAR_OPEN_EDITOR}.',
+      en: 'To change a workout already planned: click its day, then {CALENDAR_OPEN_EDITOR}.',
+      ar: 'لتغيير حصة مخططة من قبل: انقر على يومها، ثم على {CALENDAR_OPEN_EDITOR}.',
+    },
+    done: {
+      fr: 'La séance est dans le calendrier de votre client et dans son application.',
+      en: 'The workout is in your client’s calendar and in their app.',
+      ar: 'الحصة موجودة في تقويم عميلك وفي تطبيقه.',
+    },
+  },
   // ------------------------------------------------------------------ nutrition
   {
     id: 'create-meal-plan',
@@ -522,6 +867,133 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     },
   },
 
+  {
+    id: 'create-meal',
+    theme: 'nutrition',
+    route: '/nutrition/meals',
+    words: 'creer repas nouveau petit dejeuner diner collation ingredients recette create meal new breakfast lunch '
+      + 'dinner snack ingredients recipe انشاء وجبه فطور غداء عشاء مكونات وصفه',
+    title: { fr: 'Créer un repas', en: 'Create a meal', ar: 'إنشاء وجبة' },
+    steps: [
+      {
+        target: 'meals.create',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CREATE_MEAL}.',
+          en: 'Click {CREATE_MEAL}.',
+          ar: 'انقر على {CREATE_MEAL}.',
+        },
+      },
+      {
+        target: 'meal.kind-foods',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Dans la carte {MEAL_KIND_FOODS}, cliquez sur {CREATE_MEALS_WITH_FOODS}.',
+          en: 'In the {MEAL_KIND_FOODS} card, click {CREATE_MEALS_WITH_FOODS}.',
+          ar: 'في بطاقة {MEAL_KIND_FOODS}، انقر على {CREATE_MEALS_WITH_FOODS}.',
+        },
+      },
+      {
+        target: 'meal.name',
+        text: {
+          fr: 'Écrivez le {MEAL_TITLE} et choisissez le type de repas.',
+          en: 'Write the {MEAL_TITLE} and choose the type of meal.',
+          ar: 'اكتب {MEAL_TITLE} واختر نوع الوجبة.',
+        },
+      },
+      {
+        target: 'meal.add-food',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {MEAL_ADD_FROM_DATABASE}.',
+          en: 'Click {MEAL_ADD_FROM_DATABASE}.',
+          ar: 'انقر على {MEAL_ADD_FROM_DATABASE}.',
+        },
+      },
+      {
+        target: 'food.pick',
+        click: true,
+        text: {
+          fr: 'Cherchez un aliment et cliquez dessus.',
+          en: 'Search for a food and click it.',
+          ar: 'ابحث عن طعام وانقر عليه.',
+        },
+      },
+      {
+        target: 'food.add',
+        click: true,
+        text: {
+          fr: 'Choisissez la quantité, puis cliquez sur {ADD_FOOD}.',
+          en: 'Choose the amount, then click {ADD_FOOD}.',
+          ar: 'اختر الكمية، ثم انقر على {ADD_FOOD}.',
+        },
+      },
+      {
+        target: 'meal.save',
+        click: true,
+        text: {
+          fr: 'Ajoutez les autres aliments de la même façon, puis cliquez sur {SAVE_MEAL}.',
+          en: 'Add the other foods the same way, then click {SAVE_MEAL}.',
+          ar: 'أضف الأطعمة الأخرى بالطريقة نفسها، ثم انقر على {SAVE_MEAL}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Votre repas est dans {MEALS}. Vous pouvez le mettre dans vos plans nutrition.',
+      en: 'Your meal is in {MEALS}. You can put it in your nutrition plans.',
+      ar: 'وجبتك موجودة في {MEALS}. يمكنك إضافتها إلى خططك الغذائية.',
+    },
+  },
+  {
+    id: 'create-food',
+    theme: 'nutrition',
+    route: '/nutrition/custom-foods',
+    words: 'creer aliment produit ingredient calories macros proteines glucides lipides valeurs nutritionnelles create food '
+      + 'product ingredient calories macros protein carbs fat انشاء طعام منتج سعرات بروتين كربوهيدرات دهون',
+    title: { fr: 'Créer un aliment', en: 'Create a food', ar: 'إنشاء طعام' },
+    steps: [
+      {
+        target: 'foods.create',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CREATE_FOOD}.',
+          en: 'Click {CREATE_FOOD}.',
+          ar: 'انقر على {CREATE_FOOD}.',
+        },
+      },
+      {
+        target: 'food.name',
+        text: {
+          fr: 'Écrivez le {NAME} de l’aliment.',
+          en: 'Write the {NAME} of the food.',
+          ar: 'اكتب {NAME} الطعام.',
+        },
+      },
+      {
+        target: 'food.macros',
+        text: {
+          fr: 'Écrivez les {CALORIES}, {PROTEIN}, {CARBS} et {FAT} pour 100 g (l’unité se change juste au-dessus).',
+          en: 'Write the {CALORIES}, {PROTEIN}, {CARBS} and {FAT} for 100 g (the unit changes just above).',
+          ar: 'اكتب {CALORIES} و{PROTEIN} و{CARBS} و{FAT} لكل 100 غ (تتغير الوحدة في الأعلى).',
+        },
+      },
+      {
+        target: 'food.save',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {ADD_CUSTOM_FOOD_ACTION}.',
+          en: 'Click {ADD_CUSTOM_FOOD_ACTION}.',
+          ar: 'انقر على {ADD_CUSTOM_FOOD_ACTION}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Votre aliment est dans {SIDEBAR_FOODS} : vous le retrouvez dans vos repas et vos plans nutrition.',
+      en: 'Your food is in {SIDEBAR_FOODS}: you find it in your meals and nutrition plans.',
+      ar: 'طعامك موجود في {SIDEBAR_FOODS}: تجده في وجباتك وخططك الغذائية.',
+    },
+  },
   // ------------------------------------------------------------------ questionnaires
   {
     id: 'create-questionnaire',
@@ -837,6 +1309,221 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'Prépare mon formulaire de contact pour recevoir des demandes de coaching.',
       en: 'Prepare my contact form to receive coaching requests.',
       ar: 'جهّز نموذج التواصل الخاص بي لاستقبال طلبات التدريب.',
+    },
+  },
+  {
+    id: 'coach-website',
+    theme: 'business',
+    route: '/websites/create',
+    ownerOnly: true,
+    words: 'site web internet page publier creer mon site vitrine adresse lien partager instagram website web site '
+      + 'page publish create link share online موقع انترنت صفحه نشر رابط مشاركه',
+    title: { fr: 'Créer et publier mon site', en: 'Create and publish my website', ar: 'إنشاء موقعي ونشره' },
+    steps: [
+      {
+        target: 'site.next-photos',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Ajoutez votre photo et votre logo si vous voulez, puis cliquez sur {WIZ_SKIP_PHOTOS} ou {WIZ_NEXT}.',
+          en: 'Add your photo and logo if you want, then click {WIZ_SKIP_PHOTOS} or {WIZ_NEXT}.',
+          ar: 'أضف صورتك وشعارك إن أردت، ثم انقر على {WIZ_SKIP_PHOTOS} أو {WIZ_NEXT}.',
+        },
+      },
+      {
+        target: 'site.next-about',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Répondez aux questions sur vous et vos clients, puis cliquez sur {WIZ_NEXT}.',
+          en: 'Answer the questions about you and your clients, then click {WIZ_NEXT}.',
+          ar: 'أجب عن الأسئلة حولك وحول عملائك، ثم انقر على {WIZ_NEXT}.',
+        },
+      },
+      {
+        target: 'site.next-choose',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Choisissez le style de votre site, puis cliquez sur {WIZ_NEXT}.',
+          en: 'Choose the style of your site, then click {WIZ_NEXT}.',
+          ar: 'اختر شكل موقعك، ثم انقر على {WIZ_NEXT}.',
+        },
+      },
+      {
+        target: 'site.publish',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Cliquez sur {WIZ_PUBLISH}.',
+          en: 'Click {WIZ_PUBLISH}.',
+          ar: 'انقر على {WIZ_PUBLISH}.',
+        },
+      },
+      {
+        target: 'site.copy',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {COPY_LINK} et partagez l’adresse de votre site (Instagram, WhatsApp…).',
+          en: 'Click {COPY_LINK} and share your site’s address (Instagram, WhatsApp…).',
+          ar: 'انقر على {COPY_LINK} وشارك عنوان موقعك (إنستغرام، واتساب…).',
+        },
+      },
+    ],
+    note: {
+      fr: '{WIZ_TITLE} s’ouvre tout seul la première fois. Ensuite, vous changez chaque partie du site sur cette page, puis vous l’enregistrez.',
+      en: '{WIZ_TITLE} opens by itself the first time. Then you change each part of the site on this page, and save it.',
+      ar: 'يُفتح {WIZ_TITLE} تلقائيًا في المرة الأولى. بعد ذلك تغيّر كل جزء من الموقع في هذه الصفحة ثم تحفظه.',
+    },
+    fenko: {
+      fr: 'Crée mon site de coach',
+      en: 'Create my coach website',
+      ar: 'أنشئ موقعي كمدرب',
+    },
+  },
+  {
+    id: 'add-team-member',
+    theme: 'business',
+    route: '/team',
+    noMenu: true,
+    ownerOnly: true,
+    words: 'equipe assistant assistante collegue ajouter membre nutritionniste preparateur droits acces team assistant '
+      + 'colleague add member staff rights access فريق مساعد زميل اضافه عضو صلاحيات',
+    title: { fr: 'Ajouter un assistant à mon équipe', en: 'Add an assistant to my team', ar: 'إضافة مساعد إلى فريقي' },
+    steps: [
+      {
+        target: 'team.invite',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {COACH_TEAM_INVITE}.',
+          en: 'Click {COACH_TEAM_INVITE}.',
+          ar: 'انقر على {COACH_TEAM_INVITE}.',
+        },
+      },
+      {
+        target: 'team.email',
+        text: {
+          fr: 'Écrivez son e-mail. Le prénom et le nom sont facultatifs.',
+          en: 'Write their email. The first and last names are optional.',
+          ar: 'اكتب بريده الإلكتروني. الاسم واللقب اختياريان.',
+        },
+      },
+      {
+        target: 'team.clients',
+        text: {
+          fr: 'Choisissez ses clients : {COACH_TEAM_FIELD_CLIENTS} (cochez-les en dessous) ou {COACH_TEAM_SCOPE_ALL}.',
+          en: 'Choose their clients: {COACH_TEAM_FIELD_CLIENTS} (tick them below) or {COACH_TEAM_SCOPE_ALL}.',
+          ar: 'اختر عملاءه: {COACH_TEAM_FIELD_CLIENTS} (حدّدهم في الأسفل) أو {COACH_TEAM_SCOPE_ALL}.',
+        },
+      },
+      {
+        target: 'team.rights',
+        text: {
+          fr: 'Choisissez ce qu’il peut faire : {COACH_TEAM_PROFILE_FULL}, {COACH_TEAM_PROFILE_NUTRITION} ou {COACH_TEAM_PROFILE_TRAINER}. Chaque partie se règle aussi une par une.',
+          en: 'Choose what they can do: {COACH_TEAM_PROFILE_FULL}, {COACH_TEAM_PROFILE_NUTRITION} or {COACH_TEAM_PROFILE_TRAINER}. Each part can also be set one by one.',
+          ar: 'اختر ما يمكنه فعله: {COACH_TEAM_PROFILE_FULL} أو {COACH_TEAM_PROFILE_NUTRITION} أو {COACH_TEAM_PROFILE_TRAINER}. ويمكن ضبط كل قسم على حدة.',
+        },
+      },
+      {
+        target: 'team.send',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {COACH_TEAM_SEND_INVITE}.',
+          en: 'Click {COACH_TEAM_SEND_INVITE}.',
+          ar: 'انقر على {COACH_TEAM_SEND_INVITE}.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Si {COACH_TEAM_INVITE} est grisé, toutes les places de votre abonnement sont prises. Plus tard, cette page s’ouvre en cliquant sur votre nom en bas du menu, puis {COACH_TEAM_MENU}.',
+      en: 'If {COACH_TEAM_INVITE} is greyed out, all the seats of your subscription are taken. Later, open this page by clicking your name at the bottom of the menu, then {COACH_TEAM_MENU}.',
+      ar: 'إذا كان {COACH_TEAM_INVITE} رماديًا، فكل مقاعد اشتراكك مشغولة. لاحقًا، تُفتح هذه الصفحة بالنقر على اسمك أسفل القائمة، ثم {COACH_TEAM_MENU}.',
+    },
+    done: {
+      fr: 'Votre assistant reçoit un e-mail. Il apparaît comme {COACH_TEAM_STATUS_INVITED} jusqu’à ce qu’il accepte.',
+      en: 'Your assistant gets an email. They show as {COACH_TEAM_STATUS_INVITED} until they accept.',
+      ar: 'يتلقى مساعدك بريدًا إلكترونيًا. يظهر كـ {COACH_TEAM_STATUS_INVITED} حتى يقبل.',
+    },
+  },
+  {
+    id: 'client-payments',
+    theme: 'business',
+    route: '/payments',
+    noMenu: true,
+    ownerOnly: true,
+    feature: 'feature.client_payments',
+    words: 'paiement paiements payer recevoir argent encaisser stripe paypal carte bancaire vendre payment payments pay '
+      + 'receive money card sell دفع مدفوعات استلام مال بطاقه بنكيه بيع',
+    title: { fr: 'Recevoir les paiements de mes clients', en: 'Receive my clients’ payments', ar: 'استلام مدفوعات عملائي' },
+    steps: [
+      {
+        target: 'pay.stripe-open',
+        click: true,
+        text: {
+          fr: 'Pour les cartes bancaires, cliquez sur {PAY_STRIPE_OPEN}. Stripe s’ouvre dans un nouvel onglet : créez la clé comme expliqué sur la page.',
+          en: 'For cards, click {PAY_STRIPE_OPEN}. Stripe opens in a new tab: create the key as the page explains.',
+          ar: 'للبطاقات البنكية، انقر على {PAY_STRIPE_OPEN}. يُفتح Stripe في تبويب جديد: أنشئ المفتاح كما تشرح الصفحة.',
+        },
+      },
+      {
+        target: 'pay.stripe-key',
+        optional: true,
+        text: {
+          fr: 'Revenez ici et collez la clé dans {PAY_STRIPE_KEY} ({PAY_PASTE}).',
+          en: 'Come back here and paste the key in {PAY_STRIPE_KEY} ({PAY_PASTE}).',
+          ar: 'عد إلى هنا والصق المفتاح في {PAY_STRIPE_KEY} ({PAY_PASTE}).',
+        },
+      },
+      {
+        target: 'pay.stripe-link',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Cliquez sur {PAY_LINK}.',
+          en: 'Click {PAY_LINK}.',
+          ar: 'انقر على {PAY_LINK}.',
+        },
+      },
+    ],
+    note: {
+      fr: 'PayPal se relie de la même façon, juste en dessous : {PAY_PAYPAL_OPEN}, puis {PAY_PAYPAL_CLIENT_ID} et {PAY_PAYPAL_SECRET}. Plus tard, cette page s’ouvre en cliquant sur votre nom en bas du menu, puis {PAY_PAGE_TITLE}.',
+      en: 'PayPal links the same way, just below: {PAY_PAYPAL_OPEN}, then {PAY_PAYPAL_CLIENT_ID} and {PAY_PAYPAL_SECRET}. Later, open this page by clicking your name at the bottom of the menu, then {PAY_PAGE_TITLE}.',
+      ar: 'يُربط PayPal بالطريقة نفسها، في الأسفل: {PAY_PAYPAL_OPEN}، ثم {PAY_PAYPAL_CLIENT_ID} و{PAY_PAYPAL_SECRET}. لاحقًا، تُفتح هذه الصفحة بالنقر على اسمك أسفل القائمة، ثم {PAY_PAGE_TITLE}.',
+    },
+  },
+  {
+    id: 'working-hours',
+    theme: 'business',
+    route: '/configuration',
+    query: { tab: 'automaticMessages' },
+    noMenu: true,
+    ownerOnly: true,
+    words: 'horaires heures travail disponibilite disponible jours ouverture vacances soir week-end working hours '
+      + 'availability available days opening time ساعات عمل اوقات ايام توفر',
+    title: { fr: 'Afficher mes horaires', en: 'Show my working hours', ar: 'عرض ساعات عملي' },
+    steps: [
+      {
+        target: 'hours.show',
+        text: {
+          fr: 'Si ce n’est pas déjà fait, allumez {WORKING_HOURS_SHOW_TO_CLIENTS}.',
+          en: 'If it is not on yet, switch on {WORKING_HOURS_SHOW_TO_CLIENTS}.',
+          ar: 'إن لم يكن مفعّلًا، فعّل {WORKING_HOURS_SHOW_TO_CLIENTS}.',
+        },
+      },
+      {
+        target: 'hours.days',
+        text: {
+          fr: 'Cochez vos jours de travail et choisissez l’heure de {WORKING_HOURS_START} et de {WORKING_HOURS_END}.',
+          en: 'Tick your working days and choose the {WORKING_HOURS_START} and {WORKING_HOURS_END} times.',
+          ar: 'حدّد أيام عملك واختر وقت {WORKING_HOURS_START} و{WORKING_HOURS_END}.',
+        },
+      },
+      SAVE_SETTINGS,
+    ],
+    note: {
+      fr: 'Rien n’est bloqué : vos clients peuvent toujours vous écrire, ils voient seulement vos horaires. Vous pouvez aussi allumer {WORKING_HOURS_QUIET_NOTIFICATIONS}. Plus tard : votre nom en bas du menu, puis {SETTINGS} › {AUTO_MESSAGES}.',
+      en: 'Nothing is blocked: your clients can still write to you, they only see your hours. You can also switch on {WORKING_HOURS_QUIET_NOTIFICATIONS}. Later: your name at the bottom of the menu, then {SETTINGS} › {AUTO_MESSAGES}.',
+      ar: 'لا شيء يُمنع: يمكن لعملائك مراسلتك دائمًا، هم يرون ساعاتك فقط. يمكنك أيضًا تفعيل {WORKING_HOURS_QUIET_NOTIFICATIONS}. لاحقًا: اسمك أسفل القائمة، ثم {SETTINGS} › {AUTO_MESSAGES}.',
     },
   },
 ];

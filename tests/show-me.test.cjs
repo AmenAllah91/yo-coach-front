@@ -53,7 +53,8 @@ function screenMarkers() {
         for (const m of text.matchAll(/\sdata-guide="([a-z0-9.-]+)"/g)) add(m[1]);
         // [attr.data-guide]="isWorkout ? 'client.assign-workout' : 'client.assign-nutrition'"
         for (const m of text.matchAll(/\[attr\.data-guide\]="([^"]*)"/g)) {
-          for (const q of m[1].matchAll(/'([a-z0-9.-]+)'/g)) if (!/^(menu|menu-group):?$/.test(q[1])) add(q[1]);
+          // the markers in quotes (a marker has a dot); the values compared to (« 'habit' ») are left out
+          for (const q of m[1].matchAll(/'([a-z0-9-]+\.[a-z0-9.-]+)'/g)) add(q[1]);
         }
       }
     }
@@ -63,7 +64,7 @@ function screenMarkers() {
 }
 
 test('each guide: one id, a theme, its texts in French, English and Arabic', () => {
-  assert.equal(guides.length, 15);
+  assert.equal(guides.length, 26);
   assert.equal(new Set(guides.map((g) => g.id)).size, guides.length, 'one id per guide');
   const themeIds = themes.map((t) => t.id);
   for (const theme of themes) for (const lang of LANGS) assert.ok(theme.title[lang]?.trim(), `${theme.id}: ${lang}`);
@@ -154,6 +155,23 @@ test('the search finds the right guide, in the three languages, without AI', () 
     ['كيف ادعو عميل', 'ar', 'invite-client'],
     ['إنشاء برنامج تدريبي', 'ar', 'create-program'],
     ['إسناد خطة غذائية', 'ar', 'assign-meal-plan'],
+    // 2026-12-29
+    ['donner une tâche à mon client', 'fr', 'client-task'],
+    ['ajouter une habitude boire de l\'eau', 'fr', 'client-habit'],
+    ['voir les mensurations et le poids de mon client', 'fr', 'client-progress'],
+    ['message de bienvenue automatique', 'fr', 'auto-messages'],
+    ['planifier une séance dans le calendrier', 'fr', 'plan-session'],
+    ['créer un repas', 'fr', 'create-meal'],
+    ['créer un aliment', 'fr', 'create-food'],
+    ['créer mon site', 'fr', 'coach-website'],
+    ['ajouter un assistant', 'fr', 'add-team-member'],
+    ['recevoir les paiements avec stripe', 'fr', 'client-payments'],
+    ['mes horaires de travail', 'fr', 'working-hours'],
+    ['add a habit', 'en', 'client-habit'],
+    ['publish my website', 'en', 'coach-website'],
+    ['plan a workout in the calendar', 'en', 'plan-session'],
+    ['إضافة مساعد إلى فريقي', 'ar', 'add-team-member'],
+    ['ساعات عملي', 'ar', 'working-hours'],
   ];
   for (const [question, lang, id] of cases) assert.equal(first(question, lang), id, `${lang}: ${question}`);
   // Nothing for a question that is not a task, nor for « comment ».
