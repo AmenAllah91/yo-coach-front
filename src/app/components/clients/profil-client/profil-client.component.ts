@@ -66,6 +66,9 @@ import { ClientActivityDetailComponent } from './client-activity/client-activity
 import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activities/recent-activities.component';
 import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
+import { ClientTrendsComponent } from './overview/client-trends.component';
+import { ClientWinsComponent } from './overview/client-wins.component';
+import { ClientFenkoReviewComponent } from './overview/client-fenko-review.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
 import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
 import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
@@ -189,6 +192,9 @@ import { ClientThemeService } from 'app/core/service/client-theme.service';
     ExerciseProgressComponent,
     ClientTodayComponent,
     ClientProgressGlanceComponent,
+    ClientTrendsComponent,
+    ClientWinsComponent,
+    ClientFenkoReviewComponent,
     ClientNotesComponent,
     ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,
