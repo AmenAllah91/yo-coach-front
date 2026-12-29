@@ -1175,11 +1175,13 @@
 
       <div class="form-group">
         <label class="form-label">{{ 'DURATION' | translate }} *</label>
-        <select class="text-input" [(ngModel)]="createProgramDurationWeeks">
-          <option *ngFor="let option of createProgramDurationOptions" [ngValue]="option">
-            {{ option }} {{ (option === 1 ? 'WEEK' : 'WEEKS') | translate }}
-          </option>
-        </select>
+        <div class="calendar-create-select">
+          <select class="text-input" [(ngModel)]="createProgramDurationWeeks">
+            <option *ngFor="let option of createProgramDurationOptions" [ngValue]="option">
+              {{ option }} {{ (option === 1 ? 'WEEK' : 'WEEKS') | translate }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <app-assign-schedule
