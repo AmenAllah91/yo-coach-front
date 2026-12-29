@@ -8,7 +8,7 @@ import { TeamApiService, TeamMember } from '../../service/team-api.service';
 import { TeamSpaceService } from '../../service/team-space.service';
 
 /**
- * Team of coaches (TEAM-09): « Followed by » on a client's overview, for the head coach. He ticks the coaches of his
+ * Team of coaches (TEAM-09): « Assigné à » (« Suivi par » until 2026-12-29) on a client's overview, for the head coach. He ticks the coaches of his
  * team who follow this client; one who sees all clients is shown ticked and fixed. Nothing when he has no team.
  */
 @Component({
@@ -26,7 +26,7 @@ import { TeamSpaceService } from '../../service/team-space.service';
       </header>
       <label class="assignee" *ngFor="let m of members">
         <input type="checkbox" [checked]="m.scope === 'ALL' || selected.has(m.id)"
-               [disabled]="m.scope === 'ALL' || busy" (change)="toggle(m)">
+               [disabled]="m.scope === 'ALL' || busy" (change)="toggle(m, $event)">
         <span class="assignee__name">{{ m.firstName }} {{ m.lastName }}</span>
         <small class="assignee__note" *ngIf="m.scope === 'ALL'">{{ 'COACH_TEAM_ASSIGNEES_ALL' | translate }}</small>
         <small class="assignee__note" *ngIf="m.status !== 'ACTIVE'">{{ ('COACH_TEAM_STATUS_' + m.status) | translate }}</small>
@@ -65,7 +65,8 @@ export class ClientTeamAssigneesComponent implements OnChanges {
     }
   }
 
-  async toggle(member: TeamMember): Promise<void> {
+  async toggle(member: TeamMember, event?: Event): Promise<void> {
+    const box = event?.target as HTMLInputElement | undefined;
     if (!this.clientId) return;
     const next = new Set(this.selected);
     if (next.has(member.id)) next.delete(member.id);
@@ -77,6 +78,8 @@ export class ClientTeamAssigneesComponent implements OnChanges {
       this.selected = new Set(result.memberIds);
     } catch {
       this.failed = true;
+      // Équipe 2026-12-29 (audit 11): the box goes back to what is saved (it stayed ticked after a failure).
+      if (box) box.checked = this.selected.has(member.id);
     } finally {
       this.busy = false;
     }

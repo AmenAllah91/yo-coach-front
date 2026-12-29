@@ -496,6 +496,9 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       .subscribe((msg) => {
         if (!msg) return;
         if (msg.senderId) this.stopTyping(msg.conversationId, msg.senderId);
+        // Équipe 2026-12-29: an assistant's message ends his « écrit… » (kept under his own id, not the head coach's).
+        const author = msg.senderName?.trim();
+        if (author) this.typingNames.forEach((name, id) => { if (name === author) this.stopTyping(msg.conversationId, id); });
 
         const targetIdx = this.conversations.findIndex(c => c.id === msg.conversationId);
         if (targetIdx !== -1) {
@@ -1824,6 +1827,8 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   /** Who is writing in the open conversation, and when it stops showing. */
   private typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   typingUserIds: string[] = [];
+  /** Équipe 2026-12-29: the name sent with « en train d'écrire » by an assistant (key: the assistant's id). */
+  private typingNames = new Map<string, string>();
   private typingSentAt = 0;
   private typingConversationId: string | null = null;
   static readonly TYPING_SEND_EVERY_MS = 3_000;
@@ -1862,8 +1867,14 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
     });
   }
 
-  private onLiveEvent(event: { kind: string; conversationId: string; userId: string; readAt?: string }): void {
-    if (!this.liveFeaturesOn() || event.conversationId !== this.selectedConv?.id || event.userId === this.currentUserId) return;
+  private onLiveEvent(event: { kind: string; conversationId: string; userId: string; readAt?: string;
+                                actorId?: string | null; actorName?: string | null }): void {
+    if (!this.liveFeaturesOn() || event.conversationId !== this.selectedConv?.id) return;
+    // Équipe 2026-12-29: an assistant types as the head coach (`userId`); `actorId` says who it is. The head coach sees
+    // his assistant typing; nobody sees himself.
+    const typist = event.kind === 'TYPING' && event.actorId ? event.actorId : event.userId;
+    const self = sessionStorage.getItem('actorId') || this.currentUserId;
+    if (typist === self || (typist === event.userId && event.userId === this.currentUserId)) return;
     if (event.kind === 'READ') {
       const at = Date.parse(event.readAt || '');
       if (Number.isNaN(at) || !this.countsForSeen(event.userId)) return;
@@ -1872,10 +1883,11 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
       this.otherReads = next;
       this.stopTyping(event.conversationId, event.userId);
     } else if (event.kind === 'TYPING') {
-      clearTimeout(this.typingTimers.get(event.userId));
-      this.typingTimers.set(event.userId, setTimeout(() => this.stopTyping(event.conversationId, event.userId),
+      if (event.actorName?.trim()) this.typingNames.set(typist, event.actorName.trim());
+      clearTimeout(this.typingTimers.get(typist));
+      this.typingTimers.set(typist, setTimeout(() => this.stopTyping(event.conversationId, typist),
         ChatComponent.TYPING_SHOWN_MS));
-      if (!this.typingUserIds.includes(event.userId)) this.typingUserIds = [...this.typingUserIds, event.userId];
+      if (!this.typingUserIds.includes(typist)) this.typingUserIds = [...this.typingUserIds, typist];
       if (this.stickToBottom) this.scrollPending = true;
     }
   }
@@ -1920,7 +1932,7 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
   typingLabel(): string {
     if (!this.liveFeaturesOn() || !this.typingUserIds.length) return '';
     const names = this.typingUserIds.map((id) => {
-      const name = this.getUserName(id);
+      const name = this.typingNames.get(id) || this.getUserName(id);
       return (name || '').split(' ')[0] || name;
     });
     if (names.length === 1) return this.ct(`${names[0]} is typing…`, `${names[0]} écrit…`);

@@ -16,11 +16,15 @@
         <!-- Phone: a round button with this icon, the phone's own list opens on tap (no room for the list in the header). -->
         <i-feather name="users" class="team-space__icon" aria-hidden="true"></i-feather>
         <select [ngModel]="teamSpace.ownerId() ?? ''" (ngModelChange)="openSpace($event)" [attr.aria-label]="'COACH_TEAM_SPACE_LABEL' | translate">
-          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}</option> }
+          <!-- Équipe 2026-12-29: the unread notifications waiting in each other space. -->
+          @if(teamSpace.me()?.ownSpace) { <option value="">{{ 'COACH_TEAM_MY_SPACE' | translate }}@if(spaceUnread(null); as unread) { ({{ unread }}) }</option> }
           @for(team of teamSpace.me()?.teams ?? []; track team.ownerId) {
-            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}</option>
+            <option [value]="team.ownerId">{{ 'COACH_TEAM_OF' | translate:{ name: team.ownerName || '…' } }}@if(spaceUnread(team.ownerId); as unread) { ({{ unread }}) }</option>
           }
         </select>
+        @if(otherSpacesUnread > 0) {
+          <span class="team-space__unread" [title]="'COACH_TEAM_SPACE_UNREAD' | translate:{ count: otherSpacesUnread }">{{ otherSpacesUnread > 9 ? '9+' : otherSpacesUnread }}</span>
+        }
       </label>
     } @else if(teamSpace.active()) {
       <span class="team-space-badge" [title]="'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' }">{{ 'COACH_TEAM_BADGE' | translate:{ name: teamSpace.active()?.ownerName || '…' } }}</span>
@@ -156,7 +160,7 @@
               </button>
             }
           }
-          @if(!notifications.length) { <div class="notification-empty">{{ 'NO_NOTIFICATIONS' | translate }}</div> }
+          @if(!spaceNotifications.length) { <div class="notification-empty">{{ 'NO_NOTIFICATIONS' | translate }}</div> }
         </div>
       </div>
     </div>

@@ -158,6 +158,11 @@ type CheckinListKind = 'late' | 'due' | 'missed' | 'to_review' | 'reviewed';
 interface CheckinListItem { key: string; kind: CheckinListKind; assignment: FormAssignment; }
 
 type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
+/** Équipe 2026-12-29: the module behind each part of « Voir comme mon client » (none: always shown). */
+const PREVIEW_MODULES: Partial<Record<ClientPreviewSection, TeamModule>> = {
+  workouts: 'TRAINING', nutrition: 'NUTRITION', tasks: 'TRACKING', chat: 'CHAT', checkins: 'TRACKING',
+  measurements: 'TRACKING', pictures: 'PHOTOS',
+};
 
 import { isFilePlan } from '@shared/models/program-file-check';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
@@ -275,8 +280,21 @@ export class ProfilClientComponent implements OnDestroy {
   clientPreviewFiles = false;
   clientPreviewDevice: 'desktop' | 'mobile' = 'mobile';
   clientPreviewSection: ClientPreviewSection = 'workouts';
-  /** Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). */
-  readonly clientPreviewMenu: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
+  /**
+   * Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). Équipe 2026-12-29: an
+   * assistant sees only the parts of his modules (PREVIEW_MODULES).
+   */
+  get clientPreviewMenu(): Array<{ key: ClientPreviewSection; title: string; icon: string }> {
+    return this.clientPreviewItems.filter((item) => this.previewSectionOpen(item.key));
+  }
+
+  /** A part of « Voir comme mon client » the assistant may read (always true in one's own space). */
+  previewSectionOpen(section: ClientPreviewSection): boolean {
+    const module = PREVIEW_MODULES[section];
+    return !module || this.teamSpace.canRead(module);
+  }
+
+  private readonly clientPreviewItems: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
     { key: 'workouts', title: 'WORKOUTS', icon: 'dumbbell' },
     { key: 'nutrition', title: 'NUTRITION', icon: 'apple' },
     { key: 'tasks', title: 'TASKS', icon: 'check-square' },
@@ -2895,7 +2913,8 @@ export class ProfilClientComponent implements OnDestroy {
     this.clientPreviewFiles = files;
     // The phone first: most clients use the app (2026-12-20); « Ordinateur » stays one click away.
     this.clientPreviewDevice = 'mobile';
-    this.clientPreviewSection = section;
+    // A part closed to the assistant opens the first one he may see (Équipe 2026-12-29).
+    this.clientPreviewSection = this.previewSectionOpen(section) ? section : this.clientPreviewMenu[0]?.key ?? 'settings';
     this.clientPreviewSidebarOpen = false;
     this.clientPreviewOpen = true;
     this.previewLogoFailed = false;
@@ -2914,6 +2933,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   setClientPreviewSection(section: ClientPreviewSection): void {
+    if (!this.previewSectionOpen(section)) return;
     this.clientPreviewSection = section;
     // As in the client app: the menu stays on a computer, the drawer closes on a phone.
     if (this.clientPreviewDevice === 'mobile') this.clientPreviewSidebarOpen = false;

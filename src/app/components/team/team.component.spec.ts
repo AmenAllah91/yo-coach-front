@@ -7,6 +7,7 @@ import { TeamComponent } from './team.component';
 describe('TeamComponent: the library box', () => {
   let api: any;
   let page: TeamComponent;
+  let confirm: jasmine.Spy;
   const member = (over = {}) => ({ id: 'm1', email: 'sami@team.test', firstName: 'Sami', lastName: null, scope: 'ALL', assignedClientIds: [],
     permissions: { TRAINING: 'EDIT' }, status: 'ACTIVE', ...over }) as any;
 
@@ -15,7 +16,8 @@ describe('TeamComponent: the library box', () => {
     api.invite.and.returnValue(of(member()));
     api.update.and.returnValue(of(member()));
     api.team.and.returnValue(of({ members: [], seats: { used: 1, limit: null } }));
-    TestBed.configureTestingModule({ providers: [{ provide: ConfirmDialogService, useValue: {} }] });
+    confirm = jasmine.createSpy('ask').and.returnValue(Promise.resolve(true));
+    TestBed.configureTestingModule({ providers: [{ provide: ConfirmDialogService, useValue: { ask: confirm } }] });
     page = TestBed.runInInjectionContext(() => new TeamComponent(api, {} as any, {} as any, { instant: (key: string) => key } as any, {} as any, {} as any));
   });
 
@@ -42,6 +44,52 @@ describe('TeamComponent: the library box', () => {
     expect(page.asksLibrary(page.draft!)).toBeTrue();
     page.draft!.permissions = { TRAINING: 'READ', NUTRITION: 'NONE', TRACKING: 'READ', PHOTOS: 'EDIT', CHAT: 'EDIT', NOTES: 'EDIT' };
     expect(page.asksLibrary(page.draft!)).toBeFalse();
+  });
+});
+
+/** Équipe 2026-12-29 (audit 11): the invite form. */
+describe('TeamComponent: the invite form', () => {
+  let api: any;
+  let page: TeamComponent;
+  let confirm: jasmine.Spy;
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj('TeamApiService', ['invite', 'team']);
+    api.invite.and.returnValue(of({}));
+    api.team.and.returnValue(of({ members: [], seats: { used: 1, limit: null } }));
+    confirm = jasmine.createSpy('ask').and.returnValue(Promise.resolve(false));
+    TestBed.configureTestingModule({ providers: [{ provide: ConfirmDialogService, useValue: { ask: confirm } }] });
+    page = TestBed.runInInjectionContext(() => new TeamComponent(api, {} as any, {} as any, { instant: (key: string) => key } as any, {} as any, {} as any));
+  });
+
+  it('starts with notes and messages in « Lecture », the rest in « Modification »', () => {
+    page.openInvite();
+    expect(page.draft!.permissions).toEqual({ TRAINING: 'EDIT', NUTRITION: 'EDIT', TRACKING: 'EDIT', PHOTOS: 'EDIT', CHAT: 'READ', NOTES: 'READ' });
+  });
+
+  it('asks before inviting with « Clients assignés » and no client', async () => {
+    page.openInvite();
+    page.draft!.email = 'sami@team.test';
+    expect(page.noClientChosen(page.draft!)).toBeTrue();
+    await page.save();
+    expect(confirm).toHaveBeenCalled();
+    expect(api.invite).not.toHaveBeenCalled();
+    page.draft!.assignedClientIds = ['c1'];
+    confirm.calls.reset();
+    await page.save();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(api.invite).toHaveBeenCalled();
+  });
+
+  it('Escape closes an untouched form, and asks when something was typed', async () => {
+    page.openInvite();
+    await page.requestCloseDraft();
+    expect(page.draft).toBeNull();
+    page.openInvite();
+    page.draft!.email = 'sami@';
+    await page.requestCloseDraft();
+    expect(confirm).toHaveBeenCalled();
+    expect(page.draft).not.toBeNull();
   });
 });
 

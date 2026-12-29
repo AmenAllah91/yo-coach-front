@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -7,9 +7,12 @@ import { FeatherModule } from 'angular-feather';
 import { AuthService } from 'app/config/auth.service';
 import { UsersService } from 'app/service/users.service';
 import { LanguageService } from 'app/service/language.service';
-import { TeamSpaceService } from 'app/service/team-space.service';
+import { TeamMe, TeamSpaceService } from 'app/service/team-space.service';
+import { TeamApiService } from 'app/service/team-api.service';
+import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
 import { ToastService } from 'app/service/toast.service';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { firstValueFrom } from 'rxjs';
 import {
   PasswordField,
   emailChangeCode,
@@ -24,8 +27,11 @@ import {
  * coach's there, so the assistant had nowhere to change his password or e-mail, nor to delete his account (Apple 5.1.1(v)).
  * Same look and same checks as Réglages › Compte. Every call is one of the account itself (« SOI » in the server's
  * team-routes.tsv: the team header is ignored): /api/users/me/change-password, /api/users/me/email-code,
- * /api/users/me/email and DELETE /api/users/me. The names come from the sign-in token (no call); changing them needs
- * PUT /api/users/{id}, which is not one of these, so they are shown only. The language is the header's globe.
+ * /api/users/me/email and DELETE /api/users/me. The language is the header's globe.
+ *
+ * Équipe 2026-12-29: the first and last name can be changed (PUT /api/users/me/names, the account itself), and the
+ * assistant can leave the team he works in (DELETE /api/team/me/{ownerId}). No photo: an assistant has none. Also shown
+ * inside « L'espace de … n'est pas disponible » ([embedded]) when the head coach's account is blocked.
  */
 @Component({
   selector: 'app-team-account',
@@ -42,10 +48,24 @@ export class TeamAccountComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   private readonly location = inject(Location);
+  private readonly teamApi = inject(TeamApiService);
   readonly teamSpace = inject(TeamSpaceService);
+  /** Inside another page (the head coach's space unavailable): « ← » goes back to it instead of the browser history. */
+  @Input() embedded = false;
+  @Output() back = new EventEmitter<void>();
 
   username = '';
-  fullName = '';
+  /** The names saved, and the ones in the fields. */
+  savedFirstName = '';
+  savedLastName = '';
+  firstName = '';
+  lastName = '';
+  namesServerError = '';
+  savingNames = false;
+  /** « Quitter l'équipe de … »: the question window, and the call on its way. */
+  showLeaveModal = false;
+  leaving = false;
+  leaveError = '';
   /** The address in use, and the one in the field. */
   savedEmail = '';
   email = '';
@@ -73,7 +93,8 @@ export class TeamAccountComponent implements OnInit, OnDestroy {
     const account = await this.auth.getCurrentUserDetails();
     if (!account) return;
     this.username = account.username;
-    this.fullName = [account.firstName, account.lastName].filter(Boolean).join(' ') || account.username;
+    this.savedFirstName = this.firstName = account.firstName;
+    this.savedLastName = this.lastName = account.lastName;
     this.savedEmail = account.email;
     this.email = account.email;
   }
@@ -87,7 +108,99 @@ export class TeamAccountComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    this.location.back();
+    if (this.embedded) this.back.emit();
+    else this.location.back();
+  }
+
+  // ── Names (Équipe 2026-12-29): PUT /api/users/me/names, then the menu shows the new name ──
+
+  get namesChanged(): boolean {
+    return this.firstName.trim() !== this.savedFirstName.trim() || this.lastName.trim() !== this.savedLastName.trim();
+  }
+
+  /** Same rule as the server: a first name, and at most 100 characters each. */
+  get namesError(): string {
+    if (this.namesServerError) return this.namesServerError;
+    if (!this.namesChanged) return '';
+    const first = this.firstName.trim();
+    return !first || first.length > 100 || this.lastName.trim().length > 100
+      ? this.translate.instant('COACH_TEAM_ACCOUNT_NAMES_INVALID') : '';
+  }
+
+  cancelNames(): void {
+    this.firstName = this.savedFirstName;
+    this.lastName = this.savedLastName;
+    this.namesServerError = '';
+  }
+
+  saveNames(): void {
+    if (!this.namesChanged || this.savingNames || this.namesError) return;
+    this.savingNames = true;
+    this.namesServerError = '';
+    this.users.updateMyNames(this.firstName.trim(), this.lastName.trim()).subscribe({
+      next: (user) => {
+        this.savingNames = false;
+        this.savedFirstName = this.firstName = (user?.firstName ?? this.firstName.trim()) || '';
+        this.savedLastName = this.lastName = (user?.lastName ?? this.lastName.trim()) || '';
+        this.teamSpace.accountName.set([this.savedFirstName, this.savedLastName].filter(Boolean).join(' ') || this.username);
+        // The sign-in token carries the names: a new one is asked so the other pages read them too.
+        void this.auth.keycloak.updateToken(-1).catch(() => false);
+        this.toast.success(this.translate.instant('COACH_TEAM_ACCOUNT_NAMES_SAVED'));
+      },
+      error: (error) => {
+        this.savingNames = false;
+        this.namesServerError = this.translate.instant(error?.error?.code === 'ACCOUNT_NAMES_INVALID'
+          ? 'COACH_TEAM_ACCOUNT_NAMES_INVALID' : 'COACH_TEAM_ACCOUNT_NAMES_ERROR');
+      },
+    });
+  }
+
+  // ── Leaving the team (Équipe 2026-12-29): DELETE /api/team/me/{ownerId}, then another space ──
+
+  /** In a team space only: the team he works in right now. */
+  get canLeave(): boolean {
+    return !!this.teamSpace.ownerId();
+  }
+
+  requestLeave(): void {
+    if (this.leaving) return;
+    this.leaveError = '';
+    this.showLeaveModal = true;
+  }
+
+  closeLeaveModal(): void {
+    if (!this.leaving) this.showLeaveModal = false;
+  }
+
+  async confirmLeave(): Promise<void> {
+    const ownerId = this.teamSpace.ownerId();
+    if (!ownerId || this.leaving) return;
+    this.leaving = true;
+    this.leaveError = '';
+    try {
+      await firstValueFrom(this.teamApi.leave(ownerId), { defaultValue: undefined });
+    } catch (error: any) {
+      // Already out of the team (404): the same as a success.
+      if (error?.status !== 404) {
+        this.leaving = false;
+        this.leaveError = this.translate.instant('COACH_TEAM_LEAVE_ERROR');
+        return;
+      }
+    }
+    let me: TeamMe | null = null;
+    try {
+      me = await firstValueFrom(this.teamApi.me());
+      this.teamSpace.setMe(me);
+    } catch {
+      me = null; // the page load decides (teamSpaceGuard): own space, first team, or « no team »
+    }
+    const next = me?.teams.find((team) => team.ownerId !== ownerId) ?? null;
+    if (me && !me.ownSpace && !next) {
+      this.teamSpace.open(null, '/team/none');
+      return;
+    }
+    TeamRightsWatchService.noticeAfterReload('COACH_TEAM_LEFT_DONE');
+    this.teamSpace.open(me && !me.ownSpace && next ? next.ownerId : null, '/');
   }
 
   // ── E-mail: a code goes to the new address, the window changes it once the code is typed (as in Réglages) ──

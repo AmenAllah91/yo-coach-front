@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter, HostListener, effect, inject, untracked } from '@angular/core';
 import { FoundingWelcomeService } from '@shared/components/founding-welcome/founding-welcome.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
@@ -112,6 +112,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   private foundingWelcome = inject(FoundingWelcomeService);
   private clientTheme = inject(ClientThemeService);
+  /**
+   * Équipe 2026-12-29: in a team space, rights read again while the assistant works (TeamRightsWatchService) change the
+   * menu at once, and a name changed in « Mon compte » shows at the bottom of the menu without reloading.
+   */
+  private readonly teamWatch = effect(() => {
+    this.teamSpace.me();
+    const name = this.teamSpace.accountName();
+    untracked(() => {
+      if (name) this.userFullName = name;
+      if (this.roles.length && this.teamSpace.isTeamSpace()) void this.initializeSidebar();
+    });
+  });
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
