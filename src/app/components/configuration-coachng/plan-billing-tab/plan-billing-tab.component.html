@@ -24,6 +24,7 @@
         <div class="plan__name-row">
           <h3 class="plan__name">{{ isInvited ? ('SUB_STATUS_INVITED' | translate) : (state.planName || '—') }}</h3>
           <span *ngIf="!isInvited" class="bx-pill" [ngClass]="'bx-pill--' + statusTone">{{ statusLabelKey | translate }}</span>
+          <span *ngIf="offeredUntil" class="bx-pill bx-pill--plain">{{ 'BILLING_OFFERED_UNTIL' | translate: { date: offeredUntil } }}</span>
           <span *ngIf="isTrial && !isInvited && state.trialDaysLeft != null" class="bx-pill bx-pill--plain">{{ 'BILLING_TRIAL_DAYS_LEFT' | translate: { count: state.trialDaysLeft } }}</span>
         </div>
         <p *ngIf="priceLine as p" class="plan__price">
@@ -35,7 +36,7 @@
         <button *ngIf="lateInvoice as late" type="button" class="bx-btn bx-btn--primary" [disabled]="payingInvoiceId != null" (click)="pay(late)">
           <i-feather name="lock"></i-feather>{{ 'CHANGE_PLAN_PAY_AMOUNT' | translate: { amount: money(late.amount, late.currency) } }}
         </button>
-        <button *ngIf="canUpgradeToPaid" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ 'UPGRADE_TO_PAID_PLAN' | translate }}</button>
+        <button *ngIf="canUpgradeToPaid" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ (isInvited ? 'NOTICE_CHOOSE_PLAN' : 'UPGRADE_TO_PAID_PLAN') | translate }}</button>
         <button *ngIf="isReadOnly" type="button" class="bx-btn bx-btn--primary" (click)="reactivate()">{{ 'BANNER_REACTIVATE' | translate }}</button>
         <button *ngIf="canChangePlan" type="button" class="bx-btn" [disabled]="busy" (click)="changePlan()">{{ 'MY_SUB_CHANGE_PLAN' | translate }}</button>
         <button *ngIf="canResume" type="button" class="bx-btn bx-btn--primary" [disabled]="busy" (click)="resume()">{{ 'MY_SUB_RESUME' | translate }}</button>
@@ -74,7 +75,7 @@
     </div>
 
     <div *ngIf="isInvited" class="plan__notes">
-      <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ 'BILLING_INVITED_NOTE' | translate }}</p></div>
+      <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ invitedNoteKey | translate: { date: offeredUntil } }}</p></div>
     </div>
 
     <div *ngIf="isReadOnly || (state.planArchived && !isInvited) || guaranteedLine || pendingChange || (canChangePlan && state.suggestedDowngrade) || actionError || actionNotice" class="plan__notes">

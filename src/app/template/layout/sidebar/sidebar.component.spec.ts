@@ -127,6 +127,19 @@ describe('SidebarComponent upgrade card (SUB-21, 2026-12-19)', () => {
     expect(read('upgradeUrgent', null, { count: 3, max: 3 })).toBeTrue();
     expect(read('upgradeUrgent', null, { count: 9, max: null })).toBeFalse();
   });
+
+  it('official launch (2026-12-29): an invited coach counts the days of his offered access', () => {
+    const offered = (name: string, offeredDaysLeft: number | null): any =>
+      Object.getOwnPropertyDescriptor(SidebarComponent.prototype, name)!.get!.call({ trialDaysLeft: null, freePlanUsage: null, offeredDaysLeft });
+    expect(offered('upgradeLabelKey', 12)).toBe('SIDEBAR_OFFERED_ACCESS');
+    expect(offered('upgradeValueKey', 12)).toBe('SIDEBAR_TRIAL_DAYS_LEFT');
+    expect(offered('upgradeValueKey', 1)).toBe('SIDEBAR_TRIAL_LAST_DAY');
+    expect(offered('upgradeValueKey', 0)).toBe('SIDEBAR_OFFERED_ENDED');
+    expect(offered('upgradeDaysLeft', 12)).toBe(12);
+    expect(offered('upgradeUrgent', 2)).toBeTrue();
+    expect(offered('upgradeMeter', 12)).toBeNull();
+    expect(offered('upgradeDaysLeft', null)).toBeNull(); // before the launch, or no end: no card
+  });
 });
 
 describe('SidebarComponent in a team space (TEAM-10)', () => {

@@ -11,7 +11,7 @@ import Swal from 'sweetalert2';
 import { CoachBillingService } from 'app/service/coach-billing.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import { CoachInvoice } from 'app/models/coach-invoice.model';
-import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd, isInvitedCoach } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, GUARANTEE_ZONE, cardExpiry, cardLabel, guaranteedPriceOf, indicativeUsd, invitedAfterLaunch, isInvitedCoach, offeredLastDay } from 'app/models/coach-subscription-state.model';
 import { CHECKOUT_PATH } from 'app/template/layout/sidebar/sidebar.component';
 import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
@@ -232,7 +232,25 @@ export class MySubscriptionComponent implements OnInit, OnDestroy {
    * invited coach (2026-12-20): no plan, no price while the invitation runs.
    */
   get canUpgradeToPaid(): boolean {
-    return !this.isInvited && (this.isTrial || this.isFreePlan);
+    // 2026-12-29: after the official launch an invited coach sees the plans and can subscribe before his last day.
+    if (this.isInvited) return this.invitedLaunched;
+    return this.isTrial || this.isFreePlan;
+  }
+
+  /** 2026-12-29: YoCoach is officially launched and the coach is invited: his last day and the plans are shown. */
+  get invitedLaunched(): boolean {
+    return invitedAfterLaunch(this.state);
+  }
+
+  /** The last day of the offered access (dd/MM/yyyy) once launched, '' without end or before the launch. */
+  get offeredUntil(): string {
+    return this.invitedLaunched ? MySubscriptionComponent.formatDay(offeredLastDay(this.state)) : '';
+  }
+
+  /** The note under « Invité »: nothing to pay (before the launch), until when and what then (after). */
+  get invitedNoteKey(): string {
+    if (!this.invitedLaunched) return 'BILLING_INVITED_NOTE';
+    return this.offeredUntil ? 'BILLING_INVITED_UNTIL_NOTE' : 'BILLING_INVITED_NO_END_NOTE';
   }
 
   /**
