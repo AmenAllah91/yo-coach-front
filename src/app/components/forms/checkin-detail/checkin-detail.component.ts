@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
+import { FenkoAskButtonComponent } from 'app/components/yomate/fenko-ask-button.component';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 import { Answer, AnswerPhoto, QuestionType, Submission } from '../../../models/forms.model';
@@ -54,7 +55,7 @@ export interface CheckinReviewed { updated: FormAssignment; goNext: boolean; }
 @Component({
   selector: 'app-checkin-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, CheckinPhotosComponent, CheckinPhotosCompareComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, SectionLoaderComponent, CheckinPhotosComponent, CheckinPhotosCompareComponent, FenkoAskButtonComponent],
   templateUrl: './checkin-detail.component.html',
   styleUrl: './checkin-detail.component.scss',
 })
@@ -66,6 +67,8 @@ export class CheckinDetailComponent implements OnChanges, OnDestroy {
   @Input() preview: CheckinPreview | null | undefined;
   /** Another check-in waits to be reviewed after this one. */
   @Input() hasNext = false;
+  /** 2026-12-29 (Fenko lot 2): the client's name, for « Réponses de Sami » above Fenko's box (the server reads it again). */
+  @Input() clientName: string | null = null;
   @Output() reviewed = new EventEmitter<CheckinReviewed>();
   /** « Suivant à traiter » on a check-in already reviewed (or not answered yet). */
   @Output() next = new EventEmitter<void>();

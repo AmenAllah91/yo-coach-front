@@ -82,6 +82,66 @@ export interface YoMateTurn {
   at: string;
   /** Audit 2026-12-28: the coach reported this answer of Fenko. */
   reported?: boolean | null;
+  /** 2026-12-29 (lot 2), coach's message: the page the coach wrote from (client file, program, answers). */
+  place?: YoMatePlace | null;
+  /** 2026-12-29 (lot 2), coach's message: « Créer » pressed on the price card. */
+  confirmed?: boolean;
+  /** 2026-12-29 (lot 2), Fenko's answer: what it made, as cards with « Ouvrir »; missing in older answers. */
+  results?: YoMateResult[];
+  /** 2026-12-29 (lot 2), Fenko's answer: the price shown before a big job. */
+  proposal?: YoMateProposal | null;
+}
+
+/** 2026-12-29 (lot 2): the page the chat was opened from; sent with the next message. */
+export interface YoMatePlaceInput {
+  kind: 'CLIENT' | 'PROGRAM' | 'MEAL_PLAN' | 'CHECK_IN';
+  id: string;
+  /** Shown above the box only (« Fiche de Sami »); never sent: the server reads the name itself. */
+  label?: string | null;
+}
+
+export interface YoMatePlace {
+  kind: 'CLIENT' | 'PROGRAM' | 'MEAL_PLAN' | 'CHECK_IN';
+  id: string;
+  name: string | null;
+  clientId: string | null;
+  clientName: string | null;
+}
+
+/** Something Fenko made, as its card shows it (2026-12-29). Only what is known is filled. */
+export interface YoMateResult {
+  kind: 'WORKOUT' | 'MEAL_PLAN' | 'CHECK_IN' | 'WEBSITE' | 'BRANDING' | 'CONTACT_FORM';
+  id?: string | null;
+  name?: string | null;
+  subtitle?: string | null;
+  weeks?: number | null;
+  daysPerWeek?: number | null;
+  exercises?: number | null;
+  kcal?: number | null;
+  questions?: number | null;
+  form?: 'CONTACT' | 'APPLICATION' | null;
+  colors?: string[];
+  image?: string | null;
+}
+
+/** The price card before a big job (2026-12-29). */
+export interface YoMateProposal {
+  job: string;
+  what: string;
+  credits: number;
+}
+
+/** « Ce que Fenko sait de vous » (2026-12-29). {@code saved} false: filled from the sign-up. */
+export interface YoMateProfile {
+  specialty: string | null;
+  clients: string | null;
+  place: string | null;
+  tone: string | null;
+  equipment: string | null;
+  offers: string | null;
+  other: string | null;
+  saved?: boolean;
+  updatedAt?: string | null;
 }
 
 export interface YoMateConversation {
@@ -114,6 +174,8 @@ export interface YoMateSummary {
   id: string;
   title: string;
   updatedAt: string;
+  /** 2026-12-29: what it is about (its icon): PROGRAM, MEAL_PLAN, CHECK_IN, WEBSITE, BRANDING, CONTACT_FORM... */
+  topic?: string | null;
 }
 
 /**
@@ -169,6 +231,11 @@ export class YoMateService {
   readonly open = signal(false);
   /** A first message to put in the box when the chat opens (a suggestion of the dashboard card). */
   readonly draft = signal('');
+  /**
+   * 2026-12-29 (lot 2): the page the chat was opened from (a client's file, a program, answers); sent with the next
+   * message, then forgotten (Fenko keeps it with that message).
+   */
+  readonly place = signal<YoMatePlaceInput | null>(null);
   /** 2026-12-27: the packs of credits are shown in the chat (the « Acheter des crédits » button, the payment return page). */
   readonly showPacks = signal(false);
   /**
@@ -195,8 +262,9 @@ export class YoMateService {
 
   constructor(private http: HttpClient) {}
 
-  openChat(suggestion = ''): void {
+  openChat(suggestion = '', place: YoMatePlaceInput | null = null): void {
     if (suggestion) this.draft.set(suggestion);
+    this.place.set(place);
     this.open.set(true);
   }
 
@@ -243,8 +311,11 @@ export class YoMateService {
 
   // Audit 2026-12-28: the chat shows its own messages for these calls (no red toast of the site on top of them).
 
-  list(): Observable<YoMateSummary[]> {
-    return this.http.get<YoMateSummary[]>(`${this.base}/conversations`, QUIET);
+  /** {@code search} (2026-12-29): only the conversations that hold these words. */
+  list(search = ''): Observable<YoMateSummary[]> {
+    const q = search.trim();
+    return this.http.get<YoMateSummary[]>(`${this.base}/conversations`,
+      q ? { ...QUIET, params: { q } } : QUIET);
   }
 
   get(id: string): Observable<YoMateConversation> {
@@ -256,14 +327,30 @@ export class YoMateService {
    * the coach sends the same message again after a network error, so it is never answered nor paid twice.
    */
   start(text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = [],
-        requestId?: string): Observable<YoMateConversation> {
-    return this.http.post<YoMateConversation>(`${this.base}/conversations`, { text, photos, lang, files, requestId }, QUIET);
+        requestId?: string, place?: YoMatePlaceInput | null): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations`,
+      { text, photos, lang, files, requestId, ...placeOf(place) }, QUIET);
   }
 
   send(id: string, text: string, photos: YoMatePhotoInput[], lang?: string, files: YoMateFileInput[] = [],
-       requestId?: string): Observable<YoMateConversation> {
+       requestId?: string, place?: YoMatePlaceInput | null): Observable<YoMateConversation> {
     return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
-      { text, photos, lang, files, requestId }, QUIET);
+      { text, photos, lang, files, requestId, ...placeOf(place) }, QUIET);
+  }
+
+  /** « Créer » on the price card (2026-12-29): the server writes the message; it costs no credit, only the job does. */
+  confirm(id: string, lang?: string, requestId?: string): Observable<YoMateConversation> {
+    return this.http.post<YoMateConversation>(`${this.base}/conversations/${encodeURIComponent(id)}/messages`,
+      { text: '', photos: [], lang, files: [], requestId, confirm: true }, QUIET);
+  }
+
+  /** « Ce que Fenko sait de vous » (2026-12-29); before anything is saved, what the sign-up says, in {@code lang}. */
+  profile(lang?: string): Observable<YoMateProfile> {
+    return this.http.get<YoMateProfile>(`${this.base}/profile`, lang ? { ...QUIET, params: { lang } } : QUIET);
+  }
+
+  saveProfile(profile: YoMateProfile): Observable<YoMateProfile> {
+    return this.http.put<YoMateProfile>(`${this.base}/profile`, profile, QUIET);
   }
 
   /** The coach reports an answer of Fenko (audit 2026-12-28); {@code turn}: its place in the conversation. */
@@ -294,6 +381,11 @@ export class YoMateService {
 }
 
 const QUIET = { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } };
+
+/** The page sent with a message: its kind and id only (2026-12-29). */
+function placeOf(place?: YoMatePlaceInput | null): { place?: { kind: string; id: string } } {
+  return place?.kind && place.id ? { place: { kind: place.kind, id: place.id } } : {};
+}
 
 /** An id for one message of the coach (audit 2026-12-28), kept when the same message is sent again. */
 export function newRequestId(): string {

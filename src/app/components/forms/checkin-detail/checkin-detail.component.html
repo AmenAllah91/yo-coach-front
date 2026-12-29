@@ -26,6 +26,12 @@
     </div>
   </div>
 
+  <!-- 2026-12-29 (Fenko lot 2): « Résumer les réponses », Fenko knows which answers. -->
+  <div class="cd-fenko" *ngIf="showsAnswers">
+    <app-fenko-ask-button label="YOMATE.ASK_SUMMARY" request="YOMATE.SUGGEST_SUMMARY" [inline]="true"
+      [place]="{ kind: 'CHECK_IN', id: assignment.id, label: clientName }"></app-fenko-ask-button>
+  </div>
+
   <div class="cd-questions">
     <div *ngFor="let q of detail.questions; let i = index" class="cd-q" [class.cd-q--block]="isBlock(q)">
       <div class="cd-q__label">

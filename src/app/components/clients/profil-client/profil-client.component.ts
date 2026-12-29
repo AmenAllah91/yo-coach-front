@@ -23,6 +23,7 @@ import { ModalAssignToclientComponent } from '../modal-assign-toclient/modal-ass
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
 import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
+import { FenkoAskButtonComponent, FenkoAskChoice } from 'app/components/yomate/fenko-ask-button.component';
 import {
   AssignmentsApiService, CHECKIN_HAS_ANSWERS, checkinHasAnswers, CheckinBulkResult, correctionPending, FormAssignment,
 } from '../../forms/services/assignments-api.service';
@@ -164,7 +165,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent,
+  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent, FenkoAskButtonComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -464,6 +465,12 @@ export class ProfilClientComponent implements OnDestroy {
 
   userid = sessionStorage.getItem('userId');
   clientId: string = '';
+  /** 2026-12-29 (Fenko lot 2): what Fenko is asked from the client's file. */
+  readonly fenkoClientChoices: FenkoAskChoice[] = [
+    { label: 'YOMATE.ASK_CLIENT_REVIEW', request: 'YOMATE.SUGGEST_CLIENT_REVIEW' },
+    { label: 'YOMATE.ASK_CLIENT_MESSAGE', request: 'YOMATE.SUGGEST_CLIENT_MESSAGE_FOR' },
+    { label: 'YOMATE.ASK_CLIENT_ADAPT', request: 'YOMATE.SUGGEST_CLIENT_ADAPT' },
+  ];
   /** « Suivi du programme »: the table shown (planned against done). */
   trackingTab: 'workouts' | 'nutrition' = 'workouts';
   client!: Client;

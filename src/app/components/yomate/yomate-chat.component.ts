@@ -8,8 +8,9 @@ import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
 import {
-  YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePack, YoMatePhotoInput, YoMateService, YoMateStatus,
-  YoMateSummary, YoMateTurn, fileToBase64, newRequestId,
+  YoMateClientMessage, YoMateConversation, YoMateFileInput, YoMatePack, YoMatePhotoInput, YoMatePlaceInput,
+  YoMateProfile, YoMateProposal, YoMateResult, YoMateService, YoMateStatus, YoMateSummary, YoMateTurn, fileToBase64,
+  newRequestId,
 } from 'app/service/yomate.service';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from 'app/shared/website-photo';
 import { YoMatePosterComponent } from './yomate-poster.component';
@@ -72,6 +73,52 @@ const MAX_TEXT = 2000;
 const SHOW_LENGTH_FROM = 1600;
 /** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
+/** 2026-12-29 (lot 2): the search waits this long after the last key. */
+const SEARCH_WAIT_MS = 300;
+
+/** 2026-12-29 (lot 2): one card of what Fenko made, as the chat shows it. */
+export interface FenkoCard {
+  result: YoMateResult;
+  /** What it is (« Programme d'entraînement »): a translation key. */
+  kind: string;
+  name: string | null;
+  /** The facts under the name (« 8 semaines », « 3 jours / semaine »): translation keys with their count. */
+  facts: { key: string; count: number }[];
+  colors: string[];
+}
+
+/** 2026-12-29 (lot 2): the conversations by age: today, the last 7 days, older. */
+export interface FenkoHistoryGroup {
+  key: 'YOMATE.HISTORY_TODAY' | 'YOMATE.HISTORY_WEEK' | 'YOMATE.HISTORY_OLDER';
+  items: YoMateSummary[];
+}
+
+export function groupHistory(list: YoMateSummary[], now: Date): FenkoHistoryGroup[] {
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const weekStart = startOfToday - 6 * 24 * 60 * 60 * 1000;
+  const groups: FenkoHistoryGroup[] = [
+    { key: 'YOMATE.HISTORY_TODAY', items: [] }, { key: 'YOMATE.HISTORY_WEEK', items: [] },
+    { key: 'YOMATE.HISTORY_OLDER', items: [] },
+  ];
+  const sorted = [...list].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+  for (const item of sorted) {
+    const at = item.updatedAt ? new Date(item.updatedAt).getTime() : 0;
+    groups[at >= startOfToday ? 0 : at >= weekStart ? 1 : 2].items.push(item);
+  }
+  return groups.filter((g) => g.items.length);
+}
+
+/** The fields of « Ce que Fenko sait de vous », in order. */
+const PROFILE_FIELDS: { key: keyof YoMateProfile; label: string; hint: string; long?: boolean }[] = [
+  { key: 'specialty', label: 'YOMATE.PROFILE_SPECIALTY', hint: 'YOMATE.PROFILE_SPECIALTY_HINT' },
+  { key: 'clients', label: 'YOMATE.PROFILE_CLIENTS', hint: 'YOMATE.PROFILE_CLIENTS_HINT' },
+  { key: 'place', label: 'YOMATE.PROFILE_PLACE', hint: 'YOMATE.PROFILE_PLACE_HINT' },
+  { key: 'tone', label: 'YOMATE.PROFILE_TONE', hint: 'YOMATE.PROFILE_TONE_HINT' },
+  { key: 'equipment', label: 'YOMATE.PROFILE_EQUIPMENT', hint: 'YOMATE.PROFILE_EQUIPMENT_HINT' },
+  { key: 'offers', label: 'YOMATE.PROFILE_OFFERS', hint: 'YOMATE.PROFILE_OFFERS_HINT', long: true },
+  { key: 'other', label: 'YOMATE.PROFILE_OTHER', hint: 'YOMATE.PROFILE_OTHER_HINT', long: true },
+];
+const PROFILE_MAX = 300;
 
 /**
  * Fenko (2026-12-25): the chat of YoCoach, always at hand. A button at the bottom right opens it over any page; the
@@ -105,6 +152,19 @@ export class YoMateChatComponent implements OnDestroy {
   conversation: YoMateConversation | null = null;
   history: YoMateSummary[] = [];
   showHistory = false;
+  /** 2026-12-29 (lot 2): the list by age, and what the coach searches in it. */
+  historyGroups: FenkoHistoryGroup[] = [];
+  historySearch = '';
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 2026-12-29 (lot 2): « Ce que Fenko sait de vous ». */
+  showProfile = false;
+  profile: YoMateProfile | null = null;
+  profileBusy = false;
+  profileSaved = false;
+  profileError = '';
+  readonly profileFields = PROFILE_FIELDS;
+  readonly profileMax = PROFILE_MAX;
+  private readonly cardsCache = new WeakMap<YoMateTurn, FenkoCard[]>();
   text = '';
   readonly maxText = MAX_TEXT;
   /**
@@ -395,6 +455,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   openPacks(): void {
     this.showHistory = false;
+    this.showProfile = false;
     this.packError = '';
     this.yomate.showPacks.set(true);
     this.loadPacks();
@@ -519,15 +580,84 @@ export class YoMateChatComponent implements OnDestroy {
   openHistory(): void {
     this.showHistory = !this.showHistory;
     if (this.showHistory) {
+      this.showProfile = false;
       this.yomate.showPacks.set(false);
-      this.yomate.list().subscribe({ next: (list) => (this.history = list), error: () => (this.history = []) });
+      this.historySearch = '';
+      this.loadHistory('');
     }
+  }
+
+  /** 2026-12-29 (lot 2): the words typed in the search; the list is asked again once the coach stops typing. */
+  onSearch(value: string): void {
+    this.historySearch = value;
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.loadHistory(value), SEARCH_WAIT_MS);
+  }
+
+  private loadHistory(search: string): void {
+    this.yomate.list(search).subscribe({
+      next: (list) => {
+        if (search.trim() !== this.historySearch.trim()) return; // an older search answered late
+        this.history = list ?? [];
+        this.historyGroups = groupHistory(this.history, new Date());
+      },
+      error: () => {
+        this.history = [];
+        this.historyGroups = [];
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ « Ce que Fenko sait de vous » (2026-12-29)
+
+  openProfile(): void {
+    this.showProfile = !this.showProfile;
+    if (!this.showProfile) return;
+    this.showHistory = false;
+    this.yomate.showPacks.set(false);
+    this.profileSaved = false;
+    this.profileError = '';
+    this.profile = null;
+    this.yomate.profile(this.screenLang()).subscribe({
+      next: (p) => (this.profile = { ...p }),
+      error: () => (this.profileError = this.translate.instant('YOMATE.PROFILE_LOAD_ERROR')),
+    });
+  }
+
+  profileValue(key: keyof YoMateProfile): string {
+    const value = this.profile?.[key];
+    return typeof value === 'string' ? value : '';
+  }
+
+  setProfileValue(key: keyof YoMateProfile, value: string): void {
+    if (!this.profile) return;
+    this.profile = { ...this.profile, [key]: value };
+    this.profileSaved = false;
+  }
+
+  saveProfile(): void {
+    if (!this.profile || this.profileBusy) return;
+    this.profileBusy = true;
+    this.profileError = '';
+    const { specialty, clients, place, tone, equipment, offers, other } = this.profile;
+    this.yomate.saveProfile({ specialty, clients, place, tone, equipment, offers, other }).subscribe({
+      next: (p) => {
+        this.profile = { ...p };
+        this.profileBusy = false;
+        this.profileSaved = true;
+      },
+      error: () => {
+        this.profileBusy = false;
+        this.profileError = this.translate.instant('YOMATE.PROFILE_ERROR');
+      },
+    });
   }
 
   newConversation(focus = true): void {
     this.stopPolling();
     this.conversation = null;
     this.showHistory = false;
+    this.showProfile = false;
     this.yomate.showPacks.set(false);
     this.error = '';
     if (focus) setTimeout(() => this.box?.nativeElement.focus(), 0);
@@ -754,8 +884,11 @@ export class YoMateChatComponent implements OnDestroy {
     const text = this.text.trim();
     this.sending = true;
     this.error = '';
+    const placeShown = this.yomate.place();
     this.outgoing = {
       role: 'coach', text, actions: [], error: false, at: new Date().toISOString(),
+      place: placeShown ? { kind: placeShown.kind, id: placeShown.id, name: placeShown.label ?? null, clientId: null,
+        clientName: placeShown.kind === 'CHECK_IN' ? placeShown.label ?? null : null } : null,
       photos: this.photos.map((p, i) => ({ id: `new${i}`, url: p.thumb, name: p.file.name })),
       files: this.files.map((f, i) => ({ id: `newfile${i}`, name: f.name, kind: fileKindOf(f) === 'PDF' ? 'PDF' : 'TEXT' })),
     };
@@ -781,11 +914,14 @@ export class YoMateChatComponent implements OnDestroy {
     // Audit 2026-12-28: the same id when the same message is sent again after a network error (never paid twice).
     const requestId = this.retry && this.retry.text === text ? this.retry.id : newRequestId();
     this.retry = null;
+    // 2026-12-29 (lot 2): the page the chat was opened from goes with this message, then is forgotten
+    const place = this.yomate.place();
     const request = this.conversation
-      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang(), files, requestId)
-      : this.yomate.start(text, photos, this.screenLang(), files, requestId);
+      ? this.yomate.send(this.conversation.id, text, photos, this.screenLang(), files, requestId, place)
+      : this.yomate.start(text, photos, this.screenLang(), files, requestId, place);
     request.subscribe({
       next: (c) => {
+        if (place && this.yomate.place() === place) this.yomate.place.set(null);
         this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
         this.photos = [];
         const cost = this.messageCost + this.fileParts(files, c) * this.fileCost;
@@ -929,7 +1065,9 @@ export class YoMateChatComponent implements OnDestroy {
   /** The buttons under an answer: open what Fenko made (program, meal plan, questionnaire) or apply it. */
   links(turn: YoMateTurn): { key: string; path: string[] }[] {
     const links: { key: string; path: string[] }[] = [];
+    const carded = cardedActions(turn); // 2026-12-29 (lot 2): what a card already opens has no button
     for (const action of turn.actions ?? []) {
+      if (carded.has(action)) continue;
       const [kind, id] = action.split(/:(.*)/s);
       if (kind === 'WORKOUT' && id) links.push({ key: 'YOMATE.OPEN_WORKOUT', path: ['/workout/edit-workout', id] });
       else if (kind === 'MEAL_PLAN' && id) links.push({ key: 'YOMATE.OPEN_MEAL_PLAN', path: ['/nutrition/create-full-plan', id] });
@@ -944,6 +1082,101 @@ export class YoMateChatComponent implements OnDestroy {
       // 2026-12-27: CREDITS gives no button here: « Acheter des crédits » is at the top of the chat
     }
     return links;
+  }
+
+  // ------------------------------------------------------------------ cards and the price card (2026-12-29, lot 2)
+
+  /** The website button, when no card of the website shows it. */
+  websiteButton(turn: YoMateTurn): boolean {
+    return (turn.actions ?? []).includes('WEBSITE') && !cardedActions(turn).has('WEBSITE');
+  }
+
+  /** What Fenko made in this answer, as cards (kept per answer). */
+  cards(turn: YoMateTurn): FenkoCard[] {
+    let cards = this.cardsCache.get(turn);
+    if (!cards) {
+      cards = (turn.results ?? []).filter((r) => RESULT_KINDS[r.kind]).map((r) => cardOf(r));
+      this.cardsCache.set(turn, cards);
+    }
+    return cards;
+  }
+
+  openResult(result: YoMateResult): void {
+    switch (result.kind) {
+      case 'WEBSITE': this.openWebsite(); return;
+      case 'WORKOUT': if (result.id) this.openLink(['/workout/edit-workout', result.id]); return;
+      case 'MEAL_PLAN': if (result.id) this.openLink(['/nutrition/create-full-plan', result.id]); return;
+      case 'CHECK_IN': if (result.id) this.openLink(['/forms', result.id, 'edit']); return;
+      case 'BRANDING': this.openLink(['/theme']); return;
+      case 'CONTACT_FORM': this.openLink(['/grow/contact-form']); return;
+    }
+  }
+
+  /** The price card can be answered: on the last answer, nothing pending, the conversation not full. */
+  canConfirm(index: number): boolean {
+    const turns = this.conversation?.turns ?? [];
+    return !!this.conversation && index === turns.length - 1 && !!turns[index]?.proposal && !this.waiting
+      && !this.conversation.full && this.usable && !this.needsAgreement;
+  }
+
+  /** « Créer »: the job is made; this message costs no credit (only the job does). */
+  confirmProposal(proposal: YoMateProposal): void {
+    const id = this.conversation?.id;
+    if (!id || this.waiting) return;
+    this.sending = true;
+    this.error = '';
+    this.outgoing = {
+      role: 'coach', text: this.translate.instant('YOMATE.PROPOSAL_CREATE_TEXT', { what: proposal.what }), actions: [],
+      error: false, at: new Date().toISOString(), photos: [], files: [], confirmed: true,
+    };
+    this.scrollDown();
+    this.yomate.confirm(id, this.screenLang(), newRequestId()).subscribe({
+      next: (c) => {
+        this.outgoing = null;
+        this.sending = false;
+        this.conversation = c;
+        this.scrollDown();
+        this.poll();
+      },
+      error: (e) => {
+        this.outgoing = null;
+        this.sending = false;
+        this.error = this.messageOf(e);
+      },
+    });
+  }
+
+  /** « Changer ma demande »: the coach writes what to change; nothing is sent. */
+  changeRequest(): void {
+    setTimeout(() => this.box?.nativeElement.focus(), 0);
+  }
+
+  /** The page the next message is about (« Fiche de Sami »), shown above the box. */
+  get place(): YoMatePlaceInput | null {
+    return this.yomate.place();
+  }
+
+  clearPlace(): void {
+    this.yomate.place.set(null);
+  }
+
+  /** The words of a page (« Fiche de Sami », « Programme « Full Body » »). */
+  placeText(kind: string | null | undefined, name: string | null | undefined): string {
+    const n = name?.trim();
+    switch (kind) {
+      case 'CLIENT': return n ? this.translate.instant('YOMATE.PLACE_CLIENT', { name: n }) : '';
+      case 'PROGRAM': return n ? this.translate.instant('YOMATE.PLACE_PROGRAM', { name: n }) : this.translate.instant('YOMATE.PLACE_THIS_PROGRAM');
+      case 'MEAL_PLAN': return n ? this.translate.instant('YOMATE.PLACE_MEAL_PLAN', { name: n }) : this.translate.instant('YOMATE.PLACE_THIS_MEAL_PLAN');
+      case 'CHECK_IN': return n ? this.translate.instant('YOMATE.PLACE_CHECK_IN', { name: n }) : this.translate.instant('YOMATE.PLACE_THESE_ANSWERS');
+      default: return '';
+    }
+  }
+
+  /** The page of a coach's message, as written under it. */
+  turnPlace(turn: YoMateTurn): string {
+    const p = turn.place;
+    if (!p) return '';
+    return this.placeText(p.kind, p.kind === 'CHECK_IN' ? p.clientName ?? p.name : p.name);
   }
 
   /** The posters of an answer ("POSTER:<id>"), drawn in the chat with a download button. */
@@ -1070,8 +1303,55 @@ export class YoMateChatComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.searchTimer) clearTimeout(this.searchTimer);
     if (this.guideTimer) clearTimeout(this.guideTimer);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
   }
+}
+
+/** 2026-12-29 (lot 2): the cards the chat knows, with what each is called. */
+const RESULT_KINDS: Record<string, string> = {
+  WORKOUT: 'YOMATE.RESULT_WORKOUT', MEAL_PLAN: 'YOMATE.RESULT_MEAL_PLAN', CHECK_IN: 'YOMATE.RESULT_CHECK_IN',
+  WEBSITE: 'YOMATE.RESULT_WEBSITE', BRANDING: 'YOMATE.RESULT_BRANDING', CONTACT_FORM: 'YOMATE.RESULT_CONTACT',
+};
+
+/** The actions of an answer that one of its cards opens (their old buttons are not shown again). */
+export function cardedActions(turn: YoMateTurn): Set<string> {
+  const carded = new Set<string>();
+  for (const r of turn.results ?? []) {
+    if (!RESULT_KINDS[r.kind]) continue;
+    if (r.kind === 'WORKOUT' || r.kind === 'MEAL_PLAN' || r.kind === 'CHECK_IN') {
+      if (r.id) carded.add(`${r.kind}:${r.id}`);
+    } else {
+      carded.add(r.kind);
+    }
+  }
+  return carded;
+}
+
+/** One result as its card shows it: a count of 1 says « 1 semaine », never « 1 semaines ». */
+export function cardOf(r: YoMateResult): FenkoCard {
+  const facts: { key: string; count: number }[] = [];
+  const add = (key: string, count: number | null | undefined) => {
+    if (count != null && count > 0) facts.push({ key: count === 1 ? `${key}_ONE` : key, count });
+  };
+  switch (r.kind) {
+    case 'WORKOUT':
+      add('YOMATE.FACT_WEEKS', r.weeks);
+      add('YOMATE.FACT_DAYS', r.daysPerWeek);
+      add('YOMATE.FACT_EXERCISES', r.exercises);
+      break;
+    case 'MEAL_PLAN':
+      add('YOMATE.FACT_WEEKS', r.weeks);
+      if (r.kcal) facts.push({ key: 'YOMATE.FACT_KCAL', count: Math.round(r.kcal / 10) * 10 });
+      break;
+    case 'CHECK_IN':
+    case 'CONTACT_FORM':
+      add('YOMATE.FACT_QUESTIONS', r.questions);
+      break;
+  }
+  const kind = r.kind === 'CONTACT_FORM' && r.form === 'APPLICATION' ? 'YOMATE.RESULT_APPLICATION' : RESULT_KINDS[r.kind];
+  const colors = (r.colors ?? []).filter((c) => /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 3);
+  return { result: r, kind, name: r.name?.trim() || null, facts, colors };
 }
