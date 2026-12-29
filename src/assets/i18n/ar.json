@@ -8985,7 +8985,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "برنامجك في مكتبتك، جاهز للإسناد.",
     "EXAMPLE_PROGRAM_NAME": "إنقاص الوزن · 3 حصص في الأسبوع",
     "EXAMPLE_TAG": "مثال",
-    "FREE_SITE": "مجانًا، دون أرصدة:"
+    "FREE_SITE": "مجانًا، دون أرصدة:",
+    "SUGGEST_CREATE_PROGRAM": "أنشئ لي برنامجًا تدريبيًا (عدد الأسابيع: {{weeks}})، 3 حصص في الأسبوع، لـ ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "أنشئ لي برنامجًا تدريبيًا لمدة أسبوع واحد، 3 حصص في الأسبوع، لـ "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "آخر زيارة",
@@ -9115,5 +9117,29 @@
   "INVITE_FENKO_PLUS": "+ {{count}} رصيد Fenko",
   "INVITE_FENKO_NOT_GIVEN": "لم تُمنح أرصدة Fenko: امنحها من صفحة المدرب.",
   "INVITE_WELCOME_FENKO": "+ {{count}} رصيد Fenko مُهدى، دون تاريخ انتهاء.",
-  "INVITE_GATE_GIFT_FENKO": "+ {{count}} رصيد Fenko مُهدى"
+  "INVITE_GATE_GIFT_FENKO": "+ {{count}} رصيد Fenko مُهدى",
+  "CLIENT_GLANCE_ADHERENCE": "الالتزام · 4 أسابيع",
+  "CLIENT_GLANCE_NOTHING_PLANNED": "لا شيء مخطط",
+  "CLIENT_GLANCE_TREND_UP": "في ارتفاع: {{previous}} % في الأسابيع الأربعة السابقة",
+  "CLIENT_GLANCE_TREND_DOWN": "في انخفاض: {{previous}} % في الأسابيع الأربعة السابقة",
+  "CLIENT_GLANCE_LAST_ACTIVITY": "آخر نشاط",
+  "CLIENT_GLANCE_CHECKINS": "الاستبيانات",
+  "CLIENT_GLANCE_TO_REVIEW_ONE": "1 للمراجعة",
+  "CLIENT_GLANCE_TO_REVIEW_MANY": "{{count}} للمراجعة",
+  "CLIENT_GLANCE_NEXT_SEND": "الإرسال التالي في {{date}}",
+  "CLIENT_GLANCE_NONE_PLANNED": "لا إرسال مبرمج",
+  "CLIENT_GLANCE_PAYMENT": "الدفع",
+  "CLIENT_GLANCE_PAID_UNTIL": "مدفوع حتى {{date}}",
+  "CLIENT_GLANCE_PAID_ENDED": "انتهى في {{date}}",
+  "CLIENT_GLANCE_PAYMENT_PENDING": "في الانتظار",
+  "CLIENT_GLANCE_PAYMENT_PROCESSING": "قيد التأكيد",
+  "CLIENT_GLANCE_ACT_ASSIGN": "تعيين برنامج",
+  "CLIENT_GLANCE_ACT_NEXT": "تعيين البرنامج التالي",
+  "CLIENT_GLANCE_ACT_WRITE": "راسل",
+  "CLIENT_GLANCE_ACT_SEE": "عرض",
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "برنامج جديد",
+    "MYSELF": "أنشئه بنفسي",
+    "WITH_FENKO": "أنشئه مع Fenko"
+  }
 }

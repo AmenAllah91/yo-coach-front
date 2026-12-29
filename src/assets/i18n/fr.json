@@ -8984,7 +8984,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "Votre programme est dans votre bibliothèque, prêt à assigner.",
     "EXAMPLE_PROGRAM_NAME": "Perte de poids · 3 séances par semaine",
     "EXAMPLE_TAG": "Exemple",
-    "FREE_SITE": "Gratuit, sans crédits :"
+    "FREE_SITE": "Gratuit, sans crédits :",
+    "SUGGEST_CREATE_PROGRAM": "Crée-moi un programme d'entraînement de {{weeks}} semaines, 3 séances par semaine, pour ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "Crée-moi un programme d'entraînement d'une semaine, 3 séances par semaine, pour "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Dernière visite",
@@ -9114,5 +9116,29 @@
   "INVITE_FENKO_PLUS": "+ {{count}} crédits Fenko",
   "INVITE_FENKO_NOT_GIVEN": "Crédits Fenko pas donnés : offrez-les depuis la fiche du coach.",
   "INVITE_WELCOME_FENKO": "+ {{count}} crédits Fenko offerts, sans date limite.",
-  "INVITE_GATE_GIFT_FENKO": "+ {{count}} crédits Fenko offerts"
+  "INVITE_GATE_GIFT_FENKO": "+ {{count}} crédits Fenko offerts",
+  "CLIENT_GLANCE_ADHERENCE": "Assiduité · 4 semaines",
+  "CLIENT_GLANCE_NOTHING_PLANNED": "Rien de prévu",
+  "CLIENT_GLANCE_TREND_UP": "En hausse : {{previous}} % les 4 semaines d’avant",
+  "CLIENT_GLANCE_TREND_DOWN": "En baisse : {{previous}} % les 4 semaines d’avant",
+  "CLIENT_GLANCE_LAST_ACTIVITY": "Dernière activité",
+  "CLIENT_GLANCE_CHECKINS": "Questionnaires",
+  "CLIENT_GLANCE_TO_REVIEW_ONE": "1 à relire",
+  "CLIENT_GLANCE_TO_REVIEW_MANY": "{{count}} à relire",
+  "CLIENT_GLANCE_NEXT_SEND": "Prochain envoi le {{date}}",
+  "CLIENT_GLANCE_NONE_PLANNED": "Aucun envoi prévu",
+  "CLIENT_GLANCE_PAYMENT": "Paiement",
+  "CLIENT_GLANCE_PAID_UNTIL": "À jour jusqu’au {{date}}",
+  "CLIENT_GLANCE_PAID_ENDED": "Terminé le {{date}}",
+  "CLIENT_GLANCE_PAYMENT_PENDING": "En attente",
+  "CLIENT_GLANCE_PAYMENT_PROCESSING": "En cours de confirmation",
+  "CLIENT_GLANCE_ACT_ASSIGN": "Assigner un programme",
+  "CLIENT_GLANCE_ACT_NEXT": "Assigner la suite",
+  "CLIENT_GLANCE_ACT_WRITE": "Écrire",
+  "CLIENT_GLANCE_ACT_SEE": "Voir",
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "Nouveau programme",
+    "MYSELF": "Le faire moi-même",
+    "WITH_FENKO": "Créer avec Fenko"
+  }
 }

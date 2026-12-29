@@ -8984,7 +8984,9 @@
     "EXAMPLE_PROGRAM_ANSWER": "Your program is in your library, ready to assign.",
     "EXAMPLE_PROGRAM_NAME": "Weight loss · 3 workouts a week",
     "EXAMPLE_TAG": "Example",
-    "FREE_SITE": "Free, no credits:"
+    "FREE_SITE": "Free, no credits:",
+    "SUGGEST_CREATE_PROGRAM": "Create a {{weeks}}-week workout program, 3 workouts a week, for ",
+    "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for "
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",
@@ -9114,5 +9116,29 @@
   "INVITE_FENKO_PLUS": "+ {{count}} Fenko credits",
   "INVITE_FENKO_NOT_GIVEN": "Fenko credits not given: offer them from the coach's page.",
   "INVITE_WELCOME_FENKO": "+ {{count}} Fenko credits offered, with no end date.",
-  "INVITE_GATE_GIFT_FENKO": "+ {{count}} Fenko credits offered"
+  "INVITE_GATE_GIFT_FENKO": "+ {{count}} Fenko credits offered",
+  "CLIENT_GLANCE_ADHERENCE": "Adherence · 4 weeks",
+  "CLIENT_GLANCE_NOTHING_PLANNED": "Nothing planned",
+  "CLIENT_GLANCE_TREND_UP": "Up: {{previous}} % the 4 weeks before",
+  "CLIENT_GLANCE_TREND_DOWN": "Down: {{previous}} % the 4 weeks before",
+  "CLIENT_GLANCE_LAST_ACTIVITY": "Last activity",
+  "CLIENT_GLANCE_CHECKINS": "Check-ins",
+  "CLIENT_GLANCE_TO_REVIEW_ONE": "1 to review",
+  "CLIENT_GLANCE_TO_REVIEW_MANY": "{{count}} to review",
+  "CLIENT_GLANCE_NEXT_SEND": "Next send on {{date}}",
+  "CLIENT_GLANCE_NONE_PLANNED": "None scheduled",
+  "CLIENT_GLANCE_PAYMENT": "Payment",
+  "CLIENT_GLANCE_PAID_UNTIL": "Paid until {{date}}",
+  "CLIENT_GLANCE_PAID_ENDED": "Ended on {{date}}",
+  "CLIENT_GLANCE_PAYMENT_PENDING": "Pending",
+  "CLIENT_GLANCE_PAYMENT_PROCESSING": "Being confirmed",
+  "CLIENT_GLANCE_ACT_ASSIGN": "Assign a program",
+  "CLIENT_GLANCE_ACT_NEXT": "Assign the next one",
+  "CLIENT_GLANCE_ACT_WRITE": "Write",
+  "CLIENT_GLANCE_ACT_SEE": "View",
+  "PROGRAM_CREATE_CHOICE": {
+    "TITLE": "New program",
+    "MYSELF": "Do it myself",
+    "WITH_FENKO": "Create with Fenko"
+  }
 }

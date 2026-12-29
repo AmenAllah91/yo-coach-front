@@ -19,6 +19,8 @@ export interface FenkoAskChoice {
  * the chat: the account's owner only (not in a team's space), while YoCoach has Fenko on.
  * 2026-12-29 (lot 2): also on a client's file, a program and a questionnaire's answers, with the page ({@code place})
  * so Fenko knows who « him » is, and a small menu when there are several requests ({@code choices}).
+ * 2026-12-29: {@code iconOnly} — a small round button with the fennec's head, its words shown on hover (editors of a
+ * program and of a meal plan, whose top bar is already full); like the button of the app.
  */
 @Component({
   selector: 'app-fenko-ask-button',
@@ -26,11 +28,12 @@ export interface FenkoAskChoice {
   imports: [CommonModule, TranslateModule],
   template: `
     <span *ngIf="shown" class="fenko-ask-wrap" [class.fenko-ask-wrap--inline]="inline">
-      <button type="button" class="fenko-ask" (click)="click()" [attr.aria-label]="label | translate"
+      <button type="button" class="fenko-ask" [class.fenko-ask--icon]="iconOnly" (click)="click()" [attr.aria-label]="label | translate"
+              [attr.title]="iconOnly ? (label | translate) : null"
               [attr.aria-haspopup]="choices.length ? 'menu' : null" [attr.aria-expanded]="choices.length ? menuOpen : null">
         <img src="assets/images/yomate/fennec-head.webp" alt="" aria-hidden="true" />
-        <span>{{ label | translate }}</span>
-        <svg *ngIf="choices.length" class="fenko-ask-caret" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span *ngIf="!iconOnly">{{ label | translate }}</span>
+        <svg *ngIf="choices.length && !iconOnly" class="fenko-ask-caret" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <span class="fenko-ask-menu" *ngIf="menuOpen" role="menu">
         <button type="button" role="menuitem" *ngFor="let choice of choices" (click)="ask(choice.request)">{{ choice.label | translate }}</button>
@@ -61,6 +64,8 @@ export interface FenkoAskChoice {
     .fenko-ask:hover, .fenko-ask:focus-visible { background: light-dark(#dff2fc, #1b3346); border-color: #0a8fc9; outline: none; }
     .fenko-ask img { width: 24px; height: 24px; margin: -4px 0; object-fit: contain; flex: none; }
     .fenko-ask-caret { margin-inline-start: -2px; }
+    .fenko-ask.fenko-ask--icon { justify-content: center; width: 36px; min-height: 36px; height: 36px; padding: 0; border-radius: 50%; }
+    .fenko-ask--icon img { width: 26px; height: 26px; margin: 0; }
     .fenko-ask-menu {
       position: absolute;
       top: calc(100% + 6px);
@@ -105,6 +110,8 @@ export class FenkoAskButtonComponent implements OnDestroy {
   @Input() place: YoMatePlaceInput | null = null;
   /** 2026-12-29 (lot 2): placed among other buttons (no push to the end of the line). */
   @Input() inline = false;
+  /** 2026-12-29: only the fennec's head in a small round button; the words show on hover (title) and for readers. */
+  @Input() iconOnly = false;
 
   menuOpen = false;
 

@@ -3137,3 +3137,75 @@
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* « Créer un programme » (2026-12-29): three short choices, no paragraphs; Fenko in the soft blue of the logo. */
+.create-choice {
+  width: min(420px, 100%);
+  background: light-dark(#ffffff, #121e32);
+  border-radius: 14px;
+  box-shadow: 0 22px 55px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+.create-choice__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px 8px 20px;
+}
+.create-choice__head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: light-dark(#111827, #e8ecf6);
+}
+:host-context([dir='rtl']) .create-choice__head { padding: 14px 20px 8px 12px; }
+.create-choice__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 18px;
+}
+.create-choice__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1px solid light-dark(#e5e7eb, #24344c);
+  border-radius: 12px;
+  background: light-dark(#ffffff, #121e32);
+  color: light-dark(#0f172a, #e8ecf6);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.create-choice__row:hover { border-color: #18aae8; background: light-dark(#f6fbfe, #15273a); }
+.create-choice__row:focus-visible { outline: 2px solid #18aae8; outline-offset: 2px; }
+.create-choice__row--fenko {
+  border-color: rgba(24, 170, 232, 0.3);
+  background: rgba(24, 170, 232, 0.07);
+  color: light-dark(#11709a, #69bbe8);
+}
+.create-choice__row--fenko:hover { background: rgba(24, 170, 232, 0.13); }
+.create-choice__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: light-dark(#f1f5f9, #1b2a40);
+  color: #18aae8;
+}
+.create-choice__icon i-feather { width: 17px; height: 17px; }
+.create-choice__icon img { width: 28px; height: 28px; object-fit: contain; }
+.create-choice__row--fenko .create-choice__icon { background: light-dark(#ffffff, #142331); }
+.create-choice__label { flex: 1; min-width: 0; }
+.create-choice__chevron { width: 18px; height: 18px; flex: none; color: light-dark(#94a3b8, #6b7a90); }
+:host-context([dir='rtl']) .create-choice__chevron { transform: scaleX(-1); }
