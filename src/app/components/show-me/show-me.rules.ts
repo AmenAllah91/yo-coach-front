@@ -1,4 +1,5 @@
-import type { ShowMeGuide, ShowMeLang, ShowMeText, ShowMeTourStep } from './show-me.model';
+import type { TeamLevel, TeamModule } from 'app/service/team-space.service';
+import type { ShowMeGuide, ShowMeLang, ShowMeNeed, ShowMeText, ShowMeTourStep } from './show-me.model';
 
 /**
  * « Montre-moi » (2026-12-28): the rules without the browser (search, texts, steps), checked by tests/show-me.test.cjs.
@@ -28,6 +29,38 @@ export function fillLabels(text: string, label: (key: string) => string): string
 /** The keys a text names with `{KEY}`. */
 export function labelKeys(text: string): string[] {
   return [...text.matchAll(/\{([A-Z0-9_.]+)\}/g)].map((m) => m[1]);
+}
+
+// ------------------------------------------------------------------ offered or not
+
+/** What decides whether a guide can be done here (2026-12-29), read from the page by ShowMeService. */
+export interface ShowMeHere {
+  teamSpace: boolean;
+  /** The assistant's level for a part of the account (« EDIT » in one's own space). */
+  level(module: TeamModule): TeamLevel;
+  /** A switch of the admin is on. */
+  switchOn(code: string): boolean;
+  /** The coach's offer does not include this feature (unknown = not locked: the server checks anyway). */
+  planLocked(code: string): boolean;
+  has(need: ShowMeNeed): boolean;
+  /** The page is in the left menu now (the menu hides what the switches, the settings or a team space close). */
+  inMenu(route: string): boolean;
+}
+
+/**
+ * A guide is offered only where it can be done: what the admin turned off, what the offer does not include, what the
+ * assistant may not do in the head coach's space, a page of the account owner in a team space: none of them.
+ */
+export function guideOpen(guide: ShowMeGuide, here: ShowMeHere): boolean {
+  if (guide.ownerOnly && here.teamSpace) return false;
+  if (guide.feature && !here.switchOn(guide.feature)) return false;
+  if (guide.plan && here.planLocked(guide.plan)) return false;
+  if (guide.needs && !here.has(guide.needs)) return false;
+  if (guide.team && here.teamSpace) {
+    const level = here.level(guide.team.module);
+    if (level === 'NONE' || (level === 'READ' && !guide.team.read)) return false;
+  }
+  return !!guide.noMenu || !!guide.anywhere || here.inMenu(guide.route);
 }
 
 // ------------------------------------------------------------------ search, free (no AI)
@@ -107,7 +140,7 @@ export function pathOf(url: string): string {
 export function tourSteps(guide: ShowMeGuide, options: { url: string; clientId?: string | null }): ShowMeTourStep[] {
   const forClient = !!options.clientId && !!guide.clientTab;
   const steps: ShowMeTourStep[] = guide.steps.filter((s) => !(forClient && s.pickClient));
-  if (forClient || guide.noMenu || pathOf(options.url) === pathOf(guide.route)) return steps;
+  if (forClient || guide.noMenu || guide.anywhere || pathOf(options.url) === pathOf(guide.route)) return steps;
   const menu: ShowMeTourStep = {
     target: `menu:${guide.route}`,
     text: { fr: '', en: '', ar: '' },

@@ -64,7 +64,7 @@ function screenMarkers() {
 }
 
 test('each guide: one id, a theme, its texts in French, English and Arabic', () => {
-  assert.equal(guides.length, 26);
+  assert.equal(guides.length, 30);
   assert.equal(new Set(guides.map((g) => g.id)).size, guides.length, 'one id per guide');
   const themeIds = themes.map((t) => t.id);
   for (const theme of themes) for (const lang of LANGS) assert.ok(theme.title[lang]?.trim(), `${theme.id}: ${lang}`);
@@ -133,7 +133,61 @@ test('each guide starts on a page of the left menu, or says it is not in it', ()
       for (const key of titles) for (const lang of LANGS) assert.ok(textOf(lang, key), `${key} in ${lang}`);
     }
     if (guide.clientTab) assert.equal(guide.route, '/clients', `${guide.id}: a guide for one client starts on the clients`);
+    if (guide.anywhere) assert.ok(guide.ownerOnly && guide.needs, `${guide.id}: a guide from anywhere says what it needs`);
   }
+});
+
+// 2026-12-29: a guide goes where its feature goes (the admin's switches, the coach's offer, an assistant's rights).
+test('a guide is offered only where it can be done', () => {
+  const byId = Object.fromEntries(guides.map((g) => [g.id, g]));
+  const here = (change = {}) => ({
+    teamSpace: false,
+    level: () => 'EDIT',
+    switchOn: () => true,
+    planLocked: () => false,
+    has: () => true,
+    inMenu: () => true,
+    ...change,
+  });
+  const open = (id, change) => rules.guideOpen(byId[id], here(change));
+  // Everything open: every guide.
+  for (const guide of guides) assert.ok(rules.guideOpen(guide, here()), guide.id);
+  // The admin turns the referral off: its guide goes; the same for the payments of the clients.
+  assert.equal(open('refer-coach', { switchOn: (c) => c !== 'feature.referral' }), false);
+  assert.equal(open('client-payments', { switchOn: (c) => c !== 'feature.client_payments' }), false);
+  // The offer leaves out the referral, the questionnaires, the tasks, the contact form.
+  const locked = (code) => ({ planLocked: (c) => c === code });
+  assert.equal(open('refer-coach', locked('feature.referral')), false);
+  for (const id of ['create-questionnaire', 'send-questionnaire', 'review-answers']) assert.equal(open(id, locked('feature.checkins')), false, id);
+  for (const id of ['client-task', 'client-habit']) assert.equal(open(id, locked('feature.tasks')), false, id);
+  assert.equal(open('contact-form', locked('feature.contact_form')), false);
+  assert.equal(open('create-program', locked('feature.checkins')), true);
+  // The referral program closed, no place for an assistant, Fenko off, a coach invited (no subscription page).
+  const without = (need) => ({ has: (n) => n !== need });
+  assert.equal(open('refer-coach', without('referral')), false);
+  assert.equal(open('add-team-member', without('team-seats')), false);
+  assert.equal(open('ask-fenko', without('fenko')), false);
+  for (const id of ['choose-plan', 'pay-invoice']) assert.equal(open(id, without('billing')), false, id);
+  // A page the menu no longer shows (the switches of the website, the branding, the contact form close them).
+  assert.equal(open('coach-website', { inMenu: (r) => r !== '/websites/create' }), false);
+  assert.equal(open('branding', { inMenu: (r) => r !== '/theme' }), false);
+  // Fenko is on every page: no menu needed.
+  assert.equal(open('ask-fenko', { inMenu: () => false }), true);
+  // An assistant: never the owner's pages; nutrition « None » or « Read »: no nutrition guide that changes something.
+  const team = (levels) => ({ teamSpace: true, level: (m) => levels[m] ?? 'EDIT' });
+  for (const id of ['choose-plan', 'pay-invoice', 'refer-coach', 'ask-fenko', 'add-team-member', 'invite-client']) {
+    assert.equal(open(id, team({})), false, id);
+  }
+  for (const id of ['create-meal-plan', 'assign-meal-plan', 'create-meal', 'create-food']) {
+    assert.equal(open(id, team({ NUTRITION: 'NONE' })), false, id);
+    assert.equal(open(id, team({ NUTRITION: 'READ' })), false, id);
+  }
+  assert.equal(open('create-program', team({ NUTRITION: 'NONE' })), true);
+  assert.equal(open('send-message', team({ CHAT: 'READ' })), false);
+  assert.equal(open('client-progress', team({ TRACKING: 'READ' })), true);
+  assert.equal(open('client-progress', team({ TRACKING: 'NONE' })), false);
+  // Fenko's guide starts where the coach is: no menu step.
+  assert.equal(rules.tourSteps(byId['ask-fenko'], { url: '/clients' })[0].target, 'fenko.open');
 });
 
 test('the search finds the right guide, in the three languages, without AI', () => {
@@ -157,6 +211,18 @@ test('the search finds the right guide, in the three languages, without AI', () 
     ['إسناد خطة غذائية', 'ar', 'assign-meal-plan'],
     // 2026-12-29
     ['donner une tâche à mon client', 'fr', 'client-task'],
+    ['changer mon abonnement', 'fr', 'choose-plan'],
+    ['passer à l\'offre pro', 'fr', 'choose-plan'],
+    ['payer ma facture', 'fr', 'pay-invoice'],
+    ['parrainer un coach', 'fr', 'refer-coach'],
+    ['inviter un coach ami', 'fr', 'refer-coach'],
+    ['acheter des crédits', 'fr', 'ask-fenko'],
+    ['change my plan', 'en', 'choose-plan'],
+    ['pay my invoice', 'en', 'pay-invoice'],
+    ['refer a coach', 'en', 'refer-coach'],
+    ['ask fenko', 'en', 'ask-fenko'],
+    ['دفع الفاتورة', 'ar', 'pay-invoice'],
+    ['تغيير الباقة', 'ar', 'choose-plan'],
     ['ajouter une habitude boire de l\'eau', 'fr', 'client-habit'],
     ['voir les mensurations et le poids de mon client', 'fr', 'client-progress'],
     ['message de bienvenue automatique', 'fr', 'auto-messages'],

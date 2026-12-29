@@ -35,7 +35,9 @@
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
           {{ 'SHOW_ME.SHOW_ME' | translate }}
         </button>
-        <button type="button" class="gp-secondary" (click)="openPage()">{{ 'SHOW_ME.OPEN_PAGE' | translate }}</button>
+        @if (!g.anywhere) {
+          <button type="button" class="gp-secondary" (click)="openPage()">{{ 'SHOW_ME.OPEN_PAGE' | translate }}</button>
+        }
       </div>
       @if (g.fenko && fenkoHere) {
         <button type="button" class="gp-fenko" (click)="askFenko()">

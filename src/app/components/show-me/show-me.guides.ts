@@ -16,6 +16,7 @@ export const SHOW_ME_THEMES: ShowMeThemeInfo[] = [
   { id: 'nutrition', title: { fr: 'Nutrition', en: 'Nutrition', ar: 'التغذية' } },
   { id: 'questionnaires', title: { fr: 'Questionnaires', en: 'Check-ins', ar: 'المتابعات' } },
   { id: 'business', title: { fr: 'Mon profil et mon activité', en: 'My profile and business', ar: 'ملفي ونشاطي' } },
+  { id: 'account', title: { fr: 'Mon abonnement et Fenko', en: 'My subscription and Fenko', ar: 'اشتراكي وFenko' } },
 ];
 
 /** Choosing the client on the list: left out when the guide is shown for one client. */
@@ -163,6 +164,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'send-message',
     theme: 'clients',
     route: '/chat',
+    team: { module: 'CHAT' },
     words: 'envoyer message ecrire parler discuter conversation repondre client chat send message write talk reply '
       + 'ارسال رساله كتابه محادثه رد عميل',
     title: { fr: 'Écrire à un client', en: 'Write to a client', ar: 'مراسلة عميل' },
@@ -243,6 +245,8 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'client-task',
     theme: 'clients',
     route: '/clients',
+    plan: 'feature.tasks',
+    team: { module: 'TRACKING' },
     clientTab: 'tasks',
     words: 'tache taches donner ajouter faire a faire rappel consigne devoir todo task tasks give add to do '
       + 'reminder homework مهمه مهام اعطاء اضافه تذكير واجب',
@@ -305,6 +309,8 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'client-habit',
     theme: 'clients',
     route: '/clients',
+    plan: 'feature.tasks',
+    team: { module: 'TRACKING' },
     clientTab: 'tasks',
     words: 'habitude habitudes ajouter donner quotidienne chaque jour eau sommeil pas marche boire routine habit habits add give daily water sleep '
       + 'steps walk drink routine عاده عادات يومي يوميه ماء نوم خطوات مشي روتين',
@@ -376,6 +382,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'client-progress',
     theme: 'clients',
     route: '/clients',
+    team: { module: 'TRACKING', read: true },
     clientTab: 'measurements',
     words: 'progression progres suivre evolution mensurations mesures poids taille photos avant apres comparer courbe '
       + 'progress track measurements weight waist photos before after compare chart تقدم متابعه قياسات وزن صور قبل بعد مقارنه',
@@ -483,6 +490,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-program',
     theme: 'workout',
     route: '/workout/program-library',
+    team: { module: 'TRAINING' },
     words: 'creer nouveau programme entrainement seance musculation plan sport faire create new workout program training '
       + 'plan انشاء برنامج تدريب جديد حصه',
     title: { fr: 'Créer un programme d’entraînement', en: 'Create a workout program', ar: 'إنشاء برنامج تدريبي' },
@@ -558,6 +566,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-program',
     theme: 'workout',
     route: '/clients',
+    team: { module: 'TRAINING' },
     clientTab: 'workouts',
     words: 'assigner donner attribuer affecter programme entrainement client commencer date assign give workout program '
       + 'client start اسناد تعيين اعطاء برنامج تدريب عميل',
@@ -613,6 +622,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-exercise',
     theme: 'workout',
     route: '/workout/exercise-library',
+    team: { module: 'TRAINING' },
     words: 'creer ajouter nouvel exercice video mouvement bibliotheque create add new exercise video movement library '
       + 'انشاء اضافه تمرين جديد فيديو مكتبه',
     title: { fr: 'Créer un exercice', en: 'Create an exercise', ar: 'إنشاء تمرين' },
@@ -659,6 +669,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'plan-session',
     theme: 'workout',
     route: '/calendar',
+    team: { module: 'TRAINING' },
     words: 'planifier programmer ajouter seance calendrier jour date planning agenda plan schedule add workout session '
       + 'calendar day date جدوله تخطيط اضافه حصه تقويم يوم موعد',
     title: { fr: 'Planifier une séance dans le calendrier', en: 'Plan a workout in the calendar', ar: 'تخطيط حصة تدريبية في التقويم' },
@@ -739,6 +750,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-meal-plan',
     theme: 'nutrition',
     route: '/nutrition/plans',
+    team: { module: 'NUTRITION' },
     words: 'creer nouveau plan nutrition alimentaire repas regime diete menu aliments calories create new meal plan diet '
       + 'nutrition food calories انشاء خطه غذائيه وجبات حميه نظام غذائي اكل',
     title: { fr: 'Créer un plan nutrition', en: 'Create a nutrition plan', ar: 'إنشاء خطة غذائية' },
@@ -820,6 +832,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-meal-plan',
     theme: 'nutrition',
     route: '/clients',
+    team: { module: 'NUTRITION' },
     clientTab: 'nutrition',
     words: 'assigner donner attribuer plan nutrition alimentaire repas client assign give meal nutrition plan client diet '
       + 'اسناد تعيين خطه غذائيه عميل',
@@ -871,6 +884,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-meal',
     theme: 'nutrition',
     route: '/nutrition/meals',
+    team: { module: 'NUTRITION' },
     words: 'creer repas nouveau petit dejeuner diner collation ingredients recette create meal new breakfast lunch '
       + 'dinner snack ingredients recipe انشاء وجبه فطور غداء عشاء مكونات وصفه',
     title: { fr: 'Créer un repas', en: 'Create a meal', ar: 'إنشاء وجبة' },
@@ -949,6 +963,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-food',
     theme: 'nutrition',
     route: '/nutrition/custom-foods',
+    team: { module: 'NUTRITION' },
     words: 'creer aliment produit ingredient calories macros proteines glucides lipides valeurs nutritionnelles create food '
       + 'product ingredient calories macros protein carbs fat انشاء طعام منتج سعرات بروتين كربوهيدرات دهون',
     title: { fr: 'Créer un aliment', en: 'Create a food', ar: 'إنشاء طعام' },
@@ -999,6 +1014,8 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'create-questionnaire',
     theme: 'questionnaires',
     route: '/forms',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
     words: 'creer nouveau questionnaire check in bilan suivi questions formulaire hebdomadaire create new check in form '
       + 'questions weekly survey انشاء استبيان متابعه اسئله جديد',
     title: { fr: 'Créer un questionnaire', en: 'Create a check-in', ar: 'إنشاء استبيان' },
@@ -1065,6 +1082,8 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'send-questionnaire',
     theme: 'questionnaires',
     route: '/clients',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
     clientTab: 'checkins',
     words: 'envoyer assigner questionnaire check in bilan client chaque semaine recevoir send assign check in client weekly '
       + 'ارسال استبيان متابعه عميل كل اسبوع',
@@ -1123,6 +1142,8 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'review-answers',
     theme: 'questionnaires',
     route: '/forms/manage-checkins',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
     words: 'relire reponses questionnaire check in bilan commentaire feedback lire repondre review answers read comment '
       + 'مراجعه اجابات ردود استبيان تعليق قراءه',
     title: {
@@ -1268,6 +1289,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'contact-form',
     theme: 'business',
     route: '/grow/contact-form',
+    plan: 'feature.contact_form',
     ownerOnly: true,
     words: 'formulaire contact demande prospect candidature lien instagram partager nouveaux clients trouver contact form '
       + 'lead application link share find new clients نموذج تواصل طلب رابط مشاركه عملاء جدد',
@@ -1385,6 +1407,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'add-team-member',
     theme: 'business',
     route: '/team',
+    needs: 'team-seats',
     noMenu: true,
     ownerOnly: true,
     words: 'equipe assistant assistante collegue ajouter membre nutritionniste preparateur droits acces team assistant '
@@ -1524,6 +1547,183 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'Rien n’est bloqué : vos clients peuvent toujours vous écrire, ils voient seulement vos horaires. Vous pouvez aussi allumer {WORKING_HOURS_QUIET_NOTIFICATIONS}. Plus tard : votre nom en bas du menu, puis {SETTINGS} › {AUTO_MESSAGES}.',
       en: 'Nothing is blocked: your clients can still write to you, they only see your hours. You can also switch on {WORKING_HOURS_QUIET_NOTIFICATIONS}. Later: your name at the bottom of the menu, then {SETTINGS} › {AUTO_MESSAGES}.',
       ar: 'لا شيء يُمنع: يمكن لعملائك مراسلتك دائمًا، هم يرون ساعاتك فقط. يمكنك أيضًا تفعيل {WORKING_HOURS_QUIET_NOTIFICATIONS}. لاحقًا: اسمك أسفل القائمة، ثم {SETTINGS} › {AUTO_MESSAGES}.',
+    },
+  },
+  // ------------------------------------------------------------------ my subscription and Fenko (2026-12-29)
+  {
+    id: 'choose-plan',
+    theme: 'account',
+    route: '/configuration',
+    query: { tab: 'plan' },
+    noMenu: true,
+    ownerOnly: true,
+    needs: 'billing',
+    words: 'abonnement abonnements offre offres forfait formule changer choisir passer payant prix tarif tarifs upgrade '
+      + 'starter pro elite plan plans subscription change choose price pricing اشتراك الاشتراك باقه الباقه تغيير اختيار سعر ترقيه',
+    title: { fr: 'Choisir ou changer mon abonnement', en: 'Choose or change my plan', ar: 'اختيار باقتي أو تغييرها' },
+    steps: [
+      {
+        target: 'plan.current',
+        text: {
+          fr: 'Voici votre abonnement : son nom, son prix et la date du prochain paiement.',
+          en: 'Here is your plan: its name, its price and the date of the next payment.',
+          ar: 'هذه باقتك: اسمها وسعرها وتاريخ الدفع القادم.',
+        },
+      },
+      {
+        target: 'plan.choose',
+        optional: true,
+        text: {
+          fr: 'Comparez les offres ici. Choisissez celle que vous voulez, puis suivez les étapes du paiement.',
+          en: 'Compare the plans here. Choose the one you want, then follow the payment steps.',
+          ar: 'قارن الباقات هنا. اختر الباقة التي تريدها، ثم اتبع خطوات الدفع.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Plus tard, cette page s’ouvre en cliquant sur votre nom en bas du menu, puis {SETTINGS} › {PLAN_AND_BILLING}.',
+      en: 'Later, open this page by clicking your name at the bottom of the menu, then {SETTINGS} › {PLAN_AND_BILLING}.',
+      ar: 'لاحقًا، تُفتح هذه الصفحة بالنقر على اسمك أسفل القائمة، ثم {SETTINGS} › {PLAN_AND_BILLING}.',
+    },
+  },
+  {
+    id: 'pay-invoice',
+    theme: 'account',
+    route: '/configuration',
+    query: { tab: 'plan' },
+    noMenu: true,
+    ownerOnly: true,
+    needs: 'billing',
+    words: 'facture factures payer paiement regler reglement impaye retard historique facturation recu invoice invoices '
+      + 'pay bill billing receipt unpaid فاتوره الفاتوره فواتير الفواتير دفع سداد',
+    title: { fr: 'Payer une facture', en: 'Pay an invoice', ar: 'دفع فاتورة' },
+    steps: [
+      {
+        target: 'billing.invoices',
+        text: {
+          fr: 'Toutes vos factures sont ici, la plus récente en haut.',
+          en: 'All your invoices are here, the latest at the top.',
+          ar: 'كل فواتيرك هنا، والأحدث في الأعلى.',
+        },
+      },
+      {
+        target: 'billing.details',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Cliquez sur {BILLING_DETAILS} pour voir ce qu’une facture contient.',
+          en: 'Click {BILLING_DETAILS} to see what an invoice is made of.',
+          ar: 'انقر على {BILLING_DETAILS} لترى ما تحتويه الفاتورة.',
+        },
+      },
+      {
+        target: 'billing.pay',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Si elle est à payer, cliquez sur {BANNER_PAY} : la page de paiement s’ouvre.',
+          en: 'If it is to be paid, click {BANNER_PAY}: the payment page opens.',
+          ar: 'إذا كانت مستحقة الدفع، انقر على {BANNER_PAY}: تُفتح صفحة الدفع.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Plus tard, vos factures sont dans votre nom en bas du menu, puis {SETTINGS} › {PLAN_AND_BILLING}.',
+      en: 'Later, your invoices are under your name at the bottom of the menu, then {SETTINGS} › {PLAN_AND_BILLING}.',
+      ar: 'لاحقًا، تجد فواتيرك بالنقر على اسمك أسفل القائمة، ثم {SETTINGS} › {PLAN_AND_BILLING}.',
+    },
+  },
+  {
+    id: 'refer-coach',
+    theme: 'account',
+    route: '/referral',
+    noMenu: true,
+    ownerOnly: true,
+    feature: 'feature.referral',
+    plan: 'feature.referral',
+    needs: 'referral',
+    words: 'parrainage parrainer parrain filleul filleuls recommander coach coachs ami lien code gagner gain referral refer '
+      + 'referrals coach friend link code earn reward احاله الاحاله دعوه مدرب صديق رابط رمز ربح',
+    title: { fr: 'Parrainer un coach', en: 'Refer a coach', ar: 'إحالة مدرب' },
+    steps: [
+      {
+        target: 'referral.activate',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'La première fois : cochez la case des règles, puis cliquez sur {REFERRAL_PAGE.ACTIVATE}.',
+          en: 'The first time: tick the box of the rules, then click {REFERRAL_PAGE.ACTIVATE}.',
+          ar: 'في المرة الأولى: حدّد خانة القواعد، ثم انقر على {REFERRAL_PAGE.ACTIVATE}.',
+        },
+      },
+      {
+        target: 'referral.copy-link',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {REFERRAL_PAGE.COPY_LINK}, puis envoyez ce lien au coach (WhatsApp, e-mail…).',
+          en: 'Click {REFERRAL_PAGE.COPY_LINK}, then send this link to the coach (WhatsApp, email…).',
+          ar: 'انقر على {REFERRAL_PAGE.COPY_LINK}، ثم أرسل هذا الرابط إلى المدرب (واتساب، بريد إلكتروني…).',
+        },
+      },
+    ],
+    note: {
+      fr: 'Vous pouvez aussi cliquer sur {REFERRAL_PAGE.SHARE} ou montrer le {REFERRAL_PAGE.QR}.',
+      en: 'You can also click {REFERRAL_PAGE.SHARE} or show the {REFERRAL_PAGE.QR}.',
+      ar: 'يمكنك أيضًا النقر على {REFERRAL_PAGE.SHARE} أو عرض {REFERRAL_PAGE.QR}.',
+    },
+    done: {
+      fr: 'Quand un coach s’inscrit avec votre lien, il apparaît dans {REFERRAL_PAGE.TAB_REFERRALS}.',
+      en: 'When a coach signs up with your link, they show in {REFERRAL_PAGE.TAB_REFERRALS}.',
+      ar: 'عندما يسجّل مدرب برابطك، يظهر في {REFERRAL_PAGE.TAB_REFERRALS}.',
+    },
+  },
+  {
+    id: 'ask-fenko',
+    theme: 'account',
+    route: '/coach-dashboard',
+    anywhere: true,
+    ownerOnly: true,
+    needs: 'fenko',
+    words: 'fenko assistant assistante ia intelligence artificielle demander ecrire question credits credit acheter '
+      + 'ai artificial intelligence ask write credits buy فينكو مساعد ذكاء اصطناعي سؤال رصيد ارصده الارصده شراء',
+    title: { fr: 'Demander à Fenko', en: 'Ask Fenko', ar: 'اسأل Fenko' },
+    steps: [
+      {
+        target: 'fenko.open',
+        click: true,
+        text: {
+          fr: 'Cliquez sur le rond de Fenko, en haut à droite.',
+          en: 'Click Fenko’s round, at the top right.',
+          ar: 'انقر على دائرة Fenko، أعلى اليمين.',
+        },
+      },
+      {
+        target: 'fenko.credits',
+        optional: true,
+        text: {
+          fr: 'Ici, vos crédits. Pour en ajouter, cliquez sur {YOMATE.PACKS_OPEN}.',
+          en: 'Here are your credits. To add some, click {YOMATE.PACKS_OPEN}.',
+          ar: 'هنا أرصدتك. لإضافة المزيد، انقر على {YOMATE.PACKS_OPEN}.',
+        },
+      },
+      {
+        target: 'fenko.box',
+        text: {
+          fr: 'Écrivez ce que vous voulez, par exemple « Créez un programme de 4 semaines pour Sami », puis envoyez.',
+          en: 'Write what you want, for example “Create a 4-week program for Sami”, then send it.',
+          ar: 'اكتب ما تريد، مثلًا «أنشئ برنامجًا لمدة 4 أسابيع لسامي»، ثم أرسله.',
+        },
+      },
+    ],
+    note: {
+      fr: 'Les guides « Montre-moi » restent gratuits : seules les demandes à Fenko utilisent des crédits.',
+      en: 'The “Show me” guides stay free: only the requests to Fenko use credits.',
+      ar: 'أدلة «أرني» تبقى مجانية: طلبات Fenko وحدها تستهلك الأرصدة.',
+    },
+    done: {
+      fr: 'La réponse de Fenko arrive dans la même fenêtre.',
+      en: 'Fenko’s answer comes in the same window.',
+      ar: 'يصل رد Fenko في النافذة نفسها.',
     },
   },
 ];
