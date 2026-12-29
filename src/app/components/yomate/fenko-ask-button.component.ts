@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
@@ -92,7 +92,7 @@ export interface FenkoAskChoice {
     @media (max-width: 800px) { .fenko-ask span { display: none; } .fenko-ask { padding: 0 8px; } }
   `],
 })
-export class FenkoAskButtonComponent {
+export class FenkoAskButtonComponent implements OnDestroy {
   /** The words of the button (a translation key). */
   @Input({ required: true }) label!: string;
   /** What is written for the coach in Fenko's box (a translation key); not needed with {@code choices}. */
@@ -131,9 +131,20 @@ export class FenkoAskButtonComponent {
     this.yomate.openChat(this.translate.instant(request, this.params), this.place?.id ? this.place : null);
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
+  /**
+   * A click elsewhere closes the menu. Heard while it goes down (capture): most windows of the site stop their clicks
+   * (stopPropagation), so a click inside one of them never reaches the document on its way up.
+   */
+  private readonly onDocumentClick = (event: MouseEvent): void => {
     if (this.menuOpen && !this.host.nativeElement.contains(event.target as Node)) this.menuOpen = false;
+  };
+
+  constructor() {
+    document.addEventListener('click', this.onDocumentClick, true);
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('click', this.onDocumentClick, true);
   }
 
   @HostListener('document:keydown.escape')
