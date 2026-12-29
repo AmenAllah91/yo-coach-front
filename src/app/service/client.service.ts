@@ -55,6 +55,8 @@ export interface Client {
   currentProgramName?: string;
   currentProgramStartDate?: string;
   currentProgramEndDate?: string;
+  /** 2026-12-29, in a client's profile read by his coach: his latest weigh-in in kg (currentWeight is only the weight given at signup). */
+  latestWeight?: number | null;
 }
 
 @Injectable({
