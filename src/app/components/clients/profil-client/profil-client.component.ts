@@ -32,6 +32,8 @@ import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submi
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { CoachDashboardService } from 'app/service/coach-dashboard.service';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
+import { ClientLimits, ClientProfileSaved, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
+import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -612,7 +614,7 @@ export class ProfilClientComponent implements OnDestroy {
    * and « Langue », whatever the client reads), French when the server did not send it.
    */
   get clientPreviewLanguage(): { flag: string; text: string } {
-    const language = String((this.client as any)?.language || '').toLowerCase();
+    const language = String(this.sheet?.language || '').toLowerCase();
     if (language.startsWith('en')) return { flag: 'assets/images/flags/us.jpg', text: 'English' };
     if (language.startsWith('ar')) return { flag: 'assets/images/flags/arabic.svg', text: 'العربية' };
     return { flag: 'assets/images/flags/french.jpg', text: 'Français' };
@@ -621,6 +623,102 @@ export class ProfilClientComponent implements OnDestroy {
   openProfilePanel(): void {
     this.profilePanelOpen = true;
     this.loadListLastActivity();
+    // Fiche client lot B (2026-12-29): the signup answers are shown in the profile too (read with the
+    // questionnaires otherwise, which an assistant without « Questionnaires » never opens).
+    if (!this.signupAnswers && !this.checkinsLoaded) this.loadSignupAnswers();
+  }
+
+  private readonly clientSheets = inject(ClientSheetService);
+  private readonly clientNotesApi = inject(ClientNotesService);
+
+  /**
+   * Fiche client lot B (2026-12-29): « Suivi depuis le … », the client's local time and language, and his injuries and
+   * limits (the coach's text, else his signup answer). Null while it is read, or if it could not be.
+   */
+  sheet: ClientSheet | null = null;
+  /** The pinned private notes, shown under the header whatever the tab. */
+  pinnedNotes: ClientNote[] = [];
+  limitsEditing = false;
+  limitsDraft = '';
+  limitsSaving = false;
+  readonly limitsMaxLength = 1000;
+
+  get limitsText(): string {
+    return (this.sheet?.limits?.text || '').trim();
+  }
+
+  get limitsFromSignup(): boolean {
+    return !!this.sheet?.limits?.fromSignup && !!this.limitsText;
+  }
+
+  /** Same hands as the private notes; an archived or former client is read only. */
+  get canEditLimits(): boolean {
+    return !!this.client && !this.clientArchived && !this.clientFormer && this.teamSpace.canEdit('NOTES');
+  }
+
+  /** The profile fields: the head coach only (an assistant is refused by the server), an active client. */
+  get canEditProfile(): boolean {
+    return !!this.client && !this.clientArchived && !this.clientFormer && !this.teamSpace.isTeamSpace() && !this.client?.demo;
+  }
+
+  private loadSheet(): void {
+    const clientId = this.clientId;
+    this.sheet = null;
+    this.pinnedNotes = [];
+    this.limitsEditing = false;
+    this.limitsSaving = false;
+    if (!clientId) return;
+    this.clientSheets.sheet(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (sheet) => {
+        if (clientId === this.clientId) this.sheet = sheet;
+      },
+      // An older server or a refusal: the header stays as before (no strip).
+      error: () => undefined,
+    });
+    if (!this.teamSpace.canRead('NOTES')) return;
+    this.clientNotesApi.notes(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (notes) => {
+        if (clientId === this.clientId) this.onNotesChanged(notes || []);
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** The notes card changed (added, edited, pinned, deleted): the pinned ones on top follow. */
+  onNotesChanged(notes: ClientNote[]): void {
+    this.pinnedNotes = notes.filter((note) => note.pinned);
+  }
+
+  startLimitsEdit(): void {
+    if (!this.canEditLimits) return;
+    this.limitsDraft = this.limitsText;
+    this.limitsEditing = true;
+  }
+
+  saveLimits(): void {
+    const clientId = this.clientId;
+    if (!this.canEditLimits || this.limitsSaving || !clientId) return;
+    const text = this.limitsDraft.trim();
+    this.limitsSaving = true;
+    this.clientSheets.setLimits(clientId, text).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (limits: ClientLimits) => {
+        if (clientId !== this.clientId) return;
+        this.sheet = { ...(this.sheet || { coachingSince: null, timeZone: null, language: null }), limits: limits?.text ? limits : null };
+        this.limitsEditing = false;
+        this.limitsSaving = false;
+      },
+      error: () => {
+        if (clientId === this.clientId) this.limitsSaving = false;
+        this.toastService.error(this.translate.instant('CLIENT_LIMITS_SAVE_ERROR'));
+      },
+    });
+  }
+
+  /** The coach corrected the profile (lot B): the header, the weight card and the panel show it at once. */
+  onProfileSaved(saved: ClientProfileSaved): void {
+    if (!this.client || !saved) return;
+    this.client = { ...this.client, ...saved } as Client;
+    this.profileCache.forget('client', this.clientId);
   }
 
   private readonly coachDashboard = inject(CoachDashboardService);
@@ -1549,6 +1647,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.loadDashboardPrograms(false);
     this.loadTabData(this.activeTab);
     this.prefetchCheckins();
+    this.loadSheet();
   }
 
   private checkinsPrefetch?: ReturnType<typeof setTimeout>;
@@ -2201,7 +2300,7 @@ export class ProfilClientComponent implements OnDestroy {
     } as SignupAnswers;
   }
 
-  /** The signup answers (filled at onboarding), the last item of the list. */
+  /** The signup answers (filled at onboarding), the last item of the list (and in the profile panel). */
   private loadSignupAnswers(): void {
     const clientId = this.clientId;
     if (!clientId) return;
@@ -3213,7 +3312,9 @@ export class ProfilClientComponent implements OnDestroy {
     this.aiWorkoutStartDate = this.clientWorkoutStartDate;
     const exampleClient = this.aiForExample;
     this.closeClientWorkoutCreateModal();
-    this.workoutAi?.open({ ...workoutPrefillFromClient(this.client), exampleClient });
+    // Fiche client lot B (2026-12-29): the client's injuries and limits go with the request (the AI avoids them).
+    const injuryOther = this.limitsText ? this.limitsText.slice(0, 300) : undefined;
+    this.workoutAi?.open({ ...workoutPrefillFromClient(this.client), ...(injuryOther ? { injuryOther } : {}), exampleClient });
   }
   private aiWorkoutStartDate = '';
   /** IA-51: opened from the "First steps" guide for the example client (its first AI program is free). */
