@@ -2894,13 +2894,37 @@ export class ProfilClientComponent implements OnDestroy {
     this.withdrawTarget = null;
   }
 
-  /** In the withdraw window: which check-in goes, « « Bilan hebdo », envoyé le 8 déc. » (withdrawn from its row). */
-  get withdrawLine(): string {
+  /** « 8 décembre »: the day in the windows' sentences (« déc. » would end in « déc.. » before their period). */
+  private longDay(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(intlLocale(this.currentLang, 'en-GB'), { day: 'numeric', month: 'long' });
+  }
+
+  /** The client's first name in the windows, « Votre client » without one. */
+  private get windowClient(): string {
+    return this.clientFirstName || this.translate.instant('CHECKIN_REMOVE.YOUR_CLIENT');
+  }
+
+  /** The withdraw window names the one that goes (2026-12-29): « Retirer « Bilan hebdo » ? ». */
+  get withdrawTitle(): string {
     const target = this.withdrawTarget;
-    if (!target || target === 'missed') return '';
+    if (!target) return '';
+    if (target === 'missed') {
+      return this.translate.instant('PROFILE_CHECKINS.WITHDRAW_ALL_TITLE', { count: this.withdrawableMissed.length });
+    }
     const title = target.formName || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
-    const sent = this.shortDate(target.assignedAt);
-    return sent ? this.translate.instant('PROFILE_CHECKINS.WITHDRAW_WHAT', { title, date: sent }) : title;
+    return this.translate.instant('CHECKIN_REMOVE.WITHDRAW_TITLE', { title });
+  }
+
+  /** « Envoyé le 8 décembre. Sami ne le verra plus dans son application. » */
+  get withdrawText(): string {
+    const target = this.withdrawTarget;
+    if (!target) return '';
+    const client = this.windowClient;
+    if (target === 'missed') return this.translate.instant('CHECKIN_REMOVE.WITHDRAW_ALL_TEXT', { client });
+    const date = this.longDay(target.assignedAt);
+    return this.translate.instant(date ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE', { date, client });
   }
 
   confirmWithdraw(): void {
@@ -3808,27 +3832,34 @@ export class ProfilClientComponent implements OnDestroy {
     this.scheduledDeleteError = null;
   }
 
-  /** « Supprimer le check-in « Bilan de la semaine » ? »: the window names the one that goes. */
-  get scheduledDeleteTitle(): string {
-    const name = (this.selectedScheduledToDelete?.formTitle || '').trim();
-    if (!name) return this.tr('Delete this check-in?', 'Supprimer ce questionnaire ?');
-    return this.heroFr ? `Supprimer le questionnaire « ${name} » ?` : enOrAr(`Delete the check-in « ${name} »?`);
+  /**
+   * One name (2026-12-29): « Arrêter les envois » for a send that comes back, « Arrêter l'envoi » for a single one,
+   * « Retirer ce questionnaire » for one already sent: the link, the window's title and its red button.
+   */
+  stopActionKey(item: ClientScheduleItemDto | null | undefined): string {
+    if (item?.kind === 'ASSIGNED') return 'CHECKIN_REMOVE.WITHDRAW';
+    return this.isRepeating(item) ? 'CHECKIN_REMOVE.STOP' : 'CHECKIN_REMOVE.STOP_ONCE';
   }
 
-  /** A planned send stops every next one; a check-in already sent (due later) only leaves the client's list. */
+  /** « Arrêter les envois de « Bilan de la semaine » ? »: the window names the one that stops. */
+  get scheduledDeleteTitle(): string {
+    const item = this.selectedScheduledToDelete;
+    const title = (item?.formTitle || '').trim() || this.translate.instant('PROFILE_CHECKINS.UNNAMED_FORM');
+    const key = item?.kind === 'ASSIGNED' ? 'CHECKIN_REMOVE.WITHDRAW_TITLE'
+      : this.isRepeating(item) ? 'CHECKIN_REMOVE.STOP_TITLE' : 'CHECKIN_REMOVE.STOP_ONCE_TITLE';
+    return this.translate.instant(key, { title });
+  }
+
+  /** « Sami ne le recevra plus. Les questionnaires déjà envoyés restent. », « … ne le recevra pas le 12 décembre. » */
   get scheduledDeleteText(): string {
     const item = this.selectedScheduledToDelete;
+    const client = this.windowClient;
     if (item?.kind === 'ASSIGNED') {
-      const due = this.shortDate(item.dueAt);
-      if (due) {
-        return this.heroFr
-          ? `Le questionnaire à remplir pour le ${due} est retiré de la liste du client. Cela ne peut pas être annulé.`
-          : enOrAr(`The check-in due on ${due} is removed from the client's list. This can not be undone.`);
-      }
-      return this.tr('The check-in is removed from the client\'s list. This can not be undone.',
-        'Le questionnaire est retiré de la liste du client. Cela ne peut pas être annulé.');
+      const date = this.longDay(item.createdAt);
+      return this.translate.instant(date ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE', { date, client });
     }
-    return this.translate.instant('DELETE_SCHEDULED_CHECKIN_WARNING');
+    if (this.isRepeating(item)) return this.translate.instant('CHECKIN_REMOVE.STOP_TEXT', { client });
+    return this.translate.instant('CHECKIN_REMOVE.STOP_ONCE_TEXT', { client, date: this.longDay(item?.dueAt) });
   }
 
   confirmScheduledDelete(): void {
@@ -3865,7 +3896,7 @@ export class ProfilClientComponent implements OnDestroy {
           // refused with its own message.
           this.scheduledDeleteError = err?.error?.code === CHECKIN_HAS_ANSWERS && err?.error?.message
             ? err.error.message
-            : this.tr('Could not delete it. Try again.', 'La suppression a échoué. Réessayez.');
+            : this.translate.instant(item.kind === 'ASSIGNED' ? 'CHECKIN_REMOVE.WITHDRAW_FAILED' : 'CHECKIN_REMOVE.STOP_FAILED');
         }
       });
   }

@@ -67,7 +67,7 @@ describe('ProfilClientComponent', () => {
     const row = (id: string, formName: string, dueAt: string) =>
       ({ id, formId: 'f-' + id, formName, ownerId: 'coach', assigneeId: 'c1', status: 'ASSIGNED', assignedAt: day(-25), dueAt }) as any;
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('fr', { PROFILE_CHECKINS: { WITHDRAW_WHAT: '« {{title}} », envoyé le {{date}}' } }, true);
+    translate.setTranslation('fr', { CHECKIN_REMOVE: { WITHDRAW_TITLE: 'Retirer « {{title}} » ?' } }, true);
     translate.use('fr');
     const c: any = component;
     Object.assign(c, {
@@ -91,7 +91,7 @@ describe('ProfilClientComponent', () => {
     fixture.detectChanges();
     expect(c.withdrawTarget?.id).toBe('due');
     expect(c.checkinDetailOpen).toBeFalse();
-    expect(el.querySelector('.pc-confirm-what')?.textContent).toContain('Bilan à venir');
+    expect(el.querySelector('.pc-confirm-modal .pc-confirm-title')?.textContent).toContain('Bilan à venir');
     c.closeWithdraw();
 
     // A missed check-in opened on the right can be reminded too.
@@ -356,12 +356,13 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
     });
     spyOn(console, 'error');
     c.openDeleteScheduled({ id: 's1', kind: 'PLANNED', formTitle: 'Bilan hebdo', dueAt: '2026-12-28T08:00:00' });
-    expect(c.scheduledDeleteTitle).toBe('Supprimer le questionnaire « Bilan hebdo » ?');
+    // One name (2026-12-29): a single send to come is « Arrêter l'envoi ».
+    expect(c.scheduledDeleteTitle).toBe('CHECKIN_REMOVE.STOP_ONCE_TITLE');
 
     c.confirmScheduledDelete();
     expect(c.confirmScheduledDeleteOpen).toBeTrue();
     expect(c.deletingScheduled).toBeFalse();
-    expect(c.scheduledDeleteError).toContain('La suppression a échoué');
+    expect(c.scheduledDeleteError).toBe('CHECKIN_REMOVE.STOP_FAILED');
 
     c.closeScheduledDelete();
     expect(c.scheduledDeleteError).toBeNull();

@@ -30,6 +30,9 @@ import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.com
 import { DayCopy } from '@shared/program-copy/program-day-copy';
 import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { ToastService } from 'app/service/toast.service';
+import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
+import { AssignmentsApiService, CHECKIN_HAS_ANSWERS } from '../../forms/services/assignments-api.service';
+import { FormsApiService } from '../../forms/services/forms-api.service';
 import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 import {
   ClientSchedulePreview, OverviewItem, ScheduleChange, changeSentence, doneLine, isHasActivityError, isPlanLocked, todayIso,
@@ -460,6 +463,9 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   private toast = injectService(ToastService);
   private destroyRef = injectService(DestroyRef);
   private tasksApi = injectService(ClientTasksService);
+  private confirmDialog = injectService(ConfirmDialogService);
+  private assignmentsApi = injectService(AssignmentsApiService);
+  private formsApi = injectService(FormsApiService);
 
   showCreateProgramModal = false;
   createProgramName = '';
@@ -659,7 +665,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.copyWeekMenu = false;
       return;
     }
-    if (this.sidePanel && !this.removeTarget && !this.shiftTarget && !this.copyWeek && !this.libraryAssign && !this.showCreateProgramModal) {
+    if (this.sidePanel && !this.checkInAsking && !this.removeTarget && !this.shiftTarget && !this.copyWeek && !this.libraryAssign && !this.showCreateProgramModal) {
       this.closeDay();
     }
   }
@@ -2643,6 +2649,90 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.rememberPlace();
     void this.router.navigate(['/clients/profil-client', this.selectedClient], { queryParams: { tab: 'checkins', assignmentId: checkIn.id } });
   }
+
+  /**
+   * What the day panel offers on a check-in (2026-12-29, the same place as the programs): « Retirer ce questionnaire »
+   * on one sent and not answered, « Arrêter les envois » on a send to come that comes back, « Arrêter l'envoi » on a
+   * single one. Nothing on an answered one (or sent back for a correction): its answers are the client's history. An
+   * assistant gets it with « Suivi » to change only.
+   */
+  checkInAction(checkIn: CalendarCheckIn): 'withdraw' | 'stop' | 'stopOnce' | null {
+    if (!this.teamAllows('TRACKING', true) || this.checkInBusy) return null;
+    if (checkIn.state === 'PLANNED') return checkIn.repeats === false ? 'stopOnce' : 'stop';
+    if (checkIn.state === 'RECEIVED' || checkIn.hasAnswers || checkIn.submittedAt
+      || checkIn.status === 'SUBMITTED' || checkIn.status === 'REVIEWED') return null;
+    return 'withdraw';
+  }
+
+  /** A check-in being withdrawn or a send being stopped: one at a time. */
+  checkInBusy: string | null = null;
+
+  /** « 8 décembre »: the day of a date or an instant, in the calendar's language (no « déc.. » before a period). */
+  private checkInDay(value: string | null | undefined): string {
+    if (!value) return '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(this.calendarLocale, { day: 'numeric', month: 'long' });
+  }
+
+  /**
+   * « Retirer « Bilan hebdo » ? Envoyé le 8 déc. Sami ne le verra plus dans son application. » then « Arrêter les envois »
+   * (or « Arrêter l'envoi ») the same way: one short window that says which one, then the calendar reads its days again.
+   */
+  async removeCheckIn(checkIn: CalendarCheckIn): Promise<void> {
+    const action = this.checkInAction(checkIn);
+    if (!action) return;
+    const title = (checkIn.title || '').trim() || this.translate.instant('CALENDAR_ROW_CHECKINS');
+    const client = this.clientFirstName || this.translate.instant('CHECKIN_REMOVE.YOUR_CLIENT');
+    const sent = this.checkInDay(checkIn.assignedAt);
+    const options = action === 'withdraw'
+      ? { title: 'CHECKIN_REMOVE.WITHDRAW_TITLE', text: sent ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE',
+        confirm: 'CHECKIN_REMOVE.WITHDRAW_CONFIRM', icon: 'trash-2' }
+      : action === 'stop'
+        ? { title: 'CHECKIN_REMOVE.STOP_TITLE', text: 'CHECKIN_REMOVE.STOP_TEXT', confirm: 'CHECKIN_REMOVE.STOP', icon: 'x-circle' }
+        : { title: 'CHECKIN_REMOVE.STOP_ONCE_TITLE', text: 'CHECKIN_REMOVE.STOP_ONCE_TEXT', confirm: 'CHECKIN_REMOVE.STOP_ONCE', icon: 'x-circle' };
+    this.checkInAsking = true;
+    const confirmed = await this.confirmDialog.ask({
+      ...options,
+      params: { title, client, date: action === 'withdraw' ? sent : this.checkInDay(checkIn.date) },
+      cancel: 'CANCEL',
+    });
+    // Échap closed the window, not the day panel (onEscape runs after it).
+    setTimeout(() => (this.checkInAsking = false));
+    if (!confirmed) return;
+    this.checkInBusy = checkIn.id;
+    const request$ = action === 'withdraw'
+      ? this.assignmentsApi.cancel(checkIn.id)
+      : this.formsApi.deleteClientScheduleItem(checkIn.id);
+    request$.subscribe({
+      next: () => {
+        this.checkInBusy = null;
+        const done = action === 'withdraw' ? 'PROFILE_CHECKINS.WITHDRAWN' : action === 'stop' ? 'CHECKIN_REMOVE.STOPPED' : 'CHECKIN_REMOVE.STOPPED_ONCE';
+        this.toast.show({ type: 'success', title: this.translate.instant(done) });
+        // The calendar reads its months again (the client's tabs too).
+        this.programSchedule.changed$.next();
+      },
+      error: (error) => {
+        this.checkInBusy = null;
+        // The client answered meanwhile: it stays (its answers are history), and the calendar shows it as it is.
+        if (error?.error?.code === CHECKIN_HAS_ANSWERS) {
+          this.toast.show({ type: 'warning', title: this.translate.instant('CHECKIN_REMOVE.HAS_ANSWERS'), duration: 8000 });
+          this.programSchedule.changed$.next();
+          return;
+        }
+        // Already gone (stopped elsewhere): the calendar is read again.
+        if (error?.status === 404) {
+          this.programSchedule.changed$.next();
+          return;
+        }
+        const failed = action === 'withdraw' ? 'CHECKIN_REMOVE.WITHDRAW_FAILED' : 'CHECKIN_REMOVE.STOP_FAILED';
+        this.toast.show({ type: 'error', title: this.translate.instant(failed) });
+      },
+    });
+  }
+
+  /** The confirm window of a check-in is open: Échap closes it, not the day panel. */
+  private checkInAsking = false;
 
   /** « Envoyer un message »: the client's Discussion tab. */
   /** « Fiche » next to the client: their profile (the calendar remembers its place for the way back). */
