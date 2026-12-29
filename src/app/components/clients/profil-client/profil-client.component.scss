@@ -3029,72 +3029,15 @@ body.client-preview-open { overflow: hidden; }
 
 .client-hero__picker { margin-bottom: 14px; }
 
-/* Fiche client lot C (2026-12-29): 4 figures at a glance, then why the client is « à surveiller ». */
-.client-glance {
-  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hero-line);
-  display: flex; flex-wrap: wrap; gap: 8px;
-}
-.glance-item {
-  display: grid; gap: 2px; min-width: 132px; padding: 8px 12px; border-radius: 12px; text-align: start;
-  border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); font: inherit;
-  small { font-size: 11.5px; color: var(--hero-muted); }
-  strong { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 650; }
-  &[data-level='low'] strong { color: light-dark(#c62828, #ff8a80); }
-  &[data-level='mid'] strong { color: light-dark(#b45309, #fbbf24); }
-  &[data-level='good'] strong { color: light-dark(#15803d, #4ade80); }
-  &.is-late strong { color: light-dark(#c62828, #ff8a80); }
-  &.is-alert { border-color: light-dark(#bfe3f7, #1c4a6b); background: light-dark(#f2f9fe, #10263b); }
-}
-.glance-item__muted { font-weight: 500; color: var(--hero-muted); }
-.glance-item__trend { width: 16px; height: 16px; }
-.glance-item__trend[data-trend='up'] { color: light-dark(#15803d, #4ade80); }
-.glance-item__trend[data-trend='down'] { color: light-dark(#c62828, #ff8a80); }
-.glance-item--link { cursor: pointer; }
-.glance-item--link:hover { border-color: var(--hero-brand); }
-.client-watch {
-  margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px;
-  border: 1px solid light-dark(#fde2b8, #5b3d12); background: light-dark(#fff8ec, #2a1f0d); color: var(--hero-ink); font-size: 13.5px;
-}
-.client-watch__title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: light-dark(#b45309, #fbbf24);
-  i-feather { width: 15px; height: 15px; } }
-.client-watch__reason {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px;
-  background: light-dark(#ffffff, #1b1408); border: 1px solid light-dark(#fbd38d, #5b3d12);
-  button { border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    background: var(--hero-brand); color: #fff; }
-}
-
-/* Fiche client lot B (2026-12-29): injuries and limits (soft red), then the pinned notes, under the identity. */
+/* 2026-12-29: under the identity, only when a part of the client's app is off for him (« Blessures et limites » and
+   the pinned notes are in the « Notes » card of the overview). */
 .client-sheet-strip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hero-line); display: grid; gap: 8px; }
-.limits-box {
-  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px;
-  border: 1px solid light-dark(#f6cfcf, #5a2a2e); background: light-dark(#fff5f5, #2a1719); color: var(--hero-ink);
-}
-.limits-box.is-empty:not(.is-editing) { border-style: dashed; border-color: var(--hero-line); background: transparent; }
-.limits-box__icon { flex: none; width: 17px; height: 17px; margin-top: 2px; color: light-dark(#c2410c, #f2a37a); }
-.limits-box.is-empty:not(.is-editing) .limits-box__icon { color: var(--hero-muted); }
-.limits-box__text { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
-.limits-box__text strong { font-weight: 700; }
-.limits-box__text small { flex-basis: 100%; color: var(--hero-muted); font-size: 12px; }
-.limits-box__none { color: var(--hero-muted); }
-.limits-box__btn { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--hero-line); border-radius: 9px; background: light-dark(#fff, #121e32); color: var(--hero-ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.limits-box__btn:hover { border-color: #18aae8; }
-.limits-box__form { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 13.5px; }
-.limits-box__form textarea { width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--hero-line); border-radius: 10px; background: light-dark(#fff, #0d1626); color: var(--hero-ink); font: inherit; }
-.limits-box__form small { color: var(--hero-muted); font-size: 12px; }
-.limits-box__bar { display: flex; justify-content: flex-end; gap: 8px; }
-.limits-box__ghost, .limits-box__save { height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.limits-box__ghost { border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); }
-.limits-box__save { border: 0; background: #0c86c8; color: #fff; }
-.limits-box__save:hover:not(:disabled) { background: #18aae8; }
-.limits-box__save:disabled { opacity: .6; cursor: default; }
-.pinned-note { margin: 0; display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; border-radius: 12px; background: light-dark(#fff8e6, #2a2414); color: var(--hero-ink); font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
-.pinned-note i-feather { flex: none; width: 16px; height: 16px; margin-top: 2px; color: light-dark(#b7791f, #e8c16a); }
 .client-hero__picker .client-picker__trigger { width: 100%; min-width: 0; }
 
+/* The name keeps at least 180px: the buttons go on two lines before it is squeezed (2026-12-29, the name was hidden). */
 .client-hero__main {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(180px, 1fr) auto;
   align-items: center;
   gap: 16px;
 }
@@ -3194,7 +3137,7 @@ body.client-preview-open { overflow: hidden; }
 .hero-fact--muted { color: light-dark(#94a3b8, #8c919a); }
 .hero-fact--muted i-feather { color: light-dark(#b6c2d1, #7f868e); }
 
-.client-hero__actions { display: flex; align-items: center; gap: 8px; }
+.client-hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .hero-btn {
   height: 40px;
   padding: 0 14px;

@@ -23,7 +23,6 @@ import { ModalAssignToclientComponent } from '../modal-assign-toclient/modal-ass
 import { AssignSelectModalComponent } from './assign-select-modal/assign-select-modal.component';
 import { FormSelectionModalComponent } from './form-selection-modal/form-selection-modal.component';
 import { ClientFileActionsComponent } from './client-file-actions/client-file-actions.component';
-import { FenkoAskButtonComponent, FenkoAskChoice } from 'app/components/yomate/fenko-ask-button.component';
 import {
   AssignmentsApiService, CHECKIN_HAS_ANSWERS, checkinHasAnswers, CheckinBulkResult, correctionPending, FormAssignment,
 } from '../../forms/services/assignments-api.service';
@@ -33,10 +32,8 @@ import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-det
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { CoachDashboardService } from 'app/service/coach-dashboard.service';
-import { ClientGlance, GlanceReason, adherenceLevel, adherenceTrend, daysSince, glanceReasons } from 'app/template/client-glance';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { ClientLimits, ClientProfileSaved, ClientSection, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
-import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -175,7 +172,7 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
 @Component({
   selector: 'app-profil-client',
   standalone: true,
-  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent, FenkoAskButtonComponent,
+  imports: [FileDropDirective, IfFeatureOnDirective, CheckinWhenEditComponent, CheckinsPausedComponent, TeamReadOnlyBannerComponent,
     CommonModule,
     FormsModule,
     ClientPaymentsTabComponent,
@@ -482,12 +479,6 @@ export class ProfilClientComponent implements OnDestroy {
 
   userid = sessionStorage.getItem('userId');
   clientId: string = '';
-  /** 2026-12-29 (Fenko lot 2): what Fenko is asked from the client's file. */
-  readonly fenkoClientChoices: FenkoAskChoice[] = [
-    { label: 'YOMATE.ASK_CLIENT_REVIEW', request: 'YOMATE.SUGGEST_CLIENT_REVIEW' },
-    { label: 'YOMATE.ASK_CLIENT_MESSAGE', request: 'YOMATE.SUGGEST_CLIENT_MESSAGE_FOR' },
-    { label: 'YOMATE.ASK_CLIENT_ADAPT', request: 'YOMATE.SUGGEST_CLIENT_ADAPT' },
-  ];
   /** « Suivi du programme »: the table shown (planned against done). */
   trackingTab: 'workouts' | 'nutrition' = 'workouts';
   client!: Client;
@@ -641,26 +632,17 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private readonly clientSheets = inject(ClientSheetService);
-  private readonly clientNotesApi = inject(ClientNotesService);
 
   /**
    * Fiche client lot B (2026-12-29): « Suivi depuis le … », the client's local time and language, and his injuries and
-   * limits (the coach's text, else his signup answer). Null while it is read, or if it could not be.
+   * limits (the coach's text, else his signup answer), shown and written in the « Notes » card of the overview.
+   * Null while it is read, or if it could not be.
    */
   sheet: ClientSheet | null = null;
-  /** The pinned private notes, shown under the header whatever the tab. */
-  pinnedNotes: ClientNote[] = [];
-  limitsEditing = false;
-  limitsDraft = '';
-  limitsSaving = false;
-  readonly limitsMaxLength = 1000;
 
+  /** The injuries and limits, sent with a program asked to the AI. */
   get limitsText(): string {
     return (this.sheet?.limits?.text || '').trim();
-  }
-
-  get limitsFromSignup(): boolean {
-    return !!this.sheet?.limits?.fromSignup && !!this.limitsText;
   }
 
   /** Same hands as the private notes; an archived or former client is read only. */
@@ -676,9 +658,6 @@ export class ProfilClientComponent implements OnDestroy {
   private loadSheet(): void {
     const clientId = this.clientId;
     this.sheet = null;
-    this.pinnedNotes = [];
-    this.limitsEditing = false;
-    this.limitsSaving = false;
     if (!clientId) return;
     this.clientSheets.sheet(clientId).pipe(takeUntil(this.destroy$)).subscribe({
       next: (sheet) => {
@@ -687,46 +666,14 @@ export class ProfilClientComponent implements OnDestroy {
         this.sheet = sheet;
         if (this.clientToday().getTime() !== coachDay) this.refreshClientDay();
       },
-      // An older server or a refusal: the header stays as before (no strip).
-      error: () => undefined,
-    });
-    if (!this.teamSpace.canRead('NOTES')) return;
-    this.clientNotesApi.notes(clientId).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (notes) => {
-        if (clientId === this.clientId) this.onNotesChanged(notes || []);
-      },
+      // An older server or a refusal: no « Blessures et limites » in the notes card.
       error: () => undefined,
     });
   }
 
-  /** The notes card changed (added, edited, pinned, deleted): the pinned ones on top follow. */
-  onNotesChanged(notes: ClientNote[]): void {
-    this.pinnedNotes = notes.filter((note) => note.pinned);
-  }
-
-  startLimitsEdit(): void {
-    if (!this.canEditLimits) return;
-    this.limitsDraft = this.limitsText;
-    this.limitsEditing = true;
-  }
-
-  saveLimits(): void {
-    const clientId = this.clientId;
-    if (!this.canEditLimits || this.limitsSaving || !clientId) return;
-    const text = this.limitsDraft.trim();
-    this.limitsSaving = true;
-    this.clientSheets.setLimits(clientId, text).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (limits: ClientLimits) => {
-        if (clientId !== this.clientId) return;
-        this.sheet = { ...(this.sheet || { coachingSince: null, timeZone: null, language: null }), limits: limits?.text ? limits : null };
-        this.limitsEditing = false;
-        this.limitsSaving = false;
-      },
-      error: () => {
-        if (clientId === this.clientId) this.limitsSaving = false;
-        this.toastService.error(this.translate.instant('CLIENT_LIMITS_SAVE_ERROR'));
-      },
-    });
+  /** Written in the notes card: kept here for the program asked to the AI (null: cleared). */
+  onLimitsChanged(limits: ClientLimits | null): void {
+    this.sheet = { ...(this.sheet || { coachingSince: null, timeZone: null, language: null }), limits };
   }
 
   /** Fiche client D5 (2026-12-29): « Nutrition · Photos de progression », the parts off for this client; '' none. */
@@ -764,96 +711,6 @@ export class ProfilClientComponent implements OnDestroy {
   /** « Dernière activité » of the client list (fiche client 2026-12-29: the panel said another day than the list). */
   listLastActivityAt: string | null = null;
   private listLastActivityOf = '';
-
-  // ------------------------------------------------------------------ lot C: the header at a glance (2026-12-29)
-
-  /** The 4 figures under the name and the reasons « à surveiller », with the client list's own rules. */
-  glance: ClientGlance | null = null;
-  glanceReasons: GlanceReason[] = [];
-
-  private loadGlance(): void {
-    const clientId = this.clientId;
-    this.glance = null;
-    this.glanceReasons = [];
-    if (!clientId) return;
-    this.coachDashboard.getClientGlance(clientId).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (glance) => {
-        if (clientId !== this.clientId || !glance) return;
-        this.glance = glance;
-        this.glanceReasons = this.clientArchived ? [] : glanceReasons(glance);
-        // The profile panel's « Dernière activité » is the same figure (no second request).
-        this.listLastActivityAt = glance.lastActivity || null;
-        this.listLastActivityOf = clientId;
-      },
-      // An older server or a refusal: the header stays as before.
-      error: () => undefined,
-    });
-  }
-
-  /** The adherence is shown when the server sent it (not to an assistant without « Entraînement »). */
-  get glanceAdherenceShown(): boolean {
-    return this.glance?.planned != null;
-  }
-
-  get glanceAdherenceLevel(): string {
-    return adherenceLevel(this.glance?.planned ? this.glance.rate : null);
-  }
-
-  get glanceTrend(): 'up' | 'down' | null {
-    return adherenceTrend(this.glance);
-  }
-
-  get glanceTrendTitle(): string {
-    const trend = this.glanceTrend;
-    if (!trend || this.glance?.previousRate == null) return '';
-    return this.translate.instant(trend === 'up' ? 'CLIENT_GLANCE_TREND_UP' : 'CLIENT_GLANCE_TREND_DOWN',
-      { previous: this.glance.previousRate });
-  }
-
-  get glanceLastActivityLabel(): string {
-    const days = daysSince(this.glance?.lastActivity);
-    if (days === null) return this.translate.instant('LAST_ACTIVITY_NEVER');
-    if (days === 0) return this.translate.instant('LAST_ACTIVITY_TODAY');
-    if (days === 1) return this.translate.instant('LAST_ACTIVITY_YESTERDAY');
-    return this.translate.instant('LAST_ACTIVITY_DAYS', { count: days });
-  }
-
-  get glanceLastActivityLate(): boolean {
-    return !!this.glance?.inactive;
-  }
-
-  get glanceCheckinsLabel(): string {
-    const toReview = this.glance?.toReview || 0;
-    if (toReview === 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_ONE');
-    if (toReview > 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_MANY', { count: toReview });
-    const next = this.shortDate(this.glance?.nextCheckInAt);
-    return next ? this.translate.instant('CLIENT_GLANCE_NEXT_SEND', { date: next })
-      : this.translate.instant('CLIENT_GLANCE_NONE_PLANNED');
-  }
-
-  get glancePaymentLabel(): string {
-    const until = this.shortDate(this.glance?.paidUntil);
-    switch (this.glance?.paymentState) {
-      case 'PAID': return this.translate.instant('CLIENT_GLANCE_PAID_UNTIL', { date: until });
-      case 'EXPIRED': return this.translate.instant('CLIENT_GLANCE_PAID_ENDED', { date: until });
-      case 'PROCESSING': return this.translate.instant('CLIENT_GLANCE_PAYMENT_PROCESSING');
-      default: return this.translate.instant('CLIENT_GLANCE_PAYMENT_PENDING');
-    }
-  }
-
-  /** The button of a reason, when the coach (or the assistant) may do it here. */
-  glanceActionOpen(reason: GlanceReason): boolean {
-    if (reason.action === 'assign') return this.teamSpace.canEdit('TRAINING');
-    if (reason.action === 'message') return this.teamSpace.canRead('CHAT');
-    return this.teamSpace.canRead('TRACKING');
-  }
-
-  glanceAct(reason: GlanceReason): void {
-    if (!this.glanceActionOpen(reason)) return;
-    if (reason.action === 'assign') this.openAssignProgramModal('WORKOUT');
-    else if (reason.action === 'message') this.openChatPanel();
-    else this.setTab('checkins');
-  }
 
   private loadListLastActivity(): void {
     const clientId = this.clientId;
@@ -1768,7 +1625,6 @@ export class ProfilClientComponent implements OnDestroy {
     this.loadTabData(this.activeTab);
     this.prefetchCheckins();
     this.loadSheet();
-    this.loadGlance();
   }
 
   private checkinsPrefetch?: ReturnType<typeof setTimeout>;
