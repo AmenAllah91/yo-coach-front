@@ -533,6 +533,21 @@
 @media (min-width: 1200px) and (max-width: 1399px) {
   .dashboard-overview { grid-template-columns: minmax(0, 1fr) 340px; }
 }
+// Fiche client D3 + D4 (2026-12-29): the curves beside the wins, the same columns as the overview above.
+.client-insights {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 440px);
+  gap: 14px;
+  align-items: start;
+}
+.client-insights__trends:only-child { grid-column: 1 / -1; }
+@media (max-width: 1199px) {
+  .client-insights { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .client-insights { grid-template-columns: minmax(0, 1fr) 340px; }
+}
 .program-tracking { margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .program-tracking__title { min-width: 0; display: flex; flex-direction: column; }
 .program-tracking__title strong { color: light-dark(#07172b, #e7edf6); font-size: 17px; }

@@ -1,5 +1,5 @@
 import { CommonModule, Location, registerLocaleData } from '@angular/common';
-import { Component, EventEmitter, HostListener, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Injector, Input, OnInit, Output, inject } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, map, switchMap } from 'rxjs/operators';
 import { forkJoin } from 'rxjs';
@@ -21,6 +21,11 @@ import { goBackInApp } from '../../../service/back-navigation.service';
 registerLocaleData(localeFr);
 
 import { CoachSettingsService } from 'app/service/coach-settings.service';
+import { AppThemeColorsService } from 'app/core/service/app-theme-colors.service';
+import { AuthService } from 'app/config/auth.service';
+import { displayFullName } from '@shared/models/display-name';
+import { firstValueFrom } from 'rxjs';
+import { drawBeforeAfterStory, shareOrDownload } from './before-after-story';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 
 type ComparisonPose = 'FRONT' | 'SIDE' | 'BACK';
@@ -66,6 +71,67 @@ export class ProgressPicturesComponent implements OnInit {
   selectedBeforePicture: ProgressPicture | null = null;
   comparisonSelectionError: string | null = null;
   standaloneView = false;
+
+  /** Fiche client D2 (2026-12-29): the story image is being drawn / could not be made. */
+  storyBusy = false;
+  storyError = false;
+  // Read when an image is made only: the page does not need the account nor the theme to open.
+  private readonly injector = inject(Injector);
+  private get themes(): AppThemeColorsService { return this.injector.get(AppThemeColorsService); }
+  private get auth(): AuthService { return this.injector.get(AuthService); }
+
+  /** The coach looks at a client's pictures (never on the client's own page). */
+  get storyOffered(): boolean {
+    return !this.standaloneView && !!this.comparisonSummary;
+  }
+
+  /**
+   * « Image à partager »: the before / after in the coach's colors with the logo, 1080 × 1920, shared (phone) or
+   * downloaded. No client name on it; the coach is reminded to ask the client first.
+   */
+  async makeStory(): Promise<void> {
+    const before = this.selectedBeforePicture;
+    const after = this.selectedAfterPicture;
+    const summary = this.comparisonSummary;
+    if (!before || !after || !summary || this.storyBusy) return;
+    this.storyBusy = true;
+    this.storyError = false;
+    try {
+      let theme: { primary?: string; mobileLogoUrl?: string } | null = null;
+      try {
+        theme = this.themes.currentSnapshot ?? await firstValueFrom(this.themes.getCurrent(true));
+      } catch { theme = null; }
+      let coachName = '';
+      try {
+        const me = await this.auth.getCurrentUserDetails();
+        coachName = displayFullName(me?.firstName, me?.lastName) || '';
+      } catch { /* the logo alone */ }
+      const t = (key: string, params?: object) => this.translateService.instant(key, params);
+      const days = t(summary.days === 1 ? 'PROGRESS_COMPARE_ONE_DAY' : 'PROGRESS_COMPARE_DAYS', { count: summary.days });
+      const parts = [summary.weightChange !== null ? this.formatChange(summary.weightChange) : null, days].filter(Boolean);
+      const blob = await drawBeforeAfterStory({
+        before: { url: before.imageUrl, date: this.storyDate(before.date) },
+        after: { url: after.imageUrl, date: this.storyDate(after.date) },
+        color: theme?.primary,
+        logoUrl: theme?.mobileLogoUrl || null,
+        coachName,
+        title: t('PROGRESS_STORY_TITLE'),
+        beforeLabel: t('BEFORE'),
+        afterLabel: t('AFTER'),
+        summary: parts.join(' · '),
+      });
+      await shareOrDownload(blob, 'avant-apres.png', t('PROGRESS_STORY_TITLE'));
+    } catch {
+      this.storyError = true;
+    } finally {
+      this.storyBusy = false;
+    }
+  }
+
+  private storyDate(value: string | Date): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(intlLocale(this.translateService.currentLang, 'en', 'fr'), { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  }
 
   constructor(
     private progressPicturesService: ProgressPicturesService,

@@ -142,6 +142,9 @@
         <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
+        <!-- Fiche client D1 (2026-12-29): « Faire le point » — Fenko opens with the request ready, never sent by itself. -->
+        <app-client-fenko-review [clientId]="clientId" [fullName]="fullName" [firstName]="client?.firstName || null"
+          [fr]="heroFr" [current]="!clientArchived && !clientFormer"></app-client-fenko-review>
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
@@ -359,6 +362,13 @@
         <div class="dashboard-overview__feed" *ngIf="clientId">
           <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [hideProgramDays]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
         </div>
+      </div>
+
+      <!-- Fiche client D3 + D4 (2026-12-29): the last 8 weeks (attendance, eaten, weight) and the client's recent wins. -->
+      <div class="client-insights" *ngIf="clientId">
+        <app-client-trends class="client-insights__trends" [clientId]="clientId" [fr]="heroFr"></app-client-trends>
+        <app-client-wins *ngIf="teamSpace.canRead('TRAINING') || teamSpace.canRead('TRACKING')" class="client-insights__wins"
+          [clientId]="clientId" [fr]="heroFr"></app-client-wins>
       </div>
 
       <!-- ...then what was planned against what was done: one block, workouts or nutrition. -->

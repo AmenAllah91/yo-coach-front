@@ -803,6 +803,37 @@
   &--weight.is-up { background: light-dark(#fffbeb, #332c12); color: light-dark(#a16207, #e19e54); }
 }
 
+// Fiche client D2 (2026-12-29): « Image à partager » and its reminder to ask the client first.
+.cmp-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid #18aae8;
+  border-radius: 999px;
+  background: #18aae8;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg { width: 15px; height: 15px; }
+  &:hover:not(:disabled) { background: #0f93cc; border-color: #0f93cc; }
+  &:disabled { opacity: .7; cursor: progress; }
+  &:focus-visible { outline: 2px solid #18aae8; outline-offset: 2px; }
+}
+
+.cmp-story-note {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cmp-muted);
+
+  .is-error { color: light-dark(#c2412d, #f97066); font-weight: 600; }
+}
+
 .cmp-single {
   display: flex;
   align-items: center;
