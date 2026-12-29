@@ -906,32 +906,6 @@
   font-size: 12px !important;
 }
 
-.program-week-meta {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin-top: 7px !important;
-}
-
-.program-week-meta span {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  min-height: 24px !important;
-  padding: 0 8px !important;
-  border: 1px solid light-dark(#dbeafe, #313943) !important;
-  border-radius: 999px !important;
-  background: light-dark(#f0f9ff, #1f303b) !important;
-  color: light-dark(#0369a1, #68baf7) !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-}
-
-.program-week-meta i-feather {
-  width: 13px !important;
-  height: 13px !important;
-}
-
 .type-badge {
   display: inline-flex !important;
   align-items: center !important;
@@ -1931,7 +1905,6 @@
   .programs-table--cap .program-icon i-feather { width: 20px !important; height: 20px !important; }
   .programs-table--cap .program-name { font-size: 13px !important; line-height: 17px; }
   .programs-table--cap .program-meta { margin-top: 5px; font-size: 12px !important; line-height: 16px; color: light-dark(#158fe0, #4db0ff) !important; }
-  .programs-table--cap .program-week-meta { gap: 6px; margin-top: 5px; font-size: 11px; }
   .programs-table--cap .col-created, .programs-table--cap .col-modified { display: none !important; }
   /* Carte téléphone : texte à gauche, bouton Actions à droite, badge de type sous le texte (rien ne se chevauche). */
   .programs-table--cap .program-row { column-gap: 8px; row-gap: 0 !important; align-items: center !important; }
@@ -2054,7 +2027,8 @@
   .programs-table--cap .col-program {
     grid-column: 1 / -1 !important;
     min-width: 0 !important;
-    padding-inline-end: 80px;
+    /* Room for the « Actions » button on the right (about 96px + 10px from the edge): 80px let the text run under it. */
+    padding-inline-end: 112px;
   }
 
   .programs-table--cap .program-info,
