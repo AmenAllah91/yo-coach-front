@@ -177,7 +177,10 @@ export class ShowMeTourComponent implements OnDestroy {
             return;
           }
         } else if (!this.notFound && waited > PATIENCE_MS) {
-          this.zone.run(() => (this.notFound = true));
+          this.zone.run(() => {
+            this.notFound = true;
+            this.show.missing();
+          });
         }
       }
       this.follow();

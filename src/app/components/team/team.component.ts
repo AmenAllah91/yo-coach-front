@@ -1,5 +1,6 @@
 import { CommonModule, Location } from '@angular/common';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -60,7 +61,7 @@ const LIBRARY_MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING'];
 @Component({
   selector: 'app-team',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, TeamHistoryComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, FeatherModule, TeamHistoryComponent, ShowMeHintComponent],
   templateUrl: './team.component.html',
   styleUrls: ['./team.component.scss'],
 })

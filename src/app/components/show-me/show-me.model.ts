@@ -12,6 +12,12 @@ export type ShowMeText = Record<ShowMeLang, string>;
 
 export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires' | 'business';
 
+/**
+ * Where a guide was opened (2026-12-29, for the admin's figures): the list of guides (« ? »), Fenko, « Premiers pas »,
+ * or the link of an empty page (« Montre-moi comment »).
+ */
+export type ShowMeSource = 'list' | 'fenko' | 'first-steps' | 'page';
+
 export interface ShowMeStep {
   /** The marker of the element to frame: a token of its `data-guide` attribute. */
   target: string;
@@ -69,4 +75,7 @@ export interface ShowMeTour {
   finished: boolean;
   /** The guide shown for one client (Fenko's link names the client). */
   clientId?: string;
+  /** This showing, for the admin's figures (each step says it); none: nothing is sent. */
+  run?: string;
+  source?: ShowMeSource;
 }

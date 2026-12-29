@@ -108,6 +108,7 @@
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !loading">
         <p>{{ (customOnly && !isAdmin && !searchTerm.trim() ? 'NO_MY_FOODS_YET' : 'NO_FOODS_FOUND') | translate }}</p>
+        <app-show-me-hint *ngIf="customOnly && !isAdmin && !searchTerm.trim()" guide="create-food"></app-show-me-hint>
       </div>
     </div>
   </div>

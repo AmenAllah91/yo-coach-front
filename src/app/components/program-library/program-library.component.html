@@ -220,6 +220,7 @@
           title="EMPTY_PROGRAMS_TITLE"
           text="EMPTY_PROGRAMS_TEXT"
           actionLabel="CREATE_PROGRAM"
+          guide="create-program"
           (action)="createProgram()"></app-empty-state>
         <app-empty-state
           *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter === 'FILES'"

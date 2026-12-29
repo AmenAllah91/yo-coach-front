@@ -1,12 +1,20 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { YoMateService } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { environment } from '@env/environment';
 import { ROUTES } from 'app/template/layout/sidebar/sidebar-items';
-import type { ShowMeGuide, ShowMeLang, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
+import type { ShowMeGuide, ShowMeLang, ShowMeSource, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
 import { fillLabels, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps } from './show-me.rules';
+
+/** What a guide on screen tells the server (2026-12-29), for the admin's figures. */
+export type ShowMeEvent = 'START' | 'STEP' | 'MISSING' | 'DONE' | 'CLOSE';
+
+/** The steps go quietly: no loader, no red message (a lost step only makes a figure of the admin lower). */
+const QUIET = new HttpHeaders({ 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' });
 
 /**
  * « Montre-moi » (2026-12-28): the written guides of the coach website and the tour that frames each button on the
@@ -20,6 +28,8 @@ export class ShowMeService {
   private readonly fenko = inject(YoMateService);
   private readonly teamSpace = inject(TeamSpaceService);
   private readonly switches = inject(FeatureSwitchService);
+  /** Optional: a page (or a test) without the server's client only sends no figures. */
+  private readonly http = inject(HttpClient, { optional: true });
 
   /** Every guide, loaded the first time they are needed (their own small file). */
   readonly guides = signal<ShowMeGuide[]>([]);
@@ -112,8 +122,11 @@ export class ShowMeService {
 
   // ------------------------------------------------------------------ the tour
 
-  /** Starts the tour of a guide; for one client, on the client's page. */
-  async show(guideId: string, clientId?: string | null): Promise<void> {
+  /**
+   * Starts the tour of a guide; for one client, on the client's page. `source`: where it was opened (the admin's
+   * figures say which ways the coaches use).
+   */
+  async show(guideId: string, clientId?: string | null, source: ShowMeSource = 'list'): Promise<void> {
     await this.load();
     const guide = this.guide(guideId);
     if (!guide || !this.isAvailable(guide)) {
@@ -130,7 +143,11 @@ export class ShowMeService {
     } else if (!steps[0]?.menu && (guide.noMenu || pathOf(this.router.url) !== pathOf(guide.route))) {
       await this.openPage(guide);
     }
-    this.tour.set({ guide, steps, index: 0, finished: false, clientId: forClient });
+    const previous = this.tour();
+    if (previous && !previous.finished) this.report(previous, 'CLOSE');
+    const tour: ShowMeTour = { guide, steps, index: 0, finished: false, clientId: forClient, run: newRun(), source };
+    this.tour.set(tour);
+    this.report(tour, 'START');
   }
 
   /** The page of the guide, without the tour (« Ouvrir la page »); also when the left menu is not on screen. */
@@ -141,23 +158,48 @@ export class ShowMeService {
 
   next(): void {
     const tour = this.tour();
-    if (!tour) return;
-    const index = tour.index + 1;
-    this.tour.set(index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true });
+    if (!tour || tour.finished) return;
+    this.goTo(tour.index + 1);
   }
 
   /** Goes to a step further on (an optional step left out), or ends when there is none. */
   goTo(index: number): void {
     const tour = this.tour();
-    if (!tour || index <= tour.index) return;
-    this.tour.set(index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true });
+    if (!tour || tour.finished || index <= tour.index) return;
+    const moved: ShowMeTour = index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true };
+    this.tour.set(moved);
+    this.report(moved, moved.finished ? 'DONE' : 'STEP');
   }
 
   /** Ends the tour; `back`: the guide comes back in the list (to read it again or show it again). */
   quit(back = false): void {
     const tour = this.tour();
     this.tour.set(null);
+    if (tour && !tour.finished) this.report(tour, 'CLOSE');
     if (back && tour) void this.openPanel(tour.guide.id);
+  }
+
+  /** The button of the step is not on the screen (the bubble says so): the admin sees which steps get lost. */
+  missing(): void {
+    const tour = this.tour();
+    if (tour && !tour.finished) this.report(tour, 'MISSING');
+  }
+
+  /** One thing that happened in the guide on screen, for the admin's figures; never a message to the coach. */
+  private report(tour: ShowMeTour, event: ShowMeEvent): void {
+    if (!tour.run || !this.http || !environment.baseApiUrl) return;
+    const step = tour.finished ? null : tour.steps[tour.index];
+    const body = {
+      run: tour.run,
+      guide: tour.guide.id,
+      source: tour.source ?? 'list',
+      event,
+      step: step?.target ?? null,
+      index: tour.finished ? tour.steps.length : tour.index,
+      steps: tour.steps.length,
+    };
+    this.http.post(`${environment.baseApiUrl}/api/show-me/events`, body, { headers: QUIET })
+      .subscribe({ error: () => undefined });
   }
 
   /** « Fenko le fait » : the chat opens with the request written in the box (the coach sends it, or not). */
@@ -172,4 +214,10 @@ export class ShowMeService {
   fenkoHere(): boolean {
     return this.fenko.available() && !this.teamSpace.isTeamSpace() && this.switches.isOn('ai.yomate');
   }
+}
+
+/** An id for one showing of a guide (its later steps name it). */
+function newRun(): string {
+  const random = globalThis.crypto?.randomUUID?.();
+  return random ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }

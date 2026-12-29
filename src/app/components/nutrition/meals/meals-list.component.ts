@@ -1,4 +1,5 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { goBackInApp } from '../../../service/back-navigation.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -23,7 +24,7 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 @Component({
   selector: 'app-meals-list',
   standalone: true,
-  imports: [PaginationComponent, WriteActionDirective, 
+  imports: [PaginationComponent, WriteActionDirective, ShowMeHintComponent, 
     CommonModule,
     FormsModule,
     RouterModule,
