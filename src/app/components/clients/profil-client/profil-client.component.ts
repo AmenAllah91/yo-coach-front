@@ -40,18 +40,14 @@ import { ProgressPicturesComponent } from 'app/components/progress-pictures-modu
 import { BodyMeasurementsComponent } from 'app/components/body-measurements/body-measurements.component';
 import { BodyMeasurement, BodyMeasurementsService } from 'app/service/body-measurements.service';
 import { FeatherModule } from 'angular-feather';
-import { MyTasksComponent } from '../my-tasks/my-tasks.component';
-import { MyAssignmentsComponent } from '../../forms/my-assignments-component/my-assignments.component';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { ChatService } from 'app/service/chat.service';
 import { ChatComponent } from '../../chat/chat/chat.component';
-import { ClientWorkoutsComponent } from '../client-workouts/client-workouts.component';
 import { ClientNavPanelComponent } from '../client-nav-panel/client-nav-panel.component';
 import { ClientTasksTabComponent } from './client-tasks-tab/client-tasks-tab.component';
 import { arLocaleOr, enOrAr, intlLocale, normalizeLang } from '@shared/i18n/app-lang';
 
 const CLIENT_NAV_OPEN_KEY = 'clientNavPanelOpen';
-import { ClientNutritionComponent } from '../client-nutrition/client-nutrition.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssignScheduleComponent } from '@shared/components/assign-schedule/assign-schedule.component';
 import { AssignConfirmComponent, AssignConfirmRow } from '@shared/components/assign-confirm/assign-confirm.component';
@@ -75,6 +71,7 @@ import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { isRepeatingSend, plannedSendDate, scheduleRhythm } from '../../forms/schedule-rhythm';
 import { displayFullName } from '@shared/models/display-name';
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
+import { ClientAppPreviewComponent, ClientPreviewSection } from '../client-app-preview/client-app-preview.component';
 import { plannedMeals } from '@shared/models/calendar-day';
 import {
   NutritionActivity,
@@ -159,12 +156,6 @@ export interface ScheduledCheckIn {
 type CheckinListKind = 'late' | 'due' | 'missed' | 'to_review' | 'reviewed';
 interface CheckinListItem { key: string; kind: CheckinListKind; assignment: FormAssignment; }
 
-type ClientPreviewSection = 'workouts' | 'nutrition' | 'tasks' | 'chat' | 'checkins' | 'settings' | 'measurements' | 'pictures';
-/** Équipe 2026-12-29: the module behind each part of « Voir comme mon client » (none: always shown). */
-const PREVIEW_MODULES: Partial<Record<ClientPreviewSection, TeamModule>> = {
-  workouts: 'TRAINING', nutrition: 'NUTRITION', tasks: 'TRACKING', chat: 'CHAT', checkins: 'TRACKING',
-  measurements: 'TRACKING', pictures: 'PHOTOS',
-};
 
 import { isFilePlan } from '@shared/models/program-file-check';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
@@ -195,15 +186,12 @@ import { ClientThemeService } from 'app/core/service/client-theme.service';
     ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,
     DisplayNamePipe,
+    ClientAppPreviewComponent,
     forwardRef(() => ChatComponent), // ChatComponent also imports this component: lazy reference breaks the cycle
-    ClientWorkoutsComponent,
-    ClientNutritionComponent,
     ClientNavPanelComponent,
     ClientTasksTabComponent,
-    MyTasksComponent,
     WorkoutAiDialogComponent,
     AiQuotaComponent,
-    MyAssignmentsComponent,
     FeatherModule,
     TranslateModule,
     AssignScheduleComponent,
@@ -281,35 +269,10 @@ export class ProfilClientComponent implements OnDestroy {
   assignedLoaded = false;
   /** Form names do not change while on the profile: each form is asked once. */
   private formNames = new Map<string, string>();
+  /** « Voir comme mon client » (ClientAppPreviewComponent, 2026-12-30): open, on which part, on a file program. */
   clientPreviewOpen = false;
   clientPreviewFiles = false;
-  clientPreviewDevice: 'desktop' | 'mobile' = 'mobile';
-  clientPreviewSection: ClientPreviewSection = 'workouts';
-  /**
-   * Same entries, order and icons as the client's own menu (sidebar items of ROLE_CLIENT). Équipe 2026-12-29: an
-   * assistant sees only the parts of his modules (PREVIEW_MODULES).
-   */
-  get clientPreviewMenu(): Array<{ key: ClientPreviewSection; title: string; icon: string }> {
-    return this.clientPreviewItems.filter((item) => this.previewSectionOpen(item.key));
-  }
-
-  /** A part of « Voir comme mon client » the assistant may read (always true in one's own space). */
-  previewSectionOpen(section: ClientPreviewSection): boolean {
-    const module = PREVIEW_MODULES[section];
-    return !module || this.teamSpace.canRead(module);
-  }
-
-  private readonly clientPreviewItems: Array<{ key: ClientPreviewSection; title: string; icon: string }> = [
-    { key: 'workouts', title: 'WORKOUTS', icon: 'dumbbell' },
-    { key: 'nutrition', title: 'NUTRITION', icon: 'apple' },
-    { key: 'tasks', title: 'TASKS', icon: 'check-square' },
-    { key: 'chat', title: 'CHAT', icon: 'message-square' },
-    { key: 'checkins', title: 'MY_CHECK_INS', icon: 'message-square' },
-    { key: 'settings', title: 'SETTINGS', icon: 'settings' },
-    { key: 'measurements', title: 'BODY_MEASUREMENTS', icon: 'activity' },
-    { key: 'pictures', title: 'SIDEBAR_PROGRESS', icon: 'camera' },
-  ];
-  clientPreviewSidebarOpen = false;
+  clientPreviewStart: ClientPreviewSection = 'home';
   private checkinsLoaded = false;
 
   /** « Voir le suivi » of a tab: the calendar opens on that tab's calendar (workout or nutrition) and day. */
@@ -610,17 +573,6 @@ export class ProfilClientComponent implements OnDestroy {
     const onboarding = Number((this.client as any)?.currentWeight);
     const start = this.startWeight ?? (Number.isFinite(onboarding) && onboarding > 0 ? onboarding : null);
     return start !== null ? this.formatWeight(start) : '--';
-  }
-
-  /**
-   * The language menu of the preview: the client's own app language (fiche client 2026-12-29: always the French flag
-   * and « Langue », whatever the client reads), French when the server did not send it.
-   */
-  get clientPreviewLanguage(): { flag: string; text: string } {
-    const language = String(this.sheet?.language || '').toLowerCase();
-    if (language.startsWith('en')) return { flag: 'assets/images/flags/us.jpg', text: 'English' };
-    if (language.startsWith('ar')) return { flag: 'assets/images/flags/arabic.svg', text: 'العربية' };
-    return { flag: 'assets/images/flags/french.jpg', text: 'Français' };
   }
 
   openProfilePanel(): void {
@@ -1083,14 +1035,6 @@ export class ProfilClientComponent implements OnDestroy {
   private readonly websiteService = inject(WebsiteService);
   /** The coach's colors in « Voir comme mon client », read again at each opening (2026-12-27). */
   private readonly clientTheme = inject(ClientThemeService);
-  /** The coach's logo could not be shown in « Voir comme mon client »: YoCoach's instead (2026-12-27). */
-  previewLogoFailed = false;
-
-  /** The coach's logo at the top of the client's menu in « Voir comme mon client », like the real menu (2026-12-27). */
-  get previewCoachLogoUrl(): string | null {
-    return this.previewLogoFailed ? null : ClientThemeService.current?.mobileLogoUrl?.trim() || null;
-  }
-
   preselectFormId: string | null = null;
   loadingScheduled = false;
   /** The automatic sends could not be read (the line above the list). */
@@ -3083,36 +3027,26 @@ export class ProfilClientComponent implements OnDestroy {
     this.showProgramSelectionModal = true;
   }
 
-  /** {@code files}: « Voir comme mon client » on a file (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab. */
-  openClientPreview(section: 'workouts' | 'nutrition' = 'workouts', files = false): void {
+  /**
+   * « Voir comme mon client »: the client's app, read only, on his Home (as his app opens). {@code files}: from a
+   * file program (audit PDF/Excel 2026-11-23, lot 3), the client's « Fichiers » tab of that training or nutrition.
+   */
+  openClientPreview(section: ClientPreviewSection = 'home', files = false): void {
     this.clientPreviewFiles = files;
-    // The phone first: most clients use the app (2026-12-20); « Ordinateur » stays one click away.
-    this.clientPreviewDevice = 'mobile';
-    // A part closed to the assistant opens the first one he may see (Équipe 2026-12-29).
-    this.clientPreviewSection = this.previewSectionOpen(section) ? section : this.clientPreviewMenu[0]?.key ?? 'settings';
-    this.clientPreviewSidebarOpen = false;
+    this.clientPreviewStart = section;
     this.clientPreviewOpen = true;
-    this.previewLogoFailed = false;
     document.body.classList.add('client-preview-open');
     this.clientTheme.refresh(); // the colors published since the last opening, without reloading the page
   }
 
   closeClientPreview(): void {
     this.clientPreviewOpen = false;
-    this.clientPreviewSidebarOpen = false;
     document.body.classList.remove('client-preview-open');
   }
 
-  setClientPreviewDevice(device: 'desktop' | 'mobile'): void {
-    this.clientPreviewDevice = device;
-    this.clientPreviewSidebarOpen = device === 'desktop';
-  }
-
-  setClientPreviewSection(section: ClientPreviewSection): void {
-    if (!this.previewSectionOpen(section)) return;
-    this.clientPreviewSection = section;
-    // As in the client app: the menu stays on a computer, the drawer closes on a phone.
-    if (this.clientPreviewDevice === 'mobile') this.clientPreviewSidebarOpen = false;
+  /** The parts turned off for this client (fiche client D5), none for a former client. */
+  get clientPreviewHidden(): ClientSection[] {
+    return this.clientFormer ? [] : this.sheet?.hiddenSections || [];
   }
 
   /** {@code start}: a start to propose (the first day of a gap, from the « Programmes » tab). */

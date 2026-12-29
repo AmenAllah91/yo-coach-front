@@ -1845,20 +1845,44 @@
   }
 }
 
-/* « Voir comme mon client » (eye) before « Actions » (2026-12-15): the actions column makes room for both. */
+/* « Son app » before « Actions » (2026-12-15, labelled 2026-12-30: the eye alone read as « voir la fiche »):
+   the actions column makes room for both. */
 .clients-table .col-actions { gap: 6px; }
-.clients-table .col-actions .client-preview-btn { flex: none; display: inline-grid; place-items: center; }
-.clients-table .col-actions .client-preview-btn:hover { color: light-dark(#0ea5e9, #29b1f6) !important; }
+.clients-table .col-actions .client-preview-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid light-dark(#cfe8f6, #1f4a66);
+  border-radius: 6px;
+  background: light-dark(#f2faff, #0f2235);
+  color: light-dark(#0b7fb6, #5cc4f3);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.clients-table .col-actions .client-preview-btn i-feather { width: 15px; height: 15px; }
+.clients-table .col-actions .client-preview-btn:hover { border-color: light-dark(#9fd5f1, #2d6a91); background: light-dark(#e3f4fe, #13304a); }
 
 @media (min-width: 901px) {
   .clients-table .table-header,
   .clients-table .table-body .client-row {
-    grid-template-columns: minmax(250px, 1.2fr) minmax(340px, 1.8fr) minmax(120px, .7fr) 134px !important;
+    grid-template-columns: minmax(250px, 1.2fr) minmax(320px, 1.8fr) minmax(120px, .7fr) 204px !important;
   }
 }
 
 @media (max-width: 900px) {
-  .clients-table .table-body .client-row .col-client { padding-inline-end: 140px !important; }
+  .clients-table .table-body .client-row .col-client { padding-inline-end: 210px !important; }
+}
+
+/* A narrow phone: the phone icon alone, the name keeps its room. */
+@media (max-width: 520px) {
+  .clients-table .col-actions .client-preview-btn { width: 40px; padding: 0; justify-content: center; }
+  .clients-table .col-actions .client-preview-btn span { display: none; }
+  .clients-table .table-body .client-row .col-client { padding-inline-end: 160px !important; }
 }
 
 /* Main buttons: « Nuit lumineuse » (2026-12-25), the night of the side menu with the logo's blue light, the same on
