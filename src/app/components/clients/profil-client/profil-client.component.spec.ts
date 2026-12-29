@@ -183,7 +183,7 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
   }
 
   function silenceLoads(c: any): void {
-    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet']) {
+    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet', 'loadGlance']) {
       spyOn(c, name);
     }
   }
@@ -488,5 +488,105 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     c.sheet = sheetOf('Genou gauche : pas de sauts');
     c.openClientWorkoutAi();
     expect(open.calls.mostRecent().args[0].injuryOther).toBe('Genou gauche : pas de sauts');
+  });
+});
+
+/**
+ * Fiche client lot C (2026-12-29): 4 figures under the name, as in the client list, and why the client is
+ * « à surveiller », each reason with its button.
+ */
+describe('ProfilClientComponent (en-tête en un coup d\'œil, lot C)', () => {
+  function page(extra: Record<string, unknown> = {}): any {
+    const answers: Record<string, Subject<any>> = {};
+    const c: any = Object.create(ProfilClientComponent.prototype);
+    Object.assign(c, {
+      clientId: 'c1',
+      client: { id: 'c1', clientStatus: 'ACTIVE', firstName: 'Sara' },
+      coachDashboard: {
+        getClientGlance: jasmine.createSpy('getClientGlance').and.callFake((id: string) => (answers[id] = new Subject<any>())),
+      },
+      teamSpace: { canRead: () => true, canEdit: () => true, isTeamSpace: () => false },
+      translate: { instant: (key: string, p?: any) => (p ? key + ' ' + JSON.stringify(p) : key), currentLang: 'fr' },
+      destroy$: new Subject<void>(),
+      ...extra,
+    });
+    return { c, answers };
+  }
+
+  const glance = (more: Record<string, unknown> = {}) => ({
+    clientId: 'c1', lastActivity: new Date().toISOString(), done: 3, planned: 4, rate: 75, previousRate: 40,
+    toReview: 0, nextCheckInAt: null, paymentState: null, paidUntil: null,
+    noProgram: false, expiredProgram: false, inactive: false, inactiveDays: null, overdueCheckIns: 0, lowAdherence: false,
+    ...more,
+  });
+
+  it('shows this client\'s figures, never an answer for the previous one', () => {
+    const { c, answers } = page();
+    c.loadGlance();
+    c.clientId = 'c2';
+    c.loadGlance();
+    answers['c1'].next(glance());
+    expect(c.glance).toBeNull();
+    answers['c2'].next(glance({ clientId: 'c2' }));
+    expect(c.glance.clientId).toBe('c2');
+    expect(c.listLastActivityAt).toBeTruthy();
+  });
+
+  it('the adherence has its colour and its arrow against the 4 weeks before', () => {
+    const { c } = page();
+    c.glance = glance();
+    expect(c.glanceAdherenceShown).toBeTrue();
+    expect(c.glanceAdherenceLevel).toBe('good');
+    expect(c.glanceTrend).toBe('up');
+    c.glance = glance({ planned: null, rate: null });
+    expect(c.glanceAdherenceShown).toBeFalse();
+  });
+
+  it('says what waits in the questionnaires, otherwise the next send', () => {
+    const { c } = page();
+    c.glance = glance({ toReview: 2 });
+    expect(c.glanceCheckinsLabel).toContain('CLIENT_GLANCE_TO_REVIEW_MANY');
+    c.glance = glance({ toReview: 0, nextCheckInAt: '2027-01-04T07:00:00Z' });
+    expect(c.glanceCheckinsLabel).toContain('CLIENT_GLANCE_NEXT_SEND');
+    c.glance = glance({ toReview: 0 });
+    expect(c.glanceCheckinsLabel).toBe('CLIENT_GLANCE_NONE_PLANNED');
+  });
+
+  it('the payment says until when it is paid, or that it ended', () => {
+    const { c } = page();
+    c.glance = glance({ paymentState: 'PAID', paidUntil: '2027-01-10' });
+    expect(c.glancePaymentLabel).toContain('CLIENT_GLANCE_PAID_UNTIL');
+    c.glance = glance({ paymentState: 'EXPIRED', paidUntil: '2026-12-10' });
+    expect(c.glancePaymentLabel).toContain('CLIENT_GLANCE_PAID_ENDED');
+  });
+
+  it('each reason to watch has its button: assign, write, see the questionnaires', () => {
+    const { c, answers } = page();
+    c.openAssignProgramModal = jasmine.createSpy('assign');
+    c.openChatPanel = jasmine.createSpy('chat');
+    c.setTab = jasmine.createSpy('setTab');
+    c.loadGlance();
+    answers['c1'].next(glance({ expiredProgram: true, overdueCheckIns: 1, lowAdherence: true }));
+    expect(c.glanceReasons.map((r: any) => r.key)).toEqual(
+      ['CLIENT_WATCH_CHECKIN_LATE_ONE', 'CLIENT_WATCH_PROGRAM_ENDED', 'CLIENT_WATCH_LOW_ADHERENCE']);
+    c.glanceReasons.forEach((reason: any) => c.glanceAct(reason));
+    expect(c.setTab).toHaveBeenCalledWith('checkins');
+    expect(c.openAssignProgramModal).toHaveBeenCalledWith('WORKOUT');
+    expect(c.openChatPanel).toHaveBeenCalled();
+  });
+
+  it('an assistant without the messages sees the reason without « Écrire »', () => {
+    const { c } = page({ teamSpace: { canRead: (m: string) => m !== 'CHAT', canEdit: () => false, isTeamSpace: () => true } });
+    const write = { key: 'CLIENT_WATCH_LOW_ADHERENCE', action: 'message', actionKey: 'CLIENT_GLANCE_ACT_WRITE' };
+    expect(c.glanceActionOpen(write)).toBeFalse();
+    expect(c.glanceActionOpen({ key: 'CLIENT_WATCH_NO_PROGRAM', action: 'assign', actionKey: 'x' })).toBeFalse();
+  });
+
+  it('an archived client has no reason to watch', () => {
+    const { c, answers } = page({ client: { id: 'c1', clientStatus: 'ARCHIVED' } });
+    Object.defineProperty(c, 'clientArchived', { get: () => true });
+    c.loadGlance();
+    answers['c1'].next(glance({ noProgram: true }));
+    expect(c.glanceReasons).toEqual([]);
   });
 });

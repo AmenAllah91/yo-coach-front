@@ -156,6 +156,41 @@
           (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
     </div>
+    <!-- Fiche client lot C (2026-12-29): 4 figures at a glance, computed as in the client list and on the dashboard,
+         then why the client is « à surveiller », each reason with its button. -->
+    <div class="client-glance" *ngIf="glance as g">
+      <span class="glance-item" *ngIf="glanceAdherenceShown" [attr.data-level]="glanceAdherenceLevel">
+        <small>{{ 'CLIENT_GLANCE_ADHERENCE' | translate }}</small>
+        <strong>
+          <ng-container *ngIf="g.planned; else glanceNothingPlanned">{{ g.rate }} %</ng-container>
+          <ng-template #glanceNothingPlanned><span class="glance-item__muted">{{ 'CLIENT_GLANCE_NOTHING_PLANNED' | translate }}</span></ng-template>
+          <i-feather *ngIf="glanceTrend" class="glance-item__trend" [attr.data-trend]="glanceTrend"
+                     [name]="glanceTrend === 'up' ? 'trending-up' : 'trending-down'" [attr.title]="glanceTrendTitle"
+                     [attr.aria-label]="glanceTrendTitle"></i-feather>
+        </strong>
+      </span>
+      <span class="glance-item" [class.is-late]="glanceLastActivityLate">
+        <small>{{ 'CLIENT_GLANCE_LAST_ACTIVITY' | translate }}</small>
+        <strong>{{ glanceLastActivityLabel }}</strong>
+      </span>
+      <button type="button" class="glance-item glance-item--link" *ngIf="g.toReview != null" [class.is-alert]="(g.toReview || 0) > 0"
+              (click)="setTab('checkins')">
+        <small>{{ 'CLIENT_GLANCE_CHECKINS' | translate }}</small>
+        <strong>{{ glanceCheckinsLabel }}</strong>
+      </button>
+      <button type="button" class="glance-item glance-item--link" *ngIf="g.paymentState"
+              [class.is-late]="g.paymentState === 'EXPIRED'" (click)="setTab('payments')">
+        <small>{{ 'CLIENT_GLANCE_PAYMENT' | translate }}</small>
+        <strong>{{ glancePaymentLabel }}</strong>
+      </button>
+    </div>
+    <div class="client-watch" *ngIf="glanceReasons.length" role="status">
+      <span class="client-watch__title"><i-feather name="eye"></i-feather>{{ 'CLIENT_WATCH_TITLE' | translate }}</span>
+      <span class="client-watch__reason" *ngFor="let reason of glanceReasons">
+        {{ reason.key | translate: { count: reason.count } }}
+        <button type="button" *ngIf="glanceActionOpen(reason)" (click)="glanceAct(reason)">{{ reason.actionKey | translate }}</button>
+      </span>
+    </div>
     <!-- Fiche client lot B (2026-12-29): injuries and limits, then the pinned notes, on top whatever the tab. -->
     <div class="client-sheet-strip" *ngIf="client && (sheet || pinnedNotes.length)">
       <div class="limits-box" [class.is-empty]="!limitsText" [class.is-editing]="limitsEditing" *ngIf="sheet && (limitsText || canEditLimits)">
