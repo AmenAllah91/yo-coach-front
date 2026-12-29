@@ -71,7 +71,8 @@ describe('AI workout questions (IA-33 / IA-34)', () => {
 
   it('fills the questions from the client profile', () => {
     const prefill = workoutPrefillFromClient({ mainObjective: 'BUILD_MUSCLE', gender: 'FEMALE', birthDate: '2010-06-15',
-      currentWeight: 132, weightUnit: 'lbs' }, new Date(2026, 10, 1));
+      currentWeight: 64, latestWeight: 60.4 }, new Date(2026, 10, 1));
+    // 2026-12-29: the latest weigh-in, not the weight given at signup (both in kg on the server).
     expect(prefill).toEqual({ goal: 'MUSCLE', gender: 'FEMALE', age: 16, minor: true, weightKg: 60 });
     expect(workoutPrefillFromClient(null)).toEqual({});
   });

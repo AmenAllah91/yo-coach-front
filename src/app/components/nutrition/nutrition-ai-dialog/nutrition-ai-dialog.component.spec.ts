@@ -63,5 +63,7 @@ describe('AI meal plan questions (IA-41 / IA-43)', () => {
   it('fills the needs from the client profile', () => {
     expect(nutritionPrefillFromClient({ gender: 'MALE', mainObjective: 'LOSE_WEIGHT', birthDate: '1990-01-10', currentWeight: 82 },
       new Date(2026, 10, 1))).toEqual({ gender: 'MALE', goal: 'WEIGHT_LOSS', age: 36, weightKg: 82 });
+    // 2026-12-29: the latest weigh-in wins over the weight given at signup.
+    expect(nutritionPrefillFromClient({ currentWeight: 82, latestWeight: 79.6 }).weightKg).toBe(80);
   });
 });

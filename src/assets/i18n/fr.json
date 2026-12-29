@@ -4221,6 +4221,7 @@
   "CLIENT_ONLY_FORM_HINT": "Sinon, créé pour ce client seulement",
   "SHOW_IN_SIGNUP": "Afficher à l'inscription",
   "SHOW_IN_SIGNUP_HINT": "Rempli par chaque nouveau client",
+  "SHOW_IN_SIGNUP_PHOTOS": "Les questions photo ne sont pas posées pendant l'inscription : le client les reçoit juste après, en tâche « Photos de départ », et elles vont dans ses Photos de progression.",
   "CHECKIN_AUTO_SEND": "Envoi automatique",
   "CHECKIN_AUTO_SEND_HINT": "Envoyé à vos clients selon un rythme",
   "START_FORM_BUILDING_HINT": "Commencez à créer votre questionnaire en ajoutant des questions.",
