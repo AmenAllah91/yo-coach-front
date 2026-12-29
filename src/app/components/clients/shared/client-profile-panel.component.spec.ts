@@ -82,6 +82,25 @@ describe('ClientProfilePanelComponent (lot B)', () => {
     expect(c.saveError).toContain('téléphone');
   });
 
+  it('the height (2026-12-29): shown, corrected, empty clears it (0), impossible refused before the server', () => {
+    const { c, sheets } = setup();
+    c.client = { ...c.client, heightCm: 178 };
+    expect(JSON.stringify(c.groups)).toContain('178 cm');
+    c.startEdit();
+    expect(c.form.heightCm).toBe(178);
+    c.form.heightCm = 30;
+    c.save();
+    expect(sheets.updateProfile).not.toHaveBeenCalled();
+    expect(c.saveError).toContain('250');
+    c.form.heightCm = 181;
+    c.save();
+    expect(sheets.updateProfile.calls.mostRecent().args[1].heightCm).toBe(181);
+    c.saving = false;
+    c.form.heightCm = null;
+    c.save();
+    expect(sheets.updateProfile.calls.mostRecent().args[1].heightCm).toBe(0);
+  });
+
   it('no « Modifier » for whoever may not edit', () => {
     const { c, sheets } = setup();
     c.canEdit = false;

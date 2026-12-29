@@ -33,6 +33,8 @@ export interface ClientProfileChange {
   mainObjectives: string[];
   phoneNumber: string;
   birthDate: string;
+  /** Height in cm (2026-12-29): 0 clears it. */
+  heightCm: number;
 }
 
 export interface ClientProfileSaved {
@@ -41,6 +43,7 @@ export interface ClientProfileSaved {
   mainObjective: string | null;
   phoneNumber: string | null;
   birthDate: string | null;
+  heightCm?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
