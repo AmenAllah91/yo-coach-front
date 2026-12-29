@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { AppFeedback, AppFeedbackService, FeedbackStatus } from 'app/service/app-feedback.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /**
  * « Avis » (2026-12-14): what coaches and clients said with « Ton avis », newest first. Administrators and Support
@@ -37,7 +38,7 @@ export class AdminAppFeedbackComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
-  back(): void { this.location.back(); }
+  back(): void { goBackInApp('/'); }
 
   setFilter(value: FeedbackStatus | ''): void {
     if (this.filter === value) return;

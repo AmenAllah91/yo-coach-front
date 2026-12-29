@@ -100,7 +100,8 @@
     </a>
 
     <!-- The client list (2026-12-20: by name, its « Suivi » column shows each client's adherence). -->
-    <a class="kpi" routerLink="/clients" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
+    <!-- Équipe 2026-12-29: not for an assistant without « Entraînement » (workouts). -->
+    <a class="kpi" routerLink="/clients" *ngIf="showAdherence" [title]="'CDASH.KPI.ADHERENCE_RULE' | translate">
       <span class="kpi-label">{{ 'CDASH.KPI.ADHERENCE' | translate }}</span>
       <i-feather class="kpi-icon" name="trending-up"></i-feather>
       <ng-container *ngIf="summaryStatus === 'ready' && summary; else kpiPending">

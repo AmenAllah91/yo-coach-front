@@ -32,6 +32,7 @@ import { LEAVE_UNSAVED, LeavesUnsavedChanges, warnBeforeUnload } from '@config/g
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type ViewMode = 'LIST' | 'EDITOR';
 
@@ -49,7 +50,7 @@ interface FoodSelection {
   styleUrls: ['./food-replacement-groups.component.scss', './_replacement-add-modal.scss', './_replacement-editor.scss'],
 })
 export class FoodReplacementGroupsComponent implements OnInit, OnDestroy, LeavesUnsavedChanges {
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   view: ViewMode = 'LIST';
 

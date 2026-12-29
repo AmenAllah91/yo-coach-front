@@ -49,6 +49,7 @@ import { lineMacros } from '@shared/models/nutrition-math';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SectionLoaderComponent } from '@shared/components/section-loader/section-loader.component';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 interface ExerciseSet {
   id: string;
@@ -897,7 +898,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.monthKey(this.currentDate) === today.slice(0, 7);
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   /** Before an editor opens: its « Retour » comes back to this month, type and view. */
   private rememberPlace(): void {

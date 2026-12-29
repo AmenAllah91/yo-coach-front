@@ -7,6 +7,7 @@ import {FormDetails, FormsApiService} from "../services/forms-api.service";
 import {SubmissionsApiService} from "../services/submissions-api.service";
 import {AssignmentsApiService} from "../services/assignments-api.service";
 import {Answer, QuestionType, SubmissionPayload} from "../../../models/forms.model";
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 function assertNever(x: never): never {
   throw new Error('Unexpected value: ' + JSON.stringify(x));
@@ -41,7 +42,7 @@ export class AssignmentFillComponent implements OnInit {
   ) {}
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/assignments/me');
   }
 
   ngOnInit(): void {

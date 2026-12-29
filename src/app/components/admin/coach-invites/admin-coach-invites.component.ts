@@ -17,6 +17,7 @@ import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-
 import { ToastService } from 'app/service/toast.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 import { InviteCardComponent } from './invite-card/invite-card.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 export interface InviteForm {
   name: string;
@@ -105,7 +106,7 @@ export class AdminCoachInvitesComponent implements OnInit {
   }
 
   back(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   /** Sign-up open to everyone (switch « signup.open » on). */

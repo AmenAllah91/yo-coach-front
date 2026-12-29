@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
-import { Location } from '@angular/common';
+import { Component, Input } from '@angular/core';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule } from '@ngx-translate/core';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-back-button',
@@ -60,9 +60,10 @@ import { TranslateModule } from '@ngx-translate/core';
   `]
 })
 export class BackButtonComponent {
-  constructor(private location: Location) {}
+  /** Équipe 2026-12-29: the page opened when there is no page of this visit to go back to (never another site). */
+  @Input() fallback = '/';
 
   goBack(): void {
-    this.location.back();
+    goBackInApp(this.fallback);
   }
 }

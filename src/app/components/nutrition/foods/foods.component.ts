@@ -6,6 +6,7 @@ import { NutritionService, Food } from '../../../service/nutrition.service';
 import { ScrollLoaderComponent } from '../../scroll-loader/scroll-loader.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-foods',
@@ -52,7 +53,7 @@ export class FoodsComponent implements OnInit {
     this.loadFoods();
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   loadFoods() {
     this.isLoading = true;

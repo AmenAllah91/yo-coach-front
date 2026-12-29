@@ -90,7 +90,13 @@ export class CoachDashboardComponent implements OnInit {
   readonly founding = inject(FoundingWelcomeService).isFoundingCoach;
   /** The « Personnaliser » switches; no « Paiements » in a team space (audit équipe 2026-12-28: never shown there). */
   readonly widgets = this.teamSpace.isTeamSpace() ? DASHBOARD_WIDGETS.filter((widget) => widget !== 'PAYMENTS') : DASHBOARD_WIDGETS;
-  readonly alertTypes = TODO_ALERT_TYPES;
+  /**
+   * The « À traiter » tiles. Équipe 2026-12-29: no « Assiduité faible » for an assistant without « Entraînement »
+   * (see showAdherence).
+   */
+  get alertTypes(): DashboardAlertType[] {
+    return this.showAdherence ? TODO_ALERT_TYPES : TODO_ALERT_TYPES.filter((type) => type !== 'LOW_ADHERENCE');
+  }
   readonly alertIcons = ALERT_ICONS;
 
   summary: DashboardSummary | null = null;
@@ -228,9 +234,19 @@ export class CoachDashboardComponent implements OnInit {
     return (this.summary?.checkIns.toReview || 0) + (this.summary?.checkIns.overdue || 0);
   }
 
-  /** Workouts done out of planned, last 7 days; null rate: nothing planned. */
+  /**
+   * Équipe 2026-12-29: adherence counts workouts (done / planned). In a head coach's space, an assistant whose
+   * « Entraînement » is « Aucun » does not see it: no figure, no tile (the server sends empty numbers then).
+   */
+  get showAdherence(): boolean {
+    return this.teamSpace.canRead('TRAINING');
+  }
+
+  /** Workouts done out of planned, last 7 days; null: nothing planned (never « 0 % » for nothing). */
   get adherenceRate(): number | null {
-    return this.summary?.adherence?.rate ?? null;
+    const adherence = this.summary?.adherence;
+    if (!adherence?.planned) return null;
+    return adherence.rate ?? null;
   }
 
   /** Red under 50 %, orange under 75 %, green from 75 %. */
@@ -243,7 +259,7 @@ export class CoachDashboardComponent implements OnInit {
   /** Points gained or lost against the 7 days before (null: nothing to compare). */
   get adherenceTrend(): { key: string; points: number } | null {
     const adherence = this.summary?.adherence;
-    if (adherence?.rate == null || adherence.previousRate == null) return null;
+    if (this.adherenceRate === null || adherence?.rate == null || adherence.previousRate == null) return null;
     const points = adherence.rate - adherence.previousRate;
     if (points === 0) return { key: 'CDASH.KPI.TREND_SAME', points: 0 };
     return { key: points > 0 ? 'CDASH.KPI.TREND_UP' : 'CDASH.KPI.TREND_DOWN', points: Math.abs(points) };

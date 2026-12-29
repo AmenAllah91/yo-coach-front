@@ -7,6 +7,7 @@ import { ToastService } from "./service/toast.service";
 import { Router } from "@angular/router";
 import { isPublicCoachHostname } from './config/public-coach-host';
 import { LanguageService } from './service/language.service';
+import { BackNavigationService } from './service/back-navigation.service';
 
 
 @Component({
@@ -36,6 +37,8 @@ export class AppComponent implements OnInit {
     private router: Router,
     // Created on every page (public ones too): keeps dir/lang of <html> in step with the language (RTL in Arabic).
     private readonly languageService: LanguageService,
+    // Équipe 2026-12-29: created with the app, so that « Retour » knows every page of the visit (never leaves YoCoach).
+    private readonly backNavigation: BackNavigationService,
   ) {
     this.isLoading = this.loaderService.loading$;
   }

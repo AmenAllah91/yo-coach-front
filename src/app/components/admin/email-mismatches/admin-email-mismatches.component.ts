@@ -7,6 +7,7 @@ import { Observable } from 'rxjs';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { AdminEmailMismatchService, EmailMismatch, EmailMismatchPage } from '../../../service/admin-email-mismatch.service';
 import { EmailRepair, accountName, canRepair, repairAddress, repairErrorKey } from './email-mismatch.rules';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 /**
  * Admin only (2026-12-09): the accounts whose profile address is not the one used to sign in (before 2026-12-09,
@@ -72,7 +73,7 @@ export class AdminEmailMismatchesComponent implements OnInit {
   }
 
   back(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   goTo(delta: number): void {

@@ -1653,6 +1653,10 @@
   column-gap: 12px;
 }
 
+/* Équipe 2026-12-29: last activity alone (no adherence for an assistant without « Entraînement »). */
+.client-stats-head.client-stats--single,
+.client-stats.client-stats--single { grid-template-columns: minmax(0, 1fr); }
+
 /* The row cell is a flex box: without a full width the grid shrinks to its content
    and the last activity ends up under the adherence title. */
 .client-stats { width: 100%; min-height: 28px; font-size: 13px; }
