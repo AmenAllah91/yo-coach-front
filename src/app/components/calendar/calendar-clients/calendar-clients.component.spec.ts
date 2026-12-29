@@ -5,6 +5,8 @@ import { Subject, of } from 'rxjs';
 import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { ClientTasksService } from 'app/service/client-tasks.service';
+import { AssignmentsApiService } from '../../forms/services/assignments-api.service';
+import { FormsApiService } from '../../forms/services/forms-api.service';
 import { CalendarClientsComponent } from './calendar-clients.component';
 
 describe('CalendarClientsComponent (tab of the client profile)', () => {
@@ -31,6 +33,9 @@ describe('CalendarClientsComponent (tab of the client profile)', () => {
         { provide: ProgramScheduleService, useValue: schedule },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['error', 'warning', 'info']) },
         { provide: ClientTasksService, useValue: { calendar: () => of({ items: [], summary: {} }) } },
+        // « Retirer ce questionnaire » / « Arrêter les envois » from the day panel (2026-12-29).
+        { provide: AssignmentsApiService, useValue: jasmine.createSpyObj('AssignmentsApiService', ['cancel']) },
+        { provide: FormsApiService, useValue: jasmine.createSpyObj('FormsApiService', ['deleteClientScheduleItem']) },
       ],
     });
   });

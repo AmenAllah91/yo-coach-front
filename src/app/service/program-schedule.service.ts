@@ -65,6 +65,12 @@ export interface CalendarCheckIn {
   status: string;
   dueAt: string | null;
   submittedAt: string | null;
+  /** 2026-12-29 (older servers: absent): when a sent one went out, for « Retirer « Bilan » ? Envoyé le 8 déc. ». */
+  assignedAt?: string | null;
+  /** A send to come that comes back (« Arrêter les envois ») or a single one (false: « Arrêter l'envoi »). */
+  repeats?: boolean;
+  /** Answered, or sent back for a correction: never « Retirer ». */
+  hasAnswers?: boolean;
 }
 
 /** A period of the client's calendar: the workout programs whole, the nutrition plans without the foods' details. */
