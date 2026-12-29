@@ -7,7 +7,7 @@
       <h1>{{ 'COACH_TEAM_TITLE' | translate }}</h1>
       <p>{{ 'COACH_TEAM_SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" class="primary-btn" (click)="openInvite()" [disabled]="!team || full">
+    <button data-guide="team.invite" type="button" class="primary-btn" (click)="openInvite()" [disabled]="!team || full">
       <i-feather name="user-plus" aria-hidden="true"></i-feather>
       {{ 'COACH_TEAM_INVITE' | translate }}
     </button>
@@ -47,7 +47,7 @@
       <span class="empty-icon"><i-feather name="users" aria-hidden="true"></i-feather></span>
       <h2>{{ 'COACH_TEAM_EMPTY_TITLE' | translate }}</h2>
       <p>{{ 'COACH_TEAM_EMPTY_HINT' | translate }}</p>
-      <button type="button" class="primary-action" (click)="openInvite()" [disabled]="full">
+      <button data-guide="team.invite" type="button" class="primary-action" (click)="openInvite()" [disabled]="full">
         <i-feather name="user-plus" aria-hidden="true"></i-feather>{{ 'COACH_TEAM_INVITE' | translate }}
       </button>
     </div>
@@ -161,7 +161,7 @@
       <section class="form-section" *ngIf="!draft.memberId">
         <label class="field">
           <span>{{ 'COACH_TEAM_FIELD_EMAIL' | translate }}</span>
-          <input #emailField type="email" [(ngModel)]="draft.email" name="email" autocomplete="off" inputmode="email">
+          <input data-guide="team.email" #emailField type="email" [(ngModel)]="draft.email" name="email" autocomplete="off" inputmode="email">
         </label>
         <div class="field-row">
           <label class="field">
@@ -185,7 +185,7 @@
 
       <section class="form-section">
         <h3>{{ 'COACH_TEAM_FIELD_SCOPE' | translate }}</h3>
-        <div class="segmented" role="radiogroup" [attr.aria-label]="'COACH_TEAM_FIELD_SCOPE' | translate">
+        <div data-guide="team.clients" class="segmented" role="radiogroup" [attr.aria-label]="'COACH_TEAM_FIELD_SCOPE' | translate">
           <label [class.on]="draft.scope === 'ASSIGNED'">
             <input type="radio" name="scope" value="ASSIGNED" [(ngModel)]="draft.scope">{{ 'COACH_TEAM_FIELD_CLIENTS' | translate }}
           </label>
@@ -222,7 +222,7 @@
 
       <section class="form-section">
         <h3>{{ 'COACH_TEAM_FIELD_MODULES' | translate }}</h3>
-        <div class="profiles">
+        <div data-guide="team.rights" class="profiles">
           <span>{{ 'COACH_TEAM_PROFILE' | translate }}</span>
           <button type="button" class="profile-chip" [class.on]="profileOf(draft) === 'FULL'" (click)="applyProfile('FULL')">{{ 'COACH_TEAM_PROFILE_FULL' | translate }}</button>
           <button type="button" class="profile-chip" [class.on]="profileOf(draft) === 'NUTRITION'" (click)="applyProfile('NUTRITION')">{{ 'COACH_TEAM_PROFILE_NUTRITION' | translate }}</button>
@@ -259,7 +259,7 @@
 
     <footer class="drawer-footer">
       <button type="button" class="btn btn--ghost" (click)="closeDraft()">{{ 'COACH_TEAM_CLOSE' | translate }}</button>
-      <button type="button" class="btn btn--primary" (click)="save()" [disabled]="busy || !canSave">
+      <button data-guide="team.send" type="button" class="btn btn--primary" (click)="save()" [disabled]="busy || !canSave">
         {{ (draft.memberId ? 'COACH_TEAM_SAVE' : 'COACH_TEAM_SEND_INVITE') | translate }}
       </button>
     </footer>

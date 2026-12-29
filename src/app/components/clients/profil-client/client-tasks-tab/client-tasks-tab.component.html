@@ -11,11 +11,11 @@
 
     <!-- Two buttons, one for each (2026-12-23): a habit was hidden behind « Ajouter une tâche ». -->
     <div class="tasks-head__actions">
-      <button type="button" class="tasks-btn-ghost" appWriteAction="TRACKING" (click)="openCreateTask(undefined, false)">
+      <button data-guide="tasks.add" type="button" class="tasks-btn-ghost" appWriteAction="TRACKING" (click)="openCreateTask(undefined, false)">
         <i-feather name="plus"></i-feather>
         {{ 'TASKS_ADD_TASK_ONLY' | translate }}
       </button>
-      <button type="button" class="tasks-btn-primary" appWriteAction="TRACKING" (click)="openCreateHabit()">
+      <button data-guide="tasks.add-habit" type="button" class="tasks-btn-primary" appWriteAction="TRACKING" (click)="openCreateHabit()">
         <i-feather name="plus"></i-feather>
         {{ 'TASKS_ADD_HABIT_ONLY' | translate }}
       </button>
@@ -59,7 +59,7 @@
 
     <div class="tasks-switches">
       <div class="tasks-segment" role="group">
-        <button
+          <button [attr.data-guide]="type.kind === 'habit' ? 'task.type-habit' : type.kind === 'general' ? 'task.type-general' : null"
           *ngFor="let weeks of weekOptions"
           type="button"
           [class.active]="weeksShown === weeks"
@@ -223,7 +223,7 @@
           <h4>{{ 'TASKS_ADD_HABIT_TITLE' | translate }}</h4>
           <p>{{ 'TASKS_FOR' | translate: { name: clientName } }} · {{ modalDate | date: 'EEE, MMM d' }}</p>
         </div>
-        <button type="button" class="tasks-btn-primary tasks-btn-primary--sm" (click)="openCustomHabit()">
+        <button data-guide="habit.new" type="button" class="tasks-btn-primary tasks-btn-primary--sm" (click)="openCustomHabit()">
           <i-feather name="plus"></i-feather>
           {{ 'TASKS_CREATE_CUSTOM_HABIT' | translate }}
         </button>
@@ -259,7 +259,7 @@
         <section class="habit-group" *ngFor="let category of filteredHabitCategories">
           <h5>{{ category.titleKey | translate }}</h5>
           <div class="habit-grid">
-            <button *ngFor="let preset of category.habits" type="button" class="habit-card" (click)="openCustomHabit(preset)">
+            <button data-guide="habit.new" *ngFor="let preset of category.habits" type="button" class="habit-card" (click)="openCustomHabit(preset)">
               <span class="habit-card__icon" [ngClass]="'tone-' + preset.tone"><i-feather [name]="preset.icon"></i-feather></span>
               <span class="habit-card__text">
                 <strong>{{ preset.name }}</strong>
@@ -293,7 +293,7 @@
           <label for="habitName">{{ 'TASKS_HABIT_NAME' | translate }}</label>
           <div class="habit-name">
             <span class="habit-card__icon habit-name__icon" [ngClass]="'tone-' + habit.tone"><i-feather [name]="habit.icon"></i-feather></span>
-            <input
+            <input data-guide="habit.name"
               id="habitName"
               name="habitName"
               class="habit-input"
@@ -387,7 +387,7 @@
         <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary" [disabled]="taskSaving">{{ 'TASKS_SAVE_HABIT' | translate }}</button>
+          <button data-guide="habit.save" type="submit" class="tasks-btn-primary" [disabled]="taskSaving">{{ 'TASKS_SAVE_HABIT' | translate }}</button>
         </footer>
       </form>
     </ng-container>
@@ -410,7 +410,7 @@
       <form class="tasks-modal__body habit-form" (ngSubmit)="createGeneralTask()">
         <div class="habit-field">
           <label for="generalTitle">{{ 'TASKS_TASK_TITLE' | translate }}</label>
-          <input
+          <input data-guide="task.title"
             id="generalTitle"
             name="generalTitle"
             class="habit-input"
@@ -448,7 +448,7 @@
         <small *ngIf="taskSaveError" class="habit-hint habit-hint--error" role="alert">{{ taskSaveError }}</small>
         <footer class="tasks-modal__foot">
           <button type="button" class="tasks-btn-ghost" (click)="back()">{{ (editing ? 'CANCEL' : 'BACK') | translate }}</button>
-          <button type="submit" class="tasks-btn-primary" [disabled]="!generalTask.title.trim() || taskSaving">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
+          <button data-guide="task.create" type="submit" class="tasks-btn-primary" [disabled]="!generalTask.title.trim() || taskSaving">{{ (editing ? 'SAVE_CHANGES' : 'TASKS_CREATE_TASK') | translate }}</button>
         </footer>
       </form>
     </ng-container>

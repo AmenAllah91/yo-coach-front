@@ -12,7 +12,7 @@
             <i-feather name="globe"></i-feather><span>{{ publicSiteUrl }}</span>
           </button>
           <!-- 2026-12-25: one click puts the site's link in the clipboard, to paste on Instagram, WhatsApp… -->
-          <button *ngIf="!slugError" type="button" class="wb-copy-link" [class.is-done]="copiedValue === publicSiteUrl" (click)="copyValue(publicSiteUrl)">
+          <button data-guide="site.copy" *ngIf="!slugError" type="button" class="wb-copy-link" [class.is-done]="copiedValue === publicSiteUrl" (click)="copyValue(publicSiteUrl)">
             <i-feather [name]="copiedValue === publicSiteUrl ? 'check' : 'copy'"></i-feather>
             <span>{{ (copiedValue === publicSiteUrl ? 'COPIED' : 'COPY_LINK') | translate }}</span>
           </button>

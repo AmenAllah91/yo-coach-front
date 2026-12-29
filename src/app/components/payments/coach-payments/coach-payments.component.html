@@ -107,7 +107,7 @@
           <ol class="pay-steps pay-steps--stripe">
             <li>
               <p>{{ 'PAY_STRIPE_GUIDE_1' | translate }}</p>
-              <a class="pay-button pay-button--primary pay-open" [href]="stripeKeysUrl" target="_blank" rel="noopener noreferrer">
+              <a data-guide="pay.stripe-open" class="pay-button pay-button--primary pay-open" [href]="stripeKeysUrl" target="_blank" rel="noopener noreferrer">
                 <i-feather name="external-link"></i-feather>{{ 'PAY_STRIPE_OPEN' | translate }}<span class="pay-sr"> ({{ 'PAY_NEW_TAB' | translate }})</span>
               </a>
             </li>
@@ -118,7 +118,7 @@
                 <div class="pay-field">
                   <label for="pay-stripe-key">{{ 'PAY_STRIPE_KEY' | translate }}</label>
                   <div class="pay-paste">
-                    <input id="pay-stripe-key" name="stripeKey" type="password" autocomplete="off" spellcheck="false" maxlength="300"
+                    <input data-guide="pay.stripe-key" id="pay-stripe-key" name="stripeKey" type="password" autocomplete="off" spellcheck="false" maxlength="300"
                            placeholder="rk_live_…" [(ngModel)]="stripeKey" (ngModelChange)="stripeError = ''" (paste)="onStripePaste($event)" />
                     <button *ngIf="canPaste" class="pay-button" type="button" [disabled]="stripeBusy" (click)="pasteStripe()">
                       <i-feather name="clipboard"></i-feather>{{ 'PAY_PASTE' | translate }}
@@ -130,7 +130,7 @@
                 </div>
                 <div class="pay-feedback pay-feedback--error" *ngIf="stripeError" role="alert">{{ stripeError }}</div>
                 <div class="pay-card__actions">
-                  <button class="pay-button pay-button--primary" type="submit" [disabled]="stripeBusy || !stripeKey.trim()">
+                  <button data-guide="pay.stripe-link" class="pay-button pay-button--primary" type="submit" [disabled]="stripeBusy || !stripeKey.trim()">
                     {{ (stripeBusy ? 'PAY_CHECKING' : 'PAY_LINK') | translate }}
                   </button>
                 </div>
