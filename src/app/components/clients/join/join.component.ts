@@ -38,6 +38,11 @@ export class JoinComponent implements OnInit {
   message = '';
   errorKey = '';
   readonly maxMessageLength = 500;
+  /**
+   * 2026-12-28: the payment link of an offer bought before signing up (?purchase=...): kept in this tab through the
+   * sign-up, sent with the request: the buyer joins at once, even with another email than the one typed when buying.
+   */
+  purchase: string | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -54,6 +59,10 @@ export class JoinComponent implements OnInit {
     return 'join-message:' + this.token;
   }
 
+  private get purchaseKey(): string {
+    return 'join-purchase:' + this.token;
+  }
+
   /** The click that sent the person to sign in, kept in this tab for an hour (2026-12-25). */
   private get clickKey(): string {
     return 'join-click:' + this.token;
@@ -67,6 +76,7 @@ export class JoinComponent implements OnInit {
       return;
     }
     try { this.message = sessionStorage.getItem(this.messageKey) || ''; } catch { /* storage unavailable */ }
+    this.rememberPurchase(this.route.snapshot.queryParamMap.get('purchase'));
     this.joinRequests.getPublicLink(this.token).subscribe({
       next: (link) => {
         this.link = link;
@@ -102,10 +112,12 @@ export class JoinComponent implements OnInit {
       return;
     }
     this.sending = true;
-    this.joinRequests.request(this.token, this.message.trim(), confirmedCoachId).subscribe({
-      next: () => {
+    this.joinRequests.request(this.token, this.message.trim(), confirmedCoachId, this.purchase).subscribe({
+      next: (request) => {
         this.forgetMessage();
-        void this.router.navigate(['/join-pending'], { replaceUrl: true });
+        this.forgetPurchase();
+        // 2026-12-28: someone who already paid the coach's offer joins at once: straight to their first steps.
+        void this.router.navigate([request?.accepted ? '/client-onboarding' : '/join-pending'], { replaceUrl: true });
       },
       error: async (error: HttpErrorResponse) => {
         this.sending = false;
@@ -131,6 +143,19 @@ export class JoinComponent implements OnInit {
         this.errorKey = ERROR_KEYS[code] ?? 'JOIN.ERROR_GENERIC';
       },
     });
+  }
+
+  private rememberPurchase(fromLink: string | null): void {
+    try {
+      if (fromLink && /^[A-Za-z0-9_-]{16,64}$/.test(fromLink)) sessionStorage.setItem(this.purchaseKey, fromLink);
+      this.purchase = sessionStorage.getItem(this.purchaseKey);
+    } catch {
+      this.purchase = fromLink && /^[A-Za-z0-9_-]{16,64}$/.test(fromLink) ? fromLink : null;
+    }
+  }
+
+  private forgetPurchase(): void {
+    try { sessionStorage.removeItem(this.purchaseKey); } catch { /* storage unavailable */ }
   }
 
   private rememberMessage(): void {

@@ -1,0 +1,15 @@
+@use 'payments-shared' as *;
+
+/* 2026-12-28: « Rembourser » under a payment (coach's « Paiements » page and the client's file). */
+:host { display: block; flex: 1 1 100%; }
+.rf {
+  margin-top: 6px; padding: 14px; border: 1px solid $line; border-radius: 12px; background: $soft;
+  display: flex; flex-direction: column; gap: 10px; text-align: start; white-space: normal;
+}
+h4 { margin: 0; font-size: 14px; font-weight: 750; color: $ink; }
+.rf-left { margin: 0; font-size: 13px; color: $muted; }
+.rf-amount { max-width: 220px; }
+.rf-choices { display: flex; flex-direction: column; gap: 6px; }
+.rf-choices label, .rf-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; color: $ink; }
+.rf-error { margin: 0; font-size: 13px; color: light-dark(#b42318, #f97066); line-height: 1.45; }
+.rf-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }

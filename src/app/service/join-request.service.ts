@@ -51,9 +51,10 @@ export class JoinRequestService {
     });
   }
 
-  request(token: string, message?: string | null, confirmedCoachId?: string) {
+  /** `purchase` (2026-12-28): the payment link of what they bought from the coach before signing up. */
+  request(token: string, message?: string | null, confirmedCoachId?: string, purchase?: string | null) {
     return this.http.post<ClientJoinRequest>(`${this.baseUrl}/${encodeURIComponent(token)}/request`,
-      { message: message || null, confirmedCoachId: confirmedCoachId || null },
+      { message: message || null, confirmedCoachId: confirmedCoachId || null, purchase: purchase || null },
       { headers: { 'X-Skip-Toast': 'true' } });
   }
 
@@ -108,6 +109,8 @@ export interface ClientJoinRequest {
   id: string;
   coachName: string;
   waitlisted: boolean;
+  /** 2026-12-28: the client joined at once (they had paid one of the coach's offers). */
+  accepted?: boolean;
   createdAt: string | null;
   expiresAt: string | null;
 }
