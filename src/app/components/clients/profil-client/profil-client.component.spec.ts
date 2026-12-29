@@ -482,6 +482,23 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     expect(c.clientPreviewLanguage.text).toBe('Français');
   });
 
+  it('« aujourd\'hui » is the client\'s day, in their time zone (M4)', () => {
+    const { c } = page();
+    c.sheet = null;
+    const coach = new Date();
+    expect(c.clientToday().getTime()).toBe(new Date(coach.getFullYear(), coach.getMonth(), coach.getDate()).getTime());
+    c.sheet = { timeZone: 'Pacific/Kiritimati' };
+    const ahead = c.clientToday().getTime();
+    c.sheet = { timeZone: 'Pacific/Pago_Pago' };
+    const behind = c.clientToday().getTime();
+    expect(Math.round((ahead - behind) / 86_400_000)).toBeGreaterThanOrEqual(1);
+    c.sheet = { timeZone: 'Not/AZone' };
+    expect(c.clientToday().getHours()).toBe(0);
+    // The server's own reading of the client's day comes first (as in the app).
+    c.headerWorkout = { today: '2027-01-02' };
+    expect(c.clientToday().getTime()).toBe(new Date(2027, 0, 2).getTime());
+  });
+
   it('the AI program is asked with the client\'s injuries', () => {
     const open = jasmine.createSpy('open');
     const { c } = page({ workoutAi: { open }, closeClientWorkoutCreateModal: () => {}, clientWorkoutStartDate: '' });
