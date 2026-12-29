@@ -3727,6 +3727,7 @@
   "CHAT_SUBTITLE_CLIENT": "أرسل رسائل ومستندات ورسائل صوتية إلى مدربك",
   "SEARCH": "بحث",
   "MEMBERS": "أعضاء",
+  "CHAT_YOU": "أنت",
   "NO_CONVERSATION_SELECTED": "لم يتم اختيار أي محادثة",
   "SELECT_OR_CREATE_CONVERSATION": "اختر محادثة أو أنشئ محادثة جديدة.",
   "NEW_CHAT": "محادثة جديدة",
