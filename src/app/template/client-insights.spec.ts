@@ -1,5 +1,5 @@
 import {
-  ClientTrends, attendanceTrend, eatenTrend, fenkoReviewRequest, trendsEmpty, weightLine, weightTrend, winsEmpty,
+  ClientTrends, attendanceTrend, eatenTrend, trendsEmpty, weightLine, weightTrend, winsEmpty,
 } from './client-insights';
 
 function week(from: string, extra: Partial<ClientTrends['weeks'][number]> = {}) {
@@ -10,7 +10,7 @@ function trends(weeks: ClientTrends['weeks'], extra: Partial<ClientTrends> = {})
   return { clientId: 'c', weeks, training: true, nutrition: true, tracking: true, ...extra };
 }
 
-describe('client insights (fiche client D1, D3, D4)', () => {
+describe('client insights (fiche client D3, D4)', () => {
   it('attendance: one bar per week, empty when nothing was planned, the 8-week rate', () => {
     const result = attendanceTrend(trends([
       week('2026-11-02', { done: 3, planned: 4, rate: 75 }),
@@ -73,17 +73,5 @@ describe('client insights (fiche client D1, D3, D4)', () => {
     expect(winsEmpty({ streak: 3, bestStreak: 4, records: [], habits: [] })).toBeFalse();
     expect(winsEmpty({ streak: 0, bestStreak: 0, records: [], habits: [{ name: 'Eau', days: 5 }] })).toBeFalse();
     expect(winsEmpty(null)).toBeTrue();
-  });
-
-  it('the Fenko request names the client by id, the period, and asks for a message to reread', () => {
-    const fr = fenkoReviewRequest('fr', { id: 'c1', fullName: 'Sami Ben Ali', firstName: 'Sami' }, 4);
-    expect(fr).toContain('identifiant c1');
-    expect(fr).toContain('4 dernières semaines');
-    expect(fr).toContain('message pour Sami');
-    expect(fr).toContain('relirai');
-    const en = fenkoReviewRequest('en', { id: 'c1', fullName: 'Sami Ben Ali' }, 8);
-    expect(en).toContain('last 8 weeks');
-    expect(en).toContain('message to Sami Ben Ali');
-    expect(fenkoReviewRequest('ar', { id: 'c1', fullName: 'Sami' }, 2)).toContain('آخر 2');
   });
 });
