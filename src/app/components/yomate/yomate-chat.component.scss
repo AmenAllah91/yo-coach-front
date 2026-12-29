@@ -1526,3 +1526,103 @@
   text-align: end;
   color: var(--ym-muted);
 }
+
+// ------------------------------------------------------------------ C4 « montrer avant de vendre » (2026-12-29)
+
+/* A coach who never had a credit: what Fenko makes, shown as Fenko shows it, before the packs. */
+.ym-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ym-line);
+  border-radius: 16px;
+  background: light-dark(#f6fbfe, #101c28);
+
+  h4 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ym-text);
+  }
+
+  .ym-start-credits {
+    padding: 0;
+    background: none;
+  }
+}
+
+.ym-example-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ym-soft);
+
+  button {
+    flex: 1;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--ym-muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &.is-on {
+      background: var(--ym-bg);
+      color: var(--ym-text);
+      box-shadow: 0 1px 2px rgba(11, 18, 32, 0.08);
+    }
+
+    &:focus-visible { outline: 2px solid var(--ym-blue); outline-offset: 1px; }
+  }
+}
+
+.ym-example {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .ym-bubble { font-size: 13.5px; }
+  .ym-turn--yomate .ym-bubble { max-width: 88%; }
+  .ym-card { margin-top: 8px; }
+}
+
+/* An example site, in the colors of a real coach's page. */
+.ym-card-site--example {
+  --site-primary: #14392f;
+  --site-accent: #f0883e;
+  min-height: 96px;
+}
+
+.ym-example-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.ym-example-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ym-soft);
+  color: var(--ym-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ym-example-free {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ym-muted);
+
+  .ym-link { padding: 0; font-size: inherit; }
+}

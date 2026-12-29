@@ -88,7 +88,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(12);
+    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(13);
   });
 
   it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
@@ -116,7 +116,7 @@ describe('YoMateChatComponent', () => {
     expect(component.postersOn).toBeFalse();
     const texts = component.groups.flatMap((g) => g.items.map((i) => i.text));
     expect(texts).not.toContain('YOMATE.SUGGEST_POSTER');
-    expect(texts.length).toBe(12);
+    expect(texts.length).toBe(13);
     expect(component.priceList.map((p) => p.label)).not.toContain('YOMATE.PRICE_POSTER');
   });
 
@@ -450,6 +450,51 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_FIRST_TIME');
     (fixture.nativeElement.querySelector('.ym-item') as HTMLButtonElement).click(); // an idea opens the packs
     expect(api.showPacks()).toBeTrue();
+  });
+
+  it('shows a new coach what Fenko makes, each with its price, then the packs (C4, 2026-12-29)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, firstTime: true,
+      prices: { MESSAGE: 2, WEBSITE_CREATE: 48, PROGRAM: 36 } })));
+    open();
+    const box: HTMLElement = fixture.nativeElement.querySelector('.ym-examples');
+    expect(box).toBeTruthy();
+    const tabs = Array.from(box.querySelectorAll('[role=tab]')) as HTMLButtonElement[];
+    expect(tabs.map((t) => t.textContent!.trim())).toEqual(['YOMATE.EXAMPLE_TAB_SITE', 'YOMATE.EXAMPLE_TAB_URGENT',
+      'YOMATE.EXAMPLE_TAB_PROGRAM']);
+    // the site, as Fenko shows it: the coach's words, then the card of the site, and its price
+    expect(box.querySelector('.ym-turn--coach')!.textContent).toContain('YOMATE.EXAMPLE_SITE_ASK');
+    expect(box.querySelector('.ym-card-site')).toBeTruthy();
+    expect(box.querySelector('.ym-example-tag')!.textContent).toContain('YOMATE.EXAMPLE_TAG');
+    expect(component.examplePrice(component.example)).toBe(48);
+    tabs[1].click();
+    fixture.detectChanges();
+    expect(component.example.key).toBe('urgent');
+    expect(box.querySelector('.ym-example .ym-rich')).toBeTruthy();
+    expect(component.examplePrice(component.example)).toBe(2);
+    tabs[2].click();
+    fixture.detectChanges();
+    expect(box.querySelector('.ym-card[data-kind=WORKOUT]')).toBeTruthy();
+    expect(component.examplePrice(component.example)).toBe(36);
+    // the packs come after the examples; still no free credit
+    (box.querySelector('.ym-start-credits .ym-primary') as HTMLButtonElement).click();
+    expect(api.showPacks()).toBeTrue();
+  });
+
+  it('reminds a new coach that « Mon site en 5 minutes » is free (C4, 2026-12-29)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, firstTime: true })));
+    open();
+    const free: HTMLElement = fixture.nativeElement.querySelector('.ym-example-free');
+    expect(free.textContent).toContain('YOMATE.FREE_SITE');
+    (free.querySelector('.ym-link') as HTMLButtonElement).click();
+    expect(router.navigate).toHaveBeenCalledWith(['/websites/create'], { queryParams: { assistant: 'start' } });
+    expect(api.open()).toBeFalse();
+  });
+
+  it('shows no examples to a coach who already had credits', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-examples')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
   });
 
   it('offers no plan when no credit is left: no plan gives Fenko credits (2026-12-27)', () => {
