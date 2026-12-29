@@ -182,6 +182,8 @@ export class ClientProfilePanelComponent {
   @Input() startWeight = '--';
   @Input() currentWeight = '--';
   @Input() goalWeight = '--';
+  /** « Dernière activité » of the client list (fiche client 2026-12-29); null: the latest of the two programs. */
+  @Input() lastActivityAt: string | null = null;
   @Input() fr = true;
   /** A former client: the empty lines are left out (no « Non renseigné » for data the server no longer sends). */
   @Input() limited = false;
@@ -294,9 +296,12 @@ export class ClientProfilePanelComponent {
   }
 
   private get lastActivity(): string {
-    const value = this.workout?.lastActivity || this.nutrition?.lastActivity;
-    const today = this.workout?.today || this.nutrition?.today;
-    if (!value || !today) return '';
+    // The list's value (a moment: its day here), else the latest of the two programs (the workout's came first).
+    const fromList = this.lastActivityAt ? localDay(new Date(this.lastActivityAt)) : '';
+    const fromPrograms = [this.workout?.lastActivity, this.nutrition?.lastActivity].filter(Boolean).sort().pop() || '';
+    const value = fromList || fromPrograms;
+    const today = this.workout?.today || this.nutrition?.today || localDay(new Date());
+    if (!value) return '';
     const days = Math.round((Date.parse(today) - Date.parse(value)) / 86_400_000);
     if (days <= 0) return this.t("Aujourd'hui", 'Today');
     if (days === 1) return this.t('Hier', 'Yesterday');
@@ -337,4 +342,10 @@ export class ClientProfilePanelComponent {
   private format(date: Date, options: Intl.DateTimeFormatOptions): string {
     return new Intl.DateTimeFormat(this.fr ? 'fr-FR' : arLocaleOr('en-US'), options).format(date);
   }
+}
+
+/** « 2026-12-29 » of [date] in the browser's day. */
+function localDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
