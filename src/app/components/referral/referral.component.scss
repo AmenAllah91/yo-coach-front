@@ -122,6 +122,7 @@ td.empty { padding: 28px 12px; color: light-dark(#6b7280, #a7abb4); text-align: 
 .sub { display: block; margin-top: 4px; color: light-dark(#6b7280, #a7abb4); font-size: 12px; }
 .pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .pager small { margin-inline-end: auto; }
+.pager app-pagination { padding: 0; }
 
 /* Dialogs */
 .overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.5); }

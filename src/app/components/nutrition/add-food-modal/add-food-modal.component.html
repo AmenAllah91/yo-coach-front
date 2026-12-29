@@ -79,16 +79,7 @@
         <button type="button" class="afm__btn afm__btn--primary" [disabled]="isExcluded(found)" (click)="choose(found)">{{ 'FOOD_EXISTS.USE' | translate }}</button>
       </div>
 
-      <nav class="afm__pager" *ngIf="totalPages > 1" [attr.aria-label]="'PAGE' | translate">
-        <button type="button" [attr.aria-label]="'PREVIOUS' | translate" [disabled]="page === 0" (click)="changePage(page - 1)">‹</button>
-        <ng-container *ngFor="let item of visiblePages">
-          <span class="afm__pager-gap" *ngIf="item === null" aria-hidden="true">…</span>
-          <button type="button" *ngIf="item !== null" [class.active]="item === page" [attr.aria-current]="item === page ? 'page' : null" (click)="changePage(item)">
-            {{ item + 1 }}
-          </button>
-        </ng-container>
-        <button type="button" [attr.aria-label]="'NEXT' | translate" [disabled]="page >= totalPages - 1" (click)="changePage(page + 1)">›</button>
-      </nav>
+      <app-pagination class="afm__pager" [page]="page" [totalPages]="totalPages" (pageChange)="changePage($event)"></app-pagination>
     </div>
 
     <div class="afm__body" *ngIf="step === 'detail' && selectedFood">

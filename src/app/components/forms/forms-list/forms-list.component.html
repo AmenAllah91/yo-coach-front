@@ -261,41 +261,7 @@
         </table>
       </div>
 
-      <div class="pager" *ngIf="totalPages() > 0 && !searching()">
-        <button
-          class="page-btn page-btn--prev"
-          type="button"
-          (click)="goToPrev()"
-          [disabled]="pageIndex() === 0 || loading()"
-        >
-          <span class="dir-arrow" aria-hidden="true">←</span> {{ 'PREVIOUS' | translate }}
-        </button>
-
-        <div class="pager__info">
-          {{ 'PAGE' | translate }} <span class="mono">{{ pageIndex() + 1 }}</span> /
-          <span class="mono">{{ totalPages() }}</span>
-        </div>
-
-        <button
-          class="page-btn"
-          type="button"
-          *ngFor="let page of pagesArray()"
-          [class.active]="page === pageIndex()"
-          (click)="goToPage(page)"
-          [disabled]="loading()"
-        >
-          {{ page + 1 }}
-        </button>
-
-        <button
-          class="page-btn page-btn--next"
-          type="button"
-          (click)="goToNext()"
-          [disabled]="pageIndex() >= totalPages() - 1 || loading()"
-        >
-          {{ 'NEXT' | translate }} <span class="dir-arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
+      <app-pagination *ngIf="!searching()" [page]="pageIndex()" [totalPages]="totalPages()" [disabled]="loading()" (pageChange)="goToPage($event)"></app-pagination>
     </div>
 
     <!-- ══ DELETE: the site's one delete window (app-delete-dialog, 2026-12-28) ══ -->

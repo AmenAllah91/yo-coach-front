@@ -104,35 +104,7 @@
         </div>
       </div>
 
-      <div class="app-pagination" *ngIf="totalPages > 1">
-        <button
-          type="button"
-          class="page-btn"
-          [disabled]="currentPage === 0"
-          (click)="previousPage()"
-        >
-          &lt;
-        </button>
-
-        <button
-          type="button"
-          class="page-btn"
-          *ngFor="let page of pagesArray"
-          [class.active]="page === currentPage"
-          (click)="onPageChange(page)"
-        >
-          {{ page + 1 }}
-        </button>
-
-        <button
-          type="button"
-          class="page-btn"
-          [disabled]="currentPage >= totalPages - 1"
-          (click)="nextPage()"
-        >
-          &gt;
-        </button>
-      </div>
+      <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="loading" (pageChange)="onPageChange($event)"></app-pagination>
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !loading">
         <p>{{ (customOnly && !isAdmin && !searchTerm.trim() ? 'NO_MY_FOODS_YET' : 'NO_FOODS_FOUND') | translate }}</p>

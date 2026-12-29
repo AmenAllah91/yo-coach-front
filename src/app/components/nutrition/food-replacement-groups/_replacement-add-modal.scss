@@ -283,43 +283,9 @@
   font-size: 13px;
 }
 
+/* The site's page bar (app-pagination, 2026-12-29), a little closer to the foods. */
 .rg-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 14px;
-  color: light-dark(#475569, #bfc5ce);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.rg-pager button {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid light-dark(#e6e9ee, #223555);
-  border-radius: 10px;
-  color: light-dark(#0f172a, #e8ecf6);
-  background: light-dark(#fff, #121e32);
-  cursor: pointer;
-}
-
-.rg-pager button:hover:not(:disabled) {
-  border-color: #44b4df;
-  color: #44b4df;
-}
-
-.rg-pager button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.rg-pager i-feather {
-  width: 16px;
-  height: 16px;
+  padding: 12px 0 0;
 }
 
 /* ---------- Selected foods ---------- */

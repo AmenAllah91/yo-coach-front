@@ -16,10 +16,11 @@ import { FenkoGiftAdminComponent } from './fenko-gift-admin.component';
 import { CoachActivityComponent } from './coach-activity.component';
 import { seenAgo } from '../../../service/admin-activity.service';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {
@@ -238,6 +239,8 @@ export class AdminCoachesComponent implements OnInit {
   }
   refresh(): void { if (!this.actionBusy&&!this.billingBusy) { this.closeAccountAction();this.closeBillingAction(); this.actionSuccess = false;this.billingSuccess=false; this.reload$.next(); } }
   page(delta: number): void { this.filters.page += delta; this.reload$.next(); }
+  goToPage(page: number): void { this.filters.page = page; this.reload$.next(); }
+  get pageCount(): number { return this.result ? Math.ceil(this.result.totalElements / this.filters.size) : 0; }
   goBack(): void { goBackInApp('/'); }
   label(group: string, value: string | null | undefined): string { return `COACH_${group}_${value || 'NONE'}`; }
   initials(name: string): string { return (name || '').split(' ').filter(Boolean).slice(0, 2).map(v => v[0]).join('').toUpperCase(); }

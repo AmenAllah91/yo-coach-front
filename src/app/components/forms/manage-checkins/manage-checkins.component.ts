@@ -27,6 +27,7 @@ import { plannedSendDate, sendDate } from '../schedule-rhythm';
 
 import { displayFullName } from '@shared/models/display-name';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 /** « scheduled » (2026-12-09): the sends not made yet, every client (CE GET /client-schedules/upcoming). */
 export type CheckinTab = 'to_review' | 'overdue' | 'pending' | 'reviewed' | 'scheduled';
 /** missed = late by more than MISSED_AFTER_DAYS days: folded under the late list (CE CheckinInboxService). */
@@ -98,7 +99,7 @@ const REMIND_MESSAGES: Record<RemindOutcome, string> = {
 @Component({
   selector: 'app-manage-checkins',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent, CheckinsPausedComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterModule, OverlayModule, TranslateModule, SectionLoaderComponent, CheckinDetailComponent, CheckinWhenEditComponent, CheckinsPausedComponent],
   templateUrl: './manage-checkins.component.html',
   styleUrl: './manage-checkins.component.scss'
 })
@@ -593,10 +594,6 @@ export class ManageCheckinsComponent implements OnInit {
     return this.filteredRows.slice(start, start + ROWS_PER_PAGE);
   }
 
-  get pages(): number[] {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-  }
-
   trackRow(_: number, row: CheckinRow): string { return row.id; }
 
   /** The menu badge follows the page at once (answers to read, whatever the filters). */
@@ -716,8 +713,6 @@ export class ManageCheckinsComponent implements OnInit {
     this.loadVisiblePreviews();
   }
 
-  prevPage(): void { this.goToPage(Math.max(1, this.safePage - 1)); }
-  nextPage(): void { this.goToPage(Math.min(this.totalPages, this.safePage + 1)); }
   goToPage(p: number): void {
     this.currentPage = p;
     this.loadVisiblePreviews();
