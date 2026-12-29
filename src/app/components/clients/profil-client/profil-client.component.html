@@ -16,7 +16,9 @@
   <p>{{ tr('Check your connection, then try again.', 'Vérifiez votre connexion, puis réessayez.') }}</p>
   <button type="button" class="client-load-error__retry" (click)="retryClientLoad()">{{ tr('Retry', 'Réessayer') }}</button>
 </section>
-<section *ngIf="!profileLoading && !clientLoadError" class="main-content" [class.progress-summary-collapsed]="!showClientStats">
+<!-- « Résumé de progression » removed on 2026-12-29 (fiche client check): the same weights are on the « Vue générale »
+     card and in the profile panel. The page keeps the layout it had with the summary closed. -->
+<section *ngIf="!profileLoading && !clientLoadError" class="main-content progress-summary-collapsed">
   <aside *ngIf="clientArchived" role="status" class="archived-client-notice">
     <!-- 2026-11-23: a former client (joined another coach...) cannot be reactivated, only removed from the list -->
     <ng-container *ngIf="!clientFormer; else formerClientNotice">
@@ -116,7 +118,7 @@
         </div>
         <div class="client-hero__facts">
           <span *ngIf="heroProgram as program; else heroNoProgram" class="hero-fact">
-            <i-feather name="activity"></i-feather>
+            <i-feather [name]="program.nutrition ? 'coffee' : 'activity'"></i-feather>
             <strong>{{ program.name }}</strong>
             <span *ngIf="program.weeks > 0" class="hero-fact__week">{{ heroFr ? 'Semaine' : enOrAr('Week') }} {{ program.week }} / {{ program.weeks }}</span>
           </span>
@@ -143,6 +145,8 @@
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
+          <!-- Fiche client 2026-12-29: the client's unread messages, seen without opening the chat. -->
+          <span class="hero-btn__badge" *ngIf="clientUnread > 0" [attr.aria-label]="'CDASH.UNREAD_COUNT' | translate: { count: clientUnread }">{{ clientUnread > 99 ? '99+' : clientUnread }}</span>
         </button>
         <!-- Archive, reactivate or remove, as from the client list (2026-12-09) -->
         <app-client-file-actions *ngIf="!teamSpace.isTeamSpace()" [client]="client" [clientId]="clientId"
@@ -161,80 +165,12 @@
     [startWeight]="panelStartWeight"
     [currentWeight]="headerCurrentWeight !== null ? formatWeight(headerCurrentWeight) : '--'"
     [goalWeight]="clientTargetWeight !== null ? formatWeight(clientTargetWeight) : '--'"
+    [lastActivityAt]="listLastActivityAt"
     [limited]="clientFormer"
     [fr]="heroFr"
     (closed)="profilePanelOpen = false"
     (message)="profilePanelOpen = false; openChatPanel()"
   ></app-client-profile-panel>
-
-  <!-- Progress summary (weight + objective): web only, hidden on small screens where the page is already full. -->
-  <div class="progress-summary" *ngIf="showClientStats">
-  <div class="client-stats-grid">
-    <!-- A former client: only the cards with a value (the server no longer sends the goal or the objective). -->
-    <div class="client-stat-card" *ngIf="!clientFormer || startWeight !== null">
-      <div class="stat-icon stat-icon--start">
-        <i class="fas fa-balance-scale"></i>
-      </div>
-      <div class="stat-label">{{ 'START_WEIGHT' | translate }}</div>
-      <div class="stat-value">
-        {{ startWeight !== null ? formatWeight(startWeight) : '--' }}
-      </div>
-    </div>
-
-    <div class="client-stat-card" *ngIf="!clientFormer || currentWeight !== null">
-      <div class="stat-icon stat-icon--current">
-        <i class="fas fa-balance-scale-right"></i>
-      </div>
-      <div class="stat-label">{{ 'CURRENT_WEIGHT' | translate }}</div>
-      <div class="stat-value">
-        {{ currentWeight !== null ? formatWeight(currentWeight) : '--' }}
-      </div>
-      <div class="stat-detail stat-detail--change" *ngIf="weightChange !== null"
-           [class.stat-detail--success]="weightGoal.towardGoal === true" [class.stat-detail--away]="weightGoal.towardGoal === false">
-        <i class="fas" [class.fa-arrow-trend-down]="weightChange < 0" [class.fa-arrow-trend-up]="weightChange > 0" [class.fa-minus]="weightChange === 0"></i>
-        {{ formatWeight(weightChange < 0 ? -weightChange : weightChange) }}
-      </div>
-    </div>
-
-    <div class="client-stat-card" *ngIf="!clientFormer || clientTargetWeight !== null">
-      <div class="stat-icon stat-icon--goal">
-        <i class="far fa-flag"></i>
-      </div>
-      <div class="stat-label">{{ 'GOAL_WEIGHT' | translate }}</div>
-      <div class="stat-value">
-        {{ clientTargetWeight !== null ? formatWeight(clientTargetWeight) : '--' }}
-      </div>
-      <div class="stat-detail" *ngIf="weightToGoal !== null">
-        {{ 'WEIGHT_TO_GO' | translate:{ weight: formatWeight(weightToGoal) } }}
-      </div>
-    </div>
-
-    <div class="client-stat-card client-stat-card--objective" *ngIf="!clientFormer || clientObjective">
-      <div class="stat-icon stat-icon--objective">
-        <i class="fas fa-bullseye"></i>
-      </div>
-      <div class="stat-label">{{ 'OBJECTIVE' | translate }}</div>
-      <div class="stat-value stat-value--objective">
-        {{ clientObjective || '--' }}
-      </div>
-    </div>
-  </div>
-
-  <section class="weight-progress-card" *ngIf="!clientFormer || clientTargetWeight !== null">
-    <div class="weight-progress-heading">
-      <span>{{ 'WEIGHT_PROGRESS' | translate }}</span>
-      <strong>{{ 'PERCENT_TO_GOAL' | translate:{ percent: weightProgress } }}</strong>
-    </div>
-    <div class="weight-progress-track" aria-hidden="true">
-      <div class="weight-progress-fill" [style.width.%]="weightProgress"></div>
-    </div>
-    <div class="weight-progress-labels">
-      <span>{{ 'START_VALUE' | translate:{ value: startWeight !== null ? formatWeight(startWeight) : '--' } }}</span>
-      <strong>{{ 'NOW_VALUE' | translate:{ value: currentWeight !== null ? formatWeight(currentWeight) : '--' } }}</strong>
-      <span>{{ 'GOAL_VALUE' | translate:{ value: clientTargetWeight !== null ? formatWeight(clientTargetWeight) : '--' } }}</span>
-    </div>
-  </section>
-  </div>
 
   <!-- Profile navigation: 6 main tabs on one row. Only "Progress" has sub-tabs (measurements, pictures, exercises).
        The chat opens from "Send message", the calendar from the icon in the header. -->
@@ -257,7 +193,7 @@
           {{ 'CHECK_INS' | translate }}
         </button>
         <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
-          {{ 'TASKS' | translate }}
+          {{ 'PROFILE_TASKS_TAB' | translate }}
         </button>
         <!-- The clients' payments are the head coach's (audit équipe 2026-12-28): no tab in a team space. -->
         <ng-container *ngIf="!teamSpace.isTeamSpace()">
@@ -266,16 +202,6 @@
         </button>
         </ng-container>
       </nav>
-      <!-- Web only: hidden on small screens (see .stats-toggle-btn in the scss). -->
-      <button
-        class="stats-toggle-btn"
-        type="button"
-        (click)="toggleClientStats()"
-        [attr.aria-expanded]="showClientStats"
-      >
-        <span>{{ (showClientStats ? 'HIDE_PROGRESS_SUMMARY' : 'SHOW_PROGRESS_SUMMARY') | translate }}</span>
-        <i class="fas" [class.fa-chevron-up]="showClientStats" [class.fa-chevron-down]="!showClientStats"></i>
-      </button>
     </div>
 
     <nav class="profile-subtabs" *ngIf="isProgressTab" [attr.aria-label]="'PROFILE_PROGRESS_TAB' | translate">
@@ -354,7 +280,7 @@
         <!-- What the client did (same feed as the coach dashboard, this client only)... -->
         <!-- Same bottom as the right column: the list scrolls inside the card, « Charger plus » at its end. -->
         <div class="dashboard-overview__feed" *ngIf="clientId">
-          <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
+          <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [hideProgramDays]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
         </div>
       </div>
 
@@ -1001,6 +927,7 @@
         [clientId]="clientId"
         [allowAdd]="!trackingLocked"
         [allowDelete]="false"
+        [allowCoachDelete]="!trackingLocked"
         [targetWeight]="clientTargetWeight"
       ></app-body-measurements>
     </div>
@@ -1103,7 +1030,7 @@
           <div class="client-preview-content-top">
             <button type="button" class="client-preview-hamburger" (click)="clientPreviewSidebarOpen = !clientPreviewSidebarOpen"><i class="fas fa-bars"></i></button>
             <div class="client-preview-top-actions">
-              <span class="client-preview-language"><img src="assets/images/flags/french.jpg" alt="" />{{ 'LANGUAGE' | translate }}<i class="fas fa-caret-down"></i></span>
+              <span class="client-preview-language"><img [src]="clientPreviewLanguage.flag" alt="" />{{ clientPreviewLanguage.text }}<i class="fas fa-caret-down"></i></span>
               <i class="far fa-comment-alt"></i>
               <span class="client-preview-bell"><i class="far fa-bell"></i></span>
               <span class="client-preview-avatar"><img [src]="profilePhotoUrl || defaultAvatarUrl" [alt]="fullName" (error)="$any($event.target).src = defaultAvatarUrl" /><i class="fas fa-caret-down"></i></span>

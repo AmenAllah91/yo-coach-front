@@ -25,11 +25,13 @@ import { ClientFileActionsComponent } from './client-file-actions/client-file-ac
 import {
   AssignmentsApiService, CHECKIN_HAS_ANSWERS, checkinHasAnswers, CheckinBulkResult, correctionPending, FormAssignment,
 } from '../../forms/services/assignments-api.service';
-import { Subject, takeUntil, from, of, Observable, forkJoin } from 'rxjs';
+import { Subject, takeUntil, from, of, Observable, forkJoin, distinctUntilChanged, debounceTime, catchError } from 'rxjs';
 import { FormsApiService, Form, SendingPaused } from '../../forms/services/forms-api.service';
 import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-detail/checkin-detail.component';
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
+import { CoachDashboardService } from 'app/service/coach-dashboard.service';
+import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
 import { CalendarClientsComponent } from '../../calendar/calendar-clients/calendar-clients.component';
@@ -66,7 +68,6 @@ import { TeamModule, TeamSpaceService } from '../../../service/team-space.servic
 import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
 import { ClientTeamAssigneesComponent } from '../../team/client-team-assignees.component';
 import { allExercises, capitalizeFirst, estimatedWorkoutMinutes, exerciseCardImage } from '../shared/client-plan-utils';
-import { WeightGoalProgress, weightGoalProgress } from '../shared/weight-goal';
 import { isWarmupSetType } from '@shared/models/exercise-groups';
 import { isRepeatingSend, plannedSendDate, scheduleRhythm } from '../../forms/schedule-rhythm';
 import { displayFullName } from '@shared/models/display-name';
@@ -83,7 +84,6 @@ import {
   workoutActivityMode,
   workoutActivityStatusLabel,
 } from './client-activity/client-activity';
-import { clientObjectivesLabel } from '../../../models/client-objective';
 import { AiQuotaComponent } from 'app/components/ai-quota/ai-quota.component';
 import { WorkoutAiDialogComponent, workoutPrefillFromClient } from '../../program-library/workout-ai-dialog/workout-ai-dialog.component';
 import { WorkoutAiDraft, workoutDraftWeeks } from '../../../service/workout-ai.service';
@@ -434,14 +434,6 @@ export class ProfilClientComponent implements OnDestroy {
     if (!this.isProgressTab) this.setTab(this.teamSpace.canRead('TRACKING') ? 'measurements' : 'pictures');
   }
 
-  /** « Show progress summary »: weight + objective above the tabs (web only, the button is hidden on mobile). */
-  showClientStats = false;
-
-  toggleClientStats(): void {
-    this.showClientStats = !this.showClientStats;
-    if (this.activeTab === 'chat') this.fitChatPane();
-  }
-
   /** Height of the profile chat: it fills the window below the tabs, the message bar is visible without scrolling. */
   chatPaneHeight: number | null = null;
 
@@ -600,11 +592,12 @@ export class ProfilClientComponent implements OnDestroy {
     }
   }
 
-  /** The training program going on (else the nutrition one) and its week. */
-  get heroProgram(): { name: string; week: number; weeks: number } | null {
+  /** The program going on (training first): a nutrition plan alone shows with its own icon (fiche client 2026-12-29). */
+  get heroProgram(): { name: string; week: number; weeks: number; nutrition: boolean } | null {
+    const nutrition = !this.headerWorkout?.current;
     const current = this.headerWorkout?.current || this.headerNutrition?.current;
     if (!current) return null;
-    return { name: current.program.name, week: current.week, weeks: current.weeks };
+    return { name: current.program.name, week: current.week, weeks: current.weeks, nutrition };
   }
 
   /** The first weigh-in, else the weight given at onboarding. */
@@ -614,8 +607,50 @@ export class ProfilClientComponent implements OnDestroy {
     return start !== null ? this.formatWeight(start) : '--';
   }
 
+  /**
+   * The language menu of the preview: the client's own app language (fiche client 2026-12-29: always the French flag
+   * and « Langue », whatever the client reads), French when the server did not send it.
+   */
+  get clientPreviewLanguage(): { flag: string; text: string } {
+    const language = String((this.client as any)?.language || '').toLowerCase();
+    if (language.startsWith('en')) return { flag: 'assets/images/flags/us.jpg', text: 'English' };
+    if (language.startsWith('ar')) return { flag: 'assets/images/flags/arabic.svg', text: 'العربية' };
+    return { flag: 'assets/images/flags/french.jpg', text: 'Français' };
+  }
+
   openProfilePanel(): void {
     this.profilePanelOpen = true;
+    this.loadListLastActivity();
+  }
+
+  private readonly coachDashboard = inject(CoachDashboardService);
+  private readonly chatUnread = inject(ChatUnreadService);
+
+  /** Unread messages by client (their own conversation), for the badge of « Envoyer un message ». */
+  private unreadByClient = new Map<string, number>();
+
+  /** Fiche client 2026-12-29: unread messages of this client on « Envoyer un message » (as Trainerize, Everfit). */
+  get clientUnread(): number {
+    return this.unreadByClient.get(this.clientId) || 0;
+  }
+
+  /** « Dernière activité » of the client list (fiche client 2026-12-29: the panel said another day than the list). */
+  listLastActivityAt: string | null = null;
+  private listLastActivityOf = '';
+
+  private loadListLastActivity(): void {
+    const clientId = this.clientId;
+    if (!clientId || this.listLastActivityOf === clientId) return;
+    this.listLastActivityOf = clientId;
+    this.listLastActivityAt = null;
+    this.coachDashboard.getClientStats([clientId]).subscribe({
+      next: (stats) => {
+        if (this.clientId !== clientId) return;
+        this.listLastActivityAt = stats.find((row) => row.clientId === clientId)?.lastActivityAt || null;
+      },
+      // The programs' own value stays (an assistant, an older server).
+      error: () => (this.listLastActivityOf = ''),
+    });
   }
 
   /** Both « Programmes » tabs (shared with the prefetch): what the header and the profile panel show. */
@@ -764,31 +799,6 @@ export class ProfilClientComponent implements OnDestroy {
   get currentWeight(): number | null {
     const items = this.bodyweightMeasurements;
     return items.length ? items[items.length - 1].value : null;
-  }
-
-  /** The way to the goal weight, for a loss as well as a gain (weight-goal.ts). */
-  get weightGoal(): WeightGoalProgress {
-    return weightGoalProgress(this.startWeight, this.currentWeight, this.clientTargetWeight);
-  }
-
-  /** Change since the first weigh-in (below 0: lost). */
-  get weightChange(): number | null {
-    return this.weightGoal.change;
-  }
-
-  get weightToGoal(): number | null {
-    return this.weightGoal.remaining;
-  }
-
-  get weightProgress(): number {
-    return this.weightGoal.percent;
-  }
-
-  get clientObjective(): string {
-    return (
-      clientObjectivesLabel(this.client as any, this.heroFr) ||
-      (this.clientTargetWeight ? `${this.heroFr ? 'Poids cible' : enOrAr('Goal weight')} ${this.formatWeight(this.clientTargetWeight)}` : '')
-    );
   }
 
   formatWeight(valueKg: number | null | undefined): string {
@@ -1312,6 +1322,30 @@ export class ProfilClientComponent implements OnDestroy {
     private translate: TranslateService,
     private profileCache: ClientProfileCacheService,
   ) {
+    // The unread conversations, then whose they are (same reads as the dashboard's « Messages » card).
+    this.chatUnread.unreadCounts$
+      .pipe(
+        map((counts) => [...counts.entries()].filter(([, count]) => count > 0)),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        debounceTime(150),
+        switchMap((entries) => {
+          if (!entries.length) return of(new Map<string, number>());
+          const counts = new Map(entries);
+          return this.coachDashboard.getConversations(entries.map(([id]) => id)).pipe(
+            map((found) => {
+              const byClient = new Map<string, number>();
+              for (const conversation of found) {
+                if (conversation.group || !conversation.clientId) continue;
+                byClient.set(conversation.clientId, (byClient.get(conversation.clientId) || 0) + (counts.get(conversation.id) || 0));
+              }
+              return byClient;
+            }),
+            catchError(() => of(new Map<string, number>())),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((byClient) => (this.unreadByClient = byClient));
     // After an assignment or an « Annuler » (backlog-programmes.md A7): the programs shown are read again.
     this.programSchedule.changed$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.loadDashboardPrograms();

@@ -30,22 +30,6 @@ export function parseClientSort(value: string | null | undefined): ClientSortKey
   return (CLIENT_SORT_KEYS as readonly string[]).includes(String(value)) ? (value as ClientSortKey) : 'name';
 }
 
-/** Query params of the list; the defaults are left out (/clients stays /clients). */
-export function clientListQuery(sort: ClientSortKey, tag: string): { sort: string | null; tag: string | null } {
-  return { sort: sort === 'name' ? null : sort, tag: tag.trim() || null };
-}
-
-/** The server pages the list by name: any other order, or a label, needs the whole list here. */
-export function needsWholeList(sort: ClientSortKey, tag: string): boolean {
-  return sort !== 'name' || !!tag.trim();
-}
-
-/** The client has this label (upper / lower case ignored). */
-export function hasTag(tags: readonly string[] | null | undefined, tag: string): boolean {
-  const wanted = tag.trim().toLowerCase();
-  return !!wanted && (tags || []).some((item) => item.trim().toLowerCase() === wanted);
-}
-
 function compareNames(a: ListClient, b: ListClient): number {
   const options = { sensitivity: 'base' } as const;
   return (

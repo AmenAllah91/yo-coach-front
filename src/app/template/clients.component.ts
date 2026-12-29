@@ -23,7 +23,6 @@ import { ToastService } from '../service/toast.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { CoachJoinRequest, CoachJoinRequests, JoinRequestService } from '../service/join-request.service';
 import { CoachDashboardService } from '../service/coach-dashboard.service';
-import { ClientNotesService } from '../service/client-notes.service';
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 import { DisplayNamePipe } from 'app/pipes/display-name.pipe';
 import { displayFullName, displayName } from '@shared/models/display-name';
@@ -37,8 +36,6 @@ import {
   WHOLE_LIST_MAX,
   WHOLE_LIST_PAGE_SIZE,
   chunk,
-  clientListQuery,
-  hasTag,
   sortClientList,
 } from './client-list-order';
 
@@ -78,10 +75,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
   statusFilter: ClientStatus | 'ALL' = 'ACTIVE';
   /** Always by name (A to Z): « Trier par » was removed on 2026-12-20. */
   private readonly listSort: ClientSortKey = 'name';
-  /** Label chosen above the list (?tag=…); empty: all clients. */
-  tagFilter = '';
-  /** Labels the coach uses (choices of the label filter). */
-  tagOptions: string[] = [];
   /** ?watch=1 (dashboard « Clients à surveiller »): only those clients, each with why (2026-12-09). */
   watchOnly = false;
   /** Why each client is to watch; null: not read, or a server without the list (then the whole list, as before). */
@@ -139,7 +132,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
     private joinRequestService: JoinRequestService,
     private coachDashboard: CoachDashboardService,
     private route: ActivatedRoute,
-    private clientNotes: ClientNotesService,
     private coachGuide: CoachGuideService,
   ) {}
 
@@ -427,12 +419,10 @@ export class ClientsComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.loadClients();
       });
-    // Label and « Clients à surveiller » of the address. 2026-12-20: no « Trier par » any more, always by name.
-    this.tagFilter = (this.route.snapshot.queryParamMap.get('tag') || '').trim();
+    // « Clients à surveiller » of the address. 2026-12-20: no « Trier par » any more, always by name. The labels
+    // (?tag=…) were taken out of YoCoach on 2026-12-29 (fiche client check).
     this.watchOnly = parseWatch(this.route.snapshot.queryParamMap.get('watch'));
     this.loadClients();
-    // Labels shown under each client's name, and the choices of the label filter.
-    this.clientNotes.allTags().subscribe({ next: () => (this.tagOptions = this.clientNotes.knownTags()), error: () => {} });
     this.loadInvitations();
     // "/clients?tab=requests": link of the new-request notification and email (also while already on this page).
     if (this.route.snapshot.queryParamMap.get('tab') !== 'requests') this.loadJoinRequests();
@@ -440,27 +430,10 @@ export class ClientsComponent implements OnInit, OnDestroy {
       if (params.get('tab') === 'requests') this.openRequests();
       // 2026-12-28: « /clients?invite=1 » (Payments page: the sign-up link to turn on) opens « Inviter un client ».
       if (params.get('invite') === '1' && !this.showAddModal) this.openAddModal();
-      const tag = (params.get('tag') || '').trim();
       const watch = parseWatch(params.get('watch'));
-      if (tag === this.tagFilter && watch === this.watchOnly) return;
-      this.tagFilter = tag;
+      if (watch === this.watchOnly) return;
       this.watchOnly = watch;
       this.loadClients();
-    });
-  }
-
-  /** « Étiquette »: written in the address (kept on reload and on « Retour »), the list follows. */
-  onTagChange(value: string): void {
-    this.setListOrder(this.listSort, value || '');
-  }
-
-  private setListOrder(sort: ClientSortKey, tag: string): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      // ?tab=requests (link of a notification) is used up: kept, it would open the requests again.
-      queryParams: { ...clientListQuery(sort, tag), tab: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
     });
   }
 
@@ -476,11 +449,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
   reasonsOf(client: Client): WatchReason[] {
     return this.watchActive && client?.id ? this.watchReasons?.get(client.id) || [] : [];
-  }
-
-  /** Labels of the filter: the ones in use, plus the one of the address when no client has it any more. */
-  get tagChoices(): string[] {
-    return this.tagFilter && !hasTag(this.tagOptions, this.tagFilter) ? [...this.tagOptions, this.tagFilter] : this.tagOptions;
   }
 
   ngOnDestroy(): void {
@@ -523,14 +491,12 @@ export class ClientsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The whole list (searched and of the tab shown), read in pages of 200, filtered by label, sorted by name here.
+   * The whole list (searched and of the tab shown), read in pages of 200, sorted by name here.
    */
   private loadWholeList(coachId: string, status: ClientStatus | undefined, request: number): void {
-    const tag = this.tagFilter;
     const search = this.searchTerm;
     const pageOf = (page: number) =>
       this.clientService.getClientsByCoach(coachId, page, WHOLE_LIST_PAGE_SIZE, status, true, search, 'name');
-    const tags$: Observable<unknown> = tag ? this.clientNotes.allTags().pipe(catchError(() => of({}))) : of(null);
     // « Clients à surveiller »: an older server without the list gives the whole list, as before.
     const watch$: Observable<Map<string, WatchReason[]> | null> = this.watchedTab()
       ? this.coachDashboard.getClientsToWatch().pipe(map(watchReasonsById), catchError(() => of(null)))
@@ -538,7 +504,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
     this.readAllPages(pageOf)
       .pipe(
-        switchMap((read) => tags$.pipe(map(() => ({ ...read, clients: tag ? read.clients.filter((client) => hasTag(this.tagsOf(client), tag)) : read.clients })))),
         switchMap((read) => watch$.pipe(map((reasons) => ({ ...read, reasons, clients: reasons ? onlyWatched(read.clients, reasons) : read.clients })))),
       )
       .subscribe({
@@ -643,10 +608,6 @@ export class ClientsComponent implements OnInit, OnDestroy {
       },
       error: (error) => console.error('Error loading client status counts:', error),
     });
-  }
-
-  tagsOf(client: Client): string[] {
-    return client?.id ? this.clientNotes.tagsOf(client.id) : [];
   }
 
   /** Clients: searched by the server in the whole list. Requests and invitations (all loaded) filter at once. */

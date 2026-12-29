@@ -93,7 +93,7 @@ const BOTTOM = 22;
           <!-- Way to the goal: « Objectif 75 kg · encore 12 kg », a bar from the start weight to the goal. -->
           <div class="pg-goal" *ngIf="targetWeight !== null && start !== null; else startOnly">
             <div class="pg-goal__top">
-              <span>{{ t('Goal', 'Objectif') }} <strong>{{ value(targetWeight) }} {{ unit }}</strong></span>
+              <span>{{ t('Target weight', 'Poids cible') }} <strong>{{ value(targetWeight) }} {{ unit }}</strong></span>
               <span class="pg-goal__left" [class.is-done]="goalReached">
                 <ng-container *ngIf="goalReached; else leftToGo"><i class="fas fa-check"></i> {{ t('Goal reached', 'Objectif atteint') }}</ng-container>
                 <ng-template #leftToGo>{{ t('still', 'encore') }} <strong>{{ value(remaining) }} {{ unit }}</strong></ng-template>
@@ -105,7 +105,8 @@ const BOTTOM = 22;
             </div>
             <div class="pg-goal__ends">
               <span>{{ t('Start', 'Départ') }} {{ value(start) }} {{ unit }}</span>
-              <span>{{ goalProgress }} %</span>
+              <!-- « 35 % vers le poids cible », not a bare « 35 % » (fiche client 2026-12-29). -->
+              <span>{{ t(goalProgress + '% toward the target', goalProgress + ' % vers le poids cible') }}</span>
             </div>
           </div>
           <ng-template #startOnly>
@@ -236,13 +237,13 @@ export class ClientProgressGlanceComponent implements OnChanges, AfterViewInit, 
     return this.settings.getWeightUnit();
   }
 
-  /** « 4 séances · dernière le 22 oct. » */
+  /** « 4 prises de photos · dernière le 22 oct. » (« séances » read as workouts, 2026-12-29). */
   get photoSummary(): string {
     if (!this.sessionCount) return this.loadingPictures ? '…' : this.t('Before / after of the client', 'Avant / après du client');
     const last = this.sessions[0]?.date;
     const count = this.sessionCount === 1
-      ? this.t('1 session', '1 séance')
-      : `${this.sessionCount} ${this.t('sessions', 'séances')}`;
+      ? this.t('1 photo set', '1 prise de photos')
+      : `${this.sessionCount} ${this.t('photo sets', 'prises de photos')}`;
     if (!last) return count;
     const lastDate = localDate(last) || new Date(last);
     const date = new Intl.DateTimeFormat(this.locale, { day: 'numeric', month: 'short', ...yearIfOther(lastDate) }).format(lastDate);
