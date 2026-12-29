@@ -153,73 +153,10 @@
           (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
     </div>
-    <!-- Fiche client lot C (2026-12-29): 4 figures at a glance, computed as in the client list and on the dashboard,
-         then why the client is « à surveiller », each reason with its button. -->
-    <div class="client-glance" *ngIf="glance as g">
-      <span class="glance-item" *ngIf="glanceAdherenceShown" [attr.data-level]="glanceAdherenceLevel">
-        <small>{{ 'CLIENT_GLANCE_ADHERENCE' | translate }}</small>
-        <strong>
-          <ng-container *ngIf="g.planned; else glanceNothingPlanned">{{ g.rate }} %</ng-container>
-          <ng-template #glanceNothingPlanned><span class="glance-item__muted">{{ 'CLIENT_GLANCE_NOTHING_PLANNED' | translate }}</span></ng-template>
-          <i-feather *ngIf="glanceTrend" class="glance-item__trend" [attr.data-trend]="glanceTrend"
-                     [name]="glanceTrend === 'up' ? 'trending-up' : 'trending-down'" [attr.title]="glanceTrendTitle"
-                     [attr.aria-label]="glanceTrendTitle"></i-feather>
-        </strong>
-      </span>
-      <span class="glance-item" [class.is-late]="glanceLastActivityLate">
-        <small>{{ 'CLIENT_GLANCE_LAST_ACTIVITY' | translate }}</small>
-        <strong>{{ glanceLastActivityLabel }}</strong>
-      </span>
-      <button type="button" class="glance-item glance-item--link" *ngIf="g.toReview != null" [class.is-alert]="(g.toReview || 0) > 0"
-              (click)="setTab('checkins')">
-        <small>{{ 'CLIENT_GLANCE_CHECKINS' | translate }}</small>
-        <strong>{{ glanceCheckinsLabel }}</strong>
-      </button>
-      <button type="button" class="glance-item glance-item--link" *ngIf="g.paymentState"
-              [class.is-late]="g.paymentState === 'EXPIRED'" (click)="setTab('payments')">
-        <small>{{ 'CLIENT_GLANCE_PAYMENT' | translate }}</small>
-        <strong>{{ glancePaymentLabel }}</strong>
-      </button>
-    </div>
-    <div class="client-watch" *ngIf="glanceReasons.length" role="status">
-      <span class="client-watch__title"><i-feather name="eye"></i-feather>{{ 'CLIENT_WATCH_TITLE' | translate }}</span>
-      <span class="client-watch__reason" *ngFor="let reason of glanceReasons">
-        {{ reason.key | translate: { count: reason.count } }}
-        <button type="button" *ngIf="glanceActionOpen(reason)" (click)="glanceAct(reason)">{{ reason.actionKey | translate }}</button>
-      </span>
-    </div>
-    <!-- Fiche client lot B (2026-12-29): injuries and limits, then the pinned notes, on top whatever the tab. -->
-    <div class="client-sheet-strip" *ngIf="client && (sheet || pinnedNotes.length)">
-      <div class="limits-box" [class.is-empty]="!limitsText" [class.is-editing]="limitsEditing" *ngIf="sheet && (limitsText || canEditLimits)">
-        <i-feather name="alert-triangle" class="limits-box__icon"></i-feather>
-        <ng-container *ngIf="!limitsEditing; else limitsForm">
-          <p class="limits-box__text">
-            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
-            <span *ngIf="limitsText; else noLimits">{{ limitsText }}</span>
-            <ng-template #noLimits><span class="limits-box__none">{{ 'CLIENT_LIMITS_NONE' | translate }}</span></ng-template>
-            <small *ngIf="limitsFromSignup">{{ 'CLIENT_LIMITS_FROM_SIGNUP' | translate }}</small>
-          </p>
-          <button type="button" class="limits-box__btn" *ngIf="canEditLimits" (click)="startLimitsEdit()">
-            {{ (limitsText ? 'EDIT' : 'CLIENT_LIMITS_ADD') | translate }}
-          </button>
-        </ng-container>
-        <ng-template #limitsForm>
-          <form class="limits-box__form" (ngSubmit)="saveLimits()">
-            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
-            <textarea name="clientLimits" rows="2" [(ngModel)]="limitsDraft" [maxlength]="limitsMaxLength"
-                      [placeholder]="'CLIENT_LIMITS_PLACEHOLDER' | translate" [attr.aria-label]="'CLIENT_LIMITS_TITLE' | translate"
-                      (keydown.control.enter)="saveLimits()" (keydown.meta.enter)="saveLimits()"></textarea>
-            <small>{{ 'CLIENT_LIMITS_HINT' | translate }}</small>
-            <div class="limits-box__bar">
-              <button type="button" class="limits-box__ghost" (click)="limitsEditing = false">{{ 'CANCEL' | translate }}</button>
-              <button type="submit" class="limits-box__save" [disabled]="limitsSaving">{{ 'SAVE' | translate }}</button>
-            </div>
-          </form>
-        </ng-template>
-      </div>
-      <p class="pinned-note" *ngFor="let note of pinnedNotes">
-        <i-feather name="bookmark"></i-feather><span>{{ note.text }}</span>
-      </p>
+    <!-- 2026-12-29: the header holds the identity only (figures « à surveiller » and « Demander à Fenko » removed);
+         « Blessures et limites » and the pinned notes are in the « Notes » card of the overview. Said on top only
+         when a part of the client's app is off for him. -->
+    <div class="client-sheet-strip" *ngIf="client && hiddenSectionsText">
       <!-- Fiche client D5 (2026-12-29): a part of the client's app is off for him: said on top, whatever the tab. -->
       <p class="sections-off" *ngIf="hiddenSectionsText" data-test="sections-off">
         <i-feather name="eye-off"></i-feather>
@@ -344,7 +281,10 @@
           (openPictures)="setTab('pictures')"
           (comparePictures)="openPicturesComparison()"
         ></app-client-progress-glance>
-        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId" (notesChange)="onNotesChanged($event)"></app-client-notes>
+        <!-- 2026-12-29: one card for what the coach keeps in mind about the client: « Blessures et limites » on top, then
+             the private notes (the pinned ones first). -->
+        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId" [limits]="sheet ? sheet.limits : undefined"
+          [canEditLimits]="canEditLimits" (limitsChange)="onLimitsChanged($event)"></app-client-notes>
         <app-client-team-assignees [clientId]="clientId"></app-client-team-assignees>
         </div>
 
