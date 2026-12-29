@@ -340,6 +340,7 @@
           title="EMPTY_CLIENTS_TITLE"
           text="EMPTY_CLIENTS_TEXT"
           actionLabel="ADD_CLIENT"
+          guide="invite-client"
           (action)="openAddModal()"></app-empty-state>
         <ng-template #noClientFound>
           <p>{{ (watchActive && !searchTerm.trim() ? 'CLIENT_WATCH_NONE' : 'NO_CLIENTS_FOUND') | translate }}</p>

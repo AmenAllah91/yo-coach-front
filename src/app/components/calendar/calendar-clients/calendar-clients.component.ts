@@ -1,4 +1,5 @@
 import { sessionDisplayName } from '@shared/models/session-name';
+import { ShowMeHintComponent } from 'app/components/show-me/show-me-hint.component';
 import { ClientProfileCacheService } from 'app/service/client-profile-cache.service';
 import { DayOutletKind, openDayOutlet } from '@shared/program-calendar/day-outlet';
 import { NutritionPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
@@ -333,7 +334,7 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
 @Component({
   selector: 'app-calendar-clients',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, ShowMeHintComponent, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
     ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent],
   templateUrl: './calendar-clients.component.html',
   styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],

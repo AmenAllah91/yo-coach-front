@@ -146,7 +146,7 @@ export class FirstStepsComponent implements OnInit {
       ASSIGN: this.assignNutrition ? 'assign-meal-plan' : 'assign-program',
       CHECKIN: 'send-questionnaire',
     };
-    void this.guides.show(guides[step]);
+    void this.guides.show(guides[step], null, 'first-steps');
   }
 
   /**
