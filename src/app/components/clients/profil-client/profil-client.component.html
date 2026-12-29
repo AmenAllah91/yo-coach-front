@@ -156,6 +156,39 @@
           (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
     </div>
+    <!-- Fiche client lot B (2026-12-29): injuries and limits, then the pinned notes, on top whatever the tab. -->
+    <div class="client-sheet-strip" *ngIf="client && (sheet || pinnedNotes.length)">
+      <div class="limits-box" [class.is-empty]="!limitsText" [class.is-editing]="limitsEditing" *ngIf="sheet && (limitsText || canEditLimits)">
+        <i-feather name="alert-triangle" class="limits-box__icon"></i-feather>
+        <ng-container *ngIf="!limitsEditing; else limitsForm">
+          <p class="limits-box__text">
+            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
+            <span *ngIf="limitsText; else noLimits">{{ limitsText }}</span>
+            <ng-template #noLimits><span class="limits-box__none">{{ 'CLIENT_LIMITS_NONE' | translate }}</span></ng-template>
+            <small *ngIf="limitsFromSignup">{{ 'CLIENT_LIMITS_FROM_SIGNUP' | translate }}</small>
+          </p>
+          <button type="button" class="limits-box__btn" *ngIf="canEditLimits" (click)="startLimitsEdit()">
+            {{ (limitsText ? 'EDIT' : 'CLIENT_LIMITS_ADD') | translate }}
+          </button>
+        </ng-container>
+        <ng-template #limitsForm>
+          <form class="limits-box__form" (ngSubmit)="saveLimits()">
+            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
+            <textarea name="clientLimits" rows="2" [(ngModel)]="limitsDraft" [maxlength]="limitsMaxLength"
+                      [placeholder]="'CLIENT_LIMITS_PLACEHOLDER' | translate" [attr.aria-label]="'CLIENT_LIMITS_TITLE' | translate"
+                      (keydown.control.enter)="saveLimits()" (keydown.meta.enter)="saveLimits()"></textarea>
+            <small>{{ 'CLIENT_LIMITS_HINT' | translate }}</small>
+            <div class="limits-box__bar">
+              <button type="button" class="limits-box__ghost" (click)="limitsEditing = false">{{ 'CANCEL' | translate }}</button>
+              <button type="submit" class="limits-box__save" [disabled]="limitsSaving">{{ 'SAVE' | translate }}</button>
+            </div>
+          </form>
+        </ng-template>
+      </div>
+      <p class="pinned-note" *ngFor="let note of pinnedNotes">
+        <i-feather name="bookmark"></i-feather><span>{{ note.text }}</span>
+      </p>
+    </div>
   </header>
 
   <app-client-profile-panel
@@ -171,6 +204,12 @@
     [lastActivityAt]="listLastActivityAt"
     [limited]="clientFormer"
     [fr]="heroFr"
+    [clientId]="clientId"
+    [sheet]="sheet"
+    [canEdit]="canEditProfile"
+    [signupAnswers]="signupAnswers"
+    [applicationAnswers]="applicationAnswers"
+    (profileSaved)="onProfileSaved($event)"
     (closed)="profilePanelOpen = false"
     (message)="profilePanelOpen = false; openChatPanel()"
   ></app-client-profile-panel>
@@ -266,7 +305,7 @@
           (openPictures)="setTab('pictures')"
           (comparePictures)="openPicturesComparison()"
         ></app-client-progress-glance>
-        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId"></app-client-notes>
+        <app-client-notes *ngIf="teamSpace.canRead('NOTES')" [clientId]="clientId" (notesChange)="onNotesChanged($event)"></app-client-notes>
         <app-client-team-assignees [clientId]="clientId"></app-client-team-assignees>
         </div>
 

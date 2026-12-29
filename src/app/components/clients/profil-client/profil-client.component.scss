@@ -3022,6 +3022,33 @@ body.client-preview-open { overflow: hidden; }
 }
 
 .client-hero__picker { margin-bottom: 14px; }
+
+/* Fiche client lot B (2026-12-29): injuries and limits (soft red), then the pinned notes, under the identity. */
+.client-sheet-strip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hero-line); display: grid; gap: 8px; }
+.limits-box {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid light-dark(#f6cfcf, #5a2a2e); background: light-dark(#fff5f5, #2a1719); color: var(--hero-ink);
+}
+.limits-box.is-empty:not(.is-editing) { border-style: dashed; border-color: var(--hero-line); background: transparent; }
+.limits-box__icon { flex: none; width: 17px; height: 17px; margin-top: 2px; color: light-dark(#c2410c, #f2a37a); }
+.limits-box.is-empty:not(.is-editing) .limits-box__icon { color: var(--hero-muted); }
+.limits-box__text { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
+.limits-box__text strong { font-weight: 700; }
+.limits-box__text small { flex-basis: 100%; color: var(--hero-muted); font-size: 12px; }
+.limits-box__none { color: var(--hero-muted); }
+.limits-box__btn { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--hero-line); border-radius: 9px; background: light-dark(#fff, #121e32); color: var(--hero-ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.limits-box__btn:hover { border-color: #18aae8; }
+.limits-box__form { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.limits-box__form textarea { width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--hero-line); border-radius: 10px; background: light-dark(#fff, #0d1626); color: var(--hero-ink); font: inherit; }
+.limits-box__form small { color: var(--hero-muted); font-size: 12px; }
+.limits-box__bar { display: flex; justify-content: flex-end; gap: 8px; }
+.limits-box__ghost, .limits-box__save { height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.limits-box__ghost { border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); }
+.limits-box__save { border: 0; background: #0c86c8; color: #fff; }
+.limits-box__save:hover:not(:disabled) { background: #18aae8; }
+.limits-box__save:disabled { opacity: .6; cursor: default; }
+.pinned-note { margin: 0; display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; border-radius: 12px; background: light-dark(#fff8e6, #2a2414); color: var(--hero-ink); font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
+.pinned-note i-feather { flex: none; width: 16px; height: 16px; margin-top: 2px; color: light-dark(#b7791f, #e8c16a); }
 .client-hero__picker .client-picker__trigger { width: 100%; min-width: 0; }
 
 .client-hero__main {

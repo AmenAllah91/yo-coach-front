@@ -146,3 +146,61 @@ describe('ClientNotesComponent (team space)', () => {
     expect(c.canChange(note('n3', 'assistant-2'))).toBeTrue();
   });
 });
+
+/** Fiche client lot B (2026-12-29): a pinned note goes on top (and on top of the profile), 3 at most. */
+describe('ClientNotesComponent (pinned notes)', () => {
+  const note = (id: string, createdAt: string, pinned = false, pinnedAt: string | null = null): ClientNote =>
+    ({ id, clientId: 'c1', text: id, createdAt, pinned, pinnedAt }) as ClientNote;
+
+  function setup() {
+    const answers: Record<string, Subject<any>> = {};
+    const reply = (key: string) => (answers[key] = new Subject<any>());
+    const service = {
+      notes: jasmine.createSpy('notes').and.callFake((clientId: string) => reply('notes:' + clientId)),
+      pinNote: jasmine.createSpy('pinNote').and.callFake((id: string) => reply('pin:' + id)),
+    };
+    const toast = jasmine.createSpyObj('ToastService', ['error']);
+    const translate = { instant: (key: string) => key, currentLang: 'fr' };
+    const c = new ClientNotesComponent(service as any, {} as any, toast, translate as any);
+    const emitted: ClientNote[][] = [];
+    c.notesChange.subscribe((notes) => emitted.push(notes));
+    c.clientId = 'c1';
+    c.ngOnChanges({ clientId: new SimpleChange(undefined, 'c1', true) });
+    return { c, service, toast, answers, emitted };
+  }
+
+  it('the pinned notes come first, the latest pinned on top, then the newest', () => {
+    const { c, answers, emitted } = setup();
+    answers['notes:c1'].next([
+      note('old', '2026-12-01T10:00:00Z'),
+      note('new', '2026-12-20T10:00:00Z'),
+      note('pinA', '2026-11-01T10:00:00Z', true, '2026-12-02T10:00:00Z'),
+      note('pinB', '2026-10-01T10:00:00Z', true, '2026-12-10T10:00:00Z'),
+    ]);
+    expect(c.notes.map((n) => n.id)).toEqual(['pinB', 'pinA', 'new', 'old']);
+    expect(emitted[emitted.length - 1].filter((n) => n.pinned).map((n) => n.id)).toEqual(['pinB', 'pinA']);
+  });
+
+  it('pinning sends it to the server and moves the note on top', () => {
+    const { c, service, answers } = setup();
+    answers['notes:c1'].next([note('a', '2026-12-20T10:00:00Z'), note('b', '2026-12-01T10:00:00Z')]);
+    c.togglePin(c.notes[1]);
+    expect(service.pinNote).toHaveBeenCalledWith('b', true);
+    answers['pin:b'].next(note('b', '2026-12-01T10:00:00Z', true, '2026-12-29T10:00:00Z'));
+    expect(c.notes.map((n) => n.id)).toEqual(['b', 'a']);
+    expect(c.pinning).toBeNull();
+  });
+
+  it('a 4th pinned note is refused before asking the server', () => {
+    const { c, service, toast, answers } = setup();
+    answers['notes:c1'].next([
+      note('p1', '2026-12-01T10:00:00Z', true, '2026-12-01T10:00:00Z'),
+      note('p2', '2026-12-02T10:00:00Z', true, '2026-12-02T10:00:00Z'),
+      note('p3', '2026-12-03T10:00:00Z', true, '2026-12-03T10:00:00Z'),
+      note('free', '2026-12-04T10:00:00Z'),
+    ]);
+    c.togglePin(c.notes.find((n) => n.id === 'free')!);
+    expect(service.pinNote).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('CLIENT_NOTES_MAX_PINNED');
+  });
+});
