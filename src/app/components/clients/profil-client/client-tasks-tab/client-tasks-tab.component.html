@@ -72,7 +72,7 @@
   </div>
 
   <!-- Follow-up of the coach (2026-12-23): how much of the days shown is done. -->
-  <div class="tasks-summary" *ngIf="loaded && hasSummary" role="status">
+  <div class="tasks-summary" *ngIf="loaded && hasSummary && !calendarError" role="status">
     <strong>{{ 'TASKS_SUMMARY_PERCENT' | translate: { percent: summary.completionPercent } }}</strong>
     <span>{{ 'TASKS_SUMMARY_COUNTS' | translate: { done: summary.done, missed: summary.missed } }}</span>
     <span class="tasks-summary__bar" aria-hidden="true"><span [style.width.%]="summary.completionPercent"></span></span>
@@ -247,8 +247,9 @@
               <span class="habit-card__text">
                 <strong>{{ mine.name }}</strong>
                 <small>{{ myHabitGoal(mine) }}</small>
+                <app-author-tag [item]="mine"></app-author-tag>
               </span>
-              <button type="button" class="habit-card__remove" (click)="removeMyHabit($event, mine)" [attr.aria-label]="'TASKS_MY_HABIT_REMOVE_TITLE' | translate">
+              <button type="button" class="habit-card__remove" *ngIf="teamLibrary.removable(mine)" (click)="removeMyHabit($event, mine)" [attr.aria-label]="'TASKS_MY_HABIT_REMOVE_TITLE' | translate">
                 <i-feather name="x"></i-feather>
               </button>
             </div>

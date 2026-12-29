@@ -31,6 +31,8 @@ export type TaskRepeat = 'WEEK' | 'TWO_WEEKS' | 'MONTH';
 /** « Mes habitudes » of the coach (2026-12-23). */
 export interface HabitTemplate {
   id?: string;
+  /** Who made it in a team (2026-12-24); null or absent: the head coach. */
+  authorId?: string | null;
   name: string;
   instructions?: string;
   goalValue: number;

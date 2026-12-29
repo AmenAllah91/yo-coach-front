@@ -1523,7 +1523,7 @@ i-feather {
   max-width: 240px;
   height: 6px;
   border-radius: 99px;
-  background: light-dark(#eef1f4, #2a2f35);
+  background: light-dark(#eef1f4, #1c2c48);
   overflow: hidden;
 
   span {
@@ -1560,7 +1560,7 @@ i-feather {
   color: $muted;
   cursor: pointer;
 
-  &:hover { background: light-dark(#f1f3f5, #2a2f35); color: $text; }
+  &:hover { background: light-dark(#f1f3f5, #1c2c48); color: $text; }
   i-feather { width: 14px; height: 14px; }
 }
 
