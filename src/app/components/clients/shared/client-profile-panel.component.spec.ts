@@ -11,7 +11,10 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 describe('ClientProfilePanelComponent (lot B)', () => {
   function setup(unit: 'kg' | 'lbs' = 'kg') {
     const answer = new Subject<any>();
-    const sheets = { updateProfile: jasmine.createSpy('updateProfile').and.returnValue(answer) };
+    const sheets = {
+      updateProfile: jasmine.createSpy('updateProfile').and.returnValue(answer),
+      setSections: jasmine.createSpy('setSections').and.returnValue(answer),
+    };
     const factor = unit === 'lbs' ? 2.2046226218 : 1;
     const settings = {
       getWeightUnit: () => unit,
@@ -121,5 +124,33 @@ describe('ClientProfilePanelComponent (lot B)', () => {
     c.sheet = null;
     expect(c.followedSince).toBe('');
     expect(c.localTime.value).toBe('');
+  });
+
+  it('D5: a switch turns a part of the client\'s app off at once, back as it was when it fails', () => {
+    const { c, sheets, answer } = setup();
+    c.sheet = { coachingSince: null, timeZone: null, language: null, limits: null, hiddenSections: ['PHOTOS'] };
+    const told: any[] = [];
+    c.sectionsSaved.subscribe((value) => told.push(value));
+    expect(c.isHidden('PHOTOS')).toBeTrue();
+
+    c.toggleSection('NUTRITION');
+    expect(sheets.setSections).toHaveBeenCalledWith('c1', ['NUTRITION', 'PHOTOS']);
+    expect(c.isHidden('NUTRITION')).toBeTrue();
+    c.toggleSection('TASKS'); // while it is saved: nothing
+    expect(sheets.setSections).toHaveBeenCalledTimes(1);
+    answer.next({ hidden: ['NUTRITION', 'PHOTOS'] });
+    expect(told).toEqual([['NUTRITION', 'PHOTOS']]);
+
+    const failing = new Subject<any>();
+    sheets.setSections.and.returnValue(failing);
+    c.toggleSection('PHOTOS');
+    expect(c.isHidden('PHOTOS')).toBeFalse();
+    failing.error({ status: 500 });
+    expect(c.isHidden('PHOTOS')).toBeTrue();
+    expect(c.sectionsError).toContain('pas été enregistré');
+
+    c.canEdit = false;
+    c.toggleSection('TASKS');
+    expect(sheets.setSections).toHaveBeenCalledTimes(2);
   });
 });

@@ -223,6 +223,12 @@
       <p class="pinned-note" *ngFor="let note of pinnedNotes">
         <i-feather name="bookmark"></i-feather><span>{{ note.text }}</span>
       </p>
+      <!-- Fiche client D5 (2026-12-29): a part of the client's app is off for him: said on top, whatever the tab. -->
+      <p class="sections-off" *ngIf="hiddenSectionsText" data-test="sections-off">
+        <i-feather name="eye-off"></i-feather>
+        <span>{{ 'CLIENT_SECTIONS_OFF' | translate: { parts: hiddenSectionsText } }}</span>
+        <button type="button" (click)="openProfilePanel()">{{ 'EDIT' | translate }}</button>
+      </p>
     </div>
   </header>
 
@@ -245,6 +251,7 @@
     [signupAnswers]="signupAnswers"
     [applicationAnswers]="applicationAnswers"
     (profileSaved)="onProfileSaved($event)"
+    (sectionsSaved)="onSectionsSaved($event)"
     (closed)="profilePanelOpen = false"
     (message)="profilePanelOpen = false; openChatPanel()"
   ></app-client-profile-panel>

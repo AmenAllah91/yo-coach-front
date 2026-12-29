@@ -616,3 +616,13 @@
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
+
+/* Fiche client D5 (2026-12-29): a part of the client's app is off for him. */
+.sections-off {
+  margin: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid light-dark(#fde3b4, #5a4520); background: light-dark(#fffaf0, #2a2216); color: var(--hero-ink, inherit);
+  font-size: 13px;
+  i-feather { width: 16px; height: 16px; flex: none; color: light-dark(#b45309, #f5b44a); }
+  span { flex: 1; min-width: 0; }
+  button { flex: none; border: 0; background: transparent; color: #0c86c8; font-weight: 700; font-size: 13px; cursor: pointer; padding: 2px 4px; }
+}
