@@ -79,17 +79,21 @@
                 <i-feather [name]="getProgramIconName(program)"></i-feather>
               </div>
               <div class="program-copy">
-                <div class="program-name">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
-                <div class="program-meta">{{ getProgramDescription(program) }}</div>
-                <app-author-tag *ngIf="!publicTemplates" [item]="program"></app-author-tag>
-                <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
-                <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
-                <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
-                        [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
-                        (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
-                  <i-feather name="users"></i-feather>
-                  {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
-                </button>
+                <!-- Compact row (2026-12-29): name and description cut with "…" (full text on hover), the small
+                     labels side by side on one line, so a long description no longer makes a huge row. -->
+                <div class="program-name" [title]="program.name || ''">{{ program.name || ('UNNAMED_PROGRAM' | translate) }}</div>
+                <div class="program-meta" [title]="getProgramDescription(program)">{{ getProgramDescription(program) }}</div>
+                <div class="program-tags">
+                  <app-author-tag *ngIf="!publicTemplates" [item]="program"></app-author-tag>
+                  <app-program-days-badge *ngIf="!isFileProgram(program)" [plan]="program" kind="workout"></app-program-days-badge>
+                  <!-- « 2 en cours » (2026-12-16): the clients following it now; a click shows their names. -->
+                  <button type="button" class="program-in-progress" *ngIf="inProgressCount(program) as count"
+                          [title]="'LIBRARY_IN_PROGRESS_TITLE' | translate"
+                          (click)="openCopiesWindow(program, $event)" (keydown.enter)="$event.stopPropagation()">
+                    <i-feather name="users"></i-feather>
+                    {{ 'LIBRARY_IN_PROGRESS' | translate: { count: count } }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

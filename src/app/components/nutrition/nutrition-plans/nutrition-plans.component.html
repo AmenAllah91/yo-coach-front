@@ -106,19 +106,14 @@
               </div>
 
               <div class="program-copy">
-                <div class="program-name">{{ plan.name || ('UNNAMED_NUTRITION_PLAN' | translate) }}</div>
-                <div class="program-meta">{{ getProgramDescription(plan) }}</div>
-                <app-author-tag *ngIf="!publicTemplates" [item]="plan"></app-author-tag>
-                <div class="program-week-meta" *ngIf="!isFilePlan(plan)">
-                  <app-program-days-badge [plan]="plan" kind="nutrition"></app-program-days-badge>
-                  <span *ngIf="getPlanTotalWeeks(plan) > 0">
-                    <i-feather name="clock"></i-feather>
-                    {{ 'WEEKS_COUNT' | translate:{ count: getPlanTotalWeeks(plan) } }}
-                  </span>
-                  <span>
-                    <i-feather name="calendar"></i-feather>
-                    {{ 'DAYS_COUNT' | translate:{ count: getProgramDurationDays(plan) } }}
-                  </span>
+                <!-- Compact row (2026-12-29), as the programs: name and description cut with "…", full text on hover. -->
+                <div class="program-name" [title]="plan.name || ''">{{ plan.name || ('UNNAMED_NUTRITION_PLAN' | translate) }}</div>
+                <div class="program-meta" [title]="getProgramDescription(plan)">{{ getProgramDescription(plan) }}</div>
+                <!-- One line of small labels (2026-12-29). « 4 semaines » and « 28 jours » are gone: the description
+                     (« Plan de nutrition de 4 semaines ») and « 28/28 jours remplis » already say it. -->
+                <div class="program-tags">
+                  <app-author-tag *ngIf="!publicTemplates" [item]="plan"></app-author-tag>
+                  <app-program-days-badge *ngIf="!isFilePlan(plan)" [plan]="plan" kind="nutrition"></app-program-days-badge>
                 </div>
               </div>
             </div>
