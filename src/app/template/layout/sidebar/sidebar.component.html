@@ -129,7 +129,7 @@
   <!-- SUB-21: during the free trial; free plan (2026-11-10): also on the free plan.
        2026-12-19: a card on the dark menu (the state, the clients used, a real button with white text) in place of a
        light blue strip with black text and a cut title. -->
-  <div class="sidebar-upgrade" *ngIf="trialDaysLeft !== null || freePlanUsage">
+  <div class="sidebar-upgrade" *ngIf="upgradeDaysLeft !== null || freePlanUsage">
     <a
       class="upgrade-card"
       [class.urgent]="upgradeUrgent"
@@ -140,7 +140,7 @@
         <span class="upgrade-card__icon"><i-feather name="zap"></i-feather></span>
         <span class="upgrade-card__copy">
           <small *ngIf="upgradeValueKey">{{ upgradeLabelKey | translate }}</small>
-          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: trialDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
+          <strong>{{ (upgradeValueKey || upgradeLabelKey) | translate: { count: upgradeDaysLeft, max: freePlanUsage?.max, clients: freePlanUsage?.count } }}</strong>
         </span>
       </span>
       <span class="upgrade-card__meter" *ngIf="upgradeMeter !== null" aria-hidden="true">
