@@ -84,4 +84,21 @@ describe('FenkoAskButtonComponent (2026-12-29)', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.fenko-ask-menu')).toBeNull();
   });
+
+  it('closes its menu on a click inside a window that stops its clicks (lot 2)', () => {
+    on = true;
+    team = false;
+    const fixture = make();
+    fixture.componentInstance.choices = [{ label: 'A', request: 'B' }];
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.fenko-ask').click();
+    fixture.detectChanges();
+    const panel = document.createElement('div');
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    document.body.appendChild(panel);
+    panel.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.fenko-ask-menu')).toBeNull();
+    panel.remove();
+  });
 });
