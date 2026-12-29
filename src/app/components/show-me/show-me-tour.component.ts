@@ -9,8 +9,14 @@ import { ShowMeService } from './show-me.service';
 
 /** How long a button may take to appear (a window that opens, a page that loads) before the bubble says so. */
 const PATIENCE_MS = 4000;
-/** An optional step not on the screen after this is left out. */
+/**
+ * An optional step is left out as soon as a later step is on the screen for this long (2026-12-29: a window that does
+ * not open, a site already made); at the end of a guide, when it does not come after OPTIONAL_MS; else after
+ * OPTIONAL_LONG_MS (a page that loads slowly).
+ */
+const LATER_MS = 300;
 const OPTIONAL_MS = 1500;
+const OPTIONAL_LONG_MS = 8000;
 /** The left menu not on the screen (phone, menu closed) after this: the page opens directly. */
 const MENU_MS = 500;
 
@@ -46,13 +52,24 @@ export class ShowMeTourComponent implements OnDestroy {
   /** The step whose button was already brought into view (once per step, then the coach scrolls freely). */
   private scrolledFor = '';
   private menuOpened = false;
+  /** A later step seen on the screen while an optional step is not: its index, since when. */
+  private later = { index: -1, since: 0 };
+  /** Where the bubble went in a window with no room beside it, kept a moment (not measured again at every frame). */
+  private spot = { id: '', at: 0, x: 0, y: 0 };
   private lastKey = '';
+
+  /**
+   * Heard before the page (capture): the windows of the site stop their clicks so as not to close themselves
+   * ((click)="$event.stopPropagation()"), and a click inside them never reached the document (2026-12-29).
+   */
+  private readonly clicked = (event: MouseEvent) => this.zone.run(() => this.onClick(event));
 
   constructor() {
     effect(() => {
       const tour = this.show.tour();
       untracked(() => this.restart(tour));
     });
+    document.addEventListener('click', this.clicked, true);
   }
 
   get tour(): ShowMeTour | null {
@@ -99,12 +116,13 @@ export class ShowMeTourComponent implements OnDestroy {
   }
 
   /** A click on the framed button moves the tour on, once the click did its work (a window opens...). */
-  @HostListener('document:click', ['$event'])
   onClick(event: MouseEvent): void {
     const step = this.step;
     if (!step?.click || step.menu) return;
+    // The clicked element itself: the window it opens covers it a moment later (then it is no longer « shown »).
     const target = event.target as Node | null;
-    if (!target || !this.targets(step).some((el) => el.contains(target))) return;
+    const clicked = target instanceof Element ? target : target?.parentElement;
+    if (!clicked?.closest(`[data-guide~="${step.target}"]`)) return;
     const key = this.key();
     setTimeout(() => {
       if (this.key() === key) this.next();
@@ -124,6 +142,7 @@ export class ShowMeTourComponent implements OnDestroy {
       this.notFound = false;
       this.greyed = false;
       this.menuOpened = false;
+      this.later = { index: -1, since: 0 };
       this.searchSince = performance.now();
     }
     this.alone = true;
@@ -151,15 +170,39 @@ export class ShowMeTourComponent implements OnDestroy {
           // The left menu is not on the screen (a phone): the page opens, the next step starts there.
           this.menuOpened = true;
           this.zone.run(() => void this.show.openPage(tour.guide));
-        } else if (step.optional && waited > OPTIONAL_MS) {
-          this.zone.run(() => this.next());
-          return;
+        } else if (step.optional) {
+          const skipTo = this.skipOptional(tour, waited);
+          if (skipTo >= 0) {
+            this.zone.run(() => this.show.goTo(skipTo));
+            return;
+          }
         } else if (!this.notFound && waited > PATIENCE_MS) {
           this.zone.run(() => (this.notFound = true));
         }
       }
       this.follow();
     });
+  }
+
+  /**
+   * Where an optional step that is not on the screen leads, or -1 to wait: a later step that is there (through the
+   * optional ones), the step after it at the end of the guide, or the next one after a long wait.
+   */
+  private skipOptional(tour: ShowMeTour, waited: number): number {
+    let later = -1;
+    for (let i = tour.index + 1; i < tour.steps.length; i++) {
+      if (this.targets(tour.steps[i]).length) {
+        later = i;
+        break;
+      }
+      if (!tour.steps[i].optional) break;
+    }
+    const now = performance.now();
+    if (later !== this.later.index) this.later = { index: later, since: now };
+    if (later >= 0) return now - this.later.since > LATER_MS ? later : -1;
+    const onlyOptionalAfter = tour.steps.slice(tour.index + 1).every((s) => s.optional);
+    if ((onlyOptionalAfter && waited > OPTIONAL_MS) || waited > OPTIONAL_LONG_MS) return tour.index + 1;
+    return -1;
   }
 
   /** The elements of the step on the screen, best first (the left menu: the entry, else its group). */
@@ -173,7 +216,7 @@ export class ShowMeTourComponent implements OnDestroy {
   }
 
   private shown(selector: string): HTMLElement[] {
-    return Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => isShown(el));
+    return Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => isShown(el) && !behindWindow(el));
   }
 
   private hide(): void {
@@ -218,7 +261,25 @@ export class ShowMeTourComponent implements OnDestroy {
     const above = r.top - gap - h > edge;
     let x: number;
     let y: number;
-    if (narrow) {
+    // A button inside a window (invite a client, assign...): the bubble beside the window, not over what to fill in.
+    const win = narrow || step.menu ? null : windowOf(target, vw, vh);
+    const box = win?.getBoundingClientRect();
+    if (box && box.right + gap + w + edge <= vw) {
+      x = box.right + gap;
+      y = r.top + r.height / 2 - h / 2;
+    } else if (box && box.left - gap - w >= edge) {
+      x = box.left - gap - w;
+      y = r.top + r.height / 2 - h / 2;
+    } else if (win) {
+      // A window as wide as the screen (create a meal): where the bubble covers the fewest fields and buttons.
+      const id = `${this.key()}|${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}|${w}x${h}|${vw}x${vh}`;
+      const now = performance.now();
+      if (this.spot.id !== id || now - this.spot.at > 400) {
+        this.spot = { id, at: now, ...leastCovering(win, r, w, h, vw, vh) };
+      }
+      x = this.spot.x;
+      y = this.spot.y;
+    } else if (narrow) {
       x = (vw - w) / 2;
       y = below ? r.bottom + gap : above ? r.top - gap - h : vh - h - edge;
     } else if (r.right + gap + w + edge < vw && r.height < vh / 2 && r.left < vw / 3) {
@@ -238,8 +299,93 @@ export class ShowMeTourComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.removeEventListener('click', this.clicked, true);
     cancelAnimationFrame(this.frameId);
   }
+}
+
+/**
+ * The window (a dialog over the page) the button is in, or null (2026-12-29: the bubble covered the e-mail box's text
+ * and the « Envoyer l'invitation » button). A window is the widest box under a layer fixed over the whole screen (its
+ * dark backdrop), or a fixed box that says it is a dialog. A fixed bar (the left menu, a bar at the bottom) is none.
+ */
+export function windowAround(target: HTMLElement, vw: number, vh: number): DOMRect | null {
+  return windowOf(target, vw, vh)?.getBoundingClientRect() ?? null;
+}
+
+/** The window itself (see windowAround). */
+export function windowOf(target: HTMLElement, vw: number, vh: number): HTMLElement | null {
+  let box: HTMLElement | null = null;
+  for (let el = target.parentElement; el && el !== document.body; el = el.parentElement) {
+    const r = el.getBoundingClientRect();
+    const covers = r.width >= vw * 0.9 && r.height >= vh * 0.9;
+    if (!covers && r.width > 0 && r.height > 0) box = el;
+    if (getComputedStyle(el).position === 'fixed') {
+      // A window that fills the screen (a small laptop) is the window itself.
+      const dialog = covers || el.matches('[role="dialog"], [aria-modal="true"]');
+      return dialog ? (box ?? el) : null;
+    }
+  }
+  return null;
+}
+
+const FIELDS = 'input:not([type="hidden"]), textarea, select, [contenteditable="true"]';
+const CONTROLS = `${FIELDS}, button, a[href], label, h1, h2, h3, h4, [role="button"], [role="radio"], [role="checkbox"], [role="switch"], [role="tab"]`;
+
+/**
+ * Where to put the bubble in a window with no room beside it (2026-12-29: « Créer un repas » covered the types of
+ * meal): next to the framed button, else in a corner of the screen, at the spot that covers the fewest fields to fill
+ * in (worth 3), buttons and titles (worth 1) of the window, never the framed button itself. A corner, far from the
+ * button, counts as 1.5: next to the button, one button covered is better. Equal spots: the first.
+ */
+export function leastCovering(win: HTMLElement, target: DOMRect, w: number, h: number, vw: number, vh: number): { x: number; y: number } {
+  const gap = 14;
+  const edge = 12;
+  const r = target;
+  const middle = r.top + r.height / 2 - h / 2;
+  // [x, y, far]: a corner of the screen is far from the button, worth more than covering one button (1.5).
+  const spots = [
+    [r.right - w, r.bottom + gap, 0], [r.left, r.bottom + gap, 0],
+    [r.right + gap, middle, 0], [r.left - gap - w, middle, 0],
+    [r.right - w, r.top - gap - h, 0], [r.left, r.top - gap - h, 0],
+    [vw - w - edge, edge, 1.5], [vw - w - edge, vh - h - edge, 1.5], [edge, vh - h - edge, 1.5], [edge, edge, 1.5],
+  ].map(([x, y, far]) => ({ x: Math.max(edge, Math.min(x, vw - w - edge)), y: Math.max(edge, Math.min(y, vh - h - edge)), far }));
+  const controls = Array.from(win.querySelectorAll<HTMLElement>(CONTROLS))
+    .filter((el) => !el.closest('app-show-me-tour'))
+    .map((el) => ({ rect: el.getBoundingClientRect(), worth: el.matches(FIELDS) ? 3 : 1 }))
+    .filter(({ rect }) => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < vh);
+  const meets = (x: number, y: number, o: { left: number; top: number; right: number; bottom: number }, pad = 0) =>
+    x < o.right + pad && x + w > o.left - pad && y < o.bottom + pad && y + h > o.top - pad;
+  let best: { x: number; y: number } = spots[0];
+  let bestScore = Infinity;
+  for (const spot of spots) {
+    let score = (meets(spot.x, spot.y, r, 8) ? 1000 : 0) + spot.far;
+    for (const c of controls) {
+      const inTarget = c.rect.left >= r.left && c.rect.right <= r.right && c.rect.top >= r.top && c.rect.bottom <= r.bottom;
+      if (!inTarget && meets(spot.x, spot.y, c.rect)) score += c.worth;
+    }
+    if (score < bestScore) {
+      best = spot;
+      bestScore = score;
+    }
+  }
+  return { x: best.x, y: best.y };
+}
+
+/**
+ * Behind a window (2026-12-29): a button of the page while a window is open over it is not on the screen for the guide
+ * (the « Copier le lien » of the site under « Mon site en 5 minutes »). Only windows count (role="dialog"), not the
+ * guide's own bubble nor what covers a button inside its own window.
+ */
+export function behindWindow(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return false;
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || el.contains(hit) || hit.contains(el) || hit.closest('app-show-me-tour, app-show-me-panel')) return false;
+  const layer = hit.closest('[role="dialog"], [aria-modal="true"]');
+  return !!layer && !layer.contains(el);
 }
 
 /**

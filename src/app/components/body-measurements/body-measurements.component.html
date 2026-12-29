@@ -7,7 +7,7 @@
     </div>
   </div>
   <div class="measurements-shell">
-    <aside class="measurements-sidebar">
+    <aside data-guide="measure.types" class="measurements-sidebar">
       <div class="measurement-search">
         <i class="fas fa-search"></i>
         <input
@@ -62,7 +62,7 @@
       <app-section-loader *ngIf="!loaded"></app-section-loader>
       <ng-container *ngIf="loaded">
       <!-- « Du … au … » (2026-12-19): the curve, its change and the history between two days; both empty = everything. -->
-      <div class="measurement-period" role="group" [attr.aria-label]="'MEASUREMENTS_PERIOD' | translate">
+      <div data-guide="measure.period" class="measurement-period" role="group" [attr.aria-label]="'MEASUREMENTS_PERIOD' | translate">
         <div class="measurement-period__title">
           <i class="fas fa-calendar-days" aria-hidden="true"></i>
           {{ 'MEASUREMENTS_PERIOD' | translate }}

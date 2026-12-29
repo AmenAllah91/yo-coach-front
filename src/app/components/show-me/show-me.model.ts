@@ -3,6 +3,8 @@
  * `data-guide` marker) and says what to do; the step goes on when the coach does it. No AI, no credit.
  */
 
+import type { FeatureSwitchCode } from 'app/service/feature-switch.service';
+
 export type ShowMeLang = 'fr' | 'en' | 'ar';
 
 /** A text in the three languages of the website. `{KEY}` puts the label of a button in bold, as the screen shows it. */
@@ -36,6 +38,8 @@ export interface ShowMeGuide {
   ownerOnly?: boolean;
   /** The page is not in the left menu (« Paramètres » is in the account menu): it opens directly. */
   noMenu?: boolean;
+  /** Offered only while this switch of the admin is on (a page outside the menu that the switch closes). */
+  feature?: FeatureSwitchCode;
   /** Search words, any language, without accents. */
   words: string;
   title: ShowMeText;

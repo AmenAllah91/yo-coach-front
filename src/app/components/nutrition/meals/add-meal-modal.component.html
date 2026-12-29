@@ -72,7 +72,7 @@
           <i-feather name="check-circle"></i-feather>
           <span>{{ 'QUICK_FLEXIBLE_PLANS' | translate }}</span>
         </div>
-        <button type="button" (click)="choose('foods')">{{ 'CREATE_MEALS_WITH_FOODS' | translate }}</button>
+        <button data-guide="meal.kind-foods" type="button" (click)="choose('foods')">{{ 'CREATE_MEALS_WITH_FOODS' | translate }}</button>
       </article>
       <p class="choice-hint">
         <i-feather name="camera"></i-feather>
@@ -117,7 +117,7 @@
           </div>
 
           <div class="essentials__fields">
-            <label class="field field--name">
+            <label data-guide="meal.name" class="field field--name">
               <span>{{ (isRecipe ? 'RECIPE_NAME' : 'MEAL_TITLE') | translate }} <b class="required-mark" aria-hidden="true">*</b></span>
               <input
                 [(ngModel)]="name"
@@ -276,7 +276,7 @@
             <strong>{{ (isRecipe ? 'RECIPE_NO_INGREDIENT_YET' : 'MEAL_NO_FOOD_YET') | translate }}</strong>
             <span>{{ 'MEAL_FOODS_EMPTY_HELP' | translate }}</span>
             <div class="ingredient-empty__actions">
-              <button class="blue-button" type="button" (click)="openIngredientPicker()">
+              <button data-guide="meal.add-food" class="blue-button" type="button" (click)="openIngredientPicker()">
                 <i-feather name="search"></i-feather>
                 {{ 'MEAL_ADD_FROM_DATABASE' | translate }}
               </button>
@@ -454,7 +454,7 @@
           </div>
 
           <div class="ingredient-actions" *ngIf="ingredients.length">
-            <button class="blue-button" type="button" (click)="openIngredientPicker()">
+            <button data-guide="meal.add-food" class="blue-button" type="button" (click)="openIngredientPicker()">
               <i-feather name="plus"></i-feather>
               {{ 'MEAL_ADD_FROM_DATABASE' | translate }}
             </button>
@@ -546,7 +546,7 @@
           >
             {{ 'SAVE_DRAFT' | translate }}
           </button>
-          <button
+          <button data-guide="meal.save"
             class="button button--primary"
             type="button"
             [disabled]="saving"
