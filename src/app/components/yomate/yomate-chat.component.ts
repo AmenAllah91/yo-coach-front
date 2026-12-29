@@ -92,6 +92,8 @@ const MAX_TEXT = 2000;
 const SHOW_LENGTH_FROM = 1600;
 /** A conversation younger than this comes back when Fenko is opened again. */
 const RECENT_MS = 24 * 60 * 60 * 1000;
+/** 2026-12-29: once the page is calm, the status is asked before the coach clicks Fenko's round. */
+const WARM_AFTER_MS = 2000;
 /** 2026-12-29 (lot 2): the search waits this long after the last key. */
 const SEARCH_WAIT_MS = 300;
 
@@ -347,13 +349,28 @@ export class YoMateChatComponent implements OnDestroy {
   reportBusy = false;
   private pollStarted = 0;
 
+  /**
+   * 2026-12-29: the last conversation is being read again at the opening: dots instead of the welcome, so the welcome
+   * never shows for a moment before the conversation takes its place.
+   */
+  reopening = false;
+  private warmTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     // Only « open » is watched; what the opening does (the suggestion taken from the card...) is not.
     effect(() => {
       if (this.yomate.open()) {
         untracked(() => this.onOpen());
+      } else {
+        // 2026-12-29: closed on a conversation, the next opening shows it again: no list to ask before the click
+        untracked(() => (this.yomate.listWanted = !this.conversation));
       }
     }, { allowSignalWrites: true });
+    // 2026-12-29 (« Fenko est long à s'ouvrir »): the status is ready before the first click.
+    this.warmTimer = setTimeout(() => {
+      this.warmTimer = null;
+      if (!this.yomate.open()) this.yomate.warmUp();
+    }, WARM_AFTER_MS);
   }
 
   get isOpen(): boolean {
@@ -373,19 +390,26 @@ export class YoMateChatComponent implements OnDestroy {
     return this.usable && this.status?.agreed === false;
   }
 
-  /** The coach accepts: kept on the server, once for the site and the app. */
+  /**
+   * The coach accepts: kept on the server, once for the site and the app. 2026-12-29 (« Accepter est long »): Fenko
+   * opens at once and the « oui » is kept behind; nothing can be sent before the server has it. If it fails, the
+   * agreement comes back with why.
+   */
   agree(): void {
-    if (this.agreeing) return;
+    if (this.agreeing || !this.status) return;
+    const before = this.status;
     this.agreeing = true;
     this.agreementError = '';
+    this.status = { ...before, agreed: true };
+    setTimeout(() => this.box?.nativeElement.focus(), 50);
     this.yomate.agree().subscribe({
       next: (status) => {
         this.agreeing = false;
         this.status = status;
-        setTimeout(() => this.box?.nativeElement.focus(), 50);
       },
       error: () => {
         this.agreeing = false;
+        this.status = before;
         this.agreementError = this.translate.instant('YOMATE.ERROR_GENERIC');
       },
     });
@@ -437,7 +461,7 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   get canSend(): boolean {
-    return this.usable && !this.waiting && !this.conversation?.full && !this.noCredits
+    return this.usable && !this.waiting && !this.agreeing && !this.conversation?.full && !this.noCredits
       && (!!this.text.trim() || this.photos.length > 0 || this.files.length > 0);
   }
 
@@ -466,23 +490,47 @@ export class YoMateChatComponent implements OnDestroy {
       this.yomate.draft.set('');
       if (this.conversation && !this.conversation.pending) this.newConversation(false);
     }
+    // 2026-12-29: the last status read shows at once (credits, the welcome); it is read again behind.
+    if (!this.status) this.status = this.yomate.lastStatus();
     this.loadStatus();
     if (!this.conversation && !suggestion) this.reopenRecent();
     setTimeout(() => this.box?.nativeElement.focus(), 50);
   }
 
-  /** Back in Fenko: the last conversation comes back if it is less than a day old (2026-12-26). */
+  /**
+   * Back in Fenko: the last conversation comes back if it is less than a day old (2026-12-26). 2026-12-29: the list
+   * asked when the mouse came over Fenko's round is used, and nothing replaces what the coach started meanwhile.
+   */
   private reopenRecent(): void {
-    this.yomate.list().subscribe({
+    if (this.reopening) return;
+    this.reopening = true;
+    (this.yomate.takeWarmList() ?? this.yomate.list()).subscribe({
       next: (list) => {
-        const last = [...list].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
+        const last = [...(list ?? [])].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
         const age = last ? Date.now() - new Date(last.updatedAt).getTime() : Infinity;
-        if (last && age < RECENT_MS && !this.conversation && !this.sending && !this.text.trim()) {
-          this.openConversation(last);
+        if (!last || age >= RECENT_MS || this.startedMeanwhile) {
+          this.reopening = false;
+          return;
         }
+        this.yomate.get(last.id).subscribe({
+          next: (c) => {
+            const stay = this.startedMeanwhile;
+            this.reopening = false;
+            if (stay) return;
+            this.conversation = c;
+            this.scrollDown();
+            if (c.pending) this.poll();
+          },
+          error: () => (this.reopening = false),
+        });
       },
-      error: () => {},
+      error: () => (this.reopening = false),
     });
+  }
+
+  /** The coach opened, wrote or sent something while the last conversation was being read: it stays. */
+  private get startedMeanwhile(): boolean {
+    return !this.reopening || !!this.conversation || this.sending || !!this.text.trim();
   }
 
   // ------------------------------------------------------------------ packs of credits (2026-12-27)
@@ -598,7 +646,8 @@ export class YoMateChatComponent implements OnDestroy {
 
   private loadStatus(): void {
     this.yomate.status().subscribe({
-      next: (status) => (this.status = status),
+      // 2026-12-29: a status read before the « oui » was kept never brings the agreement back
+      next: (status) => (this.status = this.agreeing && status?.agreed === false ? { ...status, agreed: true } : status),
       error: (e) => {
         if (e?.status === 401 || e?.status === 403) {
           this.forbidden = true; // not a coach (a client, the staff...): the button goes away
@@ -693,6 +742,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   newConversation(focus = true): void {
     this.stopPolling();
+    this.reopening = false;
     this.conversation = null;
     this.showHistory = false;
     this.showProfile = false;
@@ -703,6 +753,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   openConversation(item: YoMateSummary): void {
     this.showHistory = false;
+    this.reopening = false;
     this.error = '';
     this.yomate.get(item.id).subscribe({
       next: (c) => {
@@ -1350,6 +1401,7 @@ export class YoMateChatComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.warmTimer) clearTimeout(this.warmTimer);
     if (this.searchTimer) clearTimeout(this.searchTimer);
     if (this.guideTimer) clearTimeout(this.guideTimer);
     if (this.copiedTimer) clearTimeout(this.copiedTimer);
