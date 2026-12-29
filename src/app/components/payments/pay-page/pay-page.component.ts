@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import { ClientPaymentsService, PublicPayment } from 'app/service/client-payments.service';
 import { PaymentFormat } from '../payment-format';
+import { PaymentBrandComponent, brandAccent, promoErrorKey } from '../payment-brand.component';
 
 /**
  * The page of a payment link (2026-11-30), /pay/{token}, no sign-in: the coach's offer, its price, and « Payer par
@@ -15,7 +17,7 @@ import { PaymentFormat } from '../payment-format';
 @Component({
   selector: 'app-pay-page',
   standalone: true,
-  imports: [CommonModule, FeatherModule, TranslateModule],
+  imports: [CommonModule, FormsModule, FeatherModule, TranslateModule, PaymentBrandComponent],
   templateUrl: './pay-page.component.html',
   styleUrls: ['./pay-page.component.scss'],
 })
@@ -34,6 +36,13 @@ export class PayPageComponent implements OnInit, OnDestroy {
   interrupted = false;
   redirecting = false;
   error = '';
+  /** 2026-12-28: the client lets the card be charged at each renewal (ticked; only when the offer has it). */
+  autoRenewChosen = true;
+  /** 2026-12-28: the « Code promo » field. */
+  promoOpen = false;
+  promoCode = '';
+  promoBusy = false;
+  promoError = '';
 
   private destroy$ = new Subject<void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -117,7 +126,9 @@ export class PayPageComponent implements OnInit, OnDestroy {
     if (this.redirecting) return;
     this.redirecting = true;
     this.error = '';
-    const start$ = method === 'card' ? this.payments.startStripe(this.token) : this.payments.startPayPal(this.token);
+    const start$ = method === 'card'
+      ? this.payments.startStripe(this.token, this.payment?.autoRenew ? this.autoRenewChosen : null)
+      : this.payments.startPayPal(this.token);
     start$.pipe(takeUntil(this.destroy$)).subscribe({
       next: ({ url }) => (window.location.href = url),
       error: (err: { status?: number }) => {
@@ -145,6 +156,34 @@ export class PayPageComponent implements OnInit, OnDestroy {
         if (payment.status === 'PENDING') this.error = this.translate.instant('PAY_PUBLIC_START_ERROR');
       },
       error: (err) => this.failed(err),
+    });
+  }
+
+  /** 2026-12-28: the coach's color for the page's accents. */
+  get accent(): string | null {
+    return brandAccent(this.payment?.brand);
+  }
+
+  get coach(): string {
+    return this.payment?.brand?.name || this.payment?.coachName || '';
+  }
+
+  applyPromo(): void {
+    const code = this.promoCode.trim();
+    if (!code || this.promoBusy) return;
+    this.promoBusy = true;
+    this.promoError = '';
+    this.payments.applyPromo(this.token, code).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (payment) => {
+        this.payment = payment;
+        this.promoBusy = false;
+        this.promoOpen = false;
+        this.promoCode = '';
+      },
+      error: (err) => {
+        this.promoBusy = false;
+        this.promoError = this.translate.instant(promoErrorKey(err));
+      },
     });
   }
 

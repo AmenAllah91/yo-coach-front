@@ -75,3 +75,9 @@ export async function copyText(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/** 2026-12-28: why an automatic charge did not go through, as an i18n key (an unknown reason: the general one). */
+const CHARGE_ERRORS = ['DECLINED', 'AUTHENTICATION_REQUIRED', 'CARD_GONE', 'NO_CARD', 'NO_RIGHT', 'NO_KEY', 'KEY_REFUSED', 'STOPPED'];
+export function chargeErrorKey(error: string | null | undefined): string {
+  return 'PAY_CHARGE_ERROR_' + (error && CHARGE_ERRORS.includes(error) ? error : 'OTHER');
+}

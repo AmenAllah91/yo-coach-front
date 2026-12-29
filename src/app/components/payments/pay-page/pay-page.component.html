@@ -1,6 +1,7 @@
-<main class="pp">
+<main class="pp" [style.--pp-accent]="accent">
   <div class="pp-card">
-    <div class="pp-brand">YoCoach</div>
+    <!-- 2026-12-28: the coach's page: their logo and name, not « YoCoach » -->
+    <app-payment-brand *ngIf="payment" [brand]="payment.brand" [coachName]="payment.coachName"></app-payment-brand>
 
     <div class="pp-center" *ngIf="loading || checking">
       <span class="pp-spinner" aria-hidden="true"></span>
@@ -22,36 +23,71 @@
           <p class="pp-note pp-note--warn" *ngIf="p.test" role="note">{{ 'PAY_PUBLIC_TEST_PAID' | translate }}</p>
           <p *ngIf="p.paidUntil">{{ 'PAY_PUBLIC_PAID_UNTIL' | translate: { date: format.date(p.paidUntil) } }}</p>
           <p class="pp-muted">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</p>
+          <!-- 2026-12-28: the next period is charged on the saved card -->
+          <p class="pp-note pp-auto" *ngIf="p.chargeOn && !p.test">
+            <i-feather name="refresh-cw"></i-feather>
+            {{ 'PAY_AUTO_NEXT' | translate: { date: format.date(p.chargeOn), card: p.cardLabel || ('PAY_AUTO_YOUR_CARD' | translate) } }}
+          </p>
           <!-- A new client (bought from the offer's public link): their account with the coach comes next. -->
-          <ng-container *ngIf="p.newClient">
-            <p class="pp-next">{{ (p.joinUrl ? 'PAY_PUBLIC_NEXT_JOIN' : 'PAY_PUBLIC_NEXT_INVITE') | translate: { coach: p.coachName } }}</p>
-            <div class="pp-actions" *ngIf="p.joinUrl">
-              <a class="pp-button pp-button--card" [href]="p.joinUrl">{{ 'PAY_PUBLIC_CREATE_ACCOUNT' | translate }}</a>
-            </div>
-          </ng-container>
+          <p class="pp-next" *ngIf="p.newClient && !p.joinUrl">{{ 'PAY_PUBLIC_NEXT_INVITE' | translate: { coach: coach } }}</p>
+          <!-- 2026-12-28: what comes next, step by step (account, questions, questionnaire, program) -->
+          <ol class="pp-steps" *ngIf="p.nextSteps?.length" [attr.aria-label]="'PAY_STEPS_TITLE' | translate">
+            <li class="pp-step" *ngFor="let step of p.nextSteps; let i = index" [class.pp-step--now]="i === 0">
+              <span class="pp-step-num" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="pp-step-body">
+                <strong>{{ 'PAY_STEP_' + step | translate }}</strong>
+                <small>{{ 'PAY_STEP_' + step + '_TEXT' | translate: { coach: coach } }}</small>
+              </span>
+            </li>
+          </ol>
+          <div class="pp-actions" *ngIf="p.newClient && p.joinUrl">
+            <a class="pp-button pp-button--card" [href]="p.joinUrl">{{ 'PAY_PUBLIC_CREATE_ACCOUNT' | translate }}</a>
+          </div>
         </div>
 
         <!-- Withdrawn by the coach; 2026-12-25: or the coach no longer coaches the client (archived, removed, another coach) -->
         <div class="pp-center" *ngIf="p.status === 'CANCELLED'">
           <i-feather name="slash" class="pp-big-icon pp-big-icon--muted"></i-feather>
-          <p>{{ (p.closedReason === 'CLIENT_LEFT' ? 'PAY_PUBLIC_CLIENT_LEFT' : 'PAY_PUBLIC_CLOSED') | translate: { coach: p.coachName } }}</p>
+          <p>{{ (p.closedReason === 'CLIENT_LEFT' ? 'PAY_PUBLIC_CLIENT_LEFT' : 'PAY_PUBLIC_CLOSED') | translate: { coach: coach } }}</p>
         </div>
 
         <!-- 2026-12-25: paid, the money on its way (a bank debit), or being checked by the coach: never paid twice -->
         <div class="pp-center" *ngIf="p.status === 'PROCESSING' || p.status === 'TO_VERIFY'">
           <i-feather name="clock" class="pp-big-icon pp-big-icon--muted"></i-feather>
           <h1>{{ (p.status === 'PROCESSING' ? 'PAY_PUBLIC_PROCESSING_TITLE' : 'PAY_PUBLIC_CHECKING_TITLE') | translate }}</h1>
-          <p>{{ (p.status === 'PROCESSING' ? 'PAY_PUBLIC_PROCESSING' : 'PAY_PUBLIC_TO_VERIFY') | translate: { coach: p.coachName } }}</p>
+          <p>{{ (p.status === 'PROCESSING' ? 'PAY_PUBLIC_PROCESSING' : 'PAY_PUBLIC_TO_VERIFY') | translate: { coach: coach } }}</p>
           <p class="pp-muted">{{ p.offerName }} · {{ format.money(p.amount, p.currency) }}</p>
         </div>
 
         <!-- To pay -->
         <ng-container *ngIf="open">
-          <p class="pp-from">{{ 'PAY_PUBLIC_FROM' | translate: { coach: p.coachName } }}</p>
           <h1 class="pp-offer">{{ p.offerName }}</h1>
           <p class="pp-desc" *ngIf="p.offerDescription">{{ p.offerDescription }}</p>
-          <div class="pp-price">{{ format.money(p.amount, p.currency) }}</div>
+          <div class="pp-price">
+            <s class="pp-old-price" *ngIf="p.amountBeforePromotion">{{ format.money(p.amountBeforePromotion, p.currency) }}</s>
+            {{ format.money(p.amount, p.currency) }}
+          </div>
+          <span class="pp-promo-badge" *ngIf="p.promotionName"><i-feather name="tag"></i-feather>{{ p.promotionName }}</span>
           <p class="pp-muted">{{ 'PAY_PUBLIC_DURATION' | translate: { duration: format.duration(p.durationDays) } }}</p>
+
+          <!-- 2026-12-28: a renewal charged on the saved card: nothing to do, unless the client prefers now -->
+          <div class="pp-note pp-auto" *ngIf="p.chargeOn" role="status">
+            <i-feather name="refresh-cw"></i-feather>
+            {{ 'PAY_AUTO_PLANNED' | translate: { date: format.date(p.chargeOn), card: p.cardLabel || ('PAY_AUTO_YOUR_CARD' | translate) } }}
+          </div>
+
+          <!-- 2026-12-28: a promo code of the coach -->
+          <div class="pp-promo" *ngIf="p.promoCodes">
+            <button type="button" class="pp-text-button pp-promo-open" *ngIf="!promoOpen" (click)="promoOpen = true">
+              {{ 'PAY_PROMO_HAVE' | translate }}
+            </button>
+            <form class="pp-promo-row" *ngIf="promoOpen" (ngSubmit)="applyPromo()">
+              <input name="promo" [(ngModel)]="promoCode" maxlength="30" autocomplete="off" autocapitalize="characters"
+                     [attr.aria-label]="'PAY_PROMO_PLACEHOLDER' | translate" [placeholder]="'PAY_PROMO_PLACEHOLDER' | translate" />
+              <button type="submit" class="pp-promo-apply" [disabled]="!promoCode.trim() || promoBusy">{{ 'PAY_PROMO_APPLY' | translate }}</button>
+            </form>
+            <small class="pp-promo-error" *ngIf="promoError" role="alert">{{ promoError }}</small>
+          </div>
 
           <div class="pp-note pp-note--warn" *ngIf="notYet" role="status">
             {{ 'PAY_PUBLIC_NOT_YET' | translate }}
@@ -60,6 +96,16 @@
           <div class="pp-note" *ngIf="interrupted && !notYet" role="status">{{ 'PAY_PUBLIC_CANCELLED_BACK' | translate }}</div>
           <div class="pp-note pp-note--error" *ngIf="error" role="alert">{{ error }}</div>
           <div class="pp-note" *ngIf="noMethod">{{ 'PAY_PUBLIC_NO_METHOD' | translate }}</div>
+
+          <!-- 2026-12-28: the automatic renewal, the client's choice (card only) -->
+          <label class="pp-renew" *ngIf="p.autoRenew && p.card && !noMethod">
+            <input type="checkbox" [(ngModel)]="autoRenewChosen" name="autoRenew" />
+            <span>
+              <strong>{{ 'PAY_AUTO_RENEW_LABEL' | translate }}</strong>
+              <small>{{ 'PAY_AUTO_RENEW_TEXT' | translate: { amount: format.money(p.amount, p.currency), duration: format.duration(p.durationDays) } }}</small>
+              <small *ngIf="p.paypal">{{ 'PAY_AUTO_RENEW_PAYPAL' | translate }}</small>
+            </span>
+          </label>
 
           <div class="pp-actions" *ngIf="!noMethod">
             <button *ngIf="p.card" type="button" class="pp-button pp-button--card" [disabled]="redirecting" (click)="pay('card')">
@@ -70,7 +116,7 @@
             </button>
           </div>
           <p class="pp-muted pp-small" *ngIf="redirecting">{{ 'PAY_PUBLIC_REDIRECTING' | translate }}</p>
-          <p class="pp-secure"><i-feather name="lock"></i-feather> {{ 'PAY_PUBLIC_SECURE' | translate }}</p>
+          <p class="pp-secure"><i-feather name="lock"></i-feather> {{ 'PAY_PUBLIC_SECURE_COACH' | translate: { coach: coach } }}</p>
           <p class="pp-terms">{{ 'PAY_TERMS_PREFIX' | translate }} <a href="/terms#paiements" target="_blank" rel="noopener">{{ 'PAY_TERMS_LINK' | translate }}</a>.</p>
         </ng-container>
       </ng-container>

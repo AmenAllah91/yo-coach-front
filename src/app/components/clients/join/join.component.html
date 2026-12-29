@@ -24,8 +24,14 @@
         </h1>
         <p class="inv-sub join-sub">{{ 'JOIN.SUBTITLE' | translate }}</p>
 
+        <!-- 2026-12-28: bought before signing up: the account is the last step -->
+        <div class="join-notice join-notice--paid" *ngIf="purchase" role="status">
+          <strong>{{ 'JOIN.PAID_TITLE' | translate }}</strong>
+          <span>{{ 'JOIN.PAID_TEXT' | translate: { coach: link.coachName } }}</span>
+        </div>
+
         <!-- Full coach: the request goes to the waiting list (never the coach's plan or numbers) -->
-        <div class="join-notice" *ngIf="link.waitingList" role="status">
+        <div class="join-notice" *ngIf="link.waitingList && !purchase" role="status">
           <strong>{{ 'JOIN.WAITING_LIST_TITLE' | translate }}</strong>
           <span>{{ 'JOIN.WAITING_LIST_TEXT' | translate: { coach: link.coachName } }}</span>
         </div>
@@ -38,7 +44,7 @@
         </label>
 
         <button class="inv-cta" type="button" [disabled]="sending" (click)="sendRequest()">
-          {{ (sending ? 'JOIN.SENDING' : (link.waitingList ? 'JOIN.JOIN_WAITING_LIST' : 'JOIN.SEND_REQUEST')) | translate }}
+          {{ (sending ? 'JOIN.SENDING' : purchase ? 'JOIN.PAID_START' : (link.waitingList ? 'JOIN.JOIN_WAITING_LIST' : 'JOIN.SEND_REQUEST')) | translate }}
         </button>
 
         <p class="inv-error" *ngIf="errorKey" role="alert">{{ errorKey | translate }}</p>

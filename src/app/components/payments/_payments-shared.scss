@@ -81,6 +81,13 @@ $soft: bx.$bx-subtle;
 /* 2026-12-25: money on its way (confirmed automatically), and a payment YoCoach cannot read (the coach checks). */
 .pay-status--processing { background: bx.$bx-info-bg; color: bx.$bx-info; border-color: bx.$bx-info-line; }
 .pay-status--verify { background: bx.$bx-bad-bg; color: bx.$bx-bad; border-color: bx.$bx-bad-line; }
+/* 2026-12-28: money given back; the automatic renewal. */
+.pay-status--refunded { background: $soft; color: $muted; border-color: $line; }
+.pay-status--auto { background: bx.$bx-info-bg; color: bx.$bx-info; border-color: bx.$bx-info-line; }
+.pay-button--danger {
+  background: bx.$bx-bad-bg; color: bx.$bx-bad; border-color: bx.$bx-bad-line;
+  &:hover:not(:disabled) { background: bx.$bx-bad-bg; border-color: bx.$bx-bad; }
+}
 
 .pay-overlay {
   position: fixed; inset: 0; z-index: 1050; background: rgba(12, 21, 39, .5); backdrop-filter: blur(4px);
