@@ -179,7 +179,7 @@
                 {{ formatDate(item.date) }}
               </div>
               <button
-                *ngIf="allowDelete"
+                *ngIf="canDelete(item)"
                 type="button"
                 class="delete-measurement-btn"
                 [disabled]="deletingId === item.id"

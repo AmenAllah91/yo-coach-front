@@ -10,6 +10,7 @@ import { allIcons } from 'angular-feather/icons';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { ChatService } from 'app/service/chat.service';
+import { ChatUnreadService } from 'app/service/chat-unread.service';
 import { ClientsComponent } from 'app/template/clients.component';
 import { AuthService } from 'app/config/auth.service';
 
@@ -21,6 +22,8 @@ describe('Voir comme mon client, depuis la liste', () => {
   const providers = [
     provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
     { provide: ChatService, useValue: jasmine.createSpyObj('ChatService', ['openPanelWithClient']) },
+    // The unread messages of the badge on « Envoyer un message » (2026-12-29): none here.
+    { provide: ChatUnreadService, useValue: { unreadCounts$: of(new Map<string, number>()) } },
   ];
 
   afterEach(() => {

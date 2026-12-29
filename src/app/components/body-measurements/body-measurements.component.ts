@@ -38,6 +38,15 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   @Input() clientId = '';
   @Input() allowAdd = true;
   @Input() allowDelete = true;
+  /**
+   * Fiche client 2026-12-29: the coach deletes a measurement he typed himself (a typo stayed for good), never one the
+   * client logged (the server refuses it too). Used with [allowDelete]=false on the coach's profile of a client.
+   */
+  @Input() allowCoachDelete = false;
+
+  canDelete(item: BodyMeasurement): boolean {
+    return !!item?.id && (this.allowDelete || (this.allowCoachDelete && item.addedByRole === 'COACH'));
+  }
   standaloneView = false;
 
   /**
@@ -760,7 +769,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   async deleteMeasurement(item: BodyMeasurement): Promise<void> {
-    if (!this.allowDelete || !item.id || this.deletingId) return;
+    if (!this.canDelete(item) || this.deletingId) return;
 
     // The app's own question window (2026-12-09), instead of the browser's.
     const confirmed = await this.confirmDialog.ask({
