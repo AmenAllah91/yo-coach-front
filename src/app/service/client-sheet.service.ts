@@ -25,7 +25,13 @@ export interface ClientSheet {
   /** « fr », « en », « ar »; null: not known. */
   language: string | null;
   limits: ClientLimits | null;
+  /** Fiche client D5 (2026-12-29): the parts of the client's app turned off for him; absent: older server, none. */
+  hiddenSections?: ClientSection[];
 }
+
+/** Fiche client D5: the parts of the client's app the coach may turn off for this client only. */
+export type ClientSection = 'NUTRITION' | 'TASKS' | 'PHOTOS';
+export const CLIENT_SECTIONS: ClientSection[] = ['NUTRITION', 'TASKS', 'PHOTOS'];
 
 /** The profile fields the coach may correct (everything is sent: empty clears it). */
 export interface ClientProfileChange {
@@ -33,6 +39,8 @@ export interface ClientProfileChange {
   mainObjectives: string[];
   phoneNumber: string;
   birthDate: string;
+  /** Height in cm (2026-12-29): 0 clears it. */
+  heightCm: number;
 }
 
 export interface ClientProfileSaved {
@@ -41,6 +49,7 @@ export interface ClientProfileSaved {
   mainObjective: string | null;
   phoneNumber: string | null;
   birthDate: string | null;
+  heightCm?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -57,6 +66,11 @@ export class ClientSheetService {
   /** An empty text clears it (the signup answer is no longer offered). */
   setLimits(clientId: string, text: string): Observable<ClientLimits> {
     return this.http.put<ClientLimits>(`${this.baseUrl}/${encodeURIComponent(clientId)}/limits`, { text }, { headers: this.quiet });
+  }
+
+  /** All the parts turned off each time (an empty list turns them all back on). The account owner only. */
+  setSections(clientId: string, hidden: ClientSection[]): Observable<{ hidden: ClientSection[] }> {
+    return this.http.put<{ hidden: ClientSection[] }>(`${this.baseUrl}/${encodeURIComponent(clientId)}/sections`, { hidden }, { headers: this.quiet });
   }
 
   updateProfile(clientId: string, change: ClientProfileChange): Observable<ClientProfileSaved> {

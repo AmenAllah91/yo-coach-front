@@ -142,6 +142,9 @@
         <button class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
           <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
+        <!-- Fiche client D1 (2026-12-29): « Faire le point » — Fenko opens with the request ready, never sent by itself. -->
+        <app-client-fenko-review [clientId]="clientId" [fullName]="fullName" [firstName]="client?.firstName || null"
+          [fr]="heroFr" [current]="!clientArchived && !clientFormer"></app-client-fenko-review>
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
           <i-feather name="send"></i-feather><span>{{ 'SEND_MESSAGE' | translate }}</span>
@@ -152,6 +155,41 @@
         <app-client-file-actions *ngIf="!teamSpace.isTeamSpace()" [client]="client" [clientId]="clientId"
           (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
+    </div>
+    <!-- Fiche client lot C (2026-12-29): 4 figures at a glance, computed as in the client list and on the dashboard,
+         then why the client is « à surveiller », each reason with its button. -->
+    <div class="client-glance" *ngIf="glance as g">
+      <span class="glance-item" *ngIf="glanceAdherenceShown" [attr.data-level]="glanceAdherenceLevel">
+        <small>{{ 'CLIENT_GLANCE_ADHERENCE' | translate }}</small>
+        <strong>
+          <ng-container *ngIf="g.planned; else glanceNothingPlanned">{{ g.rate }} %</ng-container>
+          <ng-template #glanceNothingPlanned><span class="glance-item__muted">{{ 'CLIENT_GLANCE_NOTHING_PLANNED' | translate }}</span></ng-template>
+          <i-feather *ngIf="glanceTrend" class="glance-item__trend" [attr.data-trend]="glanceTrend"
+                     [name]="glanceTrend === 'up' ? 'trending-up' : 'trending-down'" [attr.title]="glanceTrendTitle"
+                     [attr.aria-label]="glanceTrendTitle"></i-feather>
+        </strong>
+      </span>
+      <span class="glance-item" [class.is-late]="glanceLastActivityLate">
+        <small>{{ 'CLIENT_GLANCE_LAST_ACTIVITY' | translate }}</small>
+        <strong>{{ glanceLastActivityLabel }}</strong>
+      </span>
+      <button type="button" class="glance-item glance-item--link" *ngIf="g.toReview != null" [class.is-alert]="(g.toReview || 0) > 0"
+              (click)="setTab('checkins')">
+        <small>{{ 'CLIENT_GLANCE_CHECKINS' | translate }}</small>
+        <strong>{{ glanceCheckinsLabel }}</strong>
+      </button>
+      <button type="button" class="glance-item glance-item--link" *ngIf="g.paymentState"
+              [class.is-late]="g.paymentState === 'EXPIRED'" (click)="setTab('payments')">
+        <small>{{ 'CLIENT_GLANCE_PAYMENT' | translate }}</small>
+        <strong>{{ glancePaymentLabel }}</strong>
+      </button>
+    </div>
+    <div class="client-watch" *ngIf="glanceReasons.length" role="status">
+      <span class="client-watch__title"><i-feather name="eye"></i-feather>{{ 'CLIENT_WATCH_TITLE' | translate }}</span>
+      <span class="client-watch__reason" *ngFor="let reason of glanceReasons">
+        {{ reason.key | translate: { count: reason.count } }}
+        <button type="button" *ngIf="glanceActionOpen(reason)" (click)="glanceAct(reason)">{{ reason.actionKey | translate }}</button>
+      </span>
     </div>
     <!-- Fiche client lot B (2026-12-29): injuries and limits, then the pinned notes, on top whatever the tab. -->
     <div class="client-sheet-strip" *ngIf="client && (sheet || pinnedNotes.length)">
@@ -185,6 +223,12 @@
       <p class="pinned-note" *ngFor="let note of pinnedNotes">
         <i-feather name="bookmark"></i-feather><span>{{ note.text }}</span>
       </p>
+      <!-- Fiche client D5 (2026-12-29): a part of the client's app is off for him: said on top, whatever the tab. -->
+      <p class="sections-off" *ngIf="hiddenSectionsText" data-test="sections-off">
+        <i-feather name="eye-off"></i-feather>
+        <span>{{ 'CLIENT_SECTIONS_OFF' | translate: { parts: hiddenSectionsText } }}</span>
+        <button type="button" (click)="openProfilePanel()">{{ 'EDIT' | translate }}</button>
+      </p>
     </div>
   </header>
 
@@ -207,6 +251,7 @@
     [signupAnswers]="signupAnswers"
     [applicationAnswers]="applicationAnswers"
     (profileSaved)="onProfileSaved($event)"
+    (sectionsSaved)="onSectionsSaved($event)"
     (closed)="profilePanelOpen = false"
     (message)="profilePanelOpen = false; openChatPanel()"
   ></app-client-profile-panel>
@@ -321,6 +366,13 @@
         <div class="dashboard-overview__feed" *ngIf="clientId">
           <app-recent-activities class="profile-feed" [clientId]="clientId" [fill]="true" [hideProgramDays]="true" [lang]="heroFr ? 'fr' : arLocaleOr('en')"></app-recent-activities>
         </div>
+      </div>
+
+      <!-- Fiche client D3 + D4 (2026-12-29): the last 8 weeks (attendance, eaten, weight) and the client's recent wins. -->
+      <div class="client-insights" *ngIf="clientId">
+        <app-client-trends class="client-insights__trends" [clientId]="clientId" [fr]="heroFr"></app-client-trends>
+        <app-client-wins *ngIf="teamSpace.canRead('TRAINING') || teamSpace.canRead('TRACKING')" class="client-insights__wins"
+          [clientId]="clientId" [fr]="heroFr"></app-client-wins>
       </div>
 
       <!-- ...then what was planned against what was done: one block, workouts or nutrition. -->

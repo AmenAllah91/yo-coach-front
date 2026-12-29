@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { FeatherModule } from 'angular-feather';
 import { ProgramOverview } from '@shared/models/program-schedule';
 import { CLIENT_OBJECTIVES, clientObjectives, clientObjectivesLabel } from '../../../models/client-objective';
-import { ClientProfileSaved, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
+import { CLIENT_SECTIONS, ClientProfileSaved, ClientSection, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { SignupAnswers } from '../../forms/services/submissions-api.service';
 import { SignupAnswersComponent } from '../profil-client/signup-answers/signup-answers.component';
@@ -95,6 +95,11 @@ interface ProfileRow {
               <span>{{ t('Date de naissance', 'Date of birth') }}</span>
               <input type="date" name="birthDate" [max]="maxBirthDate" [(ngModel)]="form.birthDate" />
             </label>
+            <!-- Inscription du client (2026-12-29): the height, optional (calories, BMI). -->
+            <label class="cpp-field">
+              <span>{{ t('Taille', 'Height') }} (cm)</span>
+              <input type="number" name="heightCm" inputmode="numeric" step="1" min="100" max="250" [(ngModel)]="form.heightCm" />
+            </label>
             <p class="cpp-edit__error" *ngIf="saveError" role="alert">{{ saveError }}</p>
             <div class="cpp-edit__bar">
               <button type="button" class="cpp-btn" (click)="editing = false">{{ t('Annuler', 'Cancel') }}</button>
@@ -151,6 +156,25 @@ interface ProfileRow {
             </p>
           </section>
 
+          <!-- Fiche client D5 (2026-12-29): parts of the client's app turned off for this client only (as Everfit). -->
+          <section *ngIf="sheet && !limited && (canEdit || hiddenSections.length)" class="cpp-group" data-test="client-sections">
+            <h3>{{ t('Dans l’app du client', 'In the client’s app') }}</h3>
+            <div class="cpp-card cpp-sections">
+              <label *ngFor="let section of sections" class="cpp-switch" [class.is-off]="isHidden(section)">
+                <span class="cpp-row__icon"><i-feather [name]="sectionIcon(section)"></i-feather></span>
+                <span class="cpp-switch__text">
+                  <b>{{ sectionLabel(section) }}</b>
+                  <small>{{ isHidden(section) ? t('Coupé : le client ne le voit plus', 'Off: the client no longer sees it') : t('Visible par le client', 'Seen by the client') }}</small>
+                </span>
+                <input type="checkbox" role="switch" [attr.data-test]="'section-' + section"
+                       [checked]="!isHidden(section)" [disabled]="!canEdit || sectionsSaving"
+                       (change)="toggleSection(section)" [attr.aria-label]="sectionLabel(section)">
+              </label>
+              <p class="cpp-sections__hint">{{ t('Rien n’est supprimé : rallumé, tout revient. Les rappels de la partie coupée s’arrêtent aussi.', 'Nothing is deleted: switched back on, everything comes back. The reminders of a part turned off stop too.') }}</p>
+              <p class="cpp-edit__error" *ngIf="sectionsError" role="alert">{{ sectionsError }}</p>
+            </div>
+          </section>
+
           <!-- Fiche client lot B (2026-12-29): the answers the coach reads before the first session, here too. -->
           <section *ngIf="signupAnswers?.rows?.length" class="cpp-group">
             <h3>{{ t('Réponses à l’inscription', 'Signup answers') }}</h3>
@@ -203,6 +227,20 @@ interface ProfileRow {
     .cpp__weights .is-now strong { color: var(--brand); }
 
     .cpp-group { margin: 20px 18px 0; }
+    .cpp-sections { padding: 4px 0 10px; }
+    .cpp-switch { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; }
+    .cpp-switch + .cpp-switch { border-top: 1px solid var(--line); }
+    .cpp-switch__text { display: flex; flex-direction: column; min-width: 0; }
+    .cpp-switch__text b { font-size: 13.5px; font-weight: 600; }
+    .cpp-switch__text small { color: var(--muted); font-size: 12px; }
+    .cpp-switch.is-off .cpp-switch__text small { color: light-dark(#b45309, #f5b44a); }
+    .cpp-switch input { appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 99px; background: light-dark(#cbd5e1, #34425c); position: relative; cursor: pointer; transition: background .15s; }
+    .cpp-switch input::after { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(7, 21, 47, .25); transition: inset-inline-start .15s; }
+    .cpp-switch input:checked { background: #18aae8; }
+    .cpp-switch input:checked::after { inset-inline-start: 19px; }
+    .cpp-switch input:disabled { opacity: .55; cursor: default; }
+    .cpp-switch input:focus-visible { outline: 2px solid #18aae8; outline-offset: 2px; }
+    .cpp-sections__hint { margin: 4px 14px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
     .cpp-group h3 { margin-block: 0 8px; margin-inline: 4px 0; color: light-dark(#8a99ad, #8f959e); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
     .cpp-card { margin: 0; border: 1px solid var(--line); border-radius: 14px; background: light-dark(#fff, #121e32); overflow: hidden; }
     .cpp-row { min-height: 52px; padding-block: 9px 9px; padding-inline: 12px 10px; display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; gap: 10px; }
@@ -281,6 +319,8 @@ export class ClientProfilePanelComponent {
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
   @Output() profileSaved = new EventEmitter<ClientProfileSaved>();
+  /** Fiche client D5: the parts turned off for this client changed. */
+  @Output() sectionsSaved = new EventEmitter<ClientSection[]>();
 
   private readonly sheets = inject(ClientSheetService);
   private readonly coachSettings = inject(CoachSettingsService);
@@ -288,10 +328,63 @@ export class ClientProfilePanelComponent {
   editing = false;
   saving = false;
   saveError = '';
-  form = { targetWeight: null as number | null, goals: [] as string[], phone: '', birthDate: '' };
+  form = { targetWeight: null as number | null, goals: [] as string[], phone: '', birthDate: '', heightCm: null as number | null };
 
   photoFailed = false;
   copied = '';
+  readonly sections = CLIENT_SECTIONS;
+  sectionsSaving = false;
+  sectionsError = '';
+
+  get hiddenSections(): ClientSection[] {
+    return this.sheet?.hiddenSections || [];
+  }
+
+  isHidden(section: ClientSection): boolean {
+    return this.hiddenSections.includes(section);
+  }
+
+  sectionLabel(section: ClientSection): string {
+    switch (section) {
+      case 'NUTRITION': return this.t('Nutrition', 'Nutrition');
+      case 'TASKS': return this.t('Tâches et habitudes', 'Tasks and habits');
+      default: return this.t('Photos de progression', 'Progress photos');
+    }
+  }
+
+  sectionIcon(section: ClientSection): string {
+    switch (section) {
+      case 'NUTRITION': return 'coffee';
+      case 'TASKS': return 'check-square';
+      default: return 'camera';
+    }
+  }
+
+  /** One switch: saved at once; the panel shows the server's answer, back as it was on a failure. */
+  toggleSection(section: ClientSection): void {
+    if (!this.canEdit || this.sectionsSaving || !this.clientId || !this.sheet) return;
+    const clientId = this.clientId;
+    const before = this.hiddenSections;
+    const hidden = this.sections.filter((s) => (s === section ? !before.includes(s) : before.includes(s)));
+    this.sectionsSaving = true;
+    this.sectionsError = '';
+    this.sheet = { ...this.sheet, hiddenSections: hidden };
+    this.sheets.setSections(clientId, hidden).subscribe({
+      next: (saved) => {
+        this.sectionsSaving = false;
+        if (clientId !== this.clientId || !this.sheet) return;
+        const now = saved?.hidden || [];
+        this.sheet = { ...this.sheet, hiddenSections: now };
+        this.sectionsSaved.emit(now);
+      },
+      error: () => {
+        this.sectionsSaving = false;
+        if (clientId !== this.clientId || !this.sheet) return;
+        this.sheet = { ...this.sheet, hiddenSections: before };
+        this.sectionsError = this.t('Le changement n’a pas été enregistré. Réessayez.', 'The change was not saved. Try again.');
+      },
+    });
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -347,6 +440,7 @@ export class ClientProfilePanelComponent {
       goals: clientObjectives(this.client),
       phone: this.phone,
       birthDate: /^\d{4}-\d{2}-\d{2}/.test(String(this.client?.birthDate || '')) ? String(this.client.birthDate).slice(0, 10) : '',
+      heightCm: Number(this.client?.heightCm) > 0 ? Number(this.client.heightCm) : null,
     };
     this.saveError = '';
     this.editing = true;
@@ -365,6 +459,12 @@ export class ClientProfilePanelComponent {
       this.saveError = this.t('Poids cible entre 20 et 400 kg.', 'Target weight between 20 and 400 kg.');
       return;
     }
+    const rawHeight = this.form.heightCm;
+    const height = rawHeight === null || (rawHeight as unknown) === '' ? 0 : Math.round(Number(String(rawHeight).replace(',', '.')));
+    if (height !== 0 && (!Number.isFinite(height) || height < 100 || height > 250)) {
+      this.saveError = this.t('Taille entre 100 et 250 cm.', 'Height between 100 and 250 cm.');
+      return;
+    }
     const clientId = this.clientId;
     this.saving = true;
     this.saveError = '';
@@ -374,6 +474,7 @@ export class ClientProfilePanelComponent {
       mainObjectives: this.goals.map((goal) => goal.code as string).filter((code) => this.form.goals.includes(code)),
       phoneNumber: this.form.phone.trim(),
       birthDate: this.form.birthDate || '',
+      heightCm: height,
     }).subscribe({
       next: (saved) => {
         this.saving = false;
@@ -392,7 +493,9 @@ export class ClientProfilePanelComponent {
             ? this.t('Cette date de naissance n’est pas valide.', 'This date of birth is not valid.')
             : code.includes('INVALID_TARGET_WEIGHT')
               ? this.t('Poids cible entre 20 et 400 kg.', 'Target weight between 20 and 400 kg.')
-              : this.t('Le profil n’a pas pu être enregistré. Réessayez.', 'The profile could not be saved. Try again.');
+              : code.includes('INVALID_HEIGHT')
+                ? this.t('Taille entre 100 et 250 cm.', 'Height between 100 and 250 cm.')
+                : this.t('Le profil n’a pas pu être enregistré. Réessayez.', 'The profile could not be saved. Try again.');
       },
     });
   }
@@ -451,6 +554,7 @@ export class ClientProfilePanelComponent {
             hint: age !== null ? this.t(`${age} ans`, `${age} years old`) : undefined,
           },
           { icon: 'user', label: this.t('Genre', 'Gender'), value: this.gender },
+          { icon: 'maximize-2', label: this.t('Taille', 'Height'), value: Number(this.client?.heightCm) > 0 ? `${this.client.heightCm} cm` : '' },
           // Fiche client lot B (2026-12-29): when to write to the client, and in which language.
           ...(this.sheet && !this.limited ? [
             { icon: 'clock', label: this.t('Heure locale', 'Local time'), ...this.localTime },
