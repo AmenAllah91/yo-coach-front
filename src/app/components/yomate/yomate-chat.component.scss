@@ -1019,3 +1019,70 @@
 
   textarea { cursor: not-allowed; }
 }
+
+
+// ------------------------------------------------------------------ « Montre-moi » (2026-12-28)
+
+// The button of an answer that shows the coach, on the page, where to click.
+.ym-show-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0;
+  padding: 4px 11px 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ym-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: baseline;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #0f97d1;
+  }
+}
+
+// A free guide that answers what is being typed.
+.ym-guide-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.ym-guide-hints-label {
+  color: var(--ym-muted);
+  font-size: 12.5px;
+}
+
+.ym-guide-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid light-dark(#bfe6f8, #1d4a63);
+  border-radius: 999px;
+  background: light-dark(#eef8fe, #142331);
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+  }
+}
+
+// 2026-12-29: « Guides gratuits », in « Aide YoCoach » of the welcome: free, so never greyed without credits.
+.ym-item--free,
+.ym-group--off .ym-item--free {
+  color: light-dark(#0a7fb5, #5cc8f5);
+  font-weight: 600;
+}

@@ -30,13 +30,13 @@
         <i-feather name="search" class="chat-search__ico"></i-feather>
         <input class="chat-search__input" type="text" [placeholder]="'CHAT_SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange($event)" />
       </div>
-      <button *ngIf="canCreateChats" class="chat-icon-btn" type="button" (click)="openNewChatModal()" [attr.aria-label]="'NEW_CHAT' | translate">
+      <button data-guide="chat.new" *ngIf="canCreateChats" class="chat-icon-btn" type="button" (click)="openNewChatModal()" [attr.aria-label]="'NEW_CHAT' | translate">
         <i-feather name="edit-2"></i-feather>
       </button>
     </div>
 
     <div class="chat-list">
-      <div
+      <div data-guide="chat.conversation"
         *ngFor="let conv of filteredConversations()"
         class="chat-item"
         [class.chat-item--active]="selectedConv?.id === conv.id"
@@ -114,7 +114,7 @@
         <div class="chat-empty__ico"><i-feather name="message-circle"></i-feather></div>
         <h2 class="chat-empty__title">{{ 'NO_CONVERSATION_SELECTED' | translate }}</h2>
         <p class="chat-empty__sub">{{ 'SELECT_OR_CREATE_CONVERSATION' | translate }}</p>
-        <button *ngIf="canCreateChats" class="chat-empty__btn" type="button" (click)="openNewChatModal()">{{ 'NEW_CHAT' | translate }}</button>
+        <button data-guide="chat.new" *ngIf="canCreateChats" class="chat-empty__btn" type="button" (click)="openNewChatModal()">{{ 'NEW_CHAT' | translate }}</button>
       </div>
     </ng-container>
 
@@ -383,7 +383,7 @@
             <button type="button" class="recording-cancel" (click)="cancelVoiceRecording()">×</button>
           </div>
 
-          <input
+          <input data-guide="chat.input"
             class="chat-input"
             type="text"
             [placeholder]="pendingDocument ? ('ADD_A_MESSAGE' | translate) : (isRecording ? ('RECORDING_VOICE_MESSAGE' | translate) : ('CHAT_WITH' | translate) + ' ' + selectedConv.name)"
@@ -393,7 +393,7 @@
             [disabled]="isRecording"
           />
 
-          <button
+          <button data-guide="chat.send"
             class="chat-send-btn"
             [class.active]="messageText.trim() || pendingDocument"
             type="button"
@@ -801,7 +801,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToBroadcast()">
+      <button data-guide="chat.broadcast" *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToBroadcast()">
         <div class="cm-option__ico"><i-feather name="send"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'BROADCAST_CHAT' | translate }}</div>
@@ -1012,7 +1012,7 @@
     <ng-template #broadcastForm>
       <!-- Message -->
       <div class="cm-section cm-section--border">
-        <textarea
+        <textarea data-guide="broadcast.text"
           class="bc-textarea"
           rows="5"
           [maxlength]="maxMessageLength"
@@ -1075,7 +1075,7 @@
           </span>
           <div class="cm-footer-btns">
             <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()" [disabled]="isSendingBroadcast">{{ 'BACK' | translate }}</button>
-            <button class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
+            <button data-guide="broadcast.send" class="cm-btn cm-btn--primary" type="button" (click)="sendBroadcast()" [disabled]="!canSendBroadcast()">
               {{ (isSendingBroadcast ? 'BROADCAST_SENDING' : 'BROADCAST_SEND') | translate }}
             </button>
           </div>

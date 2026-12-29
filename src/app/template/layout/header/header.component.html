@@ -75,6 +75,10 @@
             <i-feather name="help-circle"></i-feather>
           </button>
           <div class="theme-switch__menu" ngbDropdownMenu role="menu">
+            <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openGuides()">
+              <i-feather name="book-open"></i-feather>
+              <span>{{ 'SHOW_ME.MENU_ITEM' | translate }}</span>
+            </button>
             <button type="button" class="theme-switch__option" ngbDropdownItem (click)="openSupport()">
               <i-feather name="mail"></i-feather>
               <span>{{ 'SETTINGS_HELP_CONTACT' | translate }}</span>

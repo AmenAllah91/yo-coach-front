@@ -123,7 +123,9 @@
           {{ group.title | translate }}
         </h4>
         <div class="ym-items">
-          <button type="button" class="ym-item" *ngFor="let item of group.items" (click)="useItem(item)">
+          <button type="button" class="ym-item" *ngFor="let item of group.items" (click)="useItem(item)"
+                  [class.ym-item--free]="item.kind === 'guides'">
+            <svg *ngIf="item.kind === 'guides'" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zm0 15A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
             <span>{{ item.label | translate }}</span>
             <span class="ym-price" *ngIf="item.price" [attr.aria-label]="'YOMATE.CREDITS' | translate: { count: item.price }">
               <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>{{ item.price }}
@@ -239,6 +241,14 @@
         <button type="button" (click)="removeFile(i)" [attr.aria-label]="'YOMATE.REMOVE_FILE' | translate">×</button>
       </span>
     </div>
+    <!-- « Montre-moi » (2026-12-28): a free guide answers what is being typed; nothing is sent. -->
+    <div class="ym-guide-hints" *ngIf="guideHints.length && !waiting" role="status">
+      <span class="ym-guide-hints-label">{{ 'SHOW_ME.HINT' | translate }}</span>
+      <button type="button" class="ym-guide-hint" *ngFor="let g of guideHints" (click)="openGuide(g)">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        {{ guideTitle(g) }}
+      </button>
+    </div>
     <div class="ym-compose-row">
       <button type="button" class="ym-icon ym-attach" (click)="pickPhotos()" [disabled]="waiting"
               [attr.aria-label]="'YOMATE.ADD_FILES' | translate" [title]="'YOMATE.ADD_FILES' | translate">
@@ -263,4 +273,4 @@
 }
 
 <!-- One line of a Fenko answer: plain text, bold words and blue links (never HTML from the answer). -->
-<ng-template #fenkoLine let-parts><ng-container *ngFor="let part of parts"><a *ngIf="part.link; else notLink" class="ym-page-link" [attr.href]="pageHref(part.link)" (click)="openPage($event, part.link)">{{ part.text }}</a><ng-template #notLink><strong *ngIf="part.bold; else plain">{{ part.text }}</strong><ng-template #plain>{{ part.text }}</ng-template></ng-template></ng-container></ng-template>
+<ng-template #fenkoLine let-parts><ng-container *ngFor="let part of parts"><a *ngIf="part.link; else notLink" class="ym-page-link" [attr.href]="pageHref(part.link)" (click)="openPage($event, part.link)">{{ part.text }}</a><ng-template #notLink><button *ngIf="part.guide; else notGuide" type="button" class="ym-show-me" (click)="showGuide(part.guide)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>{{ part.text }}</button><ng-template #notGuide><strong *ngIf="part.bold; else plain">{{ part.text }}</strong><ng-template #plain>{{ part.text }}</ng-template></ng-template></ng-template></ng-container></ng-template>

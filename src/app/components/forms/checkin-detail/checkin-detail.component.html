@@ -102,7 +102,7 @@
       </button>
     </div>
     <ng-container *ngIf="editingFeedback; else feedbackRead">
-      <textarea #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
+      <textarea data-guide="answer.comment" #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
                 [(ngModel)]="feedback" (keydown)="onFeedbackKeydown($event)"
                 [placeholder]="'CHK_FEEDBACK_PLACEHOLDER' | translate"></textarea>
       <div class="cd-quick">
@@ -127,10 +127,10 @@
   <!-- Review -->
   <div class="cd-actions" *ngIf="toReview || (isReviewed && editingFeedback) || hasNext">
     <ng-container *ngIf="toReview">
-      <button type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="saving" (click)="saveReview(false)">
+      <button data-guide="answer.reviewed" type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="saving" (click)="saveReview(false)">
         {{ 'CHK_MARK_REVIEWED' | translate }}
       </button>
-      <button *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="saving" (click)="saveReview(true)">
+      <button data-guide="answer.reviewed" *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="saving" (click)="saveReview(true)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
         {{ 'CHK_REVIEW_AND_NEXT' | translate }}
       </button>

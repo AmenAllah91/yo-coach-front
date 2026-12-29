@@ -67,7 +67,7 @@
               <i-feather name="link-2"></i-feather>
               <span>{{ publicUrl }}</span>
             </div>
-            <button class="cf-button cf-button--primary" type="button" (click)="copyLink()">
+            <button data-guide="contact.copy" class="cf-button cf-button--primary" type="button" (click)="copyLink()">
               <i-feather [name]="copied ? 'check' : 'copy'"></i-feather>
               {{ (copied ? 'COPIED' : 'COPY_LINK') | translate }}
             </button>
@@ -199,7 +199,7 @@
             <h2>{{ 'CF_QUESTIONS_TITLE' | translate }}</h2>
           </div>
 
-          <div class="tiles">
+          <div data-guide="contact.type" class="tiles">
             <button type="button" class="tile" *ngFor="let template of templates?.templates"
                     [class.is-active]="currentTemplateKey === template.key" [attr.aria-pressed]="currentTemplateKey === template.key"
                     [disabled]="saving" (click)="pickTemplate(template)">
@@ -398,7 +398,7 @@
           </span>
           <div class="cf-savebar__actions">
             <button *ngIf="dirty" class="cf-button" type="button" [disabled]="saving || processingCover" (click)="cancelChanges()">{{ 'CANCEL' | translate }}</button>
-            <button class="cf-button cf-button--primary" type="button" (click)="save()" [disabled]="!canSave">
+            <button data-guide="contact.save" class="cf-button cf-button--primary" type="button" (click)="save()" [disabled]="!canSave">
               {{ (saving ? 'SAVING' : 'SAVE_CHANGES') | translate }}
             </button>
           </div>

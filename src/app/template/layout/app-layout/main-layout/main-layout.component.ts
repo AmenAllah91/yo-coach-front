@@ -19,6 +19,8 @@ import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/fo
 import { PostCreateAssignComponent } from 'app/components/coach-dashboard/post-create-assign/post-create-assign.component';
 import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component';
 import { FenkoGiftCelebrationComponent } from 'app/components/yomate/fenko-gift-celebration.component';
+import { ShowMePanelComponent } from 'app/components/show-me/show-me-panel.component';
+import { ShowMeTourComponent } from 'app/components/show-me/show-me-tour.component';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { AuthService } from '@config/auth.service';
 
@@ -44,6 +46,8 @@ import { AuthService } from '@config/auth.service';
     FoundingWelcomeComponent,
     YoMateChatComponent,
     FenkoGiftCelebrationComponent,
+    ShowMePanelComponent,
+    ShowMeTourComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit {

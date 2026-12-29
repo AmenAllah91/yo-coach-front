@@ -1,0 +1,180 @@
+// « Montre-moi » (2026-12-28): the frame and the bubble, in the « Nuit lumineuse » of the side menu and Fenko.
+// Over the site's windows (up to 42000), under the confirm window and the session window.
+
+.sm-frame {
+  position: fixed;
+  z-index: 45000;
+  pointer-events: none; // the coach clicks the button through the frame
+  border: 2px solid #18aae8;
+  border-radius: 12px;
+  opacity: 0;
+  box-shadow: 0 0 0 4px rgba(24, 170, 232, 0.28), 0 0 0 100vmax rgba(4, 11, 22, 0.22);
+  transition: opacity 0.15s ease;
+  animation: sm-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes sm-glow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(24, 170, 232, 0.28), 0 0 0 100vmax rgba(4, 11, 22, 0.22); }
+  50% { box-shadow: 0 0 0 8px rgba(24, 170, 232, 0.12), 0 0 0 100vmax rgba(4, 11, 22, 0.22); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-frame { animation: none; }
+}
+
+.sm-bubble {
+  position: fixed;
+  z-index: 45001;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px 14px 12px;
+  border: 1px solid rgba(120, 190, 255, 0.22);
+  border-radius: 16px;
+  background: radial-gradient(140% 140% at 0% 0%, rgba(31, 169, 236, 0.26) 0%, rgba(31, 169, 236, 0) 58%), #0b1220;
+  color: #e8f2ff;
+  box-shadow: 0 18px 48px rgba(4, 11, 22, 0.45);
+  font-size: 14px;
+  line-height: 1.45;
+  animation: sm-in 0.18s ease-out;
+}
+
+.sm-bubble--placed {
+  transform: none;
+}
+
+@keyframes sm-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sm-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(24, 170, 232, 0.18);
+  color: #5cc6ff;
+}
+
+.sm-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: #9fb4cc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9fb4cc;
+  cursor: pointer;
+
+  &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
+}
+
+.sm-text {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #fff;
+}
+
+.sm-label {
+  color: #7fd3ff;
+  font-weight: 700;
+}
+
+.sm-done {
+  display: block;
+  margin-bottom: 2px;
+  color: #6ee7a8;
+}
+
+.sm-warn {
+  margin: -4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 196, 0, 0.12);
+  color: #ffd977;
+  font-size: 13px;
+}
+
+.sm-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sm-foot--end {
+  justify-content: flex-end;
+}
+
+.sm-count {
+  font-size: 12px;
+  color: #9fb4cc;
+}
+
+.sm-dots {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  i.on { background: #18aae8; }
+}
+
+.sm-next,
+.sm-back {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sm-next {
+  border: 0;
+  background: #18aae8;
+  color: #fff;
+
+  &:hover, &:focus-visible { background: #1597cf; }
+}
+
+.sm-back {
+  border: 1px solid rgba(120, 190, 255, 0.3);
+  background: transparent;
+  color: #cfe3f7;
+
+  &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.06); }
+}
+
+@media (max-width: 767px) {
+  .sm-bubble { bottom: 12px; }
+}

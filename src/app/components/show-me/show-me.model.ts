@@ -1,0 +1,68 @@
+/**
+ * « Montre-moi » (2026-12-28): written guides of the coach website. Each step frames a real button of the page (its
+ * `data-guide` marker) and says what to do; the step goes on when the coach does it. No AI, no credit.
+ */
+
+export type ShowMeLang = 'fr' | 'en' | 'ar';
+
+/** A text in the three languages of the website. `{KEY}` puts the label of a button in bold, as the screen shows it. */
+export type ShowMeText = Record<ShowMeLang, string>;
+
+export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires' | 'business';
+
+export interface ShowMeStep {
+  /** The marker of the element to frame: a token of its `data-guide` attribute. */
+  target: string;
+  text: ShowMeText;
+  /** The step goes on by itself when the coach clicks the framed element. */
+  click?: boolean;
+  /** The step goes on by itself once the page's address starts with this (a click that opens another page). */
+  waitFor?: string;
+  /** Skipped when it is not on the screen (a window that does not always open). */
+  optional?: boolean;
+  /** Skipped when the guide is shown for one client: the client is already chosen. */
+  pickClient?: boolean;
+}
+
+export interface ShowMeGuide {
+  id: string;
+  theme: ShowMeTheme;
+  /** The page where the guide starts (the path of its entry in the left menu, when it has one). */
+  route: string;
+  query?: Record<string, string>;
+  /** For one client: the guide starts on the client's page, on this tab (profil-client ?tab=). */
+  clientTab?: string;
+  /** Not in a team space: a page of the account owner only. */
+  ownerOnly?: boolean;
+  /** The page is not in the left menu (« Paramètres » is in the account menu): it opens directly. */
+  noMenu?: boolean;
+  /** Search words, any language, without accents. */
+  words: string;
+  title: ShowMeText;
+  steps: ShowMeStep[];
+  /** Something to know, shown with the steps. */
+  note?: ShowMeText;
+  /** Said at the end: how to check it worked. */
+  done?: ShowMeText;
+  /** What the coach can ask Fenko instead (« Fenko le fait »), when Fenko can do it. */
+  fenko?: ShowMeText;
+}
+
+export interface ShowMeThemeInfo {
+  id: ShowMeTheme;
+  title: ShowMeText;
+}
+
+/** One step of a tour on screen: a written step, or the first step that goes through the left menu. */
+export interface ShowMeTourStep extends ShowMeStep {
+  menu?: boolean;
+}
+
+export interface ShowMeTour {
+  guide: ShowMeGuide;
+  steps: ShowMeTourStep[];
+  index: number;
+  finished: boolean;
+  /** The guide shown for one client (Fenko's link names the client). */
+  clientId?: string;
+}

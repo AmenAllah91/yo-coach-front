@@ -131,7 +131,7 @@
       <div class="public-profile-editor">
         <div class="profile-hero-editor">
           <div class="public-avatar"><img *ngIf="publicPhotoDisplayUrl" [src]="publicPhotoDisplayUrl" (error)="onPublicPhotoLoadError()" alt=""/><span *ngIf="!publicPhotoDisplayUrl">{{ (profile.firstName || 'C').charAt(0) }}{{ (profile.lastName || '').charAt(0) }}</span></div>
-          <div class="profile-photo-fields"><h3>{{ 'PUBLIC_PHOTO' | translate }}</h3><div class="photo-actions"><label class="btn btn--accent upload-button">{{ uploadingPublicPhoto ? ('UPLOADING' | translate) : ((config.publicProfile.photoUrl ? 'REPLACE_PHOTO' : 'ADD_PHOTO') | translate) }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden [disabled]="uploadingPublicPhoto" (change)="onPublicPhotoSelected($event)"/></label><button *ngIf="config.publicProfile.photoUrl" class="btn btn--outline" type="button" [disabled]="uploadingPublicPhoto" (click)="removePublicPhoto()">{{ 'REMOVE' | translate }}</button><small>JPG / PNG / WEBP · max 5 MB · min 400 × 400 px</small></div><label class="visibility-check"><input type="checkbox" [(ngModel)]="config.publicProfile.photoVisible"/> {{ 'VISIBLE_TO_CLIENTS' | translate }}</label></div>
+          <div class="profile-photo-fields"><h3>{{ 'PUBLIC_PHOTO' | translate }}</h3><div class="photo-actions"><label data-guide="profile.photo" class="btn btn--accent upload-button">{{ uploadingPublicPhoto ? ('UPLOADING' | translate) : ((config.publicProfile.photoUrl ? 'REPLACE_PHOTO' : 'ADD_PHOTO') | translate) }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden [disabled]="uploadingPublicPhoto" (change)="onPublicPhotoSelected($event)"/></label><button *ngIf="config.publicProfile.photoUrl" class="btn btn--outline" type="button" [disabled]="uploadingPublicPhoto" (click)="removePublicPhoto()">{{ 'REMOVE' | translate }}</button><small>JPG / PNG / WEBP · max 5 MB · min 400 × 400 px</small></div><label class="visibility-check"><input type="checkbox" [(ngModel)]="config.publicProfile.photoVisible"/> {{ 'VISIBLE_TO_CLIENTS' | translate }}</label></div>
         </div>
 
         <div class="profile-edit-card">
@@ -140,7 +140,7 @@
           <input [(ngModel)]="config.publicProfile.professionalTitle" maxlength="100" />
           <div class="field-error" *ngIf="publicProfileValidationErrors.professionalTitle">{{ publicProfileValidationErrors.professionalTitle }}</div>
           <label>{{ 'SHORT_BIO' | translate }}</label>
-          <textarea rows="4" maxlength="500" [(ngModel)]="config.publicProfile.bio"></textarea>
+          <textarea data-guide="profile.bio" rows="4" maxlength="500" [(ngModel)]="config.publicProfile.bio"></textarea>
           <small>{{ (config.publicProfile.bio || '').length }} / 500</small>
           <div class="field-error" *ngIf="publicProfileValidationErrors.bio">{{ publicProfileValidationErrors.bio }}</div>
         </div>
@@ -1087,7 +1087,7 @@
   </div>
   <div class="settings-save-bar__actions">
     <button class="btn btn--outline" type="button" [disabled]="saving" (click)="cancelAll()">{{ 'CANCEL' | translate }}</button>
-    <button class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
+    <button data-guide="profile.save" class="btn btn--save-dark" [class.yc-night-coach]="!isClient" type="button" [disabled]="saving || uploadingPublicPhoto || saveBlockers.length > 0" (click)="saveAll()">
       {{ (saving ? 'SAVING' : 'SAVE') | translate }}
     </button>
   </div>

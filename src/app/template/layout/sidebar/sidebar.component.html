@@ -51,6 +51,7 @@
             <ng-container *ngIf="!item.groupTitle">
               <a *ngIf= "!item.submenu?.length"
                 [routerLink]="item.path"
+                [attr.data-guide]="'menu:' + item.path"
                 [class.has-submenu]="item.submenu?.length"
                 (click)="toggleSubmenu($event, item)"
                 class="nav-link"
@@ -68,6 +69,7 @@
               </a>
               <a *ngIf= "item.submenu?.length"
                 href="javascript:void(0)"
+                [attr.data-guide]="menuGroupGuide(item)"
                 [class.has-submenu]="item.submenu?.length"
                 (click)="toggleSubmenu($event, item)"
                 class="nav-link"
@@ -97,6 +99,7 @@
                   <li *ngIf="!isHidden(subItem)" class="submenu-item" [class.active]="subItem.isActive">
                     <a
                       [routerLink]="subItem.path"
+                      [attr.data-guide]="'menu:' + subItem.path"
                       class="submenu-link"
                       (click)="activateSubmenu(item, subItem)">
                       <i-feather [name]="subItem.icon" class="submenu-icon"></i-feather>

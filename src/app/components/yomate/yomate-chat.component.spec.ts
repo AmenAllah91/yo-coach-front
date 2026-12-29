@@ -84,7 +84,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(11);
+    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(12);
   });
 
   it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
@@ -112,7 +112,7 @@ describe('YoMateChatComponent', () => {
     expect(component.postersOn).toBeFalse();
     const texts = component.groups.flatMap((g) => g.items.map((i) => i.text));
     expect(texts).not.toContain('YOMATE.SUGGEST_POSTER');
-    expect(texts.length).toBe(11);
+    expect(texts.length).toBe(12);
     expect(component.priceList.map((p) => p.label)).not.toContain('YOMATE.PRICE_POSTER');
   });
 
@@ -601,6 +601,23 @@ describe('YoMateChatComponent', () => {
     (fixture.nativeElement.querySelector('.ym-start-foot .ym-link') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ym-price-list li').length).toBe(8);
+    flush();
+  }));
+
+  it('opens the free guides from « Aide YoCoach », even without credits, and puts nothing in the box', fakeAsync(() => {
+    api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
+    open();
+    const opened = spyOn(component.showMe, 'openPanel').and.returnValue(Promise.resolve());
+    const help = fixture.nativeElement.querySelector('.ym-group[data-group="help"]') as HTMLElement;
+    const free = help.querySelector('.ym-item--free') as HTMLButtonElement;
+    expect(free.textContent).toContain('YOMATE.ITEM_GUIDES');
+    expect(free.querySelector('.ym-price')).toBeNull();
+    free.click();
+    tick();
+    expect(opened).toHaveBeenCalled();
+    expect(component.text).toBe('');
+    expect(component.noCredits).toBeTrue();
+    expect((api as any).showPacks()).toBeFalse(); // free: the packs do not open
     flush();
   }));
 

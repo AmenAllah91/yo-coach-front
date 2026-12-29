@@ -308,6 +308,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
       && this.trialDaysLeft === null && !this.isHidden(item) && !this.isLocked(item);
   }
 
+  /**
+   * « Montre-moi » (2026-12-28): a group of the menu carries the markers of its pages, so a guide frames the group while
+   * it is folded, then the page once it is open.
+   */
+  menuGroupGuide(item: RouteInfo): string {
+    return (item.submenu ?? []).filter((sub) => sub.path).map((sub) => `menu-group:${sub.path}`).join(' ');
+  }
+
   /** Tooltip of the padlock: "paid feature" for the branding, "not in your plan" for the others. */
   lockLabel(item: RouteInfo): string {
     return BRANDING_PATHS.includes(item.path) ? 'BRANDING_PAID_FEATURE' : 'PLAN_FEATURE_LOCKED';
