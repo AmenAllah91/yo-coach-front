@@ -19,6 +19,7 @@ import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
 import { FenkoBlock, FenkoGuideLink, FenkoPageLink, fenkoBlocks } from './yomate-links';
 import { ShowMeService } from '../show-me/show-me.service';
+import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import type { ShowMeGuide } from '../show-me/show-me.model';
 
 /** A photo chosen in the box, before it is sent. */
@@ -51,16 +52,35 @@ export interface FenkoGroup {
 
 /** The steps the server may send while Fenko writes (YoMateService.stepOf); an unknown one is not shown. */
 const STEPS = new Set(['FILES', 'EXERCISES', 'FOODS', 'LIBRARY', 'PROGRAM', 'MEAL_PLAN', 'CHECK_IN', 'CLIENTS',
-  'CLIENT_CHANGE', 'MESSAGE', 'WEBSITE_READ', 'WEBSITE', 'PHOTOS', 'BRANDING', 'CONTACT_FORM', 'POSTER']);
+  'CLIENT_CHANGE', 'MESSAGE', 'WEBSITE_READ', 'WEBSITE', 'WEBSITE_PART', 'PHOTOS', 'BRANDING', 'CONTACT_FORM', 'POSTER']);
 const NO_REPLIES: string[] = [];
 
 /** The prices of « Tarifs », in the order of the welcome. */
 const PRICE_LABELS: [string, string][] = [
   ['MESSAGE', 'YOMATE.PRICE_MESSAGE'], ['PROGRAM', 'YOMATE.PRICE_PROGRAM'], ['CHECK_IN', 'YOMATE.PRICE_CHECK_IN'],
   ['FILE', 'YOMATE.PRICE_FILE'], ['WEBSITE_CREATE', 'YOMATE.PRICE_WEBSITE_CREATE'],
-  ['WEBSITE_CHANGE', 'YOMATE.PRICE_WEBSITE_CHANGE'], ['BRANDING', 'YOMATE.PRICE_BRANDING'],
+  ['WEBSITE_CHANGE', 'YOMATE.PRICE_WEBSITE_CHANGE'], ['WEBSITE_PART', 'YOMATE.PRICE_WEBSITE_PART'],
+  ['BRANDING', 'YOMATE.PRICE_BRANDING'],
   ['CONTACT_FORM', 'YOMATE.PRICE_CONTACT_FORM'], ['POSTER', 'YOMATE.PRICE_POSTER'],
 ];
+/** C4 (2026-12-29): the examples a coach who never had a credit sees before the packs, with the price of each. */
+export interface FenkoExample {
+  key: 'site' | 'urgent' | 'program';
+  tab: string;
+  ask: string;
+  /** The price key of what it costs (status.prices), and how it is said. */
+  price: string;
+  priceLabel: string;
+}
+export const FENKO_EXAMPLES: FenkoExample[] = [
+  { key: 'site', tab: 'YOMATE.EXAMPLE_TAB_SITE', ask: 'YOMATE.EXAMPLE_SITE_ASK', price: 'WEBSITE_CREATE',
+    priceLabel: 'YOMATE.CREDITS' },
+  { key: 'urgent', tab: 'YOMATE.EXAMPLE_TAB_URGENT', ask: 'YOMATE.EXAMPLE_URGENT_ASK', price: 'MESSAGE',
+    priceLabel: 'YOMATE.MESSAGE_PRICE' },
+  { key: 'program', tab: 'YOMATE.EXAMPLE_TAB_PROGRAM', ask: 'YOMATE.EXAMPLE_PROGRAM_ASK', price: 'PROGRAM',
+    priceLabel: 'YOMATE.CREDITS' },
+];
+
 /** After this, the chat stops waiting and tells the coach to come back. */
 // 2026-12-27: a long website is written piece by piece. Audit 2026-12-28: past the server's 10 minutes (it then
 // gives the answer up), so the chat never stops waiting while Fenko still writes.
@@ -140,6 +160,7 @@ export class YoMateChatComponent implements OnDestroy {
   private readonly subscriptionState = inject(CoachSubscriptionStateService);
   /** « Montre-moi » (2026-12-28): the free guides, offered while the coach types and in Fenko's answers. */
   readonly showMe = inject(ShowMeService);
+  private readonly featureSwitches = inject(FeatureSwitchService);
 
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
@@ -215,6 +236,8 @@ export class YoMateChatComponent implements OnDestroy {
     };
     const brand: FenkoItem[] = [
       { label: 'YOMATE.ITEM_SITE', text: 'YOMATE.SUGGEST_SITE', price: price('WEBSITE_CREATE') },
+      // 2026-12-29: one part of the site only, cheaper than the whole site again
+      { label: 'YOMATE.ITEM_SITE_PART', text: 'YOMATE.SUGGEST_SITE_PART', price: price('WEBSITE_PART') },
       { label: 'YOMATE.ITEM_BRANDING', text: 'YOMATE.SUGGEST_BRANDING', price: price('BRANDING') },
       { label: 'YOMATE.ITEM_CONTACT_FORM', text: 'YOMATE.SUGGEST_CONTACT_FORM', price: price('CONTACT_FORM') },
     ];
@@ -376,6 +399,27 @@ export class YoMateChatComponent implements OnDestroy {
   /** A new coach who never had a credit (2026-12-28): a welcome and the packs, never "your credits are all used". */
   get firstTime(): boolean {
     return this.noCredits && !!this.status?.firstTime;
+  }
+
+  /**
+   * C4 « montrer avant de vendre » (2026-12-29): a coach who never had a credit first sees what Fenko makes (a site,
+   * what is urgent today, a program), each with its price, then « Acheter des crédits ». Still no free credit.
+   */
+  readonly examples = FENKO_EXAMPLES;
+  example: FenkoExample = FENKO_EXAMPLES[0];
+
+  examplePrice(example: FenkoExample): number | null {
+    return this.status?.prices?.[example.price] ?? null;
+  }
+
+  /** « Mon site en 5 minutes » is free (no AI, no credit): offered while the website is on. */
+  get freeSiteOn(): boolean {
+    return this.featureSwitches.isOn('feature.website');
+  }
+
+  openFreeSite(): void {
+    this.close();
+    this.router.navigate(['/websites/create'], { queryParams: { assistant: 'start' } });
   }
 
   /** The cost of a message, shown under the box. */

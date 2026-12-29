@@ -267,9 +267,14 @@
 
         <!-- THEME + DESIGN -->
         <section *ngIf="activeSection === 'theme'">
-          <header class="wb-panel__head">
-            <h2>{{ 'WB_SECTION_THEME' | translate }}</h2>
-            <p>{{ 'WB_THEME_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'WB_SECTION_THEME' | translate }}</h2>
+              <p>{{ 'WB_THEME_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_LOOK"></app-fenko-ask-button>
           </header>
 
           <div class="wb-presets">
@@ -490,9 +495,14 @@
 
         <!-- PROFILE -->
         <section *ngIf="activeSection === 'profile'">
-          <header class="wb-panel__head">
-            <h2>{{ 'PROFILE' | translate }}</h2>
-            <p>{{ 'WB_PROFILE_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'PROFILE' | translate }}</h2>
+              <p>{{ 'WB_PROFILE_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_TOP"></app-fenko-ask-button>
           </header>
           <div class="wb-photo">
             <div class="wb-photo__image" [style.backgroundImage]="cssImage(profile.image)">
@@ -573,9 +583,14 @@
 
         <!-- DESCRIPTION -->
         <section *ngIf="activeSection === 'description'">
-          <header class="wb-panel__head">
-            <h2>{{ 'DESCRIPTION' | translate }}</h2>
-            <p>{{ 'DESCRIPTION_BLOCKS_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'DESCRIPTION' | translate }}</h2>
+              <p>{{ 'DESCRIPTION_BLOCKS_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_ABOUT"></app-fenko-ask-button>
           </header>
 
           <div class="wb-empty" *ngIf="!descriptionBlocks.length">
@@ -611,9 +626,14 @@
 
         <!-- STATS -->
         <section *ngIf="activeSection === 'stats'">
-          <header class="wb-panel__head">
-            <h2>{{ 'WB_SECTION_STATS' | translate }}</h2>
-            <p>{{ 'WB_STATS_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'WB_SECTION_STATS' | translate }}</h2>
+              <p>{{ 'WB_STATS_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_STATS"></app-fenko-ask-button>
           </header>
           <div class="wb-empty" *ngIf="!stats.length"><i-feather name="bar-chart-2"></i-feather><span>{{ 'WB_STATS_EMPTY' | translate }}</span></div>
           <div class="wb-item wb-item--stat" *ngFor="let stat of stats; let i = index; trackBy: trackByIndex">
@@ -634,9 +654,14 @@
 
         <!-- SERVICES -->
         <section *ngIf="activeSection === 'services'">
-          <header class="wb-panel__head">
-            <h2>{{ 'SERVICES' | translate }}</h2>
-            <p>{{ 'WB_SERVICES_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'SERVICES' | translate }}</h2>
+              <p>{{ 'WB_SERVICES_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_SERVICES"></app-fenko-ask-button>
           </header>
           <div class="wb-label">{{ 'WB_SECTION_SHAPE' | translate }}</div>
           <div class="wb-options wb-options--shape">
@@ -796,9 +821,14 @@
 
         <!-- QUESTIONS (lot 2) -->
         <section *ngIf="activeSection === 'faq'">
-          <header class="wb-panel__head">
-            <h2>{{ 'WB_SECTION_FAQ' | translate }}</h2>
-            <p>{{ 'WB_FAQ_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'WB_SECTION_FAQ' | translate }}</h2>
+              <p>{{ 'WB_FAQ_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_FAQ"></app-fenko-ask-button>
           </header>
           <div class="wb-faq-suggest" *ngIf="canAddFaq && unusedFaqSuggestions.length">
             <span class="wb-label">{{ 'WB_FAQ_SUGGESTIONS' | translate }}</span>
@@ -831,9 +861,14 @@
 
         <!-- SOCIAL LINKS -->
         <section *ngIf="activeSection === 'social'">
-          <header class="wb-panel__head">
-            <h2>{{ 'WB_SECTION_SOCIAL' | translate }}</h2>
-            <p>{{ 'WB_SOCIAL_HINT' | translate }}</p>
+          <header class="wb-panel__head wb-panel__head--fenko">
+            <div>
+              <h2>{{ 'WB_SECTION_SOCIAL' | translate }}</h2>
+              <p>{{ 'WB_SOCIAL_HINT' | translate }}</p>
+            </div>
+            <!-- Fenko (2026-12-29): change only this part of the site, not the whole site again. -->
+            <app-fenko-ask-button *ngIf="hasSavedSite || assistantApplied" label="YOMATE.ASK_SITE_PART"
+              request="YOMATE.SUGGEST_SITE_PART_LINKS"></app-fenko-ask-button>
           </header>
           <div class="wb-grid-2">
             <div class="wb-field">
