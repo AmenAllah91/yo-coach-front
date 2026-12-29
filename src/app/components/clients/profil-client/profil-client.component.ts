@@ -35,7 +35,7 @@ import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { CoachDashboardService } from 'app/service/coach-dashboard.service';
 import { ClientGlance, GlanceReason, adherenceLevel, adherenceTrend, daysSince, glanceReasons } from 'app/template/client-glance';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
-import { ClientLimits, ClientProfileSaved, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
+import { ClientLimits, ClientProfileSaved, ClientSection, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
 import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
@@ -729,6 +729,20 @@ export class ProfilClientComponent implements OnDestroy {
         this.toastService.error(this.translate.instant('CLIENT_LIMITS_SAVE_ERROR'));
       },
     });
+  }
+
+  /** Fiche client D5 (2026-12-29): « Nutrition · Photos de progression », the parts off for this client; '' none. */
+  get hiddenSectionsText(): string {
+    const hidden = this.clientFormer ? [] : this.sheet?.hiddenSections || [];
+    const keys: Record<string, string> = {
+      NUTRITION: 'CLIENT_SECTION_NUTRITION', TASKS: 'CLIENT_SECTION_TASKS', PHOTOS: 'CLIENT_SECTION_PHOTOS',
+    };
+    return hidden.filter((s) => keys[s]).map((s) => this.translate.instant(keys[s])).join(' · ');
+  }
+
+  onSectionsSaved(hidden: ClientSection[]): void {
+    if (!this.sheet) return;
+    this.sheet = { ...this.sheet, hiddenSections: hidden };
   }
 
   /** The coach corrected the profile (lot B): the header, the weight card and the panel show it at once. */

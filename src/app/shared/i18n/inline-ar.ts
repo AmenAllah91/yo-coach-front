@@ -825,4 +825,11 @@ export const INLINE_AR: Readonly<Record<string, string>> = {
   "Fenko looks back on": "يراجع Fenko",
   "Last {0} weeks": "آخر {0} أسابيع",
   "Nothing is sent to the client: you reread first.": "لا يُرسل أي شيء إلى العميل: تراجع أنت أولاً.",
+  "In the client’s app": "في تطبيق العميل",
+  "Off: the client no longer sees it": "متوقّف: لم يعد العميل يراه",
+  "Seen by the client": "يراه العميل",
+  "Nothing is deleted: switched back on, everything comes back. The reminders of a part turned off stop too.": "لا يُحذف أي شيء: عند إعادة التشغيل يعود كل شيء. وتتوقّف أيضاً تذكيرات الجزء المتوقّف.",
+  "The change was not saved. Try again.": "لم يُحفظ التغيير. حاول مرة أخرى.",
+  "Tasks and habits": "المهام والعادات",
+  "Progress photos": "صور التقدّم",
 };
