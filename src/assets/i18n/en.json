@@ -8778,7 +8778,7 @@
     "CARD_KICKER": "New · Fenko",
     "CARD_TITLE": "Your assistant, right inside YoCoach",
     "CARD_TEXT": "Talk to Fenko like to a colleague: it tells you what is urgent with your clients and prepares your programs, meal plans, questionnaires and website.",
-    "CARD_OPEN": "Talk to Fenko",
+    "CARD_OPEN": "Ask Fenko",
     "CREDITS": "{{count}} credits",
     "CREDITS_UNLIMITED": "Unlimited credits",
     "CREDITS_MONTH": "{{count}} this month (back on {{date}})",
