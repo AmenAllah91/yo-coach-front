@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -9,6 +10,8 @@ import { allIcons } from 'angular-feather/icons';
 import { YoMateService } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
+import type { CoachSubscriptionState } from 'app/models/coach-subscription-state.model';
 import { ShowMeService } from './show-me.service';
 import { ShowMePanelComponent } from './show-me-panel.component';
 import { ShowMeTourComponent } from './show-me-tour.component';
@@ -29,6 +32,13 @@ describe('« Montre-moi » (guides of the site)', () => {
   const added: HTMLElement[] = [];
   /** The admin's switches that are off in a test. */
   let switchedOff: string[] = [];
+  /** The coach's subscription in a test (2026-12-29): what the offer includes, an invited coach... */
+  let billing: {
+    snapshot: Partial<CoachSubscriptionState> | null; noSubscription: boolean;
+    states$: Observable<null>; getState: () => Observable<null>;
+  };
+  /** An assistant's rights in a team space (« EDIT » when not said). */
+  let levels: Record<string, string>;
 
   /** An element of the page (the menu, a button), placed where the test wants it. */
   function put(html: string): HTMLElement {
@@ -42,6 +52,9 @@ describe('« Montre-moi » (guides of the site)', () => {
 
   beforeEach(async () => {
     switchedOff = [];
+    // states$ / getState: read by the « write » buttons of the empty block (WriteActionDirective).
+    billing = { snapshot: null, noSubscription: false, states$: of(null), getState: () => of(null) };
+    levels = {};
     teamSpace = { isTeamSpace: signal(false) };
     fenko = { open: signal(false), available: signal(true), openChat: jasmine.createSpy('openChat') };
     await TestBed.configureTestingModule({
@@ -58,8 +71,12 @@ describe('« Montre-moi » (guides of the site)', () => {
         {
           provide: TeamSpaceService,
           // me / ownerId: read by the « write » buttons (WriteActionDirective) of the empty block.
-          useValue: { isTeamSpace: () => teamSpace.isTeamSpace(), me: signal(null), ownerId: signal(null), canEdit: () => true },
+          useValue: {
+            isTeamSpace: () => teamSpace.isTeamSpace(), me: signal(null), ownerId: signal(null), canEdit: () => true,
+            level: (module: string) => levels[module] ?? 'EDIT',
+          },
         },
+        { provide: CoachSubscriptionStateService, useValue: billing },
         { provide: FeatureSwitchService, useValue: { isOn: (key: string) => !switchedOff.includes(key) } },
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -138,6 +155,52 @@ describe('« Montre-moi » (guides of the site)', () => {
       expect(show.isAvailable(show.guide('client-payments')!)).toBeTrue();
       switchedOff = ['feature.client_payments'];
       expect(show.isAvailable(show.guide('client-payments')!)).toBeFalse();
+    });
+
+    it('a guide goes with its feature: the offer, the admin, the team, Fenko (2026-12-29)', async () => {
+      const here = (id: string) => show.isAvailable(show.guide(id)!);
+      put('<a data-guide="menu:/forms" style="position:fixed;left:0;top:300px;width:80px;height:30px">Questionnaires</a>');
+      put('<a data-guide="menu:/nutrition/plans" style="position:fixed;left:0;top:340px;width:80px;height:30px">Plans</a>');
+      // The offer without the questionnaires: the menu keeps the page with a padlock, the guide goes.
+      expect(here('create-questionnaire')).toBeTrue();
+      billing.snapshot = { features: [{ code: 'feature.checkins', allowed: false }] };
+      expect(here('create-questionnaire')).toBeFalse();
+      expect(here('create-meal-plan')).toBeTrue();
+      // The referral: turned off by the admin, out of the offer, its program closed.
+      billing.snapshot = {};
+      expect(here('refer-coach')).toBeTrue();
+      switchedOff = ['feature.referral'];
+      expect(here('refer-coach')).toBeFalse();
+      switchedOff = [];
+      billing.snapshot = { features: [{ code: 'feature.referral', allowed: false }] };
+      expect(here('refer-coach')).toBeFalse();
+      billing.snapshot = { referralProgramAvailable: false };
+      expect(here('refer-coach')).toBeFalse();
+      // No place for an assistant in the offer: no guide to add one.
+      billing.snapshot = { features: [{ code: 'feature.team_seats', kind: 'QUANTITY', allowed: true, limit: 0 }] };
+      expect(here('add-team-member')).toBeFalse();
+      billing.snapshot = { features: [{ code: 'feature.team_seats', kind: 'QUANTITY', allowed: true, limit: 2 }] };
+      expect(here('add-team-member')).toBeTrue();
+      // A coach invited by YoCoach (no offer, no invoice); an account without subscription (no referral either).
+      expect(here('choose-plan')).toBeTrue();
+      expect(here('pay-invoice')).toBeTrue();
+      billing.snapshot = { complimentary: true };
+      expect(here('choose-plan')).toBeFalse();
+      expect(here('pay-invoice')).toBeFalse();
+      billing.snapshot = null;
+      billing.noSubscription = true;
+      expect(here('choose-plan')).toBeFalse();
+      expect(here('refer-coach')).toBeFalse();
+      // Fenko off: no guide to ask Fenko.
+      expect(here('ask-fenko')).toBeTrue();
+      fenko.available.set(false);
+      expect(here('ask-fenko')).toBeFalse();
+      // An assistant who may only read the nutrition: no guide that changes it.
+      teamSpace.isTeamSpace.set(true);
+      levels = { NUTRITION: 'READ' };
+      expect(here('create-meal-plan')).toBeFalse();
+      levels = {};
+      expect(here('create-meal-plan')).toBeTrue();
     });
 
     it('closes when Fenko opens', async () => {
@@ -312,6 +375,14 @@ describe('« Montre-moi » (guides of the site)', () => {
       await show.show('assign-program', 'c42');
       expect(navigate).toHaveBeenCalledWith(['/clients/profil-client', 'c42'], { queryParams: { tab: 'workouts' } });
       expect(show.tour()?.steps[0].target).toBe('client.assign-workout');
+    });
+
+    it('Fenko\'s guide starts where the coach is, on Fenko\'s round (2026-12-29)', async () => {
+      await router.navigateByUrl('/chat');
+      put('<button data-guide="fenko.open" style="position:fixed;right:20px;top:10px;width:40px;height:40px">Fenko</button>');
+      await show.show('ask-fenko');
+      expect(router.url).toBe('/chat');
+      expect(show.tour()?.steps[0].target).toBe('fenko.open');
     });
 
     it('a page outside the menu opens directly', async () => {

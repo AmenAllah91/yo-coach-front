@@ -1,14 +1,18 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { YoMateService } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
-import { FeatureSwitchService } from 'app/service/feature-switch.service';
+import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
+import { CoachSubscriptionStateService, featureLocked } from 'app/service/coach-subscription-state.service';
 import { environment } from '@env/environment';
 import { ROUTES } from 'app/template/layout/sidebar/sidebar-items';
-import type { ShowMeGuide, ShowMeLang, ShowMeSource, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
-import { fillLabels, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps } from './show-me.rules';
+import type { ShowMeGuide, ShowMeLang, ShowMeNeed, ShowMeSource, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
+import { type ShowMeHere, fillLabels, guideOpen, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps } from './show-me.rules';
+
+/** The number of assistants of the offer (a plan feature with a quantity; 0 = no team). */
+const TEAM_SEATS = 'feature.team_seats';
 
 /** What a guide on screen tells the server (2026-12-29), for the admin's figures. */
 export type ShowMeEvent = 'START' | 'STEP' | 'MISSING' | 'DONE' | 'CLOSE';
@@ -30,6 +34,9 @@ export class ShowMeService {
   private readonly switches = inject(FeatureSwitchService);
   /** Optional: a page (or a test) without the server's client only sends no figures. */
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly injector = inject(Injector);
+  /** The coach's subscription (taken when first needed: a test without the server's client then has none). */
+  private billing: CoachSubscriptionStateService | null | undefined;
 
   /** Every guide, loaded the first time they are needed (their own small file). */
   readonly guides = signal<ShowMeGuide[]>([]);
@@ -85,13 +92,52 @@ export class ShowMeService {
   }
 
   /**
-   * The guide can be done here: its page is in the left menu now (the menu already hides what the admin's switches, the
-   * coach's settings or a team space close), and a page of the account owner is not offered in a team space.
+   * The guide can be done here (2026-12-29, show-me.rules.ts guideOpen): not turned off by the admin, in the coach's
+   * offer, allowed to the assistant in a team space, and its page in the left menu now (the menu already hides what the
+   * switches, the coach's settings or a team space close).
    */
   isAvailable(guide: ShowMeGuide): boolean {
-    if (guide.ownerOnly && this.teamSpace.isTeamSpace()) return false;
-    if (guide.feature && !this.switches.isOn(guide.feature)) return false;
-    return guide.noMenu || !!document.querySelector(`[data-guide~="menu:${guide.route}"]`);
+    return guideOpen(guide, this.here());
+  }
+
+  private here(): ShowMeHere {
+    const subscription = this.subscription();
+    const state = subscription?.snapshot ?? null;
+    const has = (need: ShowMeNeed): boolean => {
+      switch (need) {
+        // A coach invited by YoCoach has no offer, no price and no invoice; an account without subscription neither.
+        case 'billing':
+          return !subscription?.noSubscription && state?.complimentary !== true;
+        // As the referral card of the menu: the program open in YoSales, an account with a subscription.
+        case 'referral':
+          return !subscription?.noSubscription && state?.referralProgramAvailable !== false;
+        case 'team-seats': {
+          const seats = (state?.features ?? []).find((f) => f.code === TEAM_SEATS);
+          return !seats || (seats.allowed && seats.limit !== 0);
+        }
+        case 'fenko':
+          return this.fenkoHere();
+      }
+    };
+    return {
+      teamSpace: this.teamSpace.isTeamSpace(),
+      level: (module) => this.teamSpace.level(module),
+      switchOn: (code) => this.switches.isOn(code as FeatureSwitchCode),
+      planLocked: (code) => featureLocked(state, code),
+      has,
+      inMenu: (route) => !!document.querySelector(`[data-guide~="menu:${route}"]`),
+    };
+  }
+
+  private subscription(): CoachSubscriptionStateService | null {
+    if (this.billing === undefined) {
+      try {
+        this.billing = this.injector.get(CoachSubscriptionStateService, null);
+      } catch {
+        this.billing = null;
+      }
+    }
+    return this.billing;
   }
 
   available(): ShowMeGuide[] {
@@ -140,7 +186,7 @@ export class ShowMeService {
     const steps = tourSteps(guide, { url: this.router.url, clientId: forClient });
     if (forClient) {
       await this.router.navigate(['/clients/profil-client', forClient], { queryParams: { tab: guide.clientTab } });
-    } else if (!steps[0]?.menu && (guide.noMenu || pathOf(this.router.url) !== pathOf(guide.route))) {
+    } else if (!steps[0]?.menu && !guide.anywhere && (guide.noMenu || pathOf(this.router.url) !== pathOf(guide.route))) {
       await this.openPage(guide);
     }
     const previous = this.tour();

@@ -58,7 +58,7 @@
             <button type="button" class="link" (click)="open('RULES')">{{ 'REFERRAL_PAGE.READ_RULES' | translate:{ version: rules?.currentVersion } }}</button></span>
         </label>
         <div class="actions">
-          <button type="button" class="btn-primary" [disabled]="!accepted || activating" (click)="activate()">
+          <button data-guide="referral.activate" type="button" class="btn-primary" [disabled]="!accepted || activating" (click)="activate()">
             {{ (activating ? 'REFERRAL_PAGE.ACTIVATING' : 'REFERRAL_PAGE.ACTIVATE') | translate }}
           </button>
           <a *ngIf="activationError && state.availability === 'COACH_READ_ONLY'" routerLink="/subscription" class="link">{{ 'REFERRAL_PAGE.REACTIVATE_SUBSCRIPTION' | translate }}</a>
@@ -100,7 +100,7 @@
             <p class="muted">{{ 'REFERRAL_PAGE.LINK_TEXT' | translate:{ days: state.trackingDays } }}</p>
             <div class="link-row">
               <div class="link-box"><i-feather name="link"></i-feather><span>{{ shortLink }}</span></div>
-              <button type="button" class="btn-primary" (click)="copy('LINK')">
+              <button data-guide="referral.copy-link" type="button" class="btn-primary" (click)="copy('LINK')">
                 <i-feather name="copy"></i-feather> {{ (copied === 'LINK' ? 'REFERRAL_PAGE.COPIED' : 'REFERRAL_PAGE.COPY_LINK') | translate }}
               </button>
             </div>
