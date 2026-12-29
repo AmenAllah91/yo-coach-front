@@ -7,11 +7,13 @@ import { ConfirmDialogService } from 'app/shared/components/confirm-dialog/confi
 import { ToastService } from 'app/service/toast.service';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { TeamSpaceService } from 'app/service/team-space.service';
+import { ClientLimits, ClientSheetService } from 'app/service/client-sheet.service';
 
 /**
- * Profile dashboard, right column: the coach's private notes on this client (2026-11-18), the pinned ones first (shown
- * under the header too, fiche client lot B 2026-12-29), then newest first.
- * « Douleur au genou gauche, éviter les squats lourds ». Never shown to the client.
+ * Profile dashboard, right column: what the coach keeps in mind about this client, never shown to the client.
+ * On top, « Blessures et limites » (one text, fiche client lot B; moved here from under the header on 2026-12-29 so the
+ * header stays light): Fenko, ChatGPT / Claude and the program generator read it. Then the private notes
+ * (2026-11-18), the pinned ones first, then newest first.
  */
 @Component({
   selector: 'app-client-notes',
@@ -27,6 +29,36 @@ import { TeamSpaceService } from 'app/service/team-space.service';
           <small><i class="fas fa-lock"></i> {{ 'CLIENT_NOTES_PRIVATE' | translate }}</small>
         </span>
       </header>
+
+      <!-- « Blessures et limites »: shown once the client's sheet is read; an empty one only to whom may write it. -->
+      <div class="limits" *ngIf="limits !== undefined && (limitsText || canEditLimits)" [class.is-empty]="!limitsText"
+           [class.is-editing]="limitsEditing" data-test="client-limits">
+        <i class="fas fa-triangle-exclamation limits__icon" aria-hidden="true"></i>
+        <ng-container *ngIf="!limitsEditing; else limitsForm">
+          <p class="limits__text">
+            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
+            <span *ngIf="limitsText; else noLimits">{{ limitsText }}</span>
+            <ng-template #noLimits><span class="limits__none">{{ 'CLIENT_LIMITS_NONE' | translate }}</span></ng-template>
+            <small *ngIf="limitsFromSignup">{{ 'CLIENT_LIMITS_FROM_SIGNUP' | translate }}</small>
+          </p>
+          <button type="button" class="limits__btn" *ngIf="canEditLimits" (click)="startLimitsEdit()">
+            {{ (limitsText ? 'EDIT' : 'CLIENT_LIMITS_ADD') | translate }}
+          </button>
+        </ng-container>
+        <ng-template #limitsForm>
+          <form class="notes-new limits__form" (ngSubmit)="saveLimits()">
+            <strong>{{ 'CLIENT_LIMITS_TITLE' | translate }}</strong>
+            <textarea name="clientLimits" rows="2" [(ngModel)]="limitsDraft" [maxlength]="limitsMaxLength"
+                      [placeholder]="'CLIENT_LIMITS_PLACEHOLDER' | translate" [attr.aria-label]="'CLIENT_LIMITS_TITLE' | translate"
+                      (keydown.control.enter)="saveLimits()" (keydown.meta.enter)="saveLimits()"></textarea>
+            <small>{{ 'CLIENT_LIMITS_HINT' | translate }}</small>
+            <div class="notes-new__bar">
+              <button type="button" class="notes-ghost" (click)="limitsEditing = false">{{ 'CANCEL' | translate }}</button>
+              <button type="submit" class="notes-btn" [disabled]="limitsSaving">{{ 'SAVE' | translate }}</button>
+            </div>
+          </form>
+        </ng-template>
+      </div>
 
       <!-- Audit équipe 2026-12-28: Notes in « Lecture » for an assistant = the field is off, and says why. -->
       <form class="notes-new" (ngSubmit)="add()">
@@ -87,8 +119,16 @@ import { TeamSpaceService } from 'app/service/team-space.service';
 })
 export class ClientNotesComponent implements OnChanges {
   @Input({ required: true }) clientId = '';
-  /** Every change of the list (read, added, edited, pinned, deleted): the profile shows the pinned ones on top. */
-  @Output() notesChange = new EventEmitter<ClientNote[]>();
+  /** The client's « Blessures et limites »: null none, undefined not read yet (nothing shown, nothing to add). */
+  @Input() limits: ClientLimits | null | undefined = undefined;
+  /** Same hands as the notes; an archived or former client is read only (decided by the profile). */
+  @Input() canEditLimits = false;
+  /** Saved: the profile keeps it for the program generator (null: cleared). */
+  @Output() limitsChange = new EventEmitter<ClientLimits | null>();
+  limitsEditing = false;
+  limitsDraft = '';
+  limitsSaving = false;
+  readonly limitsMaxLength = 1000;
   /** The note being pinned or unpinned. */
   pinning: string | null = null;
 
@@ -115,7 +155,43 @@ export class ClientNotesComponent implements OnChanges {
     private confirm: ConfirmDialogService,
     private toast: ToastService,
     private translate: TranslateService,
+    private sheets: ClientSheetService,
   ) {}
+
+  get limitsText(): string {
+    return (this.limits?.text || '').trim();
+  }
+
+  get limitsFromSignup(): boolean {
+    return !!this.limits?.fromSignup && !!this.limitsText;
+  }
+
+  startLimitsEdit(): void {
+    if (!this.canEditLimits) return;
+    this.limitsDraft = this.limitsText;
+    this.limitsEditing = true;
+  }
+
+  /** An empty text clears it for good (the signup answer does not come back). */
+  saveLimits(): void {
+    const clientId = this.clientId;
+    if (!this.canEditLimits || this.limitsSaving || !clientId) return;
+    this.limitsSaving = true;
+    this.sheets.setLimits(clientId, this.limitsDraft.trim()).subscribe({
+      next: (saved) => {
+        if (clientId !== this.clientId) return;
+        const limits = saved?.text ? saved : null;
+        this.limits = limits;
+        this.limitsEditing = false;
+        this.limitsSaving = false;
+        this.limitsChange.emit(limits);
+      },
+      error: () => {
+        if (clientId === this.clientId) this.limitsSaving = false;
+        this.toast.error(this.translate.instant('CLIENT_LIMITS_SAVE_ERROR'));
+      },
+    });
+  }
 
   /** Dates in the language of the interface (« 19 nov. 2026 »). */
   get locale(): string {
@@ -142,6 +218,9 @@ export class ClientNotesComponent implements OnChanges {
     // so « Ajouter » can never save it on the wrong client.
     this.notes = [];
     this.draft = '';
+    this.limitsEditing = false;
+    this.limitsDraft = '';
+    this.limitsSaving = false;
     this.editingId = null;
     this.editText = '';
     this.saving = false;
@@ -223,7 +302,7 @@ export class ClientNotesComponent implements OnChanges {
     });
   }
 
-  /** Fiche client lot B (2026-12-29): pinned at the top of the profile; 3 at most (the server says so too). */
+  /** Fiche client lot B (2026-12-29): pinned at the top of the card; 3 at most (the server says so too). */
   togglePin(note: ClientNote): void {
     const clientId = this.clientId;
     if (!this.canChange(note) || this.pinning) return;
@@ -255,7 +334,6 @@ export class ClientNotesComponent implements OnChanges {
       if (a.pinned && b.pinned) return time(b.pinnedAt) - time(a.pinnedAt);
       return time(b.createdAt) - time(a.createdAt);
     });
-    this.notesChange.emit(this.notes);
   }
 
   trackById(_index: number, note: ClientNote): string {

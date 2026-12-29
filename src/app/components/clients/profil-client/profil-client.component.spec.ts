@@ -183,7 +183,7 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
   }
 
   function silenceLoads(c: any): void {
-    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet', 'loadGlance']) {
+    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet']) {
       spyOn(c, name);
     }
   }
@@ -369,8 +369,8 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
 });
 
 /**
- * Fiche client lot B (2026-12-29): « Blessures et limites » on top of the profile (the coach's text, else the signup
- * answer), the pinned notes, the profile corrected by the coach, the client's language for the preview.
+ * Fiche client lot B (2026-12-29): « Blessures et limites » (written in the notes card since 2026-12-29), the profile
+ * corrected by the coach, the client's language for the preview.
  */
 describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
   function page(extra: Record<string, unknown> = {}): any {
@@ -383,7 +383,6 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
         sheet: jasmine.createSpy('sheet').and.callFake((id: string) => (sheets['sheet:' + id] = new Subject<any>())),
         setLimits: jasmine.createSpy('setLimits').and.callFake((id: string) => (sheets['limits:' + id] = new Subject<any>())),
       },
-      clientNotesApi: { notes: jasmine.createSpy('notes').and.returnValue(of([])) },
       teamSpace: { canRead: () => true, canEdit: () => true, isTeamSpace: () => false },
       profileCache: { forget: jasmine.createSpy('forget') },
       toastService: jasmine.createSpyObj('ToastService', ['error']),
@@ -408,40 +407,16 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     expect(c.sheet).toBeNull();
     sheets['sheet:c2'].next(sheetOf('Dos', true));
     expect(c.limitsText).toBe('Dos');
-    expect(c.limitsFromSignup).toBeTrue();
   });
 
-  it('the coach writes the injuries; an empty text clears them for good', () => {
-    const { c, sheets } = page();
+  it('injuries written in the notes card are kept for the AI program; cleared ones too', () => {
+    const { c } = page();
     c.sheet = sheetOf('Genou', true);
-    c.startLimitsEdit();
-    expect(c.limitsDraft).toBe('Genou');
-    c.limitsDraft = '  Genou gauche opéré, pas de sauts ';
-    c.saveLimits();
-    expect(c.clientSheets.setLimits).toHaveBeenCalledWith('c1', 'Genou gauche opéré, pas de sauts');
-    sheets['limits:c1'].next({ text: 'Genou gauche opéré, pas de sauts', updatedAt: '2026-12-29T10:00:00Z', authorName: null, fromSignup: false });
-    expect(c.limitsEditing).toBeFalse();
-    expect(c.limitsText).toBe('Genou gauche opéré, pas de sauts');
-    expect(c.limitsFromSignup).toBeFalse();
-
-    c.startLimitsEdit();
-    c.limitsDraft = '';
-    c.saveLimits();
-    sheets['limits:c1'].next({ text: null, updatedAt: '2026-12-29T11:00:00Z', authorName: null, fromSignup: false });
+    c.onLimitsChanged({ text: 'Genou gauche opéré', updatedAt: '2026-12-29T10:00:00Z', authorName: null, fromSignup: false });
+    expect(c.limitsText).toBe('Genou gauche opéré');
+    c.onLimitsChanged(null);
     expect(c.sheet.limits).toBeNull();
     expect(c.sheet.coachingSince).toBe('2026-03-14');
-  });
-
-  it('a failed save keeps the text being written and says so', () => {
-    const { c, sheets } = page();
-    c.sheet = sheetOf(null);
-    c.startLimitsEdit();
-    c.limitsDraft = 'Épaule';
-    c.saveLimits();
-    sheets['limits:c1'].error({ status: 500 });
-    expect(c.limitsEditing).toBeTrue();
-    expect(c.limitsDraft).toBe('Épaule');
-    expect(c.toastService.error).toHaveBeenCalledWith('CLIENT_LIMITS_SAVE_ERROR');
   });
 
   it('nothing to write for an archived client or an assistant in « Lecture »', () => {
@@ -450,20 +425,12 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     const reader = page({ teamSpace: { canRead: () => true, canEdit: () => false, isTeamSpace: () => true } }).c;
     expect(reader.canEditLimits).toBeFalse();
     expect(reader.canEditProfile).toBeFalse();
-    archived.startLimitsEdit();
-    expect(archived.limitsEditing).toBeFalsy();
   });
 
   it('the profile fields: the head coach only, for an active client that is not the example one', () => {
     expect(page().c.canEditProfile).toBeTrue();
     expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', demo: true } }).c.canEditProfile).toBeFalse();
     expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', formerClient: true } }).c.canEditProfile).toBeFalse();
-  });
-
-  it('the pinned notes follow the notes card', () => {
-    const { c } = page();
-    c.onNotesChanged([{ id: 'a', pinned: true }, { id: 'b' }, { id: 'c', pinned: true }]);
-    expect(c.pinnedNotes.map((n: any) => n.id)).toEqual(['a', 'c']);
   });
 
   it('a corrected profile shows at once and is read again next time', () => {
@@ -505,105 +472,5 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     c.sheet = sheetOf('Genou gauche : pas de sauts');
     c.openClientWorkoutAi();
     expect(open.calls.mostRecent().args[0].injuryOther).toBe('Genou gauche : pas de sauts');
-  });
-});
-
-/**
- * Fiche client lot C (2026-12-29): 4 figures under the name, as in the client list, and why the client is
- * « à surveiller », each reason with its button.
- */
-describe('ProfilClientComponent (en-tête en un coup d\'œil, lot C)', () => {
-  function page(extra: Record<string, unknown> = {}): any {
-    const answers: Record<string, Subject<any>> = {};
-    const c: any = Object.create(ProfilClientComponent.prototype);
-    Object.assign(c, {
-      clientId: 'c1',
-      client: { id: 'c1', clientStatus: 'ACTIVE', firstName: 'Sara' },
-      coachDashboard: {
-        getClientGlance: jasmine.createSpy('getClientGlance').and.callFake((id: string) => (answers[id] = new Subject<any>())),
-      },
-      teamSpace: { canRead: () => true, canEdit: () => true, isTeamSpace: () => false },
-      translate: { instant: (key: string, p?: any) => (p ? key + ' ' + JSON.stringify(p) : key), currentLang: 'fr' },
-      destroy$: new Subject<void>(),
-      ...extra,
-    });
-    return { c, answers };
-  }
-
-  const glance = (more: Record<string, unknown> = {}) => ({
-    clientId: 'c1', lastActivity: new Date().toISOString(), done: 3, planned: 4, rate: 75, previousRate: 40,
-    toReview: 0, nextCheckInAt: null, paymentState: null, paidUntil: null,
-    noProgram: false, expiredProgram: false, inactive: false, inactiveDays: null, overdueCheckIns: 0, lowAdherence: false,
-    ...more,
-  });
-
-  it('shows this client\'s figures, never an answer for the previous one', () => {
-    const { c, answers } = page();
-    c.loadGlance();
-    c.clientId = 'c2';
-    c.loadGlance();
-    answers['c1'].next(glance());
-    expect(c.glance).toBeNull();
-    answers['c2'].next(glance({ clientId: 'c2' }));
-    expect(c.glance.clientId).toBe('c2');
-    expect(c.listLastActivityAt).toBeTruthy();
-  });
-
-  it('the adherence has its colour and its arrow against the 4 weeks before', () => {
-    const { c } = page();
-    c.glance = glance();
-    expect(c.glanceAdherenceShown).toBeTrue();
-    expect(c.glanceAdherenceLevel).toBe('good');
-    expect(c.glanceTrend).toBe('up');
-    c.glance = glance({ planned: null, rate: null });
-    expect(c.glanceAdherenceShown).toBeFalse();
-  });
-
-  it('says what waits in the questionnaires, otherwise the next send', () => {
-    const { c } = page();
-    c.glance = glance({ toReview: 2 });
-    expect(c.glanceCheckinsLabel).toContain('CLIENT_GLANCE_TO_REVIEW_MANY');
-    c.glance = glance({ toReview: 0, nextCheckInAt: '2027-01-04T07:00:00Z' });
-    expect(c.glanceCheckinsLabel).toContain('CLIENT_GLANCE_NEXT_SEND');
-    c.glance = glance({ toReview: 0 });
-    expect(c.glanceCheckinsLabel).toBe('CLIENT_GLANCE_NONE_PLANNED');
-  });
-
-  it('the payment says until when it is paid, or that it ended', () => {
-    const { c } = page();
-    c.glance = glance({ paymentState: 'PAID', paidUntil: '2027-01-10' });
-    expect(c.glancePaymentLabel).toContain('CLIENT_GLANCE_PAID_UNTIL');
-    c.glance = glance({ paymentState: 'EXPIRED', paidUntil: '2026-12-10' });
-    expect(c.glancePaymentLabel).toContain('CLIENT_GLANCE_PAID_ENDED');
-  });
-
-  it('each reason to watch has its button: assign, write, see the questionnaires', () => {
-    const { c, answers } = page();
-    c.openAssignProgramModal = jasmine.createSpy('assign');
-    c.openChatPanel = jasmine.createSpy('chat');
-    c.setTab = jasmine.createSpy('setTab');
-    c.loadGlance();
-    answers['c1'].next(glance({ expiredProgram: true, overdueCheckIns: 1, lowAdherence: true }));
-    expect(c.glanceReasons.map((r: any) => r.key)).toEqual(
-      ['CLIENT_WATCH_CHECKIN_LATE_ONE', 'CLIENT_WATCH_PROGRAM_ENDED', 'CLIENT_WATCH_LOW_ADHERENCE']);
-    c.glanceReasons.forEach((reason: any) => c.glanceAct(reason));
-    expect(c.setTab).toHaveBeenCalledWith('checkins');
-    expect(c.openAssignProgramModal).toHaveBeenCalledWith('WORKOUT');
-    expect(c.openChatPanel).toHaveBeenCalled();
-  });
-
-  it('an assistant without the messages sees the reason without « Écrire »', () => {
-    const { c } = page({ teamSpace: { canRead: (m: string) => m !== 'CHAT', canEdit: () => false, isTeamSpace: () => true } });
-    const write = { key: 'CLIENT_WATCH_LOW_ADHERENCE', action: 'message', actionKey: 'CLIENT_GLANCE_ACT_WRITE' };
-    expect(c.glanceActionOpen(write)).toBeFalse();
-    expect(c.glanceActionOpen({ key: 'CLIENT_WATCH_NO_PROGRAM', action: 'assign', actionKey: 'x' })).toBeFalse();
-  });
-
-  it('an archived client has no reason to watch', () => {
-    const { c, answers } = page({ client: { id: 'c1', clientStatus: 'ARCHIVED' } });
-    Object.defineProperty(c, 'clientArchived', { get: () => true });
-    c.loadGlance();
-    answers['c1'].next(glance({ noProgram: true }));
-    expect(c.glanceReasons).toEqual([]);
   });
 });
