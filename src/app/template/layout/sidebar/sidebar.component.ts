@@ -17,7 +17,7 @@ import { ChatService } from 'app/service/chat.service';
 import { DocumentService } from 'app/service/document.service';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { CoachSubscriptionStateService, FEATURE, featureLocked } from 'app/service/coach-subscription-state.service';
-import { CoachSubscriptionState, isInvitedCoach } from 'app/models/coach-subscription-state.model';
+import { CoachSubscriptionState, invitedAfterLaunch, isInvitedCoach, offeredDaysLeft } from 'app/models/coach-subscription-state.model';
 import { CheckinInboxService } from 'app/service/checkin-inbox.service';
 import { NutritionChoiceSettings, pageHiddenBySettings } from 'app/components/nutrition/choose-plan-type-modal/plan-type-choices';
 import { SupportService } from 'app/service/support.service';
@@ -94,6 +94,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   userRoleKey = 'CLIENT';
   /** Days of free trial left, null when the coach is not in a trial (button hidden). */
   trialDaysLeft: number | null = null;
+  /** 2026-12-29: days of offered access left for an invited coach after the official launch (null otherwise). */
+  offeredDaysLeft: number | null = null;
   /** Free plan (2026-11-10): "2/3 clients" under the upgrade button; null when the coach is not on the free plan. */
   freePlanUsage: { count: number; max: number | null } | null = null;
   readonly checkoutPath = CHECKOUT_PATH;
@@ -242,6 +244,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         const invited = isInvitedCoach(state);
         this.trialDaysLeft =
           !invited && state?.status === 'TRIAL' && state.trialDaysLeft != null ? Math.max(0, state.trialDaysLeft) : null;
+        // After the official launch the invited coach sees, like a trial, the days of offered access left.
+        this.offeredDaysLeft = invitedAfterLaunch(state) ? offeredDaysLeft(state) : null;
         this.freePlanUsage = !invited && state?.freePlan
           ? { count: state.activeClients ?? 0, max: state.maxActiveClients ?? null }
           : null;
@@ -327,7 +331,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /** Upgrade card (2026-12-19): the small line, « Essai gratuit » or « Abonnement gratuit ». */
   get upgradeLabelKey(): string {
+    if (this.trialDaysLeft == null && this.offeredDaysLeft != null) return 'SIDEBAR_OFFERED_ACCESS';
     return this.trialDaysLeft !== null ? 'FREE_TRIAL' : 'FREE_PLAN_LABEL';
+  }
+
+  /** The days counted by the card: the trial, or the offered access after the launch. */
+  get upgradeDaysLeft(): number | null {
+    return SidebarComponent.daysLeft(this);
+  }
+
+  private static daysLeft(card: { trialDaysLeft?: number | null; offeredDaysLeft?: number | null }): number | null {
+    return card.trialDaysLeft ?? card.offeredDaysLeft ?? null;
   }
 
   /**
@@ -335,23 +349,25 @@ export class SidebarComponent implements OnInit, OnDestroy {
    * « 2 / 3 clients »; null without a limit (the card then shows « Abonnement gratuit » alone).
    */
   get upgradeValueKey(): string | null {
-    if (this.trialDaysLeft !== null) {
-      if (this.trialDaysLeft === 0) return 'COACH_TRIAL_ENDED';
-      return this.trialDaysLeft === 1 ? 'SIDEBAR_TRIAL_LAST_DAY' : 'SIDEBAR_TRIAL_DAYS_LEFT';
+    const days = SidebarComponent.daysLeft(this);
+    if (days !== null) {
+      if (days === 0) return this.trialDaysLeft != null ? 'COACH_TRIAL_ENDED' : 'SIDEBAR_OFFERED_ENDED';
+      return days === 1 ? 'SIDEBAR_TRIAL_LAST_DAY' : 'SIDEBAR_TRIAL_DAYS_LEFT';
     }
     return this.freePlanUsage?.max != null ? 'SIDEBAR_FREE_CLIENTS' : null;
   }
 
   /** Upgrade card: share of the free plan's clients used (0–100), null during a trial or without a limit. */
   get upgradeMeter(): number | null {
-    const usage = this.trialDaysLeft === null ? this.freePlanUsage : null;
+    const usage = SidebarComponent.daysLeft(this) === null ? this.freePlanUsage : null;
     if (!usage || usage.max == null || usage.max <= 0) return null;
     return Math.min(100, Math.round((usage.count / usage.max) * 100));
   }
 
   /** Upgrade card in amber: 3 days of trial or less, or every client of the free plan used. */
   get upgradeUrgent(): boolean {
-    if (this.trialDaysLeft !== null) return this.trialDaysLeft <= 3;
+    const days = SidebarComponent.daysLeft(this);
+    if (days !== null) return days <= 3;
     const usage = this.freePlanUsage;
     return !!usage && usage.max != null && usage.count >= usage.max;
   }
