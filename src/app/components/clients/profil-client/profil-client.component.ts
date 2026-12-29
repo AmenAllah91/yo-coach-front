@@ -548,7 +548,7 @@ export class ProfilClientComponent implements OnDestroy {
 
   /** Last day with a workout up to today (client workout dates). */
   get lastWorkoutDate(): Date | null {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const past = (this.client?.workoutDates || [])
       .map((value) => this.safeDate(value))
       .filter((date): date is Date => !!date && this.startOfDay(date).getTime() <= today)
@@ -678,7 +678,10 @@ export class ProfilClientComponent implements OnDestroy {
     if (!clientId) return;
     this.clientSheets.sheet(clientId).pipe(takeUntil(this.destroy$)).subscribe({
       next: (sheet) => {
-        if (clientId === this.clientId) this.sheet = sheet;
+        if (clientId !== this.clientId) return;
+        const coachDay = this.clientToday().getTime();
+        this.sheet = sheet;
+        if (this.clientToday().getTime() !== coachDay) this.refreshClientDay();
       },
       // An older server or a refusal: the header stays as before (no strip).
       error: () => undefined,
@@ -856,11 +859,11 @@ export class ProfilClientComponent implements OnDestroy {
     this.headerWorkout = this.programSchedule.overviewSnapshot('WORKOUT', clientId);
     this.headerNutrition = this.programSchedule.overviewSnapshot('NUTRITION', clientId);
     this.programSchedule.overview('WORKOUT', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerWorkout = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerWorkout = overview)); },
       error: () => {},
     });
     this.programSchedule.overview('NUTRITION', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerNutrition = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerNutrition = overview)); },
       error: () => {},
     });
   }
@@ -1269,7 +1272,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private isToday(date: Date | null | undefined): boolean {
-    return !!date && this.isSameDate(date, this.startOfDay(new Date()));
+    return !!date && this.isSameDate(date, this.clientToday());
   }
 
   get todayWorkoutActivity(): WorkoutActivity | null {
@@ -1358,7 +1361,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   get latestWorkoutActivities(): WorkoutActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.workoutActivities
       .filter(activity =>
         activity.scheduledDate.getTime() <= today &&
@@ -1397,9 +1400,9 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private lastSevenDays<T extends { scheduledDate: Date }>(items: T[]): T[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     // By the calendar, not 6 × 24 h: a day can last 23 or 25 hours when the clocks change.
-    const fromDate = this.startOfDay(new Date());
+    const fromDate = this.clientToday();
     fromDate.setDate(fromDate.getDate() - 6);
     const from = fromDate.getTime();
     return items.filter(item => {
@@ -1425,7 +1428,7 @@ export class ProfilClientComponent implements OnDestroy {
    * only once something is reported (it is not over); « notLogged » is the days the « Non renseigné » filter shows.
    */
   get nutritionWeekSummary(): { logged: number; total: number; notLogged: number } {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const days = this.lastSevenDays(this.nutritionActivities)
       .filter(activity => activity.scheduledDate.getTime() < today || activity.loggedMeals > 0 || activity.status !== 'IN_PROGRESS');
     const notLogged = days.filter(activity => activity.status === 'NOT_LOGGED').length;
@@ -1441,7 +1444,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   get latestNutritionActivities(): NutritionActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.nutritionActivities
       .filter(activity => activity.scheduledDate.getTime() <= today)
       .slice(0, 5);
@@ -1981,7 +1984,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysWorkout(plans: any[]): TodaysWorkout | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.workoutDays || [];
@@ -2050,7 +2053,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysNutrition(plans: any[]): ActiveNutritionPlan | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.mealDays || [];
@@ -2136,6 +2139,46 @@ export class ProfilClientComponent implements OnDestroy {
     // « 2026-12-24 » is that day for the coach, wherever they are (not the day before west of London).
     const date = localDate(value);
     return date ? this.startOfDay(date) : null;
+  }
+
+  /**
+   * Fiche client 2026-12-29 (M4): « aujourd'hui » is the client's own calendar day (sent with the programs' overview,
+   * else from the time zone of the sheet), not the coach's: a client in Canada, in the evening in Tunisia, still has today's session to do. The
+   * coach's day while the sheet is read, or for an unknown zone.
+   */
+  private clientToday(): Date {
+    const now = new Date();
+    // The client's day as the server reads it (the « Programmes » overview, as in the app), else from their zone.
+    const serverDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.headerWorkout?.today || this.headerNutrition?.today || '');
+    if (serverDay) return new Date(Number(serverDay[1]), Number(serverDay[2]) - 1, Number(serverDay[3]));
+    const zone = this.sheet?.timeZone;
+    if (zone) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+          .formatToParts(now);
+        const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+        const year = part('year');
+        const month = part('month');
+        const day = part('day');
+        if (year && month && day) return new Date(year, month - 1, day);
+      } catch {
+        // An unknown zone: the coach's day.
+      }
+    }
+    return this.startOfDay(now);
+  }
+
+  /** An overview arrived: when it says the client is on another day, today's session and meals are chosen again. */
+  private onHeaderOverview(set: () => void): void {
+    const before = this.clientToday().getTime();
+    set();
+    if (this.clientToday().getTime() !== before) this.refreshClientDay();
+  }
+
+  /** The sheet (and the client's time zone) arrived after the programs: today's session and meals are chosen again. */
+  private refreshClientDay(): void {
+    if (this.workoutDashboardLoaded) this.todaysWorkout = this.extractTodaysWorkout(this.assignedWorkoutPrograms);
+    if (this.nutritionDashboardLoaded) this.activeNutritionPlan = this.extractTodaysNutrition(this.assignedNutritionPrograms);
   }
 
   private startOfDay(date: Date): Date {
