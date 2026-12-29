@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
 import { environment } from '@env/environment';
 
 /**
@@ -262,6 +262,52 @@ export class YoMateService {
 
   constructor(private http: HttpClient) {}
 
+  /**
+   * 2026-12-29 (« Fenko est long à s'ouvrir »): the last status read (credits, agreement). The chat opens on it at
+   * once and reads it again behind, instead of an empty window under the site's « Chargement… ».
+   */
+  readonly lastStatus = signal<YoMateStatus | null>(null);
+  private statusAt = 0;
+  /** The status being asked: everyone asking at the same time shares this one call. */
+  private statusCall: Observable<YoMateStatus> | null = null;
+  /** The coach said « Accepter » on this page: a status read before it was kept must not bring the agreement back. */
+  private agreedHere = false;
+  /** The list asked before the click (the mouse over Fenko's round), kept a short while for the opening. */
+  private warmList: { at: number; call: Observable<YoMateSummary[]> } | null = null;
+  /** False while the chat keeps a conversation on screen: the opening then needs no list. Set by the chat. */
+  listWanted = true;
+
+  /**
+   * 2026-12-29: asks before the click what the opening needs, quietly: the status (the page is calm, or the mouse
+   * comes over Fenko's round), and with {@code withList} the list of conversations (only when the coach is about to
+   * click: the last one comes back at the opening). Nothing is asked again within a minute.
+   */
+  warmUp(withList = false): void {
+    if (this.open()) return;
+    if (!this.statusCall && (!this.lastStatus() || Date.now() - this.statusAt > WARM_MS)) {
+      this.status().subscribe({ error: () => {} });
+    }
+    if (withList && this.listWanted && (!this.warmList || Date.now() - this.warmList.at > WARM_MS)) {
+      const call = this.list().pipe(shareReplay(1));
+      call.subscribe({ error: () => {} });
+      this.warmList = { at: Date.now(), call };
+    }
+  }
+
+  /** The list {@link warmUp} asked less than a minute ago (given once), else null: the opening asks it then. */
+  takeWarmList(): Observable<YoMateSummary[]> | null {
+    const warm = this.warmList;
+    this.warmList = null;
+    return warm && Date.now() - warm.at < WARM_MS ? warm.call : null;
+  }
+
+  private remember(status: YoMateStatus): YoMateStatus {
+    const kept = this.agreedHere && status && status.agreed === false ? { ...status, agreed: true } : status;
+    this.lastStatus.set(kept);
+    this.statusAt = Date.now();
+    return kept;
+  }
+
   openChat(suggestion = '', place: YoMatePlaceInput | null = null): void {
     if (suggestion) this.draft.set(suggestion);
     this.place.set(place);
@@ -290,13 +336,30 @@ export class YoMateService {
       { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
   }
 
+  /**
+   * The credits and the agreement. 2026-12-29: quiet (no « Chargement… » over the whole site: the chat shows its
+   * own), one call shared by all who ask at the same time, kept in {@link lastStatus}.
+   */
   status(): Observable<YoMateStatus> {
-    return this.http.get<YoMateStatus>(`${this.base}/status`);
+    if (!this.statusCall) {
+      this.statusCall = this.http.get<YoMateStatus>(`${this.base}/status`, QUIET).pipe(
+        map((status) => this.remember(status)),
+        finalize(() => (this.statusCall = null)),
+        shareReplay(1),
+      );
+    }
+    return this.statusCall;
   }
 
-  /** The coach accepts, once, that Fenko sends what it needs to the AI provider (audit 2026-12-28). */
+  /**
+   * The coach accepts, once, that Fenko sends what it needs to the AI provider (audit 2026-12-28). 2026-12-29: quiet
+   * too; the chat shows Fenko at once and this keeps the « oui » behind.
+   */
   agree(): Observable<YoMateStatus> {
-    return this.http.post<YoMateStatus>(`${this.base}/agreement`, { from: 'site' }, { headers: { 'X-Skip-Toast': 'true' } });
+    return this.http.post<YoMateStatus>(`${this.base}/agreement`, { from: 'site' }, QUIET).pipe(
+      tap(() => (this.agreedHere = true)),
+      map((status) => this.remember(status)),
+    );
   }
 
   /** Credits offered by YoCoach that the coach has not celebrated yet (2026-12-27). */
@@ -381,6 +444,9 @@ export class YoMateService {
 }
 
 const QUIET = { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } };
+
+/** 2026-12-29: what {@link YoMateService.warmUp} asked is used for a minute. */
+const WARM_MS = 60_000;
 
 /** The page sent with a message: its kind and id only (2026-12-29). */
 function placeOf(place?: YoMatePlaceInput | null): { place?: { kind: string; id: string } } {
