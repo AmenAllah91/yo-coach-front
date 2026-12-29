@@ -11,7 +11,13 @@ export interface ClientNote {
   updatedAt?: string;
   /** Who wrote it (team of coaches, 2026-12-28): empty = the head coach; otherwise the assistant's account id. */
   authorId?: string | null;
+  /** Kept at the top of the client's profile (fiche client lot B, 2026-12-29); 3 at most per client. */
+  pinned?: boolean;
+  pinnedAt?: string | null;
 }
+
+/** Pinned notes of one client: 3 at most (the server answers 400 MAX_PINNED beyond). */
+export const MAX_PINNED_NOTES = 3;
 
 /**
  * Private notes of the coach on his clients (2026-11-18). Never shown to the client. The labels (étiquettes) were
@@ -35,6 +41,11 @@ export class ClientNotesService {
 
   updateNote(noteId: string, text: string): Observable<ClientNote> {
     return this.http.put<ClientNote>(`${this.baseUrl}/client-notes/${encodeURIComponent(noteId)}`, { text }, { headers: this.quiet });
+  }
+
+  /** Fiche client lot B (2026-12-29): pins the note at the top of the profile, or unpins it. */
+  pinNote(noteId: string, pinned: boolean): Observable<ClientNote> {
+    return this.http.put<ClientNote>(`${this.baseUrl}/client-notes/${encodeURIComponent(noteId)}/pin`, { pinned }, { headers: this.quiet });
   }
 
   deleteNote(noteId: string): Observable<void> {

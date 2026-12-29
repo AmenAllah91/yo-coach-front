@@ -183,7 +183,7 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
   }
 
   function silenceLoads(c: any): void {
-    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins']) {
+    for (const name of ['loadHeaderOverviews', 'loadBodyMeasurements', 'loadDashboardPrograms', 'loadTabData', 'prefetchCheckins', 'loadSheet']) {
       spyOn(c, name);
     }
   }
@@ -365,5 +365,128 @@ describe('ProfilClientComponent (changing client, errors, assign after create)',
 
     c.closeScheduledDelete();
     expect(c.scheduledDeleteError).toBeNull();
+  });
+});
+
+/**
+ * Fiche client lot B (2026-12-29): « Blessures et limites » on top of the profile (the coach's text, else the signup
+ * answer), the pinned notes, the profile corrected by the coach, the client's language for the preview.
+ */
+describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
+  function page(extra: Record<string, unknown> = {}): any {
+    const sheets: Record<string, Subject<any>> = {};
+    const c: any = Object.create(ProfilClientComponent.prototype);
+    Object.assign(c, {
+      clientId: 'c1',
+      client: { id: 'c1', clientStatus: 'ACTIVE', firstName: 'Sara', targetWeight: 70 },
+      clientSheets: {
+        sheet: jasmine.createSpy('sheet').and.callFake((id: string) => (sheets['sheet:' + id] = new Subject<any>())),
+        setLimits: jasmine.createSpy('setLimits').and.callFake((id: string) => (sheets['limits:' + id] = new Subject<any>())),
+      },
+      clientNotesApi: { notes: jasmine.createSpy('notes').and.returnValue(of([])) },
+      teamSpace: { canRead: () => true, canEdit: () => true, isTeamSpace: () => false },
+      profileCache: { forget: jasmine.createSpy('forget') },
+      toastService: jasmine.createSpyObj('ToastService', ['error']),
+      translate: { instant: (key: string) => key, currentLang: 'fr' },
+      destroy$: new Subject<void>(),
+      ...extra,
+    });
+    return { c, sheets };
+  }
+
+  const sheetOf = (text: string | null, fromSignup = false, language: string | null = 'fr') => ({
+    coachingSince: '2026-03-14', timeZone: 'Africa/Tunis', language,
+    limits: text ? { text, updatedAt: null, authorName: null, fromSignup } : null,
+  });
+
+  it('shows the injuries read for this client, never an answer for the previous one', () => {
+    const { c, sheets } = page();
+    c.loadSheet();
+    c.clientId = 'c2';
+    c.loadSheet();
+    sheets['sheet:c1'].next(sheetOf('Genou gauche'));
+    expect(c.sheet).toBeNull();
+    sheets['sheet:c2'].next(sheetOf('Dos', true));
+    expect(c.limitsText).toBe('Dos');
+    expect(c.limitsFromSignup).toBeTrue();
+  });
+
+  it('the coach writes the injuries; an empty text clears them for good', () => {
+    const { c, sheets } = page();
+    c.sheet = sheetOf('Genou', true);
+    c.startLimitsEdit();
+    expect(c.limitsDraft).toBe('Genou');
+    c.limitsDraft = '  Genou gauche opéré, pas de sauts ';
+    c.saveLimits();
+    expect(c.clientSheets.setLimits).toHaveBeenCalledWith('c1', 'Genou gauche opéré, pas de sauts');
+    sheets['limits:c1'].next({ text: 'Genou gauche opéré, pas de sauts', updatedAt: '2026-12-29T10:00:00Z', authorName: null, fromSignup: false });
+    expect(c.limitsEditing).toBeFalse();
+    expect(c.limitsText).toBe('Genou gauche opéré, pas de sauts');
+    expect(c.limitsFromSignup).toBeFalse();
+
+    c.startLimitsEdit();
+    c.limitsDraft = '';
+    c.saveLimits();
+    sheets['limits:c1'].next({ text: null, updatedAt: '2026-12-29T11:00:00Z', authorName: null, fromSignup: false });
+    expect(c.sheet.limits).toBeNull();
+    expect(c.sheet.coachingSince).toBe('2026-03-14');
+  });
+
+  it('a failed save keeps the text being written and says so', () => {
+    const { c, sheets } = page();
+    c.sheet = sheetOf(null);
+    c.startLimitsEdit();
+    c.limitsDraft = 'Épaule';
+    c.saveLimits();
+    sheets['limits:c1'].error({ status: 500 });
+    expect(c.limitsEditing).toBeTrue();
+    expect(c.limitsDraft).toBe('Épaule');
+    expect(c.toastService.error).toHaveBeenCalledWith('CLIENT_LIMITS_SAVE_ERROR');
+  });
+
+  it('nothing to write for an archived client or an assistant in « Lecture »', () => {
+    const archived = page({ client: { id: 'c1', clientStatus: 'ARCHIVED' } }).c;
+    expect(archived.canEditLimits).toBeFalse();
+    const reader = page({ teamSpace: { canRead: () => true, canEdit: () => false, isTeamSpace: () => true } }).c;
+    expect(reader.canEditLimits).toBeFalse();
+    expect(reader.canEditProfile).toBeFalse();
+    archived.startLimitsEdit();
+    expect(archived.limitsEditing).toBeFalsy();
+  });
+
+  it('the profile fields: the head coach only, for an active client that is not the example one', () => {
+    expect(page().c.canEditProfile).toBeTrue();
+    expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', demo: true } }).c.canEditProfile).toBeFalse();
+    expect(page({ client: { id: 'c1', clientStatus: 'ACTIVE', formerClient: true } }).c.canEditProfile).toBeFalse();
+  });
+
+  it('the pinned notes follow the notes card', () => {
+    const { c } = page();
+    c.onNotesChanged([{ id: 'a', pinned: true }, { id: 'b' }, { id: 'c', pinned: true }]);
+    expect(c.pinnedNotes.map((n: any) => n.id)).toEqual(['a', 'c']);
+  });
+
+  it('a corrected profile shows at once and is read again next time', () => {
+    const { c } = page();
+    c.onProfileSaved({ targetWeight: 65, mainObjectives: ['LOSE_WEIGHT'], mainObjective: 'LOSE_WEIGHT', phoneNumber: null, birthDate: '1990-04-12' });
+    expect(c.client.targetWeight).toBe(65);
+    expect(c.client.firstName).toBe('Sara');
+    expect(c.profileCache.forget).toHaveBeenCalledWith('client', 'c1');
+  });
+
+  it('the preview speaks the client\'s language, read from the sheet', () => {
+    const { c } = page();
+    c.sheet = sheetOf(null, false, 'ar');
+    expect(c.clientPreviewLanguage.text).toBe('العربية');
+    c.sheet = null;
+    expect(c.clientPreviewLanguage.text).toBe('Français');
+  });
+
+  it('the AI program is asked with the client\'s injuries', () => {
+    const open = jasmine.createSpy('open');
+    const { c } = page({ workoutAi: { open }, closeClientWorkoutCreateModal: () => {}, clientWorkoutStartDate: '' });
+    c.sheet = sheetOf('Genou gauche : pas de sauts');
+    c.openClientWorkoutAi();
+    expect(open.calls.mostRecent().args[0].injuryOther).toBe('Genou gauche : pas de sauts');
   });
 });

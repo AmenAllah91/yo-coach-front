@@ -1,15 +1,16 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
+import { ClientNote, ClientNotesService, MAX_PINNED_NOTES } from 'app/service/client-notes.service';
 import { ConfirmDialogService } from 'app/shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
 import { intlLocale } from '@shared/i18n/app-lang';
 import { TeamSpaceService } from 'app/service/team-space.service';
 
 /**
- * Profile dashboard, right column: the coach's private notes on this client (2026-11-18), newest first.
+ * Profile dashboard, right column: the coach's private notes on this client (2026-11-18), the pinned ones first (shown
+ * under the header too, fiche client lot B 2026-12-29), then newest first.
  * « Douleur au genou gauche, éviter les squats lourds ». Never shown to the client.
  */
 @Component({
@@ -47,13 +48,18 @@ import { TeamSpaceService } from 'app/service/team-space.service';
       <p class="notes-state" *ngIf="!loading && !error && !notes.length">{{ 'CLIENT_NOTES_EMPTY' | translate }}</p>
 
       <ul class="notes-list" *ngIf="notes.length">
-        <li *ngFor="let note of visibleNotes; trackBy: trackById" class="note">
+        <li *ngFor="let note of visibleNotes; trackBy: trackById" class="note" [class.note--pinned]="note.pinned">
           <ng-container *ngIf="editingId !== note.id; else editNote">
             <p class="note__text">{{ note.text }}</p>
             <div class="note__meta">
+              <span class="note__pin-badge" *ngIf="note.pinned"><i class="fas fa-thumbtack"></i> {{ 'CLIENT_NOTES_PINNED' | translate }}</span>
               <time>{{ note.createdAt | date: 'd MMM y':undefined:locale }}</time>
               <!-- In a team space, an assistant changes or deletes only the notes he wrote (2026-12-28). -->
               <ng-container *ngIf="canChange(note)">
+              <button type="button" class="note__icon" [class.is-on]="note.pinned" (click)="togglePin(note)" [disabled]="pinning === note.id"
+                      [attr.aria-pressed]="!!note.pinned"
+                      [attr.aria-label]="(note.pinned ? 'CLIENT_NOTES_UNPIN' : 'CLIENT_NOTES_PIN') | translate"
+                      [title]="(note.pinned ? 'CLIENT_NOTES_UNPIN' : 'CLIENT_NOTES_PIN') | translate"><i class="fas fa-thumbtack"></i></button>
               <button type="button" class="note__icon" (click)="edit(note)"
                       [attr.aria-label]="'EDIT' | translate" [title]="'EDIT' | translate"><i class="fas fa-pen"></i></button>
               <button type="button" class="note__icon note__icon--danger" (click)="remove(note)"
@@ -81,6 +87,10 @@ import { TeamSpaceService } from 'app/service/team-space.service';
 })
 export class ClientNotesComponent implements OnChanges {
   @Input({ required: true }) clientId = '';
+  /** Every change of the list (read, added, edited, pinned, deleted): the profile shows the pinned ones on top. */
+  @Output() notesChange = new EventEmitter<ClientNote[]>();
+  /** The note being pinned or unpinned. */
+  pinning: string | null = null;
 
   readonly maxLength = 2000;
   notes: ClientNote[] = [];
@@ -148,7 +158,7 @@ export class ClientNotesComponent implements OnChanges {
     this.service.notes(clientId).subscribe({
       next: (notes) => {
         if (clientId !== this.clientId) return;
-        this.notes = notes || [];
+        this.setNotes(notes || []);
         this.loading = false;
       },
       error: () => {
@@ -167,7 +177,7 @@ export class ClientNotesComponent implements OnChanges {
     this.service.addNote(clientId, text).subscribe({
       next: (note) => {
         if (clientId !== this.clientId) return;
-        this.notes = [note, ...this.notes];
+        this.setNotes([note, ...this.notes]);
         this.draft = '';
         this.saving = false;
       },
@@ -189,7 +199,7 @@ export class ClientNotesComponent implements OnChanges {
     this.service.updateNote(note.id, text).subscribe({
       next: (saved) => {
         if (clientId !== this.clientId) return;
-        this.notes = this.notes.map((item) => (item.id === saved.id ? saved : item));
+        this.setNotes(this.notes.map((item) => (item.id === saved.id ? saved : item)));
         this.editingId = null;
         this.saving = false;
       },
@@ -204,13 +214,48 @@ export class ClientNotesComponent implements OnChanges {
     if (!ok || clientId !== this.clientId || !this.notes.some((item) => item.id === note.id)) return;
     // Removed at once, put back if the server refuses (only while the same client is shown).
     const before = this.notes;
-    this.notes = this.notes.filter((item) => item.id !== note.id);
+    this.setNotes(this.notes.filter((item) => item.id !== note.id));
     this.service.deleteNote(note.id).subscribe({
       error: () => {
-        if (clientId === this.clientId) this.notes = before;
+        if (clientId === this.clientId) this.setNotes(before);
         this.toast.error(this.translate.instant('CLIENT_NOTES_SAVE_ERROR'));
       },
     });
+  }
+
+  /** Fiche client lot B (2026-12-29): pinned at the top of the profile; 3 at most (the server says so too). */
+  togglePin(note: ClientNote): void {
+    const clientId = this.clientId;
+    if (!this.canChange(note) || this.pinning) return;
+    const pinned = !note.pinned;
+    if (pinned && this.notes.filter((item) => item.pinned).length >= MAX_PINNED_NOTES) {
+      this.toast.error(this.translate.instant('CLIENT_NOTES_MAX_PINNED', { count: MAX_PINNED_NOTES }));
+      return;
+    }
+    this.pinning = note.id;
+    this.service.pinNote(note.id, pinned).subscribe({
+      next: (saved) => {
+        this.pinning = null;
+        if (clientId !== this.clientId) return;
+        this.setNotes(this.notes.map((item) => (item.id === saved.id ? saved : item)));
+      },
+      error: (err) => {
+        this.pinning = null;
+        const max = String(err?.error?.message || err?.error?.detail || err?.error || '').includes('MAX_PINNED');
+        this.toast.error(this.translate.instant(max ? 'CLIENT_NOTES_MAX_PINNED' : 'CLIENT_NOTES_SAVE_ERROR', { count: MAX_PINNED_NOTES }));
+      },
+    });
+  }
+
+  /** The pinned ones first (the latest pinned on top), then the newest: the same order as the server. */
+  private setNotes(notes: ClientNote[]): void {
+    const time = (value?: string | null) => (value ? Date.parse(value) || 0 : 0);
+    this.notes = [...notes].sort((a, b) => {
+      if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+      if (a.pinned && b.pinned) return time(b.pinnedAt) - time(a.pinnedAt);
+      return time(b.createdAt) - time(a.createdAt);
+    });
+    this.notesChange.emit(this.notes);
   }
 
   trackById(_index: number, note: ClientNote): string {
