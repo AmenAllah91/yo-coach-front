@@ -145,6 +145,11 @@ export class CreateFormComponent implements OnInit, OnDestroy, LeavesUnsavedChan
   questionMenuOpensAbove = false;
   questionMenuMaxHeight = 430;
   showInSignup = false;
+
+  /** A photo question: at signup it is asked right after, as a « Photos de départ » task (2026-12-29). */
+  get hasPhotoQuestion(): boolean {
+    return this.questions.some((question) => question.type === 'progress-photo');
+  }
   showValidationSummary = false;
   validationIssues: CheckInValidationIssue[] = [];
   hasPublishAttempted = false;

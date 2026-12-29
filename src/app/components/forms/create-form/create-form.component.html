@@ -95,6 +95,8 @@
             <span class="cf-opt__text">
               <strong>{{ 'SHOW_IN_SIGNUP' | translate }}</strong>
               <small>{{ 'SHOW_IN_SIGNUP_HINT' | translate }}</small>
+              <!-- 2026-12-29: photos are not asked during the signup; they come right after, as a task. -->
+              <small *ngIf="showInSignup && hasPhotoQuestion" class="cf-opt__note">{{ 'SHOW_IN_SIGNUP_PHOTOS' | translate }}</small>
             </span>
           </label>
 

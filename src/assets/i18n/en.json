@@ -4182,6 +4182,7 @@
   "CLIENT_ONLY_FORM_HINT": "Otherwise, for this client only",
   "SHOW_IN_SIGNUP": "Show in Signup",
   "SHOW_IN_SIGNUP_HINT": "Filled in by every new client",
+  "SHOW_IN_SIGNUP_PHOTOS": "Photo questions are not asked during the signup: the client gets them right after, as a « Starting photos » task, and they go to their progress photos.",
   "CHECKIN_AUTO_SEND": "Automatic sending",
   "CHECKIN_AUTO_SEND_HINT": "Sent to your clients on a schedule",
   "START_FORM_BUILDING_HINT": "Start building your check-in by adding questions.",
