@@ -64,8 +64,10 @@ export class ShowMeHintComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    // Looked at again a moment later (2026-12-29): the menu, the switches and the coach's offer may arrive after the page,
+    // and the link goes when they close the guide.
     void this.showMe.load().then(() => {
-      if (this.look()) return;
+      this.look();
       this.timers = LOOK_AGAIN_MS.map((ms) => setTimeout(() => this.look(), ms));
     });
   }
@@ -78,11 +80,8 @@ export class ShowMeHintComponent implements OnInit, OnDestroy {
     void this.showMe.show(this.guide, this.clientId, 'page');
   }
 
-  private look(): boolean {
-    if (this.available()) return true;
+  private look(): void {
     const guide = this.showMe.guide(this.guide);
-    const here = !!guide && this.showMe.isAvailable(guide);
-    this.available.set(here);
-    return here;
+    this.available.set(!!guide && this.showMe.isAvailable(guide));
   }
 }

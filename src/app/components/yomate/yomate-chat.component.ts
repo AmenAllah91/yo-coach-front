@@ -1308,6 +1308,15 @@ export class YoMateChatComponent implements OnDestroy {
     void this.showMe.openPanel();
   }
 
+  /**
+   * 2026-12-29: a « Montre-moi » of an answer only while its guide can be done here (Fenko does not know what the admin
+   * turned off or what the coach's offer leaves out): otherwise the button is left out. Guides not read yet: kept.
+   */
+  guideHere(link: FenkoGuideLink): boolean {
+    const guide = this.showMe.guide(link.id);
+    return !guide || this.showMe.isAvailable(guide);
+  }
+
   /** « Montre-moi » in an answer of Fenko: the chat closes and the page shows where to click. */
   showGuide(guide: FenkoGuideLink): void {
     this.close();

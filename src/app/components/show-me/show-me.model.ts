@@ -4,13 +4,20 @@
  */
 
 import type { FeatureSwitchCode } from 'app/service/feature-switch.service';
+import type { TeamModule } from 'app/service/team-space.service';
 
 export type ShowMeLang = 'fr' | 'en' | 'ar';
 
 /** A text in the three languages of the website. `{KEY}` puts the label of a button in bold, as the screen shows it. */
 export type ShowMeText = Record<ShowMeLang, string>;
 
-export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires' | 'business';
+export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires' | 'business' | 'account';
+
+/**
+ * What else a guide needs to be offered (2026-12-29): its own subscription page (not a coach invited by YoCoach, an
+ * account with a subscription), the referral program open, a place for an assistant in the offer, Fenko there.
+ */
+export type ShowMeNeed = 'billing' | 'referral' | 'team-seats' | 'fenko';
 
 /**
  * Where a guide was opened (2026-12-29, for the admin's figures): the list of guides (« ? »), Fenko, « Premiers pas »,
@@ -46,6 +53,16 @@ export interface ShowMeGuide {
   noMenu?: boolean;
   /** Offered only while this switch of the admin is on (a page outside the menu that the switch closes). */
   feature?: FeatureSwitchCode;
+  /**
+   * Offered only while the coach's offer includes it (a plan feature: feature.checkins, feature.tasks...). The menu keeps
+   * such a page with a padlock, and the server refuses what the guide makes.
+   */
+  plan?: string;
+  /** In an assistant's team space: the part of the account it needs, to change it (`read`: to look only). */
+  team?: { module: TeamModule; read?: boolean };
+  needs?: ShowMeNeed;
+  /** Starts where the coach is (Fenko's round is on every page): no menu first, no page opened. */
+  anywhere?: boolean;
   /** Search words, any language, without accents. */
   words: string;
   title: ShowMeText;
