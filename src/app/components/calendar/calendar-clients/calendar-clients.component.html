@@ -837,6 +837,14 @@
           <span>{{ checkIn.title || ('CALENDAR_ROW_CHECKINS' | translate) }}</span>
           <span class="dp-tag" [ngClass]="'st-' + checkInTone(checkIn)"><span class="material-icons st-icon" aria-hidden="true">{{ statusIcon(checkInTone(checkIn)) }}</span>{{ checkInStateText(checkIn) }}</span>
           <button type="button" class="dp-link" (click)="openCheckIn(checkIn)">{{ 'CALENDAR_SEE_CHECKIN' | translate }}</button>
+          <!-- « Retirer ce questionnaire » / « Arrêter les envois » (2026-12-29): here, like « Retirer ce programme ». -->
+          <div class="dp-ck-actions" *ngIf="checkInAction(checkIn) as action">
+            <button type="button" class="dp-ck-remove" [attr.data-action]="action" (click)="removeCheckIn(checkIn)">
+              <span class="material-icons" aria-hidden="true">{{ action === 'withdraw' ? 'delete_outline' : 'block' }}</span>
+              {{ (action === 'withdraw' ? 'CHECKIN_REMOVE.WITHDRAW' : action === 'stop' ? 'CHECKIN_REMOVE.STOP' : 'CHECKIN_REMOVE.STOP_ONCE') | translate }}
+            </button>
+          </div>
+          <div class="dp-ck-actions dp-ck-busy" *ngIf="checkInBusy === checkIn.id" role="status">{{ 'CHECKIN_REMOVE.BUSY' | translate }}</div>
         </li>
       </ul>
     </article>

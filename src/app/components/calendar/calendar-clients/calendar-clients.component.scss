@@ -3441,6 +3441,40 @@
   margin-top: 10px;
 }
 
+/* « Retirer ce questionnaire » / « Arrêter les envois » under its line (2026-12-29), red like « Retirer ce programme ». */
+.dp-ck-actions {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.dp-ck-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: light-dark(#d93a3a, #ff8077);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 16px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.dp-ck-busy {
+  color: light-dark(#64748b, #a5abb4);
+  font-size: 12px;
+}
+
 /* ========= The week's tools and the detail of the days (lot C, C4) ========= */
 
 .week-tools {

@@ -1151,11 +1151,13 @@ export class ManageCheckinsComponent implements OnInit {
   async cancelCheckIn(row: CheckinRow, event?: Event): Promise<void> {
     event?.stopPropagation();
     // The site's delete window look (2026-12-28), red « Rouge électrique » button.
+    // « Retirer « Bilan hebdo » ? Envoyé le 8 décembre. Sami ne le verra plus dans son application. » (2026-12-29)
+    const sent = this.longDay(this.assignments.get(row.id)?.assignedAt);
     const confirmed = await this.confirmDialog.ask({
-      title: 'CHK_CANCEL_TITLE',
-      text: 'CHK_CANCEL_TEXT',
-      params: { client: row.name, form: row.formName },
-      confirm: 'CHK_CANCEL_CONFIRM',
+      title: 'CHECKIN_REMOVE.WITHDRAW_TITLE',
+      text: sent ? 'CHECKIN_REMOVE.WITHDRAW_TEXT' : 'CHECKIN_REMOVE.WITHDRAW_TEXT_NO_DATE',
+      params: { title: row.formName, date: sent, client: this.firstNameOf(row) || row.name },
+      confirm: 'CHECKIN_REMOVE.WITHDRAW_CONFIRM',
       cancel: 'CHK_KEEP',
       icon: 'trash-2',
     });
@@ -1184,16 +1186,28 @@ export class ManageCheckinsComponent implements OnInit {
    * « Arrêter » a planned send (asks first): a series stops, a send planned once does not leave. The check-ins already
    * sent stay (CE DELETE /client-schedules/client-schedule-items/{id}).
    */
+  /** A send to come that leaves once (« Arrêter l'envoi »), not a series (« Arrêter les envois »). */
+  sendsOnce(row: CheckinRow): boolean {
+    return !!row.planned && (row.planned.source === 'ONE_TIME' || !row.planned.schedule?.frequency);
+  }
+
+  /** « 8 décembre » in the windows' sentences (« déc. » would end in « déc.. » before their period). */
+  private longDay(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(intlLocale(this.translate.currentLang, 'en-GB'), { day: 'numeric', month: 'long' });
+  }
+
   async stopScheduled(row: CheckinRow, event?: Event): Promise<void> {
     event?.stopPropagation();
     if (!row.planned) return;
-    const once = row.planned.source === 'ONE_TIME' || !row.planned.schedule?.frequency;
-    // The site's delete window look (2026-12-28), red « Rouge électrique » button.
+    const once = this.sendsOnce(row);
+    // The site's delete window look (2026-12-28), red « Rouge électrique » button; one name (2026-12-29).
     const confirmed = await this.confirmDialog.ask({
-      title: 'CHK_STOP_SCHEDULED_TITLE',
-      text: once ? 'CHK_STOP_SCHEDULED_ONCE_TEXT' : 'CHK_STOP_SCHEDULED_TEXT',
-      params: { client: row.name, form: row.formName, date: this.plannedDate(row) },
-      confirm: 'CHK_STOP_SCHEDULED_CONFIRM',
+      title: once ? 'CHECKIN_REMOVE.STOP_ONCE_TITLE' : 'CHECKIN_REMOVE.STOP_TITLE',
+      text: once ? 'CHECKIN_REMOVE.STOP_ONCE_TEXT' : 'CHECKIN_REMOVE.STOP_TEXT',
+      params: { client: this.firstNameOf(row) || row.name, title: row.formName, date: this.plannedDate(row) },
+      confirm: once ? 'CHECKIN_REMOVE.STOP_ONCE' : 'CHECKIN_REMOVE.STOP',
       cancel: 'CHK_KEEP',
       icon: 'x-circle',
     });

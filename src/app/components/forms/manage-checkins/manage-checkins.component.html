@@ -280,10 +280,10 @@
                     (click)="modifyScheduled(row, $event)">
               {{ 'CIWHEN.MODIFY' | translate }}
             </button>
-            <!-- « Arrêter » a send to come (asks first) -->
+            <!-- « Arrêter les envois » (or « Arrêter l'envoi » for a single one) a send to come (asks first), 2026-12-29 -->
             <button *ngIf="row.planned" class="row-cta row-cta-light ck-stop" type="button" [disabled]="saving"
                     [title]="'CHK_STOP_SCHEDULED_HINT' | translate" (click)="stopScheduled(row, $event)">
-              {{ 'CHK_STOP_SCHEDULED' | translate }}
+              {{ (sendsOnce(row) ? 'CHECKIN_REMOVE.STOP_ONCE' : 'CHECKIN_REMOVE.STOP') | translate }}
             </button>
             <button *ngIf="row.tab === 'overdue' && !row.hasAnswers" class="action-btn action-danger" type="button" [disabled]="saving || bulkBusy"
                     (click)="cancelCheckIn(row, $event)" [title]="'CHK_CANCEL_CHECKIN' | translate" [attr.aria-label]="'CHK_CANCEL_CHECKIN' | translate">
