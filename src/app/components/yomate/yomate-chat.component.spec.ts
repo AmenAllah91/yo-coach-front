@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
@@ -41,8 +41,10 @@ describe('YoMateChatComponent', () => {
   beforeEach(async () => {
     api = jasmine.createSpyObj<YoMateService>('YoMateService',
       ['status', 'list', 'get', 'start', 'send', 'delete', 'openChat', 'packs', 'buyPack', 'syncPacks', 'agree', 'report',
-        'confirm', 'profile', 'saveProfile']);
+        'confirm', 'profile', 'saveProfile', 'warmUp', 'takeWarmList']);
     (api as any).place = signal(null);
+    (api as any).lastStatus = signal(null);
+    (api as any).listWanted = true;
     (api as any).showPacks = signal(false);
     api.packs.and.returnValue(of(PACKS));
     api.syncPacks.and.returnValue(of({ added: 0 }));
@@ -980,4 +982,113 @@ describe('YoMateChatComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ym-profile-signup')).toBeNull();
   });
+  // ------------------------------------------------------------------ 2026-12-29 « Fenko est long à s'ouvrir »
+
+  it('opens at once on the last status read, and reads it again behind', () => {
+    (api as any).lastStatus.set(status({ total: 40 }));
+    const fresh = new Subject<YoMateStatus>();
+    api.status.and.returnValue(fresh);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
+    expect(component.status?.total).toBe(40);
+    fresh.next(status({ total: 12 }));
+    fresh.complete();
+    expect(component.status?.total).toBe(12);
+  });
+
+  it('shows Fenko waiting, never an empty window, while the first status is read', () => {
+    const first = new Subject<YoMateStatus>();
+    api.status.and.returnValue(first);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeTruthy();
+    first.next(status());
+    first.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
+  });
+
+  it('uses the list asked when the mouse came over Fenko\'s round', () => {
+    api.takeWarmList.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    api.get.and.returnValue(of(conversation()));
+    open();
+    expect(api.list).not.toHaveBeenCalled();
+    expect(component.conversation?.id).toBe('c1');
+  });
+
+  it('shows Fenko waiting instead of the welcome while the last conversation comes back', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    const last = new Subject<YoMateConversation>();
+    api.get.and.returnValue(last);
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-start')).toBeNull();
+    last.next(conversation());
+    last.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
+    expect(component.conversation?.id).toBe('c1');
+  });
+
+  it('never replaces what the coach started while the last conversation was read', () => {
+    api.list.and.returnValue(of([{ id: 'c1', title: 'Mon site', updatedAt: new Date().toISOString() }]));
+    const last = new Subject<YoMateConversation>();
+    api.get.and.returnValue(last);
+    open();
+    component.newConversation(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-start')).toBeTruthy();
+    last.next(conversation());
+    last.complete();
+    expect(component.conversation).toBeNull();
+  });
+
+  it('opens Fenko at once on « Accepter »; nothing is sent before the server keeps the « oui »', () => {
+    api.status.and.returnValue(of(status({ agreed: false })));
+    const kept = new Subject<YoMateStatus>();
+    api.agree.and.returnValue(kept);
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.ym-compose')).toBeTruthy();
+    component.text = 'Bonjour';
+    expect(component.canSend).toBeFalse();
+    kept.next(status({ agreed: true }));
+    kept.complete();
+    expect(component.canSend).toBeTrue();
+  });
+
+  it('brings the agreement back with why when the « oui » could not be kept', () => {
+    api.status.and.returnValue(of(status({ agreed: false })));
+    api.agree.and.returnValue(throwError(() => ({ status: 500 })));
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
+    expect(component.agreementError).toBe('YOMATE.ERROR_GENERIC');
+  });
+
+  it('keeps Fenko open when a status read before the « oui » arrives late', () => {
+    const late = new Subject<YoMateStatus>();
+    (api as any).lastStatus.set(status({ agreed: false }));
+    api.status.and.returnValue(late);
+    api.agree.and.returnValue(new Subject<YoMateStatus>());
+    open();
+    fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
+    late.next(status({ agreed: false }));
+    late.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeNull();
+  });
+
+  it('asks the status before the first click, once the page is calm', fakeAsync(() => {
+    const again = TestBed.createComponent(YoMateChatComponent);
+    again.detectChanges();
+    expect(api.warmUp).not.toHaveBeenCalled();
+    tick(2000);
+    expect(api.warmUp).toHaveBeenCalled();
+    again.destroy();
+  }));
 });

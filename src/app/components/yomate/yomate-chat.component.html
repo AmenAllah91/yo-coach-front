@@ -136,6 +136,14 @@
 
   <div class="ym-body" #scroller *ngIf="!showHistory && !showPacks && !showProfile">
     <!-- Fenko cannot be used: why, and what to do. -->
+    <!-- 2026-12-29 (« Fenko est long à s'ouvrir »): Fenko's face and three dots while the opening reads the status
+         (first opening only: then the last status shows at once) or the last conversation. Never an empty window. -->
+    <div class="ym-loading" *ngIf="!status || (reopening && usable && !needsAgreement && !turns.length)" role="status"
+         [attr.aria-label]="'LOADING' | translate">
+      <app-yomate-mark [size]="56" [full]="true" [live]="true"></app-yomate-mark>
+      <span class="ym-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+
     <div class="ym-lock" *ngIf="status && !usable">
       <app-yomate-mark [size]="96" [full]="true"></app-yomate-mark>
       <p *ngIf="status.reason === 'OFF' || !status.enabled">{{ 'YOMATE.LOCK_OFF' | translate }}</p>
@@ -154,7 +162,7 @@
 
     <!-- Welcome (2026-12-29, lot rapide): « Que voulez-vous faire ? » in 4 groups, each idea with its price in credits.
          A click puts the idea in the box (nothing is sent). Without credits the ideas stay visible and open the packs. -->
-    <div class="ym-start" *ngIf="usable && !needsAgreement && !turns.length">
+    <div class="ym-start" *ngIf="usable && !needsAgreement && !turns.length && !reopening">
       <div class="ym-start-head">
         <app-yomate-mark [size]="44" [full]="true" [live]="true"></app-yomate-mark>
         <div>

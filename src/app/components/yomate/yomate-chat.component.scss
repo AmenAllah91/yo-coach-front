@@ -1232,6 +1232,16 @@
 
 .ym-profile-loading { padding: 24px 0; text-align: center; }
 
+/* 2026-12-29: the opening reads the status or the last conversation: Fenko waits, never an empty window. */
+.ym-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+}
+
 .ym-profile-form {
   display: flex;
   flex-direction: column;
