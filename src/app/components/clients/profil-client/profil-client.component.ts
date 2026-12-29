@@ -33,8 +33,9 @@ import { CheckinDetailComponent, CheckinReviewed } from '../../forms/checkin-det
 import { SignupAnswers, SubmissionsApiService } from '../../forms/services/submissions-api.service';
 import { CoachWebsiteLead, WebsiteService } from 'app/service/website.service';
 import { CoachDashboardService } from 'app/service/coach-dashboard.service';
+import { ClientGlance, GlanceReason, adherenceLevel, adherenceTrend, daysSince, glanceReasons } from 'app/template/client-glance';
 import { ChatUnreadService } from 'app/service/chat-unread.service';
-import { ClientLimits, ClientProfileSaved, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
+import { ClientLimits, ClientProfileSaved, ClientSection, ClientSheet, ClientSheetService } from 'app/service/client-sheet.service';
 import { ClientNote, ClientNotesService } from 'app/service/client-notes.service';
 import { switchMap, finalize, map, mergeMap } from 'rxjs/operators';
 import { ClientScheduleItemDto } from '../../../models/client-schedule.model';
@@ -67,6 +68,9 @@ import { ClientActivityDetailComponent } from './client-activity/client-activity
 import { RecentActivitiesComponent } from '../../coach-dashboard/recent-activities/recent-activities.component';
 import { ClientTodayComponent, TodayExercise, TodayStatus, TodayWorkoutView } from './overview/client-today.component';
 import { ClientProgressGlanceComponent } from './overview/client-progress-glance.component';
+import { ClientTrendsComponent } from './overview/client-trends.component';
+import { ClientWinsComponent } from './overview/client-wins.component';
+import { ClientFenkoReviewComponent } from './overview/client-fenko-review.component';
 import { ClientNotesComponent } from './overview/client-notes.component';
 import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
 import { TeamReadOnlyBannerComponent } from '../../team/team-read-only-banner.component';
@@ -189,6 +193,9 @@ import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.direc
     ExerciseProgressComponent,
     ClientTodayComponent,
     ClientProgressGlanceComponent,
+    ClientTrendsComponent,
+    ClientWinsComponent,
+    ClientFenkoReviewComponent,
     ClientNotesComponent,
     ClientTeamAssigneesComponent,
     BodyMeasurementsComponent,
@@ -547,7 +554,7 @@ export class ProfilClientComponent implements OnDestroy {
 
   /** Last day with a workout up to today (client workout dates). */
   get lastWorkoutDate(): Date | null {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const past = (this.client?.workoutDates || [])
       .map((value) => this.safeDate(value))
       .filter((date): date is Date => !!date && this.startOfDay(date).getTime() <= today)
@@ -677,7 +684,10 @@ export class ProfilClientComponent implements OnDestroy {
     if (!clientId) return;
     this.clientSheets.sheet(clientId).pipe(takeUntil(this.destroy$)).subscribe({
       next: (sheet) => {
-        if (clientId === this.clientId) this.sheet = sheet;
+        if (clientId !== this.clientId) return;
+        const coachDay = this.clientToday().getTime();
+        this.sheet = sheet;
+        if (this.clientToday().getTime() !== coachDay) this.refreshClientDay();
       },
       // An older server or a refusal: the header stays as before (no strip).
       error: () => undefined,
@@ -721,6 +731,20 @@ export class ProfilClientComponent implements OnDestroy {
     });
   }
 
+  /** Fiche client D5 (2026-12-29): « Nutrition · Photos de progression », the parts off for this client; '' none. */
+  get hiddenSectionsText(): string {
+    const hidden = this.clientFormer ? [] : this.sheet?.hiddenSections || [];
+    const keys: Record<string, string> = {
+      NUTRITION: 'CLIENT_SECTION_NUTRITION', TASKS: 'CLIENT_SECTION_TASKS', PHOTOS: 'CLIENT_SECTION_PHOTOS',
+    };
+    return hidden.filter((s) => keys[s]).map((s) => this.translate.instant(keys[s])).join(' · ');
+  }
+
+  onSectionsSaved(hidden: ClientSection[]): void {
+    if (!this.sheet) return;
+    this.sheet = { ...this.sheet, hiddenSections: hidden };
+  }
+
   /** The coach corrected the profile (lot B): the header, the weight card and the panel show it at once. */
   onProfileSaved(saved: ClientProfileSaved): void {
     if (!this.client || !saved) return;
@@ -742,6 +766,96 @@ export class ProfilClientComponent implements OnDestroy {
   /** « Dernière activité » of the client list (fiche client 2026-12-29: the panel said another day than the list). */
   listLastActivityAt: string | null = null;
   private listLastActivityOf = '';
+
+  // ------------------------------------------------------------------ lot C: the header at a glance (2026-12-29)
+
+  /** The 4 figures under the name and the reasons « à surveiller », with the client list's own rules. */
+  glance: ClientGlance | null = null;
+  glanceReasons: GlanceReason[] = [];
+
+  private loadGlance(): void {
+    const clientId = this.clientId;
+    this.glance = null;
+    this.glanceReasons = [];
+    if (!clientId) return;
+    this.coachDashboard.getClientGlance(clientId).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (glance) => {
+        if (clientId !== this.clientId || !glance) return;
+        this.glance = glance;
+        this.glanceReasons = this.clientArchived ? [] : glanceReasons(glance);
+        // The profile panel's « Dernière activité » is the same figure (no second request).
+        this.listLastActivityAt = glance.lastActivity || null;
+        this.listLastActivityOf = clientId;
+      },
+      // An older server or a refusal: the header stays as before.
+      error: () => undefined,
+    });
+  }
+
+  /** The adherence is shown when the server sent it (not to an assistant without « Entraînement »). */
+  get glanceAdherenceShown(): boolean {
+    return this.glance?.planned != null;
+  }
+
+  get glanceAdherenceLevel(): string {
+    return adherenceLevel(this.glance?.planned ? this.glance.rate : null);
+  }
+
+  get glanceTrend(): 'up' | 'down' | null {
+    return adherenceTrend(this.glance);
+  }
+
+  get glanceTrendTitle(): string {
+    const trend = this.glanceTrend;
+    if (!trend || this.glance?.previousRate == null) return '';
+    return this.translate.instant(trend === 'up' ? 'CLIENT_GLANCE_TREND_UP' : 'CLIENT_GLANCE_TREND_DOWN',
+      { previous: this.glance.previousRate });
+  }
+
+  get glanceLastActivityLabel(): string {
+    const days = daysSince(this.glance?.lastActivity);
+    if (days === null) return this.translate.instant('LAST_ACTIVITY_NEVER');
+    if (days === 0) return this.translate.instant('LAST_ACTIVITY_TODAY');
+    if (days === 1) return this.translate.instant('LAST_ACTIVITY_YESTERDAY');
+    return this.translate.instant('LAST_ACTIVITY_DAYS', { count: days });
+  }
+
+  get glanceLastActivityLate(): boolean {
+    return !!this.glance?.inactive;
+  }
+
+  get glanceCheckinsLabel(): string {
+    const toReview = this.glance?.toReview || 0;
+    if (toReview === 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_ONE');
+    if (toReview > 1) return this.translate.instant('CLIENT_GLANCE_TO_REVIEW_MANY', { count: toReview });
+    const next = this.shortDate(this.glance?.nextCheckInAt);
+    return next ? this.translate.instant('CLIENT_GLANCE_NEXT_SEND', { date: next })
+      : this.translate.instant('CLIENT_GLANCE_NONE_PLANNED');
+  }
+
+  get glancePaymentLabel(): string {
+    const until = this.shortDate(this.glance?.paidUntil);
+    switch (this.glance?.paymentState) {
+      case 'PAID': return this.translate.instant('CLIENT_GLANCE_PAID_UNTIL', { date: until });
+      case 'EXPIRED': return this.translate.instant('CLIENT_GLANCE_PAID_ENDED', { date: until });
+      case 'PROCESSING': return this.translate.instant('CLIENT_GLANCE_PAYMENT_PROCESSING');
+      default: return this.translate.instant('CLIENT_GLANCE_PAYMENT_PENDING');
+    }
+  }
+
+  /** The button of a reason, when the coach (or the assistant) may do it here. */
+  glanceActionOpen(reason: GlanceReason): boolean {
+    if (reason.action === 'assign') return this.teamSpace.canEdit('TRAINING');
+    if (reason.action === 'message') return this.teamSpace.canRead('CHAT');
+    return this.teamSpace.canRead('TRACKING');
+  }
+
+  glanceAct(reason: GlanceReason): void {
+    if (!this.glanceActionOpen(reason)) return;
+    if (reason.action === 'assign') this.openAssignProgramModal('WORKOUT');
+    else if (reason.action === 'message') this.openChatPanel();
+    else this.setTab('checkins');
+  }
 
   private loadListLastActivity(): void {
     const clientId = this.clientId;
@@ -765,11 +879,11 @@ export class ProfilClientComponent implements OnDestroy {
     this.headerWorkout = this.programSchedule.overviewSnapshot('WORKOUT', clientId);
     this.headerNutrition = this.programSchedule.overviewSnapshot('NUTRITION', clientId);
     this.programSchedule.overview('WORKOUT', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerWorkout = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerWorkout = overview)); },
       error: () => {},
     });
     this.programSchedule.overview('NUTRITION', clientId).subscribe({
-      next: overview => { if (this.clientId === clientId) this.headerNutrition = overview; },
+      next: overview => { if (this.clientId === clientId) this.onHeaderOverview(() => (this.headerNutrition = overview)); },
       error: () => {},
     });
   }
@@ -1178,7 +1292,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private isToday(date: Date | null | undefined): boolean {
-    return !!date && this.isSameDate(date, this.startOfDay(new Date()));
+    return !!date && this.isSameDate(date, this.clientToday());
   }
 
   get todayWorkoutActivity(): WorkoutActivity | null {
@@ -1267,7 +1381,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   get latestWorkoutActivities(): WorkoutActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.workoutActivities
       .filter(activity =>
         activity.scheduledDate.getTime() <= today &&
@@ -1306,9 +1420,9 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private lastSevenDays<T extends { scheduledDate: Date }>(items: T[]): T[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     // By the calendar, not 6 × 24 h: a day can last 23 or 25 hours when the clocks change.
-    const fromDate = this.startOfDay(new Date());
+    const fromDate = this.clientToday();
     fromDate.setDate(fromDate.getDate() - 6);
     const from = fromDate.getTime();
     return items.filter(item => {
@@ -1334,7 +1448,7 @@ export class ProfilClientComponent implements OnDestroy {
    * only once something is reported (it is not over); « notLogged » is the days the « Non renseigné » filter shows.
    */
   get nutritionWeekSummary(): { logged: number; total: number; notLogged: number } {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     const days = this.lastSevenDays(this.nutritionActivities)
       .filter(activity => activity.scheduledDate.getTime() < today || activity.loggedMeals > 0 || activity.status !== 'IN_PROGRESS');
     const notLogged = days.filter(activity => activity.status === 'NOT_LOGGED').length;
@@ -1350,7 +1464,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   get latestNutritionActivities(): NutritionActivity[] {
-    const today = this.startOfDay(new Date()).getTime();
+    const today = this.clientToday().getTime();
     return this.nutritionActivities
       .filter(activity => activity.scheduledDate.getTime() <= today)
       .slice(0, 5);
@@ -1653,6 +1767,7 @@ export class ProfilClientComponent implements OnDestroy {
     this.loadTabData(this.activeTab);
     this.prefetchCheckins();
     this.loadSheet();
+    this.loadGlance();
   }
 
   private checkinsPrefetch?: ReturnType<typeof setTimeout>;
@@ -1889,7 +2004,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysWorkout(plans: any[]): TodaysWorkout | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.workoutDays || [];
@@ -1958,7 +2073,7 @@ export class ProfilClientComponent implements OnDestroy {
   }
 
   private extractTodaysNutrition(plans: any[]): ActiveNutritionPlan | null {
-    const today = this.startOfDay(new Date());
+    const today = this.clientToday();
 
     for (const plan of this.sortPlansByStartDate(plans)) {
       const days = plan?.mealDays || [];
@@ -2044,6 +2159,46 @@ export class ProfilClientComponent implements OnDestroy {
     // « 2026-12-24 » is that day for the coach, wherever they are (not the day before west of London).
     const date = localDate(value);
     return date ? this.startOfDay(date) : null;
+  }
+
+  /**
+   * Fiche client 2026-12-29 (M4): « aujourd'hui » is the client's own calendar day (sent with the programs' overview,
+   * else from the time zone of the sheet), not the coach's: a client in Canada, in the evening in Tunisia, still has today's session to do. The
+   * coach's day while the sheet is read, or for an unknown zone.
+   */
+  private clientToday(): Date {
+    const now = new Date();
+    // The client's day as the server reads it (the « Programmes » overview, as in the app), else from their zone.
+    const serverDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.headerWorkout?.today || this.headerNutrition?.today || '');
+    if (serverDay) return new Date(Number(serverDay[1]), Number(serverDay[2]) - 1, Number(serverDay[3]));
+    const zone = this.sheet?.timeZone;
+    if (zone) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+          .formatToParts(now);
+        const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+        const year = part('year');
+        const month = part('month');
+        const day = part('day');
+        if (year && month && day) return new Date(year, month - 1, day);
+      } catch {
+        // An unknown zone: the coach's day.
+      }
+    }
+    return this.startOfDay(now);
+  }
+
+  /** An overview arrived: when it says the client is on another day, today's session and meals are chosen again. */
+  private onHeaderOverview(set: () => void): void {
+    const before = this.clientToday().getTime();
+    set();
+    if (this.clientToday().getTime() !== before) this.refreshClientDay();
+  }
+
+  /** The sheet (and the client's time zone) arrived after the programs: today's session and meals are chosen again. */
+  private refreshClientDay(): void {
+    if (this.workoutDashboardLoaded) this.todaysWorkout = this.extractTodaysWorkout(this.assignedWorkoutPrograms);
+    if (this.nutritionDashboardLoaded) this.activeNutritionPlan = this.extractTodaysNutrition(this.assignedNutritionPrograms);
   }
 
   private startOfDay(date: Date): Date {

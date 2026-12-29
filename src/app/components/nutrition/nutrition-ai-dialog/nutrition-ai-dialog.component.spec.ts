@@ -66,4 +66,9 @@ describe('AI meal plan questions (IA-41 / IA-43)', () => {
     // 2026-12-29: the latest weigh-in wins over the weight given at signup.
     expect(nutritionPrefillFromClient({ currentWeight: 82, latestWeight: 79.6 }).weightKg).toBe(80);
   });
+
+  it('fills the height given at signup (2026-12-29)', () => {
+    expect(nutritionPrefillFromClient({ heightCm: 176 }).heightCm).toBe(176);
+    expect(nutritionPrefillFromClient({ heightCm: 20 }).heightCm).toBeUndefined();
+  });
 });

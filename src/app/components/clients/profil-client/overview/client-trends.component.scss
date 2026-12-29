@@ -1,0 +1,165 @@
+// Fiche client D3 (2026-12-29): the 8-week curves card.
+@use '../../../coach-dashboard/shared/dashboard-tokens' as *;
+
+.ct { gap: 12px; }
+
+.ct-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: $line-soft;
+
+  button {
+    border: 0;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $muted;
+    cursor: pointer;
+
+    &.is-active { background: $surface; color: $ink; box-shadow: $shadow; }
+    &:focus-visible { outline: 2px solid $brand; outline-offset: 1px; }
+  }
+}
+
+.ct-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.ct-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  height: 120px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid $line;
+}
+
+.ct-bar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+
+  i {
+    display: block;
+    width: 100%;
+    max-width: 34px;
+    border-radius: 6px 6px 2px 2px;
+    background: $brand;
+    transition: height .25s ease;
+  }
+
+  small {
+    position: absolute;
+    bottom: -17px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: $ink-soft;
+    white-space: nowrap;
+  }
+
+  &[data-tone='good'] i { background: #22b07d; }
+  &[data-tone='warn'] i { background: #e39a1c; }
+  &[data-tone='bad'] i { background: #e05d44; }
+  &.is-empty small { color: $faint; }
+}
+
+.ct-bar--kcal i { background: $violet; }
+.ct-bar--kcal[data-tone] i { opacity: .9; }
+
+// The average target: a dashed line across the bars, in the bars' own area (above their labels).
+.ct-plot {
+  position: absolute;
+  inset: 0 0 18px 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ct-target {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed $muted;
+
+  em {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 600;
+    color: $muted;
+    background: $surface;
+    padding: 0 3px;
+    border-radius: 3px;
+  }
+}
+
+.ct-axis {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+
+  span {
+    text-align: center;
+    font-size: 10.5px;
+    color: $muted;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.ct-line {
+  position: relative;
+  height: 120px;
+  border-bottom: 1px solid $line;
+
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  polyline { fill: none; stroke: $violet; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  &__goal { stroke: $muted; stroke-width: 1.5; stroke-dasharray: 5 4; }
+}
+
+.ct-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: $surface;
+  border: 2.5px solid $violet;
+
+  small {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: $ink-soft;
+    white-space: nowrap;
+  }
+}
+
+.ct-foot {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: $ink-soft;
+
+  strong { color: $ink; }
+  &__hint { color: $muted; }
+}
+
+.ct-empty {
+  margin: 0;
+  font-size: 13px;
+  color: $muted;
+}

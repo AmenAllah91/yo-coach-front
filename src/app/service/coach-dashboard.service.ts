@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ClientGlance } from '../template/client-glance';
+import { ClientTrends, ClientWins } from '../template/client-insights';
 import { environment } from '@env/environment';
 import {
   ActivityQuery,
@@ -71,6 +73,21 @@ export class CoachDashboardService {
     let params = new HttpParams();
     ids.forEach((id) => (params = params.append('ids', id)));
     return this.http.get<DashboardClientStats[]>(`${this.baseUrl}/client-stats`, { params, headers: this.widgetHeaders });
+  }
+
+  /** Fiche client lot C (2026-12-29): the figures under the client's name, with the list's own rules. */
+  getClientGlance(clientId: string): Observable<ClientGlance> {
+    return this.http.get<ClientGlance>(`${this.baseUrl}/client-glance/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
+  }
+
+  /** Fiche client D3 (2026-12-29): the curves of the last 8 weeks (attendance, eaten, weight). */
+  getClientTrends(clientId: string): Observable<ClientTrends> {
+    return this.http.get<ClientTrends>(`${this.baseUrl}/client-trends/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
+  }
+
+  /** Fiche client D4 (2026-12-29): the client's run of sessions, recent records and habit runs. */
+  getClientWins(clientId: string): Observable<ClientWins> {
+    return this.http.get<ClientWins>(`${this.baseUrl}/client-wins/${encodeURIComponent(clientId)}`, { headers: this.widgetHeaders });
   }
 
   /** « Clients à surveiller »: the clients of the dashboard figure, each with why (2026-12-09 server). */

@@ -161,7 +161,17 @@
               {{ summary.weightChange < 0 ? '↓' : summary.weightChange > 0 ? '↑' : '→' }}
               {{ formatChange(summary.weightChange) }}
             </span>
+            <!-- Fiche client D2 (2026-12-29): the before / after as a story image, in the coach's colors and logo. -->
+            <button type="button" class="cmp-story" *ngIf="storyOffered" data-test="progress-story" [disabled]="storyBusy"
+                    [title]="'PROGRESS_STORY_HINT' | translate" (click)="makeStory()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0L8 7m4-4l4 4M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>
+              {{ (storyBusy ? 'PROGRESS_STORY_MAKING' : 'PROGRESS_STORY_BUTTON') | translate }}
+            </button>
           </div>
+          <p class="cmp-story-note" *ngIf="storyOffered">
+            <ng-container *ngIf="!storyError; else storyFailed">{{ 'PROGRESS_STORY_CONSENT' | translate }}</ng-container>
+            <ng-template #storyFailed><span class="is-error">{{ 'PROGRESS_STORY_ERROR' | translate }}</span></ng-template>
+          </p>
           <ng-template #compareHint>
             <p class="cmp-summary cmp-summary--hint" *ngIf="filteredComparisonPictures.length">
               {{ (activeSlot === 'before' ? 'PROGRESS_COMPARE_HINT_BEFORE' : 'PROGRESS_COMPARE_HINT_AFTER') | translate }}
