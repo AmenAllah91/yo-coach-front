@@ -19,11 +19,12 @@ import { isRowOpen } from '@shared/row-click';
 import { AuthorTagComponent } from '@shared/components/team-library/author-tag.component';
 import { MineFilterComponent } from '@shared/components/team-library/mine-filter.component';
 import { TeamLibraryService } from 'app/service/team-library.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-meals-list',
   standalone: true,
-  imports: [WriteActionDirective, ShowMeHintComponent, 
+  imports: [PaginationComponent, WriteActionDirective, ShowMeHintComponent, 
     CommonModule,
     FormsModule,
     RouterModule,
@@ -55,7 +56,6 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   pageSize = 10;
   totalElements = 0;
   totalPages = 0;
-  pagesArray: number[] = [];
 
   showDeleteModal = false;
   mealToDelete: any = null;
@@ -141,7 +141,6 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
         this.currentPage = Array.isArray(response)
           ? 0
           : response?.number ?? this.currentPage;
-        this.pagesArray = Array.from({ length: this.totalPages }, (_, index) => index);
         this.loading = false;
       },
       error: () => {

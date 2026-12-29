@@ -99,35 +99,7 @@
     <button class="primary-btn" (click)="openCreateGroup()">{{ 'CREATE_GROUP' | translate }}</button>
   </div>
 
-  <div class="app-pagination" *ngIf="totalPages > 1">
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage === 0"
-      (click)="previousPage()"
-    >
-      &lt;
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      *ngFor="let page of pagesArray"
-      [class.active]="page === currentPage"
-      (click)="onPageChange(page)"
-    >
-      {{ page + 1 }}
-    </button>
-
-    <button
-      type="button"
-      class="page-btn"
-      [disabled]="currentPage >= totalPages - 1"
-      (click)="nextPage()"
-    >
-      &gt;
-    </button>
-  </div>
+  <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="loading" (pageChange)="onPageChange($event)"></app-pagination>
 </div>
 
 <div class="rge" *ngIf="view === 'EDITOR'">
@@ -367,15 +339,7 @@
           <div class="rg-picker__state" *ngIf="!foodsLoading && filteredFoods.length === 0">{{ 'NO_FOODS_FOUND' | translate }}</div>
         </div>
 
-        <nav class="rg-pager" *ngIf="foodTotalPages > 1">
-          <button type="button" [disabled]="foodPage === 0" [attr.aria-label]="'PREVIOUS' | translate" (click)="changeFoodPage(foodPage - 1)">
-            <i-feather name="chevron-left"></i-feather>
-          </button>
-          <span>{{ 'PAGE_OF' | translate:{ page: foodPage + 1, total: foodTotalPages } }}</span>
-          <button type="button" [disabled]="foodPage >= foodTotalPages - 1" [attr.aria-label]="'NEXT' | translate" (click)="changeFoodPage(foodPage + 1)">
-            <i-feather name="chevron-right"></i-feather>
-          </button>
-        </nav>
+        <app-pagination class="rg-pager" [page]="foodPage" [totalPages]="foodTotalPages" (pageChange)="changeFoodPage($event)"></app-pagination>
       </section>
 
       <section class="rg-selection">

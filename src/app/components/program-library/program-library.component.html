@@ -207,18 +207,7 @@
 
       <app-scroll-loader [isLoading]="isLoading" loadingText="LOADING_PROGRAMS"></app-scroll-loader>
 
-      <div class="pagination" *ngIf="totalPages > 1">
-        <button type="button" class="page-btn" (click)="previousPage()" [disabled]="currentPage === 0">&lt;</button>
-        <button
-          type="button"
-          class="page-btn"
-          *ngFor="let page of pagesArray"
-          [class.active]="page === currentPage"
-          (click)="onPageChange(page)">
-          {{ page + 1 }}
-        </button>
-        <button type="button" class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">&gt;</button>
-      </div>
+      <app-pagination [page]="currentPage" [totalPages]="totalPages" [disabled]="isLoading" (pageChange)="onPageChange($event)"></app-pagination>
 
       <div class="no-programs" *ngIf="filteredPrograms.length === 0 && !isLoading">
         <app-empty-state

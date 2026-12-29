@@ -721,10 +721,9 @@ button.avatar {
   strong { font-weight: 600; color: $gray-700; }
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* The site's page bar (2026-12-29), on the right of « 1–20 sur 64 ». */
+.footer app-pagination {
+  padding: 0;
 }
 
 .icon-btn {

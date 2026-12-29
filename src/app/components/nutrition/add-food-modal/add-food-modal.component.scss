@@ -320,44 +320,7 @@ svg {
 }
 
 .afm__pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 14px;
-}
-
-.afm__pager button {
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  color: light-dark(#0f172a, #e8ecf6);
-  background: transparent;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.afm__pager button:hover:not(:disabled):not(.active) {
-  background: light-dark(#f1f5f9, #0c1526);
-}
-
-.afm__pager button.active {
-  color: #fff;
-  background: #0f172a;
-}
-
-.afm__pager button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.afm__pager-gap {
-  padding: 0 4px;
-  color: light-dark(#94a3b8, #8c919a);
+  padding: 14px 0 0;
 }
 
 .afm__selected {

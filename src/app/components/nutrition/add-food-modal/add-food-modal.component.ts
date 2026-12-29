@@ -13,8 +13,8 @@ import { FoodServingFormComponent } from '../food-servings/food-serving-form.com
 import { ServingUnitPipe } from '../food-servings/serving-unit.pipe';
 import { NEW_SERVING_OPTION, PlanFoodServing, servingOptionLabel } from '../food-servings/plan-food-serving';
 import { editableUnit } from '../food-servings/food-serving-rules';
-import { foodPageRange } from '../food-page-range';
 import { FOOD_VALUE_MAX, foodExistsError, foodNameKey, foodRefusalText } from '../custom-foods/food-validation';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 /** A food chosen in the modal: a number of servings of one of its units (quantity = servings x serving size). */
 export type AddedFood = Pick<Food, 'name' | 'quantity' | 'unit' | 'servingId' | 'serving'> & { foodRef: any };
@@ -96,7 +96,7 @@ export function quickFoodPayload(draft: QuickFoodDraft, portionLabel: string): F
 @Component({
   selector: 'app-add-food-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe],
+  imports: [PaginationComponent, CommonModule, FormsModule, TranslateModule, FoodServingFormComponent, ServingUnitPipe],
   templateUrl: './add-food-modal.component.html',
   styleUrls: ['./add-food-modal.component.scss'],
 })
@@ -276,10 +276,6 @@ export class AddFoodModalComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get pagedFoods(): any[] {
     return this.foods.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
-  }
-
-  get visiblePages(): Array<number | null> {
-    return foodPageRange(this.page, this.totalPages);
   }
 
   get macros() {

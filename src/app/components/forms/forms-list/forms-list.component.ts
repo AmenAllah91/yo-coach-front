@@ -25,6 +25,7 @@ import { MineFilterComponent } from '@shared/components/team-library/mine-filter
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 /** No publish step: a check-in is active (saved, or still "to finish") or archived. */
 type FormsViewMode = 'active' | 'archived';
 
@@ -39,7 +40,7 @@ export function formSearchText(value: string | null | undefined): string {
 @Component({
   selector: 'app-forms-list',
   standalone: true,
-  imports: [DeleteDialogComponent, WriteActionDirective, EmptyStateComponent,
+  imports: [PaginationComponent, DeleteDialogComponent, WriteActionDirective, EmptyStateComponent,
     CommonModule,
     FeatherModule,
     ReactiveFormsModule,
@@ -322,10 +323,6 @@ export class FormsListComponent implements OnInit, OnDestroy {
 
     this.pageIndex.set(this.pageIndex() + 1);
     this.loadPage();
-  }
-
-  pagesArray(): number[] {
-    return Array.from({ length: this.totalPages() }, (_, index) => index);
   }
 
   goToPage(page: number): void {

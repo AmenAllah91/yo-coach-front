@@ -20,7 +20,7 @@
             <span *ngIf="!e.coachId">{{e.planName||'—'}}</span><small *ngIf="e.planId">{{'COACH_PLAN'|translate}} #{{e.planId}}</small></td>
           <td><div class="change" *ngFor="let c of changes(e)"><small>{{('ADMIN_HISTORY_FIELD_'+c.key)|translate}}</small><span>{{value(c.key,c.before)|translate}} <span class="dir-arrow" aria-hidden="true">→</span> <strong>{{value(c.key,c.after)|translate}}</strong></span></div></td>
         </tr></tbody></table></div>
-      <div class="pagination"><span>{{'COACH_RESULTS'|translate:{count:data.totalElements} }}</span><div><button type="button" class="secondary-btn" [disabled]="filters.page===0" (click)="page(-1)">{{'COACH_PREVIOUS'|translate}}</button><span>{{filters.page+1}}</span><button type="button" class="secondary-btn" [disabled]="lastPage" (click)="page(1)">{{'COACH_NEXT'|translate}}</button></div></div>
+      <div class="pagination"><span>{{'COACH_RESULTS'|translate:{count:data.totalElements} }}</span><app-pagination [page]="filters.page" [totalPages]="pageCount" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination></div>
     </ng-container>
   </div>
 </main>

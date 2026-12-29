@@ -7,11 +7,12 @@ import { ScrollLoaderComponent } from '../../scroll-loader/scroll-loader.compone
 import { TranslateModule } from '@ngx-translate/core';
 import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-foods',
   standalone: true,
-  imports: [DeleteDialogComponent, CommonModule, FormsModule, FeatherModule, ScrollLoaderComponent, TranslateModule],
+  imports: [PaginationComponent, DeleteDialogComponent, CommonModule, FormsModule, FeatherModule, ScrollLoaderComponent, TranslateModule],
   templateUrl: './foods.component.html',
   styleUrls: ['./foods.component.scss']
 })
@@ -74,6 +75,12 @@ export class FoodsComponent implements OnInit {
 
   onSearch() {
     this.currentPage = 0;
+    this.loadFoods();
+  }
+
+  onPageChange(page: number) {
+    if (page < 0 || page >= this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
     this.loadFoods();
   }
 

@@ -12,6 +12,7 @@ import {
 } from '../../service/referral.service';
 import { CoachSubscriptionStateService } from '../../service/coach-subscription-state.service';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 registerLocaleData(localeFr);
 
@@ -26,7 +27,7 @@ type Dialog = 'INVITE' | 'SHARE' | 'QR' | 'CODE' | 'RULES' | 'DETAIL' | 'MISSING
 @Component({
   selector: 'app-referral',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule],
   templateUrl: './referral.component.html',
   styleUrl: './referral.component.scss',
 })

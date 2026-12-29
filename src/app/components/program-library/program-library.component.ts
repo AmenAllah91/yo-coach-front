@@ -47,10 +47,11 @@ import { TemplatePreviewComponent } from './template-preview/template-preview.co
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library-copies';
 import { goBackInApp } from '../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 @Component({
   selector: 'app-program-library',
   standalone: true,
-  imports: [FileDropDirective, RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
+  imports: [PaginationComponent, FileDropDirective, RouterLink, IfFeatureOnDirective, WriteActionDirective, EmptyStateComponent, ProgramFileViewerComponent,
     CommonModule,
     FormsModule,
     FeatherModule,
@@ -1350,10 +1351,6 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
       this.currentPage++;
       this.applyProgramFilters();
     }
-  }
-
-  get pagesArray(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index);
   }
 
   onPageChange(page: number) {

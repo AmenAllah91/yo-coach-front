@@ -327,15 +327,8 @@
             {{ (filteredRows.length !== 1 ? 'CHK_COUNT_MANY' : 'CHK_COUNT_ONE') | translate }}
           </ng-template>
         </p>
-        <div class="pager" *ngIf="totalPages > 1">
-          <button class="icon-btn" type="button" (click)="prevPage()" [disabled]="safePage <= 1" [attr.aria-label]="'PREVIOUS_PAGE' | translate">
-            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
-          </button>
-          <button *ngFor="let p of pages" type="button" class="page-btn" [class.active]="p === safePage" (click)="goToPage(p)">{{ p }}</button>
-          <button class="icon-btn" type="button" (click)="nextPage()" [disabled]="safePage >= totalPages" [attr.aria-label]="'NEXT_PAGE' | translate">
-            <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
-          </button>
-        </div>
+        <!-- Pages are counted from 1 here, from 0 in the page bar. -->
+        <app-pagination [page]="safePage - 1" [totalPages]="totalPages" (pageChange)="goToPage($event + 1)"></app-pagination>
       </div>
 
       <!-- Actions on the ticked check-ins -->
