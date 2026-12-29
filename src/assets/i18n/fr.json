@@ -8768,7 +8768,7 @@
     "CARD_KICKER": "Nouveau · Fenko",
     "CARD_TITLE": "Votre assistant, directement dans YoCoach",
     "CARD_TEXT": "Parlez à Fenko comme à un collègue : il vous dit ce qui est urgent chez vos clients et prépare vos programmes, vos plans de repas, vos questionnaires et votre site.",
-    "CARD_OPEN": "Parler à Fenko",
+    "CARD_OPEN": "Demander à Fenko",
     "CREDITS": "{{count}} crédits",
     "CREDITS_UNLIMITED": "Crédits illimités",
     "CREDITS_MONTH": "{{count}} du mois (reviennent le {{date}})",
