@@ -115,7 +115,7 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
 .table-body { list-style: none; margin: 0; padding: 0; }
 
 .member-row {
-  display: grid; grid-template-columns: $columns; gap: 16px; align-items: center;
+  display: grid; grid-template-columns: $columns; gap: 10px 16px; align-items: center;
   min-height: 76px; padding: 12px 18px;
   border-bottom: 1px solid light-dark(#edf0f3, #213353);
   &:last-child { border-bottom: 0; border-radius: 0 0 9px 9px; }
@@ -197,6 +197,46 @@ $columns: minmax(220px, 1.6fr) 110px minmax(150px, 1fr) minmax(220px, 2fr) 112px
   &:hover { background: light-dark(#f1f5f9, #0c1526); color: $ink; }
   &.delete { color: $on-danger; i-feather { color: $on-danger; } &:hover { background: $danger-soft; } }
   &.success { color: $on-success; i-feather { color: $on-success; } }
+}
+
+// ------------------------------------------------------------------ follow-up of each assistant (Équipe 2026-12-29)
+
+// A line under the member, aligned with his name: label, chips (they wrap among themselves), link.
+.col-follow {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; min-width: 0;
+  padding-inline-start: 52px;
+}
+
+.follow-label {
+  padding-top: 5px; font-size: 12px; font-weight: 600; color: $muted; white-space: nowrap;
+}
+
+.follow-chips {
+  flex: 1 1 0; min-width: min(100%, 260px);
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+
+.follow-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  min-height: 26px; padding: 3px 9px; border-radius: 6px;
+  border: 1px solid $line; background: light-dark(#f8fafc, #0f1a2c);
+  color: $ink-soft; font-size: 12px; line-height: 1.35;
+  i-feather { width: 13px; height: 13px; flex: none; color: $muted; }
+  // Worth a look: the soft warning of the page's notices, no red alarm.
+  &--warn {
+    border-color: light-dark(#f5dfae, #4a3a17); background: $warn-soft; color: light-dark(#7a4b0c, #f3c77a);
+    i-feather { color: currentColor; }
+  }
+}
+
+.see-work {
+  display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto;
+  min-height: 26px; padding: 2px; border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+  color: $on-brand; font-size: 12.5px; font-weight: 600; text-align: start;
+  i-feather { width: 14px; height: 14px; flex: none; }
+  &:hover { text-decoration: underline; }
 }
 
 .skeleton {
@@ -403,6 +443,7 @@ button:focus-visible, input:focus-visible, .pick:focus-within, .segmented label:
   .col-status { grid-area: status; }
   .col-scope { grid-area: scope; display: flex; }
   .col-access { grid-area: access; }
+  .col-follow { padding-inline-start: 0; padding-top: 10px; border-top: 1px solid $line-soft; }
   .action-btn { min-width: 0; height: 36px; padding: 0 10px; }
 }
 
