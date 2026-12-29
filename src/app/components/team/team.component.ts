@@ -1,17 +1,19 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../config/auth.service';
 import { ClientService } from '../../service/client.service';
-import { TeamApiService, TeamInvite, TeamMember, TeamView } from '../../service/team-api.service';
+import { TeamApiService, TeamFollowUp, TeamInvite, TeamMember, TeamView } from '../../service/team-api.service';
 import { TeamLevel, TeamModule, TeamScope, moduleLevel } from '../../service/team-space.service';
 import { TeamHistoryComponent } from './team-history.component';
 import { goBackInApp } from '../../service/back-navigation.service';
+import { intlLocale } from '../../shared/i18n/app-lang';
+import { FollowUpChip, FollowUpLine, followUpLine, hasFollowUp } from './team-follow-up';
 
 const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'CHAT', 'NOTES'];
 const LEVELS: TeamLevel[] = ['NONE', 'READ', 'EDIT'];
@@ -62,7 +64,7 @@ const LIBRARY_MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING'];
   templateUrl: './team.component.html',
   styleUrls: ['./team.component.scss'],
 })
-export class TeamComponent implements OnInit {
+export class TeamComponent implements OnInit, OnDestroy {
   team: TeamView | null = null;
   clients: ClientChoice[] = [];
   draft: Draft | null = null;
@@ -83,6 +85,19 @@ export class TeamComponent implements OnInit {
   ownerId: string | null = null;
   /** TEAM-16: the history opened on one client (« See the history » of a client's page). */
   historyClientId: string | null = null;
+  /** Équipe 2026-12-29: the history opened on one person (?historyPerson=). */
+  historyActorId: string | null = null;
+  /**
+   * Équipe 2026-12-29: the follow-up of each assistant (GET /api/team/follow-up), read when the page opens and after
+   * each change of the team. null while reading or when it failed: the page then works as before.
+   */
+  followUp: TeamFollowUp | null = null;
+  /** The line of each member, by member id: built once per reading (stable for the template). */
+  private followUpLines = new Map<string, FollowUpLine>();
+  private followUpRequest = 0;
+  private langChange?: Subscription;
+  @ViewChild(TeamHistoryComponent) private history?: TeamHistoryComponent;
+  @ViewChild(TeamHistoryComponent, { read: ElementRef }) private historyElement?: ElementRef<HTMLElement>;
   /** Read again by the history after a change made on this page. */
   version = 0;
   /** The app's own question window (2026-12-09), instead of the browser's. */
@@ -117,6 +132,34 @@ export class TeamComponent implements OnInit {
   /** The badge of a member: his status, or « Expirée » for an invitation past its date. */
   statusOf(member: TeamMember): string {
     return this.isExpired(member) ? 'EXPIRED' : member.status;
+  }
+
+  /** The follow-up line of an active or suspended member, once read; null otherwise (nothing is shown). */
+  followUpOf(member: TeamMember): FollowUpLine | null {
+    return hasFollowUp(member) ? this.followUpLines.get(member.id) ?? null : null;
+  }
+
+  byKind(_index: number, chip: FollowUpChip): string {
+    return chip.kind;
+  }
+
+  /** « Voir ce qu'a fait Sami »: his first name, or what names him on the page. */
+  firstNameOf(member: TeamMember): string {
+    return member.firstName?.trim() || this.nameOf(member);
+  }
+
+  /**
+   * « Voir ce qu'a fait … »: the history below, on this person only, brought into view. The heading takes the focus,
+   * so that a keyboard or a screen reader follows.
+   */
+  showWork(member: TeamMember): void {
+    if (!member.userId) return;
+    this.history?.showPerson(member.userId);
+    const section = this.historyElement?.nativeElement;
+    if (!section) return;
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    section.querySelector<HTMLElement>('#team-history-title')?.focus({ preventScroll: true });
   }
 
   get filteredClients(): ClientChoice[] {
@@ -234,6 +277,9 @@ export class TeamComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.historyClientId = this.route.snapshot.queryParamMap.get('historyClient');
+    this.historyActorId = this.route.snapshot.queryParamMap.get('historyPerson');
+    // The exact moment of a last visit is written in the language of the app.
+    this.langChange = this.translate.onLangChange?.subscribe(() => this.buildFollowUpLines());
     await this.reload();
     const ownerId = await this.auth.extractUserId();
     this.ownerId = ownerId;
@@ -245,6 +291,10 @@ export class TeamComponent implements OnInit {
     } catch {
       this.clients = [];
     }
+  }
+
+  ngOnDestroy(): void {
+    this.langChange?.unsubscribe();
   }
 
   openInvite(): void {
@@ -375,12 +425,48 @@ export class TeamComponent implements OnInit {
   }
 
   private async reload(): Promise<void> {
+    void this.loadFollowUp(); // at the same time as the team; never fails
     try {
       // Quiet (Équipe 2026-12-29): the failure is said once, under the list.
       this.team = await firstValueFrom(this.api.team(true));
     } catch {
       this.error = 'COACH_TEAM_ERR_GENERIC';
     }
+    this.buildFollowUpLines();
+  }
+
+  /**
+   * Équipe 2026-12-29: GET /api/team/follow-up. No polling: read when the page opens and after a change of the team.
+   * When it fails the lines are not shown, without any message (the page works as before).
+   */
+  async loadFollowUp(): Promise<void> {
+    const request = ++this.followUpRequest;
+    let result: TeamFollowUp | null = null;
+    try {
+      const answer = await firstValueFrom(this.api.followUp());
+      result = answer && Array.isArray(answer.members) ? answer : null;
+    } catch {
+      result = null;
+    }
+    if (request !== this.followUpRequest) return; // a newer reading was asked meanwhile
+    this.followUp = result;
+    this.buildFollowUpLines();
+  }
+
+  /** One line per active or suspended member found in the follow-up (matched by member id). */
+  buildFollowUpLines(): void {
+    const lines = new Map<string, FollowUpLine>();
+    const now = new Date();
+    const format = new Intl.DateTimeFormat(intlLocale(this.translate?.currentLang),
+      { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const byId = new Map((this.followUp?.members ?? []).filter((f) => !!f?.memberId).map((f) => [f.memberId, f] as const));
+    for (const member of this.team?.members ?? []) {
+      const data = byId.get(member.id);
+      if (data && hasFollowUp(member)) {
+        lines.set(member.id, followUpLine(data, member, this.followUp?.days, now, (date) => format.format(date)));
+      }
+    }
+    this.followUpLines = lines;
   }
 
   private static message(code: string | undefined): string {

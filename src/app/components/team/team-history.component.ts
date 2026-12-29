@@ -60,7 +60,7 @@ const HISTORY_MODULES = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'NOTES',
       <header class="history-head">
         <span class="history-icon"><i-feather name="clock" aria-hidden="true"></i-feather></span>
         <div class="history-heading">
-          <h2 id="team-history-title">{{ 'COACH_TEAM_HISTORY_TITLE' | translate }}</h2>
+          <h2 id="team-history-title" tabindex="-1">{{ 'COACH_TEAM_HISTORY_TITLE' | translate }}</h2>
           <p>{{ 'COACH_TEAM_HISTORY_HINT' | translate }}</p>
         </div>
       </header>
@@ -133,6 +133,8 @@ export class TeamHistoryComponent implements OnChanges {
   @Input() ownerId: string | null = null;
   /** Opened on one client (from the client's page). */
   @Input() initialClientId: string | null = null;
+  /** Équipe 2026-12-29: opened on one person (« Voir ce qu'a fait … » of the team page, or ?historyPerson=). */
+  @Input() initialActorId: string | null = null;
   /** Changes when the team page changed something: the newest events are read again. */
   @Input() version = 0;
 
@@ -175,9 +177,21 @@ export class TeamHistoryComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialClientId'] && this.initialClientId) this.clientId = this.initialClientId;
-    if (changes['version'] || changes['initialClientId']) void this.load(true);
+    if (changes['initialActorId'] && this.initialActorId) this.actorId = this.initialActorId;
+    if (changes['version'] || changes['initialClientId'] || changes['initialActorId']) void this.load(true);
     // Read once, then again when the team page changed something (an assistant removed is now a former member).
     if (changes['version'] || !this.peopleAsked) void this.loadPeople();
+  }
+
+  /**
+   * Équipe 2026-12-29: « Voir ce qu'a fait … » of the team page: everything this person did, for every client and
+   * module (the other filters are cleared), read again even when the person was already chosen.
+   */
+  showPerson(userId: string): void {
+    this.actorId = userId;
+    this.clientId = null;
+    this.module = null;
+    void this.load(true);
   }
 
   /** GET /api/team/activity/people; when it fails, the filter keeps the current members only. */
