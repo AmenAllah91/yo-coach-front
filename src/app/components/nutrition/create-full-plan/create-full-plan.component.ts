@@ -67,6 +67,7 @@ import { isDefaultMealName, mealCopyName, mealDisplayName, newMealName, renumber
 import { FoodReplacementGroupsService } from 'app/service/food-replacement-groups.service';
 import { SwappableFoods, clientCanSwap, swappableFoods } from '../food-servings/client-swap-mark';
 import { Subscription } from 'rxjs';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-create-full-plan',
@@ -1649,7 +1650,7 @@ export class CreateFullPlanComponent implements OnInit, OnDestroy, DoCheck, Afte
 
   /** Standard application back action used by the shared Workout/Nutrition header. */
   goBack(): void {
-    if (!this.clientMode.goBack()) window.history.back();
+    if (!this.clientMode.goBack()) goBackInApp('/nutrition/plans');
   }
 
   duplicateLocked(): void {

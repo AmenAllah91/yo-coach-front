@@ -7,6 +7,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AdminBillingStats, AdminDashboardService, AdminUserStats } from '../../../service/admin-dashboard.service';
 import { ActivityDashboard, AdminActivityService, seenAgo } from '../../../service/admin-activity.service';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -30,7 +31,7 @@ export class AdminDashboardComponent implements OnInit {
 
   constructor(private service: AdminDashboardService, private location: Location, private activityApi: AdminActivityService) {}
   ngOnInit(): void { this.refresh(); }
-  goBack(): void { this.location.back(); }
+  goBack(): void { goBackInApp('/'); }
 
   refresh(): void {
     if (this.usersLoading || this.billingLoading || this.activityLoading) return;

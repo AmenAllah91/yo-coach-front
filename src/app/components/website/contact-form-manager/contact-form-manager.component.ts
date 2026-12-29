@@ -27,6 +27,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PublicContactFormComponent, pagesOf } from '../public-contact-form/public-contact-form.component';
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 export const CONTACT_MESSAGE_MAX = 500;
 
@@ -201,7 +202,7 @@ export class ContactFormManagerComponent implements OnInit, OnDestroy {
     });
   }
 
-  goBack(): void { window.history.back(); }
+  goBack(): void { goBackInApp('/coach-dashboard'); }
 
   get publicUrl(): string {
     return this.form?.slug ? `${window.location.origin}/contact/${this.form.slug}` : '';

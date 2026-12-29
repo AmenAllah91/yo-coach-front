@@ -21,6 +21,7 @@ import { signedPercent, unusualWeighIn, weighInDateLabel } from '@shared/models/
 import { intlLocale } from '@shared/i18n/app-lang';
 import { yearIfOther } from '@shared/models/date-year';
 import { inMeasurementPeriod, measurementDay, signedChange } from '@shared/models/measurement-period';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 /** The colour of a change: the usual way (green), the other way (amber), unchanged (grey). */
 type ChangeTone = 'good' | 'bad' | 'flat';
@@ -127,7 +128,7 @@ export class BodyMeasurementsComponent implements OnInit, OnChanges {
   }
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/');
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -43,6 +43,7 @@ import { TeamLibraryService } from 'app/service/team-library.service';
 import { TemplatePreviewComponent } from './template-preview/template-preview.component';
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { LibraryCopiesSplit, libraryCopiesSplit } from './create-workout/library-copies';
+import { goBackInApp } from '../../service/back-navigation.service';
 @Component({
   selector: 'app-program-library',
   standalone: true,
@@ -203,7 +204,7 @@ export class ProgramLibraryComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   ngOnInit() {

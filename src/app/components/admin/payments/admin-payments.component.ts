@@ -9,6 +9,7 @@ import { BehaviorSubject, Subject, debounceTime, distinctUntilChanged, switchMap
 import { AdminPaymentsService, PaymentPage, PaymentFilters } from '../../../service/admin-payments.service';
 
 import { PaymentIncidentCardComponent } from '../payment-incident/payment-incident-card.component';
+import { goBackInApp } from '../../../service/back-navigation.service';
 @Component({selector:'app-admin-payments',standalone:true,
   imports:[CommonModule,FormsModule,RouterLink,TranslateModule,FeatherModule,PaymentIncidentCardComponent],
   templateUrl:'./admin-payments.component.html',styleUrl:'./admin-payments.component.scss'})
@@ -37,6 +38,6 @@ export class AdminPaymentsComponent implements OnInit {
   reset() {this.filters=this.emptyFilters();this.reload$.next();}
   refresh() {this.reload$.next();}
   page(delta:number) {this.filters.page+=delta;this.reload$.next();}
-  back() {this.location.back();}
+  back() {goBackInApp('/');}
   get lastPage() {return !this.result||(this.filters.page+1)*this.filters.size>=this.result.totalElements;}
 }

@@ -1,5 +1,6 @@
 import { WriteActionDirective } from 'app/shared/subscription/write-action.directive';
 import { intlLocale } from '@shared/i18n/app-lang';
+import { goBackInApp } from '../../../service/back-navigation.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -79,7 +80,7 @@ export class MealsListComponent implements OnInit, OnDestroy, LeavesUnsavedChang
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 
   /** The library a team shares (2026-12-24): « Créé par Sami », « Les miens », and what an assistant only uses and copies. */

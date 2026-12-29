@@ -74,6 +74,14 @@ export interface TeamActivityItem {
   clientName: string | null;
 }
 
+/** GET /api/team/activity/people: an assistant who appears in the history, still in the team or not. */
+export interface TeamActivityPerson {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  removed: boolean;
+}
+
 export interface TeamActivityPage {
   items: TeamActivityItem[];
   page: number;
@@ -177,5 +185,21 @@ export class TeamApiService {
 
   resendPublic(email: string): Observable<void> {
     return this.http.post<void>(`${this.publicApi}/resend`, { email }, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  /**
+   * Équipe 2026-12-29: the person invited asks the head coach for a new link (expired invitation). No sign-in; the
+   * server answers 202, 404 (unknown link) or 429 (too many requests). The page shows each answer itself.
+   */
+  askAgain(token: string): Observable<void> {
+    return this.http.post<void>(`${this.publicApi}/${encodeURIComponent(token)}/ask-again`, null, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
+  /**
+   * Équipe 2026-12-29: every assistant seen in the team's history, removed ones included (filter « who »). Quiet: the
+   * page keeps the current members when it fails.
+   */
+  activityPeople(): Observable<TeamActivityPerson[]> {
+    return this.http.get<TeamActivityPerson[]>(`${this.api}/activity/people`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 }

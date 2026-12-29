@@ -7,7 +7,7 @@ describe('teamPageOpen (TEAM-10)', () => {
 
   it('closes the head coach\'s own pages', () => {
     for (const url of ['/team', '/subscription', '/billing/pay/12', '/websites/leads', '/configuration', '/referral',
-      '/grow/contact-form', '/theme']) {
+      '/grow/contact-form', '/theme', '/payments', '/payments?tab=offers']) {
       expect(teamPageOpen(url, canRead)).withContext(url).toBeFalse();
     }
   });

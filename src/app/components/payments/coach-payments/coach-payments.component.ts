@@ -32,6 +32,7 @@ import {
   stripeKeyKind,
   stripeKeyProblem,
 } from '../payment-keys';
+import { goBackInApp } from '../../../service/back-navigation.service';
 
 type PayPalField = 'clientId' | 'secret';
 
@@ -669,6 +670,6 @@ export class CoachPaymentsComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
-    window.history.back();
+    goBackInApp('/coach-dashboard');
   }
 }

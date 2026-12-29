@@ -11,6 +11,7 @@ import { ClientService } from '../../service/client.service';
 import { TeamApiService, TeamInvite, TeamMember, TeamView } from '../../service/team-api.service';
 import { TeamLevel, TeamModule, TeamScope, moduleLevel } from '../../service/team-space.service';
 import { TeamHistoryComponent } from './team-history.component';
+import { goBackInApp } from '../../service/back-navigation.service';
 
 const MODULES: TeamModule[] = ['TRAINING', 'NUTRITION', 'TRACKING', 'PHOTOS', 'CHAT', 'NOTES'];
 const LEVELS: TeamLevel[] = ['NONE', 'READ', 'EDIT'];
@@ -129,7 +130,7 @@ export class TeamComponent implements OnInit {
   }
 
   goBack(): void {
-    this.location.back();
+    goBackInApp('/coach-dashboard');
   }
 
   byId(_index: number, item: { id: string }): string {
