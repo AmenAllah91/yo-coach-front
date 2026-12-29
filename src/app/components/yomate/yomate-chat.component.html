@@ -8,11 +8,8 @@
       <h2>Fenko</h2>
       <p>{{ 'YOMATE.TAGLINE' | translate }}</p>
     </div>
-    <!-- 2026-12-29 (lot 2): « Ce que Fenko sait de vous ». -->
-    <button type="button" class="ym-icon" (click)="openProfile()" [class.ym-icon--on]="showProfile"
-            [attr.aria-label]="'YOMATE.PROFILE' | translate" [title]="'YOMATE.PROFILE' | translate">
-      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 20v-1a5 5 0 0 1 5-5h2M10 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17.5 13l.9 2 2.1.3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2-1.5-1.5 2.1-.3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
+    <!-- 2026-12-29: no « Ce que Fenko sait de vous » button here (the coach asked: it filled the bar for nothing).
+         Fenko still reads and completes this profile in each conversation. -->
     <button type="button" class="ym-icon" (click)="openHistory()" [class.ym-icon--on]="showHistory"
             [attr.aria-label]="'YOMATE.HISTORY' | translate" [title]="'YOMATE.HISTORY' | translate">
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
