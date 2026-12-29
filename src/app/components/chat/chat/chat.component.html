@@ -396,6 +396,7 @@
           <button data-guide="chat.send"
             class="chat-send-btn"
             [class.active]="messageText.trim() || pendingDocument"
+            [class.chat-send-btn--client]="isClientUser"
             type="button"
             (click)="sendMessage()"
             [disabled]="(!messageText.trim() && !pendingDocument) || messageText.trim().length > maxMessageLength || isRecording"
