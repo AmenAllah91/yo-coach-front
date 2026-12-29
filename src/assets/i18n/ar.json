@@ -9038,5 +9038,32 @@
     "TITLE": "برنامج جديد",
     "MYSELF": "أنشئه بنفسي",
     "WITH_FENKO": "أنشئه مع Fenko"
+  },
+  "CLIENT_APP_PREVIEW": {
+    "TITLE": "معاينة: تطبيق {{name}}",
+    "SUBTITLE": "ما يراه عميلك. لا يتغيّر أي شيء.",
+    "LANGUAGE_NOTE": "تطبيقه باللغة {{language}}.",
+    "EXIT": "خروج",
+    "LIST_BUTTON": "تطبيقه",
+    "LIST_BUTTON_HINT": "عرض كما يراه عميلي: تطبيقه كما يراه (لا يتغيّر أي شيء)",
+    "TAB_HOME": "الرئيسية",
+    "TAB_WORKOUT": "التدريب",
+    "TAB_NUTRITION": "التغذية",
+    "TAB_MESSAGES": "الرسائل",
+    "TAB_MORE": "المزيد",
+    "MORE_DAILY": "يومًا بيوم",
+    "MORE_TASKS": "المهام والعادات",
+    "MORE_TASKS_HINT": "ما يطلبه منك مدربك",
+    "MORE_CHECKINS": "المتابعات",
+    "MORE_CHECKINS_HINT": "إجاباتك لمدربك",
+    "MORE_PROGRESS": "التقدم",
+    "MORE_MEASUREMENTS": "قياسات الجسم",
+    "MORE_MEASUREMENTS_HINT": "الوزن وقياسات الجسم",
+    "MORE_PICTURES": "صور التقدم",
+    "MORE_PICTURES_HINT": "تتبّع تحوّلك",
+    "MORE_ACCOUNT": "الحساب",
+    "MORE_SETTINGS": "الإعدادات",
+    "MORE_SETTINGS_HINT": "الوحدات، الإشعارات، اللغة",
+    "MENU": "القائمة"
   }
 }

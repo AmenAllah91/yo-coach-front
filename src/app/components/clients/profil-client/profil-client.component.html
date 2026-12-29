@@ -139,8 +139,9 @@
         <button class="hero-btn" type="button" (click)="openProfilePanel()">
           <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : enOrAr('Profile') }}</span>
         </button>
-        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'VIEW_CLIENT' | translate" (click)="openClientPreview()">
-          <i-feather name="eye"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
+        <!-- 2026-12-30: a phone, not an eye (the eye read as « see the profile »). -->
+        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate" (click)="openClientPreview()">
+          <i-feather name="smartphone"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
         </button>
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
@@ -1004,88 +1005,14 @@
   </div>
 </div>
 
-<div class="client-preview-backdrop" *ngIf="clientPreviewOpen" (click)="closeClientPreview()">
-  <section class="client-preview-modal" role="dialog" aria-modal="true" [attr.aria-label]="'CLIENT_PREVIEW' | translate" (click)="$event.stopPropagation()">
-    <header class="client-preview-header">
-      <span class="client-preview-heading-icon"><i class="far fa-eye"></i></span>
-      <div class="client-preview-heading">
-        <strong>{{ 'CLIENT_VIEW_PREVIEW' | translate }}</strong>
-        <small>{{ 'CLIENT_PREVIEW_SUBTITLE' | translate:{ name: fullName } }}</small>
-      </div>
-      <div class="client-preview-devices" role="group" [attr.aria-label]="'PREVIEW_DEVICE' | translate">
-        <button type="button" [class.active]="clientPreviewDevice === 'desktop'" (click)="setClientPreviewDevice('desktop')">
-          <i class="fas fa-desktop"></i> {{ 'DESKTOP' | translate }}
-        </button>
-        <button type="button" [class.active]="clientPreviewDevice === 'mobile'" (click)="setClientPreviewDevice('mobile')">
-          <i class="fas fa-mobile-alt"></i> {{ 'MOBILE' | translate }}
-        </button>
-      </div>
-      <button class="client-preview-close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closeClientPreview()"><i class="fas fa-times"></i></button>
-    </header>
-
-    <div class="client-preview-notice"><i class="fas fa-lock"></i> {{ 'CLIENT_PREVIEW_READ_ONLY' | translate }}</div>
-
-    <div class="client-preview-stage" [class.client-preview-stage--mobile]="clientPreviewDevice === 'mobile'">
-      <div
-        class="client-preview-app"
-        [class.client-preview-app--mobile]="clientPreviewDevice === 'mobile'"
-        [class.client-preview-app--sidebar-closed]="!clientPreviewSidebarOpen"
-      >
-        <button class="client-preview-drawer-backdrop" type="button" *ngIf="clientPreviewDevice === 'mobile' && clientPreviewSidebarOpen" (click)="clientPreviewSidebarOpen = false" [attr.aria-label]="tr('Close menu', 'Fermer le menu')"></button>
-        <aside
-          class="client-preview-sidebar"
-          [class.client-preview-sidebar--mobile]="clientPreviewDevice === 'mobile'"
-          [class.open]="clientPreviewSidebarOpen"
-          [class.closed]="!clientPreviewSidebarOpen"
-        >
-          <!-- 2026-12-27: the coach's logo (Branding) when there is one, as in the client's real menu. -->
-          <div class="client-preview-sidebar__brand">
-            <img *ngIf="previewCoachLogoUrl as logo; else previewYoCoachLogo" [src]="logo" class="client-preview-sidebar__coach-logo" alt="" (error)="previewLogoFailed = true" />
-            <ng-template #previewYoCoachLogo><img src="assets/logo/yocoach-logo.svg" alt="YoCoach" /></ng-template>
-          </div>
-          <div class="client-preview-sidebar__nav">
-            <button
-              type="button"
-              *ngFor="let item of clientPreviewMenu"
-              [class.active]="clientPreviewSection === item.key"
-              [attr.aria-current]="clientPreviewSection === item.key ? 'page' : null"
-              (click)="setClientPreviewSection(item.key)"
-            >
-              <i-feather [name]="item.icon" class="client-preview-nav-icon"></i-feather>{{ item.title | translate }}
-            </button>
-          </div>
-        </aside>
-        <main class="client-preview-content">
-          <div class="client-preview-content-top">
-            <button type="button" class="client-preview-hamburger" (click)="clientPreviewSidebarOpen = !clientPreviewSidebarOpen"><i class="fas fa-bars"></i></button>
-            <div class="client-preview-top-actions">
-              <span class="client-preview-language"><img [src]="clientPreviewLanguage.flag" alt="" />{{ clientPreviewLanguage.text }}<i class="fas fa-caret-down"></i></span>
-              <i class="far fa-comment-alt"></i>
-              <span class="client-preview-bell"><i class="far fa-bell"></i></span>
-              <span class="client-preview-avatar"><img [src]="profilePhotoUrl || defaultAvatarUrl" [alt]="fullName" (error)="$any($event.target).src = defaultAvatarUrl" /><i class="fas fa-caret-down"></i></span>
-            </div>
-          </div>
-          <!-- Équipe 2026-12-29: an assistant sees only the parts of his modules (previewSectionOpen). -->
-          <div class="client-preview-real-content" (click)="$event.stopPropagation()">
-            <app-client-workouts *ngIf="clientPreviewSection === 'workouts' && previewSectionOpen('workouts')" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-workouts>
-            <app-client-nutrition *ngIf="clientPreviewSection === 'nutrition' && previewSectionOpen('nutrition')" [previewClientId]="clientId" [previewMode]="true" [startTab]="clientPreviewFiles ? 'files' : 'program'"></app-client-nutrition>
-            <app-my-tasks *ngIf="clientPreviewSection === 'tasks' && previewSectionOpen('tasks')" [previewMode]="true" [previewClientId]="clientId"></app-my-tasks>
-            <app-chat *ngIf="clientPreviewSection === 'chat' && previewSectionOpen('chat')" [embeddedMode]="true" [clientPreview]="true" [embeddedClientId]="clientId" [embeddedCoachId]="userid || ''"></app-chat>
-            <app-my-assignments *ngIf="clientPreviewSection === 'checkins' && previewSectionOpen('checkins')" [previewMode]="true" [previewClientId]="clientId"></app-my-assignments>
-            <div class="client-preview-settings" *ngIf="clientPreviewSection === 'settings'">
-              <i-feather name="settings"></i-feather>
-              <strong>{{ 'SETTINGS' | translate }}</strong>
-              <p>{{ 'CLIENT_PREVIEW_SETTINGS_NOTE' | translate }}</p>
-            </div>
-            <!-- Read only, as the rest of the preview: no « Ajouter » that would save a measure or a photo for the client. -->
-            <app-body-measurements *ngIf="clientPreviewSection === 'measurements' && previewSectionOpen('measurements')" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
-            <app-progress-pictures *ngIf="clientPreviewSection === 'pictures' && previewSectionOpen('pictures')" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
-          </div>
-        </main>
-      </div>
-    </div>
-  </section>
-</div>
+<!-- « Voir comme mon client » (2026-12-30): the client's app, read only, as a phone or as his website. -->
+<app-client-app-preview *ngIf="clientPreviewOpen" [clientId]="clientId" [firstName]="client?.firstName | displayName"
+  [fullName]="fullName" [photoUrl]="profilePhotoUrl" [language]="sheet?.language || null" [hiddenSections]="clientPreviewHidden"
+  [start]="clientPreviewStart" [files]="clientPreviewFiles" (closed)="closeClientPreview()">
+  <ng-template #previewChat>
+    <app-chat [embeddedMode]="true" [clientPreview]="true" [embeddedClientId]="clientId" [embeddedCoachId]="userid || ''"></app-chat>
+  </ng-template>
+</app-client-app-preview>
 
 <div class="pc-modal-backdrop" *ngIf="selectedSchedule" (click)="closeScheduleDetail()">
   <div class="pc-modal pc-modal--schedule" (click)="$event.stopPropagation()">
