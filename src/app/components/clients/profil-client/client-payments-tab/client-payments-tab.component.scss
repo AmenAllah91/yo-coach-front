@@ -91,3 +91,20 @@
   .cp-pending__actions { width: 100%; }
   .cp-pending__actions .pay-button { flex: 1 1 auto; }
 }
+
+/* 2026-12-28: the automatic renewal on the client's saved card. */
+.cp-auto {
+  margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 16px; border-radius: 14px; background: bx.$bx-info-bg; border: 1px solid bx.$bx-info-line;
+}
+.cp-auto__icon {
+  display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px;
+  background: $surface; color: bx.$bx-info; border: 1px solid bx.$bx-info-line;
+  i-feather { width: 17px; height: 17px; }
+}
+.cp-auto__text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  strong { font-size: 14px; } span { font-size: 13px; color: $muted; line-height: 1.45; } }
+
+/* 2026-12-28: give money back. */
+.cp-history__main span + span { display: block; }
+.cp-refund-open { min-height: 32px; padding: 0 10px; font-size: 13px; }

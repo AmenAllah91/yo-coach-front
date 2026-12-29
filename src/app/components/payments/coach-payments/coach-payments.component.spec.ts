@@ -33,8 +33,14 @@ describe('CoachPaymentsComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<ClientPaymentsService>('ClientPaymentsService',
-      ['account', 'offers', 'list', 'summary', 'exportCsv', 'linkStripe', 'unlinkStripe', 'linkPayPal', 'unlinkPayPal']);
+      ['account', 'offers', 'buyStatus', 'list', 'summary', 'exportCsv', 'linkStripe', 'unlinkStripe', 'linkPayPal', 'unlinkPayPal',
+        'promotions', 'createPromotion', 'updatePromotion', 'archivePromotion', 'offerChoices', 'createOffer', 'updateOffer',
+        'checkStripeRights', 'refund']);
     service.account.and.returnValue(of(notLinked));
+    service.promotions.and.returnValue(of([]));
+    service.offerChoices.and.returnValue(of({ workouts: [{ id: 'w1', name: 'Full Body' }], nutrition: [],
+      questionnaires: [{ id: 'f1', name: 'Bilan de départ' }] }));
+    service.buyStatus.and.returnValue(of({ open: true, reason: null }));
     service.offers.and.returnValue(of([{ id: 'o1', name: '3 mois', description: null, amountMinor: 15000, amount: '150.00',
       currency: 'EUR', durationDays: 90, buyUrl: 'https://app.test/buy/tok' }]));
     service.summary.and.returnValue(of({ receivedThisMonth: [{ currency: 'EUR', amountMinor: 45000, amount: '450.00' }],
@@ -166,6 +172,96 @@ describe('CoachPaymentsComponent', () => {
 
     expect(service.linkPayPal).toHaveBeenCalledWith('AbCdEfGhIjKlMnOpQrStUv', 'EfGhIjKlMnOpQrStUvWxYz');
     expect(text()).toContain('Erreur');
+  });
+
+  // ── 2026-12-28: automatic renewal, what an offer gives, promotions, refunds ──
+
+  it('says which right the Stripe key misses, and asks Stripe again on « Vérifier à nouveau »', () => {
+    const linked = { ...notLinked, stripeConnected: true, stripeKeyHint: '…WXYZ', stripeCanCharge: false, stripeCanRefund: true };
+    service.account.and.returnValue(of(linked));
+    service.checkStripeRights.and.returnValue(of({ ...linked, stripeCanCharge: true }));
+    fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+
+    const rights = (fixture.nativeElement as HTMLElement).querySelector('.pay-rights') as HTMLElement;
+    expect(rights).withContext('missing rights box').not.toBeNull();
+    expect(rights.textContent).toContain('PaymentIntents');
+    expect(rights.textContent).not.toContain('Refunds');
+
+    fixture.componentInstance.checkRights();
+    fixture.detectChanges();
+    expect(service.checkStripeRights).toHaveBeenCalledTimes(1);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.pay-rights')).toBeNull();
+    expect(text()).toContain('PAY_RIGHTS_OK');
+  });
+
+  it('saves an offer with the automatic renewal and what it gives after the purchase', () => {
+    service.createOffer.and.returnValue(of({ id: 'o2', name: 'Pack', description: null, amountMinor: 9000, amount: '90.00',
+      currency: 'EUR', durationDays: 30, buyUrl: null, autoRenew: true, workoutProgramId: 'w1', workoutProgramName: 'Full Body' }));
+    const c = fixture.componentInstance;
+    c.newOffer();
+    expect(service.offerChoices).toHaveBeenCalledTimes(1);
+    c.offerForm!.name = 'Pack';
+    c.offerForm!.amount = 90;
+    c.offerForm!.autoRenew = true;
+    c.offerForm!.workoutProgramId = 'w1';
+    c.saveOffer();
+    fixture.detectChanges();
+
+    expect(service.createOffer).toHaveBeenCalledWith(jasmine.objectContaining({ autoRenew: true, workoutProgramId: 'w1',
+      nutritionProgramId: '', questionnaireId: '' }));
+    expect(text()).toContain('PAY_OFFER_AUTO_TAG');
+    expect(c.offerGives(c.offers[1])).toBe('Full Body');
+  });
+
+  it('makes a promotion with a code in capitals, or for everyone without a code', () => {
+    service.createPromotion.and.callFake((body) => of({ id: 'p1', name: body.name, code: body.code, percentOff: body.percentOff,
+      amountOffMinor: null, amountOff: null, currency: null, offerIds: [], startsOn: null, endsOn: null, maxUses: null,
+      usedCount: 0, onRenewals: false, state: 'ACTIVE' }));
+    const c = fixture.componentInstance;
+    c.newPromotion();
+    c.promotionForm!.name = 'Rentrée';
+    c.promotionForm!.code = 'rentree 20';
+    c.cleanPromotionCode();
+    c.savePromotion();
+    fixture.detectChanges();
+
+    expect(service.createPromotion).toHaveBeenCalledWith(jasmine.objectContaining({ name: 'Rentrée', code: 'RENTREE20',
+      percentOff: 20, amountOff: null, currency: null }));
+    expect(text()).toContain('RENTREE20');
+    expect(text()).toContain('−20 %');
+
+    c.newPromotion();
+    c.promotionForm!.name = 'Black Friday';
+    c.promotionForm!.withCode = false;
+    c.promotionForm!.kind = 'amount';
+    c.promotionForm!.amountOff = 30;
+    c.savePromotion();
+    expect(service.createPromotion.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ code: null,
+      percentOff: null, amountOff: 30, currency: 'EUR' }));
+  });
+
+  it('says why a promotion was not saved (a code already used)', () => {
+    service.createPromotion.and.returnValue(throwError(() => ({ status: 400, error: { error: 'PROMO_CODE_TAKEN' } })));
+    TestBed.inject(TranslateService).setTranslation('fr', { PAY_PROMO_SAVE_PROMO_CODE_TAKEN: 'Code déjà pris' }, true);
+    const c = fixture.componentInstance;
+    c.newPromotion();
+    c.promotionForm!.name = 'Rentrée';
+    c.promotionForm!.code = 'RENTREE';
+    c.savePromotion();
+
+    expect(c.promotionError).toBe('Code déjà pris');
+    expect(c.promotionForm).not.toBeNull();
+  });
+
+  it('offers « Rembourser » on a paid payment only, never on a test or one fully refunded', () => {
+    const paid = { id: 'p1', clientId: 'c1', clientName: 'Sami', offerName: '3 mois', amountMinor: 15000, amount: '150.00',
+      currency: 'EUR', status: 'PAID', method: 'STRIPE', renewal: false } as any;
+    const c = fixture.componentInstance;
+    expect(c.canRefund(paid)).toBeTrue();
+    expect(c.canRefund({ ...paid, test: true })).toBeFalse();
+    expect(c.canRefund({ ...paid, refundedMinor: 15000 })).toBeFalse();
+    expect(c.canRefund({ ...paid, status: 'PENDING' })).toBeFalse();
   });
 
   it('removes Stripe only after « Retirer » in the app\'s window (2026-12-09), never the browser\'s', async () => {
