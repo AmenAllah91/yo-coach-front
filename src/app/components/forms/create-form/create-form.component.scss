@@ -3344,6 +3344,7 @@
 
 .cf-opt__text strong { color: light-dark(#111827, #e8ecf6); font-size: 13px; font-weight: 700; }
 .cf-opt__text small { color: light-dark(#7a8494, #989da6); font-size: 11.5px; }
+.cf-opt__text small.cf-opt__note { margin-top: 4px; color: light-dark(#0c6f9f, #7cc8ee); line-height: 1.35; }
 
 .cf-sched {
   display: flex;

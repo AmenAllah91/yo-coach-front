@@ -155,10 +155,8 @@ export function workoutPrefillFromClient(client: any, today = new Date()): Parti
       if (age < 18) prefill.minor = true;
     }
   }
-  const weight = Number(client.currentWeight);
-  if (Number.isFinite(weight) && weight > 0) {
-    const kg = client.weightUnit === 'lbs' ? weight * 0.453592 : weight;
-    if (kg >= 25 && kg <= 300) prefill.weightKg = Math.round(kg);
-  }
+  // 2026-12-29: the latest weigh-in (the server keeps every weight in kg); currentWeight is only the signup weight.
+  const kg = Number(client.latestWeight ?? client.currentWeight);
+  if (Number.isFinite(kg) && kg >= 25 && kg <= 300) prefill.weightKg = Math.round(kg);
   return prefill;
 }
