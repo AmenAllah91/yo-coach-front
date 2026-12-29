@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, inject } from '@angular/core';
+import { Component, DestroyRef, Input, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -16,7 +16,7 @@ import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
   standalone: true,
   imports: [TranslateModule],
   template: `
-    @if (readOnly) {
+    @if (readOnly()) {
       <div class="team-read-only" role="status">
         <i class="fa-solid fa-eye" aria-hidden="true"></i>
         <span>{{ 'COACH_TEAM_READ_ONLY_BANNER' | translate }}</span>
@@ -32,29 +32,30 @@ import { TeamModule, TeamSpaceService } from 'app/service/team-space.service';
 export class TeamReadOnlyBannerComponent {
   private readonly router = inject(Router);
   private readonly teamSpace = inject(TeamSpaceService);
-  readOnly = false;
+  private readonly url = signal(this.router.url);
   /** The modules given by the page (null: those of the address). */
-  private given: TeamModule[] | null = null;
+  private readonly given = signal<TeamModule[] | null>(null);
+  /**
+   * Équipe 2026-12-29: a signal of the rights (TeamSpaceService.me), so new rights read while the page is open
+   * (TeamRightsWatchService) show or hide the banner at once.
+   */
+  readonly readOnly = computed(() => {
+    // A page of several modules (the calendar, 2026-12-25): read only when none of them may be changed.
+    const modules = this.given() ?? teamModulesOfUrl(this.url());
+    return modules.length > 0 && this.teamSpace.isTeamSpace()
+      && modules.some((module) => this.teamSpace.canRead(module)) && !modules.some((module) => this.teamSpace.canEdit(module));
+  });
 
   /**
    * A page of several parts gives the modules of the one shown (the client profile's open tab, audit équipe
    * 2026-12-28): its address alone says nothing.
    */
   @Input() set modules(value: TeamModule[] | null | undefined) {
-    this.given = value ?? null;
-    this.update(this.router.url);
+    this.given.set(value ?? null);
   }
 
   constructor() {
-    this.update(this.router.url);
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((e) => this.update(e.urlAfterRedirects));
-  }
-
-  private update(url: string): void {
-    // A page of several modules (the calendar, 2026-12-25): read only when none of them may be changed.
-    const modules = this.given ?? teamModulesOfUrl(url);
-    this.readOnly = modules.length > 0 && this.teamSpace.isTeamSpace()
-      && modules.some((module) => this.teamSpace.canRead(module)) && !modules.some((module) => this.teamSpace.canEdit(module));
+      .subscribe((e) => this.url.set(e.urlAfterRedirects));
   }
 }

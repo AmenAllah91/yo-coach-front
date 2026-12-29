@@ -61,6 +61,11 @@ export class TeamSpaceService {
   });
   /** /api/team/me already read during this visit. */
   loaded = false;
+  /**
+   * Équipe 2026-12-29: the signed-in person's name after a change in « Mon compte » (null until then). The menu shows
+   * it at once; the sign-in token keeps the old name until it is renewed.
+   */
+  readonly accountName = signal<string | null>(null);
 
   isTeamSpace(): boolean {
     return !!this.ownerId();

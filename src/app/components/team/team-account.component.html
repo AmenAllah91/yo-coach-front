@@ -15,9 +15,21 @@
         <label for="teamAccountUsername">{{ 'USERNAME' | translate }}</label>
         <div class="field-control"><input id="teamAccountUsername" type="text" autocomplete="username" readonly class="input--readonly" [value]="username" /></div>
       </div>
+      <!-- Équipe 2026-12-29: his own first and last name (shown to the clients with his messages). -->
       <div class="form-row">
-        <label for="teamAccountName">{{ 'NAME' | translate }}</label>
-        <div class="field-control"><input id="teamAccountName" type="text" readonly class="input--readonly" [value]="fullName" /></div>
+        <label for="teamAccountFirstName">{{ 'FIRST_NAME' | translate }}</label>
+        <div class="field-control">
+          <input id="teamAccountFirstName" type="text" autocomplete="given-name" maxlength="100" [(ngModel)]="firstName"
+                 (ngModelChange)="namesServerError = ''" [attr.aria-invalid]="!!namesError" aria-describedby="teamAccountNamesError" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="teamAccountLastName">{{ 'LAST_NAME' | translate }}</label>
+        <div class="field-control">
+          <input id="teamAccountLastName" type="text" autocomplete="family-name" maxlength="100" [(ngModel)]="lastName"
+                 (ngModelChange)="namesServerError = ''" [attr.aria-invalid]="!!namesError" aria-describedby="teamAccountNamesError" />
+          <div id="teamAccountNamesError" class="field-error" *ngIf="namesError" role="alert">{{ namesError }}</div>
+        </div>
       </div>
       <div class="form-row">
         <label for="teamAccountEmail">{{ 'EMAIL_ADDRESS' | translate }}</label>
@@ -28,6 +40,11 @@
           <small class="account-hint">{{ 'ACCOUNT_EMAIL_HINT' | translate }}</small>
         </div>
       </div>
+    </div>
+    <div class="account-part__actions" *ngIf="namesChanged">
+      <span class="unsaved-label">{{ 'UNSAVED_CHANGES' | translate }}</span>
+      <button class="btn btn--outline" type="button" [disabled]="savingNames" (click)="cancelNames()">{{ 'CANCEL' | translate }}</button>
+      <button class="btn btn--save-dark yc-night-coach" type="button" [disabled]="savingNames || !!namesError" (click)="saveNames()">{{ (savingNames ? 'SAVING' : 'SAVE') | translate }}</button>
     </div>
     <!-- A new address: a code goes to it first (the window below), as in Réglages. -->
     <div class="account-part__actions" *ngIf="emailChanged">
@@ -50,6 +67,17 @@
       <span class="unsaved-label" *ngIf="hasPasswordChanges">{{ 'UNSAVED_CHANGES' | translate }}</span>
       <button class="btn btn--outline" type="button" [disabled]="isChangingPassword || !hasPasswordChanges" (click)="cancelPassword()">{{ 'CANCEL' | translate }}</button>
       <button class="btn btn--save-dark yc-night-coach" type="button" [disabled]="passwordSaveDisabled" (click)="changePassword()">{{ (isChangingPassword ? 'SAVING' : 'CHANGE_PASSWORD') | translate }}</button>
+    </div>
+
+    <!-- Équipe 2026-12-29: leave the team he works in; his account stays. -->
+    <div class="account-danger" *ngIf="canLeave">
+      <div>
+        <h3>{{ 'COACH_TEAM_LEAVE' | translate:{ name: ownerName } }}</h3>
+        <p>{{ 'COACH_TEAM_LEAVE_HINT' | translate }}</p>
+      </div>
+      <button class="btn account-danger__button" type="button" [disabled]="leaving" (click)="requestLeave()">
+        {{ 'COACH_TEAM_LEAVE_CONFIRM' | translate }}
+      </button>
     </div>
 
     <div class="account-danger">
@@ -100,4 +128,17 @@
   [busy]="isDeletingAccount"
   (confirmed)="confirmDeleteAccount()"
   (cancelled)="closeDeleteAccountModal()"
+></app-delete-dialog>
+
+<app-delete-dialog
+  *ngIf="showLeaveModal"
+  icon="log-out"
+  [title]="'COACH_TEAM_LEAVE_TITLE' | translate:{ name: ownerName }"
+  [text]="'COACH_TEAM_LEAVE_TEXT' | translate:{ name: ownerName }"
+  [error]="leaveError"
+  [confirmLabel]="'COACH_TEAM_LEAVE_CONFIRM' | translate"
+  [busyLabel]="'COACH_TEAM_LEAVE_CONFIRM' | translate"
+  [busy]="leaving"
+  (confirmed)="confirmLeave()"
+  (cancelled)="closeLeaveModal()"
 ></app-delete-dialog>

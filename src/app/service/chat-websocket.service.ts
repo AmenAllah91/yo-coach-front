@@ -13,6 +13,12 @@ export interface ChatLiveEvent {
   userId: string;
   readAt?: string;
   at?: string;
+  /**
+   * Équipe 2026-12-29: an assistant writing in the head coach's conversation (`userId` stays the head coach): who
+   * types, and his name for « Sami écrit… ».
+   */
+  actorId?: string | null;
+  actorName?: string | null;
 }
 
 export interface ChatEvent {

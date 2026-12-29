@@ -21,6 +21,7 @@ import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component
 import { FenkoGiftCelebrationComponent } from 'app/components/yomate/fenko-gift-celebration.component';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { AuthService } from '@config/auth.service';
+import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -59,11 +60,14 @@ export class MainLayoutComponent implements OnInit {
     readonly featureSwitches: FeatureSwitchService,
     readonly teamSpace: TeamSpaceService,
     private authService: AuthService,
+    private teamRights: TeamRightsWatchService,
   ) {}
 
   ngOnInit(): void {
     // Feature switches (2026-12-11): what the admin turned off for every coach is hidden on every page.
     this.featureSwitches.start();
+    // Équipe 2026-12-29: an assistant's rights read again while he works (tab shown again, every minute, after a refusal).
+    this.teamRights.start();
     this.authService.extractRoles().then((roles) => (this.isCoach = roles.includes('ROLE_COACH')));
     const storedLanguage = localStorage.getItem('lang');
     if (storedLanguage && this.languageService.languages.includes(storedLanguage)) {

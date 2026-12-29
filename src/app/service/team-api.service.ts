@@ -101,6 +101,14 @@ export class TeamApiService {
     return this.http.get<TeamMe>(`${this.api}/me`, { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } });
   }
 
+  /**
+   * Équipe 2026-12-29: the signed-in assistant leaves the team of this head coach. His account stays; the page says
+   * what failed (no generic popup).
+   */
+  leave(ownerId: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/me/${encodeURIComponent(ownerId)}`, { headers: { 'X-Skip-Toast': '1' } });
+  }
+
   /** [quiet]: no error toast (the team is only an extra on the client pages). */
   team(quiet = false): Observable<TeamView> {
     return this.http.get<TeamView>(this.api, quiet ? { headers: { 'X-Skip-Toast': '1', 'X-Skip-Loader': '1' } } : {});
@@ -115,20 +123,21 @@ export class TeamApiService {
     return this.http.post<TeamMember>(`${this.api}/invitations`, invite, { headers: { 'X-Skip-Toast': '1' } });
   }
 
+  // Équipe 2026-12-29: the team page shows each failure itself, once (there was a popup on top of it).
   resend(id: string): Observable<TeamMember> {
-    return this.http.post<TeamMember>(`${this.api}/invitations/${encodeURIComponent(id)}/resend`, {});
+    return this.http.post<TeamMember>(`${this.api}/invitations/${encodeURIComponent(id)}/resend`, {}, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   cancel(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${this.api}/invitations/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   update(id: string, change: Partial<Pick<TeamInvite, 'scope' | 'assignedClientIds' | 'permissions' | 'libraryEdit'>>): Observable<TeamMember> {
-    return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change);
+    return this.http.patch<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}`, change, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   suspend(id: string): Observable<TeamMember> {
-    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/suspend`, {});
+    return this.http.post<TeamMember>(`${this.api}/members/${encodeURIComponent(id)}/suspend`, {}, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   reactivate(id: string): Observable<TeamMember> {
@@ -136,11 +145,12 @@ export class TeamApiService {
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.api}/members/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${this.api}/members/${encodeURIComponent(id)}`, { headers: { 'X-Skip-Toast': '1' } });
   }
 
   setAssignees(clientId: string, memberIds: string[]): Observable<{ memberIds: string[] }> {
-    return this.http.put<{ memberIds: string[] }>(`${this.api}/clients/${encodeURIComponent(clientId)}/assignees`, { memberIds });
+    return this.http.put<{ memberIds: string[] }>(`${this.api}/clients/${encodeURIComponent(clientId)}/assignees`, { memberIds },
+      { headers: { 'X-Skip-Toast': '1' } });
   }
 
   /** TEAM-16: the history of the team, newest first. */
