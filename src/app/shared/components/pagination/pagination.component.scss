@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  padding: 16px 12px 8px;
+}
+
+/* Only one page: no bar, and no empty space either. A page can change the space around it with `app-pagination { padding: … }`. */
+:host(:empty) {
+  display: none;
+}
+
+.yc-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.yc-pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid light-dark(#e2e8f0, #25395c);
+  border-radius: 10px;
+  background: light-dark(#fff, #121e32);
+  color: light-dark(#334155, #d2d7e0);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.yc-pager__btn:hover:not(:disabled):not(.is-active) {
+  border-color: var(--yc-logo-blue, #18aae8);
+  color: var(--yc-logo-blue, #18aae8);
+  background: light-dark(rgba(24, 170, 232, 0.06), rgba(24, 170, 232, 0.12));
+}
+
+.yc-pager__btn:focus {
+  outline: none;
+}
+
+.yc-pager__btn:focus-visible {
+  outline: 2px solid var(--yc-logo-blue, #18aae8);
+  outline-offset: 2px;
+}
+
+.yc-pager__btn.is-active {
+  border-color: var(--yc-logo-blue, #18aae8);
+  background: var(--yc-logo-blue, #18aae8);
+  color: #fff;
+  cursor: default;
+}
+
+.yc-pager__btn:disabled:not(.is-active) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.yc-pager__arrow {
+  padding: 0;
+}
+
+.yc-pager__arrow svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:host-context([dir='rtl']) .yc-pager__arrow svg {
+  transform: scaleX(-1);
+}
+
+.yc-pager__gap {
+  min-width: 20px;
+  text-align: center;
+  color: light-dark(#94a3b8, #8c919a);
+  font-weight: 600;
+  user-select: none;
+}
+
+/* Phone: the whole row (‹ 1 … 24 25 26 … 49 ›) stays on one line. */
+@media (max-width: 480px) {
+  :host {
+    padding-inline: 0;
+  }
+
+  .yc-pager {
+    gap: 3px;
+  }
+
+  .yc-pager__btn {
+    min-width: 30px;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .yc-pager__gap {
+    min-width: 14px;
+  }
+}

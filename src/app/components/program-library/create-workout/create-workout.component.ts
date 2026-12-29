@@ -70,6 +70,7 @@ import { ExerciseInfoModalComponent } from '../exercise-info-modal/exercise-info
 import { findSameExercise, quickExerciseName } from '../../exercise-library/exercise-library-rules';
 import { TeamLibraryService } from 'app/service/team-library.service';
 import { ExerciseFilterBarComponent } from '@shared/components/body-map/exercise-filter-bar.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 /**
  * Sous un exercice d'une séance de client, prêt à afficher :
  * - DAY : ce jour est déjà fait, c'est ce que le client a fait CE jour-là ;
@@ -112,7 +113,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent, FenkoAskButtonComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent, FenkoAskButtonComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -1787,10 +1788,6 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   goToExercisePage(targetPage: number) {
     this.facade.goToPage(targetPage);
-  }
-
-  get exercisePageNumbers(): number[] {
-    return Array.from({ length: this.totalPages }, (_, index) => index);
   }
 
   /** The name typed in the exercise panel's search, when no exercise of the list has it: « Créer « … » ». */

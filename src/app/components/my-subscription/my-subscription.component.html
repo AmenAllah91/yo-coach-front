@@ -105,11 +105,7 @@
           </div>
         </li>
       </ul>
-      <div class="app-pagination" *ngIf="invoicePageCount > 1">
-        <button type="button" class="page-btn" [disabled]="invoicePage === 0" [attr.aria-label]="'PREVIOUS_PAGE' | translate" (click)="goToInvoicePage(invoicePage - 1)">&lt;</button>
-        <button type="button" class="page-btn" *ngFor="let page of invoicePages" [class.active]="page === invoicePage" [attr.aria-current]="page === invoicePage ? 'page' : null" (click)="goToInvoicePage(page)">{{ page + 1 }}</button>
-        <button type="button" class="page-btn" [disabled]="invoicePage === invoicePageCount - 1" [attr.aria-label]="'NEXT_PAGE' | translate" (click)="goToInvoicePage(invoicePage + 1)">&gt;</button>
-      </div>
+      <app-pagination [page]="invoicePage" [totalPages]="invoicePageCount" (pageChange)="goToInvoicePage($event)"></app-pagination>
     </div>
   </ng-container>
 </section>

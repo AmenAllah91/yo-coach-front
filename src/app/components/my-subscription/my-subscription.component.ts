@@ -17,6 +17,7 @@ import { CHANGE_PLAN_PATH } from 'app/components/change-plan/change-plan.path';
 import { CancelSubscriptionDialogComponent } from './cancel-subscription-dialog/cancel-subscription-dialog.component';
 import { ReferralCreditCardComponent } from 'app/components/referral/referral-credit-card/referral-credit-card.component';
 import { incidentAccessMessage } from 'app/components/payment-incident-notice/payment-incident-notice.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 /** Invoices the coach can still pay. */
 const PAYABLE = ['UNPAID', 'OVERDUE', 'PENDING'];
@@ -34,7 +35,7 @@ export const INVOICES_PER_PAGE = 5;
 @Component({
   selector: 'app-my-subscription',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent],
+  imports: [PaginationComponent, CommonModule, TranslateModule, FeatherModule, CancelSubscriptionDialogComponent, ReferralCreditCardComponent],
   templateUrl: './my-subscription.component.html',
   styleUrl: './my-subscription.component.scss',
 })

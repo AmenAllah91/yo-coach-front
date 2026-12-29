@@ -453,15 +453,6 @@ $soft: light-dark(#f5f8fb, #101829);
 
 .leads-empty__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 
-.leads-pagination {
-  margin-top: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-
-  span { color: $muted; font-size: 13.5px; }
-}
 
 @media (max-width: 900px) {
   .leads-toolbar { flex-direction: column; align-items: stretch; }

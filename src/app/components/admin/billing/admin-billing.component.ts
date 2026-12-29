@@ -7,6 +7,7 @@ import { FeatherModule } from 'angular-feather';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AdminBillingService, SalesPlan, SalesPlanQuota, SubscriptionPage } from '../../../service/admin-billing.service';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 /** IA-01: same rules as YoSales (lower case code, unique on the plan, French label, limit empty or 0..1 000 000). */
 const QUOTA_CODE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -53,7 +54,7 @@ export function cleanQuotas(quotas: SalesPlanQuota[] | null | undefined): SalesP
     labelAr: text(q.labelAr), monthlyLimit: q.monthlyLimit ?? null, trialLimit: q.trialLimit ?? null}));
 }
 
-@Component({selector:'app-admin-billing',standalone:true,imports:[CommonModule,FormsModule,RouterModule,TranslateModule,FeatherModule],
+@Component({selector:'app-admin-billing',standalone:true,imports:[PaginationComponent, CommonModule,FormsModule,RouterModule,TranslateModule,FeatherModule],
   templateUrl:'./admin-billing.component.html',styleUrls:['./admin-billing.component.scss']})
 export class AdminBillingComponent implements OnInit, OnDestroy {
   @ViewChild('dialog') dialog?: ElementRef<HTMLDialogElement>;
@@ -75,6 +76,8 @@ export class AdminBillingComponent implements OnInit, OnDestroy {
   search(value:string) {this.filters.search=value;this.search$.next(value);}
   apply() {this.filters.page=0;this.load();}
   page(delta:number) {this.filters.page+=delta;this.load();}
+  goToPage(page:number) {this.filters.page=page;this.load();}
+  get pageCount() {return this.result?Math.ceil(this.result.totalElements/this.filters.size):0;}
   refresh() {this.loadPlans();if(!this.plansMode)this.load();}
   loadPlans() {this.plansRequest?.unsubscribe();this.plansError=false;if(this.plansMode)this.loading=true;
     this.plansRequest=this.api.plans().subscribe({next:plans=>{this.plans=plans;if(this.plansMode)this.loading=false;},

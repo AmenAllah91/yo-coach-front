@@ -244,8 +244,7 @@
         </div>
         <div class="pager" *ngIf="referralsTotal > pageSize">
           <small class="muted">{{ 'REFERRAL_PAGE.PAGE_OF' | translate:{ page: referralsPage + 1, pages: referralPages, total: referralsTotal } }}</small>
-          <button type="button" class="btn-secondary" [disabled]="referralsPage === 0" (click)="loadReferrals(referralsPage - 1)" [attr.aria-label]="'REFERRAL_PAGE.PREVIOUS' | translate">‹</button>
-          <button type="button" class="btn-secondary" [disabled]="referralsPage + 1 >= referralPages" (click)="loadReferrals(referralsPage + 1)" [attr.aria-label]="'REFERRAL_PAGE.NEXT' | translate">›</button>
+          <app-pagination [page]="referralsPage" [totalPages]="referralPages" [disabled]="referralsLoading" (pageChange)="loadReferrals($event)"></app-pagination>
         </div>
       </section>
 
@@ -288,8 +287,7 @@
           </div>
           <div class="pager" *ngIf="earningsTotal > pageSize">
             <small class="muted">{{ 'REFERRAL_PAGE.PAGE_OF' | translate:{ page: earningsPage + 1, pages: earningPages, total: earningsTotal } }}</small>
-            <button type="button" class="btn-secondary" [disabled]="earningsPage === 0" (click)="loadEarnings(earningsPage - 1)">‹</button>
-            <button type="button" class="btn-secondary" [disabled]="earningsPage + 1 >= earningPages" (click)="loadEarnings(earningsPage + 1)">›</button>
+            <app-pagination [page]="earningsPage" [totalPages]="earningPages" [disabled]="earningsLoading" (pageChange)="loadEarnings($event)"></app-pagination>
           </div>
         </section>
 
