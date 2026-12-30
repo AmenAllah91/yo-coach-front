@@ -92,6 +92,10 @@ export class PayInvoiceComponent implements OnInit {
           this.error = 'PAY_INVOICE_NOT_PAYABLE'; // cancelled meanwhile (plan changed, request expired): nothing to pay
           return;
         }
+        if (packExpired(invoice)) {
+          this.error = 'PAY_INVOICE_PACK_EXPIRED'; // 2026-12-30: a pack is paid in its 2 days, else bought again
+          return;
+        }
         this.invoice = invoice;
         this.method = (state?.paymentGateway ?? 'FLOUCI').toUpperCase();
         this.savedCard = this.method === 'STRIPE' && state?.autoCharge && state?.card ? cardLabel(state.card) : '';
@@ -127,6 +131,7 @@ export class PayInvoiceComponent implements OnInit {
         this.paying = false;
         const message = String(err?.error?.error || err?.error?.message || '');
         this.error = message.includes('already been paid') ? 'PAY_INVOICE_ALREADY_PAID'
+          : message.includes('PACK_EXPIRED') ? 'PAY_INVOICE_PACK_EXPIRED'
           : err?.status === 404 ? 'PAY_INVOICE_NOT_FOUND'
           : 'PAY_INVOICE_NOT_PAYABLE';
       },
@@ -144,4 +149,11 @@ export class PayInvoiceComponent implements OnInit {
   protected redirectTo(url: string): void {
     window.location.assign(url);
   }
+}
+
+/** 2026-12-30: a pack of Fenko credits not paid by its due date cannot be paid anymore (bought again at today's price). */
+export function packExpired(invoice: { credits?: number | null; dueDate: string | null }, now = Date.now()): boolean {
+  if (invoice.credits == null || !invoice.dueDate) return false;
+  const due = Date.parse(invoice.dueDate);
+  return !Number.isNaN(due) && due < now;
 }
