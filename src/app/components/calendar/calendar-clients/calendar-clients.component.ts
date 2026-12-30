@@ -2924,6 +2924,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.monthShow.includes(subject);
   }
 
+  /** The only subject still shown: it cannot be turned off (a click did nothing, with no sign why: 2026-12-30). */
+  monthShowLocked(subject: DaySubject): boolean {
+    return this.monthShow.length === 1 && this.monthShows(subject);
+  }
+
   /** A subject of the month on or off (one at least stays), kept on this browser. */
   toggleMonthShow(subject: DaySubject): void {
     const on = this.monthShows(subject);
