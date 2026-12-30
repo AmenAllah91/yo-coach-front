@@ -339,7 +339,9 @@
   [canEdit]="!!p.edit"
   (edit)="editPreviewDay()"
   (closed)="closePreview()"
+  [canReply]="canReply"
   (message)="messageFromPreview()"
+  (reply)="replyFromPreview($event)"
 ></app-client-activity-detail>
 
 <!-- « Répéter la semaine »: what is copied, where, and what will happen, before anything is saved -->

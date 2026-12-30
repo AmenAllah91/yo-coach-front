@@ -32,7 +32,7 @@
         <button *ngIf="showProfileLink" class="nutrition-report__message activity-detail-profile" type="button" (click)="openProfile.emit()">
           <i class="far fa-user"></i> <span>{{ 'VIEW_PROFILE' | translate }}</span>
         </button>
-        <button class="nutrition-report__message" type="button" [attr.aria-label]="'MESSAGE_CLIENT' | translate" (click)="message.emit()">
+        <button *ngIf="canMessage" class="nutrition-report__message" type="button" [attr.aria-label]="'MESSAGE_CLIENT' | translate" (click)="message.emit()">
           <i class="far fa-comment"></i> <span>{{ 'MESSAGE_CLIENT' | translate }}</span>
         </button>
         <button class="nutrition-report__close" type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closed.emit()">×</button>
@@ -97,7 +97,10 @@
               </header>
               <div class="nutrition-meal__content">
                 <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span><small class="nutrition-meal__swapped" *ngIf="replacedLabel(food) as swapped">{{ swapped }}</small></li></ul></div>
-                <div><small><i class="far fa-comment-alt"></i> {{ 'CLIENT_NOTE' | translate }}</small><p [class.is-empty]="!mealLog.note && !mealLog.clientNote">{{ mealLog.note || mealLog.clientNote || ('NO_NOTE' | translate) }}</p></div>
+                <div><small><i class="far fa-comment-alt"></i> {{ 'CLIENT_NOTE' | translate }}</small><p [class.is-empty]="!mealLog.note && !mealLog.clientNote">{{ mealLog.note || mealLog.clientNote || ('NO_NOTE' | translate) }}</p>
+                  <ng-container *ngIf="mealLog.note || mealLog.clientNote">
+                    <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: mealLog.note || mealLog.clientNote, label: mealLabel(meal, mealIndex) }"></ng-container>
+                  </ng-container></div>
                 <figure *ngIf="mealLog.photoUrl || mealLog.imageUrl; else noMealPhoto"><a [href]="mealLog.photoUrl || mealLog.imageUrl" target="_blank" rel="noopener"><img [src]="mealLog.photoUrl || mealLog.imageUrl" [alt]="meal.name || ('MEAL_PHOTO' | translate)"></a><figcaption><i class="far fa-image"></i> {{ 'MEAL_PHOTO' | translate }}</figcaption></figure>
                 <ng-template #noMealPhoto><div class="nutrition-meal__no-photo"><i class="fas fa-camera"></i><small>{{ 'NO_PHOTO' | translate }}</small></div></ng-template>
               </div>
@@ -117,7 +120,10 @@
               <span><i class="fas fa-bolt"></i><b>{{ 'ENERGY' | translate }}<small>{{ 'ENERGY_LEVELS_QUESTION' | translate }}</small></b><strong>{{ activity.energy || '—' }}</strong></span>
               <span><i class="far fa-heart"></i><b>{{ 'DIGESTION' | translate }}<small>{{ 'DIGESTION_FEELING_QUESTION' | translate }}</small></b><strong>{{ activity.digestion || '—' }}</strong></span></div>
           </section>
-          <section><h3><i class="far fa-file-alt"></i> {{ 'OVERALL_NOTE' | translate }}</h3><p [class.is-empty]="!activity.overallNote">{{ activity.overallNote || ('NO_OVERALL_NOTE' | translate) }}</p></section>
+          <section><h3><i class="far fa-file-alt"></i> {{ 'OVERALL_NOTE' | translate }}</h3><p [class.is-empty]="!activity.overallNote">{{ activity.overallNote || ('NO_OVERALL_NOTE' | translate) }}</p>
+            <ng-container *ngIf="activity.overallNote">
+              <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: activity.overallNote }"></ng-container>
+            </ng-container></section>
           <section><h3><i class="far fa-image"></i> {{ 'ATTACHED_PHOTOS' | translate }} <small>{{ 'PHOTOS_COUNT' | translate:{ count: activity.photos.length } }}</small></h3>
             <div class="nutrition-report__photos" *ngIf="activity.photos.length; else noAttachedPhotos"><figure *ngFor="let photo of activity.photos"><a [href]="photo.url" target="_blank" rel="noopener"><img [src]="photo.url" [alt]="photoLabel(photo)"></a><figcaption>{{ photoLabel(photo) }}</figcaption></figure></div>
             <ng-template #noAttachedPhotos><p class="is-empty">{{ 'NO_PHOTOS_ATTACHED' | translate }}</p></ng-template>
@@ -140,12 +146,12 @@
       </span>
       <span class="activity-detail-actions">
         <button *ngIf="canEdit" class="activity-send-message activity-detail-edit" type="button" (click)="edit.emit()">
-          <i class="fas fa-pencil-alt"></i> <span>{{ 'ACTIVITY_EDIT_WORKOUT' | translate }}</span>
+          <i class="fas" [ngClass]="editLabel ? 'fa-eye' : 'fa-pencil-alt'"></i> <span>{{ (editLabel || 'ACTIVITY_EDIT_WORKOUT') | translate }}</span>
         </button>
         <button *ngIf="showProfileLink" class="activity-send-message activity-detail-profile" type="button" (click)="openProfile.emit()">
           <i class="far fa-user"></i> <span>{{ 'VIEW_PROFILE' | translate }}</span>
         </button>
-        <button class="activity-send-message" type="button" [attr.aria-label]="'SEND_MESSAGE' | translate" (click)="message.emit()">
+        <button *ngIf="canMessage" class="activity-send-message" type="button" [attr.aria-label]="'SEND_MESSAGE' | translate" (click)="message.emit()">
           <i class="far fa-comment-alt"></i> <span>{{ 'SEND_MESSAGE' | translate }}</span>
         </button>
         <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="closed.emit()">×</button>
@@ -176,6 +182,7 @@
       <div class="activity-note" *ngIf="activity.status !== 'MISSED' && activity.overallNote">
         <i class="far fa-file-alt"></i>
         <span><strong>{{ 'CLIENT_NOTE' | translate }}</strong><p>{{ activity.overallNote }}</p></span>
+        <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: activity.overallNote }"></ng-container>
       </div>
       <!-- 2026-12-23: two clicks to cheer the client on (👏 and a word), right where the coach reads the workout. -->
       <app-workout-reaction
@@ -188,6 +195,9 @@
           <p>{{ 'NO_PERFORMANCE_DATA_RECORDED' | translate }}</p>
           <p *ngIf="activity.missedReason">{{ 'REASON' | translate }} : {{ activity.missedReason }}</p>
         </span>
+        <ng-container *ngIf="activity.missedReason">
+          <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: activity.missedReason }"></ng-container>
+        </ng-container>
       </div>
       <!-- Past and never logged: the coach can only see what was planned and write to the client. -->
       <div class="activity-note activity-note--overdue" *ngIf="activity.status === 'OVERDUE'">
@@ -263,9 +273,20 @@
         </p>
         <ng-container *ngIf="workoutActivityLog(activity, exercise, exerciseIndex) as log">
           <p class="activity-client-note" *ngIf="difficultyLabel(log) as feel"><strong>{{ dateLocale === 'en-US' ? 'Felt' : 'Ressenti' }} :</strong> {{ feel }}</p>
-          <p class="activity-client-note" *ngIf="log.note"><strong>{{ 'CLIENT_NOTE' | translate }} :</strong> {{ log.note }}</p>
+          <p class="activity-client-note activity-client-note--reply" *ngIf="log.note">
+            <span><strong>{{ 'CLIENT_NOTE' | translate }} :</strong> {{ log.note }}</span>
+            <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: log.note, label: exercise.name || exercise.exerciseRef?.name || '' }"></ng-container>
+          </p>
         </ng-container>
       </article>
     </div>
   </section>
 </div>
+
+<!-- « Répondre » (2026-12-30): the chat opens on the client, this text quoted, the coach writes under it. -->
+<ng-template #replyButton let-date="date" let-text="text" let-label="label">
+  <button *ngIf="canReply" type="button" class="activity-reply" [attr.title]="'CALENDAR_REPLY' | translate"
+    (click)="replyTo(date, text, label || '')">
+    <i class="fas fa-reply" aria-hidden="true"></i><span>{{ 'CALENDAR_REPLY' | translate }}</span>
+  </button>
+</ng-template>

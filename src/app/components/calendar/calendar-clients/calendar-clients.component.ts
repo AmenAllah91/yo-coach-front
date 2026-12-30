@@ -5,6 +5,8 @@ import { DayOutletKind, openDayOutlet } from '@shared/program-calendar/day-outle
 import { NutritionPlanKind, nutritionPlanKind } from '@shared/models/nutrition-plan-kind';
 import { NutritionService } from 'app/service/nutrition.service';
 import { WorkoutService } from 'app/service/workout.service';
+import { ClientActivityDetailComponent } from 'app/components/clients/profil-client/client-activity/client-activity-detail.component';
+import { WorkoutActivity, buildWorkoutActivities } from 'app/components/clients/profil-client/client-activity/client-activity';
 import {
   Component,
   OnInit,
@@ -339,7 +341,8 @@ export function isCheckInTask(task: TaskCalendarItem, checkIns: CalendarCheckIn[
   selector: 'app-calendar-clients',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TranslateModule, ShowMeHintComponent, AddClientModalComponent, SectionLoaderComponent, ProgramFileViewerComponent, ProgramFilesListComponent, AssignScheduleComponent, AssignConfirmComponent,
-    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent],
+    ProgramShiftModalComponent, CopyDaysModalComponent, RemoveProgramConfirmComponent, ModalAssignToclientComponent,
+    ClientActivityDetailComponent],
   templateUrl: './calendar-clients.component.html',
   styleUrls: ['./calendar-clients.component.scss', '../../../shared/program-calendar/_calendar-cards.scss', './calendar-clients-cards.scss'],
 })
@@ -617,6 +620,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       document.addEventListener('visibilitychange', onVisibility);
       this.destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVisibility));
     }
+    // The page left while a day's report is open: the page behind scrolls again.
+    this.destroyRef.onDestroy(() => this.closeReport());
     this.countHelpVisit();
   }
 
@@ -652,6 +657,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Échap closes the side panel (not while one of its windows is open: Échap closes that window). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.report) {
+      this.closeReport();
+      return;
+    }
     if (this.clientMenuOpen) {
       this.closeClientMenu();
       return;
@@ -697,7 +706,10 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     openDayOutlet(this.router, this.outletKind(kind, item), this.selectedClient, item.programId, item.dayNumber);
   }
 
-  /** A click on a card: its window (a past nutrition day: its report in the day panel); while picking: the other day. */
+  /**
+   * A click on a card: its window (a past nutrition day: its report in the day panel; a workout done or past: what the
+   * client did, 2026-12-30); while picking: the other day.
+   */
   onCardClick(kind: CalendarType, date: string, item: WorkoutProgram | NutritionProgram): void {
     if (this.pick) {
       this.pickDay(kind, item);
@@ -707,7 +719,89 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       this.showDay(date, kind);
       return;
     }
+    if (kind === 'workout' && this.opensReport(item as WorkoutProgram)) {
+      this.openReport(item as WorkoutProgram);
+      return;
+    }
     this.openDayWindow(kind, item);
+  }
+
+  /* ---- A workout done or past: what the client did (2026-12-30) ---- */
+
+  /**
+   * The window of what the client did that day (the profile's « Suivi » window): their note, the note and the feeling of
+   * each exercise, planned / done, the duration, « Répondre », « Féliciter ». {@code item}: the card, for « Voir dans
+   * l'éditeur ». Before, the card opened the editor, which shows none of the client's words.
+   */
+  report: { item: WorkoutProgram; loading: boolean; notice: string | null; workout: WorkoutActivity | null } | null = null;
+  private reportRead = 0;
+
+  /** A workout day the client did (or started), or one already past: its card opens what the client did. */
+  opensReport(item: WorkoutProgram): boolean {
+    if (!item.programId || item.restDay || item.emptyDay) return false;
+    return !!item.done || (!!item.date && item.date < this.ruleToday);
+  }
+
+  /** The program is read whole (the calendar reads only a part of each day), then the day found in it. */
+  openReport(item: WorkoutProgram): void {
+    if (!item.programId) return;
+    this.cardMenu = null;
+    this.report = { item, loading: true, notice: null, workout: null };
+    this.lockReportScroll(true);
+    const read = ++this.reportRead;
+    const dayNumber = Number(item.dayNumber || 1);
+    const week = Math.ceil(dayNumber / 7);
+    const inWeek = ((dayNumber - 1) % 7) + 1;
+    this.workoutService.getWorkoutById(item.programId, true, true).subscribe({
+      next: (plan) => {
+        if (read !== this.reportRead || !this.report) return; // closed, or another day asked meanwhile
+        const days = buildWorkoutActivities([plan]);
+        const workout = days.find((day) => !!item.id && day.id === item.id)
+          || days.find((day) => day.week === week && day.dayInWeek === inWeek) || null;
+        if (!workout) {
+          // Nothing to show (a day the report leaves out): the editor, as before.
+          this.closeReport();
+          this.openDayWindow('workout', item);
+          return;
+        }
+        this.report = { ...this.report, loading: false, workout };
+      },
+      error: () => {
+        if (read !== this.reportRead || !this.report) return;
+        this.report = { ...this.report, loading: false, notice: 'CLIENT_PROGRAMS.DAY_PREVIEW_FAILED' };
+      },
+    });
+  }
+
+  closeReport(): void {
+    if (!this.report) return;
+    this.report = null;
+    this.reportRead++;
+    this.lockReportScroll(false);
+  }
+
+  /** « Voir dans l'éditeur »: the day's window, as the card opened it before. */
+  reportToEditor(): void {
+    const item = this.report?.item;
+    this.closeReport();
+    if (item) this.openDayWindow('workout', item);
+  }
+
+  /** « Envoyer un message »: the chat over the calendar. */
+  reportMessage(): void {
+    this.closeReport();
+    this.messageClient();
+  }
+
+  /** « Répondre » under a note: the chat over the calendar, the client's words quoted in the field. */
+  reportReply(draft: string): void {
+    this.closeReport();
+    if (this.selectedClient) this.chatService.openPanelWithClient(String(this.selectedClient), draft);
+  }
+
+  /** While the window is open, the page behind does not scroll. */
+  private lockReportScroll(locked: boolean): void {
+    document.body.style.overflow = locked ? 'hidden' : '';
   }
 
   /**
