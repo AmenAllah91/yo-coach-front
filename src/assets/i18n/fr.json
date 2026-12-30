@@ -4391,7 +4391,6 @@
   "NO_QUESTIONS_YET": "Aucune question",
   "SAVE_FORM_ERROR": "Une erreur est survenue lors de l'enregistrement du questionnaire.",
   "CALENDAR_WEEK_RANGE": "Semaine du {{start}} au {{end}}",
-  "DAY_VIEW": "Jour",
   "MONTH_VIEW": "Mois",
   "SELECT_CLIENT_CALENDAR_HINT": "Cliquez sur un client pour ouvrir son calendrier.",
   "CALENDAR_CHOOSE_CLIENT_TITLE": "Quel client voulez-vous voir ?",

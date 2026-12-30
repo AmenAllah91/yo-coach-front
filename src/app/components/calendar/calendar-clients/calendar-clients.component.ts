@@ -311,7 +311,9 @@ interface DayDetail {
 }
 
 /** « Fichiers »: the PDF / Excel programs, in their own tab (audit PDF/Excel 2026-11-23, lot 3). */
-type CalendarViewMode = 'month' | 'week' | 'day' | 'files';
+// 2026-12-30: no « Jour » view any more (the same « Ce jour-là » panel as the week, stretched over the page):
+// a day opens in its week, the panel on it.
+type CalendarViewMode = 'month' | 'week' | 'files';
 type CalendarType = 'workout' | 'nutrition';
 
 import { ProgramFileViewerComponent } from '@shared/components/program-file-viewer/program-file-viewer.component';
@@ -805,11 +807,11 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Calendar check 2026-12-25 (S4): the day panel is drawn in the week and day views only; in the month, the day
-   * opens in the day view (as a click on its cell). Before, « Voir la journée » and a past nutrition card did nothing.
+   * Calendar check 2026-12-25 (S4): the day panel is drawn in the week only; in the month, the day opens in its week
+   * (as a click on its cell). Before, « Voir la journée » and a past nutrition card did nothing.
    */
   private showDay(date: string, focus: DaySubject | null): void {
-    if (this.currentView === 'month') this.openDayView(date);
+    if (this.currentView === 'month') this.openDayInWeek(date, focus);
     else this.selectDay(date, focus);
   }
 
@@ -875,13 +877,8 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     }
   }
 
-  /** The other day is chosen on a week (or the month): from the day view, its week opens, the panel closes. */
+  /** The other day is chosen on a week (or the month): the side panel closes. */
   private startPick(mode: 'MOVE' | 'COPY_TO' | 'COPY_FROM', kind: CalendarType, item: WorkoutProgram | NutritionProgram, date: string): void {
-    if (this.currentView === 'day') {
-      const parsed = this.parseCalendarDate(date);
-      if (parsed) this.currentDate = parsed;
-      this.setView('week');
-    }
     if (this.sidePanel) this.closeDay();
     this.pick = { mode, kind, item };
   }
@@ -999,7 +996,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
   /** Today is already on the screen: « Aujourd'hui » has nothing to do. */
   get showsToday(): boolean {
     const today = this.ruleToday;
-    if (this.currentView === 'day') return this.currentDayString === today;
     if (this.currentView === 'week') return this.getWeekDates().some((date) => this.formatDateToYYYYMMDD(date) === today);
     return this.monthKey(this.currentDate) === today.slice(0, 7);
   }
@@ -1023,7 +1019,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   /** Back from an editor (within 30 minutes): the same place. A tab's « Voir le suivi » wins (focus). */
   private restorePlace(): void {
-    let place: { client?: string; type?: CalendarType; view?: CalendarViewMode; date?: string; at?: number } | null = null;
+    let place: { client?: string; type?: CalendarType; view?: string; date?: string; at?: number } | null = null;
     try {
       place = JSON.parse(sessionStorage.getItem(CALENDAR_PLACE_KEY) || 'null');
       sessionStorage.removeItem(CALENDAR_PLACE_KEY);
@@ -1036,9 +1032,14 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     this.selectedClient = place.client;
     if (place.type === 'workout' || place.type === 'nutrition') this.calendarType = place.type;
     // « Fichiers » too (S27: back from the profile's import); files turned off meanwhile: the settings bring the week.
-    if (place.view === 'month' || place.view === 'week' || place.view === 'day' || place.view === 'files') this.currentView = place.view;
+    if (place.view === 'month' || place.view === 'week' || place.view === 'files') this.currentView = place.view;
     const [year, month, day] = String(place.date || '').split('-').map(Number);
     if (year && month && day) this.currentDate = new Date(year, month - 1, day);
+    // Saved by the old « Jour » view (before 2026-12-30): its week, the panel open on that day.
+    if (place.view === 'day' && year && month && day) {
+      this.currentView = 'week';
+      this.selectedDate = this.formatDateToYYYYMMDD(this.currentDate);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -1878,15 +1879,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return this.translate.instant('CALENDAR_WEEK_RANGE', { start: startStr, end: endStr });
   }
 
-  getDayLabel(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  }
-
   private get calendarLocale(): string {
     return intlLocale(this.translate.currentLang, 'en-US');
   }
@@ -1917,10 +1909,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       const d = new Date(this.currentDate);
       d.setDate(d.getDate() - 7);
       this.currentDate = d;
-    } else {
-      const d = new Date(this.currentDate);
-      d.setDate(d.getDate() - 1);
-      this.currentDate = d;
     }
     this.showPeriod();
   }
@@ -1935,10 +1923,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     } else if (this.currentView === 'week') {
       const d = new Date(this.currentDate);
       d.setDate(d.getDate() + 7);
-      this.currentDate = d;
-    } else {
-      const d = new Date(this.currentDate);
-      d.setDate(d.getDate() + 1);
       this.currentDate = d;
     }
     this.showPeriod();
@@ -1965,8 +1949,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
         this.dayFocus = null;
       }
     }
-    const detailDate = this.currentView === 'day' ? this.currentDayString : this.currentView === 'week' ? this.selectedDate : null;
-    this.dayDetail = detailDate ? this.buildDayDetail(detailDate) : null;
+    this.dayDetail = this.currentView === 'week' && this.selectedDate ? this.buildDayDetail(this.selectedDate) : null;
     this.copyWeekKinds = this.weekCopyKinds();
   }
 
@@ -3065,7 +3048,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
     return due ? Math.round((done / due) * 100) : null;
   }
 
-  /** A day of the month clicked: the day view opens on it (« Ce jour-là »). */
+  /** A day of the month clicked: its week opens, « Ce jour-là » on it. */
   openDay(date: string): void {
     // While a day is being picked, the cell's click is for the card under it (onCardClick).
     if (this.pick) return;
@@ -3075,14 +3058,23 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
       setTimeout(() => document.querySelector('.month-day')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
       return;
     }
-    this.openDayView(date);
+    this.openDayInWeek(date);
   }
 
-  openDayView(date: string): void {
+  /**
+   * A day opened from the month (its cell, « Voir le détail du jour », « Voir la journée »): its week, with the
+   * « Ce jour-là » panel open on it (on the side on a large screen, under the week otherwise).
+   */
+  openDayInWeek(date: string, focus: DaySubject | null = null): void {
     const parsed = this.parseCalendarDate(date);
     if (!parsed) return;
     this.currentDate = parsed;
-    this.setView('day');
+    this.selectedDate = this.formatDateToYYYYMMDD(parsed);
+    this.dayFocus = focus;
+    this.setView('week');
+    if (!this.sidePanel) {
+      setTimeout(() => document.querySelector('.day-panel')?.scrollIntoView({ behavior: 'smooth', block: this.narrow ? 'start' : 'nearest' }));
+    }
   }
 
   /** The symbol of a state, in the brand's sober UI: ✓ done, ✗ missed, ◐ started, today, to come, rest, to fill. */
@@ -3275,24 +3267,6 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
 
   get weekDays(): string[] {
     return ['WEEKDAY_MON', 'WEEKDAY_TUE', 'WEEKDAY_WED', 'WEEKDAY_THU', 'WEEKDAY_FRI', 'WEEKDAY_SAT', 'WEEKDAY_SUN'];
-  }
-
-  get currentDayString(): string {
-    return this.formatDateToYYYYMMDD(this.currentDate);
-  }
-
-  get dayLabelWeekday(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      weekday: 'long',
-    });
-  }
-
-  get dayLabelFull(): string {
-    return this.currentDate.toLocaleDateString(this.calendarLocale, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
   }
 
   private canManageWorkoutDays(): boolean {

@@ -88,8 +88,8 @@ describe('CalendarClientsComponent: « Fichiers » only when the settings turn f
     nutritionFiles = false;
     const fixture = render();
     expect(filesButton(fixture)).toBeNull();
-    // Jour / Semaine / Mois stay.
-    expect(fixture.nativeElement.querySelectorAll('.toggle-group .toggle-button').length).toBe(3);
+    // Semaine / Mois stay (no « Jour » since 2026-12-30).
+    expect(fixture.nativeElement.querySelectorAll('.toggle-group .toggle-button').length).toBe(2);
   });
 
   it('shows « Fichiers » when files are on for one type, and lists only that type', () => {
