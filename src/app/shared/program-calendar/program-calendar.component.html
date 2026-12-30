@@ -84,6 +84,7 @@
         (dragover)="onDragOver($event, cell)"
         (dragleave)="onDragLeave(cell)"
         (drop)="onDrop($event, cell)"
+        (click)="onCellClick($event, cell)"
       >
         <span class="wcal__date" *ngIf="cell.date" [class.is-today]="cell.today">
           <ng-container *ngIf="cell.today">{{ ht('Today', "Aujourd'hui") }} · </ng-container>{{ cell.date }}

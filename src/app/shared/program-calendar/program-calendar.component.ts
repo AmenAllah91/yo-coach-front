@@ -158,6 +158,16 @@ export class ProgramCalendarComponent<T = any> implements AfterViewChecked, OnIn
   }
 
   /** A click on a card: its window; while moving a day: the day that takes it (the day itself: cancelled). */
+  /**
+   * A click anywhere in the day's box (its date, the space around the card) opens the day, like the card itself
+   * (2026-12-30). The card and the ⋮ handle their own clicks.
+   */
+  onCellClick(event: MouseEvent, cell: CalendarCell<T>): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.wr-card, .wcal__menu')) return;
+    this.onCardClick(cell);
+  }
+
   onCardClick(cell: CalendarCell<T>): void {
     const moved = this.moving;
     if (!moved) {
