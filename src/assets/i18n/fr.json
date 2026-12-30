@@ -3122,6 +3122,7 @@
   "OPEN_FILE": "Ouvrir le fichier",
   "DOWNLOAD_FILE": "Télécharger",
   "DELETE_PROGRAM": "Supprimer le programme",
+  "DELETE_THIS_PROGRAM": "Supprimer ce programme",
   "EDIT_PROGRAM": "Modifier le programme",
   "COPY_TO_CALENDAR": "Copier dans le calendrier",
   "LOADING_PROGRAMS": "Chargement des programmes...",

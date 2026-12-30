@@ -37,7 +37,9 @@ import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ToastService } from 'app/service/toast.service';
 import { Client, ClientService } from 'app/service/client.service';
 import { WorkoutService } from 'app/service/workout.service';
-import { isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { OverviewItem, isEmptyWorkoutProgram, isHasActivityError, isLockedError, isPlanLocked, isWeekStartedError, todayIso } from '@shared/models/program-schedule';
+import { DeleteDialogComponent } from '@shared/components/delete-dialog/delete-dialog.component';
+import { RemoveProgramConfirmComponent } from '@shared/components/remove-program-confirm/remove-program-confirm.component';
 import { DocumentService } from 'app/service/document.service';
 import { isoOf } from '@shared/program-calendar/program-calendar.model';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
@@ -111,7 +113,7 @@ export interface DayFix {
 @Component({
   selector: 'app-create-workout',
   standalone: true,
-  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, SectionLoaderComponent, EmptyDaysModalComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ExerciseProgressDetailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, ProgramStructureRailComponent, YoFallbackDirective, ModalAssignToclientComponent, RouterLink, ExerciseQuickCreateComponent, ExerciseInfoModalComponent, ExerciseFilterBarComponent, DeleteDialogComponent, RemoveProgramConfirmComponent],
   templateUrl: './create-workout.component.html',
   styleUrls: ['./create-workout.component.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../_builder-rail-active.scss', '../_workout-exercise-video.scss'],
 })
@@ -1065,7 +1067,7 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
   }
 
   hasUnsavedChanges(): boolean {
-    return !this.readOnly && this.savedContent.changed(this.content());
+    return !this.programGone && !this.readOnly && this.savedContent.changed(this.content());
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -1614,6 +1616,124 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
 
   closePlanEdit() {
     this.planEditOpen = false;
+  }
+
+  // ---------- « Supprimer ce programme » / « Retirer ce programme » dans « Modifier » (2026-12-30) ----------
+  // L'utilisateur ne trouvait pas comment supprimer un programme depuis son écran (liste ou calendrier) : le bouton est
+  // en bas de « Modifier », la barre du haut reste légère. Bibliothèque : la fenêtre de suppression de la liste.
+  // Programme d'un client : la fenêtre « Retirer ce programme » de sa fiche (« Arrêter aujourd'hui » s'il l'a suivi).
+
+  /** Supprimé, retiré ou arrêté d'ici : on quitte l'éditeur sans « Modifications non enregistrées ». */
+  private programGone = false;
+  /** Bibliothèque : la fenêtre « Supprimer le programme » ouverte. */
+  deleteOpen = false;
+  deleting = false;
+  /** Programme d'un client : la fenêtre « Retirer ce programme ». */
+  removeTarget: OverviewItem | null = null;
+  removing = false;
+
+  /** Un programme enregistré que le coach peut changer ; dans une équipe, seulement le sien (comme la liste). */
+  get canDeleteHere(): boolean {
+    if (!this.workoutPlan?.id || !this.isEditMode || this.readOnly || this.embedded || this.planLoading || this.planLoadError) return false;
+    return this.isClientMode || this.teamLibrary.removable(this.workoutPlan as any);
+  }
+
+  /** Les clients qui l'ont reçu gardent leur copie : dit pour un programme de la bibliothèque, pas un modèle YoCoach. */
+  get deleteKeepsCopies(): boolean {
+    return !this.isVisibleToOthers && !this.workoutPlan?.isWorkoutPlanTemplate;
+  }
+
+  askDeleteProgram(): void {
+    if (!this.canDeleteHere) return;
+    this.planEditOpen = false;
+    if (this.isClientMode) {
+      this.removeTarget = this.clientProgramItem();
+      return;
+    }
+    this.deleteOpen = true;
+  }
+
+  /** Ce que la fenêtre « Retirer » doit savoir, lu dans l'éditeur (le programme vient d'être lu avec les séances du client). */
+  private clientProgramItem(): OverviewItem {
+    const today = todayIso();
+    const start = this.startDate || '';
+    const end = this.endDate || null;
+    const doneDays = this.days.filter((day) => workoutDayActive(day)).length;
+    return {
+      id: this.workoutPlan.id as string,
+      name: this.workoutPlan.name || '',
+      startDate: start,
+      endDate: end,
+      stoppedAt: this.stoppedAt,
+      file: false,
+      fileKind: null,
+      totalDays: this.days.length,
+      readyDays: this.days.length,
+      doneDays,
+      weeks: weeksOfDays(this.days.length),
+      status: end && end < today ? 'FINISHED' : start > today ? 'UPCOMING' : 'CURRENT',
+    };
+  }
+
+  closeDeleteProgram(): void {
+    if (!this.deleting) this.deleteOpen = false;
+  }
+
+  confirmDeleteProgram(): void {
+    const id = this.workoutPlan?.id;
+    if (!id || this.deleting) return;
+    this.deleting = true;
+    this.workoutService.deleteWorkout(id, true).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deleteOpen = false;
+        this.toast.success(this.translate.instant('PROGRAM_DELETED'));
+        this.workoutService.libraryChanged.next();
+        this.leaveGoneProgram();
+      },
+      // Refusé : le message du serveur s'affiche, la fenêtre reste ouverte (réessayer ou annuler).
+      error: () => (this.deleting = false),
+    });
+  }
+
+  confirmRemoveProgram(): void {
+    const target = this.removeTarget;
+    if (!target || this.removing) return;
+    this.removing = true;
+    this.workoutService.deleteWorkout(target.id, true).subscribe({
+      next: () => {
+        this.removing = false;
+        this.removeTarget = null;
+        this.toast.show({ type: 'success', title: this.translate.instant('CLIENT_PROGRAMS.REMOVED') });
+        this.programSchedule.changed$.next();
+        this.leaveGoneProgram();
+      },
+      error: (error) => {
+        this.removing = false;
+        // Le client s'y est entraîné entre-temps : le serveur le garde (son historique) et la fiche le dit.
+        if (isHasActivityError(error)) {
+          this.removeTarget = null;
+          this.toast.show({ type: 'warning', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_HAS_ACTIVITY'), duration: 10000 });
+          return;
+        }
+        this.toast.show({ type: 'error', title: this.translate.instant('CLIENT_PROGRAMS.REMOVE_FAILED') });
+      },
+    });
+  }
+
+  /** « Arrêter aujourd'hui » fait : les jours à venir sont partis, on revient à la fiche du client qui le montre arrêté. */
+  onClientProgramStopped(): void {
+    this.removeTarget = null;
+    this.programSchedule.changed$.next();
+    this.leaveGoneProgram();
+  }
+
+  private leaveGoneProgram(): void {
+    this.programGone = true;
+    // Plus rien à garder : ni brouillon, ni programme vide créé ici à retirer en partant (il n'existe plus).
+    this.autoCreatedId = null;
+    this.stopDraft();
+    this.goBack();
   }
 
   savePlanEdit() {
