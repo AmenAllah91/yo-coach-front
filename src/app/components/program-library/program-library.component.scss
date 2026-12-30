@@ -1899,7 +1899,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
@@ -1921,7 +1921,7 @@
 
 .program-toolbar .search-box input {
   width: 100%;
-  height: 48px;
+  height: 44px;
   padding-block: 0 0; padding-inline: 48px 16px;
   border: 1px solid light-dark(#dfe7ef, #223556);
   border-radius: 10px;
@@ -2953,9 +2953,9 @@
   }
 }
 
-/* Slight breathing room under the page header. */
+/* Search box with no empty band around it (2026-12-30): 16 px above, 16 px below, 44 px high. */
 .content {
-  padding-top: 34px !important;
+  padding-top: 16px !important;
 }
 
 .programs-table--cap .table-header,

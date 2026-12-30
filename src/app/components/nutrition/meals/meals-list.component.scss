@@ -42,8 +42,9 @@
   }
 }
 
+/* Search box with no empty band around it (2026-12-30): 16 px above, 16 px below, 44 px high. */
 .search-container {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -66,7 +67,8 @@
 
     .search-input {
       width: 100%;
-      padding-block: 12px 12px; padding-inline: 40px 12px;
+      height: 44px;
+      padding-block: 0; padding-inline: 40px 12px;
       border: 1px solid light-dark(#dee2e6, #233758);
       border-radius: 6px;
       font-size: 14px;
@@ -317,7 +319,7 @@
 }
 
 .search-container {
-  margin-top: clamp(1rem, 1.8vw, 1.35rem) !important;
+  margin-top: 1rem !important;
 }
 
 .mobile-page-back { display: none; }

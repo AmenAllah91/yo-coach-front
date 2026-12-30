@@ -1486,9 +1486,10 @@ select.field-invalid {
     margin-inline-end: 32px !important;
   }
 
+  /* Search box with no empty band around it (2026-12-30): 16 px above, 16 px below, 44 px high. */
   .list-toolbar {
-    margin-top: 24px !important;
-    margin-bottom: 24px !important;
+    margin-top: 16px !important;
+    margin-bottom: 16px !important;
     gap: 14px;
   }
 
@@ -1498,7 +1499,7 @@ select.field-invalid {
 
   .list-toolbar .search-box input,
   .list-toolbar .status-select {
-    height: 46px;
+    height: 44px;
     border: 1px solid light-dark(#dee2e6, #233758);
     border-radius: 6px;
     color: light-dark(#495057, #c2cad2);
