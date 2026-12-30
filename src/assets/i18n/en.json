@@ -8716,7 +8716,18 @@
     "GREYED": "This button is greyed out: first fill in what is missing.",
     "DONE": "Done!",
     "BACK_TO_GUIDES": "See the guide again",
-    "FINISH": "Finish"
+    "FINISH": "Finish",
+    "CLIENT_PAGE": "Client page",
+    "HERE": "On this page",
+    "HERE_NAMED": "On this page: {{page}}",
+    "SPOTS_OPEN": "Show on the page",
+    "ALL_GUIDES_COUNT": "All guides ({{count}})",
+    "SPOT_LABEL": "Guide {{number}}: {{title}}",
+    "SPOTS_TEXT": "Click a number: we show you how.",
+    "SPOTS_NONE": "These buttons are not on the screen right now.",
+    "SPOTS_LIST": "Back to the list",
+    "CHECKING": "One moment, checking that it was saved…",
+    "FAILED": "That did not work: read the message on the screen, fix it, then click this button again."
   },
   "YOMATE": {
     "OPEN": "Open Fenko",
@@ -8985,7 +8996,9 @@
     "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for ",
     "GUIDES_TEXT": "We show you where to click, step by step",
     "GUIDES_FREE": "Free",
-    "CREDITS_OWED": "A pack was refunded after it was used: you owe {{count}} credits. Your next pack pays them first."
+    "CREDITS_OWED": "A pack was refunded after it was used: you owe {{count}} credits. Your next pack pays them first.",
+    "GUIDES_HERE": "{{count}} guides for this page, shown step by step",
+    "GUIDES_HERE_ONE": "1 guide for this page, shown step by step"
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",

@@ -23,6 +23,7 @@ import { YoMateChatComponent } from 'app/components/yomate/yomate-chat.component
 import { FenkoGiftCelebrationComponent } from 'app/components/yomate/fenko-gift-celebration.component';
 import { ShowMePanelComponent } from 'app/components/show-me/show-me-panel.component';
 import { ShowMeTourComponent } from 'app/components/show-me/show-me-tour.component';
+import { ShowMeSpotsComponent } from 'app/components/show-me/show-me-spots.component';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { AuthService } from '@config/auth.service';
 import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
@@ -52,6 +53,7 @@ import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
     FenkoGiftCelebrationComponent,
     ShowMePanelComponent,
     ShowMeTourComponent,
+    ShowMeSpotsComponent,
   ],
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {

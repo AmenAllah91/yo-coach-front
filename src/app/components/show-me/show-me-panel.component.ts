@@ -25,13 +25,23 @@ export class ShowMePanelComponent {
 
   query = '';
   /** The guides this coach can follow here, read when the list opens. */
-  private open: ShowMeGuide[] = [];
+  open: ShowMeGuide[] = [];
+  /** 2026-12-30: the guides of the page the coach is on (« Sur cette page »), and the page's name. */
+  here: ShowMeGuide[] = [];
+  pageName = '';
+  /** Every guide, folded under the guides of this page (open when the page has none). */
+  allOpen = false;
+  /** The guide on screen was chosen in « Sur cette page » (the admin's figures say so). */
+  private fromHere = false;
 
   constructor() {
     effect(() => {
       if (this.show.panelOpen()) {
         untracked(() => {
           this.open = this.show.available();
+          this.here = this.show.pageGuides();
+          this.pageName = this.here.length ? this.show.pageName() : '';
+          this.allOpen = !this.here.length;
           this.query = '';
         });
       }
@@ -68,14 +78,25 @@ export class ShowMePanelComponent {
     return fenkoLine(this.show.say(text));
   }
 
-  select(id: string | null): void {
+  select(id: string | null, fromHere = false): void {
+    this.fromHere = fromHere;
+    this.show.hovered.set(null);
     this.show.selected.set(id);
     this.show.notHere.set(false);
   }
 
+  /** The guide under the mouse (or the keyboard) in « Sur cette page »: its button lights up on the page. */
+  hover(guide: ShowMeGuide | null): void {
+    this.show.hovered.set(guide?.id ?? null);
+  }
+
+  showSpots(): void {
+    this.show.showSpots();
+  }
+
   showMe(): void {
     const guide = this.guide;
-    if (guide) void this.show.show(guide.id);
+    if (guide) void this.show.show(guide.id, null, this.fromHere ? 'here' : 'list');
   }
 
   openPage(): void {
