@@ -8686,7 +8686,14 @@
     "NEVER": "Never started in this period",
     "EMPTY": "No guide started in this period.",
     "ERROR": "The figures could not be loaded. Please try again.",
-    "NOTE": "Counting starts when this goes online. Tries made with an admin account are not counted. Each guide started is deleted after one year."
+    "NOTE": "Counting starts when this goes online. Tries made with an admin account are not counted. Each guide started is deleted after one year, each search without a guide after 180 days (only the words are kept, never a number or an address).",
+    "SOURCE_HERE": "On this page",
+    "EMPTY_STEP": "Empty list · {{step}}",
+    "FAILED_STEP": "Error message · {{step}}",
+    "SEARCHES": "Searches without a guide",
+    "SEARCHES_TEXT": "What coaches searched in the list of guides without finding anything: the guides to write next.",
+    "SEARCHES_EMPTY": "No search without a guide in this period.",
+    "SEARCH_LINE": "{{count}} times · {{people}} coach(es)"
   },
   "SHOW_ME": {
     "TITLE": "How do I…?",

@@ -6,11 +6,13 @@ import { YoMateService } from 'app/service/yomate.service';
 import { TeamSpaceService } from 'app/service/team-space.service';
 import { FeatureSwitchCode, FeatureSwitchService } from 'app/service/feature-switch.service';
 import { CoachSubscriptionStateService, featureLocked } from 'app/service/coach-subscription-state.service';
+import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { environment } from '@env/environment';
 import { ROUTES } from 'app/template/layout/sidebar/sidebar-items';
 import type { ShowMeGuide, ShowMeLang, ShowMeNeed, ShowMeSource, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
 import {
-  type ShowMeHere, clientOfPage, fillLabels, guideOpen, guidesOfPage, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps,
+  type ShowMeHere, clientOfPage, fillLabels, guideOpen, guidesOfPage, menuTitles, pageOfSearch, pathOf, searchGuides, showMeLang,
+  textIn, tourSteps,
 } from './show-me.rules';
 
 /** The number of assistants of the offer (a plan feature with a quantity; 0 = no team). */
@@ -213,6 +215,13 @@ export class ShowMeService {
         }
         case 'fenko':
           return this.fenkoHere();
+        // 2026-12-30: « Programmes d'entraînement en PDF / Excel » on in the coach's settings (on when unknown).
+        case 'workout-files':
+          try {
+            return this.injector.get(CoachSettingsService, null)?.shouldUseWorkoutFiles() !== false;
+          } catch {
+            return true;
+          }
       }
     };
     return {
@@ -351,6 +360,18 @@ export class ShowMeService {
       steps: tour.steps.length,
     };
     this.http.post(`${environment.baseApiUrl}/api/show-me/events`, body, { headers: QUIET })
+      .subscribe({ error: () => undefined });
+  }
+
+  /**
+   * 2026-12-30: a search of the list that found no guide (« Aucun guide pour cela »), for the admin's page of the guides:
+   * which guides to write next. The server keeps clean words only; never a message to the coach.
+   */
+  searchMissed(text: string): void {
+    const words = text.trim();
+    if (words.length < 3 || words.length > 120 || !this.http || !environment.baseApiUrl) return;
+    const body = { text: words, lang: this.lang(), page: pageOfSearch(this.router.url) };
+    this.http.post(`${environment.baseApiUrl}/api/show-me/searches`, body, { headers: QUIET })
       .subscribe({ error: () => undefined });
   }
 

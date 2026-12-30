@@ -450,7 +450,8 @@ describe('« Montre-moi » (guides of the site)', () => {
       await show.openPanel();
       await frames();
       expect(titles()).toEqual([
-        '1 Créer un questionnaire', '2 Envoyer un questionnaire à un client', '3 Relire les réponses d’un client',
+        '1 Créer un questionnaire', '2 Envoyer un questionnaire à plusieurs clients', '3 Modifier ou terminer un questionnaire',
+        '4 Archiver un questionnaire', '5 Envoyer un questionnaire à un client', '6 Relire les réponses d’un client',
       ]);
       expect((panel.nativeElement as HTMLElement).querySelector('.gp-all')?.getAttribute('aria-expanded')).toBe('false');
       expect((panel.nativeElement as HTMLElement).querySelectorAll('.gp-theme').length).toBe(1);
@@ -460,7 +461,8 @@ describe('« Montre-moi » (guides of the site)', () => {
       await router.navigateByUrl('/chat');
       await show.openPanel();
       await frames();
-      expect(items().length).toBe(2);
+      // Écrire à un client, à tous, un groupe, un appel vidéo.
+      expect(items().length).toBe(4);
       await router.navigateByUrl('/coach-dashboard');
       show.closePanel();
       await router.navigateByUrl('/configuration?tab=nothing-here');
@@ -643,6 +645,33 @@ describe('« Montre-moi » (guides of the site)', () => {
       expect(events[0].source).toBe('list');
       expect(events[2].source).toBe('fenko');
       expect(events[0].run).not.toBe(events[2].run);
+    });
+
+    it('tells the searches of the list that found no guide, once the coach stops typing or closes it (2026-12-30)', async () => {
+      const panel = TestBed.createComponent(ShowMePanelComponent);
+      panel.autoDetectChanges(true);
+      await router.navigateByUrl('/clients/profil-client/65f0a1b2c3d4e5f6a7b8c9d0?tab=checkins');
+      await show.openPanel();
+      const box = () => (panel.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.gp-search input')!;
+      const type = async (words: string) => {
+        box().value = words;
+        box().dispatchEvent(new Event('input'));
+        await frames(20);
+      };
+      const searches = () => http.match((req) => req.url.endsWith('/api/show-me/searches')).map((req) => req.request.body);
+      await type('inviter');   // a guide found: nothing told
+      await type('zorglub');
+      await type('zorglub plouf');
+      expect(searches()).toEqual([]);
+      await frames(2100);
+      expect(searches()).toEqual([{ text: 'zorglub plouf', lang: 'fr', page: '/clients/profil-client/-' }]);
+      await type('zorglub plouf'); // the same words: told once
+      await frames(2100);
+      await type('flibustier');
+      show.closePanel();
+      await frames(20);
+      expect(searches().map((b: { text: string }) => b.text)).toEqual(['flibustier']);
+      panel.destroy();
     });
 
     it('a guide this space cannot do sends nothing', async () => {

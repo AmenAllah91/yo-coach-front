@@ -222,3 +222,12 @@ export function menuTitles(items: ShowMeMenuItem[], route: string): string[] {
   }
   return [];
 }
+
+/**
+ * 2026-12-30: the page sent with a search that found no guide, without what names a person or a thing: a part of the
+ * address with a digit (an id) becomes « - » (« /clients/profil-client/- »).
+ */
+export function pageOfSearch(url: string): string {
+  const parts = pathOf(url).split('/').map((part) => (/\d/.test(part) ? '-' : part));
+  return parts.join('/').slice(0, 80) || '/';
+}

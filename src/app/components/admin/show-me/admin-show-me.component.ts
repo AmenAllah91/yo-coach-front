@@ -3,7 +3,9 @@ import { Component, OnInit, inject } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
 import { ShowMeService } from 'app/components/show-me/show-me.service';
-import { ShowMeStats, ShowMeStatsService, ShowMeStatsSource, ShowMeStepCount } from 'app/service/show-me-stats.service';
+import {
+  ShowMeSearchCount, ShowMeStats, ShowMeStatsService, ShowMeStatsSource, ShowMeStepCount,
+} from 'app/service/show-me-stats.service';
 
 export interface ShowMeStatsStep {
   label: string;
@@ -22,7 +24,7 @@ export interface ShowMeStatsRow {
   missing: ShowMeStatsStep[];
 }
 
-const SOURCES: ShowMeStatsSource[] = ['LIST', 'FENKO', 'FIRST_STEPS', 'PAGE'];
+const SOURCES: ShowMeStatsSource[] = ['LIST', 'HERE', 'FENKO', 'FIRST_STEPS', 'PAGE'];
 /** The steps shown per guide (where they stop, buttons not found): the most frequent. */
 const SHOWN_STEPS = 3;
 
@@ -50,6 +52,8 @@ export class AdminShowMeComponent implements OnInit {
   sources: { id: ShowMeStatsSource; runs: number; done: number }[] = [];
   /** The guides nobody started in the period. */
   never: string[] = [];
+  /** 2026-12-30: what the coaches searched with no guide found, most first: the guides to write next. */
+  searches: ShowMeSearchCount[] = [];
   loading = false;
   error = false;
 
@@ -100,6 +104,7 @@ export class AdminShowMeComponent implements OnInit {
       missing: this.steps(guide.guide, guide.missing),
     }));
     this.sources = SOURCES.map((id) => ({ id, runs: stats.sources?.[id]?.runs ?? 0, done: stats.sources?.[id]?.done ?? 0 }));
+    this.searches = stats.searches ?? [];
     const started = new Set(this.rows.map((row) => row.id));
     this.never = this.showMe.guides().filter((guide) => !started.has(guide.id)).map((guide) => this.showMe.say(guide.title));
   }
@@ -113,9 +118,17 @@ export class AdminShowMeComponent implements OnInit {
     return guide ? this.showMe.say(guide.title) : guideId;
   }
 
-  /** « Étape 2 · Cliquez sur Créer un repas » (the words of the guide, without the bold marks). */
+  /**
+   * « Étape 2 · Cliquez sur Créer un repas » (the words of the guide, without the bold marks). 2026-12-30: « Liste vide ·
+   * Étape 2… » when the page had nothing to choose yet, « Message d'erreur · Étape 3… » when the save did not work.
+   */
   stepLabel(guideId: string, target: string): string {
     if (!target) return this.translate.instant('SHOW_ME_STATS.UNKNOWN_STEP');
+    const kind = /^(empty|failed):(.+)$/.exec(target);
+    if (kind) {
+      const key = kind[1] === 'empty' ? 'SHOW_ME_STATS.EMPTY_STEP' : 'SHOW_ME_STATS.FAILED_STEP';
+      return this.translate.instant(key, { step: this.stepLabel(guideId, kind[2]) });
+    }
     if (target.startsWith('menu:')) return this.translate.instant('SHOW_ME_STATS.MENU');
     const guide = this.showMe.guide(guideId);
     const index = guide?.steps.findIndex((step) => step.target === target) ?? -1;

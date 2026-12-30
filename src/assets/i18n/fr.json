@@ -8686,7 +8686,14 @@
     "NEVER": "Jamais lancés sur cette période",
     "EMPTY": "Aucun guide lancé sur cette période.",
     "ERROR": "Les chiffres n’ont pas pu être chargés. Réessayez.",
-    "NOTE": "Le comptage commence à la mise en ligne. Les essais faits avec un compte admin ne sont pas comptés. Chaque guide lancé est effacé au bout d’un an."
+    "NOTE": "Le comptage commence à la mise en ligne. Les essais faits avec un compte admin ne sont pas comptés. Chaque guide lancé est effacé au bout d’un an, chaque recherche sans guide au bout de 180 jours (seuls les mots sont gardés, jamais un numéro ni une adresse).",
+    "SOURCE_HERE": "Sur cette page",
+    "EMPTY_STEP": "Liste vide · {{step}}",
+    "FAILED_STEP": "Message d’erreur · {{step}}",
+    "SEARCHES": "Recherches sans guide",
+    "SEARCHES_TEXT": "Ce que les coachs ont cherché dans la liste des guides sans rien trouver : les guides à écrire ensuite.",
+    "SEARCHES_EMPTY": "Aucune recherche sans guide sur cette période.",
+    "SEARCH_LINE": "{{count}} fois · {{people}} coach(s)"
   },
   "SHOW_ME": {
     "TITLE": "Comment faire ?",
