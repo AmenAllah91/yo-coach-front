@@ -21,7 +21,7 @@ type Top = 'ONCE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
     <div class="cw" role="group" [attr.aria-labelledby]="id + '-label'">
       <p class="cw__label" [id]="id + '-label'">{{ 'CIWHEN.TITLE' | translate }}</p>
 
-      <div class="cw__chips" role="radiogroup">
+      <div data-guide="checkin.when" class="cw__chips" role="radiogroup">
         <button *ngFor="let t of tops" type="button" class="cw__chip" role="radio"
                 [class.is-on]="top === t" [attr.aria-checked]="top === t" (click)="pickTop(t)">
           {{ 'CIWHEN.TOP_' + t | translate }}

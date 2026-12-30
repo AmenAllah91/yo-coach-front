@@ -5,7 +5,7 @@
       <h1>{{ 'MEALS_TITLE' | translate }}</h1>
       <p>{{ 'MEALS_SUBTITLE' | translate }}</p>
     </div>
-    <button class="btn-primary header-actions" type="button" appWriteAction="NUTRITION" (click)="openAddMealModal()">
+    <button data-guide="meals.create" class="btn-primary header-actions" type="button" appWriteAction="NUTRITION" (click)="openAddMealModal()">
       <i-feather name="plus"></i-feather>
       {{ 'CREATE_MEAL' | translate }}
     </button>
@@ -42,6 +42,8 @@
 
   <div class="plans-state" *ngIf="!meals?.length && !loading">
     {{ (kind === 'recipe' ? 'NO_RECIPES_FOUND' : kind === 'meal' ? 'NO_FOOD_MEALS_FOUND' : 'NO_MEALS_FOUND') | translate }}
+    <!-- Nothing made yet (no search): the guide of the page (2026-12-29). -->
+    <div class="plans-state__guide" *ngIf="!search?.trim() && !mineOnly"><app-show-me-hint guide="create-meal"></app-show-me-hint></div>
   </div>
 
   <div class="meals-table" *ngIf="meals?.length">

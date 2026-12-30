@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -6,6 +7,9 @@ import { AssignmentsApiService, FormAssignment } from '../services/assignments-a
 import { FormsApiService } from '../services/forms-api.service';
 import { DocumentService } from '../../../service/document.service';
 import { SubmissionsApiService } from '../services/submissions-api.service';
+import { YoMateService } from '../../../service/yomate.service';
+import { FeatureSwitchService } from '../../../service/feature-switch.service';
+import { TeamSpaceService } from '../../../service/team-space.service';
 import { CheckinDetailComponent, CheckinReviewed, DetailQuestion } from './checkin-detail.component';
 
 /** One check-in as the coach reads it, the same in the inbox and in the client profile (2026-12-03). */
@@ -63,12 +67,14 @@ describe('CheckinDetailComponent', () => {
     let fixture: ComponentFixture<CheckinDetailComponent>;
     let component: CheckinDetailComponent;
     let assignments: jasmine.SpyObj<AssignmentsApiService>;
+    let yomate: { openChat: jasmine.Spy; available: ReturnType<typeof signal<boolean>> };
     const el = () => fixture.nativeElement as HTMLElement;
     const sent: FormAssignment = {
       id: 'a1', formId: 'f1', ownerId: 'coach', assigneeId: 'c1', status: 'SUBMITTED', submittedAt: '2026-12-01T18:40:00Z',
     } as FormAssignment;
 
     beforeEach(async () => {
+      yomate = { openChat: jasmine.createSpy('openChat'), available: signal(true) };
       assignments = jasmine.createSpyObj<AssignmentsApiService>('AssignmentsApiService',
         ['ownerPreviews', 'reviewAssignment', 'cancelCorrection']);
       assignments.ownerPreviews.and.returnValue(of({
@@ -105,6 +111,9 @@ describe('CheckinDetailComponent', () => {
           { provide: FormsApiService, useValue: forms },
           { provide: SubmissionsApiService, useValue: submissions },
           { provide: DocumentService, useValue: documents },
+          { provide: YoMateService, useValue: yomate },
+          { provide: FeatureSwitchService, useValue: { isOn: (code: string) => code === 'ai.yomate' } },
+          { provide: TeamSpaceService, useValue: { isTeamSpace: () => false } },
         ],
       }).compileComponents();
       const translate = TestBed.inject(TranslateService);
@@ -197,6 +206,16 @@ describe('CheckinDetailComponent', () => {
       expect(el().querySelector('.cd-waiting')).not.toBeNull();
       expect(el().querySelector('.cd-feedback')).toBeNull();
       expect(el().querySelector('.cd-actions')).toBeNull();
+      expect(el().querySelector('.fenko-ask')).toBeNull(); // nothing to sum up yet
+    });
+
+    it('« Résumer les réponses » opens Fenko on these answers (2026-12-29, Fenko lot 2)', () => {
+      component.clientName = 'Sami';
+      fixture.detectChanges();
+      const button = el().querySelector<HTMLButtonElement>('.cd-fenko .fenko-ask')!;
+      expect(button.textContent).toContain('YOMATE.ASK_SUMMARY');
+      button.click();
+      expect(yomate.openChat).toHaveBeenCalledWith('YOMATE.SUGGEST_SUMMARY', { kind: 'CHECK_IN', id: 'a1', label: 'Sami' });
     });
   });
 });

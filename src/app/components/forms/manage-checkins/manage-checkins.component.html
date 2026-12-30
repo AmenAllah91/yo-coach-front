@@ -32,7 +32,7 @@
       <!-- Tabs + filters -->
       <div class="tabs-wrap">
         <div class="tabs" role="tablist" [attr.aria-label]="'CHECK_IN_TABS' | translate">
-          <button
+          <button [attr.data-guide]="tab.id === 'to_review' ? 'answers.to-review' : null"
             *ngFor="let tab of tabs"
             class="tab-btn"
             role="tab"
@@ -263,7 +263,7 @@
           </div>
 
           <div class="actions" (click)="$event.stopPropagation()">
-            <button *ngIf="row.tab === 'to_review'" class="row-cta row-cta-open" type="button" (click)="openCheckIn(row)">
+            <button data-guide="answers.review" *ngIf="row.tab === 'to_review'" class="row-cta row-cta-open" type="button" (click)="openCheckIn(row)">
               {{ 'CHK_REVIEW' | translate }}
             </button>
             <!-- « Relancer »: a notification on the client's phone, once a day at most -->
@@ -403,6 +403,7 @@
       <app-checkin-detail
         *ngIf="selectedAssignment as current"
         [assignment]="current"
+        [clientName]="selected.name"
         [preview]="knownPreview(selected)"
         [hasNext]="hasNextToReview"
         (reviewed)="onReviewed($event)"

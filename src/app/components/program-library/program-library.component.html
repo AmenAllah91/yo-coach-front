@@ -14,7 +14,7 @@
       {{ 'PROGRAM_FILES.IMPORT_PDF_EXCEL' | translate }}
     </button>
     <ng-template #createButton>
-      <button class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
+      <button data-guide="programs.create" class="primary-btn" appWriteAction="TRAINING" *ngIf="!readOnlyTemplates" (click)="createProgram()">
         <i-feather name="plus"></i-feather>
         {{ (publicTemplates ? 'CREATE_PUBLIC_TEMPLATE' : 'CREATE_PROGRAM') | translate }}
       </button>
@@ -220,6 +220,7 @@
           title="EMPTY_PROGRAMS_TITLE"
           text="EMPTY_PROGRAMS_TEXT"
           actionLabel="CREATE_PROGRAM"
+          guide="create-program"
           (action)="createProgram()"></app-empty-state>
         <app-empty-state
           *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter === 'FILES'"
@@ -259,32 +260,30 @@
 
 
 
+  <!-- « Créer un programme » (2026-12-29) : trois choix courts, sans paragraphes. « Créer avec Fenko » remplace l'ancien
+       formulaire de l'IA (une dizaine de questions) : la petite fenêtre de Fenko s'ouvre avec une phrase commencée. -->
   <div class="workout-type-overlay" *ngIf="showCreateTypeModal" (click)="closeCreateTypeModal()">
-    <div class="workout-type-modal" (click)="$event.stopPropagation()">
-      <div class="workout-type-header">
-        <h3>{{ 'CHOOSE_WORKOUT_PLAN_TYPE' | translate }}</h3>
-        <button type="button" class="modal-x" (click)="closeCreateTypeModal()">×</button>
+    <div class="create-choice" role="dialog" aria-modal="true" aria-labelledby="create-choice-title" (click)="$event.stopPropagation()">
+      <div class="create-choice__head">
+        <h3 id="create-choice-title">{{ 'PROGRAM_CREATE_CHOICE.TITLE' | translate }}</h3>
+        <button type="button" class="modal-x" (click)="closeCreateTypeModal()" [attr.aria-label]="'CLOSE' | translate">×</button>
       </div>
-      <div class="workout-type-body">
-        <div class="workout-type-card">
-          <h4>{{ 'NORMAL_WORKOUT_PLAN' | translate }}</h4>
-          <p>{{ 'NORMAL_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" (click)="createNormalWorkout()">{{ 'CREATE_NORMAL_WORKOUT' | translate }}</button>
-        </div>
-        <div class="workout-type-card workout-type-card--ai" *ifFeatureOn="'ai.workout'">
-          <h4>✨ {{ 'AI_WORKOUT_CARD_TITLE' | translate }}</h4>
-          <p>{{ 'AI_WORKOUT_CARD_TEXT' | translate }}</p>
-          <app-ai-quota code="ai.workout" variant="line"></app-ai-quota>
-          <button class="type-action" (click)="openWorkoutAi()">{{ 'AI_WORKOUT_CARD_BUTTON' | translate }}</button>
-        </div>
-        <div class="workout-type-card" *ngIf="workoutFileEnabled">
-          <h4>{{ 'FILE_WORKOUT_PLAN' | translate }}</h4>
-          <p>{{ 'FILE_WORKOUT_PLAN_DESCRIPTION' | translate }}</p>
-          <button class="type-action" (click)="openImportFileWorkout()">{{ 'IMPORT_PDF_EXCEL' | translate }}</button>
-        </div>
-      </div>
-      <div class="workout-type-footer">
-        <button class="btn-cancel" (click)="closeCreateTypeModal()">{{ 'CANCEL' | translate }}</button>
+      <div class="create-choice__list">
+        <button data-guide="programs.normal" type="button" class="create-choice__row" (click)="createNormalWorkout()">
+          <span class="create-choice__icon"><i-feather name="edit-3"></i-feather></span>
+          <span class="create-choice__label">{{ 'PROGRAM_CREATE_CHOICE.MYSELF' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
+        <button *ngIf="fenkoHere" type="button" class="create-choice__row create-choice__row--fenko" (click)="createWithFenko()">
+          <span class="create-choice__icon"><img src="assets/images/yomate/fennec-head.webp" alt="" aria-hidden="true" /></span>
+          <span class="create-choice__label">{{ 'PROGRAM_CREATE_CHOICE.WITH_FENKO' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
+        <button *ngIf="workoutFileEnabled" type="button" class="create-choice__row" (click)="openImportFileWorkout()">
+          <span class="create-choice__icon"><i-feather name="upload"></i-feather></span>
+          <span class="create-choice__label">{{ 'IMPORT_PDF_EXCEL' | translate }}</span>
+          <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
+        </button>
       </div>
     </div>
   </div>
@@ -299,7 +298,7 @@
       <div class="workout-create-body">
         <label class="workout-create-field">
           <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
-          <input
+          <input data-guide="programs.name"
             type="text"
             [(ngModel)]="createWorkoutName"
             [placeholder]="'WORKOUT_PROGRAM_NAME_EXAMPLE' | translate"
@@ -327,7 +326,7 @@
 
       <div class="workout-create-footer">
         <button type="button" class="workout-create-cancel" (click)="closeWorkoutCreateModal()">{{ 'CANCEL' | translate }}</button>
-        <button
+        <button data-guide="programs.create-confirm"
           type="button"
           class="workout-create-submit"
           [disabled]="!createWorkoutName.trim()"

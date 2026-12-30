@@ -26,6 +26,12 @@
     </div>
   </div>
 
+  <!-- 2026-12-29 (Fenko lot 2): « Résumer les réponses », Fenko knows which answers. -->
+  <div class="cd-fenko" *ngIf="showsAnswers">
+    <app-fenko-ask-button label="YOMATE.ASK_SUMMARY" request="YOMATE.SUGGEST_SUMMARY" [inline]="true"
+      [place]="{ kind: 'CHECK_IN', id: assignment.id, label: clientName }"></app-fenko-ask-button>
+  </div>
+
   <div class="cd-questions">
     <div *ngFor="let q of detail.questions; let i = index" class="cd-q" [class.cd-q--block]="isBlock(q)">
       <div class="cd-q__label">
@@ -103,7 +109,7 @@
     </div>
     <!-- « Lecture » (audit équipe 2026-12-28): the comment as the client reads it, never a field to fill. -->
     <ng-container *ngIf="editingFeedback && !readOnly; else feedbackRead">
-      <textarea #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
+      <textarea data-guide="answer.comment" #feedbackField id="cd-feedback-field" class="cd-feedback__field" rows="3" maxlength="2000"
                 [(ngModel)]="feedback" (keydown)="onFeedbackKeydown($event)"
                 [placeholder]="'CHK_FEEDBACK_PLACEHOLDER' | translate"></textarea>
       <div class="cd-quick">
@@ -128,10 +134,10 @@
   <!-- Review -->
   <div class="cd-actions" *ngIf="toReview || (isReviewed && editingFeedback) || hasNext">
     <ng-container *ngIf="toReview">
-      <button type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(false)">
+      <button data-guide="answer.reviewed" type="button" class="cd-btn" [class.cd-btn--primary]="!hasNext" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(false)">
         {{ 'CHK_MARK_REVIEWED' | translate }}
       </button>
-      <button *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(true)">
+      <button data-guide="answer.reviewed" *ngIf="hasNext" type="button" class="cd-btn cd-btn--primary" [disabled]="readOnly || saving" [title]="readOnly ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="saveReview(true)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
         {{ 'CHK_REVIEW_AND_NEXT' | translate }}
       </button>

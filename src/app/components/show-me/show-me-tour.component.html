@@ -1,0 +1,52 @@
+<!-- « Montre-moi » (2026-12-28): a frame around the button to use, a bubble that says what to do.
+     No <header>/<footer>: the site paints every footer white (global styles). -->
+@if (tour; as t) {
+  @if (!t.finished) {
+    <div #frame class="sm-frame" aria-hidden="true"></div>
+  }
+  <section #bubble class="sm-bubble" [class.sm-bubble--placed]="!alone && !t.finished" role="dialog" aria-modal="false"
+           [attr.aria-label]="title">
+    <div class="sm-head">
+      <span class="sm-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.7-2.3L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <strong class="sm-title">{{ title }}</strong>
+      <button type="button" class="sm-close" (click)="quit()" [attr.aria-label]="'SHOW_ME.QUIT' | translate" [title]="'SHOW_ME.QUIT' | translate">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    @if (!t.finished) {
+      <p class="sm-text" aria-live="polite"><ng-container *ngTemplateOutlet="line; context: { $implicit: lines }"></ng-container></p>
+      @if (notFound) {
+        <p class="sm-warn" role="status">{{ 'SHOW_ME.NOT_FOUND' | translate }}</p>
+      }
+      @if (greyed) {
+        <p class="sm-warn" role="status">{{ 'SHOW_ME.GREYED' | translate }}</p>
+      }
+      <div class="sm-foot">
+        <span class="sm-count">{{ 'SHOW_ME.STEP' | translate: { number: t.index + 1, total: t.steps.length } }}</span>
+        <span class="sm-dots" aria-hidden="true">
+          @for (s of t.steps; track $index) {
+            <i [class.on]="$index <= t.index"></i>
+          }
+        </span>
+        @if (showNext) {
+          <button type="button" class="sm-next" (click)="next()">{{ 'SHOW_ME.NEXT' | translate }}</button>
+        }
+      </div>
+    } @else {
+      <p class="sm-text sm-text--done" aria-live="polite">
+        <strong class="sm-done">{{ 'SHOW_ME.DONE' | translate }}</strong>
+        <ng-container *ngTemplateOutlet="line; context: { $implicit: doneLines }"></ng-container>
+      </p>
+      <div class="sm-foot sm-foot--end">
+        <button type="button" class="sm-back" (click)="quit(true)">{{ 'SHOW_ME.BACK_TO_GUIDES' | translate }}</button>
+        <button type="button" class="sm-next" (click)="quit()">{{ 'SHOW_ME.FINISH' | translate }}</button>
+      </div>
+    }
+  </section>
+}
+
+<!-- One text: plain words and the buttons' names in bold (never HTML). -->
+<ng-template #line let-parts><ng-container *ngFor="let part of parts"><strong *ngIf="part.bold; else plain" class="sm-label">{{ part.text }}</strong><ng-template #plain>{{ part.text }}</ng-template></ng-container></ng-template>

@@ -138,7 +138,7 @@
         </button>
         <!-- 2026-12-30: a phone, not an eye (the eye read as « see the profile »). « Son app », as in the client list:
              « Voir comme mon client » took too much room; the long sentence is in the hint. -->
-        <button class="hero-btn" type="button" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate"
+        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate"
           [attr.aria-label]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate" (click)="openClientPreview()">
           <i-feather name="smartphone"></i-feather><span>{{ 'CLIENT_APP_PREVIEW.LIST_BUTTON' | translate }}</span>
         </button>
@@ -200,19 +200,19 @@
         <button type="button" class="tab-link" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">
           {{ 'PROFILE_OVERVIEW_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
+        <button data-guide="client.tab-workouts" type="button" class="tab-link" *ngIf="teamSpace.canRead('TRAINING')" [class.active]="activeTab === 'workouts'" (click)="setTab('workouts')">
           {{ 'PROFILE_WORKOUTS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
+        <button data-guide="client.tab-nutrition" type="button" class="tab-link" *ngIf="teamSpace.canRead('NUTRITION')" [class.active]="activeTab === 'nutrition'" (click)="setTab('nutrition')">
           {{ 'NUTRITION' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING') || teamSpace.canRead('PHOTOS')" [class.active]="isProgressTab" (click)="openProgress()">
+        <button data-guide="client.tab-progress" type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING') || teamSpace.canRead('PHOTOS')" [class.active]="isProgressTab" (click)="openProgress()">
           {{ 'PROFILE_PROGRESS_TAB' | translate }}
         </button>
-        <button type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
+        <button data-guide="client.tab-checkins" type="button" class="tab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'checkins'" (click)="setTab('checkins')">
           {{ 'CHECK_INS' | translate }}
         </button>
-        <button type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
+        <button data-guide="client.tab-tasks" type="button" class="tab-link tasks-tab" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'tasks'" (click)="setTab('tasks')">
           {{ 'PROFILE_TASKS_TAB' | translate }}
         </button>
         <!-- The clients' payments are the head coach's (audit équipe 2026-12-28): no tab in a team space. -->
@@ -228,7 +228,7 @@
       <button type="button" class="subtab-link" *ngIf="teamSpace.canRead('TRACKING')" [class.active]="activeTab === 'measurements'" (click)="setTab('measurements')">
         {{ 'MEASUREMENTS' | translate }}
       </button>
-      <button type="button" class="subtab-link" *ngIf="teamSpace.canRead('PHOTOS')" [class.active]="activeTab === 'pictures'" (click)="setTab('pictures')">
+      <button data-guide="progress.pictures" type="button" class="subtab-link" *ngIf="teamSpace.canRead('PHOTOS')" [class.active]="activeTab === 'pictures'" (click)="setTab('pictures')">
         {{ 'PROGRESS_PICTURES' | translate }}
       </button>
       <!-- Progression par exercice : à côté des mesures et des photos (le corps), ici la force. -->
@@ -682,7 +682,7 @@
           </p>
         </div>
         <!-- Audit équipe 2026-12-28: « Questionnaires » in « Lecture » = nothing sent, reminded or changed from here. -->
-        <button type="button" class="btn-add-checkin" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openCheckinModal(); $event.stopPropagation()">
+        <button data-guide="client.send-checkin" type="button" class="btn-add-checkin" [disabled]="trackingLocked" [title]="trackingLocked ? ('COACH_TEAM_READ_ONLY_HINT' | translate) : null" (click)="openCheckinModal(); $event.stopPropagation()">
           <i class="fas fa-plus"></i>
           <span>{{ 'PROFILE_CHECKINS.SEND_CHECKIN' | translate }}</span>
         </button>
@@ -898,6 +898,7 @@
 
               <app-checkin-detail
                 [assignment]="current"
+                [clientName]="clientFirstName"
                 [hasNext]="!!nextToReview"
                 (reviewed)="onCheckinReviewed($event)"
                 (next)="selectNextToReview()"

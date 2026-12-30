@@ -28,6 +28,7 @@ import { PublicContactFormComponent, pagesOf } from '../public-contact-form/publ
 import { PAGE_LANGUAGES, PAGE_LANGUAGE_NAMES, PageLanguage, pageLanguage } from '../models/page-language';
 import { WEBSITE_PHOTO_PICK_LIMIT, WEBSITE_PHOTO_SEND_LIMIT, shrinkWebsitePhoto } from '@shared/website-photo';
 import { goBackInApp } from '../../../service/back-navigation.service';
+import { FenkoAskButtonComponent } from '../../yomate/fenko-ask-button.component';
 
 export const CONTACT_MESSAGE_MAX = 500;
 
@@ -83,7 +84,7 @@ function newQuestionId(): string {
 @Component({
   selector: 'app-contact-form-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, PublicContactFormComponent],
+  imports: [CommonModule, FormsModule, FeatherModule, RouterModule, TranslateModule, PublicContactFormComponent, FenkoAskButtonComponent],
   templateUrl: './contact-form-manager.component.html',
   styleUrls: ['./contact-form-manager.component.scss'],
 })

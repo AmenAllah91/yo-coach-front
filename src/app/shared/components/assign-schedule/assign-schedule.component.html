@@ -11,7 +11,7 @@
     {{ 'ASSIGN_FLOW.FIXED_START' | translate: { date: schedule.formatDate(startDate) } }}
   </p>
 
-  <div class="as-chips" *ngIf="!fixedStart" role="radiogroup" [attr.aria-label]="'ASSIGN_FLOW.WHEN' | translate">
+  <div data-guide="assign.when" class="as-chips" *ngIf="!fixedStart" role="radiogroup" [attr.aria-label]="'ASSIGN_FLOW.WHEN' | translate">
     <button
       *ngFor="let shortcut of shortcuts"
       type="button"

@@ -16,7 +16,7 @@
         <span>{{ 'FOOD_IMPORT_BUTTON' | translate }}</span>
       </button>
       <input #foodImportInput type="file" accept=".xlsx,.xls" hidden (change)="onImportFile($any($event.target))" />
-      <button class="primary-btn" appWriteAction="NUTRITION" (click)="openAddModal()">
+      <button data-guide="foods.create" class="primary-btn" appWriteAction="NUTRITION" (click)="openAddModal()">
         <i-feather name="plus"></i-feather>
         {{ 'CREATE_FOOD' | translate }}
       </button>
@@ -108,6 +108,7 @@
 
       <div class="no-foods" *ngIf="filteredFoods.length === 0 && !loading">
         <p>{{ (customOnly && !isAdmin && !searchTerm.trim() ? 'NO_MY_FOODS_YET' : 'NO_FOODS_FOUND') | translate }}</p>
+        <app-show-me-hint *ngIf="customOnly && !isAdmin && !searchTerm.trim()" guide="create-food"></app-show-me-hint>
       </div>
     </div>
   </div>
@@ -148,7 +149,7 @@
           <div class="food-name-block">
             <div class="form-group">
               <label>{{ 'NAME' | translate }} <span class="required-mark">*</span></label>
-              <input type="text" [(ngModel)]="foodName" (ngModelChange)="touch('foodName')" (blur)="touched.add('foodName')" [attr.aria-invalid]="!!fieldError('foodName')" [placeholder]="'ENTER_FOOD_NAME' | translate">
+              <input data-guide="food.name" type="text" [(ngModel)]="foodName" (ngModelChange)="touch('foodName')" (blur)="touched.add('foodName')" [attr.aria-invalid]="!!fieldError('foodName')" [placeholder]="'ENTER_FOOD_NAME' | translate">
               <p class="field-error" *ngIf="fieldError('foodName')" role="alert">{{ fieldError('foodName') | translate }}</p>
             </div>
             <small>Photo optional · JPG, PNG, WEBP · 10 MB max</small>
@@ -175,7 +176,7 @@
           <p class="field-error" *ngIf="fieldError('servingDescription')" role="alert">{{ fieldError('servingDescription') | translate }}</p>
         </div>
 
-        <div class="nutrition-section-title">
+        <div data-guide="food.macros" class="nutrition-section-title">
           <strong>{{ 'NUTRITION_VALUES' | translate }}</strong>
           <span>{{ 'NUTRITION_PER' | translate }} {{ servingSize || 100 }} {{ servingDescription }}</span>
         </div>
@@ -306,7 +307,7 @@
 
       <div class="modal-footer">
         <button class="cancel-btn" (click)="requestCloseAddModal()">{{ 'CANCEL' | translate }}</button>
-        <button class="confirm-btn primary" [disabled]="!canSave" [attr.aria-busy]="isSaving" (click)="saveFood()">{{ (editingFood ? 'UPDATE' : 'ADD_CUSTOM_FOOD_ACTION') | translate }}</button>
+        <button data-guide="food.save" class="confirm-btn primary" [disabled]="!canSave" [attr.aria-busy]="isSaving" (click)="saveFood()">{{ (editingFood ? 'UPDATE' : 'ADD_CUSTOM_FOOD_ACTION') | translate }}</button>
       </div>
     </div>
   </div>

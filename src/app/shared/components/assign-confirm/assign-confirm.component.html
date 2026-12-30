@@ -55,7 +55,7 @@
     <button type="button" class="ac-btn ac-btn--ghost" (click)="back.emit()" [disabled]="busy">
       <i-feather name="arrow-left"></i-feather>{{ 'ASSIGN_FLOW.BACK' | translate }}
     </button>
-    <button type="button" class="ac-btn ac-btn--primary" (click)="submit()" [disabled]="busy || count === 0">
+    <button data-guide="assign.moved" type="button" class="ac-btn ac-btn--primary" (click)="submit()" [disabled]="busy || count === 0">
       <span class="ac-spinner" *ngIf="busy" aria-hidden="true"></span>
       {{ (single ? 'ASSIGN_FLOW.CONFIRM_BUTTON' : (count === 1 ? 'ASSIGN_FLOW.ASSIGN_TO_ONE' : 'ASSIGN_FLOW.ASSIGN_TO_MANY')) | translate: { count: count } }}
     </button>

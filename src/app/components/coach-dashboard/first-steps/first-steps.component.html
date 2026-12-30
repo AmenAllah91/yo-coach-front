@@ -42,6 +42,12 @@
             </strong>
             <small>{{ 'COACH_GUIDE.STEP.' + step.key + '.HINT' | translate }}</small>
           </span>
+          <!-- « Montre-moi » (2026-12-28): the page shows where to click, step by step (free). -->
+          <button type="button" class="fs-show-me" *ngIf="!step.done && !step.waiting && showMeHere(step.key)" (click)="showMe(step.key)"
+                  [attr.aria-label]="('SHOW_ME.SHOW_ME' | translate) + ' · ' + ('COACH_GUIDE.STEP.' + step.key + '.TITLE' | translate)">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+            {{ 'SHOW_ME.SHOW_ME' | translate }}
+          </button>
           <button type="button" class="fs-action" *ngIf="!step.done && !step.waiting" (click)="openStart(step.key)">
             {{ 'COACH_GUIDE.STEP.' + step.key + '.ACTION' | translate }}
           </button>

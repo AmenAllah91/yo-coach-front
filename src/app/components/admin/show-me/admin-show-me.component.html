@@ -1,0 +1,92 @@
+<main class="page-container" [attr.aria-busy]="loading">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_SHOW_ME' | translate }}</h1>
+      <p>{{ 'SHOW_ME_STATS.SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="secondary-btn" [disabled]="loading" (click)="load()"><i-feather name="refresh-cw"></i-feather>{{ 'ADMIN_REFRESH' | translate }}</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="sms-periods" role="tablist">
+      <button *ngFor="let d of periods" type="button" role="tab" class="sms-period" [class.active]="days === d"
+              [attr.aria-selected]="days === d" (click)="setDays(d)">
+        {{ d === 365 ? ('SHOW_ME_STATS.YEAR' | translate) : ('SHOW_ME_STATS.DAYS' | translate: { days: d }) }}
+      </button>
+    </div>
+
+    <p *ngIf="error" class="notice warning" role="alert">{{ 'SHOW_ME_STATS.ERROR' | translate }}</p>
+
+    <ng-container *ngIf="stats && !error">
+      <section class="sms-tiles">
+        <div class="sms-tile">
+          <span class="sms-tile__value">{{ stats.runs }}</span>
+          <span class="sms-tile__label">{{ 'SHOW_ME_STATS.RUNS' | translate }}</span>
+        </div>
+        <div class="sms-tile">
+          <span class="sms-tile__value">{{ stats.done }} <small>({{ rate(stats.done, stats.runs) }} %)</small></span>
+          <span class="sms-tile__label">{{ 'SHOW_ME_STATS.DONE' | translate }}</span>
+        </div>
+        <div class="sms-tile">
+          <span class="sms-tile__value">{{ stats.people }}</span>
+          <span class="sms-tile__label">{{ 'SHOW_ME_STATS.PEOPLE' | translate }}</span>
+        </div>
+      </section>
+
+      <section class="sms-sources">
+        <h2>{{ 'SHOW_ME_STATS.FROM' | translate }}</h2>
+        <ul>
+          <li *ngFor="let s of sources">
+            <span class="sms-sources__name">{{ ('SHOW_ME_STATS.SOURCE_' + s.id) | translate }}</span>
+            <span class="sms-sources__figures">{{ 'SHOW_ME_STATS.SOURCE_LINE' | translate: { runs: s.runs, done: s.done } }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <p *ngIf="!rows.length" class="sms-empty">{{ 'SHOW_ME_STATS.EMPTY' | translate }}</p>
+
+      <div class="table-wrapper sms-table-wrap" *ngIf="rows.length">
+        <table class="sms-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'SHOW_ME_STATS.COL_GUIDE' | translate }}</th>
+              <th scope="col" class="num">{{ 'SHOW_ME_STATS.COL_RUNS' | translate }}</th>
+              <th scope="col" class="num">{{ 'SHOW_ME_STATS.COL_DONE' | translate }}</th>
+              <th scope="col">{{ 'SHOW_ME_STATS.COL_STOPS' | translate }}</th>
+              <th scope="col">{{ 'SHOW_ME_STATS.COL_MISSING' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rows">
+              <th scope="row" class="sms-guide">{{ row.title }}</th>
+              <td class="num">{{ row.runs }}</td>
+              <td class="num"><span class="sms-rate" [class.low]="row.runs >= 3 && row.rate < 50">{{ row.rate }} %</span></td>
+              <td>
+                <ul class="sms-steps" *ngIf="row.stops.length; else none">
+                  <li *ngFor="let s of row.stops" [title]="s.label"><b>{{ s.count }}</b><span>{{ s.label }}</span></li>
+                </ul>
+              </td>
+              <td>
+                <ul class="sms-steps sms-steps--warn" *ngIf="row.missing.length; else none">
+                  <li *ngFor="let s of row.missing" [title]="s.label"><b>{{ s.count }}</b><span>{{ s.label }}</span></li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="sms-never" *ngIf="never.length">
+        <h2>{{ 'SHOW_ME_STATS.NEVER' | translate }}</h2>
+        <p><span *ngFor="let title of never" class="sms-chip">{{ title }}</span></p>
+      </section>
+
+      <p class="sms-note">{{ 'SHOW_ME_STATS.NOTE' | translate }}</p>
+    </ng-container>
+  </div>
+</main>
+
+<ng-template #none><span class="sms-none">—</span></ng-template>

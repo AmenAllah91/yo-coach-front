@@ -50,6 +50,13 @@
   <app-fenko-gift-celebration></app-fenko-gift-celebration>
 }
 
+<!-- « Montre-moi » (2026-12-28): the free guides of the site (« ? » in the top bar, Fenko, Premiers pas) and the tour
+     that frames each button. Coaches only; a team space sees the guides of the pages it can open. -->
+@if (isCoach) {
+  <app-show-me-panel></app-show-me-panel>
+  <app-show-me-tour></app-show-me-tour>
+}
+
 <!-- « Bienvenue, Founding Coach » (2026-12-18): once, after the sign-up or when an admin gave the badge. -->
 <app-founding-welcome></app-founding-welcome>
 

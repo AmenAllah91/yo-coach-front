@@ -25,6 +25,9 @@
       <i-feather name="edit-2" class="np-ico"></i-feather>
       <span class="np-toolbar__editlabel">{{ 'PLAN_EDIT_BUTTON' | translate }}</span>
     </button>
+    <!-- 2026-12-29 (Fenko lot 2): « Améliorer ce plan », Fenko knows which one. -->
+    <app-fenko-ask-button *ngIf="fenkoPlace as place" label="YOMATE.ASK_IMPROVE_MEAL_PLAN" request="YOMATE.SUGGEST_IMPROVE_MEAL_PLAN"
+      [inline]="true" [iconOnly]="true" [place]="place"></app-fenko-ask-button>
     <!-- « Adapter les calories » : un seul facteur pour tous les jours modifiables, rien n'est enregistré tout seul. -->
     <button type="button" class="np-toolbar__edit" *ngIf="!draft.readOnly" (click)="scaleOpen = true"
             [title]="'NUTRITION_SCALE.HINT' | translate" [attr.aria-label]="'NUTRITION_SCALE.BUTTON' | translate">
@@ -49,7 +52,7 @@
         <ng-container *ngIf="!draft.saving && !draft.error && cal.unsaved"><span class="np-unsaved-dot" aria-hidden="true"></span><span class="np-unsaved-long">{{ 'UNSAVED_CHANGES' | translate }}</span><span class="np-unsaved-short">{{ 'NUTRITION_CALENDAR.NOT_SAVED' | translate }}</span></ng-container>
         <ng-container *ngIf="!draft.saving && !draft.error && !cal.unsaved && draft.savedAt"><svg class="np-toolbar__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="np-toolbar__savedlabel">{{ 'WORKOUT_SAVED' | translate }}</span> {{ draft.savedAt | date:'HH:mm' }}</ng-container>
       </span>
-      <button type="button" class="np-toolbar__savebtn" [class.has-changes]="cal.unsaved && !draft.saving" [class.is-busy]="draft.saving" [attr.aria-busy]="draft.saving" (click)="draft.saveDraft(days, savePlanFn)" [disabled]="draft.saving" [attr.aria-label]="'SAVE' | translate">
+      <button data-guide="mealplan.save" type="button" class="np-toolbar__savebtn" [class.has-changes]="cal.unsaved && !draft.saving" [class.is-busy]="draft.saving" [attr.aria-busy]="draft.saving" (click)="draft.saveDraft(days, savePlanFn)" [disabled]="draft.saving" [attr.aria-label]="'SAVE' | translate">
         <span class="np-toolbar__spinner" *ngIf="draft.saving" aria-hidden="true"></span>
         <svg *ngIf="!draft.saving" viewBox="0 0 24 24" class="np-ico" aria-hidden="true">
           <path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -668,7 +671,7 @@
               </div>
 
               <div class="np-center">
-                <button
+                <button data-guide="mealplan.add-food"
                   class="np-btn np-btn--brandsoft"
                   (click)="openFoodModal(meal)"
                 >

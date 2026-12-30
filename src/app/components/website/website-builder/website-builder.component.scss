@@ -286,6 +286,16 @@ $soft: light-dark(#f5f8fb, #101829);
   p { max-width: 680px; margin: 5px 0 0; color: $muted; font-size: 14px; line-height: 1.5; }
 }
 
+/* Fenko (2026-12-29): « Changer avec Fenko » beside the title of a part of the site. */
+.wb-panel__head--fenko {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+
+  > div { flex: 1 1 260px; min-width: 0; }
+}
+
 .wb-subhead {
   margin: 26px 0 14px;
   padding-top: 22px;

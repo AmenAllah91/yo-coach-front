@@ -52,7 +52,7 @@
 
       <ng-container *ngIf="!loading && !error">
         <ng-container *ngIf="filteredForms.length; else noForms">
-          <div
+          <div data-guide="checkin.pick"
             class="select-program-card"
             *ngFor="let form of filteredForms"
             [class.select-program-card--selected]="form.id === selectedFormId"
@@ -90,7 +90,7 @@
         {{ (createLabel ? 'CANCEL' : 'BACK') | translate }}
       </button>
 
-      <button
+      <button data-guide="checkin.assign"
         type="button"
         class="btn-primary"
         [class.btn-primary--disabled]="!canAssign()"

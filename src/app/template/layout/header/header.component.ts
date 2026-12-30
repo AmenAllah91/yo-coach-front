@@ -39,6 +39,7 @@ import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
 import { notificationTargetSpace, shownInSpace, unreadBySpace, withoutTeamOwner } from 'app/service/team-notifications';
 import { YoMateService } from 'app/service/yomate.service';
+import { ShowMeService } from 'app/components/show-me/show-me.service';
 import { YoMateMarkComponent } from 'app/components/yomate/yomate-mark.component';
 
 @Component({
@@ -150,8 +151,20 @@ this.translate.use(lang);}
   /** 2026-12-27: Fenko opens from its round in the top bar (it used to float bottom right, over the pages). */
   readonly fenko = inject(YoMateService);
 
+  /** Audit 2026-12-28: the Fenko round follows the chat's rule (main layout): no team space, the switch on. */
+  get fenkoSwitchedOn(): boolean {
+    return !this.teamSpace.isTeamSpace() && this.featureSwitches.isOn('ai.yomate');
+  }
+
   toggleFenko(): void {
     this.fenko.open.set(!this.fenko.open());
+  }
+
+  /** « Montre-moi » (2026-12-28): the free guides of the site, top right. */
+  private readonly showMe = inject(ShowMeService);
+
+  openGuides(): void {
+    void this.showMe.openPanel();
   }
 
   openSupport(): void {
