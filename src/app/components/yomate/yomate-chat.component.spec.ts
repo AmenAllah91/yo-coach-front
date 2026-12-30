@@ -89,8 +89,9 @@ describe('YoMateChatComponent', () => {
     expect(api.status).toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('.ym-panel')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-count')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(13);
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.ym-idea').length).toBe(3); // « Mes clients » first
+    expect(fixture.nativeElement.querySelector('.ym-guides')).toBeTruthy();
   });
 
   it('asks the coach to accept once before anything is sent to the AI provider (audit 2026-12-28)', () => {
@@ -99,7 +100,7 @@ describe('YoMateChatComponent', () => {
     open();
     expect(fixture.nativeElement.querySelector('.ym-agreement')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.ym-compose')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ym-item').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('.ym-idea').length).toBe(0);
     fixture.nativeElement.querySelector('.ym-agreement .ym-primary').click();
     fixture.detectChanges();
     expect(api.agree).toHaveBeenCalledTimes(1);
@@ -118,7 +119,7 @@ describe('YoMateChatComponent', () => {
     expect(component.postersOn).toBeFalse();
     const texts = component.groups.flatMap((g) => g.items.map((i) => i.text));
     expect(texts).not.toContain('YOMATE.SUGGEST_POSTER');
-    expect(texts.length).toBe(13);
+    expect(texts.length).toBe(11);
     expect(component.priceList.map((p) => p.label)).not.toContain('YOMATE.PRICE_POSTER');
   });
 
@@ -135,7 +136,10 @@ describe('YoMateChatComponent', () => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, WEBSITE_CREATE: 48, WEBSITE_CHANGE: 16, FILE: 5 } })));
     open();
     expect(component.priceList.map((p) => p.label)).toContain('YOMATE.PRICE_FILE');
-    expect(fixture.nativeElement.querySelector('[data-group="programs"]').textContent).toContain('5+');
+    (fixture.nativeElement.querySelector('.ym-tab[data-group="programs"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-idea-list[data-group="programs"] .ym-idea-price')).toBeTruthy();
+    expect(component.tabGroup.items.find((i) => i.kind === 'file')!.price).toBe('5+');
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
     expect(input.accept).toContain('.pdf');
     expect(input.accept).toContain('.xlsx');
@@ -435,7 +439,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('YOMATE.NO_CREDITS');
     // 2026-12-29: the ideas stay visible, quieter, and open the packs
-    expect(fixture.nativeElement.querySelector('.ym-group--off')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-ideas--off')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_NO_CREDITS');
   });
 
@@ -450,7 +454,7 @@ describe('YoMateChatComponent', () => {
     expect(fixture.nativeElement.querySelector('.ym-credits--empty')).toBeNull();
     expect(fixture.nativeElement.querySelector('.ym-start .ym-primary')).toBeTruthy(); // « Acheter des crédits »
     expect(fixture.nativeElement.querySelector('textarea').getAttribute('placeholder')).toBe('YOMATE.PLACEHOLDER_FIRST_TIME');
-    (fixture.nativeElement.querySelector('.ym-item') as HTMLButtonElement).click(); // an idea opens the packs
+    (fixture.nativeElement.querySelector('.ym-idea') as HTMLButtonElement).click(); // an idea opens the packs
     expect(api.showPacks()).toBeTrue();
   });
 
@@ -713,16 +717,27 @@ describe('YoMateChatComponent', () => {
 
   // ------------------------------------------------------------------ 2026-12-29 (lot rapide)
 
-  it('welcomes in 4 groups, each idea with its price, and puts the idea in the box without sending it', fakeAsync(() => {
+  it('welcomes in 3 tabs, each idea with its price, and puts the idea in the box without sending it (2026-12-30)', fakeAsync(() => {
     api.status.and.returnValue(of(status({ prices: { MESSAGE: 2, PROGRAM: 36, CHECK_IN: 10, FILE: 5, WEBSITE_CREATE: 48,
       WEBSITE_CHANGE: 32, BRANDING: 50, CONTACT_FORM: 50 } })));
     open();
-    const groups = Array.from(fixture.nativeElement.querySelectorAll('.ym-group')) as HTMLElement[];
-    expect(groups.map((g) => g.getAttribute('data-group'))).toEqual(['clients', 'programs', 'brand', 'help']);
-    expect(groups[2].textContent).toContain('YOMATE.ITEM_BRANDING');
-    expect(groups[2].textContent).toContain('50');
-    expect(groups[2].textContent).toContain('YOMATE.ITEM_CONTACT_FORM');
-    (groups[1].querySelector('.ym-item') as HTMLButtonElement).click();
+    const el = fixture.nativeElement as HTMLElement;
+    const tabs = Array.from(el.querySelectorAll('.ym-tab')) as HTMLButtonElement[];
+    expect(tabs.map((t) => t.getAttribute('data-group'))).toEqual(['clients', 'programs', 'brand']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(el.querySelector('.ym-idea-list')!.textContent).toContain('YOMATE.ITEM_URGENT');
+    expect(el.querySelector('.ym-idea-price')).toBeNull(); // the client ideas cost a message only
+    tabs[2].click();
+    fixture.detectChanges();
+    const brand = el.querySelector('.ym-idea-list') as HTMLElement;
+    expect(brand.getAttribute('data-group')).toBe('brand');
+    expect(brand.textContent).toContain('YOMATE.ITEM_BRANDING');
+    expect(brand.textContent).toContain('YOMATE.ITEM_CONTACT_FORM');
+    expect(brand.textContent).not.toContain('YOMATE.ITEM_URGENT');
+    expect(el.querySelectorAll('.ym-idea-price').length).toBe(3); // « 48 crédits »… in words (no price sent for a part)
+    tabs[1].click();
+    fixture.detectChanges();
+    (el.querySelector('.ym-idea') as HTMLButtonElement).click();
     tick();
     expect(component.text).toBe('YOMATE.SUGGEST_WORKOUT_ANY');
     expect(api.start).not.toHaveBeenCalled();
@@ -737,14 +752,14 @@ describe('YoMateChatComponent', () => {
     flush();
   }));
 
-  it('opens the free guides from « Aide YoCoach », even without credits, and puts nothing in the box', fakeAsync(() => {
+  it('opens the free guides from their own card, even without credits, and puts nothing in the box', fakeAsync(() => {
     api.status.and.returnValue(of(status({ monthlyLeft: 0, bought: 0, total: 0 })));
     open();
     const opened = spyOn(component.showMe, 'openPanel').and.returnValue(Promise.resolve());
-    const help = fixture.nativeElement.querySelector('.ym-group[data-group="help"]') as HTMLElement;
-    const free = help.querySelector('.ym-item--free') as HTMLButtonElement;
-    expect(free.textContent).toContain('YOMATE.ITEM_GUIDES');
-    expect(free.querySelector('.ym-price')).toBeNull();
+    const free = fixture.nativeElement.querySelector('.ym-guides') as HTMLButtonElement;
+    expect(free.textContent).toContain('SHOW_ME.MENU_ITEM');
+    expect(free.textContent).toContain('YOMATE.GUIDES_FREE');
+    expect(free.closest('.ym-ideas--off')).toBeNull(); // never greyed
     free.click();
     tick();
     expect(opened).toHaveBeenCalled();
@@ -990,7 +1005,7 @@ describe('YoMateChatComponent', () => {
     api.status.and.returnValue(fresh);
     open();
     expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
     expect(component.status?.total).toBe(40);
     fresh.next(status({ total: 12 }));
     fresh.complete();
@@ -1006,7 +1021,7 @@ describe('YoMateChatComponent', () => {
     first.complete();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ym-loading')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.ym-group').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.ym-tab').length).toBe(3);
   });
 
   it('uses the list asked when the mouse came over Fenko\'s round', () => {

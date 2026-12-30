@@ -236,27 +236,41 @@
         <p class="ym-welcome-quota">{{ noCreditsText(status?.resetAt ?? null) }}</p>
         <button type="button" class="ym-primary" (click)="openPacks()">{{ 'YOMATE.PACKS_OPEN' | translate }}</button>
       </div>
-      <section class="ym-group" *ngFor="let group of groups" [class.ym-group--off]="noCredits" [attr.data-group]="group.key">
-        <h4>
-          <ng-container [ngSwitch]="group.key">
-            <svg *ngSwitchCase="'clients'" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM21 19v-1a4 4 0 0 0-3-3.9M15.5 4.1a3 3 0 0 1 0 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <svg *ngSwitchCase="'programs'" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <svg *ngSwitchCase="'brand'" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6ZM7.5 12h.01M10 7.5h.01M15 7.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <svg *ngSwitchDefault viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </ng-container>
-          {{ group.title | translate }}
-        </h4>
-        <div class="ym-items">
-          <button type="button" class="ym-item" *ngFor="let item of group.items" (click)="useItem(item)"
-                  [class.ym-item--free]="item.kind === 'guides'">
-            <svg *ngIf="item.kind === 'guides'" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zm0 15A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            <span>{{ item.label | translate }}</span>
-            <span class="ym-price" *ngIf="item.price" [attr.aria-label]="'YOMATE.CREDITS' | translate: { count: item.price }">
-              <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z" fill="currentColor"/></svg>{{ item.price }}
-            </span>
+      <!-- 2026-12-30 (« compliqué et pas organisé »): 3 tabs, then the ideas of the tab in one tidy list, each price
+           written in words (« 36 crédits », the little star read as « + 36 »). -->
+      <div class="ym-ideas" [class.ym-ideas--off]="noCredits">
+        <div class="ym-tabs" role="tablist" [attr.aria-label]="'YOMATE.WELCOME_ASK' | translate">
+          <button type="button" role="tab" class="ym-tab" *ngFor="let group of groups" [attr.data-group]="group.key"
+                  [attr.aria-selected]="group.key === tabGroup.key" [class.is-on]="group.key === tabGroup.key"
+                  (click)="ideasTab = group.key">
+            <ng-container [ngSwitch]="group.key">
+              <svg *ngSwitchCase="'clients'" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM21 19v-1a4 4 0 0 0-3-3.9M15.5 4.1a3 3 0 0 1 0 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg *ngSwitchCase="'programs'" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg *ngSwitchDefault viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6ZM7.5 12h.01M10 7.5h.01M15 7.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </ng-container>
+            <span>{{ group.title | translate }}</span>
           </button>
         </div>
-      </section>
+        <div class="ym-idea-list" role="tabpanel" [attr.data-group]="tabGroup.key">
+          <button type="button" class="ym-idea" *ngFor="let item of tabGroup.items" (click)="useItem(item)">
+            <span class="ym-idea-label">{{ item.label | translate }}</span>
+            <span class="ym-idea-price" *ngIf="item.price">{{ 'YOMATE.CREDITS' | translate: { count: item.price } }}</span>
+            <svg class="ym-idea-go" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- 2026-12-30 (« rendre le bouton de guide plus clair »): the free guides as a card of their own, with the name
+           of the menu (« Guides : comment faire »), what they do and « Gratuit »; never greyed without credits. -->
+      <button type="button" class="ym-guides" (click)="openGuides()">
+        <span class="ym-guides-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        </span>
+        <span class="ym-guides-text">
+          <span class="ym-guides-title"><strong>{{ 'SHOW_ME.MENU_ITEM' | translate }}</strong><span class="ym-guides-free">{{ 'YOMATE.GUIDES_FREE' | translate }}</span></span>
+          <span class="ym-guides-sub">{{ 'YOMATE.GUIDES_TEXT' | translate }}</span>
+        </span>
+        <svg class="ym-idea-go" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <p class="ym-start-foot" *ngIf="status?.prices?.['MESSAGE'] != null">
         {{ 'YOMATE.MESSAGE_PRICE' | translate: { count: messageCost } }} ·
         <button type="button" class="ym-link" (click)="showPrices = !showPrices" [attr.aria-expanded]="showPrices">{{ 'YOMATE.PRICES_LINK' | translate }}</button>
