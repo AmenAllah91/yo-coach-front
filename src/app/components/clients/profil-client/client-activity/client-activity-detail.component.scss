@@ -24,3 +24,12 @@
 .nutrition-report__eaten em { font-style:normal; font-weight:400; }
 .nutrition-report__eaten-hint { margin:6px 0 0; color:light-dark(#8192a6, #9299a1); font-size:10.5px; }
 .nutrition-meal__swapped { display:block; color:light-dark(#b45309, #f0b45a) !important; font-size:10px !important; font-weight:600 !important; text-transform:none !important; }
+
+/* 2026-12-30 : « Répondre » sous ce que le client a écrit (comme le panneau du jour du calendrier). */
+.activity-reply { flex:none; align-self:flex-start; display:inline-flex; align-items:center; gap:5px; margin-inline-start:auto; padding:4px 10px; border:1px solid transparent; border-radius:999px; background:none; color:light-dark(#1f87b3, #5cc2ee); font-size:12px; font-weight:700; line-height:1.2; cursor:pointer; transition:background .15s ease, border-color .15s ease; }
+.activity-reply i { font-size:11px; }
+.activity-reply:hover,
+.activity-reply:focus-visible { border-color:light-dark(#d6eef8, #24414c); background:light-dark(#f2fafd, #172a31); }
+.activity-modal--detail .activity-client-note--reply { display:flex; align-items:flex-start; gap:8px; }
+.nutrition-meal__content .activity-reply,
+.nutrition-report__aside .activity-reply { margin-top:6px; margin-inline-start:-10px; }

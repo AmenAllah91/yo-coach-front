@@ -42,9 +42,20 @@ export class ClientActivityDetailComponent implements OnChanges {
   @Input() showProfileLink = false;
   /** The client's « Programmes » tab: « Modifier » opens the day in the editor. */
   @Input() canEdit = false;
+  /** The calendar (a workout done or past): « Voir dans l'éditeur » instead of « Modifier la séance ». */
+  @Input() editLabel: string | null = null;
+  /** « Envoyer un message »: hidden for an assistant without the messages (the calendar). */
+  @Input() canMessage = true;
+  /**
+   * 2026-12-30: « Répondre » under each thing the client wrote (their note, a reason, an exercise, a meal): the host
+   * opens the chat on the client with that text quoted ({@link reply}). Off where the host has no chat to open.
+   */
+  @Input() canReply = false;
   @Output() edit = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
   @Output() message = new EventEmitter<void>();
+  /** The message ready in the chat: « Votre note du jeudi 10 décembre sur Squat : « … » », the coach writes under it. */
+  @Output() reply = new EventEmitter<string>();
   @Output() openProfile = new EventEmitter<void>();
 
   constructor(
@@ -70,6 +81,13 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   get dateLocale(): string {
     return intlLocale(this.translate.currentLang, 'en-US');
+  }
+
+  /** « Répondre »: the client's text quoted with its day (and what it is about), as the calendar's day panel does. */
+  replyTo(date: Date, text: string, label = ''): void {
+    const day = date.toLocaleDateString(this.dateLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const quote = this.translate.instant(label ? 'CALENDAR_REPLY_QUOTE_ON' : 'CALENDAR_REPLY_QUOTE', { date: day, label, text: String(text).trim() });
+    this.reply.emit(`${quote}\n\n`);
   }
 
   /** Stored meal photos are private: their links are asked for when the day opens. */
