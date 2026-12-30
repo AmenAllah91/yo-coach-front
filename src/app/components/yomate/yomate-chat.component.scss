@@ -845,31 +845,93 @@
 
 /* ------------------------------------------------------------------ 2026-12-29 (lot rapide) */
 
-/* The welcome: « Que voulez-vous faire ? » in 4 groups, all seen without scrolling. */
+/* 2026-12-30 (« par défaut comme pour ChatGPT vide »): the empty chat, Fenko and one question in the middle, then
+   « Tarifs » and the free guides; the lines of « Tarifs » only on a click. */
 .ym-start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.ym-hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 8px;
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ym-text);
+  }
+}
+
+.ym-hello-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: auto;
+}
+
+.ym-hello-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--ym-line);
+  border-radius: 999px;
+  background: var(--ym-bg);
+  color: var(--ym-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  svg { flex: none; color: var(--ym-blue); }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ym-blue);
+    background: light-dark(#eef8fe, #142331);
+    outline: none;
+  }
+}
+
+/* « Tarifs »: what Fenko makes, in 3 parts, each line with its price. */
+.ym-prices {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.ym-start-head {
+.ym-prices-group {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 2px;
+  flex-direction: column;
+  gap: 6px;
 
-  h3 {
+  h4 {
     margin: 0;
-    font-size: 16px;
+    padding: 0 2px;
+    font-size: 12px;
     font-weight: 700;
-    color: var(--ym-text);
-  }
-
-  p {
-    margin: 1px 0 0;
-    font-size: 13px;
     color: var(--ym-muted);
   }
+}
+
+.ym-prices-note {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ym-muted);
 }
 
 .ym-start-credits {
@@ -892,55 +954,6 @@
 /* 2026-12-30: the old rule of src/styles.scss `button:focus { outline: 5px auto }` left a big ring (orange on some
    Macs) round a tab or an idea after a mouse click; in Fenko, a ring for the keyboard only. */
 .ym-panel button:focus:not(:focus-visible) { outline: none; }
-
-/* 2026-12-30: the ideas in 3 tabs, then one tidy list (all seen without scrolling). */
-.ym-ideas {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ym-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--ym-soft);
-}
-
-.ym-tab {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 7px 6px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--ym-muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  span { overflow: hidden; text-overflow: ellipsis; }
-
-  &:hover { color: var(--ym-text); }
-
-  &.is-on {
-    background: light-dark(#ffffff, #283244);
-    color: var(--ym-text);
-    box-shadow: 0 1px 2px rgba(11, 18, 32, 0.08);
-
-    svg { color: var(--ym-blue); }
-  }
-
-  &:focus-visible { outline: 2px solid var(--ym-blue); outline-offset: 1px; }
-}
 
 .ym-idea-list {
   display: flex;
@@ -999,73 +1012,8 @@
 
 :host-context([dir='rtl']) .ym-idea-go { transform: scaleX(-1); }
 
-/* Without credits: the ideas stay visible (what Fenko does), quieter; a click opens the packs. */
+/* Without credits: the lines of « Tarifs » stay visible (what Fenko does), quieter; a click opens the packs. */
 .ym-ideas--off .ym-idea {
-  color: var(--ym-muted);
-}
-
-/* 2026-12-30: « Guides : comment faire », free, a card of its own (the logo's blue, softly). */
-.ym-guides {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid rgba(24, 170, 232, 0.3);
-  border-radius: 14px;
-  background: rgba(24, 170, 232, 0.07);
-  color: var(--ym-text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-
-  &:hover,
-  &:focus-visible {
-    border-color: var(--ym-blue);
-    background: rgba(24, 170, 232, 0.12);
-    outline: none;
-
-    .ym-idea-go { color: var(--ym-blue); }
-  }
-}
-
-.ym-guides-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ym-blue);
-  color: #fff;
-
-  svg { margin-left: 2px; } /* the play sign looks centred; it never turns round in Arabic */
-}
-
-.ym-guides-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-
-  strong {
-    font-size: 14px;
-    font-weight: 700;
-  }
-}
-
-.ym-guides-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-
-.ym-guides-sub {
-  font-size: 12.5px;
-  line-height: 1.35;
   color: var(--ym-muted);
 }
 
@@ -1077,28 +1025,6 @@
   color: light-dark(#15803d, #6ee7a0);
   font-size: 11.5px;
   font-weight: 700;
-}
-
-.ym-price {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--ym-bg);
-  color: light-dark(#0a7fb5, #5cc8f5);
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.ym-start-foot {
-  margin: 2px 0 0;
-  font-size: 12px;
-  text-align: center;
-  color: var(--ym-muted);
-
-  .ym-link { font-size: 12px; }
 }
 
 .ym-price-list {
@@ -1669,97 +1595,7 @@
   color: var(--ym-muted);
 }
 
-// ------------------------------------------------------------------ C4 « montrer avant de vendre » (2026-12-29)
-
-/* A coach who never had a credit: what Fenko makes, shown as Fenko shows it, before the packs. */
-.ym-examples {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--ym-line);
-  border-radius: 16px;
-  background: light-dark(#f6fbfe, #101c28);
-
-  h4 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ym-text);
-  }
-
-  .ym-start-credits {
-    padding: 0;
-    background: none;
-  }
-}
-
-.ym-example-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--ym-soft);
-
-  button {
-    flex: 1;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 9px;
-    background: none;
-    color: var(--ym-muted);
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-
-    &.is-on {
-      background: var(--ym-bg);
-      color: var(--ym-text);
-      box-shadow: 0 1px 2px rgba(11, 18, 32, 0.08);
-    }
-
-    &:focus-visible { outline: 2px solid var(--ym-blue); outline-offset: 1px; }
-  }
-}
-
-.ym-example {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  .ym-bubble { font-size: 13.5px; }
-  .ym-turn--yomate .ym-bubble { max-width: 88%; }
-  .ym-card { margin-top: 8px; }
-}
-
-/* An example site, in the colors of a real coach's page. */
-.ym-card-site--example {
-  --site-primary: #14392f;
-  --site-accent: #f0883e;
-  min-height: 96px;
-}
-
-.ym-example-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-}
-
-.ym-example-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ym-soft);
-  color: var(--ym-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
+/* « Mon site en 5 minutes », free, under « Tarifs ». */
 .ym-example-free {
   margin: 0;
   font-size: 12.5px;
