@@ -1767,7 +1767,7 @@
 }
 
 .content {
-  padding-top: clamp(1rem, 1.8vw, 1.35rem) !important;
+  padding-top: 1rem !important;
 }
 
 .tabs {
@@ -1784,7 +1784,8 @@
 .program-toolbar {
   align-items: stretch !important;
   gap: clamp(0.65rem, 1.2vw, 0.9rem) !important;
-  margin-bottom: clamp(1rem, 1.8vw, 1.4rem) !important;
+  /* Search box with no empty band around it (2026-12-30): 16 px above and below. */
+  margin-bottom: 1rem !important;
 }
 
 .search-box {
@@ -1830,7 +1831,7 @@
 
 .content {
   padding:
-    clamp(1rem, 1.8vw, 1.35rem)
+    1rem
     clamp(1.5rem, 2vw, 2rem)
     clamp(2rem, 3vw, 3rem) !important;
 }

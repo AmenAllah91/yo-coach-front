@@ -1,13 +1,14 @@
 @import '../../../components/shared-styles/shared-styles.scss';
 
+/* Search box with no empty band around it (2026-12-30): 16 px above, 16 px below, 44 px high. */
 .content {
-  padding: 24px;
+  padding: 16px 24px 24px;
   background: light-dark(#f8fafc, #10192a);
   flex: 1;
 }
 
 .search-section {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -30,7 +31,8 @@
 
     input {
       width: 100%;
-      padding-block: 12px 12px; padding-inline: 48px 16px;
+      height: 44px;
+      padding-block: 0; padding-inline: 48px 16px;
       border: 1px solid light-dark(#e2e8f0, #24344c);
       border-radius: 8px;
       font-size: 14px;
