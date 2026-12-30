@@ -97,6 +97,8 @@ export class RemoveProgramConfirmComponent {
   @Output() confirmed = new EventEmitter<void>();
   /** The window closes: « Annuler », Échap, or the program was stopped (the calendar and the tabs read it again). */
   @Output() cancelled = new EventEmitter<void>();
+  /** « Arrêter aujourd'hui » done (2026-12-30: the program editor then goes back to the client's profile); `cancelled` follows. */
+  @Output() stopped = new EventEmitter<void>();
 
   private readonly schedule = inject(ProgramScheduleService);
   private readonly translate = inject(TranslateService);
@@ -150,6 +152,7 @@ export class RemoveProgramConfirmComponent {
         // « Annuler » 15 s; the calendar and the client's tabs read the program again.
         this.schedule.announceCalendarChange(result?.undoId || null,
           this.translate.instant('CLIENT_PROGRAMS.STOPPED', { name: item.name || '' }));
+        this.stopped.emit();
         this.cancelled.emit();
       },
       error: (error) => {

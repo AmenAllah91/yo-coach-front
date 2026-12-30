@@ -3123,6 +3123,7 @@
   "OPEN_FILE": "فتح الملف",
   "DOWNLOAD_FILE": "تنزيل الملف",
   "DELETE_PROGRAM": "حذف البرنامج",
+  "DELETE_THIS_PROGRAM": "حذف هذا البرنامج",
   "EDIT_PROGRAM": "تعديل البرنامج",
   "COPY_TO_CALENDAR": "نسخ إلى التقويم",
   "LOADING_PROGRAMS": "جارٍ تحميل البرامج...",
