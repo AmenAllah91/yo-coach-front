@@ -1,9 +1,10 @@
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, effect, inject, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
 import { ChatService } from 'app/service/chat.service';
 import { CoachSubscriptionStateService } from 'app/service/coach-subscription-state.service';
@@ -364,6 +365,8 @@ export class YoMateChatComponent implements OnDestroy {
    */
   reopening = false;
   private warmTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 2026-12-30: the request of a ChatGPT / Claude link already put in the box. */
+  private linkRequestTaken: unknown = undefined;
 
   constructor() {
     // Only « open » is watched; what the opening does (the suggestion taken from the card...) is not.
@@ -375,6 +378,10 @@ export class YoMateChatComponent implements OnDestroy {
         untracked(() => (this.yomate.listWanted = !this.conversation));
       }
     }, { allowSignalWrites: true });
+    // 2026-12-30: a link given by ChatGPT / Claude (fenko_link) opens Fenko with the coach's request written.
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.takeLinkRequest());
+    setTimeout(() => this.takeLinkRequest(), 0);
     // 2026-12-29 (« Fenko est long à s'ouvrir »): the status is ready before the first click.
     this.warmTimer = setTimeout(() => {
       this.warmTimer = null;
@@ -486,6 +493,32 @@ export class YoMateChatComponent implements OnDestroy {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.isOpen) this.close();
+  }
+
+  /**
+   * 2026-12-30: the page was opened from a link of ChatGPT / Claude ({@code ?fenko=<request>}, tool fenko_link): the
+   * request goes into Fenko's box, nothing is sent (nor paid) before the coach sends it; the address loses the request
+   * so a reload or the back button does not write it again.
+   */
+  private takeLinkRequest(): void {
+    const tree = this.router.parseUrl(this.router.url);
+    const asked = tree.queryParams[FENKO_LINK_PARAM];
+    // Read once: the end of the navigation and the first check can both see it before the address changes.
+    if (asked === undefined || asked === this.linkRequestTaken) return;
+    this.linkRequestTaken = asked;
+    const { [FENKO_LINK_PARAM]: _taken, ...others } = tree.queryParams;
+    tree.queryParams = others;
+    void this.router.navigateByUrl(tree, { replaceUrl: true });
+    const request = (Array.isArray(asked) ? asked[0] : String(asked ?? '')).trim().slice(0, FENKO_LINK_MAX);
+    if (!request) return;
+    if (this.yomate.open()) {
+      // Already open: the request takes the box at once, in a new conversation.
+      this.text = request;
+      if (this.conversation && !this.conversation.pending) this.newConversation(false);
+      setTimeout(() => this.box?.nativeElement.focus(), 50);
+    } else {
+      this.yomate.openChat(request);
+    }
   }
 
   private onOpen(): void {
@@ -1421,6 +1454,10 @@ export class YoMateChatComponent implements OnDestroy {
     this.photos.forEach((p) => URL.revokeObjectURL(p.thumb));
   }
 }
+
+/** 2026-12-30: the address parameter of a link of ChatGPT / Claude (fenko_link), and the longest request taken. */
+export const FENKO_LINK_PARAM = 'fenko';
+export const FENKO_LINK_MAX = 400;
 
 /** 2026-12-29 (lot 2): the cards the chat knows, with what each is called. */
 const RESULT_KINDS: Record<string, string> = {

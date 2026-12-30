@@ -2,7 +2,7 @@ import { FeatherModule } from 'angular-feather';
 import { allIcons } from 'angular-feather/icons';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { DefaultUrlSerializer, NavigationEnd, Router, UrlTree } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { DocumentService } from 'app/service/document.service';
@@ -16,6 +16,7 @@ describe('YoMateChatComponent', () => {
   let component: YoMateChatComponent;
   let api: jasmine.SpyObj<YoMateService>;
   let router: jasmine.SpyObj<Router>;
+  let routerEvents: Subject<unknown>;
   let chat: jasmine.SpyObj<ChatService>;
   let subscriptionState: { snapshot: any };
 
@@ -57,8 +58,12 @@ describe('YoMateChatComponent', () => {
     (api as any).markOpened = jasmine.createSpy('markOpened');
     api.status.and.returnValue(of(status()));
     api.list.and.returnValue(of([]));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate', 'createUrlTree', 'serializeUrl']);
+    routerEvents = new Subject<unknown>();
+    router = jasmine.createSpyObj<Router>('Router', ['navigate', 'createUrlTree', 'serializeUrl', 'parseUrl', 'navigateByUrl'],
+      { events: routerEvents as any, url: '/coach-dashboard' });
     router.serializeUrl.and.returnValue('/workout/program-library');
+    router.parseUrl.and.callFake((url: string) => new DefaultUrlSerializer().parse(url));
+    router.navigateByUrl.and.resolveTo(true);
     chat = jasmine.createSpyObj<ChatService>('ChatService', ['openPanelWithClient']);
     await TestBed.configureTestingModule({
       imports: [YoMateChatComponent, TranslateModule.forRoot(), FeatherModule.pick(allIcons)],
@@ -81,6 +86,38 @@ describe('YoMateChatComponent', () => {
     TestBed.flushEffects?.();
     fixture.detectChanges();
   }
+
+  /** 2026-12-30: the page reached from a link of ChatGPT / Claude (fenko_link). */
+  function arriveBy(url: string): void {
+    (Object.getOwnPropertyDescriptor(router, 'url')!.get as jasmine.Spy).and.returnValue(url);
+    routerEvents.next(new NavigationEnd(1, url, url));
+  }
+
+  it('opens Fenko with the request of a ChatGPT / Claude link, once, and takes it out of the address (2026-12-30)', () => {
+    arriveBy('/theme?fenko=Choisis%20mes%20couleurs%20%26%20mon%20logo&tab=2');
+    expect(api.openChat).toHaveBeenCalledOnceWith('Choisis mes couleurs & mon logo');
+    const [tree, extras] = router.navigateByUrl.calls.mostRecent().args;
+    expect(new DefaultUrlSerializer().serialize(tree as UrlTree)).toBe('/theme?tab=2');
+    expect(extras).toEqual({ replaceUrl: true });
+    arriveBy('/theme?fenko=Choisis%20mes%20couleurs%20%26%20mon%20logo&tab=2');
+    expect(api.openChat).toHaveBeenCalledTimes(1);
+  });
+
+  it('cuts a too long request of a link and opens nothing for an empty one (2026-12-30)', () => {
+    arriveBy('/websites/create?fenko=' + 'a'.repeat(500));
+    expect(api.openChat).toHaveBeenCalledOnceWith('a'.repeat(400));
+    api.openChat.calls.reset();
+    arriveBy('/grow/contact-form?fenko=%20%20');
+    expect(api.openChat).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenCalled();
+  });
+
+  it('puts the request of a link in the box when Fenko is already open (2026-12-30)', () => {
+    open();
+    arriveBy('/coach-dashboard?fenko=Qui%20relancer%20%3F');
+    expect(api.openChat).not.toHaveBeenCalled();
+    expect(component.text).toBe('Qui relancer ?');
+  });
 
   it('opens the chat (from the round of the top bar) with the conversations left', () => {
     expect(fixture.nativeElement.querySelector('.ym-launcher')).toBeNull();
