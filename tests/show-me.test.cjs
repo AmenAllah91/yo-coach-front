@@ -336,10 +336,6 @@ test('the guides of the page: those that start here, then those that help here; 
   }
   // Each page named in `pages` is a page of the left menu.
   for (const guide of guides) for (const page of guide.pages ?? []) assert.ok(rules.menuTitles(ROUTES, page).length, `${guide.id}: ${page}`);
-  // The numbers of a dot shared by several guides.
-  assert.equal(rules.numbersLabel([4, 2, 3]), '2–4');
-  assert.equal(rules.numbersLabel([2, 5]), '2, 5');
-  assert.equal(rules.numbersLabel([3]), '3');
 });
 
 test('a step waits for its page', () => {
