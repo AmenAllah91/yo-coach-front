@@ -560,11 +560,18 @@
     </div>
 
     <div class="pe-dialog__foot">
+      <button type="button" class="pe-dialog__delete" *ngIf="cal.canDeletePlan" (click)="cal.askDeletePlan()" [disabled]="draft.saving">
+        <i-feather name="trash-2" class="pe-dialog__deleteIcon" aria-hidden="true"></i-feather>
+        {{ (clientMode.active ? 'CLIENT_PROGRAMS.REMOVE_PLAN' : 'DELETE_THIS_PLAN') | translate }}
+      </button>
       <button type="button" class="pe-dialog__btn" (click)="closePlanEdit()">{{ 'CANCEL' | translate }}</button>
       <button type="submit" class="pe-dialog__btn pe-dialog__btn--primary" [disabled]="draft.saving">{{ 'PLAN_EDIT_SAVE' | translate }}</button>
     </div>
   </form>
 </div>
+
+<!-- 2026-12-30 : « Supprimer ce plan » / « Retirer ce plan » depuis « Modifier ». -->
+<app-plan-delete-dialogs [request]="cal.deleteRequest" (closed)="cal.deleteRequest = null" (gone)="cal.planGone($event)"></app-plan-delete-dialogs>
 
 <div class="duration-confirm" *ngIf="pendingDurationWeeks" role="dialog" aria-modal="true">
   <div class="duration-confirm__backdrop" (click)="cancelDurationReduction(); afterDurationChoice()"></div>

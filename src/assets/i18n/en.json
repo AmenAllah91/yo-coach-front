@@ -1859,6 +1859,7 @@
   "DELETE_FILE": "Delete File",
   "IMPORT_NUTRITION_LIBRARY_HINT": "Your PDF or Excel file is saved in your nutrition library. Then give it to your clients with “Assign”.",
   "DELETE_NUTRITION_PLAN": "Delete Nutrition Plan",
+  "DELETE_THIS_PLAN": "Delete this plan",
   "DELETE_NUTRITION_PLAN_CONFIRMATION": "This action cannot be undone. This will permanently delete the nutrition plan “{{name}}”.",
   "STATIC_NUTRITION_DOCUMENT": "Static nutrition document",
   "WEEK_NUTRITION_PROGRAM": "{{count}}-week nutrition plan",
