@@ -225,7 +225,7 @@
         <h2 class="pay-section-title">{{ 'PAY_OFFERS_TITLE' | translate }}</h2>
         <p class="pay-section-sub" *ngIf="offers.length > 0">{{ 'PAY_OFFERS_SUB' | translate }}</p>
       </div>
-      <button class="pay-button pay-button--primary" type="button" (click)="newOffer()">
+      <button data-guide="pay.new-offer" class="pay-button pay-button--primary" type="button" (click)="newOffer()">
         <i-feather name="plus"></i-feather>{{ 'PAY_NEW_OFFER' | translate }}
       </button>
     </div>
@@ -256,7 +256,7 @@
         <p class="pay-offer__desc" *ngIf="offer.description">{{ offer.description }}</p>
         <!-- 2026-12-28: given at once after the purchase -->
         <p class="pay-offer__gives" *ngIf="offerGives(offer)"><i-feather name="gift"></i-feather><span>{{ 'PAY_OFFER_GIVES' | translate: { list: offerGives(offer) } }}</span></p>
-        <button *ngIf="offer.buyUrl" class="pay-button pay-offer__share" type="button" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)">
+        <button data-guide="pay.copy-link" *ngIf="offer.buyUrl" class="pay-button pay-offer__share" type="button" [title]="'PAY_COPY_BUY_LINK' | translate" (click)="copyBuyLink(offer)">
           <i-feather name="link-2"></i-feather>{{ 'PAY_COPY_BUY_LINK' | translate }}
         </button>
       </article>
@@ -377,7 +377,7 @@
     </header>
     <label class="pay-field">
       <span>{{ 'PAY_OFFER_NAME' | translate }}</span>
-      <input name="name" maxlength="80" required [(ngModel)]="offerForm.name" [placeholder]="'PAY_OFFER_NAME_HINT' | translate" />
+      <input data-guide="offer.name" name="name" maxlength="80" required [(ngModel)]="offerForm.name" [placeholder]="'PAY_OFFER_NAME_HINT' | translate" />
     </label>
     <label class="pay-field">
       <span>{{ 'PAY_OFFER_DESCRIPTION' | translate }}</span>
@@ -386,7 +386,7 @@
     <div class="pay-field-row">
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_PRICE' | translate }}</span>
-        <input name="amount" type="number" min="1" step="0.01" inputmode="decimal" required [(ngModel)]="offerForm.amount" />
+        <input data-guide="offer.price" name="amount" type="number" min="1" step="0.01" inputmode="decimal" required [(ngModel)]="offerForm.amount" />
       </label>
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_CURRENCY' | translate }}</span>
@@ -398,7 +398,7 @@
     <div class="pay-field-row">
       <label class="pay-field">
         <span>{{ 'PAY_OFFER_DURATION' | translate }}</span>
-        <input name="durationCount" type="number" min="1" step="1" required [(ngModel)]="offerForm.durationCount" />
+        <input data-guide="offer.duration" name="durationCount" type="number" min="1" step="1" required [(ngModel)]="offerForm.durationCount" />
       </label>
       <label class="pay-field">
         <span class="pay-sr">{{ 'PAY_OFFER_DURATION' | translate }}</span>
@@ -449,10 +449,10 @@
     </fieldset>
     <!-- 2026-12-28: what a change does to the clients already paying -->
     <p class="pay-hint" *ngIf="offerForm.id">{{ 'PAY_OFFER_EDIT_RENEWALS' | translate }}</p>
-    <div class="pay-feedback pay-feedback--error" *ngIf="offerError" role="alert">{{ offerError }}</div>
+    <div class="pay-feedback pay-feedback--error" *ngIf="offerError" role="alert" data-guide-error>{{ offerError }}</div>
     <footer class="pay-modal__foot">
       <button class="pay-button" type="button" (click)="closeOffer()">{{ 'PAY_CANCEL' | translate }}</button>
-      <button class="pay-button pay-button--primary" type="submit" [disabled]="!offerValid || offerBusy">{{ 'PAY_SAVE' | translate }}</button>
+      <button data-guide="offer.save" class="pay-button pay-button--primary" type="submit" [disabled]="!offerValid || offerBusy">{{ 'PAY_SAVE' | translate }}</button>
     </footer>
   </form>
 </div>

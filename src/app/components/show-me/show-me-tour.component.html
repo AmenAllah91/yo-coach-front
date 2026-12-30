@@ -17,8 +17,19 @@
     </div>
 
     @if (!t.finished) {
-      <p class="sm-text" aria-live="polite"><ng-container *ngTemplateOutlet="line; context: { $implicit: lines }"></ng-container></p>
-      @if (notFound) {
+      @if (emptyFound) {
+        <!-- 2026-12-30: what is missing (no client, no program...), and the guide that makes it first. -->
+        <p class="sm-text" aria-live="polite"><ng-container *ngTemplateOutlet="line; context: { $implicit: emptyLines }"></ng-container></p>
+      } @else {
+        <p class="sm-text" aria-live="polite"><ng-container *ngTemplateOutlet="line; context: { $implicit: lines }"></ng-container></p>
+      }
+      @if (checking) {
+        <p class="sm-wait" role="status">{{ 'SHOW_ME.CHECKING' | translate }}</p>
+      }
+      @if (failed) {
+        <p class="sm-warn" role="status">{{ 'SHOW_ME.FAILED' | translate }}</p>
+      }
+      @if (notFound && !emptyFound) {
         <p class="sm-warn" role="status">{{ 'SHOW_ME.NOT_FOUND' | translate }}</p>
       }
       @if (greyed) {
@@ -33,6 +44,9 @@
         </span>
         @if (showNext) {
           <button type="button" class="sm-next" (click)="next()">{{ 'SHOW_ME.NEXT' | translate }}</button>
+        }
+        @if (emptyGuide; as g) {
+          <button type="button" class="sm-next" (click)="startEmptyGuide()" [title]="show.say(g.title)">{{ 'SHOW_ME.PAGE_HINT' | translate }}</button>
         }
       </div>
     } @else {

@@ -43,7 +43,8 @@
             {{ 'ASSIGN_FLOW.PROGRAMS_NOT_LOADED' | translate }}
             <button type="button" class="am-link" (click)="loadPrograms()">{{ 'RETRY' | translate }}</button>
           </li>
-          <li class="am-empty" *ngIf="!programsLoading && !programsFailed && filteredPrograms.length === 0">
+          <li class="am-empty" *ngIf="!programsLoading && !programsFailed && filteredPrograms.length === 0"
+              [attr.data-guide-empty]="searchTerm.trim() ? null : 'assign.program'">
             {{ (assignmentType === 'nutrition' ? 'NO_NUTRITION_PROGRAMS_FOUND' : 'NO_WORKOUT_PROGRAMS_FOUND') | translate }}
           </li>
         </ul>

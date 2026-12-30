@@ -172,7 +172,7 @@
                   [attr.aria-label]="'AUDIO_CALL' | translate" [title]="'AUDIO_CALL' | translate">
             <i-feather name="phone"></i-feather>
           </button>
-          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+          <button data-guide="chat.video-call" type="button" class="call-icon-btn" (click)="startCall('video')"
                   [attr.aria-label]="'VIDEO_CALL' | translate" [title]="'VIDEO_CALL' | translate">
             <i-feather name="video"></i-feather>
           </button>
@@ -512,7 +512,7 @@
                   [attr.aria-label]="ct('Voice call', 'Appel vocal')" [title]="ct('Voice call', 'Appel vocal')">
             <i-feather name="phone"></i-feather>
           </button>
-          <button type="button" class="call-icon-btn" (click)="startCall('video')"
+          <button data-guide="chat.video-call" type="button" class="call-icon-btn" (click)="startCall('video')"
                   [attr.aria-label]="ct('Video call', 'Appel vidéo')" [title]="ct('Video call', 'Appel vidéo')">
             <i-feather name="video"></i-feather>
           </button>
@@ -795,7 +795,7 @@
         </div>
         <i-feather name="chevron-right" class="cm-option__chev"></i-feather>
       </button>
-      <button *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToCreateGroup()">
+      <button data-guide="chat.group" *ngIf="canUseCoachTools" class="cm-option" type="button" (click)="goToCreateGroup()">
         <div class="cm-option__ico"><i-feather name="users"></i-feather></div>
         <div>
           <div class="cm-option__title">{{ 'GROUP_CHAT' | translate }}</div>
@@ -876,6 +876,7 @@
     <!-- Group name input -->
     <div class="cm-section cm-section--border">
       <input
+        data-guide="group.name"
         class="cm-group-name"
         type="text"
         [placeholder]="'GROUP_NAME' | translate"
@@ -909,7 +910,7 @@
       </label>
 
       <!-- Individual clients -->
-      <div class="cm-client-list">
+      <div class="cm-client-list" [attr.data-guide]="filteredGroupClients().length ? 'group.members' : null">
         <label
           *ngFor="let c of filteredGroupClients()"
           class="cm-client-item"
@@ -926,7 +927,7 @@
           <span class="cm-client-item__name">{{ c.name }}</span>
         </label>
 
-        <div class="cm-empty-row" *ngIf="filteredGroupClients().length === 0">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
+        <div class="cm-empty-row" *ngIf="filteredGroupClients().length === 0" [attr.data-guide-empty]="allClients.length ? null : 'group.members'">{{ 'NO_CLIENTS_FOUND' | translate }}</div>
       </div>
     </div>
 
@@ -950,7 +951,7 @@
 
       <!-- Actions -->
       <div class="cm-footer-actions">
-        <small class="bc-error" *ngIf="groupError" role="alert">{{ groupError }}</small>
+        <small class="bc-error" *ngIf="groupError" role="alert" data-guide-error>{{ groupError }}</small>
         <span class="cm-footer-count">
           {{ selectedClientIds.length }} {{ 'MEMBERS_SELECTED' | translate }}
           <span class="cm-footer-warn" *ngIf="selectedClientIds.length === 1">({{ 'NEED_AT_LEAST_TWO' | translate }})</span>
@@ -958,6 +959,7 @@
         <div class="cm-footer-btns">
           <button class="cm-btn cm-btn--ghost" type="button" (click)="backToNewChat()">{{ 'BACK' | translate }}</button>
           <button
+            data-guide="group.create"
             class="cm-btn cm-btn--primary"
             type="button"
             (click)="createGroup()"

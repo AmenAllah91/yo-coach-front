@@ -62,13 +62,13 @@ import { ClientLimits, ClientSheetService } from 'app/service/client-sheet.servi
 
       <!-- Audit équipe 2026-12-28: Notes in « Lecture » for an assistant = the field is off, and says why. -->
       <form class="notes-new" (ngSubmit)="add()">
-        <textarea name="newNote" rows="2" [(ngModel)]="draft" [maxlength]="maxLength" [disabled]="readOnly"
+        <textarea data-guide="client.note" name="newNote" rows="2" [(ngModel)]="draft" [maxlength]="maxLength" [disabled]="readOnly"
                   [placeholder]="(readOnly ? 'COACH_TEAM_READ_ONLY_HINT' : 'CLIENT_NOTES_PLACEHOLDER') | translate"
                   [attr.aria-label]="'CLIENT_NOTES_PLACEHOLDER' | translate"
                   (keydown.control.enter)="add()" (keydown.meta.enter)="add()"></textarea>
         <div class="notes-new__bar" *ngIf="draft.trim()">
           <button type="button" class="notes-ghost" (click)="draft = ''">{{ 'CANCEL' | translate }}</button>
-          <button type="submit" class="notes-btn" [disabled]="saving">{{ 'CLIENT_NOTES_ADD' | translate }}</button>
+          <button data-guide="client.note-add" type="submit" class="notes-btn" [disabled]="saving">{{ 'CLIENT_NOTES_ADD' | translate }}</button>
         </div>
       </form>
 

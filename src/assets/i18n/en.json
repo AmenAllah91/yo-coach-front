@@ -8686,7 +8686,14 @@
     "NEVER": "Never started in this period",
     "EMPTY": "No guide started in this period.",
     "ERROR": "The figures could not be loaded. Please try again.",
-    "NOTE": "Counting starts when this goes online. Tries made with an admin account are not counted. Each guide started is deleted after one year."
+    "NOTE": "Counting starts when this goes online. Tries made with an admin account are not counted. Each guide started is deleted after one year, each search without a guide after 180 days (only the words are kept, never a number or an address).",
+    "SOURCE_HERE": "On this page",
+    "EMPTY_STEP": "Empty list · {{step}}",
+    "FAILED_STEP": "Error message · {{step}}",
+    "SEARCHES": "Searches without a guide",
+    "SEARCHES_TEXT": "What coaches searched in the list of guides without finding anything: the guides to write next.",
+    "SEARCHES_EMPTY": "No search without a guide in this period.",
+    "SEARCH_LINE": "{{count}} times · {{people}} coach(es)"
   },
   "SHOW_ME": {
     "TITLE": "How do I…?",
@@ -8715,7 +8722,18 @@
     "GREYED": "This button is greyed out: first fill in what is missing.",
     "DONE": "Done!",
     "BACK_TO_GUIDES": "See the guide again",
-    "FINISH": "Finish"
+    "FINISH": "Finish",
+    "CLIENT_PAGE": "Client page",
+    "HERE": "On this page",
+    "HERE_NAMED": "On this page: {{page}}",
+    "SPOTS_OPEN": "Show on the page",
+    "ALL_GUIDES_COUNT": "All guides ({{count}})",
+    "SPOT_LABEL": "Guide {{number}}: {{title}}",
+    "SPOTS_TEXT": "Click a number: we show you how.",
+    "SPOTS_NONE": "These buttons are not on the screen right now.",
+    "SPOTS_LIST": "Back to the list",
+    "CHECKING": "One moment, checking that it was saved…",
+    "FAILED": "That did not work: read the message on the screen, fix it, then click this button again."
   },
   "YOMATE": {
     "OPEN": "Open Fenko",
@@ -8978,7 +8996,9 @@
     "EXAMPLE_TAG": "Example",
     "FREE_SITE": "Free, no credits:",
     "SUGGEST_CREATE_PROGRAM": "Create a {{weeks}}-week workout program, 3 workouts a week, for ",
-    "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for "
+    "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for ",
+    "GUIDES_HERE": "{{count}} guides for this page, shown step by step",
+    "GUIDES_HERE_ONE": "1 guide for this page, shown step by step"
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",

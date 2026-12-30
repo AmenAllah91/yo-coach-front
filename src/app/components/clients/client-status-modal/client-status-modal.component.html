@@ -19,7 +19,7 @@
       <button class="secondary-btn" type="button" (click)="close()" [disabled]="busy">
         {{ 'CANCEL' | translate }}
       </button>
-      <button class="confirm-btn" type="button" [class.success]="!archiving" (click)="confirm()" [disabled]="busy">
+      <button [attr.data-guide]="archiving ? 'client.archive-confirm' : null" class="confirm-btn" type="button" [class.success]="!archiving" (click)="confirm()" [disabled]="busy">
         {{ busy ? ('SAVING' | translate) : (confirmKey | translate) }}
       </button>
     </div>

@@ -117,6 +117,7 @@
       <div class="lead-actions">
         <button
           *ngIf="statusOf(lead) !== 'INVITED'"
+          data-guide="leads.invite"
           class="leads-button leads-button--primary leads-button--compact"
           type="button"
           [disabled]="!lead.email || !!processingLeadId"
@@ -153,7 +154,7 @@
       </div>
     </article>
 
-    <div class="leads-empty" *ngIf="!loading && !leads.length">
+    <div class="leads-empty" *ngIf="!loading && !leads.length" [attr.data-guide-empty]="loadError || hasFilters ? null : 'leads.invite'">
       <div class="leads-empty__icon"><i-feather [name]="loadError ? 'wifi-off' : (hasFilters ? 'search' : 'inbox')"></i-feather></div>
       <ng-container *ngIf="loadError">
         <h2>{{ 'LOAD_LEADS_ERROR' | translate }}</h2>

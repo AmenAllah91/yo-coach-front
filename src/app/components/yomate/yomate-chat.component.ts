@@ -523,7 +523,9 @@ export class YoMateChatComponent implements OnDestroy {
 
   private onOpen(): void {
     this.yomate.markOpened();
-    void this.showMe.load();
+    this.guidesHere = 0;
+    // 2026-12-30: the card of the guides says how many guides the page behind Fenko has (« Sur cette page »).
+    void this.showMe.load().then(() => (this.guidesHere = this.showMe.pageGuides().length));
     if (this.showPacks) this.loadPacks();
     this.syncPacks();
     const suggestion = this.yomate.draft();
@@ -1399,6 +1401,9 @@ export class YoMateChatComponent implements OnDestroy {
   openGuide(guide: ShowMeGuide): void {
     void this.showMe.openPanel(guide.id);
   }
+
+  /** How many guides the page behind Fenko has (0: the card says what the guides do). */
+  guidesHere = 0;
 
   /** The card « Guides : comment faire » of the welcome: free, even without credits, nothing goes in the box. */
   openGuides(): void {

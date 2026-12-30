@@ -48,7 +48,7 @@
     <div class="select-program-body">
 
       <div *ngIf="loading" style="padding:12px;">{{ 'LOADING' | translate }}</div>
-      <div *ngIf="error && !loading" style="padding:12px; color:light-dark(#b91c1c, #ff8a7d);">{{ error }}</div>
+      <div *ngIf="error && !loading" data-guide-error style="padding:12px; color:light-dark(#b91c1c, #ff8a7d);">{{ error }}</div>
 
       <ng-container *ngIf="!loading && !error">
         <ng-container *ngIf="filteredForms.length; else noForms">
@@ -78,7 +78,7 @@
         </ng-container>
 
         <ng-template #noForms>
-          <div class="select-program-empty">{{ 'NO_FORMS_FOUND' | translate }}</div>
+          <div class="select-program-empty" [attr.data-guide-empty]="searchTerm.trim() ? null : 'checkin.pick'">{{ 'NO_FORMS_FOUND' | translate }}</div>
         </ng-template>
       </ng-container>
 

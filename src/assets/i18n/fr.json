@@ -8686,7 +8686,14 @@
     "NEVER": "Jamais lancés sur cette période",
     "EMPTY": "Aucun guide lancé sur cette période.",
     "ERROR": "Les chiffres n’ont pas pu être chargés. Réessayez.",
-    "NOTE": "Le comptage commence à la mise en ligne. Les essais faits avec un compte admin ne sont pas comptés. Chaque guide lancé est effacé au bout d’un an."
+    "NOTE": "Le comptage commence à la mise en ligne. Les essais faits avec un compte admin ne sont pas comptés. Chaque guide lancé est effacé au bout d’un an, chaque recherche sans guide au bout de 180 jours (seuls les mots sont gardés, jamais un numéro ni une adresse).",
+    "SOURCE_HERE": "Sur cette page",
+    "EMPTY_STEP": "Liste vide · {{step}}",
+    "FAILED_STEP": "Message d’erreur · {{step}}",
+    "SEARCHES": "Recherches sans guide",
+    "SEARCHES_TEXT": "Ce que les coachs ont cherché dans la liste des guides sans rien trouver : les guides à écrire ensuite.",
+    "SEARCHES_EMPTY": "Aucune recherche sans guide sur cette période.",
+    "SEARCH_LINE": "{{count}} fois · {{people}} coach(s)"
   },
   "SHOW_ME": {
     "TITLE": "Comment faire ?",
@@ -8715,7 +8722,18 @@
     "GREYED": "Ce bouton est grisé : remplissez d’abord ce qui manque.",
     "DONE": "C’est fait !",
     "BACK_TO_GUIDES": "Revoir le guide",
-    "FINISH": "Terminer"
+    "FINISH": "Terminer",
+    "CLIENT_PAGE": "Fiche client",
+    "HERE": "Sur cette page",
+    "HERE_NAMED": "Sur cette page : {{page}}",
+    "SPOTS_OPEN": "Voir sur la page",
+    "ALL_GUIDES_COUNT": "Tous les guides ({{count}})",
+    "SPOT_LABEL": "Guide {{number}} : {{title}}",
+    "SPOTS_TEXT": "Cliquez sur un numéro : on vous montre comment faire.",
+    "SPOTS_NONE": "Ces boutons ne sont pas à l’écran pour l’instant.",
+    "SPOTS_LIST": "Revoir la liste",
+    "CHECKING": "Un instant, on vérifie que c’est bien enregistré…",
+    "FAILED": "Ça n’a pas marché : lisez le message à l’écran, corrigez, puis cliquez à nouveau sur ce bouton."
   },
   "YOMATE": {
     "OPEN": "Ouvrir Fenko",
@@ -8978,7 +8996,9 @@
     "EXAMPLE_TAG": "Exemple",
     "FREE_SITE": "Gratuit, sans crédits :",
     "SUGGEST_CREATE_PROGRAM": "Crée-moi un programme d'entraînement de {{weeks}} semaines, 3 séances par semaine, pour ",
-    "SUGGEST_CREATE_PROGRAM_ONE": "Crée-moi un programme d'entraînement d'une semaine, 3 séances par semaine, pour "
+    "SUGGEST_CREATE_PROGRAM_ONE": "Crée-moi un programme d'entraînement d'une semaine, 3 séances par semaine, pour ",
+    "GUIDES_HERE": "{{count}} guides pour cette page, montrés pas à pas",
+    "GUIDES_HERE_ONE": "1 guide pour cette page, montré pas à pas"
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Dernière visite",
