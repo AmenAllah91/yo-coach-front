@@ -43,10 +43,11 @@ import { NutritionMealCopy } from '../nutrition-meal-copy';
 import { mealDisplayName, newMealName, renumberMeals } from '@shared/models/meal-name';
 import { goBackInApp } from '../../../service/back-navigation.service';
 
+import { PlanDeleteDialogsComponent } from '@shared/components/plan-delete-dialogs/plan-delete-dialogs.component';
 @Component({
   selector: 'app-create-macro-plan',
   standalone: true,
-  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, EmptyDaysModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, DayMacroSplitComponent, ModalAssignToclientComponent],
+  imports: [PlanDeleteDialogsComponent, NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent, CommonModule, FormsModule, FeatherModule, DragDropModule, TranslateModule, EmptyDaysModalComponent, LockedProgramBannerComponent, ProgramOverflowComponent, CopyDaysModalComponent, CopiedDayBannerComponent, ClientProgramDatesComponent, ScaleCaloriesDialogComponent, DayMacroSplitComponent, ModalAssignToclientComponent],
   templateUrl: './create-macro-plan.component.html',
   styleUrls: ['./create-macro-plan.component.scss', '../_nutrition-rename-modal.scss', '../_nutrition-builder-template.scss', '../../program-library/_workout-builder-layout.scss', '../../program-library/_plan-edit-dialog.scss', '../_nutrition-rail-parity.scss', '../_nutrition-day-parity.scss', '../../program-library/_builder-rail-readable.scss', '../../../shared/program-calendar/_program-calendar-editor.scss', '../../program-library/_builder-rail-active.scss', '../_nutrition-fixes.scss'],
 })
