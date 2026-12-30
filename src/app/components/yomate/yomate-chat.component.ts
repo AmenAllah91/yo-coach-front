@@ -1128,6 +1128,9 @@ export class YoMateChatComponent implements OnDestroy {
         return this.translate.instant(e?.error?.reason === 'READ_ONLY' ? 'YOMATE.LOCK_READ_ONLY' : 'YOMATE.ERROR_GENERIC');
       case 'YOMATE_CONVERSATION_FULL':
         return this.translate.instant('YOMATE.FULL');
+      case 'YOMATE_CONVERSATION_EXPIRED': // 2026-12-30: back after a long pause on a long conversation
+        if (this.conversation) this.conversation = { ...this.conversation, full: true, expired: true };
+        return this.translate.instant('YOMATE.EXPIRED');
       case 'AI_DISABLED':
         return this.translate.instant('YOMATE.LOCK_OFF');
       case 'AI_BUDGET_REACHED':

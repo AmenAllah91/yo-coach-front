@@ -705,6 +705,28 @@ describe('YoMateChatComponent', () => {
     expect(component.canSend).toBeFalse();
   });
 
+  it('says a long conversation expired after a long pause, with « Nouvelle conversation » (2026-12-30)', () => {
+    open();
+    component.conversation = conversation({ full: true, expired: true, turns: [
+      { role: 'coach', text: 'Bonjour', photos: [], actions: [], error: false, at: '2026-12-25T10:00:00Z' },
+    ] });
+    fixture.detectChanges();
+    const closed = fixture.nativeElement.querySelector('.ym-full').textContent;
+    expect(closed).toContain('YOMATE.EXPIRED');
+    expect(closed).not.toContain('YOMATE.FULL');
+    expect(closed).toContain('YOMATE.NEW');
+    expect(component.canSend).toBeFalse();
+  });
+
+  it('closes the conversation when the server says it expired while the coach was writing', () => {
+    open();
+    component.conversation = conversation({ turns: [] });
+    const text = (component as any).messageOf({ status: 409, error: { code: 'YOMATE_CONVERSATION_EXPIRED' } });
+    expect(text).toBe('YOMATE.EXPIRED');
+    expect(component.conversation?.expired).toBeTrue();
+    expect(component.conversation?.full).toBeTrue();
+  });
+
   it('reports an answer of Fenko once, with what is wrong', () => {
     open();
     const answered = conversation({ turns: [

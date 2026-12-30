@@ -421,7 +421,7 @@
     </div>
 
     <p class="ym-full" *ngIf="conversation?.full">
-      {{ 'YOMATE.FULL' | translate }}
+      {{ (conversation?.expired ? 'YOMATE.EXPIRED' : 'YOMATE.FULL') | translate }}
       <button type="button" class="ym-link" (click)="newConversation()">{{ 'YOMATE.NEW' | translate }}</button>
     </p>
   </div>
