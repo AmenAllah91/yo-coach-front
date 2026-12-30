@@ -2266,6 +2266,7 @@
   "PAY_INVOICE_ALREADY_PAID": "Cette facture est déjà payée. Merci !",
   "PAY_INVOICE_NOT_FOUND": "Cette facture est introuvable.",
   "PAY_INVOICE_NOT_PAYABLE": "Cette facture ne peut plus être payée.",
+  "PAY_INVOICE_PACK_EXPIRED": "Ce pack n'a pas été payé à temps. Achetez-le à nouveau depuis Fenko.",
   "MY_SUBSCRIPTION": "Mon abonnement",
   "MY_SUB_SUBTITLE": "Votre abonnement, votre prochain paiement et vos factures.",
   "MY_SUB_PLAN": "Abonnement",
@@ -5309,6 +5310,21 @@
   "INVOICE_TAB_TO_PAY": "À payer",
   "ARCHIVED_CLIENT_NOTICE": "Ce client est archivé. Réactivez-le pour continuer à le suivre.",
   "ONBOARDING_SAVE_ERROR": "Impossible d'enregistrer cette étape. Réessayez.",
+  "LIMIT_REFUSED": {
+    "INVITATION_DAILY_LIMIT": "Vous avez envoyé beaucoup d'invitations aujourd'hui. Réessayez demain.",
+    "INVITATION_RESEND_LIMIT": "Cette invitation a déjà été renvoyée plusieurs fois aujourd'hui. Réessayez demain.",
+    "INVITATION_PLATFORM_LIMIT": "Les invitations sont en pause pour aujourd'hui. Réessayez demain.",
+    "CALL_FULL": "Cet appel est complet.",
+    "CALL_TOO_LONG": "Cet appel a atteint sa durée maximale. Lancez un nouvel appel."
+  },
+  "UPLOAD_REFUSED": {
+    "FILE_TOO_LARGE": "Ce fichier est trop lourd.",
+    "VIDEO_TOO_LARGE": "Cette vidéo est trop lourde (100 Mo au plus).",
+    "FILE_TYPE_NOT_ALLOWED": "Ce genre de fichier ne peut pas être envoyé ici.",
+    "DAILY_UPLOAD_LIMIT": "Vous avez envoyé beaucoup de fichiers aujourd'hui. Réessayez demain.",
+    "SERVICE_DAILY_LIMIT": "L'envoi de fichiers est en pause pour aujourd'hui. Réessayez demain.",
+    "STORAGE_LIMIT": "Votre espace de stockage est plein. Supprimez des fichiers dont vous n'avez plus besoin."
+  },
   "HTTP_ERROR": {
     "NETWORK": "Pas de connexion internet. Vérifiez votre connexion puis réessayez.",
     "SERVER": "Un problème est survenu de notre côté. Réessayez dans un instant.",

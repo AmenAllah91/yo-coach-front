@@ -2266,6 +2266,7 @@
   "PAY_INVOICE_ALREADY_PAID": "This invoice is already paid. Thank you!",
   "PAY_INVOICE_NOT_FOUND": "This invoice was not found.",
   "PAY_INVOICE_NOT_PAYABLE": "This invoice cannot be paid anymore.",
+  "PAY_INVOICE_PACK_EXPIRED": "This pack was not paid in time. Buy it again from Fenko.",
   "MY_SUBSCRIPTION": "My subscription",
   "MY_SUB_SUBTITLE": "Your plan, your next payment and your invoices.",
   "MY_SUB_PLAN": "Plan",
@@ -5309,6 +5310,21 @@
   "INVOICE_TAB_TO_PAY": "To pay",
   "ARCHIVED_CLIENT_NOTICE": "This client is archived. Reactivate the client to continue coaching.",
   "ONBOARDING_SAVE_ERROR": "Unable to save this step. Please try again.",
+  "LIMIT_REFUSED": {
+    "INVITATION_DAILY_LIMIT": "You sent many invitations today. Try again tomorrow.",
+    "INVITATION_RESEND_LIMIT": "This invitation was sent again many times today. Try again tomorrow.",
+    "INVITATION_PLATFORM_LIMIT": "Invitations are paused for today. Try again tomorrow.",
+    "CALL_FULL": "This call is full.",
+    "CALL_TOO_LONG": "This call reached its longest length. Start a new call."
+  },
+  "UPLOAD_REFUSED": {
+    "FILE_TOO_LARGE": "This file is too large.",
+    "VIDEO_TOO_LARGE": "This video is too large (100 MB at most).",
+    "FILE_TYPE_NOT_ALLOWED": "This kind of file cannot be sent here.",
+    "DAILY_UPLOAD_LIMIT": "You sent many files today. Try again tomorrow.",
+    "SERVICE_DAILY_LIMIT": "Sending files is paused for today. Try again tomorrow.",
+    "STORAGE_LIMIT": "Your storage space is full. Delete files you no longer need."
+  },
   "HTTP_ERROR": {
     "NETWORK": "No internet connection. Check your connection and try again.",
     "SERVER": "Something went wrong on our side. Try again in a moment.",
