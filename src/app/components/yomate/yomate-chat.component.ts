@@ -41,11 +41,12 @@ export interface FenkoItem {
   text: string;
   /** Its price in credits (« 5+ » for a file, paid by 10 pages); null when the server does not say. */
   price: string | null;
-  kind?: 'file' | 'help';
+  kind?: 'file';
 }
 
+/** 2026-12-30: one tab of the welcome (the free guides are a card of their own under the tabs). */
 export interface FenkoGroup {
-  key: 'clients' | 'programs' | 'brand' | 'help';
+  key: 'clients' | 'programs' | 'brand';
   title: string;
   items: FenkoItem[];
 }
@@ -225,9 +226,20 @@ export class YoMateChatComponent implements OnDestroy {
   showPrices = false;
   private groupsCache: { status: YoMateStatus | null; groups: FenkoGroup[] } | null = null;
 
+  /** 2026-12-30: the tab of the welcome being shown (« Mes clients » first). */
+  ideasTab: FenkoGroup['key'] = 'clients';
+
+  /** The ideas of the tab being shown. */
+  get tabGroup(): FenkoGroup {
+    const groups = this.groups;
+    return groups.find((g) => g.key === this.ideasTab) ?? groups[0];
+  }
+
   /**
-   * 2026-12-29 (lot rapide): the welcome of an empty chat, in 4 groups (clients, programs and nutrition, the coach's
-   * image, help), each idea with its price in credits. A click puts the idea in the box, nothing is sent. The poster
+   * The welcome of an empty chat. 2026-12-29 (lot rapide): the ideas, each with its price in credits; a click puts the
+   * idea in the box, nothing is sent. 2026-12-30 (« compliqué et pas organisé »): 3 tabs (clients, programs and
+   * nutrition, the coach's image) instead of 4 groups of chips all at once; the free guides are a card of their own
+   * and the paid « Comment faire… ? » is gone (a question typed in the box already offers the free guides). The poster
    * only while Fenko makes posters (the server then sends its price; off since 2026-12-27).
    */
   get groups(): FenkoGroup[] {
@@ -257,9 +269,6 @@ export class YoMateChatComponent implements OnDestroy {
         { label: 'YOMATE.ITEM_FILE', text: 'YOMATE.SUGGEST_FILE', price: price('FILE', true), kind: 'file' },
       ] },
       { key: 'brand', title: 'YOMATE.GROUP_BRAND', items: brand },
-      { key: 'help', title: 'YOMATE.GROUP_HELP', items: [
-        { label: 'YOMATE.ITEM_HELP', text: 'YOMATE.HELP_START', price: null, kind: 'help' },
-      ] },
     ];
     this.groupsCache = { status: this.status, groups };
     return groups;
@@ -1355,6 +1364,7 @@ export class YoMateChatComponent implements OnDestroy {
     void this.showMe.openPanel(guide.id);
   }
 
+  /** The card « Guides : comment faire » of the welcome: free, even without credits, nothing goes in the box. */
   openGuides(): void {
     void this.showMe.openPanel();
   }
