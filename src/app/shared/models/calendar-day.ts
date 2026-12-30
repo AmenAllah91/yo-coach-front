@@ -193,6 +193,70 @@ export function nutritionReport(day: any): NutritionReport {
   };
 }
 
+/** How the client felt on a nutrition day, as they noted it (each part empty when not noted). */
+export interface DayFeeling {
+  hunger: string;
+  energy: string;
+  digestion: string;
+}
+
+/** yyyy-MM-dd of a date the server sent (« 2026-12-10 », « 2026-12-10T00:00:00Z ») or of a Date, in local time. */
+function isoDayOf(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    const match = value.match(/^\d{4}-\d{2}-\d{2}/);
+    if (match) return match[0];
+  }
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function addDaysIso(iso: string, days: number): string | null {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoDayOf(new Date(y, m - 1, d + days));
+}
+
+/**
+ * 2026-12-30: the feelings of the client's nutrition day on {@code date} (yyyy-MM-dd), from the meal plans of the
+ * client's calendar (a day without its own date counts from its plan's start). Null when the client noted none that day,
+ * so the workout's window shows nothing.
+ */
+export function dayFeelingOn(mealPlans: any[], date: string): DayFeeling | null {
+  for (const plan of mealPlans || []) {
+    const start = isoDayOf(plan?.startDate);
+    const days: any[] = plan?.mealDays || [];
+    for (let index = 0; index < days.length; index++) {
+      const day = days[index];
+      const dayDate = isoDayOf(day?.date) || (start ? addDaysIso(start, index) : null);
+      if (dayDate !== date) continue;
+      const { hunger, energy, digestion } = nutritionReport(day);
+      if (hunger || energy || digestion) return { hunger, energy, digestion };
+    }
+  }
+  return null;
+}
+
+/** The levels a feeling is saved with: LOW / GOOD / HIGH... by the web app, the client's own word by the mobile app. */
+const FEELING_LEVELS: Record<string, string> = {
+  low: 'LOW', faible: 'LOW', basse: 'LOW',
+  good: 'GOOD', balanced: 'GOOD', 'équilibrée': 'GOOD', steady: 'GOOD', stable: 'GOOD', bonne: 'GOOD',
+  high: 'HIGH', 'élevée': 'HIGH', haute: 'HIGH',
+  poor: 'POOR', mauvaise: 'POOR',
+  great: 'GREAT', super: 'GREAT',
+};
+
+/**
+ * A feeling of the nutrition day in the coach's language (« Élevée »): the web app saves LOW / GOOD / HIGH..., the
+ * mobile app the label of the client's language (« Low », « Faible »...); both read the same, an unknown value as it is.
+ */
+export function feelingText(translate: { instant(key: string): any }, kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string): string {
+  const level = FEELING_LEVELS[String(value || '').trim().toLowerCase()];
+  const key = `CALENDAR_FEELING_${kind}_${level}`;
+  const text = level ? String(translate.instant(key)) : '';
+  return text && text !== key ? text : value;
+}
+
 /**
  * One planned exercise as a line of the day, as on a coach's program sheet (calendar lot C): « A1 » / « A2 » for the
  * exercises of a superset, « B » for one alone, its name, its sets (reps, minutes or weight) and its rest.
