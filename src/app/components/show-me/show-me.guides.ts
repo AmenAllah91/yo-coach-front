@@ -148,9 +148,9 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
         target: 'client.view-as',
         click: true,
         text: {
-          fr: 'Cliquez sur {VIEW_CLIENT} : vous voyez son application comme lui.',
-          en: 'Click {VIEW_CLIENT}: you see their app as they do.',
-          ar: 'انقر على {VIEW_CLIENT}: سترى تطبيقه كما يراه.',
+          fr: 'Cliquez sur {CLIENT_APP_PREVIEW.LIST_BUTTON} : vous voyez son application comme lui.',
+          en: 'Click {CLIENT_APP_PREVIEW.LIST_BUTTON}: you see their app as they do.',
+          ar: 'انقر على {CLIENT_APP_PREVIEW.LIST_BUTTON}: سترى تطبيقه كما يراه.',
         },
       },
     ],

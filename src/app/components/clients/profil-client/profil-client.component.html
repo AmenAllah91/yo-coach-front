@@ -136,12 +136,11 @@
           [attr.aria-pressed]="activeTab === 'calendar'" (click)="setTab('calendar')">
           <i-feather name="calendar"></i-feather>
         </button>
-        <button class="hero-btn" type="button" (click)="openProfilePanel()">
-          <i-feather name="user"></i-feather><span>{{ heroFr ? 'Profil' : enOrAr('Profile') }}</span>
-        </button>
-        <!-- 2026-12-30: a phone, not an eye (the eye read as « see the profile »). -->
-        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate" (click)="openClientPreview()">
-          <i-feather name="smartphone"></i-feather><span>{{ 'VIEW_CLIENT' | translate }}</span>
+        <!-- 2026-12-30: a phone, not an eye (the eye read as « see the profile »). « Son app », as in the client list:
+             « Voir comme mon client » took too much room; the long sentence is in the hint. -->
+        <button data-guide="client.view-as" class="hero-btn" type="button" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate"
+          [attr.aria-label]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate" (click)="openClientPreview()">
+          <i-feather name="smartphone"></i-feather><span>{{ 'CLIENT_APP_PREVIEW.LIST_BUTTON' | translate }}</span>
         </button>
         <!-- Audit équipe 2026-12-28: not offered to an assistant without the messages (Messagerie « Aucun »). -->
         <button class="hero-btn hero-btn--primary" type="button" *ngIf="teamSpace.canRead('CHAT')" (click)="openChatPanel()">
@@ -149,8 +148,10 @@
           <!-- Fiche client 2026-12-29: the client's unread messages, seen without opening the chat. -->
           <span class="hero-btn__badge" *ngIf="clientUnread > 0" [attr.aria-label]="'CDASH.UNREAD_COUNT' | translate: { count: clientUnread }">{{ clientUnread > 99 ? '99+' : clientUnread }}</span>
         </button>
-        <!-- Archive, reactivate or remove, as from the client list (2026-12-09) -->
-        <app-client-file-actions *ngIf="!teamSpace.isTeamSpace()" [client]="client" [clientId]="clientId"
+        <!-- « ⋮ »: « Profil » (2026-12-30, the header button took too much room), then archive, reactivate or remove,
+             as from the client list (2026-12-09) — those three not in a team space. -->
+        <app-client-file-actions [client]="client" [clientId]="clientId" [manage]="!teamSpace.isTeamSpace()"
+          (openProfile)="openProfilePanel()"
           (statusChanged)="onClientStatusChanged($event)" (removed)="onClientRemoved()"></app-client-file-actions>
       </div>
     </div>

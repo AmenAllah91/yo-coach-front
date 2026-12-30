@@ -12,7 +12,8 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
 
 /**
  * « ⋮ » of the client file (2026-12-09): archive, reactivate or remove the client, as from the client list, with the
- * same confirmations (nothing is erased). The file reads the client again after a change, or goes back to the list
+ * same confirmations (nothing is erased). Since 2026-12-30 « Profil » is its first line (the header button took too
+ * much room); in a team space it is the only one, since an assistant does not archive or remove clients. The file reads the client again after a change, or goes back to the list
  * after a removal.
  */
 @Component({
@@ -27,6 +28,11 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
         <i-feather name="more-vertical"></i-feather>
       </button>
       <div class="cfa__menu" role="menu" *ngIf="menuOpen" (click)="$event.stopPropagation()">
+        <button type="button" role="menuitem" data-test="cfa-profile" (click)="showProfile()">
+          <i-feather name="user"></i-feather>{{ 'PROFILE' | translate }}
+        </button>
+        <ng-container *ngIf="manage">
+        <i class="cfa__sep" aria-hidden="true"></i>
         <button type="button" role="menuitem" *ngIf="canReactivate" (click)="ask('ACTIVE')">
           <i-feather name="rotate-ccw"></i-feather>{{ 'REACTIVATE_CLIENT' | translate }}
         </button>
@@ -36,6 +42,7 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
         <button type="button" role="menuitem" class="cfa__danger" (click)="askRemove()">
           <i-feather name="user-minus"></i-feather>{{ (client?.demo ? 'COACH_GUIDE.REMOVE_EXAMPLE' : 'DELETE_CLIENT') | translate }}
         </button>
+        </ng-container>
       </div>
     </div>
 
@@ -73,6 +80,7 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
     .cfa__menu button:hover { background: light-dark(#f1f5f9, #10192a); }
     .cfa__menu i-feather { width: 16px; height: 16px; flex: 0 0 auto; }
     .cfa__menu .cfa__danger { color: light-dark(#b91c1c, #ff8275); }
+    .cfa__sep { display: block; height: 1px; margin: 4px 6px; background: light-dark(#e2e8f0, #24344c); }
     .hero-btn {
       height: 40px; width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
       border: 1px solid light-dark(#dfe7ef, #223556); border-radius: 11px; background: light-dark(#fff, #121e32);
@@ -86,7 +94,11 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
 export class ClientFileActionsComponent {
   @Input() client: Client | null = null;
   @Input() clientId = '';
+  /** Archive, reactivate and remove are offered (not in a team space). « Profil » always is. */
+  @Input() manage = true;
 
+  /** « Profil »: the file opens the « Profil du client » panel. */
+  @Output() openProfile = new EventEmitter<void>();
   /** The client was archived or reactivated: the file reads it again. */
   @Output() statusChanged = new EventEmitter<Client>();
   /** The client left the list: the file goes back to the client list. */
@@ -135,6 +147,11 @@ export class ClientFileActionsComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.menuOpen = false;
+  }
+
+  showProfile(): void {
+    this.menuOpen = false;
+    this.openProfile.emit();
   }
 
   /** Also used by the « Réactiver » of the archived notice, so it asks the same question. */
