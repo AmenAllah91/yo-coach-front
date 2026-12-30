@@ -175,14 +175,17 @@
         *ngFor="let subject of monthSubjects"
         class="month-show__chip"
         [class.is-on]="monthShows(subject.key)"
+        [class.is-locked]="monthShowLocked(subject.key)"
         [attr.aria-pressed]="monthShows(subject.key)"
+        [attr.aria-disabled]="monthShowLocked(subject.key) || null"
+        [attr.title]="monthShowLocked(subject.key) ? ('CALENDAR_SHOW_KEEP_ONE' | translate) : null"
         (click)="toggleMonthShow(subject.key)"
       >
         <span class="material-icons" aria-hidden="true">{{ monthShows(subject.key) ? 'check' : subject.icon }}</span>{{ subject.label | translate }}
       </button>
     </div>
-    <span class="week-tools__hint">{{ currentView === 'week' && !narrow && helpOpen ? ('CALENDAR_DRAG_HINT' | translate) : '' }}</span>
-    <!-- The help (drag hint, symbols): open the first visits, then here on demand. -->
+    <span class="week-tools__hint"></span>
+    <!-- The help (drag hint, symbols, in the box under these buttons): open the first visits, then here on demand. -->
     <button
       type="button"
       class="dp-button help-button"
@@ -209,6 +212,15 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- The help of « ? » (2026-12-30): right under the buttons, where the coach looks after the click (the symbols were
+       at the foot of the month, off the screen, and the button seemed to do nothing). -->
+  <div class="cal-help" *ngIf="hasSelectedClient() && programsLoaded && helpOpen && (currentView === 'month' || (currentView === 'week' && weekPlan))">
+    <p class="cal-help__drag" *ngIf="currentView === 'week' && !narrow">
+      <span class="material-icons" aria-hidden="true">open_with</span>{{ 'CALENDAR_DRAG_HINT' | translate }}
+    </p>
+    <ng-container *ngTemplateOutlet="legend"></ng-container>
   </div>
 
   <!-- Calendar check 2026-12-25 (S6): a month on the screen could not be read; the box stays until it is (no « + » meanwhile). -->
@@ -332,10 +344,6 @@
       </div>
     </div>
   </div>
-
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'month' && helpOpen">
-    <ng-container *ngTemplateOutlet="legend"></ng-container>
-  </ng-container>
 
   <!-- A narrow window: the day touched in the month, its cards (the week's), « Voir le détail du jour ». -->
   <section class="month-day" *ngIf="narrow && currentView === 'month' && monthDay?.plan as plan">
@@ -613,10 +621,6 @@
       </p>
     </section>
   </div>
-
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && weekPlan && helpOpen">
-    <ng-container *ngTemplateOutlet="legend"></ng-container>
-  </ng-container>
 
   <!-- « Ce jour-là » of the week (lot C, L2-L3): on the right side on a large screen, under the week otherwise. -->
   <div class="day-side" [class.is-side]="sidePanel" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && dayDetail">

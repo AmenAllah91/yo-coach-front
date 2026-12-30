@@ -4501,6 +4501,7 @@
   "CALENDAR_TASKS_LOAD_ERROR": "تعذّر تحميل مهام العميل. حاول مرة أخرى بعد قليل.",
   "CALENDAR_UNDO_HINT": "يمكنك التراجع خلال 15 ثانية: يعود البرنامج كما كان.",
   "CALENDAR_SHOW": "إظهار",
+  "CALENDAR_SHOW_KEEP_ONE": "يبقى اختيار واحد على الأقل معروضًا: فعّل اختيارًا آخر أولًا",
   "CALENDAR_FOCUS_ONLY": "{{subject}} فقط",
   "CALENDAR_SHOW_WHOLE_DAY": "عرض اليوم كاملًا",
   "CALENDAR_SEE_DAY": "عرض تفاصيل اليوم",

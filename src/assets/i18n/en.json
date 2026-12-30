@@ -4500,6 +4500,7 @@
   "CALENDAR_TASKS_LOAD_ERROR": "The client's tasks could not be loaded. Try again in a moment.",
   "CALENDAR_UNDO_HINT": "For 15 s you can go back: the program comes back as it was.",
   "CALENDAR_SHOW": "Show",
+  "CALENDAR_SHOW_KEEP_ONE": "At least one stays shown: turn another one on first",
   "CALENDAR_FOCUS_ONLY": "{{subject}} only",
   "CALENDAR_SHOW_WHOLE_DAY": "See the whole day",
   "CALENDAR_SEE_DAY": "See the day in detail",

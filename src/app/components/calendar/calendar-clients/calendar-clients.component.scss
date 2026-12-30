@@ -1175,10 +1175,22 @@
   color: light-dark(#0f172a, #e8ecf6);
 }
 
-.toggle-button-active {
+.toggle-button-active,
+.toggle-button.toggle-button-active:hover {
   background: #41afd8;
   color: #ffffff;
   font-weight: 700;
+}
+
+/* 2026-12-30: a click left the browser's thick ring around the button (the site-wide `button:focus` outline), so the
+   choice just clicked looked like an empty box. The ring now shows for the keyboard only, in the logo's blue. */
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid #44b4df;
+  outline-offset: 2px;
 }
 
 .select-client-state {
@@ -3819,6 +3831,37 @@
   gap: 5px;
 }
 
+/* The help of « ? », right under the buttons (2026-12-30), in the logo's soft blue of the info boxes. */
+.cal-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(24, 170, 232, 0.3);
+  border-radius: 10px;
+  background: rgba(24, 170, 232, 0.07);
+}
+
+.cal-help .cal-legend {
+  margin: 0;
+}
+
+.cal-help__drag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: light-dark(#334155, #cbd5e1);
+  font-size: 12.5px;
+  font-weight: 600;
+
+  .material-icons {
+    color: var(--yc-logo-blue, #18aae8);
+    font-size: 16px;
+  }
+}
+
 /* ========= What the month shows, the row clicked, a narrow window (backlog-programmes.md CC-24) ========= */
 
 .week-tools__hint:empty {
@@ -3862,6 +3905,17 @@
   border-color: #44b4df;
   background: light-dark(#eef7fc, #0f1726);
   color: light-dark(#1f87b3, #59b8e6);
+}
+
+/* A chip that can change answers the mouse; the only one still on does not (one subject at least stays, its
+   tooltip says so): before 2026-12-30 every chip looked the same and a click on the last one did nothing. */
+.month-show__chip:not(.is-locked):hover {
+  border-color: #44b4df;
+  color: light-dark(#1f87b3, #59b8e6);
+}
+
+.month-show__chip.is-locked {
+  cursor: default;
 }
 
 /* The card or chip whose subject the panel shows alone. */

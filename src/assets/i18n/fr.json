@@ -4500,6 +4500,7 @@
   "CALENDAR_TASKS_LOAD_ERROR": "Les tâches du client n'ont pas pu être chargées. Réessayez dans un instant.",
   "CALENDAR_UNDO_HINT": "Pendant 15 s, vous pouvez revenir en arrière : le programme revient tel qu'il était.",
   "CALENDAR_SHOW": "Afficher",
+  "CALENDAR_SHOW_KEEP_ONE": "Au moins un choix reste affiché : allumez-en un autre d'abord",
   "CALENDAR_FOCUS_ONLY": "{{subject}} seulement",
   "CALENDAR_SHOW_WHOLE_DAY": "Voir toute la journée",
   "CALENDAR_SEE_DAY": "Voir le détail du jour",
