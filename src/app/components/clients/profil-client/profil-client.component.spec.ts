@@ -442,12 +442,12 @@ describe('ProfilClientComponent (fiche d\'identité, lot B)', () => {
     expect(c.profileCache.forget).toHaveBeenCalledWith('client', 'c1');
   });
 
-  it('the preview speaks the client\'s language, read from the sheet', () => {
+  it('the preview leaves out the parts turned off for this client, none for a former client', () => {
     const { c } = page();
-    c.sheet = sheetOf(null, false, 'ar');
-    expect(c.clientPreviewLanguage.text).toBe('العربية');
-    c.sheet = null;
-    expect(c.clientPreviewLanguage.text).toBe('Français');
+    c.sheet = { ...sheetOf(null, false, 'ar'), hiddenSections: ['NUTRITION'] };
+    expect(c.clientPreviewHidden).toEqual(['NUTRITION']);
+    c.client = { ...c.client, formerClient: true };
+    expect(c.clientPreviewHidden).toEqual([]);
   });
 
   it('« aujourd\'hui » is the client\'s day, in their time zone (M4)', () => {

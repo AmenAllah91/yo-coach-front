@@ -271,11 +271,12 @@
           </div>
 
           <div class="col-actions">
-            <!-- One click to what this client sees (2026-12-15): the profile opens on « Voir comme mon client ». -->
-            <button type="button" class="action-btn client-preview-btn" [title]="'VIEW_CLIENT' | translate"
+            <!-- One click to what this client sees (2026-12-15): the profile opens on « Voir comme mon client ».
+                 2026-12-30: a phone and « Son app », as in the coach app (an eye alone read as « voir la fiche »). -->
+            <button type="button" class="client-preview-btn" [title]="'CLIENT_APP_PREVIEW.LIST_BUTTON_HINT' | translate"
                     [attr.aria-label]="('VIEW_CLIENT' | translate) + ' · ' + (client.firstName | displayName) + ' ' + (client.lastName | displayName)"
                     (click)="previewAsClient(client, $event)">
-              <i-feather name="eye"></i-feather>
+              <i-feather name="smartphone"></i-feather><span>{{ 'CLIENT_APP_PREVIEW.LIST_BUTTON' | translate }}</span>
             </button>
             <div class="dropdown" [class.open]="openDropdownId === client.id">
               <button class="action-btn" (click)="toggleDropdown(client.id, $event); $event.stopPropagation()">
@@ -289,7 +290,7 @@
                 </button>
 
                 <button class="dropdown-item" (click)="previewAsClient(client, $event)">
-                  <i-feather name="eye"></i-feather>
+                  <i-feather name="smartphone"></i-feather>
                   {{ 'VIEW_CLIENT' | translate }}
                 </button>
 

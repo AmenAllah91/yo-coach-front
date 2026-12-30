@@ -15,7 +15,10 @@
       </header>
 
       <!-- A payment asked by the coach and not paid yet (nothing otherwise). -->
-      <app-payment-banner *ifFeatureOn="'feature.client_payments'"></app-payment-banner>
+      <!-- Not in « Voir comme mon client »: the banner reads the payments of the account signed in. -->
+      <ng-container *ngIf="!previewMode">
+        <app-payment-banner *ifFeatureOn="'feature.client_payments'"></app-payment-banner>
+      </ng-container>
 
       <!-- Coach card -->
       <section class="yc-card coach-card">
@@ -93,6 +96,8 @@
         </section>
       </ng-template>
 
+      <!-- Fiche client D5: the nutrition turned off for this client is not on his Home (preview of his phone app). -->
+      <ng-container *ngIf="!hideNutrition">
       <button *ngIf="hasNutrition; else noNutrition" type="button" class="yc-card nutrition-card" (click)="openNutrition()">
         <div class="nutrition-card__head">
           <span class="yc-icon-tile" style="--tile-color: #1E9E63; --tile-size: 40px"><i-feather name="utensils"></i-feather></span>
@@ -130,16 +135,18 @@
         </section>
       </ng-template>
       </ng-container>
+      </ng-container>
 
-      <!-- 2026-12-23: « Humeur du jour », for the client only -->
-      <app-mood-of-the-day class="mood-slot" [fr]="fr" (failed)="moodFailed($event)"></app-mood-of-the-day>
+      <!-- 2026-12-23: « Humeur du jour », for the client only (private: never in the coach's preview) -->
+      <app-mood-of-the-day *ngIf="!previewMode" class="mood-slot" [fr]="fr" (failed)="moodFailed($event)"></app-mood-of-the-day>
 
-      <!-- Tasks -->
+      <!-- Tasks (turned off for this client: only today's check-in, if there is one) -->
+      <ng-container *ngIf="!hideTasks || showCheckInRow">
       <div class="tasks-head">
         <h2>{{ fr ? 'Tâches' : enOrAr('Tasks') }}</h2>
         <span *ngIf="tasks.length" class="tasks-head__count">{{ doneTasks }}/{{ tasks.length }} {{ fr ? 'faites' : enOrAr('done') }}</span>
         <span class="tasks-head__spacer"></span>
-        <button type="button" class="yc-link tasks-head__all" (click)="seeAllTasks()">{{ fr ? 'Tout voir' : enOrAr('See all') }}</button>
+        <button *ngIf="!hideTasks" type="button" class="yc-link tasks-head__all" (click)="seeAllTasks()">{{ fr ? 'Tout voir' : enOrAr('See all') }}</button>
       </div>
 
       <section *ngIf="!tasks.length && !showCheckInRow; else taskList" class="yc-card no-tasks-card">
@@ -170,6 +177,7 @@
           </button>
         </section>
       </ng-template>
+      </ng-container>
     </ng-container>
   </div>
 

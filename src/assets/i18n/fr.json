@@ -8794,5 +8794,32 @@
       "ASSIGN": "Programme assigné à un client",
       "CHECKIN": "Questionnaire envoyé"
     }
+  },
+  "CLIENT_APP_PREVIEW": {
+    "TITLE": "Aperçu : l’app de {{name}}",
+    "SUBTITLE": "Ce que votre client voit. Rien n’est modifié.",
+    "LANGUAGE_NOTE": "Son app est en {{language}}.",
+    "EXIT": "Quitter",
+    "LIST_BUTTON": "Son app",
+    "LIST_BUTTON_HINT": "Voir comme mon client : son app, telle qu’il la voit (rien n’est modifié)",
+    "TAB_HOME": "Accueil",
+    "TAB_WORKOUT": "Entraînement",
+    "TAB_NUTRITION": "Nutrition",
+    "TAB_MESSAGES": "Messages",
+    "TAB_MORE": "Plus",
+    "MORE_DAILY": "Au quotidien",
+    "MORE_TASKS": "Tâches et habitudes",
+    "MORE_TASKS_HINT": "Ce que votre coach vous demande",
+    "MORE_CHECKINS": "Questionnaires",
+    "MORE_CHECKINS_HINT": "Vos réponses à votre coach",
+    "MORE_PROGRESS": "Progression",
+    "MORE_MEASUREMENTS": "Mensurations",
+    "MORE_MEASUREMENTS_HINT": "Poids et mensurations",
+    "MORE_PICTURES": "Photos de progression",
+    "MORE_PICTURES_HINT": "Suivez votre transformation",
+    "MORE_ACCOUNT": "Compte",
+    "MORE_SETTINGS": "Paramètres",
+    "MORE_SETTINGS_HINT": "Langue, unités, rappels",
+    "MENU": "Menu"
   }
 }
