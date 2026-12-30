@@ -59,7 +59,7 @@
 
     <div class="tasks-switches">
       <div class="tasks-segment" role="group">
-          <button [attr.data-guide]="type.kind === 'habit' ? 'task.type-habit' : type.kind === 'general' ? 'task.type-general' : null"
+        <button
           *ngFor="let weeks of weekOptions"
           type="button"
           [class.active]="weeksShown === weeks"
@@ -192,7 +192,7 @@
       </header>
       <div class="tasks-modal__body">
         <div class="task-types">
-          <button
+          <button [attr.data-guide]="type.kind === 'habit' ? 'task.type-habit' : type.kind === 'general' ? 'task.type-general' : null"
             *ngFor="let type of shownTaskTypes"
             type="button"
             class="task-type"
