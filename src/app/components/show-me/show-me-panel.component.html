@@ -79,15 +79,14 @@
           }
         }
       } @else {
-        <!-- 2026-12-30: the guides of the page the coach is on, numbered as the dots of « Voir sur la page ». -->
+        <!-- 2026-12-30: the guides of the page the coach is on; « Montrer où cliquer » puts them on the page (2026-12-31). -->
         @if (here.length) {
           <h4 class="gp-theme gp-here-title">
             {{ (pageName ? 'SHOW_ME.HERE_NAMED' : 'SHOW_ME.HERE') | translate: { page: pageName } }}
           </h4>
-          @for (item of here; track item.id; let i = $index) {
+          @for (item of here; track item.id) {
             <button type="button" class="gp-item gp-item--here" (click)="select(item.id, true)"
                     (mouseenter)="hover(item)" (mouseleave)="hover(null)" (focus)="hover(item)" (blur)="hover(null)">
-              <span class="gp-num" aria-hidden="true">{{ i + 1 }}</span>
               <span class="gp-item-title">{{ title(item.title) }}</span>
               <svg class="gp-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>

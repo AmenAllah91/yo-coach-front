@@ -196,13 +196,6 @@ export function guidesOfPage(guides: ShowMeGuide[], url: string): ShowMeGuide[] 
   return [...starts, ...helps];
 }
 
-/** « 2–8 », « 2, 5 », « 3 »: the numbers of the guides that share one button of the page. */
-export function numbersLabel(numbers: number[]): string {
-  const sorted = [...numbers].sort((a, b) => a - b);
-  if (sorted.length > 2 && sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1)) return `${sorted[0]}–${sorted[sorted.length - 1]}`;
-  return sorted.join(', ');
-}
-
 /** A menu entry: its path and the titles of the menu, its group first. */
 export interface ShowMeMenuItem {
   path: string;
