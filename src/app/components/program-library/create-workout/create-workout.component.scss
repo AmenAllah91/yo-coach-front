@@ -3359,6 +3359,7 @@
 .np-planedit__delete .np-ico { width: 16px; height: 16px; color: currentColor; }
 .np-planedit__delete:hover:not(:disabled), .np-planedit__delete:focus-visible { background: light-dark(#fff1f3, #3d1a22); color: light-dark(#be123c, #ff8a9b); }
 .np-planedit__delete:focus-visible { outline: 2px solid light-dark(#fb7185, #ff6b81); outline-offset: 2px; }
+.np-planedit__delete:focus:not(:focus-visible) { outline: none; }
 .np-planedit__delete:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 480px) {
   /* Téléphone : il passe sur sa propre ligne, au-dessus d'« Annuler » / « Enregistrer ». */

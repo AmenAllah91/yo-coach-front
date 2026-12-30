@@ -23,7 +23,23 @@
 .pe-dialog__body .np-field { margin: 0; }
 .pe-dialog__error { margin: 6px 0 0; font-size: 13px; color: light-dark(#dc2626, #ff7a72); }
 .pe-dialog .np-input.is-invalid { border-color: light-dark(#dc2626, #ff7a72); }
-.pe-dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid light-dark(#eef2f6, #213352); }
+.pe-dialog__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid light-dark(#eef2f6, #213352); }
+/* 2026-12-30 : « Supprimer ce plan » / « Retirer ce plan », à gauche du pied (comme l'éditeur de séances). */
+.pe-dialog__delete {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-inline-end: auto; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent; color: light-dark(#e11d48, #ff6b81);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.pe-dialog__deleteIcon { width: 16px; height: 16px; color: currentColor; }
+.pe-dialog__delete:hover:not(:disabled), .pe-dialog__delete:focus-visible { background: light-dark(#fff1f3, #3d1a22); color: light-dark(#be123c, #ff8a9b); }
+.pe-dialog__delete:focus-visible { outline: 2px solid light-dark(#fb7185, #ff6b81); outline-offset: 2px; }
+/* Pas le gros contour de la règle globale button:focus après un clic à la souris (au clavier seulement). */
+.pe-dialog__delete:focus:not(:focus-visible) { outline: none; }
+.pe-dialog__delete:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 480px) {
+  /* Téléphone : il passe sur sa propre ligne, au-dessus d'« Annuler » / « Enregistrer ». */
+  .pe-dialog__delete { flex: 1 0 100%; justify-content: center; order: -1; margin-inline-end: 0; }
+}
 .pe-dialog__btn { min-height: 40px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
   border: 1px solid light-dark(#cbd6e2, #353e47); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
 .pe-dialog__btn--primary { border-color: #44b4df; background: #44b4df; color: #fff; }

@@ -1860,6 +1860,7 @@
   "DELETE_FILE": "حذف الملف",
   "IMPORT_NUTRITION_LIBRARY_HINT": "يُحفظ ملف PDF أو Excel في مكتبة التغذية. بعد ذلك، أعطه لعملائك عبر «إسناد».",
   "DELETE_NUTRITION_PLAN": "حذف الخطة الغذائية",
+  "DELETE_THIS_PLAN": "حذف هذه الخطة",
   "DELETE_NUTRITION_PLAN_CONFIRMATION": "لا يمكن التراجع عن هذا الإجراء. سيؤدي ذلك إلى حذف الخطة الغذائية «{{name}}» نهائيًا.",
   "STATIC_NUTRITION_DOCUMENT": "مستند تغذية ثابت",
   "WEEK_NUTRITION_PROGRAM": "برنامج غذائي لمدة {{count}} أسبوع",
