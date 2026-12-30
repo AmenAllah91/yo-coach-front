@@ -154,6 +154,8 @@ export interface YoMateConversation {
   pending: boolean;
   /** The conversation is long: a new one must be started. */
   full: boolean;
+  /** 2026-12-30: closed after a long pause (reading it again would cost more than a message); also full. */
+  expired?: boolean;
   updatedAt: string;
   /** 2026-12-29: while Fenko writes, what it is doing, in order (EXERCISES, PROGRAM, WEBSITE...); missing before. */
   steps?: string[];
