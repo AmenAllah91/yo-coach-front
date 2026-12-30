@@ -46,6 +46,8 @@ import { TranslateModule } from '@ngx-translate/core';
 
     .toggle-switch {
       display: flex;
+      box-sizing: border-box;
+      height: 44px;
       background: light-dark(#f1f5f9, #101829);
       border-radius: 8px;
       padding: 4px;
@@ -53,7 +55,7 @@ import { TranslateModule } from '@ngx-translate/core';
     }
 
     .toggle-option {
-      padding: 8px 14px;
+      padding: 0 14px;
       border: none;
       background: transparent;
       border-radius: 6px;

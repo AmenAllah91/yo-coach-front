@@ -1185,8 +1185,9 @@ td.col-actions {
   padding-inline-end: clamp(1.5rem, 2vw, 2rem) !important;
 }
 
+/* Search box with no empty band around it (2026-12-30): 16 px above, 16 px below, 44 px high. */
 .forms-view-toolbar {
-  padding-top: clamp(1rem, 1.8vw, 1.35rem) !important;
+  padding-top: 1rem !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1202,8 +1203,13 @@ td.col-actions {
   width: min(400px, 100%);
 }
 
+.forms-view-toolbar .search-box input {
+  height: 44px;
+  padding-block: 0;
+}
+
 .content {
-  padding-top: 1.25rem !important;
+  padding-top: 1rem !important;
 }
 
 @media (max-width: 640px) {
