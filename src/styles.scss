@@ -1621,3 +1621,6 @@ body .empty-calendar__button.empty-calendar__button:active:not(:disabled),
 body .leads-empty .leads-button--primary.leads-button--primary:active:not(:disabled) {
   box-shadow: var(--yc-btn-night-shadow-active) !important;
 }
+
+// Windows centred in the page beside the menu, not on the whole screen (2026-12-30).
+@import './app/shared/styles/beside-menu';

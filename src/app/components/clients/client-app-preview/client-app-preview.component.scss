@@ -13,7 +13,7 @@
 }
 
 .cap-modal {
-  width: min(1120px, calc(100vw - 24px));
+  width: min(1120px, calc(100vw - var(--yc-menu-w, 0px) - 24px));
   height: min(820px, calc(100vh - 20px));
   overflow: hidden;
   display: flex;
