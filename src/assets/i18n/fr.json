@@ -8743,6 +8743,7 @@
     "SEE_WEBSITE": "Voir mon site",
     "WRITING": "Fenko écrit…",
     "FULL": "Cette conversation est longue : commencez-en une nouvelle.",
+    "EXPIRED": "Vous revenez après une longue pause : cette conversation est fermée. Commencez-en une nouvelle, Fenko se souvient de ce qu'il sait de vous.",
     "PLACEHOLDER": "Écrivez à Fenko…",
     "ADD_PHOTOS": "Ajouter des photos (logo, votre photo…)",
     "REMOVE_PHOTO": "Retirer la photo",
