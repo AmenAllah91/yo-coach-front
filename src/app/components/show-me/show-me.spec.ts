@@ -443,15 +443,15 @@ describe('« Montre-moi » (guides of the site)', () => {
 
     const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent ?? '';
     const items = () => Array.from((panel.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.gp-item--here'));
-    const titles = () => items().map((el) => `${el.querySelector('.gp-num')?.textContent?.trim()} ${el.querySelector('.gp-item-title')?.textContent?.trim()}`);
+    const titles = () => items().map((el) => el.querySelector('.gp-item-title')?.textContent?.trim());
 
-    it('lists the guides of the page first, numbered, and folds every other guide', async () => {
+    it('lists the guides of the page first and folds every other guide', async () => {
       await router.navigateByUrl('/forms');
       await show.openPanel();
       await frames();
       expect(titles()).toEqual([
-        '1 Créer un questionnaire', '2 Envoyer un questionnaire à plusieurs clients', '3 Modifier ou terminer un questionnaire',
-        '4 Archiver un questionnaire', '5 Envoyer un questionnaire à un client', '6 Relire les réponses d’un client',
+        'Créer un questionnaire', 'Envoyer un questionnaire à plusieurs clients', 'Modifier ou terminer un questionnaire',
+        'Archiver un questionnaire', 'Envoyer un questionnaire à un client', 'Relire les réponses d’un client',
       ]);
       expect((panel.nativeElement as HTMLElement).querySelector('.gp-all')?.getAttribute('aria-expanded')).toBe('false');
       expect((panel.nativeElement as HTMLElement).querySelectorAll('.gp-theme').length).toBe(1);
@@ -487,7 +487,7 @@ describe('« Montre-moi » (guides of the site)', () => {
       expect(show.tour()?.steps.some((s) => s.pickClient || s.menu)).toBeFalse();
     });
 
-    it('« Voir sur la page »: a numbered dot on each button where a guide starts; a click starts it there', async () => {
+    it('« Montrer où cliquer »: the page darkens, each button lights up with a label in words; a click starts its guide', async () => {
       await router.navigateByUrl('/forms');
       const create = put('<button data-guide="forms.create" style="position:fixed;left:400px;top:200px;width:160px;height:40px">Créer</button>');
       await show.openPanel();
@@ -495,18 +495,69 @@ describe('« Montre-moi » (guides of the site)', () => {
       (panel.nativeElement as HTMLElement).querySelector<HTMLElement>('.gp-spots')!.click();
       await frames(500);
       expect(show.panelOpen()).toBeFalse();
-      const dots = Array.from((spots.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.sp-dot'));
-      // 1 on « Créer »; 2 (Envoyer…) and the answers start in the menu: their dots go on the menu entries.
-      expect(dots.map((d) => d.textContent?.trim())).toContain('1');
-      const one = dots.find((d) => d.textContent?.trim() === '1')!.getBoundingClientRect();
+      const root = spots.nativeElement as HTMLElement;
+      const tags = Array.from(root.querySelectorAll<HTMLElement>('.sp-tag'));
+      // « Créer un questionnaire » on « Créer »; the guides that start in the menu get their label on the menu entries.
+      const one = tags.find((t) => t.textContent?.trim() === 'Créer un questionnaire')!;
+      expect(one).toBeTruthy();
       const b = create.getBoundingClientRect();
-      expect(Math.abs(one.top - (b.top - 10))).toBeLessThan(3);
-      expect(one.left).toBeGreaterThan(b.left);
-      dots.find((d) => d.textContent?.trim() === '1')!.click();
+      const t = one.getBoundingClientRect();
+      expect(t.top).toBeGreaterThan(b.bottom);
+      expect(t.top - b.bottom).toBeLessThan(25);
+      expect(Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2)).toBeLessThan(3);
+      // A ring around the button, and a hole in the dark part where it is.
+      const ring = Array.from(root.querySelectorAll<HTMLElement>('.sp-ring')).find((r) => Math.abs(r.getBoundingClientRect().left - (b.left - 5)) < 2);
+      expect(ring).toBeTruthy();
+      expect(root.querySelector('.sp-veil-dark')!.getAttribute('d')).toContain(`M${b.left + 12 - 5} ${b.top - 5}`);
+      one.click();
       await frames();
       expect(show.tour()?.guide.id).toBe('create-questionnaire');
       expect(show.tour()?.source).toBe('here');
       expect(show.spots()).toBeFalse();
+    });
+
+    it('a button shared by several guides (the row of a client): « n guides pour un client », its list opens right there', async () => {
+      await router.navigateByUrl('/clients');
+      put('<button data-guide="clients.invite" style="position:fixed;left:700px;top:40px;width:160px;height:40px">Inviter</button>');
+      put('<div data-guide="clients.row" style="position:fixed;left:250px;top:200px;width:700px;height:60px">Sami</div>');
+      show.showSpots();
+      await frames(500);
+      const root = spots.nativeElement as HTMLElement;
+      const tags = Array.from(root.querySelectorAll<HTMLElement>('.sp-tag'));
+      expect(tags.map((tag) => tag.textContent?.trim())).toContain('Inviter un client');
+      const many = tags.find((tag) => tag.textContent?.includes('SPOT_MANY_CLIENT'))!;
+      expect(many).toBeTruthy();
+      expect(root.querySelector('.sp-menu')).toBeNull();
+      many.click();
+      await frames();
+      const items = Array.from(root.querySelectorAll<HTMLElement>('.sp-menu-item'));
+      expect(items.length).toBeGreaterThan(3);
+      expect(items.map((i) => i.textContent?.trim())).toContain('Voir l’application comme mon client');
+      items.find((i) => i.textContent?.includes('Voir l’application comme mon client'))!.click();
+      await frames();
+      expect(show.tour()?.guide.id).toBe('view-as-client');
+      expect(show.spots()).toBeFalse();
+    });
+
+    it('a click on the dark part, Escape, or on a lit button gives the page back', async () => {
+      await router.navigateByUrl('/forms');
+      const create = put('<button data-guide="forms.create" style="position:fixed;left:400px;top:200px;width:160px;height:40px">Créer</button>');
+      show.showSpots();
+      await frames(500);
+      (spots.nativeElement as HTMLElement).querySelector<SVGPathElement>('.sp-veil-dark')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await frames();
+      expect(show.spots()).toBeFalse();
+      show.showSpots();
+      await frames(500);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await frames();
+      expect(show.spots()).toBeFalse();
+      show.showSpots();
+      await frames(500);
+      create.click();
+      await frames();
+      expect(show.spots()).toBeFalse();
+      expect(show.tour()).toBeNull();
     });
 
     it('the guide under the mouse in the list lights its button up on the page, unless the list covers it', async () => {
