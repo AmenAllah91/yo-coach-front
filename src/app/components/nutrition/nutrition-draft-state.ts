@@ -89,6 +89,13 @@ export class NutritionDraftState {
   libraryLocked?: (plan: MealPlan) => boolean;
   /** The model, when it opens read only for that reason (it can still be assigned and duplicated). */
   libraryItem: { authorId?: string | null } | null = null;
+  /** Who made the plan (team library: an assistant deletes only their own, TeamLibraryService.removable). */
+  authorId: string | null = null;
+  /**
+   * 2026-12-30: deleted (or removed from the client) from « Modifier »: nothing is saved any more, leaving asks nothing,
+   * and the plan is not deleted a second time when the editor closes.
+   */
+  gone = false;
   /** Says what the save changed on the client's other programs (new dates, backlog-programmes.md A8). */
   scheduleAnnouncer?: (changes: any[] | null | undefined, undoId?: string | null) => void;
   /** The end saved on the server: a longer plan is checked against the next one (backlog-programmes.md P9). */
@@ -176,6 +183,7 @@ export class NutritionDraftState {
 
   load(plan: MealPlan): void {
     this.planId = plan.id || this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('draftId');
+    this.authorId = plan.authorId ?? null;
     this.savedEnd = plan.endDate ? String(plan.endDate).slice(0, 10) : null;
     const model = !(plan as any)?.client && !this.route.snapshot.queryParamMap.get('clientId');
     this.libraryItem = model && this.libraryLocked?.(plan) ? { authorId: plan.authorId ?? null } : null;
@@ -196,7 +204,7 @@ export class NutritionDraftState {
   }
 
   hasUnsavedChanges(): boolean {
-    return !this.readOnly && !this.loadFailed && !!this.editedPlan && this.savedContent.changed(nutritionContent(this.editedPlan()));
+    return !this.gone && !this.readOnly && !this.loadFailed && !!this.editedPlan && this.savedContent.changed(nutritionContent(this.editedPlan()));
   }
 
   /**
@@ -324,7 +332,7 @@ export class NutritionDraftState {
   }
 
   save(plan: MealPlan, retry?: () => void): void {
-    if (this.saving || this.readOnly || this.loadFailed) return;
+    if (this.saving || this.readOnly || this.loadFailed || this.gone) return;
     // R2 for every builder (the macro ones had no check): a day started but wrong is not saved.
     const issue = this.firstIssue(plan.mealDays);
     if (issue) {
@@ -445,6 +453,17 @@ export class NutritionDraftState {
    * The editor is left (its ngOnDestroy): the plan this visit created with « Continuer » and saved with nothing but its
    * name is deleted again, without a message. Never a plan that existed before, has content, or belongs to a client.
    */
+  /** The client's profile reads their plans again (not a copy up to 60 s old). */
+  forgetClientCache(clientId: string): void {
+    this.profileCache?.forget('nutrition', String(clientId));
+  }
+
+  /** The plan was deleted or removed from « Modifier »: the editor is left as it is. */
+  markGone(): void {
+    this.gone = true;
+    this.createdId = null;
+  }
+
   discardIfEmptyNew(assigned: boolean): void {
     this.left = { assigned };
     // A save on its way: it checks again when it comes back (with what it sent).

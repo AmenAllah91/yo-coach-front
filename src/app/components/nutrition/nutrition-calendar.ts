@@ -22,12 +22,16 @@ import { nutritionContent, NutritionDraftState } from './nutrition-draft-state';
 import { NutritionClientMode } from './nutrition-client-mode';
 import { mealDisplayName } from '@shared/models/meal-name';
 import { intlLocale, pickText } from '@shared/i18n/app-lang';
+import { NutritionService } from 'app/service/nutrition.service';
+import { PlanDeleteRequest, PlanGone, clientPlanItem } from '@shared/components/plan-delete-dialogs/plan-delete-dialogs.component';
+import { forgetCachedNutritionPlan } from './nutrition-plans/nutrition-plans-cache';
 
 /** What the calendar needs from one of the three nutrition editors (full plan, macros per meal, macros per day). */
 export interface NutritionCalendarEditor {
   days: MealDay[];
   selectedDay: MealDay | null;
   durationWeeks: number;
+  planName: string;
   readonly draft: NutritionDraftState;
   readonly clientMode: NutritionClientMode;
   readonly copy: { readOnly: boolean; modal: unknown; openDay(): void; openWeek(repeat?: boolean): void };
@@ -58,6 +62,8 @@ export class NutritionCalendar {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly schedule = inject(ProgramScheduleService);
+  private readonly nutrition = inject(NutritionService);
+  private readonly library = inject(TeamLibraryService);
   /** Opened over the client's profile (outlet « day », day-outlet.ts): only the day window. */
   readonly embedded = inDayOutlet(this.route);
   /** On opening: the coach's choice in Settings › Preferences; the Liste | Calendrier switch is for this visit. */
@@ -80,8 +86,7 @@ export class NutritionCalendar {
     inject(DestroyRef).onDestroy(() => {
       if (this.embedded && this.editor.draft.savedAt) forgetDayWindowPlan(this.route.snapshot.paramMap.get('id'));
     });
-    const library = inject(TeamLibraryService);
-    this.editor.draft.libraryLocked = (plan) => library.locked(plan);
+    this.editor.draft.libraryLocked = (plan) => this.library.locked(plan);
     this.editor.draft.clientDaysKept = (saved) => this.takeClientDays(saved?.mealDays);
     this.editor.draft.serverTotals = (saved) => this.takeServerTotals(saved?.mealDays);
     // Saved meanwhile elsewhere: the same message as the workout editor, with « Recharger » (never overwritten).
@@ -483,5 +488,61 @@ export class NutritionCalendar {
     this.editor.durationWeeks = this.editor.days.length % 7 ? 0 : this.weekCount;
     this.editor.selectDay(this.editor.days[Math.min(index, this.editor.days.length - 1)]);
     this.renumber();
+  }
+
+  // ---------- « Supprimer ce plan » / « Retirer ce plan » au bas de « Modifier » (2026-12-30) ----------
+
+  /** The window open over the editor (PlanDeleteDialogsComponent), or null. */
+  deleteRequest: PlanDeleteRequest | null = null;
+
+  /**
+   * A plan saved on the server that the coach may change: in the library, one an assistant may delete (team library);
+   * a client's plan, always (the window then offers « Arrêter aujourd'hui » once the client followed it).
+   */
+  get canDeletePlan(): boolean {
+    const draft = this.editor.draft;
+    if (!draft.currentPlanId || draft.readOnly || draft.loadFailed || draft.gone || this.embedded) return false;
+    return this.editor.clientMode.active || this.library.removable({ authorId: draft.authorId });
+  }
+
+  /** « Modifier » closes (nothing of it is saved) and the delete or remove window opens. */
+  askDeletePlan(): void {
+    const id = this.editor.draft.currentPlanId;
+    if (!id || !this.canDeletePlan) return;
+    this.editor.planEditOpen = false;
+    const client = this.editor.clientMode;
+    const name = this.editor.planName || '';
+    const days = this.editor.days || [];
+    this.deleteRequest = {
+      kind: 'NUTRITION',
+      id,
+      name,
+      client: client.active
+        ? {
+            name: client.clientName,
+            item: clientPlanItem({
+              id,
+              name,
+              startDate: client.startDate,
+              endDate: client.endDate || this.editor.draft.savedEnd,
+              stoppedAt: this.editor.draft.stoppedAt,
+              totalDays: days.length,
+              doneDays: days.filter((day) => mealDayActive(day)).length,
+            }),
+          }
+        : null,
+      send: () => this.nutrition.deleteNutritionPlan(id, true),
+    };
+  }
+
+  /** Deleted, removed or stopped today: the lists forget it and the coach goes back where they came from. */
+  planGone(how: PlanGone): void {
+    const id = this.deleteRequest?.id;
+    this.deleteRequest = null;
+    if (id && how === 'deleted') forgetCachedNutritionPlan(id);
+    const clientId = this.editor.clientMode.clientId;
+    if (clientId) this.editor.draft.forgetClientCache(clientId);
+    this.editor.draft.markGone();
+    this.editor.goBack();
   }
 }

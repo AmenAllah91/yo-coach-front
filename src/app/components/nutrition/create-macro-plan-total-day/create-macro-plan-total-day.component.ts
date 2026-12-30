@@ -39,10 +39,11 @@ import { ScaleCaloriesDialogComponent } from '../scale-calories/scale-calories-d
 import { ModalAssignToclientComponent } from '../../clients/modal-assign-toclient/modal-assign-toclient.component';
 import { goBackInApp } from '../../../service/back-navigation.service';
 
+import { PlanDeleteDialogsComponent } from '@shared/components/plan-delete-dialogs/plan-delete-dialogs.component';
 @Component({
   selector: 'app-create-macro-plan-total-day',
   standalone: true,
-  imports: [NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
+  imports: [PlanDeleteDialogsComponent, NutritionCopiesComponent, MacroChartComponent, ProgramStructureRailComponent, ProgramCalendarComponent, DayWindowHeadComponent, DayWindowFootComponent, ViewSwitchComponent,
     ScaleCaloriesDialogComponent,
     FeatherModule,
     NgForOf,
