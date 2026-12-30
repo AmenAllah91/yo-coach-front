@@ -8744,6 +8744,7 @@
     "SEE_WEBSITE": "See my website",
     "WRITING": "Fenko is writing…",
     "FULL": "This conversation is long: start a new one.",
+    "EXPIRED": "You are back after a long pause: this conversation is closed. Start a new one, Fenko remembers what it knows about you.",
     "PLACEHOLDER": "Write to Fenko…",
     "ADD_PHOTOS": "Add photos (logo, your photo…)",
     "REMOVE_PHOTO": "Remove the photo",
