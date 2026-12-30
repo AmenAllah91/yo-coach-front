@@ -413,7 +413,7 @@
 
 .nutrition-type-modal,
 .import-nutrition-modal {
-  width: min(720px, calc(100vw - 48px));
+  width: min(720px, calc(100vw - var(--yc-menu-w, 0px) - 48px));
   background: light-dark(#ffffff, #121e32);
   border-radius: 18px;
   box-shadow: 0 26px 80px rgba(15, 23, 42, 0.22);
@@ -1504,7 +1504,7 @@
 }
 
 .nutrition-type-modal {
-  width: min(760px, calc(100vw - 48px)) !important;
+  width: min(760px, calc(100vw - var(--yc-menu-w, 0px) - 48px)) !important;
   background: light-dark(#ffffff, #121e32) !important;
   border-radius: 10px !important;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28) !important;

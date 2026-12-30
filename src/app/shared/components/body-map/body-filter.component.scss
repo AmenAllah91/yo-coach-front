@@ -6,7 +6,7 @@
 }
 .bf-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); }
 .bf-window {
-  position: relative; width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  position: relative; width: min(720px, calc(100vw - var(--yc-menu-w, 0px) - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
   background: light-dark(#fff, #152137); color: light-dark(#111827, #e5e7eb); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
 }
 .bf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 8px; }
