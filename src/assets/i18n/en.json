@@ -8772,7 +8772,7 @@
     "ERROR_TOO_LONG": "This message is too long (2,000 characters at most).",
     "TEXT_CUT": "Text cut at {{max}} characters. For a longer text, add it as a file (PDF or Word).",
     "TEXT_LENGTH": "{{count}} of {{max}} characters",
-    "ERROR_BUSY": "Fenko is still writing its answer.",
+    "ERROR_BUSY": "Fenko is still writing an answer. Wait until it is finished.",
     "ERROR_GENERIC": "Something went wrong. Try again.",
     "ERROR_SLOW": "Fenko is taking a while. Open this conversation again in a moment.",
     "CARD_TITLE": "Your assistant, right inside YoCoach",
@@ -8837,7 +8837,7 @@
     "SUGGEST_FILE": "Copy this file into YoCoach",
     "SUGGEST_BRANDING": "Choose the colors of my app",
     "SUGGEST_CONTACT_FORM": "Create my contact form",
-    "MESSAGE_PRICE": "Each message: {{count}} credits",
+    "MESSAGE_PRICE": "Each message: {{count}} credits (a few more for a very long answer)",
     "PRICES_LINK": "Prices",
     "PRICE_MESSAGE": "A message",
     "PRICE_PROGRAM": "A program or a meal plan",
@@ -8983,7 +8983,8 @@
     "SUGGEST_CREATE_PROGRAM": "Create a {{weeks}}-week workout program, 3 workouts a week, for ",
     "SUGGEST_CREATE_PROGRAM_ONE": "Create a 1-week workout program, 3 workouts a week, for ",
     "GUIDES_TEXT": "We show you where to click, step by step",
-    "GUIDES_FREE": "Free"
+    "GUIDES_FREE": "Free",
+    "CREDITS_OWED": "A pack was refunded after it was used: you owe {{count}} credits. Your next pack pays them first."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Last visit",

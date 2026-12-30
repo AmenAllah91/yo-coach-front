@@ -32,6 +32,8 @@ export interface YoMateStatus {
   firstTime?: boolean;
   /** The coach accepted that Fenko sends what it needs to the AI provider (audit 2026-12-28); false: asked first. */
   agreed?: boolean;
+  /** 2026-12-30: credits owed after a pack taken back (refunded or disputed); the next pack pays them first. */
+  owed?: number;
 }
 
 export interface YoMatePhoto {

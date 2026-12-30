@@ -8773,7 +8773,7 @@
     "ERROR_TOO_LONG": "هذه الرسالة طويلة جدًا (2000 حرف كحد أقصى).",
     "TEXT_CUT": "تم قصّ النص عند {{max}} حرف. لنص أطول، أضِفه كملف (PDF أو Word).",
     "TEXT_LENGTH": "{{count}} من {{max}} حرف",
-    "ERROR_BUSY": "Fenko ما زال يكتب رده.",
+    "ERROR_BUSY": "لا يزال Fenko يكتب ردًا. انتظر حتى ينتهي.",
     "ERROR_GENERIC": "حدث خطأ ما. حاول مرة أخرى.",
     "ERROR_SLOW": "Fenko يستغرق وقتًا. افتح هذه المحادثة مرة أخرى بعد قليل.",
     "CARD_TITLE": "مساعدك، داخل YoCoach مباشرة",
@@ -8838,7 +8838,7 @@
     "SUGGEST_FILE": "انسخ هذا الملف إلى YoCoach",
     "SUGGEST_BRANDING": "اختر ألوان تطبيقي",
     "SUGGEST_CONTACT_FORM": "أنشئ نموذج الاتصال الخاص بي",
-    "MESSAGE_PRICE": "كل رسالة: {{count}} رصيد",
+    "MESSAGE_PRICE": "كل رسالة: {{count}} رصيد (أكثر قليلًا للرد الطويل جدًا)",
     "PRICES_LINK": "الأسعار",
     "PRICE_MESSAGE": "رسالة",
     "PRICE_PROGRAM": "برنامج أو خطة وجبات",
@@ -8984,7 +8984,8 @@
     "SUGGEST_CREATE_PROGRAM": "أنشئ لي برنامجًا تدريبيًا (عدد الأسابيع: {{weeks}})، 3 حصص في الأسبوع، لـ ",
     "SUGGEST_CREATE_PROGRAM_ONE": "أنشئ لي برنامجًا تدريبيًا لمدة أسبوع واحد، 3 حصص في الأسبوع، لـ ",
     "GUIDES_TEXT": "نريك أين تضغط، خطوة بخطوة",
-    "GUIDES_FREE": "مجاني"
+    "GUIDES_FREE": "مجاني",
+    "CREDITS_OWED": "تم استرداد باقة بعد استخدامها: عليك {{count}} رصيد. باقتك القادمة تسددها أولًا."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "آخر زيارة",

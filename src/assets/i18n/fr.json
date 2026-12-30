@@ -8772,7 +8772,7 @@
     "ERROR_TOO_LONG": "Ce message est trop long (2 000 caractères au plus).",
     "TEXT_CUT": "Texte coupé à {{max}} caractères. Pour un texte plus long, ajoutez-le en fichier (PDF ou Word).",
     "TEXT_LENGTH": "{{count}} caractères sur {{max}}",
-    "ERROR_BUSY": "Fenko écrit encore sa réponse.",
+    "ERROR_BUSY": "Fenko écrit encore une réponse. Attendez qu'elle soit finie.",
     "ERROR_GENERIC": "Quelque chose n'a pas marché. Réessayez.",
     "ERROR_SLOW": "Fenko met du temps à répondre. Rouvrez cette conversation dans un moment.",
     "CARD_TITLE": "Votre assistant, directement dans YoCoach",
@@ -8837,7 +8837,7 @@
     "SUGGEST_FILE": "Recopie ce fichier dans YoCoach",
     "SUGGEST_BRANDING": "Choisis les couleurs de mon app",
     "SUGGEST_CONTACT_FORM": "Crée mon formulaire de contact",
-    "MESSAGE_PRICE": "Chaque message : {{count}} crédits",
+    "MESSAGE_PRICE": "Chaque message : {{count}} crédits (un peu plus pour une très longue réponse)",
     "PRICES_LINK": "Tarifs",
     "PRICE_MESSAGE": "Un message",
     "PRICE_PROGRAM": "Un programme ou un plan de repas",
@@ -8983,7 +8983,8 @@
     "SUGGEST_CREATE_PROGRAM": "Crée-moi un programme d'entraînement de {{weeks}} semaines, 3 séances par semaine, pour ",
     "SUGGEST_CREATE_PROGRAM_ONE": "Crée-moi un programme d'entraînement d'une semaine, 3 séances par semaine, pour ",
     "GUIDES_TEXT": "On vous montre où cliquer, pas à pas",
-    "GUIDES_FREE": "Gratuit"
+    "GUIDES_FREE": "Gratuit",
+    "CREDITS_OWED": "Un pack a été remboursé après avoir été utilisé : vous devez {{count}} crédits. Le prochain pack les paie d'abord."
   },
   "ADMIN_ACTIVITY": {
     "LAST_VISIT": "Dernière visite",
