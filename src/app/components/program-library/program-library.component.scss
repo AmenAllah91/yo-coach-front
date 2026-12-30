@@ -2277,7 +2277,7 @@
 }
 
 .workout-type-modal {
-  width: min(720px, calc(100vw - 48px)) !important;
+  width: min(720px, calc(100vw - var(--yc-menu-w, 0px) - 48px)) !important;
   background: light-dark(#ffffff, #121e32) !important;
   border-radius: 8px !important;
   box-shadow: 0 22px 55px rgba(15, 23, 42, 0.22) !important;
@@ -2392,7 +2392,7 @@
 
 /* Import file modal like CAP */
 .import-workout-modal {
-  width: min(840px, calc(100vw - 48px)) !important;
+  width: min(840px, calc(100vw - var(--yc-menu-w, 0px) - 48px)) !important;
   max-height: min(86vh, 790px) !important;
   background: light-dark(#ffffff, #121e32) !important;
   border-radius: 18px !important;

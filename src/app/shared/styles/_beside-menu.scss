@@ -1,0 +1,123 @@
+/*
+ * Windows centred beside the menu (2026-12-30).
+ *
+ * On a computer the menu stays on the left (15rem open, 4rem folded to icons): a window centred on the whole screen
+ * sat against the menu with a large gap on the right. The page the coach looks at is the part beside the menu, so the
+ * windows are centred there. The grey of a window still covers the menu.
+ *
+ * --yc-menu-w: the width the menu takes, from the classes main-layout puts on <html>; 0 on a tablet or a phone (the
+ * menu opens over the page there) and on the pages without the menu.
+ *
+ * How: the full-screen layer of each window gets a transparent border as wide as the menu on the menu's side. Its
+ * background (the grey) is painted under that border, so it still covers the menu; what the layer centres (flex, grid,
+ * margin auto) is centred in the rest. A window placed by hand (the day window of a program) uses the variable itself.
+ *
+ * A new window: add its full-screen layer below (the element that centres the window, with position: fixed).
+ */
+:root {
+  --yc-menu-w: 0px;
+}
+
+@media (min-width: 1024px) {
+  html.yc-menu-open {
+    --yc-menu-w: 15rem;
+  }
+
+  html.yc-menu-rail {
+    --yc-menu-w: 4rem;
+  }
+
+  html:is(.yc-menu-open, .yc-menu-rail) :is(
+    /* Libraries: Bootstrap / ng-bootstrap, SweetAlert2. */
+    .modal,
+    .swal2-container,
+    /* Shared windows. */
+    .modal-overlay,
+    .modal-backdrop,
+    .bx-backdrop,
+    .pay-overlay,
+    .cd-backdrop,
+    .ydd-backdrop,
+    .rp-backdrop,
+    .po-backdrop,
+    .pfv-backdrop,
+    .sd-overlay,
+    .cp-modal-backdrop,
+    .ed,
+    app-copy-days-modal .cd,
+    app-body-filter,
+    .session-expired,
+    .notice-backdrop,
+    .csd-backdrop,
+    .fw-backdrop,
+    .lc-backdrop,
+    .fg-backdrop,
+    .yc-sheet-backdrop,
+    /* Clients and the client's profile. */
+    .acm-overlay,
+    .am-backdrop,
+    .swap-backdrop,
+    .assign-modal-overlay,
+    .assign-overlay,
+    .activity-modal-backdrop,
+    .nutrition-report-backdrop,
+    .tasks-modal-backdrop,
+    .change-dates-backdrop,
+    .pc-modal-backdrop,
+    .pc-confirm-modal,
+    .workout-plan-type-backdrop,
+    .client-workout-create-backdrop,
+    .profile-file-import-backdrop,
+    .upload-file-modal-backdrop,
+    .cap-backdrop,
+    .measurement-modal-backdrop,
+    .cmp-backdrop,
+    .pp-modal-backdrop,
+    /* Messages. */
+    .chat-modal-overlay,
+    .cm-overlay,
+    .am-overlay,
+    .image-preview-backdrop,
+    /* Questionnaires. */
+    .ckm-backdrop,
+    .ckc,
+    .ckp-zoom,
+    .cwe-backdrop,
+    .cf-backdrop,
+    .validation-modal,
+    .starter-modal,
+    .client-preview-modal,
+    app-create-form .fb-modal,
+    /* Programs and the exercises. */
+    .workout-type-overlay,
+    .import-workout-overlay,
+    .file-preview-overlay,
+    .workout-create-backdrop,
+    .exercise-preview-backdrop,
+    .copies-window-backdrop,
+    .tp-backdrop,
+    .wkex-history,
+    .exinfo,
+    .np-modal,
+    .duration-confirm,
+    /* Nutrition. */
+    .nutrition-type-overlay,
+    .import-nutrition-overlay,
+    .np-rename-modal,
+    .pe-dialog,
+    .afm,
+    .mtp,
+    .scd,
+    .rg-modal,
+    .fs-overlay,
+    .meal-modal,
+    /* Settings, profile, site, referral, admin. */
+    .delete-account-modal-backdrop,
+    .invoice-modal-backdrop,
+    .wz,
+    app-referral .overlay,
+    .ic-overlay
+  ) {
+    border-inline-start: var(--yc-menu-w) solid transparent !important;
+  }
+}
