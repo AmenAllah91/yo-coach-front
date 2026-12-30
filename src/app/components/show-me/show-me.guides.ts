@@ -19,6 +19,13 @@ export const SHOW_ME_THEMES: ShowMeThemeInfo[] = [
   { id: 'account', title: { fr: 'Mon abonnement et Fenko', en: 'My subscription and Fenko', ar: 'اشتراكي وFenko' } },
 ];
 
+/** 2026-12-30: said when the page has no client yet (its empty list), with the guide to invite one. */
+const NO_CLIENT = {
+  fr: 'Vous n’avez pas encore de client. Commencez par en inviter un.',
+  en: 'You have no client yet. Start by inviting one.',
+  ar: 'ليس لديك أي عميل بعد. ابدأ بدعوة عميل.',
+};
+
 /** Choosing the client on the list: left out when the guide is shown for one client. */
 const PICK_CLIENT = {
   target: 'clients.row',
@@ -29,6 +36,7 @@ const PICK_CLIENT = {
     en: 'Click the client’s row.',
     ar: 'انقر على سطر العميل.',
   },
+  empty: { text: NO_CLIENT, guide: 'invite-client' },
 };
 
 /** The end of « Assigner » in the window shared by programs and nutrition plans. */
@@ -95,6 +103,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'invite-client',
     theme: 'clients',
     route: '/clients',
+    pages: ['/coach-dashboard', '/calendar'],
     ownerOnly: true,
     words: 'inviter invitation ajouter nouveau client inscrire inscription email lien rejoindre application '
       + 'invite add new client sign up join email link app دعوه دعوة ادعو اضافه اضيف عميل جديد تسجيل رابط بريد',
@@ -557,6 +566,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-program',
     theme: 'workout',
     route: '/clients',
+    pages: ['/workout/program-library'],
     team: { module: 'TRAINING' },
     clientTab: 'workouts',
     words: 'assigner donner attribuer affecter programme entrainement client commencer date assign give workout program '
@@ -594,6 +604,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           fr: 'Choisissez le programme dans la liste.',
           en: 'Choose the program in the list.',
           ar: 'اختر البرنامج من القائمة.',
+        },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de programme d’entraînement. Créez-en un d’abord, puis revenez l’assigner.',
+            en: 'You have no workout program yet. Create one first, then come back to assign it.',
+            ar: 'ليس لديك أي برنامج تدريبي بعد. أنشئ برنامجًا أولًا، ثم عد لإسناده.',
+          },
+          guide: 'create-program',
         },
       },
       ...ASSIGN_WHEN_AND_CONFIRM,
@@ -674,6 +692,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Choose the client.',
           ar: 'اختر العميل.',
         },
+        empty: { text: NO_CLIENT, guide: 'invite-client' },
       },
       {
         target: 'cal.day',
@@ -823,6 +842,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-meal-plan',
     theme: 'nutrition',
     route: '/clients',
+    pages: ['/nutrition/plans'],
     team: { module: 'NUTRITION' },
     clientTab: 'nutrition',
     words: 'assigner donner attribuer plan nutrition alimentaire repas client assign give meal nutrition plan client diet '
@@ -860,6 +880,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           fr: 'Choisissez le plan dans la liste.',
           en: 'Choose the plan in the list.',
           ar: 'اختر الخطة من القائمة.',
+        },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de plan nutrition. Créez-en un d’abord, puis revenez l’assigner.',
+            en: 'You have no nutrition plan yet. Create one first, then come back to assign it.',
+            ar: 'ليس لديك أي خطة غذائية بعد. أنشئ خطة أولًا، ثم عد لإسنادها.',
+          },
+          guide: 'create-meal-plan',
         },
       },
       ...ASSIGN_WHEN_AND_CONFIRM,
@@ -1073,6 +1101,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'send-questionnaire',
     theme: 'questionnaires',
     route: '/clients',
+    pages: ['/forms', '/forms/manage-checkins'],
     plan: 'feature.checkins',
     team: { module: 'TRACKING' },
     clientTab: 'checkins',
@@ -1108,6 +1137,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Choose the check-in.',
           ar: 'اختر الاستبيان.',
         },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de questionnaire. Créez-en un d’abord, puis revenez l’envoyer.',
+            en: 'You have no check-in yet. Create one first, then come back to send it.',
+            ar: 'ليس لديك أي استبيان بعد. أنشئ استبيانًا أولًا، ثم عد لإرساله.',
+          },
+          guide: 'create-questionnaire',
+        },
       },
       {
         target: 'checkin.when',
@@ -1133,6 +1170,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'review-answers',
     theme: 'questionnaires',
     route: '/forms/manage-checkins',
+    pages: ['/forms'],
     plan: 'feature.checkins',
     team: { module: 'TRACKING' },
     words: 'relire reponses questionnaire check in bilan commentaire feedback lire repondre review answers read comment '
@@ -1159,6 +1197,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           fr: 'Cliquez sur {CHK_REVIEW} à côté d’une réponse.',
           en: 'Click {CHK_REVIEW} next to an answer.',
           ar: 'انقر على {CHK_REVIEW} بجانب إجابة.',
+        },
+        empty: {
+          text: {
+            fr: 'Rien à relire pour l’instant : les réponses arrivent ici quand un client remplit un questionnaire.',
+            en: 'Nothing to review for now: answers arrive here when a client fills in a check-in.',
+            ar: 'لا شيء للمراجعة الآن: تصل الإجابات هنا عندما يملأ عميل استبيانًا.',
+          },
+          guide: 'send-questionnaire',
         },
       },
       {

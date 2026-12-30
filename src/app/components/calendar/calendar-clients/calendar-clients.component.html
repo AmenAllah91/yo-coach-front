@@ -131,7 +131,7 @@
             <line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line>
           </svg>
         </span>
-        <h2 class="select-client-state__title">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
+        <h2 class="select-client-state__title" data-guide-empty="cal.client">{{ 'CALENDAR_EMPTY_TITLE' | translate }}</h2>
         <p class="empty-calendar__text">{{ 'CALENDAR_EMPTY_TEXT' | translate }}</p>
         <button type="button" class="empty-calendar__button" (click)="showAddClient = true">+ {{ 'ADD_CLIENT' | translate }}</button>
         <app-show-me-hint guide="invite-client"></app-show-me-hint>

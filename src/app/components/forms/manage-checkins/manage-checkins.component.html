@@ -313,7 +313,7 @@
             <button type="button" class="notice-link empty-link" (click)="clearFilters()">{{ 'CHK_CLEAR_FILTERS' | translate }}</button>
           </ng-container>
           <ng-template #noFilterTpl>
-            <h3 class="empty-title">{{ ('CHK_EMPTY_' + activeTab.toUpperCase()) | translate }}</h3>
+            <h3 class="empty-title" [attr.data-guide-empty]="activeTab === 'to_review' ? 'answers.review' : null">{{ ('CHK_EMPTY_' + activeTab.toUpperCase()) | translate }}</h3>
             <p class="empty-subtitle">{{ ('CHK_EMPTY_' + activeTab.toUpperCase() + '_HINT') | translate }}</p>
             <a *ngIf="activeTab === 'pending'" routerLink="/forms" class="notice-link empty-link">{{ 'CHK_GO_TEMPLATES' | translate }}</a>
           </ng-template>

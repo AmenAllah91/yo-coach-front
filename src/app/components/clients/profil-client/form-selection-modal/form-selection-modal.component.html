@@ -78,7 +78,7 @@
         </ng-container>
 
         <ng-template #noForms>
-          <div class="select-program-empty">{{ 'NO_FORMS_FOUND' | translate }}</div>
+          <div class="select-program-empty" [attr.data-guide-empty]="searchTerm.trim() ? null : 'checkin.pick'">{{ 'NO_FORMS_FOUND' | translate }}</div>
         </ng-template>
       </ng-container>
 

@@ -16,6 +16,7 @@ import { ShowMeService } from './show-me.service';
 import { ShowMePanelComponent } from './show-me-panel.component';
 import { ShowMeTourComponent } from './show-me-tour.component';
 import { ShowMeHintComponent } from './show-me-hint.component';
+import { ShowMeSpotsComponent } from './show-me-spots.component';
 import { EmptyStateComponent } from 'app/shared/components/empty-state/empty-state.component';
 
 @Component({ standalone: true, template: '' })
@@ -66,6 +67,9 @@ describe('« Montre-moi » (guides of the site)', () => {
           { path: 'chat', component: BlankComponent },
           { path: 'configuration', component: BlankComponent },
           { path: 'websites/create', component: BlankComponent },
+          { path: 'forms', component: BlankComponent },
+          { path: 'clients/profil-client/:id', component: BlankComponent },
+          { path: 'workout/program-library', component: BlankComponent },
         ]),
         { provide: YoMateService, useValue: fenko },
         {
@@ -317,7 +321,8 @@ describe('« Montre-moi » (guides of the site)', () => {
       await frames();
       expect(show.tour()?.steps[show.tour()!.index].target).toBe('invite.send');
       win.querySelector<HTMLElement>('.label')!.click();
-      await frames(400);
+      // 2026-12-30: the click that saves ends the guide once no red message came.
+      await frames(1700);
       expect(show.tour()?.finished).toBeTrue();
     });
 
@@ -330,7 +335,7 @@ describe('« Montre-moi » (guides of the site)', () => {
       await frames(700);
       expect(show.tour()?.index).toBe(4);
       copy.click();
-      await frames(400);
+      await frames(1700);
       expect(show.tour()?.finished).toBeTrue();
     });
 
@@ -408,6 +413,187 @@ describe('« Montre-moi » (guides of the site)', () => {
       expect(show.tour()).toBeNull();
       expect(show.panelOpen()).toBeTrue();
       expect(show.notHere()).toBeTrue();
+    });
+  });
+
+  describe('« Sur cette page » (2026-12-30)', () => {
+    let panel: ComponentFixture<ShowMePanelComponent>;
+    let spots: ComponentFixture<ShowMeSpotsComponent>;
+    let tour: ComponentFixture<ShowMeTourComponent>;
+
+    beforeEach(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 16));
+      spyOn(window, 'cancelAnimationFrame').and.callFake((id: number) => window.clearTimeout(id));
+      // TestBed takes the earlier roots (div[id^=root]) out of the page when it makes the next one: renamed, they stay.
+      panel = TestBed.createComponent(ShowMePanelComponent);
+      panel.autoDetectChanges(true);
+      (panel.nativeElement as HTMLElement).id = 'kept-panel';
+      spots = TestBed.createComponent(ShowMeSpotsComponent);
+      spots.autoDetectChanges(true);
+      (spots.nativeElement as HTMLElement).id = 'kept-spots';
+      tour = TestBed.createComponent(ShowMeTourComponent);
+      tour.autoDetectChanges(true);
+      for (const route of ['/clients', '/forms', '/forms/manage-checkins', '/chat', '/workout/program-library']) put(`<a data-guide="menu:${route}" style="position:fixed;left:0;top:${route.length * 9}px;width:80px;height:24px">menu</a>`);
+    });
+
+    afterEach(() => {
+      (panel.nativeElement as HTMLElement).remove();
+      (spots.nativeElement as HTMLElement).remove();
+    });
+
+    const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent ?? '';
+    const items = () => Array.from((panel.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.gp-item--here'));
+    const titles = () => items().map((el) => `${el.querySelector('.gp-num')?.textContent?.trim()} ${el.querySelector('.gp-item-title')?.textContent?.trim()}`);
+
+    it('lists the guides of the page first, numbered, and folds every other guide', async () => {
+      await router.navigateByUrl('/forms');
+      await show.openPanel();
+      await frames();
+      expect(titles()).toEqual([
+        '1 Créer un questionnaire', '2 Envoyer un questionnaire à un client', '3 Relire les réponses d’un client',
+      ]);
+      expect((panel.nativeElement as HTMLElement).querySelector('.gp-all')?.getAttribute('aria-expanded')).toBe('false');
+      expect((panel.nativeElement as HTMLElement).querySelectorAll('.gp-theme').length).toBe(1);
+    });
+
+    it('a page without guide shows every guide, as before', async () => {
+      await router.navigateByUrl('/chat');
+      await show.openPanel();
+      await frames();
+      expect(items().length).toBe(2);
+      await router.navigateByUrl('/coach-dashboard');
+      show.closePanel();
+      await router.navigateByUrl('/configuration?tab=nothing-here');
+      await show.openPanel();
+      await frames();
+      expect(items().length).toBe(0);
+      expect((panel.nativeElement as HTMLElement).querySelectorAll('.gp-theme').length).toBeGreaterThan(2);
+    });
+
+    it('on a client\'s page, the guide starts for this client, without choosing the client', async () => {
+      await router.navigateByUrl('/clients/profil-client/42?tab=checkins');
+      await show.openPanel();
+      await frames();
+      expect(items()[0].textContent).toContain('Envoyer un questionnaire à un client');
+      items()[0].click();
+      await frames();
+      expect(text(panel)).not.toContain('Dans le menu');
+      (panel.nativeElement as HTMLElement).querySelector<HTMLElement>('.gp-primary')!.click();
+      await frames();
+      expect(show.tour()?.clientId).toBe('42');
+      expect(show.tour()?.source).toBe('here');
+      expect(show.tour()?.steps.some((s) => s.pickClient || s.menu)).toBeFalse();
+    });
+
+    it('« Voir sur la page »: a numbered dot on each button where a guide starts; a click starts it there', async () => {
+      await router.navigateByUrl('/forms');
+      const create = put('<button data-guide="forms.create" style="position:fixed;left:400px;top:200px;width:160px;height:40px">Créer</button>');
+      await show.openPanel();
+      await frames();
+      (panel.nativeElement as HTMLElement).querySelector<HTMLElement>('.gp-spots')!.click();
+      await frames(500);
+      expect(show.panelOpen()).toBeFalse();
+      const dots = Array.from((spots.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.sp-dot'));
+      // 1 on « Créer »; 2 (Envoyer…) and the answers start in the menu: their dots go on the menu entries.
+      expect(dots.map((d) => d.textContent?.trim())).toContain('1');
+      const one = dots.find((d) => d.textContent?.trim() === '1')!.getBoundingClientRect();
+      const b = create.getBoundingClientRect();
+      expect(Math.abs(one.top - (b.top - 10))).toBeLessThan(3);
+      expect(one.left).toBeGreaterThan(b.left);
+      dots.find((d) => d.textContent?.trim() === '1')!.click();
+      await frames();
+      expect(show.tour()?.guide.id).toBe('create-questionnaire');
+      expect(show.tour()?.source).toBe('here');
+      expect(show.spots()).toBeFalse();
+    });
+
+    it('the guide under the mouse in the list lights its button up on the page, unless the list covers it', async () => {
+      await router.navigateByUrl('/forms');
+      const create = put('<button data-guide="forms.create" style="position:fixed;left:300px;top:400px;width:160px;height:40px">Créer</button>');
+      await show.openPanel();
+      await frames();
+      items()[0].dispatchEvent(new MouseEvent('mouseenter'));
+      await frames(500);
+      const frameEl = (spots.nativeElement as HTMLElement).querySelector<HTMLElement>('.sp-frame')!;
+      expect(frameEl.style.opacity).toBe('1');
+      expect(frameEl.getBoundingClientRect().left).toBeLessThan(create.getBoundingClientRect().left);
+      items()[0].dispatchEvent(new MouseEvent('mouseleave'));
+      await frames();
+      expect((spots.nativeElement as HTMLElement).querySelector('.sp-frame')).toBeNull();
+    });
+  });
+
+  describe('a guide that would get stuck (2026-12-30)', () => {
+    let fixture: ComponentFixture<ShowMeTourComponent>;
+
+    beforeEach(() => {
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 16));
+      spyOn(window, 'cancelAnimationFrame').and.callFake((id: number) => window.clearTimeout(id));
+      fixture = TestBed.createComponent(ShowMeTourComponent);
+      fixture.autoDetectChanges(true);
+    });
+
+    const bubble = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.sm-bubble');
+
+    beforeEach(() => {
+      put('<a data-guide="menu:/clients" style="position:fixed;left:0;top:340px;width:80px;height:30px">Clients</a>');
+    });
+
+    it('nothing to choose yet: says what is missing and offers the guide that makes it', async () => {
+      put('<a data-guide="menu:/workout/program-library" style="position:fixed;left:0;top:300px;width:80px;height:30px">Programmes</a>');
+      put('<button data-guide="client.assign-workout" style="position:fixed;left:200px;top:150px;width:140px;height:40px">Assigner</button>');
+      await show.show('assign-program', '42');
+      await frames();
+      (document.querySelector('[data-guide="client.assign-workout"]') as HTMLElement).click();
+      await frames(400);
+      expect(show.tour()?.index).toBe(1);
+      put('<ul style="position:fixed;left:200px;top:250px;width:300px"><li data-guide-empty="assign.program" style="height:30px">Aucun programme</li></ul>');
+      await frames(200);
+      expect(bubble()?.textContent).toContain('pas encore de programme d’entraînement');
+      expect(bubble()?.querySelector('.sm-warn')).toBeNull();
+      const start = Array.from(bubble()!.querySelectorAll<HTMLElement>('.sm-next')).find((b) => b.textContent?.includes('SHOW_ME.PAGE_HINT'))!;
+      start.click();
+      await frames();
+      expect(show.tour()?.guide.id).toBe('create-program');
+    });
+
+    it('the click that saves: « C\'est fait ! » only when no red message comes', async () => {
+      await router.navigateByUrl('/clients');
+      put('<button data-guide="clients.invite" style="position:fixed;left:200px;top:150px;width:140px;height:40px">Inviter</button>');
+      put('<input data-guide="invite.email" style="position:fixed;left:200px;top:220px;width:140px;height:30px">');
+      const send = put('<button data-guide="invite.send" style="position:fixed;left:200px;top:280px;width:140px;height:40px">Envoyer</button>');
+      await show.show('invite-client');
+      show.goTo(2);
+      await frames();
+      send.click();
+      await frames(150);
+      put('<div class="toast toast-error" style="position:fixed;right:10px;top:10px;width:200px;height:40px">Erreur</div>');
+      await frames(500);
+      expect(show.tour()?.finished).toBeFalse();
+      expect(bubble()?.querySelector('.sm-warn')).not.toBeNull();
+      // Fixed, clicked again: no new red message → done.
+      send.click();
+      await frames(1700);
+      expect(show.tour()?.finished).toBeTrue();
+    });
+
+    it('keeps the guide on screen in the tab, to take it back after a reload, and forgets it at the end', async () => {
+      await router.navigateByUrl('/clients');
+      await show.show('invite-client');
+      show.goTo(1);
+      await frames(20);
+      const kept = JSON.parse(sessionStorage.getItem('yc-show-me-tour') ?? 'null');
+      expect(kept?.guide).toBe('invite-client');
+      expect(kept?.index).toBe(1);
+      expect(kept?.from).toBe('/clients');
+      show.quit();
+      await frames(50);
+      expect(sessionStorage.getItem('yc-show-me-tour')).toBeNull();
+      // After the reload: back at its step, without a new start for the admin.
+      await (show as unknown as { restore(k: object): Promise<void> }).restore({ ...kept, at: Date.now() });
+      expect(show.tour()?.guide.id).toBe('invite-client');
+      expect(show.tour()?.index).toBe(1);
+      expect(show.tour()?.run).toBe(kept.run);
     });
   });
 

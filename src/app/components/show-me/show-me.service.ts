@@ -9,7 +9,9 @@ import { CoachSubscriptionStateService, featureLocked } from 'app/service/coach-
 import { environment } from '@env/environment';
 import { ROUTES } from 'app/template/layout/sidebar/sidebar-items';
 import type { ShowMeGuide, ShowMeLang, ShowMeNeed, ShowMeSource, ShowMeText, ShowMeThemeInfo, ShowMeTour, ShowMeTourStep } from './show-me.model';
-import { type ShowMeHere, fillLabels, guideOpen, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps } from './show-me.rules';
+import {
+  type ShowMeHere, clientOfPage, fillLabels, guideOpen, guidesOfPage, menuTitles, pathOf, searchGuides, showMeLang, textIn, tourSteps,
+} from './show-me.rules';
 
 /** The number of assistants of the offer (a plan feature with a quantity; 0 = no team). */
 const TEAM_SEATS = 'feature.team_seats';
@@ -19,6 +21,22 @@ export type ShowMeEvent = 'START' | 'STEP' | 'MISSING' | 'DONE' | 'CLOSE';
 
 /** The steps go quietly: no loader, no red message (a lost step only makes a figure of the admin lower). */
 const QUIET = new HttpHeaders({ 'X-Skip-Toast': 'true', 'X-Skip-Loader': 'true' });
+
+/** 2026-12-30: the guide on screen, kept in the tab to take it back after a reload of the page (for 30 minutes). */
+const KEPT = 'yc-show-me-tour';
+const KEPT_MS = 30 * 60 * 1000;
+/** A moment after a reload: the left menu, the switches and the coach's offer are there to say whether it still can be done. */
+const RESTORE_MS = 900;
+
+interface KeptTour {
+  guide: string;
+  index: number;
+  clientId?: string;
+  run?: string;
+  source?: ShowMeSource;
+  from?: string;
+  at: number;
+}
 
 /**
  * « Montre-moi » (2026-12-28): the written guides of the coach website and the tour that frames each button on the
@@ -49,8 +67,47 @@ export class ShowMeService {
   readonly tour = signal<ShowMeTour | null>(null);
   /** A guide asked (by Fenko...) that this space cannot do: the list says so. */
   readonly notHere = signal(false);
+  /**
+   * 2026-12-30 (« Sur cette page »): numbered dots on the buttons of the page where its guides start (« Voir sur la
+   * page »), and the guide of the list under the mouse, whose button lights up on the page.
+   */
+  readonly spots = signal(false);
+  readonly hovered = signal<string | null>(null);
 
   private loading: Promise<void> | null = null;
+
+  constructor() {
+    const kept = readKept();
+    if (kept) setTimeout(() => void this.restore(kept), RESTORE_MS);
+  }
+
+  /** The guide on screen; kept in the tab step by step, forgotten once it ends or is closed. */
+  private setTour(tour: ShowMeTour | null): void {
+    this.tour.set(tour);
+    keep(tour);
+  }
+
+  /** After a reload of the page: the guide comes back at the step it was at, if it still can be done here. */
+  private async restore(kept: KeptTour): Promise<void> {
+    await this.load();
+    const guide = this.guide(kept.guide);
+    if (this.tour() || !guide || !this.isAvailable(guide)) {
+      if (!this.tour()) keep(null);
+      return;
+    }
+    const steps = tourSteps(guide, { url: kept.from ?? this.router.url, clientId: kept.clientId });
+    if (!steps.length) return;
+    this.setTour({
+      guide,
+      steps,
+      index: Math.max(0, Math.min(kept.index, steps.length - 1)),
+      finished: false,
+      clientId: kept.clientId,
+      run: kept.run,
+      source: kept.source,
+      from: kept.from,
+    });
+  }
 
   load(): Promise<void> {
     this.loading ??= import('./show-me.guides').then((m) => {
@@ -86,9 +143,48 @@ export class ShowMeService {
     return this.translate.instant('SHOW_ME.MENU_ONE', { page: titles[0] ?? '' });
   }
 
-  /** The steps of a guide as the list shows them: from anywhere on the site, through the left menu first. */
+  /**
+   * The steps of a guide as the list shows them, from the page the coach is on (2026-12-30: no « Dans le menu… » for a
+   * guide of this page; on a client's page, the client is already chosen).
+   */
   cardSteps(guide: ShowMeGuide): string[] {
-    return tourSteps(guide, { url: '' }).map((step) => (step.menu ? this.menuText(guide) : this.say(step.text)));
+    const url = this.router.url;
+    return tourSteps(guide, { url, clientId: clientOfPage(url) })
+      .map((step) => (step.menu ? this.menuText(guide) : this.say(step.text)));
+  }
+
+  // ------------------------------------------------------------------ the guides of this page (2026-12-30)
+
+  /** The guides of the page the coach is on that can be done here (« Sur cette page »), in the list's order. */
+  pageGuides(): ShowMeGuide[] {
+    return guidesOfPage(this.available(), this.router.url);
+  }
+
+  /** The name of the page, as the left menu says it (« Questionnaires »); « Fiche client » for a client; else none. */
+  pageName(): string {
+    const url = this.router.url;
+    if (clientOfPage(url)) return this.translate.instant('SHOW_ME.CLIENT_PAGE');
+    const titles = menuTitles(ROUTES, pathOf(url));
+    const key = titles[titles.length - 1];
+    if (key) return this.translate.instant(key);
+    return pathOf(url) === '/configuration' ? this.translate.instant('SETTINGS') : '';
+  }
+
+  /** The marker of the button where the guide starts, from this page (the menu entry when it starts elsewhere). */
+  firstTarget(guide: ShowMeGuide): string | null {
+    const url = this.router.url;
+    return tourSteps(guide, { url, clientId: clientOfPage(url) })[0]?.target ?? null;
+  }
+
+  /** « Voir sur la page »: the list makes room, numbered dots go on the buttons where the page's guides start. */
+  showSpots(): void {
+    this.panelOpen.set(false);
+    this.hovered.set(null);
+    this.spots.set(true);
+  }
+
+  hideSpots(): void {
+    this.spots.set(false);
   }
 
   /**
@@ -157,6 +253,7 @@ export class ShowMeService {
   async openPanel(guideId: string | null = null): Promise<void> {
     await this.load();
     this.fenko.open.set(false);
+    this.spots.set(false);
     this.notHere.set(false);
     this.selected.set(guideId && this.guide(guideId) ? guideId : null);
     this.panelOpen.set(true);
@@ -164,6 +261,7 @@ export class ShowMeService {
 
   closePanel(): void {
     this.panelOpen.set(false);
+    this.hovered.set(null);
   }
 
   // ------------------------------------------------------------------ the tour
@@ -182,8 +280,13 @@ export class ShowMeService {
     }
     this.fenko.open.set(false);
     this.panelOpen.set(false);
-    const forClient = clientId && guide.clientTab ? clientId : undefined;
-    const steps = tourSteps(guide, { url: this.router.url, clientId: forClient });
+    this.hovered.set(null);
+    this.spots.set(false);
+    // 2026-12-30: on a client's page, a guide for one client is for this client (no « choose the client »).
+    const client = clientId ?? clientOfPage(this.router.url);
+    const forClient = client && guide.clientTab ? client : undefined;
+    const from = this.router.url;
+    const steps = tourSteps(guide, { url: from, clientId: forClient });
     if (forClient) {
       await this.router.navigate(['/clients/profil-client', forClient], { queryParams: { tab: guide.clientTab } });
     } else if (!steps[0]?.menu && !guide.anywhere && (guide.noMenu || pathOf(this.router.url) !== pathOf(guide.route))) {
@@ -191,8 +294,8 @@ export class ShowMeService {
     }
     const previous = this.tour();
     if (previous && !previous.finished) this.report(previous, 'CLOSE');
-    const tour: ShowMeTour = { guide, steps, index: 0, finished: false, clientId: forClient, run: newRun(), source };
-    this.tour.set(tour);
+    const tour: ShowMeTour = { guide, steps, index: 0, finished: false, clientId: forClient, run: newRun(), source, from };
+    this.setTour(tour);
     this.report(tour, 'START');
   }
 
@@ -213,26 +316,29 @@ export class ShowMeService {
     const tour = this.tour();
     if (!tour || tour.finished || index <= tour.index) return;
     const moved: ShowMeTour = index < tour.steps.length ? { ...tour, index } : { ...tour, finished: true };
-    this.tour.set(moved);
+    this.setTour(moved);
     this.report(moved, moved.finished ? 'DONE' : 'STEP');
   }
 
   /** Ends the tour; `back`: the guide comes back in the list (to read it again or show it again). */
   quit(back = false): void {
     const tour = this.tour();
-    this.tour.set(null);
+    this.setTour(null);
     if (tour && !tour.finished) this.report(tour, 'CLOSE');
     if (back && tour) void this.openPanel(tour.guide.id);
   }
 
-  /** The button of the step is not on the screen (the bubble says so): the admin sees which steps get lost. */
-  missing(): void {
+  /**
+   * The button of the step is not on the screen (the bubble says so): the admin sees which steps get lost. 2026-12-30:
+   * `marker` says why, when known: « empty:<step> » (nothing to choose yet), « failed:<step> » (the save did not work).
+   */
+  missing(marker?: string): void {
     const tour = this.tour();
-    if (tour && !tour.finished) this.report(tour, 'MISSING');
+    if (tour && !tour.finished) this.report(tour, 'MISSING', marker);
   }
 
   /** One thing that happened in the guide on screen, for the admin's figures; never a message to the coach. */
-  private report(tour: ShowMeTour, event: ShowMeEvent): void {
+  private report(tour: ShowMeTour, event: ShowMeEvent, marker?: string): void {
     if (!tour.run || !this.http || !environment.baseApiUrl) return;
     const step = tour.finished ? null : tour.steps[tour.index];
     const body = {
@@ -240,7 +346,7 @@ export class ShowMeService {
       guide: tour.guide.id,
       source: tour.source ?? 'list',
       event,
-      step: step?.target ?? null,
+      step: marker ?? step?.target ?? null,
       index: tour.finished ? tour.steps.length : tour.index,
       steps: tour.steps.length,
     };
@@ -259,6 +365,33 @@ export class ShowMeService {
   /** Fenko is there for this coach: switched on, the account owner, not in a team space (as the layout shows it). */
   fenkoHere(): boolean {
     return this.fenko.available() && !this.teamSpace.isTeamSpace() && this.switches.isOn('ai.yomate');
+  }
+}
+
+/** The guide kept in the tab, if it is recent (a reload of the page). */
+function readKept(): KeptTour | null {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as KeptTour | null;
+    if (!kept || typeof kept.guide !== 'string' || typeof kept.index !== 'number') return null;
+    return Date.now() - (kept.at ?? 0) < KEPT_MS ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the guide on screen in the tab, or forgets it (ended, closed). */
+function keep(tour: ShowMeTour | null): void {
+  try {
+    if (!tour || tour.finished) {
+      sessionStorage.removeItem(KEPT);
+      return;
+    }
+    const kept: KeptTour = {
+      guide: tour.guide.id, index: tour.index, clientId: tour.clientId, run: tour.run, source: tour.source, from: tour.from, at: Date.now(),
+    };
+    sessionStorage.setItem(KEPT, JSON.stringify(kept));
+  } catch {
+    // no storage (private mode...): the guide simply does not come back after a reload
   }
 }
 

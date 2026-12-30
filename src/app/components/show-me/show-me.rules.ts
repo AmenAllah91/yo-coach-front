@@ -161,6 +161,48 @@ export function reached(url: string, waitFor: string | undefined): boolean {
   return path === pathOf(waitFor);
 }
 
+// ------------------------------------------------------------------ the guides of the page (2026-12-30)
+
+/** The client's page (« /clients/profil-client/42?tab=workouts »): the client's id, else null. */
+export function clientOfPage(url: string): string | null {
+  const m = /^\/clients\/profil-client\/([^/]+)$/.exec(pathOf(url));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** The `tab` of the page's address (« ?tab=plan »), else null. */
+export function tabOfPage(url: string): string | null {
+  const query = (url || '').split('#')[0].split('?')[1] ?? '';
+  for (const part of query.split('&')) {
+    const [name, value] = part.split('=');
+    if (name === 'tab' && value) return decodeURIComponent(value);
+  }
+  return null;
+}
+
+/**
+ * The guides of the page the coach is on (« Sur cette page »), in the order of the list: those that start here, then
+ * those that help here (`pages`). On a client's page: the guides for one client, the open tab's first. A page with tabs
+ * (« Paramètres ») keeps the guides of the open tab, or all of them when no tab is in the address.
+ */
+export function guidesOfPage(guides: ShowMeGuide[], url: string): ShowMeGuide[] {
+  const tab = tabOfPage(url);
+  if (clientOfPage(url)) {
+    const forClient = guides.filter((g) => g.clientTab);
+    return [...forClient.filter((g) => g.clientTab === tab), ...forClient.filter((g) => g.clientTab !== tab)];
+  }
+  const path = pathOf(url);
+  const starts = guides.filter((g) => pathOf(g.route) === path && (!tab || !g.query?.['tab'] || g.query['tab'] === tab));
+  const helps = guides.filter((g) => !starts.includes(g) && (g.pages ?? []).some((p) => pathOf(p) === path));
+  return [...starts, ...helps];
+}
+
+/** « 2–8 », « 2, 5 », « 3 »: the numbers of the guides that share one button of the page. */
+export function numbersLabel(numbers: number[]): string {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  if (sorted.length > 2 && sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1)) return `${sorted[0]}–${sorted[sorted.length - 1]}`;
+  return sorted.join(', ');
+}
+
 /** A menu entry: its path and the titles of the menu, its group first. */
 export interface ShowMeMenuItem {
   path: string;
