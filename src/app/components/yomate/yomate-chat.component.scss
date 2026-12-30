@@ -742,6 +742,15 @@
     border-color: var(--ym-blue);
   }
 }
+.ym-owed {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: light-dark(#fff7e6, #33260d);
+  color: light-dark(#7a4a00, #fcd34d);
+}
+
 .ym-added {
   display: flex;
   align-items: center;

@@ -521,6 +521,18 @@ describe('YoMateChatComponent', () => {
     expect(detail).not.toContain('YOMATE.CREDITS_BOUGHT');
   });
 
+  it('says how many credits are owed after a pack was refunded once used (2026-12-30)', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 0, total: 0, resetAt: null, owed: 80 })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-owed').textContent).toContain('YOMATE.CREDITS_OWED');
+  });
+
+  it('says nothing is owed when nothing is', () => {
+    api.status.and.returnValue(of(status({ monthlyLimit: 0, monthlyLeft: 0, bought: 120, total: 120, resetAt: null })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-owed')).toBeNull();
+  });
+
   it('hides itself for someone the server refuses (a client, the staff)', () => {
     api.status.and.returnValue(throwError(() => ({ status: 403 })));
     open();

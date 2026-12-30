@@ -40,6 +40,11 @@
     </span>
   </p>
 
+  <!-- 2026-12-30: a pack taken back after its credits were spent (refund, dispute): what is owed. -->
+  <p class="ym-owed" *ngIf="status && usable && (status.owed ?? 0) > 0" role="status">
+    {{ 'YOMATE.CREDITS_OWED' | translate: { count: status.owed } }}
+  </p>
+
   <!-- Credits of packs paid while the coach was away, added now. -->
   <p class="ym-added" *ngIf="packsAdded" role="status">
     {{ 'YOMATE.PACKS_ADDED' | translate: { count: packsAdded } }}

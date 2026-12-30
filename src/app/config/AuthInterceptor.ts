@@ -32,6 +32,31 @@ const TEAM_REFUSALS: Record<string, [string, string]> = {
   TEAM_ACCESS_DENIED: ['COACH_TEAM_REFUSED', 'Access not granted by the head coach.'],
 };
 
+/**
+ * 2026-12-30: the refusals of the file service (directly, or passed on by the YoCoach server), each with its own message
+ * (group UPLOAD_REFUSED) instead of « Failed to submit data. ».
+ */
+const UPLOAD_REFUSALS: Record<string, string> = {
+  FILE_TOO_LARGE: 'This file is too large.',
+  VIDEO_TOO_LARGE: 'This video is too large (100 MB at most).',
+  FILE_TYPE_NOT_ALLOWED: 'This kind of file cannot be sent here.',
+  DAILY_UPLOAD_LIMIT: 'You sent many files today. Try again tomorrow.',
+  SERVICE_DAILY_LIMIT: 'Sending files is paused for today. Try again tomorrow.',
+  STORAGE_LIMIT: 'Your storage space is full. Delete files you no longer need.',
+};
+
+/** The code of a refused upload (413, 415, 429), the body read as JSON even when it came as text; null otherwise. */
+export function uploadRefusal(error: any): string | null {
+  if (![413, 415, 429].includes(error?.status)) return null;
+  let body = error?.error;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const code = String(body?.code ?? '');
+  if (code in UPLOAD_REFUSALS) return code;
+  return error.status === 413 ? 'FILE_TOO_LARGE' : null; // refused before the server (no code): too big all the same
+}
+
 /** The translated error message of each method (src/assets/i18n, group HTTP_ERROR). */
 const HTTP_ERROR_KEYS: Record<string, string> = {
   GET: 'HTTP_ERROR.LOAD',
@@ -128,6 +153,11 @@ export class AuthInterceptor implements HttpInterceptor {
       if (error.error?.code === 'CLIENT_ARCHIVED') {
         void this.coachingAccess.markClientArchived();
       }
+      const refusedUpload = uploadRefusal(error);
+      if (refusedUpload) {
+        if (!skipToast) this.toastService.error(this.uploadRefusalText(refusedUpload));
+        return throwError(() => error);
+      }
       // SUB-29: subscription refusals get a clear message with the right button, not a technical error.
       if (this.subscriptionNotices.publishIfSubscriptionRefusal(error.error)
           || error.error?.code === 'COACH_CLIENT_LIMIT_REACHED') { // shown by the invitation page
@@ -194,6 +224,12 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     return handle(cleanReq);
+  }
+
+  private uploadRefusalText(code: string): string {
+    const key = 'UPLOAD_REFUSED.' + code;
+    const text = this.injector?.get(TranslateService, null)?.instant(key);
+    return text && text !== key ? text : UPLOAD_REFUSALS[code];
   }
 
   private teamRefusal(code: string): string {
