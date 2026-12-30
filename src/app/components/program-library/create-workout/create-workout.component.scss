@@ -3348,6 +3348,28 @@
 .np-planedit__error { margin: 6px 0 0; font-size: 13px; color: light-dark(#dc2626, #ff7a72); }
 .np-planedit .np-input.is-invalid { border-color: light-dark(#dc2626, #ff7a72); }
 .np-planedit__foot { display: flex; justify-content: flex-end; gap: 10px; }
+/* « Supprimer ce programme » / « Retirer ce programme » (2026-12-30) : à l'écart, à gauche ; rouge discret, le rouge
+   électrique est pour la fenêtre qui confirme (app-delete-dialog, app-remove-program-confirm). */
+.np-planedit__foot { flex-wrap: wrap; align-items: center; }
+.np-planedit__delete {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-inline-end: auto; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent; color: light-dark(#e11d48, #ff6b81);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.np-planedit__delete .np-ico { width: 16px; height: 16px; color: currentColor; }
+.np-planedit__delete:hover:not(:disabled), .np-planedit__delete:focus-visible { background: light-dark(#fff1f3, #3d1a22); color: light-dark(#be123c, #ff8a9b); }
+.np-planedit__delete:focus-visible { outline: 2px solid light-dark(#fb7185, #ff6b81); outline-offset: 2px; }
+.np-planedit__delete:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 480px) {
+  /* Téléphone : il passe sur sa propre ligne, au-dessus d'« Annuler » / « Enregistrer ». */
+  .np-planedit__delete { flex: 1 0 100%; justify-content: center; order: -1; margin-inline-end: 0; }
+}
+/* « Vos clients gardent leur copie », dans la fenêtre de suppression (comme la liste des programmes). */
+.np-delete-keep {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px;
+  background: light-dark(#ecfdf5, #12302a); color: light-dark(#047857, #64c59d); font-size: 13px; font-weight: 600;
+  i-feather { flex: 0 0 auto; width: 16px; height: 16px; }
+}
 .np-planedit__btn { min-height: 40px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
   border: 1px solid light-dark(#cbd6e2, #353e47); background: light-dark(#fff, #121e32); color: light-dark(#0f172a, #e8ecf6); }
 .np-planedit__btn--primary { border-color: #44b4df; background: #44b4df; color: #fff; }
