@@ -15,15 +15,17 @@ export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires'
 
 /**
  * What else a guide needs to be offered (2026-12-29): its own subscription page (not a coach invited by YoCoach, an
- * account with a subscription), the referral program open, a place for an assistant in the offer, Fenko there.
+ * account with a subscription), the referral program open, a place for an assistant in the offer, Fenko there; the
+ * programs in PDF / Excel on in the coach's settings (2026-12-30).
  */
-export type ShowMeNeed = 'billing' | 'referral' | 'team-seats' | 'fenko';
+export type ShowMeNeed = 'billing' | 'referral' | 'team-seats' | 'fenko' | 'workout-files';
 
 /**
  * Where a guide was opened (2026-12-29, for the admin's figures): the list of guides (« ? »), Fenko, « Premiers pas »,
- * or the link of an empty page (« Montre-moi comment »).
+ * the link of an empty page (« Montre-moi comment »), or « Sur cette page » (2026-12-30: its list or a numbered dot on
+ * the page).
  */
-export type ShowMeSource = 'list' | 'fenko' | 'first-steps' | 'page';
+export type ShowMeSource = 'list' | 'fenko' | 'first-steps' | 'page' | 'here';
 
 export interface ShowMeStep {
   /** The marker of the element to frame: a token of its `data-guide` attribute. */
@@ -37,6 +39,12 @@ export interface ShowMeStep {
   optional?: boolean;
   /** Skipped when the guide is shown for one client: the client is already chosen. */
   pickClient?: boolean;
+  /**
+   * 2026-12-30: what is missing when the page shows its empty list instead of the button (an element marked
+   * `data-guide-empty="<target>"`): no client, no program, no questionnaire... The bubble says it, and offers the guide
+   * that makes it first.
+   */
+  empty?: { text: ShowMeText; guide?: string };
 }
 
 export interface ShowMeGuide {
@@ -63,6 +71,11 @@ export interface ShowMeGuide {
   needs?: ShowMeNeed;
   /** Starts where the coach is (Fenko's round is on every page): no menu first, no page opened. */
   anywhere?: boolean;
+  /**
+   * Other pages where the guide helps (2026-12-30, « Sur cette page »): listed there too, after the guides that start
+   * there (« Envoyer un questionnaire » starts on a client's page, and helps on the page of the questionnaires).
+   */
+  pages?: string[];
   /** Search words, any language, without accents. */
   words: string;
   title: ShowMeText;
@@ -95,4 +108,6 @@ export interface ShowMeTour {
   /** This showing, for the admin's figures (each step says it); none: nothing is sent. */
   run?: string;
   source?: ShowMeSource;
+  /** The page it was started from (its steps depend on it): kept to take the guide back after a reload. */
+  from?: string;
 }

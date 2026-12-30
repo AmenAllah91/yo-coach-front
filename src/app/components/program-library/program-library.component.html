@@ -114,7 +114,7 @@
 
           <div class="col-actions">
             <div class="dropdown" [class.open]="openDropdownId === program.id">
-              <button class="action-btn" (click)="toggleDropdown(program.id!, $event); $event.stopPropagation()">
+              <button [attr.data-guide]="readOnlyTemplates ? null : 'programs.actions'" class="action-btn" (click)="toggleDropdown(program.id!, $event); $event.stopPropagation()">
                 <span>{{ 'ACTIONS' | translate }}</span>
                 <i-feather name="chevron-down"></i-feather>
               </button>
@@ -152,7 +152,7 @@
                     {{ 'DOWNLOAD_FILE' | translate }}
                   </button>
 
-                  <button class="dropdown-item" type="button" *ngIf="isLocked(program)" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
+                  <button data-guide="programs.duplicate" class="dropdown-item" type="button" *ngIf="isLocked(program)" [disabled]="duplicatingId === program.id" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'DUPLICATE' | translate }}
                   </button>
@@ -187,7 +187,7 @@
                     {{ (isLocked(program) ? 'TEAM_LIBRARY.OPEN' : 'EDIT_PROGRAM') | translate }}
                   </button>
 
-                  <button class="dropdown-item" (click)="duplicateProgram(program)">
+                  <button data-guide="programs.duplicate" class="dropdown-item" (click)="duplicateProgram(program)">
                     <i-feather name="copy"></i-feather>
                     {{ 'DUPLICATE' | translate }}
                   </button>
@@ -221,6 +221,7 @@
           text="EMPTY_PROGRAMS_TEXT"
           actionLabel="CREATE_PROGRAM"
           guide="create-program"
+          data-guide-empty="programs.actions"
           (action)="createProgram()"></app-empty-state>
         <app-empty-state
           *ngIf="!publicTemplates && !searchTerm && !mineOnly && programTypeFilter === 'FILES'"
@@ -279,7 +280,7 @@
           <span class="create-choice__label">{{ 'PROGRAM_CREATE_CHOICE.WITH_FENKO' | translate }}</span>
           <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
         </button>
-        <button *ngIf="workoutFileEnabled" type="button" class="create-choice__row" (click)="openImportFileWorkout()">
+        <button data-guide="programs.file" *ngIf="workoutFileEnabled" type="button" class="create-choice__row" (click)="openImportFileWorkout()">
           <span class="create-choice__icon"><i-feather name="upload"></i-feather></span>
           <span class="create-choice__label">{{ 'IMPORT_PDF_EXCEL' | translate }}</span>
           <i-feather name="chevron-right" class="create-choice__chevron"></i-feather>
@@ -348,14 +349,14 @@
         <button type="button" class="modal-x" (click)="closeImportFileWorkout()">×</button>
       </div>
       <div class="import-workout-content">
-        <label class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportFile($event)">
+        <label data-guide="file.drop" class="upload-zone" appFileDrop [fileDropDisabled]="importSaving" (fileDropped)="setImportFile($event)">
           <input type="file" [accept]="programFileAccept" (change)="onImportFileSelected($event)" hidden />
           <div class="upload-icon"><i-feather name="upload-cloud"></i-feather></div>
           <strong>{{ importFile ? importFile.name : ('DROP_OR_BROWSE_FILE' | translate) }}</strong>
           <span>{{ 'WORKOUT_FILE_REQUIREMENTS' | translate }}</span>
         </label>
 
-        <div class="import-error" *ngIf="importError">{{ importError }}</div>
+        <div class="import-error" *ngIf="importError" data-guide-error>{{ importError }}</div>
 
         <label class="import-field">
           <span>{{ 'PROGRAM_NAME' | translate }} <b>*</b></span>
@@ -374,7 +375,7 @@
       </div>
       <div class="import-workout-footer">
         <button class="btn-cancel" (click)="closeImportFileWorkout()">{{ 'CANCEL' | translate }}</button>
-        <button class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
+        <button data-guide="file.save" class="save-template-btn" [disabled]="!importFile || !importProgramName.trim() || importSaving" (click)="saveImportedFileWorkout()">
           <i-feather name="save"></i-feather>
           <ng-container *ngIf="importSaving; else importLabel">{{ 'PROGRAM_FILES.UPLOADING' | translate: { percent: uploadPercent } }}</ng-container>
           <ng-template #importLabel>{{ 'SAVE_PROGRAM' | translate }}</ng-template>

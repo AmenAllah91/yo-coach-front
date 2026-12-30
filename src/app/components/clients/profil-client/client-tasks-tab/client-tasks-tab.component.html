@@ -192,7 +192,7 @@
       </header>
       <div class="tasks-modal__body">
         <div class="task-types">
-          <button [attr.data-guide]="type.kind === 'habit' ? 'task.type-habit' : type.kind === 'general' ? 'task.type-general' : null"
+          <button [attr.data-guide]="type.kind === 'general' ? 'task.type-general' : null"
             *ngFor="let type of shownTaskTypes"
             type="button"
             class="task-type"

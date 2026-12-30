@@ -21,7 +21,7 @@
     <section *ngIf="lastCreated as created" class="form-card created" role="status">
       <h2>{{ 'INVITE_CREATED' | translate: { name: created.name } }}</h2>
       <p class="code">{{ created.code }}</p>
-      <p class="hint">{{ created.planName }} · {{ period(created) }} <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
+      <p class="hint">{{ created.planName }} · {{ period(created) }}<ng-container *ngIf="created.fenkoCredits"> · {{ 'INVITE_FENKO_PLUS' | translate: { count: created.fenkoCredits } }}</ng-container> <app-founding-badge *ngIf="created.foundingCoach" [small]="true"></app-founding-badge></p>
       <div class="copy-row">
         <input type="text" readonly [value]="link(created)" [attr.aria-label]="'INVITE_LINK' | translate">
         <button type="button" class="secondary-btn" (click)="copy(link(created))"><i-feather name="link"></i-feather>{{ 'INVITE_COPY_LINK' | translate }}</button>
@@ -67,6 +67,16 @@
         <span>{{ ('HEALTH_DURATION_' + form.duration) | translate }} *</span>
         <input type="number" min="1" max="36500" step="1" [(ngModel)]="form.amount">
       </label>
+      <!-- 2026-12-28: Fenko credits offered with the code (administrators only). -->
+      <div *ngIf="canGiveCredits" class="field fenko-credits">
+        <span id="invite-fenko-label">{{ 'INVITE_FENKO' | translate }}</span>
+        <div class="credit-choices" role="group" aria-labelledby="invite-fenko-label">
+          <button type="button" *ngFor="let n of creditChoices" [class.active]="credits === n" [attr.aria-pressed]="credits === n" (click)="form.fenkoCredits = n">{{ n === 0 ? ('INVITE_FENKO_NONE' | translate) : n }}</button>
+          <input type="number" min="0" [max]="maxCredits" step="1" [(ngModel)]="form.fenkoCredits" [attr.aria-label]="'INVITE_FENKO_OTHER' | translate">
+        </div>
+        <small *ngIf="!creditsOk" class="hint danger" role="alert">{{ 'INVITE_FENKO_RANGE' | translate }}</small>
+        <small class="hint">{{ 'INVITE_FENKO_HINT' | translate }}</small>
+      </div>
       <label class="field">
         <span>{{ 'HEALTH_INTERNAL_NOTE' | translate }}</span>
         <textarea rows="2" maxlength="500" [(ngModel)]="form.note"></textarea>
@@ -147,12 +157,13 @@
             <tr *ngFor="let i of items" [class.ended]="i.status === 'CANCELLED'">
               <td><strong>{{ i.name }}</strong><span *ngIf="i.testAccount" class="test-tag">{{ 'TEST_ACCOUNT' | translate }}</span><span *ngIf="i.foundingCoach" class="founding-line"><app-founding-badge [small]="true"></app-founding-badge></span><small *ngIf="i.email">{{ i.email }}</small><small *ngIf="i.note" class="note">{{ i.note }}</small></td>
               <td class="code-cell">{{ i.code }}</td>
-              <td>{{ i.planName }}<small>{{ period(i) }}</small></td>
+              <td>{{ i.planName }}<small>{{ period(i) }}</small><small *ngIf="i.fenkoCredits" class="fenko-line">{{ 'INVITE_FENKO_PLUS' | translate: { count: i.fenkoCredits } }}</small></td>
               <td>
                 <span class="status" [attr.data-status]="i.status">{{ ('INVITE_STATUS_' + i.status) | translate }}</span>
                 <small *ngIf="i.status === 'USED'">{{ i.usedByLogin }} · {{ i.usedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
                 <small *ngIf="i.grantStatus === 'FAILED'" class="danger">{{ 'INVITE_GRANT_FAILED' | translate }}</small>
                 <small *ngIf="i.foundingCoach && i.foundingGiven === false" class="danger">{{ 'INVITE_FOUNDING_NOT_GIVEN' | translate }}</small>
+                <small *ngIf="i.fenkoCredits && i.fenkoCreditsGiven === false" class="danger">{{ 'INVITE_FENKO_NOT_GIVEN' | translate }}</small>
               </td>
               <td class="row-actions">
                 <ng-container *ngIf="i.status === 'PENDING' || i.status === 'RESERVED'">

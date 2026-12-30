@@ -31,6 +31,7 @@ const { SHOW_ME_GUIDES: guides, SHOW_ME_THEMES: themes } = load('src/app/compone
 const rules = load('src/app/components/show-me/show-me.rules.ts');
 const { ROUTES } = load('src/app/template/layout/sidebar/sidebar-items.ts');
 const links = load('src/app/components/yomate/yomate-links.ts');
+const pathOf = (url) => rules.pathOf(url);
 const LANGS = ['fr', 'en', 'ar'];
 const i18n = Object.fromEntries(LANGS.map((lang) => [lang, JSON.parse(read(`src/assets/i18n/${lang}.json`))]));
 const textOf = (lang, key) => key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), i18n[lang]);
@@ -64,7 +65,7 @@ function screenMarkers() {
 }
 
 test('each guide: one id, a theme, its texts in French, English and Arabic', () => {
-  assert.equal(guides.length, 30);
+  assert.equal(guides.length, 44);
   assert.equal(new Set(guides.map((g) => g.id)).size, guides.length, 'one id per guide');
   const themeIds = themes.map((t) => t.id);
   for (const theme of themes) for (const lang of LANGS) assert.ok(theme.title[lang]?.trim(), `${theme.id}: ${lang}`);
@@ -109,6 +110,46 @@ test('each button a guide points at is marked on a screen, and each mark is used
   const used = new Set(guides.flatMap((g) => g.steps.map((s) => s.target)));
   for (const target of used) assert.ok(markers.has(target), `« ${target} » is on no screen (data-guide)`);
   for (const [name, files] of markers) assert.ok(used.has(name), `« ${name} » (${files.join(', ')}) is used by no guide`);
+});
+
+// 2026-12-30: a step that can land on an empty list says what is missing; the empty list carries its mark.
+test('each « what is missing » of a step is marked on an empty list, and each such mark is used', () => {
+  const marks = new Map();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|ts)$/.test(entry.name) && !entry.name.endsWith('.spec.ts') && !full.includes(`${path.sep}show-me${path.sep}`)) {
+        const text = fs.readFileSync(full, 'utf8');
+        for (const m of text.matchAll(/\sdata-guide-empty="([a-z0-9. -]+)"/g)) {
+          for (const mark of m[1].split(' ').filter(Boolean)) marks.set(mark, path.relative(root, full));
+        }
+        for (const m of text.matchAll(/\[attr\.data-guide-empty\]="([^"]*)"/g)) {
+          for (const q of m[1].matchAll(/'([a-z0-9. -]+)'/g)) {
+            for (const mark of q[1].split(' ').filter((t) => /^[a-z0-9-]+\.[a-z0-9.-]+$/.test(t))) marks.set(mark, path.relative(root, full));
+          }
+        }
+      }
+    }
+  };
+  walk(path.join(root, 'src/app'));
+  const byId = Object.fromEntries(guides.map((g) => [g.id, g]));
+  const withEmpty = guides.flatMap((g) => g.steps.filter((s) => s.empty).map((s) => ({ guide: g, step: s })));
+  assert.ok(withEmpty.length >= 12, 'the steps that can land on an empty list');
+  for (const { guide, step } of withEmpty) {
+    assert.ok(marks.has(step.target), `${guide.id}: no empty list marked « ${step.target} »`);
+    for (const lang of LANGS) assert.ok(step.empty.text[lang]?.trim(), `${guide.id}: ${lang}`);
+    if (step.empty.guide) {
+      assert.ok(byId[step.empty.guide], `${guide.id}: ${step.empty.guide}`);
+      assert.notEqual(step.empty.guide, guide.id, `${guide.id}: not itself`);
+    }
+  }
+  const used = new Set(withEmpty.map(({ step }) => step.target));
+  for (const [mark, file] of marks) assert.ok(used.has(mark), `« ${mark} » (${file}) is said by no step`);
+  // The steps that choose a client: no client yet → the guide to invite one.
+  assert.equal(byId['assign-program'].steps.find((s) => s.target === 'clients.row').empty.guide, 'invite-client');
+  assert.equal(byId['assign-program'].steps.find((s) => s.target === 'assign.program').empty.guide, 'create-program');
+  assert.equal(byId['assign-meal-plan'].steps.find((s) => s.target === 'assign.program').empty.guide, 'create-meal-plan');
 });
 
 test('the left menu carries the marks of its pages', () => {
@@ -264,6 +305,43 @@ test('the steps: through the menu from elsewhere, straight on the page, the clie
   assert.equal(rules.tourSteps(guide('create-exercise'), { url: '/chat', clientId: '42' })[0].menu, true);
 });
 
+// 2026-12-30 « Sur cette page »: the guides of the page the coach is on, first in the list, numbered like the dots.
+test('the guides of the page: those that start here, then those that help here; on a client\'s page, the client\'s', () => {
+  const ids = (url) => plainData(rules.guidesOfPage(guides, url).map((g) => g.id));
+  assert.deepEqual(ids('/forms'), [
+    'create-questionnaire', 'assign-questionnaire', 'edit-questionnaire', 'archive-questionnaire', 'send-questionnaire', 'review-answers',
+  ]);
+  assert.deepEqual(ids('/forms/manage-checkins?x=1'), ['review-answers', 'send-questionnaire']);
+  assert.deepEqual(ids('/workout/program-library'), ['create-program', 'duplicate-program', 'import-program-file', 'assign-program']);
+  assert.deepEqual(ids('/nutrition/plans'), ['create-meal-plan', 'assign-meal-plan']);
+  assert.deepEqual(ids('/nutrition/food-replacement-groups'), ['create-replacement']);
+  assert.deepEqual(ids('/websites/leads'), ['invite-lead']);
+  assert.deepEqual(ids('/payments'), ['client-payments', 'create-offer']);
+  assert.ok(ids('/coach-dashboard').includes('invite-client'));
+  // « Paramètres »: the guides of the open tab, all of them without a tab.
+  assert.deepEqual(ids('/configuration?tab=plan'), ['choose-plan', 'pay-invoice']);
+  assert.ok(ids('/configuration').length >= 5);
+  // A client's page: the guides for one client, the open tab's first; none needs to choose the client.
+  const client = ids('/clients/profil-client/42?tab=checkins');
+  assert.equal(client[0], 'send-questionnaire');
+  assert.ok(client.includes('assign-program') && client.includes('client-task') && !client.includes('invite-client'));
+  assert.equal(rules.clientOfPage('/clients/profil-client/a%2Fb?tab=x'), 'a/b');
+  assert.equal(rules.clientOfPage('/clients'), null);
+  assert.equal(rules.tabOfPage('/configuration?x=1&tab=plan#top'), 'plan');
+  for (const url of ['/forms', '/clients/profil-client/42']) {
+    for (const guide of rules.guidesOfPage(guides, url)) {
+      const steps = plainData(rules.tourSteps(guide, { url, clientId: rules.clientOfPage(url) }));
+      if (pathOf(guide.route) === pathOf(url) || rules.clientOfPage(url)) assert.ok(!steps.some((s) => s.menu || s.pickClient), `${guide.id} on ${url}`);
+    }
+  }
+  // Each page named in `pages` is a page of the left menu.
+  for (const guide of guides) for (const page of guide.pages ?? []) assert.ok(rules.menuTitles(ROUTES, page).length, `${guide.id}: ${page}`);
+  // The numbers of a dot shared by several guides.
+  assert.equal(rules.numbersLabel([4, 2, 3]), '2–4');
+  assert.equal(rules.numbersLabel([2, 5]), '2, 5');
+  assert.equal(rules.numbersLabel([3]), '3');
+});
+
 test('a step waits for its page', () => {
   assert.equal(rules.reached('/workout/create-workout?returnUrl=%2F', '/workout/create-workout'), true);
   assert.equal(rules.reached('/workout/create-workout-x', '/workout/create-workout'), false);
@@ -298,6 +376,7 @@ test('the texts of the guides window and bubble, in the three languages', () => 
   const files = [
     'src/app/components/show-me/show-me-panel.component.html',
     'src/app/components/show-me/show-me-tour.component.html',
+    'src/app/components/show-me/show-me-spots.component.ts',
     'src/app/components/show-me/show-me.service.ts',
     'src/app/components/yomate/yomate-chat.component.html',
     'src/app/components/coach-dashboard/first-steps/first-steps.component.html',

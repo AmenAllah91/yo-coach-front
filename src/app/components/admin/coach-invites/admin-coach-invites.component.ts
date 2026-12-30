@@ -30,6 +30,8 @@ export interface InviteForm {
   endDate: string;
   foundingCoach: boolean;
   testAccount: boolean;
+  /** 2026-12-28: Fenko credits offered at the sign-up (0: none). */
+  fenkoCredits: number | null;
 }
 
 /**
@@ -49,6 +51,9 @@ export class AdminCoachInvitesComponent implements OnInit {
   get durations(): InviteDuration[] {
     return this.isAdmin ? ['DATE', 'MONTHS', 'DAYS', 'INDEFINITE'] : ['DATE', 'MONTHS', 'DAYS'];
   }
+  /** 2026-12-28: quick choices of Fenko credits (same limit as « Offrir des crédits Fenko » on a coach's page). */
+  readonly creditChoices = [0, 50, 100, 200, 500];
+  readonly maxCredits = 10000;
 
   items: CoachInvite[] = [];
   plans: SalesPlan[] = [];
@@ -74,7 +79,7 @@ export class AdminCoachInvitesComponent implements OnInit {
   ) {}
 
   static emptyForm(): InviteForm {
-    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '', foundingCoach: false, testAccount: false };
+    return { name: '', email: '', note: '', planId: '', duration: 'DATE', amount: 3, endDate: '', foundingCoach: false, testAccount: false, fenkoCredits: 0 };
   }
 
   ngOnInit(): void {
@@ -134,6 +139,11 @@ export class AdminCoachInvitesComponent implements OnInit {
     return this.switches.isOn('signup.open');
   }
 
+  /** 2026-12-28: Fenko credits cost YoCoach money: administrators only, not the Support role (the server checks it too). */
+  get canGiveCredits(): boolean {
+    return this.isAdmin;
+  }
+
   /**
    * Audit 2026-12-29 (G5): administrator (not the Support role). Support offers 3 months at most, without the Founding
    * badge nor a test account, and sees in full only its own codes; the server checks it too.
@@ -145,10 +155,21 @@ export class AdminCoachInvitesComponent implements OnInit {
       return false;
     }
   }
-
   /** Audit 2026-12-29 (G5): a code made by someone else, masked for the Support role: nothing to copy. */
   masked(invite: { code?: string | null }): boolean {
     return !!invite.code && invite.code.includes('•');
+  }
+
+
+  /** The number of Fenko credits typed, 0 when the box is empty. */
+  get credits(): number {
+    const n = Number(this.form.fenkoCredits ?? 0);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  /** Empty, or a whole number between 0 and {@link maxCredits}. */
+  get creditsOk(): boolean {
+    return Number.isInteger(this.credits) && this.credits >= 0 && this.credits <= this.maxCredits;
   }
 
   /** The codes give the Founding Coach badge (switch « founding.coach » on). */
@@ -180,7 +201,8 @@ export class AdminCoachInvitesComponent implements OnInit {
     return !!f.name.trim() && !!f.planId
       && (f.duration === 'INDEFINITE'
         || (f.duration === 'DATE' && !!f.endDate)
-        || (['DAYS', 'MONTHS'].includes(f.duration) && Number.isInteger(f.amount) && f.amount > 0 && f.amount <= 36500));
+        || (['DAYS', 'MONTHS'].includes(f.duration) && Number.isInteger(f.amount) && f.amount > 0 && f.amount <= 36500))
+      && this.creditsOk;
   }
 
   save(): void {
@@ -201,6 +223,7 @@ export class AdminCoachInvitesComponent implements OnInit {
       endDate: f.duration === 'DATE' ? f.endDate : null,
       foundingCoach: f.foundingCoach,
       testAccount: f.testAccount,
+      fenkoCredits: this.canGiveCredits && this.credits > 0 ? this.credits : null,
     }).subscribe({
       next: (invite) => {
         this.saving = false;

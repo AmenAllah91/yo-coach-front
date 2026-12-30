@@ -80,6 +80,10 @@ export const FENKO_GUIDES = [
   'client-task', 'client-habit', 'client-progress', 'auto-messages', 'plan-session', 'create-meal', 'create-food',
   'coach-website', 'add-team-member', 'client-payments', 'working-hours',
   'choose-plan', 'pay-invoice', 'refer-coach', 'ask-fenko',
+  // 2026-12-30
+  'assign-questionnaire', 'edit-questionnaire', 'archive-questionnaire', 'change-client-program', 'stop-client-program',
+  'duplicate-program', 'import-program-file', 'create-replacement', 'client-note', 'archive-client', 'group-chat',
+  'video-call', 'invite-lead', 'create-offer',
 ];
 
 /** The guide of a link "yocoach:guide/<id>[/<clientId>]", or null. */

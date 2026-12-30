@@ -272,7 +272,7 @@
         </span>
         <span class="ym-guides-text">
           <span class="ym-guides-title"><strong>{{ 'SHOW_ME.MENU_ITEM' | translate }}</strong><span class="ym-guides-free">{{ 'YOMATE.GUIDES_FREE' | translate }}</span></span>
-          <span class="ym-guides-sub">{{ 'YOMATE.GUIDES_TEXT' | translate }}</span>
+          <span class="ym-guides-sub">{{ guidesHere ? ((guidesHere === 1 ? 'YOMATE.GUIDES_HERE_ONE' : 'YOMATE.GUIDES_HERE') | translate: { count: guidesHere }) : ('YOMATE.GUIDES_TEXT' | translate) }}</span>
         </span>
         <svg class="ym-idea-go" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>

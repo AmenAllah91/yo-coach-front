@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { FenkoLine, fenkoLine } from '../yomate/yomate-links';
-import type { ShowMeTour, ShowMeTourStep } from './show-me.model';
+import type { ShowMeGuide, ShowMeTour, ShowMeTourStep } from './show-me.model';
 import { reached } from './show-me.rules';
 import { ShowMeService } from './show-me.service';
 
@@ -19,6 +19,16 @@ const OPTIONAL_MS = 1500;
 const OPTIONAL_LONG_MS = 8000;
 /** The left menu not on the screen (phone, menu closed) after this: the page opens directly. */
 const MENU_MS = 500;
+/**
+ * 2026-12-30: after the click that saves (the last step), « C'est fait ! » only once it worked: a red message or a field
+ * in error keeps the step; a green message, or this long without the site's loader, ends the guide.
+ */
+const SAVED_MS = 1200;
+const SAVE_MAX_MS = 10000;
+/** What the site shows when something did not work: a red message, a field in error. */
+// `data-guide-error`: a red message of a window that has no class of its own for it.
+const ERROR_SIGNS = '.toast-error, .is-invalid, [aria-invalid="true"], .invalid-feedback, .field-error, .form-error, [data-guide-error]';
+const SUCCESS_SIGNS = '.toast-success';
 
 /**
  * « Montre-moi » (2026-12-28): over every page, a frame around the button to use and a bubble that says what to do.
@@ -46,6 +56,12 @@ export class ShowMeTourComponent implements OnDestroy {
   greyed = false;
   /** Where the bubble stands: next to the button, or alone at the bottom (nothing framed, the end). */
   alone = true;
+  /** 2026-12-30: the page shows its empty list instead of the button (no client, no program...): what is missing. */
+  emptyFound = false;
+  /** The click that saves is being checked (« Un instant… »), or it did not work (a red message). */
+  checking = false;
+  failed = false;
+  private checkTimer: ReturnType<typeof setTimeout> | null = null;
 
   private frameId = 0;
   private searchSince = 0;
@@ -84,7 +100,25 @@ export class ShowMeTourComponent implements OnDestroy {
   /** « Suivant »: for a step done by writing or choosing, or when the button cannot be found. */
   get showNext(): boolean {
     const step = this.step;
-    return !!step && (this.notFound || (!step.click && !step.waitFor));
+    return !!step && !this.emptyFound && !this.checking && (this.notFound || (!step.click && !step.waitFor));
+  }
+
+  /** What is missing, said instead of the step (« Vous n'avez pas encore de programme… »). */
+  get emptyLines(): FenkoLine {
+    const empty = this.emptyFound ? this.step?.empty : undefined;
+    return empty ? fenkoLine(this.show.say(empty.text)) : [];
+  }
+
+  /** The guide that makes what is missing (« Créer un programme »), when this coach can follow it here. */
+  get emptyGuide(): ShowMeGuide | null {
+    const id = this.emptyFound ? this.step?.empty?.guide : undefined;
+    const guide = id ? this.show.guide(id) : undefined;
+    return guide && this.show.isAvailable(guide) ? guide : null;
+  }
+
+  startEmptyGuide(): void {
+    const guide = this.emptyGuide;
+    if (guide) void this.show.show(guide.id, null, this.tour?.source ?? 'list');
   }
 
   get title(): string {
@@ -118,15 +152,62 @@ export class ShowMeTourComponent implements OnDestroy {
   /** A click on the framed button moves the tour on, once the click did its work (a window opens...). */
   onClick(event: MouseEvent): void {
     const step = this.step;
-    if (!step?.click || step.menu) return;
+    const tour = this.tour;
+    if (!tour || !step?.click || step.menu || this.checking) return;
     // The clicked element itself: the window it opens covers it a moment later (then it is no longer « shown »).
     const target = event.target as Node | null;
     const clicked = target instanceof Element ? target : target?.parentElement;
     if (!clicked?.closest(`[data-guide~="${step.target}"]`)) return;
     const key = this.key();
+    // 2026-12-30: the click that saves (nothing but optional steps after it): « C'est fait ! » only once it worked.
+    if (tour.steps.slice(tour.index + 1).every((s) => s.optional)) {
+      this.check(key);
+      return;
+    }
     setTimeout(() => {
       if (this.key() === key) this.next();
     }, 250);
+  }
+
+  /**
+   * After the click that saves: a new red message or field in error keeps the step (« Ça n'a pas marché… »), the coach
+   * fixes it and clicks again; a green message, or a moment without the site's loader, goes on.
+   */
+  private check(key: string): void {
+    const seen = (selector: string) => new Set(Array.from(document.querySelectorAll<HTMLElement>(selector)));
+    const errorsBefore = seen(ERROR_SIGNS);
+    const successBefore = seen(SUCCESS_SIGNS);
+    const fresh = (selector: string, before: Set<HTMLElement>) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector)).some((el) => !before.has(el) && isShown(el));
+    const started = performance.now();
+    this.checking = true;
+    this.failed = false;
+    const look = () => {
+      this.checkTimer = null;
+      if (this.key() !== key) {
+        this.checking = false;
+        return;
+      }
+      const waited = performance.now() - started;
+      if (fresh(ERROR_SIGNS, errorsBefore)) {
+        this.zone.run(() => {
+          this.checking = false;
+          this.failed = true;
+          this.show.missing(`failed:${this.step?.target ?? ''}`);
+        });
+        return;
+      }
+      const busy = !!document.querySelector('.loader-wrapper');
+      if (fresh(SUCCESS_SIGNS, successBefore) || (waited > SAVED_MS && !busy) || waited > SAVE_MAX_MS) {
+        this.zone.run(() => {
+          this.checking = false;
+          this.next();
+        });
+        return;
+      }
+      this.checkTimer = setTimeout(look, 150);
+    };
+    this.checkTimer = setTimeout(look, 250);
   }
 
   private key(): string {
@@ -141,6 +222,11 @@ export class ShowMeTourComponent implements OnDestroy {
       this.lastKey = key;
       this.notFound = false;
       this.greyed = false;
+      this.emptyFound = false;
+      this.checking = false;
+      this.failed = false;
+      if (this.checkTimer) clearTimeout(this.checkTimer);
+      this.checkTimer = null;
       this.menuOpened = false;
       this.later = { index: -1, since: 0 };
       this.searchSince = performance.now();
@@ -161,9 +247,20 @@ export class ShowMeTourComponent implements OnDestroy {
       }
       const found = this.targets(step);
       const waited = performance.now() - this.searchSince;
+      // 2026-12-30: the page shows its empty list where the button would be (no client, no program...).
+      const empty = !found.length && step.empty ? this.shown(`[data-guide-empty~="${step.target}"]`) : [];
+      if (this.emptyFound !== !!empty.length) {
+        this.zone.run(() => {
+          this.emptyFound = !!empty.length;
+          if (this.emptyFound) this.show.missing(`empty:${step.target}`);
+        });
+      }
       if (found.length) {
         this.searchSince = performance.now(); // found: if it goes away, the waiting starts again
         this.place(found[0], step);
+      } else if (empty.length) {
+        this.searchSince = performance.now();
+        this.place(empty[0], { ...step, click: false });
       } else {
         this.hide();
         if (step.menu && waited > MENU_MS && !this.menuOpened) {
@@ -304,6 +401,7 @@ export class ShowMeTourComponent implements OnDestroy {
   ngOnDestroy(): void {
     document.removeEventListener('click', this.clicked, true);
     cancelAnimationFrame(this.frameId);
+    if (this.checkTimer) clearTimeout(this.checkTimer);
   }
 }
 

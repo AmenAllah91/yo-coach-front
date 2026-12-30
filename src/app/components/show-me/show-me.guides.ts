@@ -19,6 +19,27 @@ export const SHOW_ME_THEMES: ShowMeThemeInfo[] = [
   { id: 'account', title: { fr: 'Mon abonnement et Fenko', en: 'My subscription and Fenko', ar: 'اشتراكي وFenko' } },
 ];
 
+/** 2026-12-30: said when the page has no client yet (its empty list), with the guide to invite one. */
+const NO_CLIENT = {
+  fr: 'Vous n’avez pas encore de client. Commencez par en inviter un.',
+  en: 'You have no client yet. Start by inviting one.',
+  ar: 'ليس لديك أي عميل بعد. ابدأ بدعوة عميل.',
+};
+
+/** 2026-12-30: a list of questionnaires still empty. */
+const NO_QUESTIONNAIRE = {
+  fr: 'Vous n’avez pas encore de questionnaire. Créez-en un d’abord.',
+  en: 'You have no check-in yet. Create one first.',
+  ar: 'ليس لديك أي استبيان بعد. أنشئ استبيانًا أولًا.',
+};
+
+/** 2026-12-30: a client without a workout program yet (the tab shows its empty block). */
+const NO_CLIENT_PROGRAM = {
+  fr: 'Ce client n’a pas encore de programme d’entraînement. Assignez-lui-en un d’abord.',
+  en: 'This client has no workout program yet. Assign one first.',
+  ar: 'ليس لدى هذا العميل برنامج تدريبي بعد. أسند إليه برنامجًا أولًا.',
+};
+
 /** Choosing the client on the list: left out when the guide is shown for one client. */
 const PICK_CLIENT = {
   target: 'clients.row',
@@ -29,6 +50,7 @@ const PICK_CLIENT = {
     en: 'Click the client’s row.',
     ar: 'انقر على سطر العميل.',
   },
+  empty: { text: NO_CLIENT, guide: 'invite-client' },
 };
 
 /** The end of « Assigner » in the window shared by programs and nutrition plans. */
@@ -95,6 +117,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'invite-client',
     theme: 'clients',
     route: '/clients',
+    pages: ['/coach-dashboard', '/calendar'],
     ownerOnly: true,
     words: 'inviter invitation ajouter nouveau client inscrire inscription email lien rejoindre application '
       + 'invite add new client sign up join email link app دعوه دعوة ادعو اضافه اضيف عميل جديد تسجيل رابط بريد',
@@ -238,6 +261,77 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'Chaque client reçoit le message dans sa propre conversation, sans voir les autres.',
       en: 'Each client gets the message in their own conversation, without seeing the others.',
       ar: 'يتلقى كل عميل الرسالة في محادثته الخاصة دون أن يرى الآخرين.',
+    },
+  },
+  {
+    id: 'group-chat',
+    theme: 'clients',
+    route: '/chat',
+    ownerOnly: true,
+    words: 'groupe discussion conversation de groupe plusieurs clients ensemble communaute '
+      + 'group chat conversation several clients together community '
+      + 'مجموعه محادثه جماعيه عده عملاء',
+    title: { fr: 'Créer un groupe de discussion', en: 'Create a group chat', ar: 'إنشاء محادثة جماعية' },
+    steps: [
+      {
+        target: 'chat.new',
+        click: true,
+        text: {
+          fr: 'Cliquez sur le crayon {NEW_CHAT}.',
+          en: 'Click the pencil {NEW_CHAT}.',
+          ar: 'انقر على القلم {NEW_CHAT}.',
+        },
+      },
+      { target: 'chat.group', click: true, text: { fr: 'Cliquez sur {GROUP_CHAT}.', en: 'Click {GROUP_CHAT}.', ar: 'انقر على {GROUP_CHAT}.' } },
+      { target: 'group.name', text: { fr: 'Donnez un nom au groupe.', en: 'Name the group.', ar: 'أعطِ المجموعة اسمًا.' } },
+      {
+        target: 'group.members',
+        text: { fr: 'Cochez au moins 2 clients.', en: 'Tick at least 2 clients.', ar: 'حدد عميلين على الأقل.' },
+        empty: { text: NO_CLIENT, guide: 'invite-client' },
+      },
+      { target: 'group.create', click: true, text: { fr: 'Cliquez sur {CREATE_GROUP}.', en: 'Click {CREATE_GROUP}.', ar: 'انقر على {CREATE_GROUP}.' } },
+    ],
+    done: {
+      fr: 'Le groupe s’ouvre : chaque message va à tous ses membres.',
+      en: 'The group opens: each message goes to all its members.',
+      ar: 'تُفتح المجموعة: تصل كل رسالة إلى جميع أعضائها.',
+    },
+  },
+  {
+    id: 'video-call',
+    theme: 'clients',
+    route: '/chat',
+    team: { module: 'CHAT' },
+    feature: 'feature.video_call',
+    plan: 'feature.video_call',
+    words: 'appel video appeler visio visioconference telephone camera audio vocal '
+      + 'call video phone camera voice audio meeting '
+      + 'اتصال مكالمه فيديو صوت هاتف كاميرا',
+    title: { fr: 'Appeler un client en vidéo', en: 'Video call a client', ar: 'الاتصال بعميل بالفيديو' },
+    steps: [
+      {
+        target: 'chat.conversation',
+        click: true,
+        text: {
+          fr: 'Cliquez sur la conversation du client.',
+          en: 'Click the client’s conversation.',
+          ar: 'انقر على محادثة العميل.',
+        },
+      },
+      {
+        target: 'chat.video-call',
+        click: true,
+        text: {
+          fr: 'Cliquez sur la caméra ({VIDEO_CALL}) en haut. Le téléphone à côté lance un appel vocal.',
+          en: 'Click the camera ({VIDEO_CALL}) at the top. The phone next to it starts a voice call.',
+          ar: 'انقر على الكاميرا ({VIDEO_CALL}) في الأعلى. الهاتف بجانبها يبدأ مكالمة صوتية.',
+        },
+      },
+    ],
+    done: {
+      fr: 'L’appel sonne chez votre client. Il peut aussi le rejoindre avec {VIDEO_CALL_JOIN} dans la conversation.',
+      en: 'The call rings on your client’s phone. They can also join with {VIDEO_CALL_JOIN} in the conversation.',
+      ar: 'ترن المكالمة لدى عميلك. ويمكنه أيضًا الانضمام عبر {VIDEO_CALL_JOIN} في المحادثة.',
     },
   },
 
@@ -432,6 +526,77 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       ar: 'يمكنك أيضًا تسجيل قياس لعميلك عبر {ADD_MEASUREMENT}.',
     },
   },
+  // 2026-12-30
+  {
+    id: 'client-note',
+    theme: 'clients',
+    route: '/clients',
+    clientTab: 'dashboard',
+    team: { module: 'NOTES' },
+    words: 'note notes noter ecrire memo prive client remarque retenir information '
+      + 'note notes write private memo client remark remember information '
+      + 'ملاحظه ملاحظات كتابه خاص عميل معلومه',
+    title: {
+      fr: 'Écrire une note sur un client',
+      en: 'Write a note about a client',
+      ar: 'كتابة ملاحظة عن عميل',
+    },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.note',
+        text: {
+          fr: 'Écrivez votre note ici. Vous seul la voyez, jamais le client.',
+          en: 'Write your note here. Only you see it, never the client.',
+          ar: 'اكتب ملاحظتك هنا. أنت وحدك تراها، ولا يراها العميل أبدًا.',
+        },
+      },
+      { target: 'client.note-add', click: true, text: { fr: 'Cliquez sur {CLIENT_NOTES_ADD}.', en: 'Click {CLIENT_NOTES_ADD}.', ar: 'انقر على {CLIENT_NOTES_ADD}.' } },
+    ],
+    done: {
+      fr: 'Votre note est dans {CLIENT_NOTES_TITLE}, sur sa fiche. Épinglez-la pour la garder en haut.',
+      en: 'Your note is in {CLIENT_NOTES_TITLE}, on their page. Pin it to keep it at the top.',
+      ar: 'ملاحظتك موجودة في {CLIENT_NOTES_TITLE} في صفحته. ثبّتها لتبقى في الأعلى.',
+    },
+  },
+  {
+    id: 'archive-client',
+    theme: 'clients',
+    route: '/clients',
+    clientTab: 'dashboard',
+    ownerOnly: true,
+    words: 'archiver client ancien fini arrete ne suit plus desactiver reactiver retrouver archives '
+      + 'archive client former finished stopped inactive deactivate reactivate find archived '
+      + 'ارشفه ارشيف عميل سابق ايقاف اعاده تفعيل',
+    title: { fr: 'Archiver un client', en: 'Archive a client', ar: 'أرشفة عميل' },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.more',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CLIENT_FILE_MORE_ACTIONS} (les trois points en haut).',
+          en: 'Click {CLIENT_FILE_MORE_ACTIONS} (the three dots at the top).',
+          ar: 'انقر على {CLIENT_FILE_MORE_ACTIONS} (النقاط الثلاث في الأعلى).',
+        },
+      },
+      { target: 'client.archive', click: true, text: { fr: 'Cliquez sur {ARCHIVE_CLIENT}.', en: 'Click {ARCHIVE_CLIENT}.', ar: 'انقر على {ARCHIVE_CLIENT}.' } },
+      {
+        target: 'client.archive-confirm',
+        click: true,
+        text: {
+          fr: 'Lisez ce qui change, puis cliquez sur {ARCHIVE}.',
+          en: 'Read what changes, then click {ARCHIVE}.',
+          ar: 'اقرأ ما سيتغير، ثم انقر على {ARCHIVE}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Rien n’est effacé. Il est dans {ARCHIVED} sur la page {CLIENTS} ; pour le reprendre : {REACTIVATE_CLIENT} sur sa fiche.',
+      en: 'Nothing is deleted. They are in {ARCHIVED} on the {CLIENTS} page; to take them back: {REACTIVATE_CLIENT} on their page.',
+      ar: 'لا يُحذف أي شيء. ستجده في {ARCHIVED} في صفحة {CLIENTS}؛ لاستعادته: {REACTIVATE_CLIENT} في صفحته.',
+    },
+  },
   {
     id: 'auto-messages',
     theme: 'clients',
@@ -557,6 +722,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-program',
     theme: 'workout',
     route: '/clients',
+    pages: ['/workout/program-library'],
     team: { module: 'TRAINING' },
     clientTab: 'workouts',
     words: 'assigner donner attribuer affecter programme entrainement client commencer date assign give workout program '
@@ -595,6 +761,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Choose the program in the list.',
           ar: 'اختر البرنامج من القائمة.',
         },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de programme d’entraînement. Créez-en un d’abord, puis revenez l’assigner.',
+            en: 'You have no workout program yet. Create one first, then come back to assign it.',
+            ar: 'ليس لديك أي برنامج تدريبي بعد. أنشئ برنامجًا أولًا، ثم عد لإسناده.',
+          },
+          guide: 'create-program',
+        },
       },
       ...ASSIGN_WHEN_AND_CONFIRM,
     ],
@@ -607,6 +781,194 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'Votre client voit son programme dans son application à partir de la date choisie.',
       en: 'Your client sees the program in their app from the chosen date.',
       ar: 'يرى عميلك البرنامج في تطبيقه ابتداءً من التاريخ المختار.',
+    },
+  },
+  // 2026-12-30: one client's own program (the copy assigned to the client), changed or taken away.
+  {
+    id: 'change-client-program',
+    theme: 'workout',
+    route: '/clients',
+    clientTab: 'workouts',
+    team: { module: 'TRAINING' },
+    words: 'changer modifier adapter personnaliser programme entrainement un seul client sa copie exercice seance blessure '
+      + 'change edit adapt customize workout program one client only own copy exercise session injury '
+      + 'تغيير تعديل تكييف برنامج تدريب عميل واحد تمرين اصابه',
+    title: {
+      fr: 'Changer le programme d’un seul client',
+      en: 'Change the program of one client only',
+      ar: 'تغيير برنامج عميل واحد فقط',
+    },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.tab-workouts',
+        click: true,
+        pickClient: true,
+        text: {
+          fr: 'Ouvrez l’onglet {PROFILE_WORKOUTS_TAB}.',
+          en: 'Open the {PROFILE_WORKOUTS_TAB} tab.',
+          ar: 'افتح تبويب {PROFILE_WORKOUTS_TAB}.',
+        },
+      },
+      {
+        target: 'client.program-edit',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CLIENT_PROGRAMS.EDIT} sur son programme.',
+          en: 'Click {CLIENT_PROGRAMS.EDIT} on their program.',
+          ar: 'انقر على {CLIENT_PROGRAMS.EDIT} في برنامجه.',
+        },
+        empty: { text: NO_CLIENT_PROGRAM, guide: 'assign-program' },
+      },
+      {
+        target: 'program.add-exercise',
+        text: {
+          fr: 'Choisissez le jour, puis changez ses exercices ou ajoutez-en avec {ADD_EXERCISE}.',
+          en: 'Choose the day, then change its exercises or add some with {ADD_EXERCISE}.',
+          ar: 'اختر اليوم، ثم غيّر تمارينه أو أضف تمارين عبر {ADD_EXERCISE}.',
+        },
+      },
+      { target: 'program.save', click: true, text: { fr: 'Cliquez sur {SAVE}.', en: 'Click {SAVE}.', ar: 'انقر على {SAVE}.' } },
+    ],
+    done: {
+      fr: 'Seul ce client voit ce changement : votre programme de la bibliothèque ne change pas.',
+      en: 'Only this client sees the change: your program in the library stays the same.',
+      ar: 'هذا العميل وحده يرى التغيير: برنامجك في المكتبة لا يتغير.',
+    },
+  },
+  {
+    id: 'stop-client-program',
+    theme: 'workout',
+    route: '/clients',
+    clientTab: 'workouts',
+    team: { module: 'TRAINING' },
+    words: 'retirer arreter stopper enlever supprimer annuler programme client fin plus de programme '
+      + 'remove stop end delete cancel program client '
+      + 'ازاله ايقاف حذف الغاء برنامج عميل',
+    title: {
+      fr: 'Retirer ou arrêter le programme d’un client',
+      en: 'Remove or stop a client’s program',
+      ar: 'إزالة برنامج عميل أو إيقافه',
+    },
+    steps: [
+      PICK_CLIENT,
+      {
+        target: 'client.tab-workouts',
+        click: true,
+        pickClient: true,
+        text: {
+          fr: 'Ouvrez l’onglet {PROFILE_WORKOUTS_TAB}.',
+          en: 'Open the {PROFILE_WORKOUTS_TAB} tab.',
+          ar: 'افتح تبويب {PROFILE_WORKOUTS_TAB}.',
+        },
+      },
+      {
+        target: 'client.program-more',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {CLIENT_PROGRAMS.MORE} (les trois points) à côté du programme.',
+          en: 'Click {CLIENT_PROGRAMS.MORE} (the three dots) next to the program.',
+          ar: 'انقر على {CLIENT_PROGRAMS.MORE} (النقاط الثلاث) بجانب البرنامج.',
+        },
+        empty: {
+          text: {
+            fr: 'Ce client n’a pas de programme d’entraînement à retirer.',
+            en: 'This client has no workout program to remove.',
+            ar: 'ليس لدى هذا العميل برنامج تدريبي لإزالته.',
+          },
+        },
+      },
+      { target: 'client.program-remove', click: true, text: { fr: 'Cliquez sur {CLIENT_PROGRAMS.REMOVE_PROGRAM}.', en: 'Click {CLIENT_PROGRAMS.REMOVE_PROGRAM}.', ar: 'انقر على {CLIENT_PROGRAMS.REMOVE_PROGRAM}.' } },
+      {
+        target: 'program.remove-confirm',
+        click: true,
+        text: {
+          fr: 'Pas encore commencé : cliquez sur {CLIENT_PROGRAMS.REMOVE_CONFIRM}. Déjà commencé : cliquez sur {CLIENT_PROGRAMS.STOP_CONFIRM}, ses séances faites restent.',
+          en: 'Not started yet: click {CLIENT_PROGRAMS.REMOVE_CONFIRM}. Already started: click {CLIENT_PROGRAMS.STOP_CONFIRM}, the sessions done stay.',
+          ar: 'لم يبدأ بعد: انقر على {CLIENT_PROGRAMS.REMOVE_CONFIRM}. بدأ بالفعل: انقر على {CLIENT_PROGRAMS.STOP_CONFIRM}، وتبقى الحصص المنجزة.',
+        },
+      },
+    ],
+    done: {
+      fr: 'C’est fait. Votre programme reste dans la bibliothèque.',
+      en: 'Done. Your program stays in the library.',
+      ar: 'تم. يبقى برنامجك في المكتبة.',
+    },
+  },
+  {
+    id: 'duplicate-program',
+    theme: 'workout',
+    route: '/workout/program-library',
+    team: { module: 'TRAINING' },
+    words: 'dupliquer copier copie double variante programme entrainement modele '
+      + 'duplicate copy variant workout program template '
+      + 'نسخ تكرار برنامج تدريب',
+    title: { fr: 'Dupliquer un programme', en: 'Duplicate a program', ar: 'نسخ برنامج' },
+    steps: [
+      {
+        target: 'programs.actions',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {ACTIONS} à côté du programme à copier.',
+          en: 'Click {ACTIONS} next to the program to copy.',
+          ar: 'انقر على {ACTIONS} بجانب البرنامج الذي تريد نسخه.',
+        },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de programme. Créez-en un d’abord.',
+            en: 'You have no program yet. Create one first.',
+            ar: 'ليس لديك أي برنامج بعد. أنشئ برنامجًا أولًا.',
+          },
+          guide: 'create-program',
+        },
+      },
+      { target: 'programs.duplicate', click: true, text: { fr: 'Cliquez sur {DUPLICATE}.', en: 'Click {DUPLICATE}.', ar: 'انقر على {DUPLICATE}.' } },
+    ],
+    done: {
+      fr: 'La copie est en haut de la liste : changez-la sans toucher à l’original.',
+      en: 'The copy is at the top of the list: change it without touching the original.',
+      ar: 'النسخة في أعلى القائمة: غيّرها دون المساس بالأصل.',
+    },
+  },
+  {
+    id: 'import-program-file',
+    theme: 'workout',
+    route: '/workout/program-library',
+    team: { module: 'TRAINING' },
+    needs: 'workout-files',
+    words: 'importer pdf excel xlsx fichier document televerser envoyer programme entrainement '
+      + 'import pdf excel xlsx file document upload workout program '
+      + 'استيراد ملف مستند رفع برنامج تدريب',
+    title: {
+      fr: 'Importer un programme PDF ou Excel',
+      en: 'Import a PDF or Excel program',
+      ar: 'استيراد برنامج PDF أو Excel',
+    },
+    steps: [
+      { target: 'programs.create', click: true, text: { fr: 'Cliquez sur {CREATE_PROGRAM}.', en: 'Click {CREATE_PROGRAM}.', ar: 'انقر على {CREATE_PROGRAM}.' } },
+      { target: 'programs.file', click: true, text: { fr: 'Cliquez sur {IMPORT_PDF_EXCEL}.', en: 'Click {IMPORT_PDF_EXCEL}.', ar: 'انقر على {IMPORT_PDF_EXCEL}.' } },
+      {
+        target: 'file.drop',
+        text: {
+          fr: 'Déposez votre fichier ici, ou cliquez pour le choisir (PDF ou Excel).',
+          en: 'Drop your file here, or click to choose it (PDF or Excel).',
+          ar: 'أفلت ملفك هنا، أو انقر لاختياره (PDF أو Excel).',
+        },
+      },
+      {
+        target: 'file.save',
+        click: true,
+        text: {
+          fr: 'Vérifiez le nom, puis cliquez sur {SAVE_PROGRAM}.',
+          en: 'Check the name, then click {SAVE_PROGRAM}.',
+          ar: 'تحقق من الاسم، ثم انقر على {SAVE_PROGRAM}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Votre fichier est dans vos programmes. Assignez-le à vos clients comme un autre programme.',
+      en: 'Your file is in your programs. Assign it to your clients like any other program.',
+      ar: 'ملفك موجود في برامجك. أسنده إلى عملائك مثل أي برنامج آخر.',
     },
   },
   {
@@ -674,6 +1036,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Choose the client.',
           ar: 'اختر العميل.',
         },
+        empty: { text: NO_CLIENT, guide: 'invite-client' },
       },
       {
         target: 'cal.day',
@@ -823,6 +1186,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'assign-meal-plan',
     theme: 'nutrition',
     route: '/clients',
+    pages: ['/nutrition/plans'],
     team: { module: 'NUTRITION' },
     clientTab: 'nutrition',
     words: 'assigner donner attribuer plan nutrition alimentaire repas client assign give meal nutrition plan client diet '
@@ -860,6 +1224,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           fr: 'Choisissez le plan dans la liste.',
           en: 'Choose the plan in the list.',
           ar: 'اختر الخطة من القائمة.',
+        },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de plan nutrition. Créez-en un d’abord, puis revenez l’assigner.',
+            en: 'You have no nutrition plan yet. Create one first, then come back to assign it.',
+            ar: 'ليس لديك أي خطة غذائية بعد. أنشئ خطة أولًا، ثم عد لإسنادها.',
+          },
+          guide: 'create-meal-plan',
         },
       },
       ...ASSIGN_WHEN_AND_CONFIRM,
@@ -1000,6 +1372,55 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       ar: 'طعامك موجود في {SIDEBAR_FOODS}: تجده في وجباتك وخططك الغذائية.',
     },
   },
+  {
+    id: 'create-replacement',
+    theme: 'nutrition',
+    route: '/nutrition/food-replacement-groups',
+    team: { module: 'NUTRITION' },
+    words: 'remplacement remplacer aliment equivalent echanger alternative substitut groupe interchangeable '
+      + 'replacement replace food swap alternative substitute group interchangeable '
+      + 'بديل بدائل استبدال طعام اطعمه',
+    title: {
+      fr: 'Créer un remplacement d’aliments',
+      en: 'Create a food replacement',
+      ar: 'إنشاء بديل للأطعمة',
+    },
+    steps: [
+      { target: 'replacements.create', click: true, text: { fr: 'Cliquez sur {CREATE_GROUP}.', en: 'Click {CREATE_GROUP}.', ar: 'انقر على {CREATE_GROUP}.' } },
+      {
+        target: 'replacement.name',
+        text: {
+          fr: 'Donnez-lui un nom, par exemple « Protéines du midi ».',
+          en: 'Give it a name, for example “Lunch proteins”.',
+          ar: 'أعطه اسمًا، مثل «بروتينات الغداء».',
+        },
+      },
+      { target: 'replacement.add-foods', click: true, text: { fr: 'Cliquez sur {RGE_ADD_FOODS}.', en: 'Click {RGE_ADD_FOODS}.', ar: 'انقر على {RGE_ADD_FOODS}.' } },
+      {
+        target: 'replacement.foods',
+        text: {
+          fr: 'Cochez les aliments qui se remplacent (au moins 2).',
+          en: 'Tick the foods that replace each other (at least 2).',
+          ar: 'حدد الأطعمة التي يحل بعضها محل بعض (2 على الأقل).',
+        },
+      },
+      {
+        target: 'replacement.foods-add',
+        click: true,
+        text: {
+          fr: 'Réglez la portion de chacun, puis cliquez sur ce bouton pour les ajouter.',
+          en: 'Set each one’s serving, then click this button to add them.',
+          ar: 'اضبط حصة كل منها، ثم انقر على هذا الزر لإضافتها.',
+        },
+      },
+      { target: 'replacement.save', click: true, text: { fr: 'Cliquez sur {SAVE}.', en: 'Click {SAVE}.', ar: 'انقر على {SAVE}.' } },
+    ],
+    done: {
+      fr: 'Votre client pourra remplacer l’un de ces aliments par un autre dans son plan, à portion équivalente.',
+      en: 'Your client can swap one of these foods for another in their plan, at an equivalent serving.',
+      ar: 'يمكن لعميلك استبدال أحد هذه الأطعمة بآخر في خطته، بحصة مكافئة.',
+    },
+  },
   // ------------------------------------------------------------------ questionnaires
   {
     id: 'create-questionnaire',
@@ -1073,6 +1494,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'send-questionnaire',
     theme: 'questionnaires',
     route: '/clients',
+    pages: ['/forms', '/forms/manage-checkins'],
     plan: 'feature.checkins',
     team: { module: 'TRACKING' },
     clientTab: 'checkins',
@@ -1108,6 +1530,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Choose the check-in.',
           ar: 'اختر الاستبيان.',
         },
+        empty: {
+          text: {
+            fr: 'Vous n’avez pas encore de questionnaire. Créez-en un d’abord, puis revenez l’envoyer.',
+            en: 'You have no check-in yet. Create one first, then come back to send it.',
+            ar: 'ليس لديك أي استبيان بعد. أنشئ استبيانًا أولًا، ثم عد لإرساله.',
+          },
+          guide: 'create-questionnaire',
+        },
       },
       {
         target: 'checkin.when',
@@ -1133,6 +1563,7 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
     id: 'review-answers',
     theme: 'questionnaires',
     route: '/forms/manage-checkins',
+    pages: ['/forms'],
     plan: 'feature.checkins',
     team: { module: 'TRACKING' },
     words: 'relire reponses questionnaire check in bilan commentaire feedback lire repondre review answers read comment '
@@ -1160,6 +1591,14 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
           en: 'Click {CHK_REVIEW} next to an answer.',
           ar: 'انقر على {CHK_REVIEW} بجانب إجابة.',
         },
+        empty: {
+          text: {
+            fr: 'Rien à relire pour l’instant : les réponses arrivent ici quand un client remplit un questionnaire.',
+            en: 'Nothing to review for now: answers arrive here when a client fills in a check-in.',
+            ar: 'لا شيء للمراجعة الآن: تصل الإجابات هنا عندما يملأ عميل استبيانًا.',
+          },
+          guide: 'send-questionnaire',
+        },
       },
       {
         target: 'answer.comment',
@@ -1184,6 +1623,146 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'La réponse quitte {CHK_TAB_TO_REVIEW}.',
       en: 'The answer leaves {CHK_TAB_TO_REVIEW}.',
       ar: 'تخرج الإجابة من {CHK_TAB_TO_REVIEW}.',
+    },
+  },
+
+  // 2026-12-30: what the coach does from the list of the questionnaires (« Actions ▾ » of a row).
+  {
+    id: 'assign-questionnaire',
+    theme: 'questionnaires',
+    route: '/forms',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
+    words: 'envoyer assigner questionnaire check in plusieurs clients tous tout le monde groupe a la fois liste '
+      + 'send assign check in several many clients everyone all at once '
+      + 'ارسال استبيان عده عملاء الجميع كل العملاء',
+    title: {
+      fr: 'Envoyer un questionnaire à plusieurs clients',
+      en: 'Send a check-in to several clients',
+      ar: 'إرسال استبيان إلى عدة عملاء',
+    },
+    steps: [
+      {
+        target: 'forms.actions',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {ACTIONS} à côté du questionnaire à envoyer.',
+          en: 'Click {ACTIONS} next to the check-in to send.',
+          ar: 'انقر على {ACTIONS} بجانب الاستبيان الذي تريد إرساله.',
+        },
+        empty: { text: NO_QUESTIONNAIRE, guide: 'create-questionnaire' },
+      },
+      { target: 'forms.assign', click: true, text: { fr: 'Cliquez sur {ASSIGN}.', en: 'Click {ASSIGN}.', ar: 'انقر على {ASSIGN}.' } },
+      {
+        target: 'forms.assign-clients',
+        text: {
+          fr: 'Cochez les clients qui le recevront, ou cliquez sur {SELECT_ALL_CLIENTS}.',
+          en: 'Tick the clients who will get it, or click {SELECT_ALL_CLIENTS}.',
+          ar: 'حدد العملاء الذين سيستلمونه، أو انقر على {SELECT_ALL_CLIENTS}.',
+        },
+        empty: { text: NO_CLIENT, guide: 'invite-client' },
+      },
+      {
+        target: 'checkin.when',
+        text: {
+          fr: 'Choisissez {CIWHEN.TITLE} : une fois, ou chaque semaine.',
+          en: 'Choose {CIWHEN.TITLE}: once, or every week.',
+          ar: 'اختر {CIWHEN.TITLE}: مرة واحدة أو كل أسبوع.',
+        },
+      },
+      {
+        target: 'forms.assign-send',
+        click: true,
+        text: { fr: 'Cliquez sur {CIWHEN.ASSIGN}.', en: 'Click {CIWHEN.ASSIGN}.', ar: 'انقر على {CIWHEN.ASSIGN}.' },
+      },
+    ],
+    done: {
+      fr: 'Chaque client le reçoit dans son application. Les réponses arrivent dans {SIDEBAR_CHECKIN_ANSWERS}.',
+      en: 'Each client gets it in their app. The answers arrive in {SIDEBAR_CHECKIN_ANSWERS}.',
+      ar: 'يتلقاه كل عميل في تطبيقه. تصل الإجابات إلى {SIDEBAR_CHECKIN_ANSWERS}.',
+    },
+  },
+  {
+    id: 'edit-questionnaire',
+    theme: 'questionnaires',
+    route: '/forms',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
+    words: 'modifier changer corriger terminer finir questionnaire check in question a terminer brouillon ajouter question '
+      + 'edit change fix finish check in question draft to finish add question '
+      + 'تعديل تغيير اكمال انهاء استبيان سؤال مسوده',
+    title: {
+      fr: 'Modifier ou terminer un questionnaire',
+      en: 'Edit or finish a check-in',
+      ar: 'تعديل استبيان أو إكماله',
+    },
+    steps: [
+      {
+        target: 'forms.row',
+        click: true,
+        text: {
+          fr: 'Cliquez sur le questionnaire à changer. Marqué {CHECKIN_TO_FINISH}, il n’est pas encore enregistré : ouvrez-le pour le terminer.',
+          en: 'Click the check-in to change. Marked {CHECKIN_TO_FINISH}, it is not saved yet: open it to finish it.',
+          ar: 'انقر على الاستبيان الذي تريد تغييره. إذا كان عليه {CHECKIN_TO_FINISH} فهو لم يُحفظ بعد: افتحه لإكماله.',
+        },
+        empty: { text: NO_QUESTIONNAIRE, guide: 'create-questionnaire' },
+      },
+      {
+        target: 'form.add-question',
+        text: {
+          fr: 'Changez ce qu’il faut : cliquez sur une question pour la modifier, ou ajoutez-en une avec {ADD_QUESTION}.',
+          en: 'Change what you need: click a question to edit it, or add one with {ADD_QUESTION}.',
+          ar: 'غيّر ما تحتاجه: انقر على سؤال لتعديله، أو أضف سؤالًا عبر {ADD_QUESTION}.',
+        },
+      },
+      { target: 'form.save', click: true, text: { fr: 'Cliquez sur {SAVE}.', en: 'Click {SAVE}.', ar: 'انقر على {SAVE}.' } },
+    ],
+    done: {
+      fr: 'C’est enregistré. Les réponses déjà reçues gardent les questions d’avant.',
+      en: 'Saved. The answers already received keep the earlier questions.',
+      ar: 'تم الحفظ. تحتفظ الإجابات التي وصلت من قبل بالأسئلة القديمة.',
+    },
+  },
+  {
+    id: 'archive-questionnaire',
+    theme: 'questionnaires',
+    route: '/forms',
+    plan: 'feature.checkins',
+    team: { module: 'TRACKING' },
+    words: 'archiver ranger arreter questionnaire check in plus utilise desarchiver ressortir retrouver archives '
+      + 'archive stop check in no longer used unarchive bring back find archived '
+      + 'ارشفه ارشيف ايقاف استبيان الغاء الارشفه استرجاع',
+    title: {
+      fr: 'Archiver un questionnaire',
+      en: 'Archive a check-in',
+      ar: 'أرشفة استبيان',
+    },
+    steps: [
+      {
+        target: 'forms.actions',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {ACTIONS} à côté du questionnaire que vous n’utilisez plus.',
+          en: 'Click {ACTIONS} next to the check-in you no longer use.',
+          ar: 'انقر على {ACTIONS} بجانب الاستبيان الذي لم تعد تستخدمه.',
+        },
+        empty: { text: NO_QUESTIONNAIRE, guide: 'create-questionnaire' },
+      },
+      { target: 'forms.archive', click: true, text: { fr: 'Cliquez sur {ARCHIVE}.', en: 'Click {ARCHIVE}.', ar: 'انقر على {ARCHIVE}.' } },
+      {
+        target: 'forms.archive-confirm',
+        click: true,
+        text: {
+          fr: 'Lisez ce qui s’arrête, puis cliquez sur {ARCHIVE}.',
+          en: 'Read what stops, then click {ARCHIVE}.',
+          ar: 'اقرأ ما سيتوقف، ثم انقر على {ARCHIVE}.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Il est rangé dans {ARCHIVED_STATUS}. Pour le ressortir : ouvrez cet onglet, puis {ACTIONS} › {UNARCHIVE}.',
+      en: 'It is kept in {ARCHIVED_STATUS}. To bring it back: open that tab, then {ACTIONS} › {UNARCHIVE}.',
+      ar: 'تم حفظه في {ARCHIVED_STATUS}. لإعادته: افتح هذا التبويب، ثم {ACTIONS} › {UNARCHIVE}.',
     },
   },
 
@@ -1322,6 +1901,44 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'Prépare mon formulaire de contact pour recevoir des demandes de coaching.',
       en: 'Prepare my contact form to receive coaching requests.',
       ar: 'جهّز نموذج التواصل الخاص بي لاستقبال طلبات التدريب.',
+    },
+  },
+  {
+    id: 'invite-lead',
+    theme: 'business',
+    route: '/websites/leads',
+    ownerOnly: true,
+    words: 'prospect prospects demande contact formulaire site visiteur inviter devenir client candidature repondre '
+      + 'lead leads request contact form website visitor invite become client application reply '
+      + 'عميل محتمل طلب تواصل نموذج موقع زائر دعوه',
+    title: {
+      fr: 'Inviter un prospect comme client',
+      en: 'Invite a lead as a client',
+      ar: 'دعوة عميل محتمل كعميل',
+    },
+    steps: [
+      {
+        target: 'leads.invite',
+        click: true,
+        text: {
+          fr: 'Lisez sa demande, puis cliquez sur {LEAD_INVITE_AS_CLIENT} : il reçoit l’invitation par e-mail.',
+          en: 'Read their request, then click {LEAD_INVITE_AS_CLIENT}: they get the invitation by e-mail.',
+          ar: 'اقرأ طلبه، ثم انقر على {LEAD_INVITE_AS_CLIENT}: سيتلقى الدعوة عبر البريد الإلكتروني.',
+        },
+        empty: {
+          text: {
+            fr: 'Pas encore de prospect : ils arrivent ici quand un visiteur remplit votre formulaire de contact.',
+            en: 'No lead yet: they arrive here when a visitor fills in your contact form.',
+            ar: 'لا يوجد عملاء محتملون بعد: يصلون إلى هنا عندما يملأ زائر نموذج التواصل الخاص بك.',
+          },
+          guide: 'contact-form',
+        },
+      },
+    ],
+    done: {
+      fr: 'Il apparaît dans {CLIENTS} dès qu’il accepte l’invitation.',
+      en: 'They appear in {CLIENTS} as soon as they accept the invitation.',
+      ar: 'سيظهر في {CLIENTS} بمجرد قبوله الدعوة.',
     },
   },
   {
@@ -1503,6 +2120,58 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
       fr: 'PayPal se relie de la même façon, juste en dessous : {PAY_PAYPAL_OPEN}, puis {PAY_PAYPAL_CLIENT_ID} et {PAY_PAYPAL_SECRET}. Plus tard, cette page s’ouvre en cliquant sur votre nom en bas du menu, puis {PAY_PAGE_TITLE}.',
       en: 'PayPal links the same way, just below: {PAY_PAYPAL_OPEN}, then {PAY_PAYPAL_CLIENT_ID} and {PAY_PAYPAL_SECRET}. Later, open this page by clicking your name at the bottom of the menu, then {PAY_PAGE_TITLE}.',
       ar: 'يُربط PayPal بالطريقة نفسها، في الأسفل: {PAY_PAYPAL_OPEN}، ثم {PAY_PAYPAL_CLIENT_ID} و{PAY_PAYPAL_SECRET}. لاحقًا، تُفتح هذه الصفحة بالنقر على اسمك أسفل القائمة، ثم {PAY_PAGE_TITLE}.',
+    },
+  },
+  {
+    id: 'create-offer',
+    theme: 'business',
+    route: '/payments',
+    noMenu: true,
+    ownerOnly: true,
+    feature: 'feature.client_payments',
+    words: 'offre pack forfait abonnement prix vendre lien achat paiement payer tarif nouvelle offre '
+      + 'offer pack package subscription plan price sell buying link payment pay '
+      + 'عرض باقه اشتراك سعر بيع رابط شراء دفع',
+    title: {
+      fr: 'Créer une offre et partager son lien d’achat',
+      en: 'Create a plan and share its buying link',
+      ar: 'إنشاء عرض ومشاركة رابط الشراء',
+    },
+    steps: [
+      { target: 'pay.new-offer', click: true, text: { fr: 'Cliquez sur {PAY_NEW_OFFER}.', en: 'Click {PAY_NEW_OFFER}.', ar: 'انقر على {PAY_NEW_OFFER}.' } },
+      {
+        target: 'offer.name',
+        text: {
+          fr: 'Donnez un nom à votre offre, par exemple « 3 mois de suivi ».',
+          en: 'Name your plan, for example “3 months of coaching”.',
+          ar: 'أعطِ عرضك اسمًا، مثل «3 أشهر من المتابعة».',
+        },
+      },
+      { target: 'offer.price', text: { fr: 'Indiquez le prix et la monnaie.', en: 'Enter the price and the currency.', ar: 'أدخل السعر والعملة.' } },
+      {
+        target: 'offer.duration',
+        text: {
+          fr: 'Choisissez sa durée : ce que le client reçoit pour ce prix.',
+          en: 'Choose its duration: what the client gets for this price.',
+          ar: 'اختر مدته: ما يحصل عليه العميل مقابل هذا السعر.',
+        },
+      },
+      { target: 'offer.save', click: true, text: { fr: 'Cliquez sur {PAY_SAVE}.', en: 'Click {PAY_SAVE}.', ar: 'انقر على {PAY_SAVE}.' } },
+      {
+        target: 'pay.copy-link',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Cliquez sur {PAY_COPY_BUY_LINK} et envoyez ce lien à vos clients.',
+          en: 'Click {PAY_COPY_BUY_LINK} and send this link to your clients.',
+          ar: 'انقر على {PAY_COPY_BUY_LINK} وأرسل هذا الرابط إلى عملائك.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Votre offre est prête. Son lien d’achat se copie depuis sa carte, quand vous voulez.',
+      en: 'Your plan is ready. Its buying link can be copied from its card whenever you want.',
+      ar: 'عرضك جاهز. يمكنك نسخ رابط الشراء من بطاقته متى شئت.',
     },
   },
   {

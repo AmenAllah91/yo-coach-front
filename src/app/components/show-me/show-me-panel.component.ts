@@ -25,13 +25,33 @@ export class ShowMePanelComponent {
 
   query = '';
   /** The guides this coach can follow here, read when the list opens. */
-  private open: ShowMeGuide[] = [];
+  open: ShowMeGuide[] = [];
+  /** 2026-12-30: the guides of the page the coach is on (« Sur cette page »), and the page's name. */
+  here: ShowMeGuide[] = [];
+  pageName = '';
+  /** Every guide, folded under the guides of this page (open when the page has none). */
+  allOpen = false;
+  /** The guide on screen was chosen in « Sur cette page » (the admin's figures say so). */
+  private fromHere = false;
+  /**
+   * 2026-12-30: a search that found no guide, told to the admin once the coach stops typing (2 s), asks Fenko or closes
+   * the list; each words once while the list is open.
+   */
+  private missed = '';
+  private missTimer?: ReturnType<typeof setTimeout>;
+  private readonly told = new Set<string>();
 
   constructor() {
     effect(() => {
-      if (this.show.panelOpen()) {
+      if (!this.show.panelOpen()) {
+        untracked(() => this.tellMissed());
+      } else {
         untracked(() => {
+          this.told.clear();
           this.open = this.show.available();
+          this.here = this.show.pageGuides();
+          this.pageName = this.here.length ? this.show.pageName() : '';
+          this.allOpen = !this.here.length;
           this.query = '';
         });
       }
@@ -48,6 +68,23 @@ export class ShowMePanelComponent {
 
   get results(): ShowMeGuide[] {
     return this.query.trim() ? this.show.search(this.query, 6).filter((g) => this.open.includes(g)) : [];
+  }
+
+  /** The coach types in the search: a search without a guide is told once the typing stops. */
+  typed(): void {
+    clearTimeout(this.missTimer);
+    const words = this.query.trim();
+    this.missed = words.length >= 3 && !this.results.length ? words : '';
+    if (this.missed) this.missTimer = setTimeout(() => this.tellMissed(), 2000);
+  }
+
+  private tellMissed(): void {
+    clearTimeout(this.missTimer);
+    const words = this.missed;
+    this.missed = '';
+    if (!words || this.told.has(words.toLowerCase())) return;
+    this.told.add(words.toLowerCase());
+    this.show.searchMissed(words);
   }
 
   guidesOf(theme: ShowMeThemeInfo): ShowMeGuide[] {
@@ -68,14 +105,25 @@ export class ShowMePanelComponent {
     return fenkoLine(this.show.say(text));
   }
 
-  select(id: string | null): void {
+  select(id: string | null, fromHere = false): void {
+    this.fromHere = fromHere;
+    this.show.hovered.set(null);
     this.show.selected.set(id);
     this.show.notHere.set(false);
   }
 
+  /** The guide under the mouse (or the keyboard) in « Sur cette page »: its button lights up on the page. */
+  hover(guide: ShowMeGuide | null): void {
+    this.show.hovered.set(guide?.id ?? null);
+  }
+
+  showSpots(): void {
+    this.show.showSpots();
+  }
+
   showMe(): void {
     const guide = this.guide;
-    if (guide) void this.show.show(guide.id);
+    if (guide) void this.show.show(guide.id, null, this.fromHere ? 'here' : 'list');
   }
 
   openPage(): void {
@@ -90,6 +138,7 @@ export class ShowMePanelComponent {
 
   /** Nothing found: the question goes to Fenko, written in its box (the coach sends it, or not). */
   askFenkoQuestion(): void {
+    this.tellMissed();
     const question = this.query.trim();
     this.show.closePanel();
     this.fenko.openChat(question);
