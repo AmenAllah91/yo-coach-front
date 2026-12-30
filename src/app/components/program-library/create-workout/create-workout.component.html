@@ -662,14 +662,20 @@
                       <div *ngIf="isCollapsed(exercise)" class="wkex-card__media">
                         <img
                           *ngIf="getExerciseThumbnail(exercise); else wkexMediaFallback"
-                          appYoFallback
+                          [appYoFallback]="exerciseThumbnailBackup(exercise)"
                           [src]="getExerciseThumbnail(exercise)"
                           [alt]="exercise.name"
                           loading="lazy"
                         />
 
+                        <!-- No picture but a video sent to YoCoach: a still of the video, then the « yo » (2026-12-30). -->
                         <ng-template #wkexMediaFallback>
-                          <div class="wkex-card__mediaFallback yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
+                          <video *ngIf="exerciseVideoStill(exercise) as still; else wkexMediaYo" class="wkex-still" [src]="still"
+                                 muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"
+                                 (loadedmetadata)="showVideoStill($any($event.target))" (error)="videoStillFailed(still)"></video>
+                          <ng-template #wkexMediaYo>
+                            <div class="wkex-card__mediaFallback yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div>
+                          </ng-template>
                         </ng-template>
 
                       </div>
@@ -804,12 +810,18 @@
                           <button *ngIf="getExerciseVideoLink(exercise); else wkVideoStill" type="button" class="wkex-video__poster"
                                   [title]="'WATCH_EXERCISE_VIDEO' | translate" [attr.aria-label]="'WATCH_EXERCISE_VIDEO' | translate"
                                   (click)="playExerciseVideo(exercise)">
-                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoPosterYo" appYoFallback [src]="getExerciseThumbnail(exercise)" alt="" loading="lazy" />
+                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoPosterStill" [appYoFallback]="exerciseThumbnailBackup(exercise)" [src]="getExerciseThumbnail(exercise)" alt="" loading="lazy" />
+                            <!-- No picture: a still of the video itself (2026-12-30), the « yo » only if it cannot be read. -->
+                            <ng-template #wkVideoPosterStill>
+                              <video *ngIf="exerciseVideoStill(exercise) as still; else wkVideoPosterYo" class="wkex-still" [src]="still"
+                                     muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"
+                                     (loadedmetadata)="showVideoStill($any($event.target))" (error)="videoStillFailed(still)"></video>
+                            </ng-template>
                             <ng-template #wkVideoPosterYo><span class="wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></span></ng-template>
                             <span class="wkex-video__play" aria-hidden="true"><i-feather name="play"></i-feather></span>
                           </button>
                           <ng-template #wkVideoStill>
-                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoYo" class="wkex-video__still" appYoFallback
+                            <img *ngIf="getExerciseThumbnail(exercise); else wkVideoYo" class="wkex-video__still" [appYoFallback]="exerciseThumbnailBackup(exercise)"
                                  [src]="getExerciseThumbnail(exercise)" [alt]="exercise.name" loading="lazy" />
                             <ng-template #wkVideoYo><div class="wkex-video__still wkex-video__yo yo-ph"><img class="yo-ph__logo" src="assets/logo/yocoach-yo-thumb.png" alt="" aria-hidden="true" /></div></ng-template>
                           </ng-template>
