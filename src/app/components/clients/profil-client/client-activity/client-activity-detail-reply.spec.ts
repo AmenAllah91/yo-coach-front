@@ -2,11 +2,12 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
 import { ClientActivityDetailComponent } from './client-activity-detail.component';
 import { WorkoutActivity, buildWorkoutActivities } from './client-activity';
 
@@ -26,7 +27,10 @@ describe('ClientActivityDetailComponent: replying to the client', () => {
     return activity;
   };
 
-  const render = (inputs: Partial<ClientActivityDetailComponent>): ComponentFixture<ClientActivityDetailComponent> => {
+  let calendar: jasmine.Spy;
+  const render = (inputs: Partial<ClientActivityDetailComponent>, mealPlans: any[] = []): ComponentFixture<ClientActivityDetailComponent> => {
+    calendar = jasmine.createSpy('calendar').and.callFake((_: string, from: string, to: string) =>
+      of({ from, to, workoutPlans: [], mealPlans }));
     TestBed.configureTestingModule({
       imports: [ClientActivityDetailComponent],
       providers: [
@@ -38,10 +42,19 @@ describe('ClientActivityDetailComponent: replying to the client', () => {
           useValue: { getWeightUnit: () => 'kg', convertWeightFromKg: (v: any) => v, formatNumber: (v: any) => String(v) },
         },
         { provide: MealplanDayService, useValue: { getMealPhotoUrl: () => of(null) } },
+        { provide: ProgramScheduleService, useValue: { calendar } },
       ],
     });
+    // The levels in the coach's words (the other texts stay as their keys).
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('fr', {
+      CALENDAR_FEELING_HUNGER_HIGH: 'Élevée', CALENDAR_FEELING_ENERGY_LOW: 'Basse', CALENDAR_FEELING_DIGESTION_GOOD: 'Bonne',
+    });
+    translate.use('fr');
     const fixture = TestBed.createComponent(ClientActivityDetailComponent);
     Object.assign(fixture.componentInstance, inputs);
+    // The inputs are set by hand: ngOnChanges as the host's bindings would call it.
+    fixture.componentInstance.ngOnChanges({ workout: {} as any });
     fixture.detectChanges();
     return fixture;
   };
@@ -103,5 +116,46 @@ describe('ClientActivityDetailComponent: replying to the client', () => {
     const labels = [...fixture.nativeElement.querySelectorAll('.activity-modal__header button')]
       .map((button: Element) => button.getAttribute('aria-label'));
     expect(labels).toContain('SEND_MESSAGE');
+  });
+
+  describe('« Ce jour-là » (the nutrition day)', () => {
+    const mealPlan = (day: any) => ({ id: 'm1', startDate: '2026-12-08', mealDays: [{ id: 'n1', date: '2026-12-10', meals: [], ...day }] });
+
+    it('shows how the client felt that day in their nutrition, only what they noted', () => {
+      const fixture = render({ workout: workout(), clientId: 'client-1' }, [mealPlan({ hunger: 'HIGH', energy: 'Faible' })]);
+      expect(calendar).toHaveBeenCalledWith('client-1', '2026-12-10', '2026-12-10');
+      const line = fixture.nativeElement.querySelector('.activity-day-feeling') as HTMLElement;
+      expect(line).not.toBeNull();
+      expect(line.textContent).toContain('CALENDAR_DAY_PANEL_TITLE');
+      expect(line.textContent).toContain('CALENDAR_HUNGER : Élevée');
+      // The mobile app saves the client's own word: read as the same level.
+      expect(line.textContent).toContain('CALENDAR_ENERGY : Basse');
+      expect(line.textContent).not.toContain('CALENDAR_DIGESTION');
+    });
+
+    it('shows nothing when the client noted nothing that day, or only another day', () => {
+      const none = render({ workout: workout(), clientId: 'client-1' }, [mealPlan({ hunger: '', energy: '' })]);
+      expect(none.nativeElement.querySelector('.activity-day-feeling')).toBeNull();
+      TestBed.resetTestingModule();
+      const other = render({ workout: workout(), clientId: 'client-1' }, [mealPlan({ date: '2026-12-11', hunger: 'HIGH' })]);
+      expect(other.nativeElement.querySelector('.activity-day-feeling')).toBeNull();
+    });
+
+    it('a nutrition day without its own date counts from its plan\'s start', () => {
+      const fixture = render({ workout: workout(), clientId: 'client-1' }, [{
+        id: 'm1', startDate: '2026-12-09', mealDays: [{ id: 'a', meals: [] }, { id: 'b', meals: [], digestion: 'GOOD' }],
+      }]);
+      expect((fixture.nativeElement.querySelector('.activity-day-feeling') as HTMLElement).textContent)
+        .toContain('CALENDAR_DIGESTION : Bonne');
+    });
+
+    it('asks nothing for a workout to come, nor without the client', () => {
+      const upcoming = workout({ date: '2099-01-01', status: 'PENDING', clientExerciseLogs: [], overallWorkoutNote: '' });
+      render({ workout: upcoming, clientId: 'client-1' }, [mealPlan({ hunger: 'HIGH' })]);
+      expect(calendar).not.toHaveBeenCalled();
+      TestBed.resetTestingModule();
+      render({ workout: workout() }, [mealPlan({ hunger: 'HIGH' })]);
+      expect(calendar).not.toHaveBeenCalled();
+    });
   });
 });
