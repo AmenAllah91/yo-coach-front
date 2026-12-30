@@ -66,31 +66,84 @@ svg {
   justify-content: flex-end;
 }
 
-/* ===== Filters ===== */
-.form-select {
+/* ===== Filters =====
+   The two boxes (clients, questionnaires) look the same and sit on one line.
+   Fixed widths: a width in % made the questionnaire list jump under the client list. */
+.form-filter {
+  position: relative;
+  flex: 0 0 auto;
+  width: 240px;
+  max-width: 100%;
   height: 36px;
-  max-width: 220px;
-  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  color: $gray-500;
+
+  &.has-value { color: $gray-900; }
+}
+
+.form-filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 36px 32px;
   border: 1px solid $line;
   border-radius: 8px;
   background: light-dark(#fff, #121e32);
+  font: inherit;
   font-size: 14px;
-  color: $gray-900;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   outline: none;
   box-shadow: 0 1px 2px rgba(17, 24, 39, .06);
   cursor: pointer;
   transition: 150ms ease;
 
-  &:focus {
+  &:hover { border-color: $gray-300; }
+  &:focus-visible {
     border-color: $brand;
     box-shadow: 0 0 0 1px $brand;
   }
+
+  option { color: $gray-900; }
+}
+
+.form-filter-icon,
+.form-filter-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $gray-400;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.form-filter-icon {
+  inset-inline-start: 10px;
+  width: 18px;
+  height: 18px;
+}
+
+.form-filter-chevron {
+  inset-inline-end: 10px;
+  width: 16px;
+  height: 16px;
 }
 
 /* ===== Client filter: a list of clients with a search inside ===== */
 .client-filter {
   position: relative;
-  width: 260px;
+  flex: 0 0 auto;
+  width: 240px;
   max-width: 100%;
 }
 
@@ -1192,7 +1245,8 @@ button.avatar {
 @media (max-width: 900px) {
   .page-header { flex-wrap: wrap; }
   .header-filters { width: 100%; justify-content: flex-start; }
-  .client-filter { flex: 1 1 220px; width: auto; }
+  .client-filter,
+  .form-filter { flex: 1 1 220px; width: auto; }
 
   // Two lines: who + action, then the timing (and the preview) under the name.
   .ck-row,
@@ -1219,7 +1273,8 @@ button.avatar {
 @media (max-width: 600px) {
   .ck-card { margin: 12px; }
   .notice { margin: 12px 12px 0; }
-  .form-select { flex: 1 1 100%; max-width: none; }
+  .client-filter,
+  .form-filter { flex: 1 1 100%; max-width: none; }
 
   // The four lists as a 2 x 2 grid: all visible, no hidden horizontal scroll.
   .tabs-wrap { padding: 12px; }
