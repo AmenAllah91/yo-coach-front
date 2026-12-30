@@ -1267,6 +1267,17 @@ export class ClientProgramsComponent implements OnInit, OnChanges {
     this.emit({ type: 'message' });
   }
 
+  /** « Répondre » under the client's words (2026-12-30): with the messages only (an assistant may not have them). */
+  get canReply(): boolean {
+    return this.teamSpace.canRead('CHAT');
+  }
+
+  /** « Répondre »: the profile opens its chat, the client's words quoted in the field. */
+  replyFromPreview(draft: string): void {
+    this.closePreview();
+    this.emit({ type: 'message', draft });
+  }
+
   /** While the window is open, the page behind does not scroll. */
   private lockScroll(locked: boolean): void {
     document.body.style.overflow = locked ? 'hidden' : '';

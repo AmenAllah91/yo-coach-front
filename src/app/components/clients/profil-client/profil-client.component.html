@@ -626,7 +626,9 @@
       [clientName]="fullName"
       [clientId]="clientId"
       (closed)="selectedWorkoutActivity ? closeWorkoutActivity() : closeNutritionActivity()"
+      [canReply]="teamSpace.canRead('CHAT')"
       (message)="selectedWorkoutActivity ? closeWorkoutActivity() : closeNutritionActivity(); openChatPanel()"
+      (reply)="selectedWorkoutActivity ? closeWorkoutActivity() : closeNutritionActivity(); openChatPanel($event)"
     ></app-client-activity-detail>
 
     <!-- Tabs with their own data: created on the first visit, then kept while on this client (see openedTabs). -->

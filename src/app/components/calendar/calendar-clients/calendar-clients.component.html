@@ -883,6 +883,25 @@
   </button>
 </ng-template>
 
+<!-- 2026-12-30: a workout done or past opens what the client did (their notes, feeling, duration, « Répondre »);
+     « Voir dans l'éditeur » opens the day's window, as the card did before. -->
+<app-client-activity-detail
+  *ngIf="report as r"
+  [workout]="r.workout"
+  [loading]="r.loading"
+  [notice]="r.notice"
+  [clientName]="getSelectedClientName()"
+  [clientId]="selectedClient"
+  [canEdit]="true"
+  editLabel="CALENDAR_SEE_IN_EDITOR"
+  [canMessage]="canMessage"
+  [canReply]="canMessage"
+  (edit)="reportToEditor()"
+  (closed)="closeReport()"
+  (message)="reportMessage()"
+  (reply)="reportReply($event)"
+></app-client-activity-detail>
+
 <!-- « Copier une semaine » (C4): the editor's « Dupliquer la semaine » window (empty days only unless « Remplacer aussi… »). -->
 <app-copy-days-modal
   *ngIf="copyWeek"
