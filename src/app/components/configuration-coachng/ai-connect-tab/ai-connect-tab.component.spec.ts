@@ -50,25 +50,27 @@ describe('AiConnectTabComponent (MCP lot 4)', () => {
     return req;
   }
 
-  it('shows the address and the client ID to paste, the count of the month and the steps', () => {
+  it('shows the address to paste, the count of the month and the steps', () => {
     const f = render(status());
     const el: HTMLElement = f.nativeElement;
     expect((el.querySelector('#ai-connect-url') as HTMLInputElement).value)
       .toBe('https://integration.yo-coach.app/yo-coach-app/mcp');
-    const id = el.querySelector('#ai-connect-client-id') as HTMLInputElement;
-    expect(id.value).toBe('yocoach-mcp');
-    expect(id.getAttribute('dir')).toBe('ltr');
     expect(el.querySelector('#ai-connect-url')!.getAttribute('dir')).toBe('ltr');
-    expect(el.textContent).toContain('AI_CONNECT.CLIENT_ID_LABEL');
+    // 2026-12-30: ChatGPT and Claude register themselves, no client ID to type.
+    expect(el.querySelector('#ai-connect-client-id')).toBeNull();
+    expect(el.textContent).not.toContain('AI_CONNECT.CLIENT_ID_LABEL');
+    expect(el.textContent).not.toContain('yocoach-mcp');
     expect(el.textContent).toContain('AI_CONNECT.USED_OF');
     expect(el.textContent).not.toContain('AI_CONNECT.WARNING_TITLE');
-    // 5 steps in ChatGPT, 4 in Claude.
+    // 4 steps in ChatGPT, 3 in Claude.
     const lists = el.querySelectorAll('ol.steps');
     expect(lists.length).toBe(2);
-    expect(lists[0].querySelectorAll('li').length).toBe(5);
-    expect(lists[1].querySelectorAll('li').length).toBe(4);
-    expect(el.textContent).toContain('AI_CONNECT.CHATGPT_STEP_5');
-    expect(el.textContent).toContain('AI_CONNECT.CLAUDE_STEP_4');
+    expect(lists[0].querySelectorAll('li').length).toBe(4);
+    expect(lists[1].querySelectorAll('li').length).toBe(3);
+    expect(el.textContent).toContain('AI_CONNECT.CHATGPT_STEP_4');
+    expect(el.textContent).toContain('AI_CONNECT.CLAUDE_STEP_3');
+    expect(el.textContent).not.toContain('AI_CONNECT.CHATGPT_STEP_5');
+    expect(el.textContent).not.toContain('AI_CONNECT.CLAUDE_STEP_4');
     expect(el.textContent).toContain('AI_CONNECT.WAITING');
     expect(el.querySelector('.cut-button')).not.toBeNull();
     expect(f.componentInstance.usagePercent).toBe(40);
@@ -81,12 +83,6 @@ describe('AiConnectTabComponent (MCP lot 4)', () => {
     expect(f.nativeElement.textContent).toContain('AI_CONNECT.LINKED');
     expect(f.nativeElement.textContent).not.toContain('AI_CONNECT.WAITING');
     expect(f.componentInstance.lastUsedDay).toBe(AiConnectTabComponent.day('2026-12-24T10:00:00Z'));
-  });
-
-  it('falls back on the usual client ID when the server sends none', () => {
-    const f = render(status({ clientId: null }));
-    expect(f.componentInstance.clientId).toBe('yocoach-mcp');
-    expect((f.nativeElement.querySelector('#ai-connect-client-id') as HTMLInputElement).value).toBe('yocoach-mcp');
   });
 
   it('says "no limit" when the plan has no number', () => {
@@ -144,18 +140,6 @@ describe('AiConnectTabComponent (MCP lot 4)', () => {
     await Promise.resolve();
     expect(write).toHaveBeenCalledWith('https://integration.yo-coach.app/yo-coach-app/mcp');
     expect(f.componentInstance.copied).toBeTrue();
-  });
-
-  it('copies the client ID', async () => {
-    const f = render(status({ clientId: 'yocoach-mcp-int' }));
-    const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
-    (f.nativeElement.querySelector('.copy-id-button') as HTMLButtonElement).click();
-    await Promise.resolve();
-    expect(write).toHaveBeenCalledWith('yocoach-mcp-int');
-    expect(f.componentInstance.idCopied).toBeTrue();
-    expect(f.componentInstance.copied).toBeFalse();
-    f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('AI_CONNECT.ID_COPIED');
   });
 
   describe('the warning to accept first', () => {

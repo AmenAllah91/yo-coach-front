@@ -8,9 +8,6 @@ import { Observable } from 'rxjs';
 import { AiConnectService, AiConnectStatus } from 'app/service/ai-connect.service';
 import { ConfirmDialogService, ConfirmOptions } from '@shared/components/confirm-dialog/confirm-dialog.service';
 
-/** The client ID to paste in ChatGPT / Claude when the server does not send one. */
-const DEFAULT_CLIENT_ID = 'yocoach-mcp';
-
 /** « Couper l'accès », asked in the site's own window (2026-12-25). */
 const CUT_QUESTION: ConfirmOptions = {
   title: 'AI_CONNECT.CUT_CONFIRM_TITLE',
@@ -21,8 +18,11 @@ const CUT_QUESTION: ConfirmOptions = {
 
 /**
  * MCP lot 4: "ChatGPT / Claude" tab of the coach settings. First the warning to accept (what ChatGPT / Claude will
- * read), then the address and the client ID to paste, the state of the link (with « Couper l'accès »), how to do it,
- * and the requests of this month. The AI is the coach's own ChatGPT / Claude subscription.
+ * read), then the address to paste, the state of the link (with « Couper l'accès »), how to do it, and the requests
+ * of this month. The AI is the coach's own ChatGPT / Claude subscription.
+ * <p>
+ * 2026-12-30: no client ID to type any more. ChatGPT and Claude register themselves in Keycloak (dynamic client
+ * registration): the coach pastes the address, clicks « Connecter » and signs in.
  */
 @Component({
   selector: 'app-ai-connect-tab',
@@ -40,14 +40,11 @@ export class AiConnectTabComponent implements OnInit, OnDestroy {
   loadError = false;
   /** The address was just copied ("Copied!" for 2 s). */
   copied = false;
-  /** The client ID was just copied ("ID copied" for 2 s). */
-  idCopied = false;
   /** « J'accepte », « Couper l'accès » or « Rétablir l'accès » is being sent: its button waits. */
   saving = false;
   /** The last of these actions failed: the tab says it (never the global English toast). */
   saveError = false;
   private copiedTimer?: ReturnType<typeof setTimeout>;
-  private idCopiedTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private connect: AiConnectService, private confirmDialog: ConfirmDialogService) {}
 
@@ -57,7 +54,6 @@ export class AiConnectTabComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.copiedTimer);
-    clearTimeout(this.idCopiedTimer);
   }
 
   load(): void {
@@ -108,11 +104,6 @@ export class AiConnectTabComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** The client ID to paste in ChatGPT / Claude (the server's, else the usual one). */
-  get clientId(): string {
-    return this.status?.clientId || DEFAULT_CLIENT_ID;
-  }
-
   /** Width of the usage bar, from 0 to 100 (0 without a limit). */
   get usagePercent(): number {
     const s = this.status;
@@ -148,14 +139,6 @@ export class AiConnectTabComponent implements OnInit, OnDestroy {
       this.copied = true;
       clearTimeout(this.copiedTimer);
       this.copiedTimer = setTimeout(() => (this.copied = false), 2000);
-    });
-  }
-
-  copyClientId(): void {
-    this.copy(this.clientId, () => {
-      this.idCopied = true;
-      clearTimeout(this.idCopiedTimer);
-      this.idCopiedTimer = setTimeout(() => (this.idCopied = false), 2000);
     });
   }
 
