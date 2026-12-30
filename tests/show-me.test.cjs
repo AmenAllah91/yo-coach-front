@@ -65,7 +65,7 @@ function screenMarkers() {
 }
 
 test('each guide: one id, a theme, its texts in French, English and Arabic', () => {
-  assert.equal(guides.length, 30);
+  assert.equal(guides.length, 44);
   assert.equal(new Set(guides.map((g) => g.id)).size, guides.length, 'one id per guide');
   const themeIds = themes.map((t) => t.id);
   for (const theme of themes) for (const lang of LANGS) assert.ok(theme.title[lang]?.trim(), `${theme.id}: ${lang}`);
@@ -121,9 +121,13 @@ test('each « what is missing » of a step is marked on an empty list, and each 
       if (entry.isDirectory()) walk(full);
       else if (/\.(html|ts)$/.test(entry.name) && !entry.name.endsWith('.spec.ts') && !full.includes(`${path.sep}show-me${path.sep}`)) {
         const text = fs.readFileSync(full, 'utf8');
-        for (const m of text.matchAll(/\sdata-guide-empty="([a-z0-9.-]+)"/g)) marks.set(m[1], path.relative(root, full));
+        for (const m of text.matchAll(/\sdata-guide-empty="([a-z0-9. -]+)"/g)) {
+          for (const mark of m[1].split(' ').filter(Boolean)) marks.set(mark, path.relative(root, full));
+        }
         for (const m of text.matchAll(/\[attr\.data-guide-empty\]="([^"]*)"/g)) {
-          for (const q of m[1].matchAll(/'([a-z0-9-]+\.[a-z0-9.-]+)'/g)) marks.set(q[1], path.relative(root, full));
+          for (const q of m[1].matchAll(/'([a-z0-9. -]+)'/g)) {
+            for (const mark of q[1].split(' ').filter((t) => /^[a-z0-9-]+\.[a-z0-9.-]+$/.test(t))) marks.set(mark, path.relative(root, full));
+          }
         }
       }
     }
@@ -304,11 +308,15 @@ test('the steps: through the menu from elsewhere, straight on the page, the clie
 // 2026-12-30 « Sur cette page »: the guides of the page the coach is on, first in the list, numbered like the dots.
 test('the guides of the page: those that start here, then those that help here; on a client\'s page, the client\'s', () => {
   const ids = (url) => plainData(rules.guidesOfPage(guides, url).map((g) => g.id));
-  assert.deepEqual(ids('/forms'), ['create-questionnaire', 'send-questionnaire', 'review-answers']);
+  assert.deepEqual(ids('/forms'), [
+    'create-questionnaire', 'assign-questionnaire', 'edit-questionnaire', 'archive-questionnaire', 'send-questionnaire', 'review-answers',
+  ]);
   assert.deepEqual(ids('/forms/manage-checkins?x=1'), ['review-answers', 'send-questionnaire']);
-  assert.deepEqual(ids('/workout/program-library'), ['create-program', 'assign-program']);
+  assert.deepEqual(ids('/workout/program-library'), ['create-program', 'duplicate-program', 'import-program-file', 'assign-program']);
   assert.deepEqual(ids('/nutrition/plans'), ['create-meal-plan', 'assign-meal-plan']);
-  assert.deepEqual(ids('/nutrition/food-replacement-groups'), []);
+  assert.deepEqual(ids('/nutrition/food-replacement-groups'), ['create-replacement']);
+  assert.deepEqual(ids('/websites/leads'), ['invite-lead']);
+  assert.deepEqual(ids('/payments'), ['client-payments', 'create-offer']);
   assert.ok(ids('/coach-dashboard').includes('invite-client'));
   // « Paramètres »: the guides of the open tab, all of them without a tab.
   assert.deepEqual(ids('/configuration?tab=plan'), ['choose-plan', 'pay-invoice']);

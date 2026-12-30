@@ -30,7 +30,7 @@ import { ToastService } from 'app/service/toast.service';
             </p>
             <div class="rp-actions">
               <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()" [disabled]="stopping">{{ 'CLIENT_PROGRAMS.CANCEL' | translate }}</button>
-              <button type="button" class="rp-btn rp-btn--danger" (click)="stop()" [disabled]="stopping">
+              <button data-guide="program.remove-confirm" type="button" class="rp-btn rp-btn--danger" (click)="stop()" [disabled]="stopping">
                 <span class="rp-spinner" *ngIf="stopping" aria-hidden="true"></span>{{ 'CLIENT_PROGRAMS.STOP_CONFIRM' | translate }}
               </button>
             </div>
@@ -55,7 +55,7 @@ import { ToastService } from 'app/service/toast.service';
           <p class="rp-note">{{ 'CLIENT_PROGRAMS.REMOVE_LIBRARY' | translate }}</p>
           <div class="rp-actions">
             <button type="button" class="rp-btn rp-btn--ghost" (click)="cancel()" [disabled]="busy">{{ 'CLIENT_PROGRAMS.CANCEL' | translate }}</button>
-            <button type="button" class="rp-btn rp-btn--danger" (click)="confirmed.emit()" [disabled]="busy">
+            <button data-guide="program.remove-confirm" type="button" class="rp-btn rp-btn--danger" (click)="confirmed.emit()" [disabled]="busy">
               <span class="rp-spinner" *ngIf="busy" aria-hidden="true"></span>{{ 'CLIENT_PROGRAMS.REMOVE_CONFIRM' | translate }}
             </button>
           </div>

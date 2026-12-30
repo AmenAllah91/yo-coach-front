@@ -79,6 +79,20 @@
         </table>
       </div>
 
+      <!-- 2026-12-30: what the coaches searched in the list of guides, with no guide found. -->
+      <section class="sms-searches">
+        <h2>{{ 'SHOW_ME_STATS.SEARCHES' | translate }}</h2>
+        <p class="sms-searches__text">{{ 'SHOW_ME_STATS.SEARCHES_TEXT' | translate }}</p>
+        <ul *ngIf="searches.length; else noSearch">
+          <li *ngFor="let s of searches">
+            <span class="sms-searches__words">« {{ s.text }} »</span>
+            <span class="sms-searches__figures">{{ 'SHOW_ME_STATS.SEARCH_LINE' | translate: { count: s.count, people: s.people } }}</span>
+            <span class="sms-searches__pages" *ngIf="s.pages.length">{{ s.pages.join(' · ') }}</span>
+          </li>
+        </ul>
+        <ng-template #noSearch><p class="sms-none">{{ 'SHOW_ME_STATS.SEARCHES_EMPTY' | translate }}</p></ng-template>
+      </section>
+
       <section class="sms-never" *ngIf="never.length">
         <h2>{{ 'SHOW_ME_STATS.NEVER' | translate }}</h2>
         <p><span *ngFor="let title of never" class="sms-chip">{{ title }}</span></p>

@@ -26,7 +26,8 @@ const MENU_MS = 500;
 const SAVED_MS = 1200;
 const SAVE_MAX_MS = 10000;
 /** What the site shows when something did not work: a red message, a field in error. */
-const ERROR_SIGNS = '.toast-error, .is-invalid, [aria-invalid="true"], .invalid-feedback, .field-error, .form-error';
+// `data-guide-error`: a red message of a window that has no class of its own for it.
+const ERROR_SIGNS = '.toast-error, .is-invalid, [aria-invalid="true"], .invalid-feedback, .field-error, .form-error, [data-guide-error]';
 const SUCCESS_SIGNS = '.toast-success';
 
 /**

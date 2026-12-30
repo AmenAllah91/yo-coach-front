@@ -15,9 +15,10 @@ export type ShowMeTheme = 'clients' | 'workout' | 'nutrition' | 'questionnaires'
 
 /**
  * What else a guide needs to be offered (2026-12-29): its own subscription page (not a coach invited by YoCoach, an
- * account with a subscription), the referral program open, a place for an assistant in the offer, Fenko there.
+ * account with a subscription), the referral program open, a place for an assistant in the offer, Fenko there; the
+ * programs in PDF / Excel on in the coach's settings (2026-12-30).
  */
-export type ShowMeNeed = 'billing' | 'referral' | 'team-seats' | 'fenko';
+export type ShowMeNeed = 'billing' | 'referral' | 'team-seats' | 'fenko' | 'workout-files';
 
 /**
  * Where a guide was opened (2026-12-29, for the admin's figures): the list of guides (« ? »), Fenko, « Premiers pas »,

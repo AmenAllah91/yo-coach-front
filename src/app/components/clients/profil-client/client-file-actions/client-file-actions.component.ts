@@ -22,7 +22,7 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
   imports: [CommonModule, FeatherModule, TranslateModule, ClientStatusModalComponent, DeleteClientModalComponent],
   template: `
     <div class="cfa">
-      <button type="button" class="hero-btn hero-btn--icon cfa__trigger" aria-haspopup="menu" [attr.aria-expanded]="menuOpen"
+      <button data-guide="client.more" type="button" class="hero-btn hero-btn--icon cfa__trigger" aria-haspopup="menu" [attr.aria-expanded]="menuOpen"
               [title]="'CLIENT_FILE_MORE_ACTIONS' | translate" [attr.aria-label]="'CLIENT_FILE_MORE_ACTIONS' | translate"
               (click)="toggleMenu($event)">
         <i-feather name="more-vertical"></i-feather>
@@ -36,7 +36,7 @@ import { DeleteClientModalComponent } from '../../delete-client-modal/delete-cli
         <button type="button" role="menuitem" *ngIf="canReactivate" (click)="ask('ACTIVE')">
           <i-feather name="rotate-ccw"></i-feather>{{ 'REACTIVATE_CLIENT' | translate }}
         </button>
-        <button type="button" role="menuitem" *ngIf="!archived" (click)="ask('ARCHIVED')">
+        <button data-guide="client.archive" type="button" role="menuitem" *ngIf="!archived" (click)="ask('ARCHIVED')">
           <i-feather name="archive"></i-feather>{{ 'ARCHIVE_CLIENT' | translate }}
         </button>
         <button type="button" role="menuitem" class="cfa__danger" (click)="askRemove()">
