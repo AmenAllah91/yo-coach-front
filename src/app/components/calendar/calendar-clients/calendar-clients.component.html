@@ -2,7 +2,7 @@
 <div class="calendar-wrapper" [class.has-side-panel]="sidePanel">
   <div class="calendar-header">
     <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><span class="dir-arrow" aria-hidden="true">←</span></button>
-    <!-- No client yet: the arrows, « Aujourd'hui » and Jour / Semaine / Mois do nothing, so they wait for one. -->
+    <!-- No client yet: the arrows, « Aujourd'hui » and Semaine / Mois do nothing, so they wait for one. -->
     <div class="header-left" *ngIf="hasSelectedClient()">
       <button type="button" class="nav-button" *ngIf="currentView !== 'files'" (click)="onPrev()">‹</button>
 
@@ -10,7 +10,6 @@
         <ng-container [ngSwitch]="currentView">
           <span *ngSwitchCase="'month'">{{ getMonthLabel() }}</span>
           <span *ngSwitchCase="'week'">{{ getWeekLabel() }}</span>
-          <span *ngSwitchCase="'day'">{{ getDayLabel() }}</span>
           <span *ngSwitchCase="'files'">{{ 'PROGRAM_FILES.CALENDAR_FILES_TITLE' | translate }}</span>
         </ng-container>
       </h1>
@@ -24,14 +23,6 @@
 
     <div class="header-right">
       <div class="toggle-group" *ngIf="hasSelectedClient()">
-        <button
-          type="button"
-          class="toggle-button"
-          [class.toggle-button-active]="currentView === 'day'"
-          (click)="setView('day')"
-        >
-          {{ 'DAY_VIEW' | translate }}
-        </button>
         <button
           type="button"
           class="toggle-button"
@@ -190,7 +181,6 @@
     <button
       type="button"
       class="dp-button help-button"
-      *ngIf="currentView !== 'day'"
       [class.is-on]="helpOpen"
       [attr.aria-pressed]="helpOpen"
       [attr.aria-label]="'CALENDAR_HELP' | translate"
@@ -350,7 +340,7 @@
   <section class="month-day" *ngIf="narrow && currentView === 'month' && monthDay?.plan as plan">
     <header class="month-day__head">
       <strong class="month-day__title">{{ longDate(monthDay!.date) }}</strong>
-      <button type="button" class="dp-link" (click)="openDayView(monthDay!.dateString)">
+      <button type="button" class="dp-link" (click)="openDayInWeek(monthDay!.dateString)">
         {{ 'CALENDAR_SEE_DAY' | translate }}<span class="material-icons rtl-mirror" aria-hidden="true">chevron_right</span>
       </button>
     </header>
@@ -625,17 +615,12 @@
 
   <!-- « Ce jour-là » of the week (lot C, L2-L3): on the right side on a large screen, under the week otherwise. -->
   <div class="day-side" [class.is-side]="sidePanel" *ngIf="hasSelectedClient() && programsLoaded && currentView === 'week' && dayDetail">
-    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: true }"></ng-container>
+    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail }"></ng-container>
   </div>
-
-  <!-- ====== VUE JOUR : le panneau « Ce jour-là » du jour ====== -->
-  <ng-container *ngIf="hasSelectedClient() && programsLoaded && currentView === 'day' && dayDetail">
-    <ng-container *ngTemplateOutlet="dayPanel; context: { $implicit: dayDetail, closable: false }"></ng-container>
-  </ng-container>
 </div>
 
 <!-- What was planned that day face to what the client did (lot C, L2-L3). -->
-<ng-template #dayPanel let-detail let-closable="closable">
+<ng-template #dayPanel let-detail>
   <section class="day-panel" [attr.aria-label]="'CALENDAR_DAY_PANEL_TITLE' | translate">
     <header class="day-panel__head">
       <div>
@@ -650,7 +635,7 @@
         <button type="button" class="dp-button" *ngIf="canMessage" (click)="sendMessage()">
           <span class="material-icons" aria-hidden="true">chat_bubble_outline</span>{{ 'SEND_MESSAGE' | translate }}
         </button>
-        <button *ngIf="closable" type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
+        <button type="button" class="icon-button" [attr.aria-label]="'CLOSE' | translate" (click)="closeDay()">
           <span class="material-icons">close</span>
         </button>
       </div>

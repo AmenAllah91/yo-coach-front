@@ -4389,7 +4389,6 @@
   "NO_QUESTIONS_YET": "لا توجد أسئلة بعد",
   "SAVE_FORM_ERROR": "حدث خطأ أثناء حفظ الاستبيان.",
   "CALENDAR_WEEK_RANGE": "الأسبوع من {{start}} إلى {{end}}",
-  "DAY_VIEW": "يوم",
   "MONTH_VIEW": "شهر",
   "SELECT_CLIENT_CALENDAR_HINT": "انقر على عميل لفتح تقويمه.",
   "CALENDAR_CHOOSE_CLIENT_TITLE": "أي عميل تريد أن ترى؟",
