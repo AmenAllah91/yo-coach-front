@@ -1576,6 +1576,11 @@
     </div>
 
     <div class="np-modal__foot np-planedit__foot">
+      <!-- 2026-12-30 : supprimer le programme depuis son écran (bibliothèque), le retirer au client (sa copie). -->
+      <button type="button" class="np-planedit__delete" *ngIf="canDeleteHere" (click)="askDeleteProgram()" [disabled]="savingDraft">
+        <i-feather name="trash-2" class="np-ico" aria-hidden="true"></i-feather>
+        <span>{{ (isClientMode ? 'CLIENT_PROGRAMS.REMOVE_PROGRAM' : 'DELETE_THIS_PROGRAM') | translate }}</span>
+      </button>
       <button type="button" class="np-planedit__btn" (click)="closePlanEdit()">{{ 'CANCEL' | translate }}</button>
       <button type="submit" class="np-planedit__btn np-planedit__btn--primary" [disabled]="savingDraft">
         {{ 'PLAN_EDIT_SAVE' | translate }}
@@ -1583,6 +1588,34 @@
     </div>
   </form>
 </div>
+
+<!-- « Supprimer ce programme » (bibliothèque) : la même fenêtre que dans la liste des programmes. -->
+<app-delete-dialog
+  *ngIf="deleteOpen"
+  [title]="'DELETE_PROGRAM' | translate"
+  [text]="'DELETE_PROGRAM_CONFIRMATION' | translate: { name: workoutPlan.name || '' }"
+  [busy]="deleting"
+  [busyLabel]="'DELETING' | translate"
+  (confirmed)="confirmDeleteProgram()"
+  (cancelled)="closeDeleteProgram()"
+>
+  <p class="np-delete-keep" *ngIf="deleteKeepsCopies">
+    <i-feather name="users" aria-hidden="true"></i-feather>
+    {{ 'DELETE_PROGRAM_CLIENTS_KEEP_COPY' | translate }}
+  </p>
+</app-delete-dialog>
+
+<!-- « Retirer ce programme » (programme d'un client) : la fenêtre de sa fiche, « Arrêter aujourd'hui » s'il l'a suivi. -->
+<app-remove-program-confirm
+  *ngIf="removeTarget"
+  [item]="removeTarget"
+  kind="WORKOUT"
+  [clientName]="clientName || ''"
+  [busy]="removing"
+  (confirmed)="confirmRemoveProgram()"
+  (stopped)="onClientProgramStopped()"
+  (cancelled)="removeTarget = null"
+></app-remove-program-confirm>
 
 <div class="duration-confirm" *ngIf="pendingDurationWeeks" role="dialog" aria-modal="true">
   <div class="duration-confirm__backdrop" (click)="cancelDurationReduction()"></div>
