@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../../sidebar/sidebar.component';
 import { HeaderComponent } from '../../header/header.component';
@@ -54,7 +54,7 @@ import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
     ShowMeTourComponent,
   ],
 })
-export class MainLayoutComponent implements OnInit {
+export class MainLayoutComponent implements OnInit, OnDestroy {
   public config!: InConfiguration;
   isSidebarOpen = window.innerWidth >= 1024;
   @ViewChild('sidebar') sidebar?: SidebarComponent;
@@ -72,6 +72,7 @@ export class MainLayoutComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.showMenuWidth();
     // Feature switches (2026-12-11): what the admin turned off for every coach is hidden on every page.
     this.featureSwitches.start();
     // Équipe 2026-12-29: an assistant's rights read again while he works (tab shown again, every minute, after a refusal).
@@ -100,6 +101,21 @@ export class MainLayoutComponent implements OnInit {
 
   handleSidebarToggle(isOpen: boolean) {
     this.isSidebarOpen = isOpen;
+    this.showMenuWidth();
+  }
+
+  ngOnDestroy(): void {
+    document.documentElement.classList.remove('yc-menu-open', 'yc-menu-rail');
+  }
+
+  /**
+   * Windows centred beside the menu (2026-12-30): <html> says whether the menu is open or folded to icons, and
+   * styles/_beside-menu.scss turns it into --yc-menu-w (on a computer only, like .sidebar-spacer).
+   */
+  private showMenuWidth(): void {
+    const html = document.documentElement;
+    html.classList.toggle('yc-menu-open', this.isSidebarOpen);
+    html.classList.toggle('yc-menu-rail', !this.isSidebarOpen);
   }
 
   closeSidebar() {

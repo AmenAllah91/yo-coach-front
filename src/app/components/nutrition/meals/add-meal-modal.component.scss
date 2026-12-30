@@ -32,9 +32,9 @@
   box-shadow: 0 28px 80px rgba(16, 24, 40, .25);
 }
 
-.meal-modal__panel--choice { width: min(914px, calc(100vw - 32px)); }
+.meal-modal__panel--choice { width: min(914px, calc(100vw - var(--yc-menu-w, 0px) - 32px)); }
 .meal-modal__panel--foods,
-.meal-modal__panel--recipe { width: min(1080px, calc(100vw - 36px)); }
+.meal-modal__panel--recipe { width: min(1080px, calc(100vw - var(--yc-menu-w, 0px) - 36px)); }
 
 .meal-modal__header,
 .meal-modal__footer {
