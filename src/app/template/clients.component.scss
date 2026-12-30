@@ -1661,6 +1661,15 @@
    and the last activity ends up under the adherence title. */
 .client-stats { width: 100%; min-height: 28px; font-size: 13px; }
 
+/* 2026-12-30: the column titles stay on one line (« Assiduité » used to wrap). */
+.client-stats-head > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.client-stats-head__title { cursor: help; }
+
 .stat-adherence {
   justify-self: start;
   padding: 3px 10px;

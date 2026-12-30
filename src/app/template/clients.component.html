@@ -207,7 +207,8 @@
         <div class="col-client">{{ 'CLIENT' | translate }}</div>
         <!-- Équipe 2026-12-29: no adherence (workouts) for an assistant without « Entraînement ». -->
         <div class="col-workouts client-stats-head" [class.client-stats--single]="!showAdherence">
-          <span *ngIf="showAdherence">{{ 'CLIENT_ADHERENCE' | translate }}</span>
+          <!-- 2026-12-30: short title on one line, the full sentence on hover. -->
+          <span *ngIf="showAdherence" class="client-stats-head__title" [title]="'CLIENT_ADHERENCE_HINT' | translate">{{ 'CLIENT_ADHERENCE' | translate }}</span>
           <span>{{ 'LAST_ACTIVITY' | translate }}</span>
         </div>
         <div class="col-status">{{ 'STATUS' | translate }}</div>
