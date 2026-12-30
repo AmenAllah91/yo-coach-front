@@ -27,7 +27,7 @@ import { ClientTasksService, TaskCalendarItem } from 'app/service/client-tasks.s
 import { ProgramShiftModalComponent } from '@shared/components/program-shift-modal/program-shift-modal.component';
 import {
   ExerciseLine, MealLine, NutritionReport, WorkoutReport, checkInTone, exerciseLines, mealLines, nutritionReport, plannedMeals, tasksTone,
-  workoutReport,
+  workoutReport, feelingText as nutritionFeelingText,
 } from '@shared/models/calendar-day';
 import { CopyDaysModalComponent } from '@shared/program-copy/copy-days-modal.component';
 import { DayCopy } from '@shared/program-copy/program-day-copy';
@@ -2911,17 +2911,7 @@ export class CalendarClientsComponent implements OnInit, OnChanges {
    * the label of the client's language (« Low », « Faible »...): both read the same; an unknown value shows as it is.
    */
   feelingText(kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string): string {
-    const levels: Record<string, string> = {
-      low: 'LOW', faible: 'LOW', basse: 'LOW',
-      good: 'GOOD', balanced: 'GOOD', 'équilibrée': 'GOOD', steady: 'GOOD', stable: 'GOOD', bonne: 'GOOD',
-      high: 'HIGH', 'élevée': 'HIGH', haute: 'HIGH',
-      poor: 'POOR', mauvaise: 'POOR',
-      great: 'GREAT', super: 'GREAT',
-    };
-    const level = levels[String(value || '').trim().toLowerCase()];
-    const key = `CALENDAR_FEELING_${kind}_${level}`;
-    const text = level ? this.translate.instant(key) : '';
-    return text && text !== key ? text : value;
+    return nutritionFeelingText(this.translate, kind, value);
   }
 
   /** The day's tasks, one per line, with their state (hint of the tasks cell). */

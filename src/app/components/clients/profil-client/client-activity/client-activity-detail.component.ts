@@ -1,11 +1,13 @@
 import { MacroChartComponent } from '@shared/components/macro-chart/macro-chart.component';
 import { WorkoutReactionComponent } from './workout-reaction.component';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { catchError, of } from 'rxjs';
 import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { MealplanDayService } from 'app/service/mealplan-day.service';
+import { ProgramScheduleService } from 'app/service/program-schedule.service';
+import { DayFeeling, dayFeelingOn, feelingText } from '@shared/models/calendar-day';
 import {
   NutritionActivity,
   WorkoutActivity,
@@ -58,6 +60,16 @@ export class ClientActivityDetailComponent implements OnChanges {
   @Output() reply = new EventEmitter<string>();
   @Output() openProfile = new EventEmitter<void>();
 
+  /**
+   * 2026-12-30: how the client felt that day in their nutrition (hunger, energy, digestion), under the workout's note:
+   * a « Dur » with a low energy says why. Null when they noted none (nothing shown) or the coach cannot read nutrition
+   * (an assistant without it: the server sends no meal plan).
+   */
+  dayFeeling: DayFeeling | null = null;
+  private feelingRead = 0;
+  private readonly schedule = inject(ProgramScheduleService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
   constructor(
     private translate: TranslateService,
     private coachSettingsService: CoachSettingsService,
@@ -66,6 +78,36 @@ export class ClientActivityDetailComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['nutrition'] && this.nutrition) this.loadNutritionPhotoUrls(this.nutrition);
+    if (changes['workout'] || changes['clientId']) this.loadDayFeeling();
+  }
+
+  /** The client's nutrition day of the workout's date, read from their calendar (a day to come has nothing to read). */
+  private loadDayFeeling(): void {
+    const read = ++this.feelingRead;
+    this.dayFeeling = null;
+    const activity = this.workout;
+    if (!activity || !this.clientId || activity.status === 'UPCOMING' || activity.status === 'NOT_STARTED') return;
+    const date = activity.scheduledDate;
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    this.schedule.calendar(this.clientId, iso, iso).subscribe({
+      next: (period) => {
+        if (read !== this.feelingRead) return; // another day opened meanwhile
+        this.dayFeeling = dayFeelingOn(period?.mealPlans || [], iso);
+        this.cdr.markForCheck();
+      },
+      error: () => undefined, // a line less, nothing else changes
+    });
+  }
+
+  /** « Faim : Élevée · Énergie : Basse · Digestion : Bonne », only what the client noted. */
+  dayFeelingLine(feeling: DayFeeling): string {
+    const part = (label: string, kind: 'HUNGER' | 'ENERGY' | 'DIGESTION', value: string) =>
+      value ? `${this.translate.instant(label)} : ${feelingText(this.translate, kind, value)}` : '';
+    return [
+      part('CALENDAR_HUNGER', 'HUNGER', feeling.hunger),
+      part('CALENDAR_ENERGY', 'ENERGY', feeling.energy),
+      part('CALENDAR_DIGESTION', 'DIGESTION', feeling.digestion),
+    ].filter(Boolean).join(' · ');
   }
 
   /** Ce que le client a ressenti sur l'exercice (Facile / Bien / Dur), s'il l'a dit. */

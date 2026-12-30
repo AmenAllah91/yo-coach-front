@@ -184,6 +184,11 @@
         <span><strong>{{ 'CLIENT_NOTE' | translate }}</strong><p>{{ activity.overallNote }}</p></span>
         <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: activity.overallNote }"></ng-container>
       </div>
+      <!-- 2026-12-30: how the client felt that day in their nutrition, only when they noted it. -->
+      <p class="activity-day-feeling" *ngIf="dayFeeling as feeling">
+        <i class="fas fa-utensils" aria-hidden="true"></i>
+        <span><strong>{{ 'CALENDAR_DAY_PANEL_TITLE' | translate }}</strong> · {{ dayFeelingLine(feeling) }}</span>
+      </p>
       <!-- 2026-12-23: two clicks to cheer the client on (👏 and a word), right where the coach reads the workout. -->
       <app-workout-reaction
         *ngIf="clientId && (activity.status === 'COMPLETED' || activity.status === 'COMPLETED_AFTER_WORKOUT')"

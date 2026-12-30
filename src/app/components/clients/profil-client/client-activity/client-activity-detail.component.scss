@@ -33,3 +33,8 @@
 .activity-modal--detail .activity-client-note--reply { display:flex; align-items:flex-start; gap:8px; }
 .nutrition-meal__content .activity-reply,
 .nutrition-report__aside .activity-reply { margin-top:6px; margin-inline-start:-10px; }
+
+/* 2026-12-30 : « Ce jour-là · Faim : Élevée · Énergie : Basse », la journée nutrition du client, en une ligne discrète. */
+.activity-day-feeling { margin:10px 0 0; padding:8px 12px; display:flex; align-items:center; gap:8px; border-radius:8px; background:light-dark(#f4f7fa, #142033); color:light-dark(#3e5269, #c1c8d1); font-size:12.5px; line-height:1.4; }
+.activity-day-feeling > i { flex:none; color:light-dark(#16a34a, #4ade80); font-size:12px; }
+.activity-day-feeling strong { color:light-dark(#18283b, #e3eaf3); }
