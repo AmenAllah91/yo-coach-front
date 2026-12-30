@@ -1,0 +1,139 @@
+<div class="cap-backdrop" (click)="close()">
+  <section class="cap-modal" role="dialog" aria-modal="true"
+           [attr.aria-label]="'CLIENT_APP_PREVIEW.TITLE' | translate: { name: displayName }" (click)="$event.stopPropagation()">
+    <header class="cap-header">
+      <span class="cap-header__icon"><i-feather name="smartphone"></i-feather></span>
+      <div class="cap-header__text">
+        <strong>{{ 'CLIENT_APP_PREVIEW.TITLE' | translate: { name: displayName } }}</strong>
+        <small>{{ 'CLIENT_APP_PREVIEW.SUBTITLE' | translate }}<ng-container *ngIf="languageNote"> {{ languageNote }}</ng-container></small>
+      </div>
+      <div class="cap-devices" role="group" [attr.aria-label]="'PREVIEW_DEVICE' | translate">
+        <button type="button" data-test="device-phone" [attr.aria-label]="'MOBILE' | translate" [class.active]="device === 'phone'" [attr.aria-pressed]="device === 'phone'"
+                (click)="setDevice('phone')">
+          <i-feather name="smartphone"></i-feather><span>{{ 'MOBILE' | translate }}</span>
+        </button>
+        <button type="button" data-test="device-computer" [attr.aria-label]="'DESKTOP' | translate" [class.active]="device === 'computer'" [attr.aria-pressed]="device === 'computer'"
+                (click)="setDevice('computer')">
+          <i-feather name="monitor"></i-feather><span>{{ 'DESKTOP' | translate }}</span>
+        </button>
+      </div>
+      <button type="button" class="cap-exit" data-test="preview-exit" [attr.aria-label]="'CLIENT_APP_PREVIEW.EXIT' | translate" (click)="close()">
+        <i-feather name="x"></i-feather><span>{{ 'CLIENT_APP_PREVIEW.EXIT' | translate }}</span>
+      </button>
+    </header>
+
+    <div class="cap-stage" [class.cap-stage--phone]="device === 'phone'">
+      <!-- Téléphone: the client's phone app, its bottom bar and « Plus ». -->
+      <div *ngIf="device === 'phone'" class="cap-phone" data-test="phone">
+        <div class="cap-phone__screen">
+          <button *ngIf="fromMore" type="button" class="cap-phone__back" (click)="open('more')">
+            <i-feather name="chevron-left"></i-feather>{{ 'CLIENT_APP_PREVIEW.TAB_MORE' | translate }}
+          </button>
+          <div class="cap-content">
+            <ng-container *ngTemplateOutlet="screen"></ng-container>
+          </div>
+        </div>
+        <nav class="cap-tabs" [attr.aria-label]="'CLIENT_APP_PREVIEW.MENU' | translate">
+          <button *ngFor="let tab of phoneTabs" type="button" class="cap-tabs__tab" [attr.data-test]="'tab-' + tab.key"
+                  [class.active]="phoneTab === tab.key" [attr.aria-current]="phoneTab === tab.key ? 'page' : null"
+                  (click)="open(tab.key)">
+            <i-feather [name]="tab.icon"></i-feather><span>{{ tab.label | translate }}</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Ordinateur: the client's website, its menu « Mon plan » / « Mon suivi ». -->
+      <div *ngIf="device === 'computer'" class="cap-web" [class.cap-web--menu-closed]="!menuOpen" data-test="computer">
+        <aside class="cap-web__menu">
+          <div class="cap-web__brand">
+            <img *ngIf="coachLogoUrl as logo; else yoCoachLogo" [src]="logo" class="cap-web__coach-logo" alt="" (error)="logoFailed = true" />
+            <ng-template #yoCoachLogo><img src="assets/logo/yocoach-logo.svg" alt="YoCoach" /></ng-template>
+          </div>
+          <nav class="cap-web__nav">
+            <ng-container *ngFor="let group of computerMenu">
+              <span class="cap-web__group">{{ group.title | translate }}</span>
+              <button *ngFor="let entry of group.entries" type="button" [attr.data-test]="'menu-' + entry.key"
+                      [class.active]="menuActive(entry.key)" [attr.aria-current]="menuActive(entry.key) ? 'page' : null"
+                      (click)="open(entry.key)">
+                <i-feather [name]="entry.icon"></i-feather><span>{{ entry.label | translate }}</span>
+              </button>
+            </ng-container>
+          </nav>
+        </aside>
+        <main class="cap-web__main">
+          <div class="cap-web__top">
+            <button type="button" class="cap-web__icon" [attr.aria-label]="'CLIENT_APP_PREVIEW.MENU' | translate" (click)="menuOpen = !menuOpen">
+              <i-feather name="menu"></i-feather>
+            </button>
+            <span class="cap-web__spacer"></span>
+            <span class="cap-web__language"><img [src]="languageFlag.flag" alt="" />{{ languageFlag.text }}</span>
+            <button *ngIf="isOpen('chat', 'computer')" type="button" class="cap-web__icon" data-test="top-chat"
+                    [class.active]="section === 'chat'" [attr.aria-label]="'CHAT' | translate" (click)="open('chat')">
+              <i-feather name="message-square"></i-feather>
+            </button>
+            <span class="cap-web__icon cap-web__icon--ring" aria-hidden="true"><i-feather name="bell"></i-feather></span>
+            <button type="button" class="cap-web__avatar" data-test="top-settings" [class.active]="section === 'settings'"
+                    [attr.aria-label]="'SETTINGS' | translate" (click)="open('settings')">
+              <img [src]="photoUrl || defaultAvatarUrl" [alt]="fullName" (error)="avatarFailed($event)" />
+            </button>
+          </div>
+          <div *ngIf="inProgress" class="cap-web__tabs" role="tablist">
+            <button *ngIf="isOpen('measurements')" type="button" role="tab" [class.active]="section === 'measurements'"
+                    [attr.aria-selected]="section === 'measurements'" (click)="open('measurements')">{{ 'BODY_MEASUREMENTS' | translate }}</button>
+            <button *ngIf="isOpen('pictures')" type="button" role="tab" [class.active]="section === 'pictures'"
+                    [attr.aria-selected]="section === 'pictures'" (click)="open('pictures')">{{ 'PROGRESS_PICTURES' | translate }}</button>
+          </div>
+          <div class="cap-content">
+            <ng-container *ngTemplateOutlet="screen"></ng-container>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- The client's real screens, with his data, read only (each one in its preview mode). -->
+<ng-template #screen>
+  <app-client-dashboard *ngIf="section === 'home'" [previewMode]="true" [previewClientId]="clientId" [previewFirstName]="displayName"
+                        [hideNutrition]="!isOpen('nutrition')" [hideTasks]="!isOpen('tasks')"
+                        (previewOpen)="openFromHome($event)"></app-client-dashboard>
+  <app-client-workouts *ngIf="section === 'workouts'" [previewClientId]="clientId" [previewMode]="true"
+                       [startTab]="files ? 'files' : 'program'"></app-client-workouts>
+  <app-client-nutrition *ngIf="section === 'nutrition'" [previewClientId]="clientId" [previewMode]="true"
+                        [startTab]="files ? 'files' : 'program'"></app-client-nutrition>
+  <app-my-tasks *ngIf="section === 'tasks'" [previewMode]="true" [previewClientId]="clientId"></app-my-tasks>
+  <ng-container *ngIf="section === 'chat' && chatTemplate" [ngTemplateOutlet]="chatTemplate"></ng-container>
+  <app-my-assignments *ngIf="section === 'checkins'" [previewMode]="true" [previewClientId]="clientId"></app-my-assignments>
+  <!-- Read only, as the rest of the preview: no « Ajouter » that would save a measure or a photo for the client. -->
+  <app-body-measurements *ngIf="section === 'measurements'" [clientId]="clientId" [allowAdd]="false" [allowDelete]="false"></app-body-measurements>
+  <app-progress-pictures *ngIf="section === 'pictures'" [clientId]="clientId" [allowAddPicture]="false"></app-progress-pictures>
+
+  <div *ngIf="section === 'settings'" class="cap-note">
+    <i-feather name="settings"></i-feather>
+    <strong>{{ 'SETTINGS' | translate }}</strong>
+    <p>{{ 'CLIENT_PREVIEW_SETTINGS_NOTE' | translate }}</p>
+  </div>
+
+  <!-- « Plus » of the phone app. -->
+  <div *ngIf="section === 'more'" class="cap-more" data-test="more">
+    <h2 class="cap-more__title">{{ 'CLIENT_APP_PREVIEW.TAB_MORE' | translate }}</h2>
+    <div class="cap-more__me">
+      <img [src]="photoUrl || defaultAvatarUrl" [alt]="fullName" (error)="avatarFailed($event)" />
+      <strong>{{ fullName || displayName }}</strong>
+    </div>
+    <section *ngFor="let group of moreGroups" class="cap-more__group">
+      <h3>{{ group.title | translate }}</h3>
+      <div class="cap-more__card">
+        <button *ngFor="let entry of group.entries" type="button" class="cap-more__row" [attr.data-test]="'more-' + entry.key"
+                (click)="open(entry.key)">
+          <span class="cap-more__tile"><i-feather [name]="entry.icon"></i-feather></span>
+          <span class="cap-more__copy">
+            <strong>{{ entry.label | translate }}</strong>
+            <span *ngIf="entry.hint">{{ entry.hint | translate }}</span>
+          </span>
+          <i-feather class="cap-more__chevron" name="chevron-right"></i-feather>
+        </button>
+      </div>
+    </section>
+  </div>
+</ng-template>

@@ -1,13 +1,14 @@
 import { IfFeatureOnDirective } from '@shared/feature-switch/if-feature-on.directive';
 import { PaymentBannerComponent } from '../../payments/my-payments/payment-banner.component';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FeatherModule } from 'angular-feather';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription, catchError, distinctUntilChanged, forkJoin, map, of, skip, switchMap, timeout } from 'rxjs';
+import { Subscription, catchError, distinctUntilChanged, forkJoin, from, map, of, skip, switchMap, timeout } from 'rxjs';
 import { ProgramPauseState } from 'app/service/program-pause.state';
 import { AuthService } from '@config/auth.service';
+import { TeamSpaceService } from 'app/service/team-space.service';
 import { WorkoutService } from 'app/service/workout.service';
 import { NutritionService } from 'app/service/nutrition.service';
 import { ChatService } from 'app/service/chat.service';
@@ -52,6 +53,9 @@ import {
 interface PlanDayItem { plan: any; day: any; }
 interface HomeCoach { id: string; name: string; }
 
+/** Where a card of the Home leads, inside « Voir comme mon client » (the preview opens that part itself). */
+export type ClientHomePreviewTarget = 'workouts' | 'nutrition' | 'tasks' | 'checkins' | 'chat';
+
 /** Last dashboard of the session: a revisit shows it at once, the fresh answer replaces it. */
 let HOME_SNAPSHOT: {
   clientId: string; workout: PlanDayItem | null; nutrition: PlanDayItem | null;
@@ -73,6 +77,18 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   /** Template access (Arabic of the English branch). */
   protected readonly enOrAr = enOrAr;
   protected readonly arLocaleOr = arLocaleOr;
+
+  /**
+   * « Voir comme mon client » (2026-12-30): the coach sees this Home with the client's data, read only. Nothing is
+   * written (habits, mood, read comments), and a card opens the matching part of the preview (previewOpen).
+   */
+  @Input() previewMode = false;
+  @Input() previewClientId = '';
+  @Input() previewFirstName = '';
+  /** Fiche client D5: the nutrition or the tasks the coach turned off for this client, left out as in his phone app. */
+  @Input() hideNutrition = false;
+  @Input() hideTasks = false;
+  @Output() previewOpen = new EventEmitter<ClientHomePreviewTarget>();
   status: 'loading' | 'loaded' | 'error' = 'loading';
   errorMessage = '';
   firstName = '';
@@ -102,6 +118,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   private subscriptions = new Subscription();
   private loadSubscriptions = new Subscription();
   private readonly pause = inject(ProgramPauseState);
+  private readonly teamSpace = inject(TeamSpaceService);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -124,10 +141,17 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   private get locale(): string { return this.fr ? 'fr-FR' : arLocaleOr('en-US'); }
 
   /** 2026-12-19: the coach's subscription is blocked: one card « Programme en pause » for today's workout and meals. */
-  get programsPaused(): boolean { return this.pause.paused$.value; }
+  get programsPaused(): boolean { return !this.previewMode && this.pause.paused$.value; }
 
   async ngOnInit(): Promise<void> {
     this.theme.ensureLoaded();
+    if (this.previewMode) {
+      this.clientId = this.previewClientId;
+      this.firstName = (this.previewFirstName || '').trim();
+      if (!this.clientId) { this.status = 'error'; this.errorMessage = this.somethingWentWrong; return; }
+      this.load();
+      return;
+    }
     // The pause starts or ends (the coach is blocked / unblocked): today's plan is read again.
     this.subscriptions.add(this.pause.paused$.pipe(distinctUntilChanged(), skip(1)).subscribe(() => {
       if (this.clientId) this.load();
@@ -170,8 +194,9 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     const tasks$ = this.tasksApi.calendar(this.clientId, dateKey(today), dateKey(today), true).pipe(
       timeout(10_000), map(response => response.items || []), catchError(() => of([] as TaskCalendarItem[])));
 
-    // Like the tasks: after the dashboard, a failure keeps what was shown.
-    const feedback$ = this.assignments.pageMyAssignments(0, 10, 'reviewedAt', 'DESC', undefined, true, ['SUBMITTED', 'REVIEWED']).pipe(
+    // Like the tasks: after the dashboard, a failure keeps what was shown. The preview leaves the client's unread
+    // comments alone (they are his to read).
+    const feedback$ = this.previewMode ? of(null) : this.assignments.pageMyAssignments(0, 10, 'reviewedAt', 'DESC', undefined, true, ['SUBMITTED', 'REVIEWED']).pipe(
       timeout(10_000),
       map(page => (page?.content || []).filter(item => !!String(item.coachFeedback || '').trim() && !item.feedbackSeenAt)),
       catchError(() => of(null)));
@@ -183,10 +208,14 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
         const list = Array.isArray(plans) ? plans : [];
         return { item: findPlanDay(list, 'mealDays', today), file: todayFileOf(list, today) };
       }));
-    const checkIn$ = this.assignments.pageMyAssignments(0, 20, 'assignedAt', 'DESC', undefined, true).pipe(map(page => this.checkInDueToday(page?.content || [])));
+    // The preview reads this client's check-ins as his coach (the client's own list is the client's account).
+    const checkIns$ = this.previewMode
+      ? this.assignments.pageOwnerAssignmentsByAssigneeIdStatuses(0, 20, 'assignedAt', 'DESC', this.clientId, [], undefined, true, true)
+      : this.assignments.pageMyAssignments(0, 20, 'assignedAt', 'DESC', undefined, true);
+    const checkIn$ = checkIns$.pipe(map(page => this.checkInDueToday(page?.content || [])));
     // 2026-12-24: the client's own conversation with the coach, not a group (its name is the group's). A new client
     // has one from the first day (the chat service opens it); its name may be empty: the coach's name is then read.
-    const coach$ = this.chatService.getConversations(0, 10).pipe(
+    const coach$ = this.previewMode ? this.previewCoach$() : this.chatService.getConversations(0, 10).pipe(
       switchMap(page => {
         const content = page?.content || [];
         const conversation = content.find(item => !item.isGroup) || null;
@@ -213,14 +242,14 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
         this.todayWorkoutFile = result.workout.file;
         this.todayNutritionFile = result.nutrition.file;
         this.todayCheckIn = result.checkIn;
-        this.coach = result.coach ?? this.coachFromPlans();
+        this.coach = this.previewMode ? this.coachFromPlans() ?? result.coach : result.coach ?? this.coachFromPlans();
         this.status = 'loaded';
-        this.saveSnapshot();
+        if (!this.previewMode) this.saveSnapshot();
         this.loadCoachProfile();
         this.loadSubscriptions.add(tasks$.subscribe(items => {
           if (request !== this.loadRequest) return;
           this.splitTasks(items);
-          this.saveSnapshot();
+          if (!this.previewMode) this.saveSnapshot();
         }));
         this.loadSubscriptions.add(feedback$.subscribe(items => {
           if (request !== this.loadRequest || !items) return;
@@ -234,6 +263,20 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
         this.errorMessage = loadErrorText(error, this.somethingWentWrong);
       },
     }));
+  }
+
+  /**
+   * The preview's coach card: the coach of the client's plans, else the coach looking (in his own space; in a team
+   * space the person looking is an assistant, not the client's coach).
+   */
+  private previewCoach$() {
+    if (this.teamSpace.isTeamSpace()) return of(null as HomeCoach | null);
+    return from(this.auth.getCurrentUserDetails()).pipe(
+      map(user => {
+        const name = `${user?.firstName || ''} ${user?.lastName || ''}`.trim();
+        return user?.id && name ? { id: user.id, name } as HomeCoach : null;
+      }),
+      catchError(() => of(null as HomeCoach | null)));
   }
 
   private splitTasks(items: TaskCalendarItem[]): void {
@@ -346,6 +389,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   openWorkout(): void {
+    if (this.previewMode) { this.previewOpen.emit('workouts'); return; }
     const item = this.todayWorkoutItem;
     this.router.navigate(['/clients/client-workouts'], {
       queryParams: { dayId: item?.day?.id || null, planId: item?.plan?.id || null },
@@ -371,6 +415,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   /** A file program of today: its page opens the file directly. */
   openTodayFile(file: TodayFile, kind: 'workout' | 'nutrition'): void {
+    if (this.previewMode) { this.previewOpen.emit(kind === 'workout' ? 'workouts' : 'nutrition'); return; }
     void this.router.navigate([kind === 'workout' ? '/clients/client-workouts' : '/clients/client-nutrition'], {
       queryParams: { planId: file.plan?.id || null },
     });
@@ -386,6 +431,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   openNutrition(): void {
+    if (this.previewMode) { this.previewOpen.emit('nutrition'); return; }
     const item = this.todayNutritionItem;
     this.router.navigate(['/clients/client-nutrition'], {
       queryParams: { dayId: item?.day?.id || null, planId: item?.plan?.id || null },
@@ -395,7 +441,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   // -------------------------------------------------------------------------
   // Tasks
   // -------------------------------------------------------------------------
-  get tasks(): TaskCalendarItem[] { return [...this.todayHabits, ...this.todayTasks]; }
+  get tasks(): TaskCalendarItem[] { return this.hideTasks ? [] : [...this.todayHabits, ...this.todayTasks]; }
   get doneTasks(): number { return this.tasks.filter(task => isTaskDone(task)).length; }
   get checkInRepresentedByTask(): boolean {
     const id = this.todayCheckIn?.id;
@@ -405,7 +451,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   /** Optimistic: the checkmark flips at once, the request runs after, and the previous state comes back on failure. */
   toggleHabit(habit: TaskCalendarItem): void {
-    if (this.toggling.has(habit.occurrenceId)) return;
+    if (this.previewMode || this.toggling.has(habit.occurrenceId)) return;
     this.toggling.add(habit.occurrenceId);
     const done = isTaskDone(habit);
     const index = this.todayHabits.findIndex(item => item.occurrenceId === habit.occurrenceId);
@@ -424,16 +470,24 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     }));
   }
 
-  openTask(task: TaskCalendarItem): void { void openClientTask(this.router, task); }
-  seeAllTasks(): void { void this.router.navigate(['/tasks']); }
+  openTask(task: TaskCalendarItem): void {
+    if (this.previewMode) { this.previewOpen.emit(task.formAssignmentId ? 'checkins' : 'tasks'); return; }
+    void openClientTask(this.router, task);
+  }
+  seeAllTasks(): void {
+    if (this.previewMode) { this.previewOpen.emit('tasks'); return; }
+    void this.router.navigate(['/tasks']);
+  }
 
   /** The client read the comment: the card goes at once, the server keeps the date. */
   feedbackSeen(item: FormAssignment): void {
+    if (this.previewMode) return;
     this.unreadFeedback = this.unreadFeedback.filter(other => other.id !== item.id);
     this.assignments.markFeedbackSeen(item.id).subscribe({ error: () => {} });
   }
 
   openCheckIn(): void {
+    if (this.previewMode) { this.previewOpen.emit('checkins'); return; }
     void this.router.navigate(['/assignments/me'], { queryParams: { assignmentId: this.todayCheckIn?.id || null } });
   }
 
@@ -454,6 +508,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   /** Like the mobile Home: straight into the conversation with the coach (back leaves the chat). */
   openCoachConversation(): void {
     this.showCoachProfile = false;
+    if (this.previewMode) { this.previewOpen.emit('chat'); return; }
     void this.router.navigate(['/chat'], { queryParams: { coach: 1 } });
   }
 
