@@ -215,12 +215,15 @@ app-create-and-assign {
   box-sizing: border-box !important;
 }
 
+/*
+ * 2026-12-30 : ici vit la rangée Corps / Muscles / Matériel / Mes exercices (app-exercise-filter-bar), qui fait elle-même
+ * sa grille 2 × 2. L'ancienne grille à 3 colonnes (faite pour les 3 listes déroulantes d'avant) la serrait dans un tiers
+ * de la largeur : boutons minuscules, noms cachés.
+ */
 .wkdrawer__filters {
-  display: grid !important;
+  display: block !important;
   flex: 0 0 auto;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-  margin: 0 0 20px !important;
+  margin: 0 0 16px !important;
 }
 
 .wkselect {
