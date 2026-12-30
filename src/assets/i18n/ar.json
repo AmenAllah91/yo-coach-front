@@ -1363,6 +1363,7 @@
   "CLIENT_ACTIVE_TAB_HINT": "العملاء الذين تدربهم حاليًا. العميل التجريبي لا يُحتسب ضمن باقتك.",
   "CLIENT_ARCHIVED_TAB_HINT": "العملاء السابقون. لاستعادة أحدهم: الإجراءات › إعادة تفعيل العميل.",
   "CLIENT_ADHERENCE": "الالتزام (4 أسابيع)",
+  "CLIENT_ADHERENCE_HINT": "الحصص المنجزة من الحصص المخطط لها خلال آخر 4 أسابيع",
   "CLIENT_ADHERENCE_DETAIL": "أُنجزت {{done}} من {{planned}} حصة مخطط لها خلال 4 أسابيع",
   "CLIENT_ADHERENCE_NONE": "لا توجد حصة مخطط لها",
   "LAST_ACTIVITY": "آخر نشاط",
