@@ -21,7 +21,10 @@ import { CoachSettingsService } from 'app/service/coach-settings.service';
 import { KeycloakService } from 'keycloak-angular';
 import { CalendarClientsComponent } from './calendar-clients.component';
 
-/** The calendar's buttons (2026-12-30): the last subject of the month shown, the help under the buttons. */
+/**
+ * The calendar's buttons (2026-12-30): the last subject of the month shown, the help under the buttons, no « Jour »
+ * (a day opens in its week).
+ */
 describe('CalendarClientsComponent: the buttons above the calendar', () => {
   const render = (): ComponentFixture<CalendarClientsComponent> => {
     TestBed.configureTestingModule({
@@ -100,6 +103,62 @@ describe('CalendarClientsComponent: the buttons above the calendar', () => {
     fixture.detectChanges();
     expect(chips().some((chip) => chip.classList.contains('is-locked'))).toBeFalse();
     expect(chips()[0].getAttribute('title')).toBeNull();
+  });
+
+  it('has no « Jour » any more: Semaine and Mois only', () => {
+    const fixture = render();
+    const labels = [...fixture.nativeElement.querySelectorAll('.toggle-group .toggle-button')]
+      .map((button) => (button as HTMLElement).textContent?.trim());
+    expect(labels).toEqual(['WEEK_VIEW', 'MONTH_VIEW']);
+  });
+
+  it('opens a day of the month in its week, « Ce jour-là » on it', () => {
+    const fixture = render();
+    const calendar = fixture.componentInstance;
+    calendar.narrow = false;
+    calendar.openDay('2026-12-16');
+    fixture.detectChanges();
+    expect(calendar.currentView).toBe('week');
+    expect(calendar.selectedDate).toBe('2026-12-16');
+    expect(calendar.dayDetail?.date).toBe('2026-12-16');
+    expect(fixture.nativeElement.querySelector('.day-panel')).not.toBeNull();
+    // The panel of the week can be closed.
+    expect(fixture.nativeElement.querySelector('.day-panel__actions .icon-button')).not.toBeNull();
+  });
+
+  it('on a phone, « Voir le détail du jour » opens the week on the day touched (not closed by the same day)', () => {
+    const fixture = render();
+    const calendar = fixture.componentInstance;
+    calendar.narrow = true;
+    calendar.openDay('2026-12-16');
+    expect(calendar.currentView).toBe('month');
+    expect(calendar.selectedDate).toBe('2026-12-16');
+    calendar.openDayInWeek('2026-12-16');
+    fixture.detectChanges();
+    expect(calendar.currentView).toBe('week');
+    expect(calendar.dayDetail?.date).toBe('2026-12-16');
+  });
+
+  it('turns a place saved by the old « Jour » view into its week with the day open', () => {
+    const saved = sessionStorage.getItem('yo-coach.calendar-place');
+    sessionStorage.setItem('yo-coach.calendar-place', JSON.stringify({
+      client: 'client-1', type: 'workout', view: 'day', date: '2026-12-16', at: Date.now(),
+    }));
+    try {
+      const fixture = render();
+      const calendar = fixture.componentInstance as unknown as { placeRestored: boolean; restorePlace(): void };
+      // render() already read it (and went to the month): read it again from a fresh state.
+      sessionStorage.setItem('yo-coach.calendar-place', JSON.stringify({
+        client: 'client-1', type: 'workout', view: 'day', date: '2026-12-16', at: Date.now(),
+      }));
+      calendar.placeRestored = false;
+      calendar.restorePlace();
+      expect(fixture.componentInstance.currentView).toBe('week');
+      expect(fixture.componentInstance.selectedDate).toBe('2026-12-16');
+    } finally {
+      if (saved === null) sessionStorage.removeItem('yo-coach.calendar-place');
+      else sessionStorage.setItem('yo-coach.calendar-place', saved);
+    }
   });
 
   it('opens the help right under the buttons, and closes it with « ? »', () => {

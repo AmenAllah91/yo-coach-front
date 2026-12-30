@@ -4391,7 +4391,6 @@
   "NO_QUESTIONS_YET": "No questions yet",
   "SAVE_FORM_ERROR": "An error occurred while saving the check-in.",
   "CALENDAR_WEEK_RANGE": "Week from {{start}} to {{end}}",
-  "DAY_VIEW": "Day",
   "MONTH_VIEW": "Month",
   "SELECT_CLIENT_CALENDAR_HINT": "Click a client to open their calendar.",
   "CALENDAR_CHOOSE_CLIENT_TITLE": "Which client do you want to see?",
