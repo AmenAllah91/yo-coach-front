@@ -5310,6 +5310,13 @@
   "INVOICE_TAB_TO_PAY": "À payer",
   "ARCHIVED_CLIENT_NOTICE": "Ce client est archivé. Réactivez-le pour continuer à le suivre.",
   "ONBOARDING_SAVE_ERROR": "Impossible d'enregistrer cette étape. Réessayez.",
+  "LIMIT_REFUSED": {
+    "INVITATION_DAILY_LIMIT": "Vous avez envoyé beaucoup d'invitations aujourd'hui. Réessayez demain.",
+    "INVITATION_RESEND_LIMIT": "Cette invitation a déjà été renvoyée plusieurs fois aujourd'hui. Réessayez demain.",
+    "INVITATION_PLATFORM_LIMIT": "Les invitations sont en pause pour aujourd'hui. Réessayez demain.",
+    "CALL_FULL": "Cet appel est complet.",
+    "CALL_TOO_LONG": "Cet appel a atteint sa durée maximale. Lancez un nouvel appel."
+  },
   "UPLOAD_REFUSED": {
     "FILE_TOO_LARGE": "Ce fichier est trop lourd.",
     "VIDEO_TOO_LARGE": "Cette vidéo est trop lourde (100 Mo au plus).",

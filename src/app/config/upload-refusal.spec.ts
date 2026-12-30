@@ -1,4 +1,4 @@
-import { uploadRefusal } from './AuthInterceptor';
+import { limitRefusal, uploadRefusal } from './AuthInterceptor';
 
 /** 2026-12-30: the refusals of the file service get their own message, not « Failed to submit data. ». */
 describe('uploadRefusal', () => {
@@ -16,5 +16,19 @@ describe('uploadRefusal', () => {
     expect(uploadRefusal({ status: 429, error: { code: 'AI_RATE_LIMITED' } })).toBeNull();
     expect(uploadRefusal({ status: 500, error: { code: 'FILE_TOO_LARGE' } })).toBeNull();
     expect(uploadRefusal({ status: 415, error: null })).toBeNull();
+  });
+});
+
+/** 2026-12-30: too many invitations today, a call full or too long: their own message too. */
+describe('limitRefusal', () => {
+  it('reads the limits of invitations and calls', () => {
+    expect(limitRefusal({ status: 429, error: { code: 'INVITATION_DAILY_LIMIT', message: 'x' } })).toBe('INVITATION_DAILY_LIMIT');
+    expect(limitRefusal({ status: 409, error: { code: 'CALL_FULL', maxParticipants: 12 } })).toBe('CALL_FULL');
+    expect(limitRefusal({ status: 409, error: { code: 'CALL_TOO_LONG' } })).toBe('CALL_TOO_LONG');
+  });
+
+  it('leaves the other refusals alone', () => {
+    expect(limitRefusal({ status: 409, error: { code: 'EXERCISE_EXISTS' } })).toBeNull();
+    expect(limitRefusal({ status: 500, error: { code: 'CALL_FULL' } })).toBeNull();
   });
 });

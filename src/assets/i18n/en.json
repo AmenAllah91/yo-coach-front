@@ -5310,6 +5310,13 @@
   "INVOICE_TAB_TO_PAY": "To pay",
   "ARCHIVED_CLIENT_NOTICE": "This client is archived. Reactivate the client to continue coaching.",
   "ONBOARDING_SAVE_ERROR": "Unable to save this step. Please try again.",
+  "LIMIT_REFUSED": {
+    "INVITATION_DAILY_LIMIT": "You sent many invitations today. Try again tomorrow.",
+    "INVITATION_RESEND_LIMIT": "This invitation was sent again many times today. Try again tomorrow.",
+    "INVITATION_PLATFORM_LIMIT": "Invitations are paused for today. Try again tomorrow.",
+    "CALL_FULL": "This call is full.",
+    "CALL_TOO_LONG": "This call reached its longest length. Start a new call."
+  },
   "UPLOAD_REFUSED": {
     "FILE_TOO_LARGE": "This file is too large.",
     "VIDEO_TOO_LARGE": "This video is too large (100 MB at most).",

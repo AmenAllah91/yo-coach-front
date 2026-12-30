@@ -45,6 +45,22 @@ const UPLOAD_REFUSALS: Record<string, string> = {
   STORAGE_LIMIT: 'Your storage space is full. Delete files you no longer need.',
 };
 
+/** 2026-12-30: the other limits of the server (invitations, calls), each with its own message (group LIMIT_REFUSED). */
+const LIMIT_REFUSALS: Record<string, string> = {
+  INVITATION_DAILY_LIMIT: 'You sent many invitations today. Try again tomorrow.',
+  INVITATION_RESEND_LIMIT: 'This invitation was sent again many times today. Try again tomorrow.',
+  INVITATION_PLATFORM_LIMIT: 'Invitations are paused for today. Try again tomorrow.',
+  CALL_FULL: 'This call is full.',
+  CALL_TOO_LONG: 'This call reached its longest length. Start a new call.',
+};
+
+/** The code of a refused invitation or call (429, 409), null otherwise. */
+export function limitRefusal(error: any): string | null {
+  if (![409, 429].includes(error?.status)) return null;
+  const code = String(error?.error?.code ?? '');
+  return code in LIMIT_REFUSALS ? code : null;
+}
+
 /** The code of a refused upload (413, 415, 429), the body read as JSON even when it came as text; null otherwise. */
 export function uploadRefusal(error: any): string | null {
   if (![413, 415, 429].includes(error?.status)) return null;
@@ -158,6 +174,11 @@ export class AuthInterceptor implements HttpInterceptor {
         if (!skipToast) this.toastService.error(this.uploadRefusalText(refusedUpload));
         return throwError(() => error);
       }
+      const refusedLimit = limitRefusal(error);
+      if (refusedLimit) {
+        if (!skipToast) this.toastService.error(this.limitRefusalText(refusedLimit));
+        return throwError(() => error);
+      }
       // SUB-29: subscription refusals get a clear message with the right button, not a technical error.
       if (this.subscriptionNotices.publishIfSubscriptionRefusal(error.error)
           || error.error?.code === 'COACH_CLIENT_LIMIT_REACHED') { // shown by the invitation page
@@ -224,6 +245,12 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     return handle(cleanReq);
+  }
+
+  private limitRefusalText(code: string): string {
+    const key = 'LIMIT_REFUSED.' + code;
+    const text = this.injector?.get(TranslateService, null)?.instant(key);
+    return text && text !== key ? text : LIMIT_REFUSALS[code];
   }
 
   private uploadRefusalText(code: string): string {
