@@ -65,23 +65,6 @@ const PRICE_LABELS: [string, string][] = [
   ['BRANDING', 'YOMATE.PRICE_BRANDING'],
   ['CONTACT_FORM', 'YOMATE.PRICE_CONTACT_FORM'], ['POSTER', 'YOMATE.PRICE_POSTER'],
 ];
-/** C4 (2026-12-29): the examples a coach who never had a credit sees before the packs, with the price of each. */
-export interface FenkoExample {
-  key: 'site' | 'urgent' | 'program';
-  tab: string;
-  ask: string;
-  /** The price key of what it costs (status.prices), and how it is said. */
-  price: string;
-  priceLabel: string;
-}
-export const FENKO_EXAMPLES: FenkoExample[] = [
-  { key: 'site', tab: 'YOMATE.EXAMPLE_TAB_SITE', ask: 'YOMATE.EXAMPLE_SITE_ASK', price: 'WEBSITE_CREATE',
-    priceLabel: 'YOMATE.CREDITS' },
-  { key: 'urgent', tab: 'YOMATE.EXAMPLE_TAB_URGENT', ask: 'YOMATE.EXAMPLE_URGENT_ASK', price: 'MESSAGE',
-    priceLabel: 'YOMATE.MESSAGE_PRICE' },
-  { key: 'program', tab: 'YOMATE.EXAMPLE_TAB_PROGRAM', ask: 'YOMATE.EXAMPLE_PROGRAM_ASK', price: 'PROGRAM',
-    priceLabel: 'YOMATE.CREDITS' },
-];
 
 /** After this, the chat stops waiting and tells the coach to come back. */
 // 2026-12-27: a long website is written piece by piece. Audit 2026-12-28: past the server's 10 minutes (it then
@@ -92,8 +75,18 @@ const MAX_PHOTOS = 4;
 const MAX_TEXT = 2000;
 /** The count shows from here, so the coach sees the end coming. */
 const SHOW_LENGTH_FROM = 1600;
-/** A conversation younger than this comes back when Fenko is opened again. */
-const RECENT_MS = 24 * 60 * 60 * 1000;
+/**
+ * 2026-12-30 (the user: « par défaut comme pour ChatGPT vide »): Fenko opens on an empty chat. The last conversation
+ * comes back only while Fenko may still be writing its answer (younger than this, and pending).
+ */
+const PENDING_MS = POLL_LIMIT_MS;
+/** 2026-12-30: the conversation of this visit is kept when Fenko opens again, unless it is quiet since this long. */
+const IDLE_MS = 30 * 60 * 1000;
+/**
+ * 2026-12-30: the price of « Tarifs » that no line of the list gives (each line has its own price; a message is said
+ * in words under it, with « un peu plus pour une très longue réponse »).
+ */
+const OTHER_PRICES = new Set(['WEBSITE_CHANGE']);
 /** 2026-12-29: once the page is calm, the status is asked before the coach clicks Fenko's round. */
 const WARM_AFTER_MS = 2000;
 /** 2026-12-29 (lot 2): the search waits this long after the last key. */
@@ -223,25 +216,18 @@ export class YoMateChatComponent implements OnDestroy {
   copied: YoMateClientMessage | null = null;
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** 2026-12-29 (lot rapide): the full list of prices, under the welcome, opened by « Tarifs ». */
+  /**
+   * 2026-12-30 (the user: « les propositions ne doivent se donner que quand le coach demande et clique »): the empty
+   * chat only asks « Que voulez-vous faire ? » with two buttons, « Tarifs » and the free guides; « Tarifs » shows what
+   * Fenko makes, each with its price, and a click on a line puts it in the box.
+   */
   showPrices = false;
   private groupsCache: { status: YoMateStatus | null; groups: FenkoGroup[] } | null = null;
 
-  /** 2026-12-30: the tab of the welcome being shown (« Mes clients » first). */
-  ideasTab: FenkoGroup['key'] = 'clients';
-
-  /** The ideas of the tab being shown. */
-  get tabGroup(): FenkoGroup {
-    const groups = this.groups;
-    return groups.find((g) => g.key === this.ideasTab) ?? groups[0];
-  }
-
   /**
-   * The welcome of an empty chat. 2026-12-29 (lot rapide): the ideas, each with its price in credits; a click puts the
-   * idea in the box, nothing is sent. 2026-12-30 (« compliqué et pas organisé »): 3 tabs (clients, programs and
-   * nutrition, the coach's image) instead of 4 groups of chips all at once; the free guides are a card of their own
-   * and the paid « Comment faire… ? » is gone (a question typed in the box already offers the free guides). The poster
-   * only while Fenko makes posters (the server then sends its price; off since 2026-12-27).
+   * The lines of « Tarifs » (2026-12-29 lot rapide, then 2026-12-30): what Fenko makes, in 3 parts (clients, programs
+   * and nutrition, the coach's image), each with its price in credits; a click puts the request in the box, nothing is
+   * sent. The poster only while Fenko makes posters (the server then sends its price; off since 2026-12-27).
    */
   get groups(): FenkoGroup[] {
     if (this.groupsCache?.status === this.status) return this.groupsCache.groups;
@@ -258,10 +244,11 @@ export class YoMateChatComponent implements OnDestroy {
     ];
     if (this.postersOn) brand.push({ label: 'YOMATE.ITEM_POSTER', text: 'YOMATE.SUGGEST_POSTER', price: price('POSTER') });
     const groups: FenkoGroup[] = [
+      // a message each: « Tarifs » gives every line its price
       { key: 'clients', title: 'YOMATE.GROUP_CLIENTS', items: [
-        { label: 'YOMATE.ITEM_URGENT', text: 'YOMATE.SUGGEST_URGENT', price: null },
-        { label: 'YOMATE.ITEM_REVIEW', text: 'YOMATE.SUGGEST_REVIEW', price: null },
-        { label: 'YOMATE.ITEM_CLIENT_MESSAGE', text: 'YOMATE.SUGGEST_CLIENT_MESSAGE', price: null },
+        { label: 'YOMATE.ITEM_URGENT', text: 'YOMATE.SUGGEST_URGENT', price: price('MESSAGE') },
+        { label: 'YOMATE.ITEM_REVIEW', text: 'YOMATE.SUGGEST_REVIEW', price: price('MESSAGE') },
+        { label: 'YOMATE.ITEM_CLIENT_MESSAGE', text: 'YOMATE.SUGGEST_CLIENT_MESSAGE', price: price('MESSAGE') },
       ] },
       { key: 'programs', title: 'YOMATE.GROUP_PROGRAMS', items: [
         { label: 'YOMATE.ITEM_WORKOUT', text: 'YOMATE.SUGGEST_WORKOUT_ANY', price: price('PROGRAM') },
@@ -275,10 +262,17 @@ export class YoMateChatComponent implements OnDestroy {
     return groups;
   }
 
-  /** The full list of prices (« Tarifs »), in the order of the welcome. */
+  /** The full list of prices, in the order of the welcome. */
   get priceList(): { label: string; count: number }[] {
     const prices = this.status?.prices ?? {};
     return PRICE_LABELS.filter(([code]) => prices[code] != null && (code !== 'POSTER' || this.postersOn))
+      .map(([code, label]) => ({ label, count: prices[code] }));
+  }
+
+  /** The price under the lines of « Tarifs »: the whole website written again. */
+  get otherPrices(): { label: string; count: number }[] {
+    const prices = this.status?.prices ?? {};
+    return PRICE_LABELS.filter(([code]) => OTHER_PRICES.has(code) && prices[code] != null)
       .map(([code, label]) => ({ label, count: prices[code] }));
   }
 
@@ -289,6 +283,7 @@ export class YoMateChatComponent implements OnDestroy {
       return;
     }
     this.text = this.translate.instant(item.text);
+    this.showPrices = false; // back to the chat: the request waits in the box
     if (item.kind === 'file') this.pickPhotos();
     setTimeout(() => {
       const box = this.box?.nativeElement;
@@ -442,17 +437,9 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   /**
-   * C4 « montrer avant de vendre » (2026-12-29): a coach who never had a credit first sees what Fenko makes (a site,
-   * what is urgent today, a program), each with its price, then « Acheter des crédits ». Still no free credit.
+   * « Mon site en 5 minutes » is free (no AI, no credit): offered under « Tarifs » while the website is on. 2026-12-30:
+   * the examples shown to a new coach (C4) are gone, the empty chat stays empty.
    */
-  readonly examples = FENKO_EXAMPLES;
-  example: FenkoExample = FENKO_EXAMPLES[0];
-
-  examplePrice(example: FenkoExample): number | null {
-    return this.status?.prices?.[example.price] ?? null;
-  }
-
-  /** « Mon site en 5 minutes » is free (no AI, no credit): offered while the website is on. */
   get freeSiteOn(): boolean {
     return this.featureSwitches.isOn('feature.website');
   }
@@ -523,9 +510,8 @@ export class YoMateChatComponent implements OnDestroy {
 
   private onOpen(): void {
     this.yomate.markOpened();
-    this.guidesHere = 0;
-    // 2026-12-30: the card of the guides says how many guides the page behind Fenko has (« Sur cette page »).
-    void this.showMe.load().then(() => (this.guidesHere = this.showMe.pageGuides().length));
+    this.showPrices = false;
+    void this.showMe.load();
     if (this.showPacks) this.loadPacks();
     this.syncPacks();
     const suggestion = this.yomate.draft();
@@ -537,12 +523,18 @@ export class YoMateChatComponent implements OnDestroy {
     // 2026-12-29: the last status read shows at once (credits, the welcome); it is read again behind.
     if (!this.status) this.status = this.yomate.lastStatus();
     this.loadStatus();
+    // 2026-12-30: the conversation of this visit stays while the coach comes and goes; a quiet one gives way to an
+    // empty chat (it stays in the history).
+    const quiet = this.conversation && !this.conversation.pending && !this.sending
+      && Date.now() - new Date(this.conversation.updatedAt).getTime() >= IDLE_MS;
+    if (quiet) this.newConversation(false);
     if (!this.conversation && !suggestion) this.reopenRecent();
     setTimeout(() => this.box?.nativeElement.focus(), 50);
   }
 
   /**
-   * Back in Fenko: the last conversation comes back if it is less than a day old (2026-12-26). 2026-12-29: the list
+   * Back in Fenko: an empty chat (2026-12-30, « comme pour ChatGPT »), unless Fenko may still be writing the answer of
+   * the last conversation: it comes back then, so the coach does not think the answer is lost. 2026-12-29: the list
    * asked when the mouse came over Fenko's round is used, and nothing replaces what the coach started meanwhile.
    */
   private reopenRecent(): void {
@@ -552,7 +544,7 @@ export class YoMateChatComponent implements OnDestroy {
       next: (list) => {
         const last = [...(list ?? [])].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
         const age = last ? Date.now() - new Date(last.updatedAt).getTime() : Infinity;
-        if (!last || age >= RECENT_MS || this.startedMeanwhile) {
+        if (!last || age >= PENDING_MS || this.startedMeanwhile) {
           this.reopening = false;
           return;
         }
@@ -560,7 +552,7 @@ export class YoMateChatComponent implements OnDestroy {
           next: (c) => {
             const stay = this.startedMeanwhile;
             this.reopening = false;
-            if (stay) return;
+            if (stay || !c.pending) return; // an answer already written: in the history, the chat stays empty
             this.conversation = c;
             this.scrollDown();
             if (c.pending) this.poll();
@@ -1402,10 +1394,7 @@ export class YoMateChatComponent implements OnDestroy {
     void this.showMe.openPanel(guide.id);
   }
 
-  /** How many guides the page behind Fenko has (0: the card says what the guides do). */
-  guidesHere = 0;
-
-  /** The card « Guides : comment faire » of the welcome: free, even without credits, nothing goes in the box. */
+  /** The button « Guides : comment faire » of the empty chat: free, even without credits, nothing goes in the box. */
   openGuides(): void {
     void this.showMe.openPanel();
   }
