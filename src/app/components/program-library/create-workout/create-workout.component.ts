@@ -3345,9 +3345,74 @@ export class CreateWorkoutComponent implements OnInit, AfterViewInit, AfterViewC
     const videoUrl = this.getExerciseVideoLink(exercise);
     const videoId = this.getYouTubeVideoId(videoUrl);
 
-    if (!videoId) return '';
+    if (videoId) return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 
-    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+    // 2026-12-30: the copy in a client's program (or an older program) may carry no picture of its own: the one of
+    // the same exercise in the library (read in the background when the editor opens).
+    return this.libraryThumbnail(exercise);
+  }
+
+  /** The library's picture of this exercise, when it differs from the one already shown (tried if that one fails). */
+  exerciseThumbnailBackup(exercise: Exercise | null | undefined): string {
+    const backup = this.libraryThumbnail(exercise);
+    return backup && backup !== this.getExerciseThumbnail(exercise) ? backup : '';
+  }
+
+  /**
+   * No picture at all, but a video sent to YoCoach: a still of the video (its first second) instead of the « yo ».
+   * Empty for a YouTube video (its picture is above), without a video, or when the video could not be read.
+   */
+  exerciseVideoStill(exercise: Exercise | null | undefined): string {
+    if (!exercise) return '';
+    const link = this.getExerciseVideoLink(exercise);
+    if (!link || this.getYouTubeVideoId(link) || !/^https?:\/\//i.test(link)) return '';
+    const url = this.documents.freshUrl(link);
+    if (!url || this.failedVideoStills.has(url)) return '';
+    return url.includes('#') ? url : `${url}#t=1`;
+  }
+
+  videoStillFailed(url: string): void {
+    this.failedVideoStills.add(url.replace(/#t=1$/, ''));
+  }
+
+  /** A still at 1 s on the video, so that it shows a frame (Safari shows nothing before it is asked for a time). */
+  showVideoStill(video: HTMLVideoElement): void {
+    if (video.currentTime < 0.5 && video.duration > 1.2) video.currentTime = 1;
+  }
+
+  private readonly failedVideoStills = new Set<string>();
+  private libraryIndex: { source: Exercise[]; byId: Map<string, Exercise>; byName: Map<string, Exercise> } | null = null;
+
+  /** The same exercise in the coach's library: by its library id, else by its name. */
+  private libraryTwin(exercise: Exercise | null | undefined): Exercise | null {
+    const library = this.facade.libraryExercises || [];
+    if (!exercise || !library.length) return null;
+    if (this.libraryIndex?.source !== library) {
+      const byId = new Map<string, Exercise>();
+      const byName = new Map<string, Exercise>();
+      for (const item of library) {
+        if (item?.id) byId.set(String(item.id), item);
+        const name = String(item?.name || '').trim().toLowerCase();
+        if (name && !byName.has(name)) byName.set(name, item);
+      }
+      this.libraryIndex = { source: library, byId, byName };
+    }
+    const e = exercise as any;
+    const ref = e.exerciseRef;
+    const id = String((typeof ref === 'string' ? ref : ref?.id) || e.sourceExerciseId || e.exerciseRefId || '').trim();
+    const twin = (id && this.libraryIndex.byId.get(id)) || null;
+    if (twin) return twin;
+    const name = String(e.name || ref?.name || '').trim().toLowerCase();
+    return (name && this.libraryIndex.byName.get(name)) || null;
+  }
+
+  private libraryThumbnail(exercise: Exercise | null | undefined): string {
+    const twin = this.libraryTwin(exercise);
+    if (!twin) return '';
+    const image = this.getExerciseImageUrl(twin);
+    if (image) return this.documents.freshUrl(image);
+    const videoId = this.getYouTubeVideoId(this.getExerciseVideoLink(twin));
+    return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '';
   }
 
   getYouTubeVideoId(url: string): string {
