@@ -9,6 +9,8 @@ export interface RouteInfo {
   badge: string;
   badgeClass: string;
   roles?:string[] ;
+  /** Not shown to an account that has one of these roles (2027-01-02: the admin's library for a coach-administrator). */
+  hideForRoles?: string[];
   submenu?: RouteInfo[];
   /** Other pages that light this entry (e.g. the « Photos » tab of « Progress »). */
   activeOn?: string[];
