@@ -24,7 +24,7 @@ describe('RegisterComponent code step (template)', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (k: string) => k === 'invitationToken' ? 'tok' : null } } } },
         { provide: RegisterService, useValue: { sendEmailCode: () => of(undefined), registerUser: () => of(undefined) } },
         { provide: SubscriptionOnboardingService, useValue: { getPlans: () => of([]), checkReferralCode: () => of({}) } },
-        { provide: AuthService, useValue: { login: () => Promise.resolve() } },
+        { provide: AuthService, useValue: { login: () => Promise.resolve(), signInAfterSignup: () => Promise.resolve(false) } },
         { provide: LanguageService, useValue: { getCurrentLanguage: () => 'en' } },
         { provide: CoachInvitesService, useValue: { check: () => of({ inviteOnly: false, status: 'UNKNOWN' }) } },
         { provide: InvitationService, useValue: { getInvitationByToken: () => of({ status: 'PENDING' }) } }
@@ -58,7 +58,7 @@ describe('RegisterComponent code step (template)', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (k: string) => k === 'invitationToken' ? 'tok' : null } } } },
         { provide: RegisterService, useValue: { sendEmailCode, registerUser: () => of(undefined) } },
         { provide: SubscriptionOnboardingService, useValue: { getPlans: () => of([]), checkReferralCode: () => of({}) } },
-        { provide: AuthService, useValue: { login: () => Promise.resolve() } },
+        { provide: AuthService, useValue: { login: () => Promise.resolve(), signInAfterSignup: () => Promise.resolve(false) } },
         { provide: LanguageService, useValue: { getCurrentLanguage: () => 'en' } },
         { provide: CoachInvitesService, useValue: { check: () => of({ inviteOnly: false, status: 'UNKNOWN' }) } },
         { provide: InvitationService, useValue: { getInvitationByToken: () => of({ status: 'PENDING', email: 'julie@example.com' }) } }
