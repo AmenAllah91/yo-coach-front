@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
+import { Subscription } from 'rxjs';
 
 import {
   CoachInvite,
@@ -13,6 +14,7 @@ import {
   inviteLink,
 } from 'app/service/coach-invites.service';
 import { AdminBillingService, SalesPlan } from 'app/service/admin-billing.service';
+import { AdminCoachesService } from 'app/service/admin-coaches.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { ToastService } from 'app/service/toast.service';
@@ -67,6 +69,12 @@ export class AdminCoachInvitesComponent implements OnInit {
   lastCreated: CoachInvite | null = null;
   /** 2026-12-24: the invitation whose card (story image) is open. */
   cardInvite: CoachInvite | null = null;
+  /**
+   * 2027-01-01: for a code already used, the real Founding Coach badge of the coach (given by hand since, or taken
+   * away). null: not known (yet), the card follows the code's box.
+   */
+  cardFounding: boolean | null = null;
+  private cardLookup?: Subscription;
 
   constructor(
     private api: CoachInvitesService,
@@ -76,6 +84,7 @@ export class AdminCoachInvitesComponent implements OnInit {
     private toast: ToastService,
     private translate: TranslateService,
     private location: Location,
+    private coaches: AdminCoachesService,
   ) {}
 
   static emptyForm(): InviteForm {
@@ -250,8 +259,27 @@ export class AdminCoachInvitesComponent implements OnInit {
     return this.translate.instant('INVITE_MESSAGE', { name: firstName, link: this.link(invite), code: invite.code }).replace(/\s+([!,])/, '$1');
   }
 
+  /**
+   * 2027-01-01: the card also opens for a coach already signed up (code used), so they can share it in a story. The
+   * card then reads the coach's own badge: it may have been given by hand (Seif, May) or taken away since.
+   */
   openCard(invite: CoachInvite): void {
+    this.cardLookup?.unsubscribe();
     this.cardInvite = invite;
+    this.cardFounding = null;
+    if (invite.status !== 'USED' || !invite.usedByUserId) return;
+    this.cardLookup = this.coaches.detail(invite.usedByUserId).subscribe({
+      next: (coach) => {
+        if (this.cardInvite?.id === invite.id) this.cardFounding = !!coach?.foundingCoach;
+      },
+      error: () => undefined, // the card keeps the code's box
+    });
+  }
+
+  closeCard(): void {
+    this.cardLookup?.unsubscribe();
+    this.cardInvite = null;
+    this.cardFounding = null;
   }
 
   async copy(text: string): Promise<void> {

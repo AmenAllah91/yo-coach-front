@@ -3,7 +3,7 @@
     <header class="ic-head">
       <div>
         <h2 id="ic-title">{{ 'INVITE_CARD_TITLE' | translate }}</h2>
-        <p>{{ 'INVITE_CARD_SUBTITLE' | translate }}</p>
+        <p>{{ (used ? 'INVITE_CARD_SUBTITLE_USED' : 'INVITE_CARD_SUBTITLE') | translate }}</p>
       </div>
       <button type="button" class="ic-close" (click)="close()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
     </header>
@@ -19,7 +19,7 @@
           <input type="text" maxlength="40" [(ngModel)]="name" (ngModelChange)="draw()" [placeholder]="'INVITE_CARD_NAME_PLACEHOLDER' | translate">
         </label>
 
-        <label class="ic-switch">
+        <label *ngIf="!used" class="ic-switch">
           <input type="checkbox" [(ngModel)]="hideCode" (ngModelChange)="draw()">
           <span>
             <strong>{{ 'INVITE_CARD_HIDE_CODE' | translate }}</strong>
@@ -36,7 +36,7 @@
           </button>
         </div>
 
-        <div class="ic-text">
+        <div *ngIf="!used" class="ic-text">
           <span class="ic-text-label">{{ 'INVITE_CARD_MESSAGE_LABEL' | translate }}</span>
           <p>{{ privateMessage }}</p>
           <button type="button" class="secondary-btn" (click)="copy(privateMessage)"><i-feather name="copy"></i-feather>{{ 'INVITE_COPY_MESSAGE' | translate }}</button>
@@ -48,7 +48,7 @@
           <button type="button" class="secondary-btn" (click)="copy(caption)"><i-feather name="copy"></i-feather>{{ 'INVITE_CARD_COPY_CAPTION' | translate }}</button>
         </div>
 
-        <small class="ic-tip">{{ 'INVITE_CARD_TIP' | translate }}</small>
+        <small class="ic-tip">{{ (used ? 'INVITE_CARD_TIP_USED' : 'INVITE_CARD_TIP') | translate }}</small>
       </div>
     </div>
   </div>

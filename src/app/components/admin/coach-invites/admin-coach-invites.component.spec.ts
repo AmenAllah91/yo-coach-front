@@ -8,6 +8,7 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
   let billing: jasmine.SpyObj<any>;
   let confirm: jasmine.SpyObj<any>;
   let toast: jasmine.SpyObj<any>;
+  let coaches: jasmine.SpyObj<any>;
   let component: AdminCoachInvitesComponent;
   const translate = { instant: (key: string, params?: object) => params ? `${key}:${JSON.stringify(params)}` : key } as any;
   const switches = { isOn: () => true } as any;
@@ -20,8 +21,9 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
   });
 
   beforeEach(() => {
-    api = jasmine.createSpyObj('CoachInvitesService', ['list', 'create', 'cancel']);
+    api = jasmine.createSpyObj('CoachInvitesService', ['list', 'create', 'cancel', 'ending']);
     api.list.and.returnValue(of([invite({ id: 'old', status: 'USED' })]));
+    api.ending.and.returnValue(of([]));
     billing = jasmine.createSpyObj('AdminBillingService', ['plans']);
     billing.plans.and.returnValue(of([
       { id: 8, name: '10 clients', toUnits: 10, active: true },
@@ -30,7 +32,8 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
     ]));
     confirm = jasmine.createSpyObj('ConfirmDialogService', ['ask']);
     toast = jasmine.createSpyObj('ToastService', ['show']);
-    component = new AdminCoachInvitesComponent(api, billing, switches, confirm, toast, translate, { back: () => undefined } as any);
+    coaches = jasmine.createSpyObj('AdminCoachesService', ['detail']);
+    component = new AdminCoachInvitesComponent(api, billing, switches, confirm, toast, translate, { back: () => undefined } as any, coaches);
     component.ngOnInit();
   });
 
@@ -154,5 +157,32 @@ describe('AdminCoachInvitesComponent (personal invitations, 2026-12-13)', () => 
 
     expect(api.cancel).toHaveBeenCalledOnceWith('inv-1');
     expect(component.items[0].status).toBe('CANCELLED');
+  });
+
+  // 2027-01-01: the coaches already signed up want to share their card.
+  it('opens the card of a code already used with the badge the coach really has', () => {
+    coaches.detail.and.returnValue(of({ id: 'u-seif', foundingCoach: true }));
+    const used = invite({ status: 'USED', usedByUserId: 'u-seif', usedByLogin: 'seif', foundingCoach: false });
+
+    component.openCard(used);
+
+    expect(component.cardInvite).toBe(used);
+    expect(coaches.detail).toHaveBeenCalledOnceWith('u-seif');
+    expect(component.cardFounding).toBeTrue();
+
+    component.closeCard();
+    expect(component.cardInvite).toBeNull();
+    expect(component.cardFounding).toBeNull();
+  });
+
+  it('keeps the code box when the coach cannot be read, and never asks for a code not used', () => {
+    coaches.detail.and.returnValue(throwError(() => ({ status: 500 })));
+    component.openCard(invite({ status: 'USED', usedByUserId: 'u-may' }));
+    expect(component.cardFounding).toBeNull();
+
+    coaches.detail.calls.reset();
+    component.openCard(invite());
+    expect(coaches.detail).not.toHaveBeenCalled();
+    expect(component.cardFounding).toBeNull();
   });
 });
