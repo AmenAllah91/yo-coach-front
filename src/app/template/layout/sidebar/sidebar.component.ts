@@ -463,10 +463,22 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     // Team of coaches (TEAM-10): in a head coach's space, his own pages and the closed modules are not offered.
     const teamSpace = this.teamSpace.isTeamSpace();
-    this.sidebarItems = this.filterSidebarItemsByRoles(routes, effectiveRoles)
+    this.sidebarItems = SidebarComponent.withoutEmptySections(this.filterSidebarItemsByRoles(routes, effectiveRoles)
       .filter((item) => item.path !== '/configuration')
-      .filter((item) => !teamSpace || this.openInTeam(item));
+      .filter((item) => !teamSpace || this.openInTeam(item)));
     this.syncActiveState();
+  }
+
+  /**
+   * A section title with no entry under it goes too (2027-01-02: a section of the admin menu whose pages are all closed
+   * to this account).
+   */
+  static withoutEmptySections(items: RouteInfo[]): RouteInfo[] {
+    return items.filter((item, index) => {
+      if (!item.groupTitle) return true;
+      const next = items[index + 1];
+      return !!next && !next.groupTitle;
+    });
   }
 
   /** Team space: the page opens (same rules as the page guard); a group keeps its open pages, or goes. */
@@ -489,6 +501,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     userRoles: string[]
   ): RouteInfo[] {
     return items.filter((item) => {
+      if (item.hideForRoles?.some((role) => userRoles.includes(role))) return false;
       if (!item.roles || item.roles.some((role) => userRoles.includes(role))) {
         if (item.submenu?.length) {
           item.submenu = this.filterSidebarItemsByRoles(
