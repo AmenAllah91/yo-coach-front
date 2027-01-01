@@ -1205,4 +1205,102 @@ describe('YoMateChatComponent', () => {
     expect(api.warmUp).toHaveBeenCalled();
     again.destroy();
   }));
+  // ------------------------------------------------------------------ voice (2027-01-02)
+
+  /** A microphone that records without a real one. */
+  function fakeMicrophone(take: { blob: Blob; seconds: number } | null = { blob: new Blob([new Uint8Array(4000)], { type: 'audio/webm' }), seconds: 5 }) {
+    const mic = jasmine.createSpyObj('FenkoVoiceRecorder', ['start', 'stop', 'cancel'], { elapsed: 3 });
+    mic.start.and.resolveTo();
+    mic.stop.and.resolveTo(take);
+    (component as any).voiceRecorder = mic;
+    (component as any).voiceHere = true;
+    (api as any).hear = jasmine.createSpy('hear');
+    return mic;
+  }
+
+  it('shows the microphone next to « Envoyer » only when the server writes voices down (2027-01-02)', () => {
+    fakeMicrophone();
+    api.status.and.returnValue(of(status({ agreed: true, voice: false })));
+    open();
+    expect(fixture.nativeElement.querySelector('.ym-mic')).toBeNull();
+
+    component.status = status({ agreed: true, voice: true, voiceSeconds: 120 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-mic')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('textarea')).toBeTruthy(); // writing stays possible
+
+    component.status = status({ agreed: true, voice: true, total: 0 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ym-mic')).toBeNull(); // no credit: no message to send either
+  });
+
+  it('puts what was said after the text of the box, to read before sending: nothing is sent to Fenko (2027-01-02)', async () => {
+    const mic = fakeMicrophone();
+    api.status.and.returnValue(of(status({ agreed: true, voice: true, voiceSeconds: 120 })));
+    open();
+    (api as any).hear.and.returnValue(of({ text: '  Nheb programme jdid, 3 séances fel jemaa ' }));
+    component.text = 'Pour Sami :';
+
+    await component.startVoice();
+    fixture.detectChanges();
+    expect(component.recording).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.ym-voice-bar')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ym-compose-row')).toBeNull();
+    expect(component.canSend).toBeFalse();
+
+    await component.finishVoice();
+    fixture.detectChanges();
+    expect((api as any).hear).toHaveBeenCalledOnceWith(jasmine.any(Blob), 5);
+    expect(component.text).toBe('Pour Sami : Nheb programme jdid, 3 séances fel jemaa');
+    expect(component.recording).toBeFalse();
+    expect(component.hearing).toBeFalse();
+    expect(api.start).not.toHaveBeenCalled();
+    expect(api.send).not.toHaveBeenCalled();
+    expect(mic.stop).toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.ym-compose-row')).toBeTruthy();
+  });
+
+  it('« Annuler » throws the recording away and closing Fenko lets the microphone go (2027-01-02)', async () => {
+    const mic = fakeMicrophone();
+    api.status.and.returnValue(of(status({ agreed: true, voice: true })));
+    open();
+    await component.startVoice();
+    component.cancelVoice();
+    expect(mic.cancel).toHaveBeenCalledTimes(1);
+    expect(component.recording).toBeFalse();
+    expect((api as any).hear).not.toHaveBeenCalled();
+
+    await component.startVoice();
+    component.close();
+    expect(mic.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the coach why the voice did not work: blocked microphone, nothing heard, limit of the day (2027-01-02)', async () => {
+    const mic = fakeMicrophone();
+    api.status.and.returnValue(of(status({ agreed: true, voice: true })));
+    open();
+    const { VoiceStartError } = await import('./yomate-voice');
+    mic.start.and.rejectWith(new VoiceStartError('DENIED'));
+    await component.startVoice();
+    expect(component.error).toBe('YOMATE.VOICE_DENIED');
+    expect(component.recording).toBeFalse();
+
+    mic.start.and.resolveTo();
+    (api as any).hear.and.returnValue(of({ text: '   ' }));
+    await component.startVoice();
+    await component.finishVoice();
+    expect(component.error).toBe('YOMATE.VOICE_NOTHING');
+
+    (api as any).hear.and.returnValue(throwError(() => ({ status: 429, error: { code: 'YOMATE_VOICE_DAY_LIMIT' } })));
+    await component.startVoice();
+    await component.finishVoice();
+    expect(component.error).toBe('YOMATE.VOICE_DAY_LIMIT');
+
+    mic.stop.and.resolveTo({ blob: new Blob([new Uint8Array(10)]), seconds: 0 });
+    (api as any).hear.calls.reset();
+    await component.startVoice();
+    await component.finishVoice();
+    expect(component.error).toBe('YOMATE.VOICE_SHORT');
+    expect((api as any).hear).not.toHaveBeenCalled(); // too short: nothing goes to the server
+  });
 });
