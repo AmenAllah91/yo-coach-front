@@ -173,6 +173,7 @@
                   </ng-container>
                   <button type="button" class="secondary-btn danger" (click)="cancelInvite(i)">{{ 'INVITE_CANCEL' | translate }}</button>
                 </ng-container>
+                <button *ngIf="i.status === 'USED'" type="button" class="secondary-btn" (click)="openCard(i)" [attr.aria-label]="'INVITE_CARD_OPEN' | translate" [title]="'INVITE_CARD_OPEN' | translate"><i-feather name="image"></i-feather></button>
                 <a *ngIf="i.status === 'USED' && i.usedByUserId" class="secondary-btn" [routerLink]="['/admin/coaches', i.usedByUserId]">{{ 'INVITE_SEE_COACH' | translate }}</a>
               </td>
             </tr>
@@ -183,4 +184,4 @@
   </div>
 </main>
 
-<app-invite-card *ngIf="cardInvite as c" [invite]="c" [message]="message(c)" (closed)="cardInvite = null"></app-invite-card>
+<app-invite-card *ngIf="cardInvite as c" [invite]="c" [founding]="cardFounding" [message]="message(c)" (closed)="closeCard()"></app-invite-card>
