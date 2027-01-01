@@ -9122,5 +9122,33 @@
     "MORE_SETTINGS": "Paramètres",
     "MORE_SETTINGS_HINT": "Langue, unités, rappels",
     "MENU": "Menu"
+  },
+  "BILLING_FEATURE_GIFT_UNTIL": "Offert en plus de votre offre : {{feature}}, jusqu'au {{until}}.",
+  "BILLING_FEATURE_GIFT_NO_END": "Offert en plus de votre offre : {{feature}}.",
+  "FEATURE_GIFT": {
+    "TITLE": "Fonctions offertes en plus",
+    "HINT": "Donnez une seule fonction à ce coach sans changer son offre, par exemple le site avec l'offre 10 clients. Il garde son offre et son prix.",
+    "OFFER": "Offrir une fonction",
+    "OFFER_CONFIRM": "Offrir",
+    "DIALOG_HINT": "La fonction s'ajoute à son offre. Elle marche tant qu'il a une offre payante, un essai ou une période offerte. S'il arrête de payer, elle s'arrête aussi. À la fin, elle se ferme tout de suite : rien n'est effacé.",
+    "FEATURE": "Fonction",
+    "CHOOSE": "Choisir une fonction",
+    "ALREADY_IN_PLAN": "déjà dans son offre",
+    "UNTIL": "Jusqu'au {{date}} inclus",
+    "NO_END": "Sans date de fin",
+    "NONE": "Aucune fonction offerte.",
+    "NO_CUSTOMER": "Ce coach n'a pas encore d'abonnement : une fonction ne peut s'ajouter qu'à une offre.",
+    "REMOVE": "Retirer",
+    "REMOVE_CONFIRM": "Retirer « {{feature}} » tout de suite ?",
+    "REMOVE_YES": "Oui, retirer",
+    "PAST": "Anciennes fonctions offertes ({{count}})",
+    "STATUS_ACTIVE": "Active",
+    "STATUS_IN_PLAN": "Déjà dans son offre",
+    "STATUS_WAITING": "En attente : pas d'offre payante en ce moment",
+    "STATUS_ENDED": "Terminée",
+    "STATUS_REVOKED": "Retirée",
+    "LOAD_ERROR": "Impossible de charger les fonctions offertes.",
+    "SAVE_ERROR": "Impossible d'enregistrer. Réessayez.",
+    "ALREADY_OFFERED": "Cette fonction est déjà offerte à ce coach."
   }
 }
