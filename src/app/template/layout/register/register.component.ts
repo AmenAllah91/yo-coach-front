@@ -124,6 +124,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** "A new code was sent": shown under the code field after a resend. */
   codeNotice: string | null = null;
   isSendingCode = false;
+  /** The account exists and the next page is opening, signed in: the button stays busy (no second sign-up). */
+  signingIn = false;
   /** Seconds before « Send the code again » works (0: now). */
   resendIn = 0;
   private resendTimer: ReturnType<typeof setInterval> | null = null;
@@ -484,7 +486,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   /** The code step: the account is created with the code typed. */
   confirmCode(): void {
-    if (this.isSubmitting) return;
+    if (this.isSubmitting || this.signingIn) return;
     this.codeNotice = null;
     this.generalError = null;
     const emailCode = this.codeControl.value.replace(/\s/g, '');
@@ -526,11 +528,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
         const targetPath = this.isClientSignup
           ? this.invitationReturnPath()
           : (isCoachRegistration ? '/coach-onboarding' : '/');
-        const redirectUri = new URL(targetPath, window.location.origin).toString();
-        void this.authService.login(redirectUri, formValues.username).catch(error => {
-          this.generalError = this.translate.instant('UNEXPECTED_ERROR_RETRY');
-          console.error('Unable to start authentication after registration:', error);
-        });
+        this.signingIn = true;
+        void this.openSignedIn(targetPath, user.login, user.password);
       },
       error: (error) => {
         const code = refusalCode(error);
@@ -551,6 +550,32 @@ export class RegisterComponent implements OnInit, OnDestroy {
         if (!this.generalError) this.step = 'form';
       }
     });
+  }
+
+  /**
+   * 2027-01-01: the new account is signed in at once and its next page opens (the coach's first steps, the invitation
+   * accepted, the request to the coach sent). Before, Keycloak's sign-in page came, the name filled in, to type the
+   * password again. It still comes when Keycloak refuses this sign-in (an action still asked of the account…).
+   */
+  private async openSignedIn(targetPath: string, username: string, password: string): Promise<void> {
+    const signedIn = await this.authService.signInAfterSignup(username, password).catch(() => false);
+    if (signedIn) {
+      this.leaveFor(targetPath);
+      return;
+    }
+    const redirectUri = new URL(targetPath, window.location.origin).toString();
+    try {
+      await this.authService.login(redirectUri, username);
+    } catch (error) {
+      this.signingIn = false;
+      this.generalError = this.translate.instant('UNEXPECTED_ERROR_RETRY');
+      console.error('Unable to start authentication after registration:', error);
+    }
+  }
+
+  /** A full load of the next page: the app starts again, signed in (Keycloak, the account's sync, its language…). */
+  leaveFor(path: string): void {
+    window.location.assign(path);
   }
 
   /** A refusal of the server under its field, or as a general message. */

@@ -1,3 +1,4 @@
+import { discardPeriodicTasks, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
 
@@ -28,6 +29,9 @@ describe('RegisterComponent', () => {
       // The invitation read by its token (2026-12-21): without an address here, the form keeps the typed one.
       { getInvitationByToken: () => of({ status: 'PENDING' }) } as any
     );
+    // 2027-01-01: the next page opens with a full load (signed in); never in the tests. Not spyOn: a sign-up that ends
+    // after its test (no flush) would find the real method back and leave the test page.
+    created.leaveFor = jasmine.createSpy('leaveFor');
     created.ngOnInit();
     createdComponents.push(created);
     return created;
@@ -43,8 +47,9 @@ describe('RegisterComponent', () => {
   beforeEach(() => {
     registerService = jasmine.createSpyObj('RegisterService', ['registerUser', 'sendEmailCode']);
     registerService.sendEmailCode.and.returnValue(of(undefined));
-    authService = jasmine.createSpyObj('AuthService', ['login']);
+    authService = jasmine.createSpyObj('AuthService', ['login', 'signInAfterSignup']);
     authService.login.and.returnValue(Promise.resolve());
+    authService.signInAfterSignup.and.resolveTo(true);
     onboardingService = jasmine.createSpyObj('SubscriptionOnboardingService', ['onboard', 'getPlans', 'checkReferralCode']);
     onboardingService.checkReferralCode.and.returnValue(of({ status: 'VALID', firstName: 'Khalil', initial: 'B.' }));
     localStorage.removeItem('yocoach.referral');
@@ -125,7 +130,7 @@ describe('RegisterComponent', () => {
     expect(confirmation.valid).toBeTrue();
   });
 
-  it('trims identity fields before sending them', () => {
+  it('trims identity fields before sending them', fakeAsync(() => {
     registerService.registerUser.and.returnValue(of(undefined));
     component.signupForm.patchValue({
       username: '  coach  ',
@@ -147,11 +152,14 @@ describe('RegisterComponent', () => {
       authorities: ['ROLE_CLIENT'],
       emailCode: '123456'
     }));
-    expect(authService.login).toHaveBeenCalledOnceWith(
-      `${window.location.origin}/accept-invitation/tok?accept=1`,
-      'coach'
-    );
-  });
+    flushMicrotasks();
+    // 2027-01-01: signed in at once with the name and password chosen, then the invitation is accepted.
+    expect(authService.signInAfterSignup).toHaveBeenCalledOnceWith('coach', 'Letters 123!');
+    expect(component.leaveFor).toHaveBeenCalledOnceWith('/accept-invitation/tok?accept=1');
+    expect(authService.login).not.toHaveBeenCalled();
+    tick(); // the focus moved to the next field
+    discardPeriodicTasks(); // the countdown of « Send the code again »
+  }));
 
   it('sends a coach without a plan to the plan choice instead of creating an account', () => {
     component = create({});
@@ -168,7 +176,7 @@ describe('RegisterComponent', () => {
     expect(onboardingService.onboard).not.toHaveBeenCalled();
   });
 
-  it('registers a coach with their plan and returns them to onboarding after authentication', () => {
+  it('registers a coach with their plan and opens their first steps, signed in (2027-01-01)', fakeAsync(() => {
     onboardingService.onboard.and.returnValue(of({}));
     component = create({ planId: '42' });
     component.signupForm.patchValue({
@@ -188,11 +196,55 @@ describe('RegisterComponent', () => {
       user: jasmine.objectContaining({ authorities: ['ROLE_COACH'], emailCode: '123456' })
     }));
 
-    expect(authService.login).toHaveBeenCalledOnceWith(
-      `${window.location.origin}/coach-onboarding`,
-      'coach'
-    );
-  });
+    expect(component.signingIn).withContext('the button stays busy while the next page opens').toBeTrue();
+    flushMicrotasks();
+    expect(authService.signInAfterSignup).toHaveBeenCalledOnceWith('coach', 'Letters 123!');
+    expect(component.leaveFor).toHaveBeenCalledOnceWith('/coach-onboarding');
+    expect(authService.login).not.toHaveBeenCalled();
+
+    // A second click while the page opens creates nothing more.
+    component.confirmCode();
+    expect(onboardingService.onboard).toHaveBeenCalledTimes(1);
+    tick();
+    discardPeriodicTasks();
+  }));
+
+  it('Keycloak refusing the direct sign-in: its sign-in page, the name filled in, as before', fakeAsync(() => {
+    onboardingService.onboard.and.returnValue(of({}));
+    authService.signInAfterSignup.and.resolveTo(false);
+    component = create({ planId: '42' });
+    component.signupForm.patchValue({
+      username: 'coach', firstName: 'Yo', lastName: 'Coach', email: 'coach@example.com',
+      password: 'Letters 123!', confirmPassword: 'Letters 123!'
+    });
+
+    submitAndConfirm(component);
+    flushMicrotasks();
+
+    expect(component.leaveFor).not.toHaveBeenCalled();
+    expect(authService.login).toHaveBeenCalledOnceWith(`${window.location.origin}/coach-onboarding`, 'coach');
+    tick();
+    discardPeriodicTasks();
+  }));
+
+  it('the sign-in page that cannot open either gives the button back with a message', fakeAsync(() => {
+    registerService.registerUser.and.returnValue(of(undefined));
+    authService.signInAfterSignup.and.rejectWith(new Error('network'));
+    authService.login.and.rejectWith(new Error('network'));
+    spyOn(console, 'error');
+    component.signupForm.patchValue({
+      username: 'client', firstName: 'Yo', lastName: 'Client', email: 'client@example.com',
+      password: 'Letters 123!', confirmPassword: 'Letters 123!'
+    });
+
+    submitAndConfirm(component);
+    flushMicrotasks();
+
+    expect(component.signingIn).toBeFalse();
+    expect(component.generalError).toBe('UNEXPECTED_ERROR_RETRY');
+    tick();
+    discardPeriodicTasks();
+  }));
 
   describe('personal invitation code (2026-12-13)', () => {
     const values = {

@@ -6,6 +6,7 @@ import {environment} from "@env/environment";
 import { isPublicCoachHostname } from './public-coach-host';
 import { TeamSpaceService } from '../service/team-space.service';
 import { clearSignedInData } from './signed-in-storage';
+import { passwordSignIn, saveSignupSession } from './signup-session';
 
 export interface AuthConfig {
   redirectUrlLogin: string;
@@ -77,6 +78,20 @@ export class AuthService {
       this.loginInProgress = undefined;
     });
     return this.loginInProgress;
+  }
+
+  /**
+   * 2027-01-01: the account just created is signed in with the name and password just chosen, without Keycloak's
+   * sign-in page (signup-session.ts); the next page loaded starts signed in. False: Keycloak refused it (an action
+   * still asked of the account…) or could not be reached: the sign-in page is used, as before.
+   */
+  async signInAfterSignup(username: string, password: string): Promise<boolean> {
+    // The Keycloak this site started with (the sign-up page checks the sign-in at its start).
+    const instance = this.keycloak.getKeycloakInstance();
+    if (!instance?.authServerUrl || !instance.realm || !instance.clientId) return false;
+    const config = { url: instance.authServerUrl, realm: instance.realm, clientId: instance.clientId };
+    const session = await passwordSignIn(config, username, password);
+    return !!session && saveSignupSession(session);
   }
 
   async getToken(): Promise<string | null> {

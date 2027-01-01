@@ -49,6 +49,7 @@ import { TeamSpaceService } from './service/team-space.service';
 import { isPublicCoachHostname } from './config/public-coach-host';
 import { PublicPagesPreloading } from './config/public-pages-preloading';
 import { skipsSignInCheck } from './config/keycloak-config';
+import { keepSignupSession, readSignupSession } from './config/signup-session';
 import { storedLang } from './shared/i18n/app-lang';
 import { AppDirectionality } from './shared/i18n/app-directionality';
 import { Directionality } from '@angular/cdk/bidi';
@@ -103,6 +104,9 @@ export function initializeKeycloakAndSync(
 
     console.log('Initializing Keycloak...');
 
+    // 2027-01-01: signed in by the sign-up page (signup-session.ts): that sign-in has no Keycloak cookie, so it is
+    // given here. Still valid: signed in without leaving the page; over: the usual check below.
+    const signedUp = readSignupSession();
     const authenticated = await keycloak.init({
       config: {
         url: 'https://login-int.yo-coach.app',
@@ -112,6 +116,7 @@ export function initializeKeycloakAndSync(
       initOptions: {
         onLoad: 'check-sso',
         checkLoginIframe: false,
+        ...(signedUp ? { token: signedUp.token, refreshToken: signedUp.refreshToken, idToken: signedUp.idToken } : {}),
       },
       // 2026-12-25: Keycloak's own interceptor (KeycloakAngularModule) added the token to every request, whatever the
       // site; like ours (AuthInterceptor), it now adds it only for this site and the YoCoach servers.
@@ -120,6 +125,8 @@ export function initializeKeycloakAndSync(
       console.error('Keycloak initialization failed:', err);
       return false;
     });
+
+    if (signedUp) keepSignupSession(keycloak, authenticated);
 
     if (authenticated) {
       // 2026-12-27: from now on the end of the session is shown in one clear window (session-expiry.service.ts).
