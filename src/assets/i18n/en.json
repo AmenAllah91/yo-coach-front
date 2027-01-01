@@ -205,18 +205,21 @@
   "BILLING_QUOTA_REMOVE": "Remove this quota",
   "JOIN": {
     "MODE_EMAIL": "By email",
+    "MODE_EMAIL_HINT": "They join your clients right away",
     "MODE_LINK": "Sign-up link",
+    "MODE_LINK_HINT": "You accept each request",
     "SLOTS_LABEL": "Active clients",
     "SLOTS_LEFT": "{{count}} spots left in your plan.",
     "SLOTS_LEFT_ONE": "Only one spot left in your plan.",
     "SLOTS_FULL_HINT": "Your plan is full: new requests will go to your waiting list.",
     "UPGRADE_PLAN": "Upgrade my plan",
-    "LINK_EXPLANATION": "Share your personal link on WhatsApp, Instagram or by text, no email needed. Everyone who uses it sends you a request: you stay in control of who joins your coaching.",
+    "LINK_EXPLANATION": "One link for everyone, to share on WhatsApp, Instagram or by text. Since anyone can use it, each person sends you a request that you accept or decline.",
+    "EMAIL_EXPLANATION": "You choose the person: they get an email and, as soon as they accept, they join your active clients. Nothing to approve on your side.",
     "LINK_OFF": "Link turned off",
     "RETRY": "Try again",
-    "STEP_SHARE": "Share your link wherever you like.",
-    "STEP_REQUEST": "Your future client creates an account and sends you a request.",
-    "STEP_APPROVE": "You accept or decline it from Waiting › Join requests.",
+    "STEP_SHARE": "You share your link or your QR code.",
+    "STEP_REQUEST": "The person creates an account. You get a notification and an email.",
+    "STEP_APPROVE": "You accept or decline them on your Home page, or in Clients › Waiting.",
     "SHARE_LINK": "Share my link",
     "TURN_ON": "Turn the link back on",
     "TURN_OFF": "Turn off the link",
@@ -276,7 +279,15 @@
     "ERROR_CLIENT_MUST_CONFIRM": "This client is still coached by another coach: they must confirm the change themselves. Resend the invitation from “Invitations sent”.",
     "ERROR_REQUEST_GONE": "This request is no longer pending.",
     "NO_REQUESTS": "No pending requests.",
-    "SHARE_MY_LINK": "Share my sign-up link"
+    "SHARE_MY_LINK": "Share my sign-up link",
+    "QR_SHOW": "Show the QR code",
+    "QR_HIDE": "Hide the QR code",
+    "QR_ALT": "QR code of your sign-up link",
+    "QR_HINT": "Your client scans it with their phone’s camera, then creates their account.",
+    "QR_DOWNLOAD": "Download",
+    "QR_PRINT": "Print",
+    "QR_PRINT_TITLE": "Join my coaching",
+    "QR_PRINT_TEXT": "Scan this code with your phone’s camera."
   },
   "CONTACT_PREVIEW_EXPAND": "Expand",
   "WB_SECTION_THEME": "Design and colors",
@@ -6002,6 +6013,12 @@
       "ADHERENCE_NONE": "{{from}} to {{to}}: no workout planned",
       "MONEY_LABEL": "Received over the last 6 months",
       "MONEY_POINT": "{{month}}: {{amount}}"
+    },
+    "JOIN_CARD": {
+      "TITLE": "Join requests",
+      "WAITING_ONE": "1 person is waiting for your answer",
+      "WAITING": "{{count}} people are waiting for your answer",
+      "SEE_ALL": "See all requests ({{count}})"
     }
   },
   "SCHED": {

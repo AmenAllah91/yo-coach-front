@@ -101,8 +101,9 @@ describe('CoachDashboardComponent', () => {
     expect(text()).not.toContain('CDASH.KPI.UNREAD_MESSAGES');
     expect(text()).toContain('CDASH.KPI.TO_REVIEW');
     const counts = Array.from(fixture.nativeElement.querySelectorAll('.todo-count')).map((el: any) => el.textContent.trim());
-    // 2026-12-09: « Nouveaux prospects » (0) is not shown; « Demandes » (3) is. 2026-12-28: the zeros last.
-    expect(counts).toEqual(['2', '1', '2', '1', '5', '3', '0', '0']);
+    // 2026-12-09: « Nouveaux prospects » (0) is not shown. 2026-12-28: the zeros last. 2027-01-01: the 3 requests are
+    // in their own card (no tile).
+    expect(counts).toEqual(['2', '1', '2', '1', '5', '0', '0']);
     expect(component.visibleAlertTypes.slice(-2)).toEqual(['ENDING_SOON', 'LOW_ADHERENCE']);
     expect(component.checkInsPending).toBe(3);
     expect(component.toReviewDetail).toEqual({ key: 'CDASH.KPI.LATE', count: 1 });
@@ -120,6 +121,33 @@ describe('CoachDashboardComponent', () => {
     component.loadSummary();
     fixture.detectChanges();
     expect(component.summaryStatus).toBe('ready');
+  });
+
+  it('puts the join requests first in their own card, never hidden, instead of a tile (2027-01-01)', () => {
+    create(summary({ preferences: { hiddenWidgets: ['ALERT_JOIN_REQUESTS'] } }));
+    expect(component.joinRequestsWaiting).toBe(3);
+    expect(fixture.nativeElement.querySelector('app-join-requests-card')).not.toBeNull();
+    expect(component.alertTypes).not.toContain('JOIN_REQUESTS');
+    expect(component.visibleAlertTypes).not.toContain('JOIN_REQUESTS');
+
+    create(summary({ alerts: { ...summary().alerts, JOIN_REQUESTS: 0 } }));
+    expect(fixture.nativeElement.querySelector('app-join-requests-card')).toBeNull();
+  });
+
+  it('is not « all clear » while somebody waits for an answer', () => {
+    const zero = { EXPIRED_PROGRAMS: 0, NO_PROGRAM: 0, CHECK_INS_TO_REVIEW: 0, ENDING_SOON: 0, INACTIVE: 0, NO_NUTRITION: 0,
+      NEW_LEADS: 0, CHECK_INS_OVERDUE: 0 };
+    create(summary({ alerts: { ...zero, JOIN_REQUESTS: 1 } as DashboardSummary['alerts'] }));
+    expect(component.allClear).toBeFalse();
+    create(summary({ alerts: { ...zero, JOIN_REQUESTS: 0 } as DashboardSummary['alerts'] }));
+    expect(component.allClear).toBeTrue();
+  });
+
+  it('an assistant keeps the requests tile, as before', () => {
+    spyOn(TestBed.inject(TeamSpaceService), 'isTeamSpace').and.returnValue(true);
+    create(summary());
+    expect(component.joinRequestsWaiting).toBe(0);
+    expect(component.alertTypes).toContain('JOIN_REQUESTS');
   });
 
   it('shows the requests and prospects tiles only when someone is waiting, with the padlock of the plan', () => {
@@ -140,8 +168,8 @@ describe('CoachDashboardComponent', () => {
     create(summary({ preferences: { hiddenWidgets: ['MESSAGES', 'ALERT_NO_NUTRITION'] } }));
     expect(fixture.nativeElement.querySelector('app-messages-widget')).toBeNull();
     expect(component.visibleAlertTypes).not.toContain('NO_NUTRITION');
-    // NEW_LEADS (0) is not shown either; LOW_ADHERENCE (2026-12-28) is.
-    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(7);
+    // NEW_LEADS (0) is not shown either; LOW_ADHERENCE (2026-12-28) is; JOIN_REQUESTS has its own card (2027-01-01).
+    expect(fixture.nativeElement.querySelectorAll('.todo-item').length).toBe(6);
   });
 
   it('saves a preference and restores the previous one when the save fails', () => {

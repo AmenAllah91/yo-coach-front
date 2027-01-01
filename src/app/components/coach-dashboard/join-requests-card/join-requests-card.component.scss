@@ -1,0 +1,35 @@
+@use '../shared/dashboard-tokens' as *;
+
+/* 2027-01-01: somebody waits for the coach's answer: the card stands out a little (blue of the logo on the edge). */
+.jreq { border-color: light-dark(#9fd9f2, #1d5a7a); }
+
+:host { container-type: inline-size; }
+
+.jreq-row { flex-wrap: wrap; row-gap: 10px; }
+/* The name keeps room to be read: the buttons go under it when the card is narrow. */
+.jreq-row .row-text { flex: 1 1 200px; }
+.jreq-message { font-style: italic; }
+
+.jreq-actions { flex: none; display: flex; gap: 8px; margin-inline-start: auto; }
+
+.jreq-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px;
+  border: 1px solid $line-strong; border-radius: 8px; background: transparent;
+  font-size: 12.5px; font-weight: 600; color: $ink-soft; cursor: pointer; white-space: nowrap;
+  i-feather { width: 14px; height: 14px; }
+  &:hover:not(:disabled) { border-color: light-dark(#94a3b8, #495669); color: $ink; }
+  &:disabled { opacity: .6; cursor: wait; }
+  &:focus:not(:focus-visible) { outline: none; }
+  &:focus-visible { outline: 2px solid $brand; outline-offset: 2px; }
+}
+
+.jreq-btn--accept {
+  border-color: transparent; background: var(--yc-btn-night); color: #fff; box-shadow: var(--yc-btn-night-shadow);
+  &:hover:not(:disabled) { border-color: transparent; color: #fff; background: var(--yc-btn-night-hover); }
+}
+
+/* Narrow card (a phone): the two buttons under the name, side by side, as wide as the card. */
+@container (max-width: 520px) {
+  .jreq-actions { width: calc(100% - 45px); margin-inline-start: 45px; }
+  .jreq-btn { flex: 1; justify-content: center; }
+}
