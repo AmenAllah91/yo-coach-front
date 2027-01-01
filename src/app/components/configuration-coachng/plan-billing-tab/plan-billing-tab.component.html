@@ -78,6 +78,10 @@
       <div class="bx-callout bx-callout--info"><i-feather name="gift"></i-feather><p>{{ invitedNoteKey | translate: { date: offeredUntil } }}</p></div>
     </div>
 
+    <div *ngIf="giftedFeatures.length" class="plan__notes">
+      <div *ngFor="let g of giftedFeatures" class="bx-callout bx-callout--ok"><i-feather name="gift"></i-feather><p>{{ (g.until ? 'BILLING_FEATURE_GIFT_UNTIL' : 'BILLING_FEATURE_GIFT_NO_END') | translate: g }}</p></div>
+    </div>
+
     <div *ngIf="isReadOnly || (state.planArchived && !isInvited) || guaranteedLine || pendingChange || (canChangePlan && state.suggestedDowngrade) || actionError || actionNotice" class="plan__notes">
       <div *ngIf="isReadOnly" class="bx-callout bx-callout--bad"><i-feather name="lock"></i-feather><p>{{ 'NOTICE_READ_ONLY_TEXT' | translate }}</p></div>
       <div *ngIf="pendingChange as change" class="bx-callout bx-callout--info"><i-feather name="clock"></i-feather><p>{{ 'CHANGE_PLAN_SCHEDULED_TEXT' | translate: change }}</p></div>

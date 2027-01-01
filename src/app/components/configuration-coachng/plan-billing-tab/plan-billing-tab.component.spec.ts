@@ -69,6 +69,21 @@ describe('PlanBillingTabComponent (settings, same as My subscription)', () => {
     }
   });
 
+  it('2027-01-02: lists the features offered on top of the plan, until their last day', () => {
+    const c = create({ ...active, planName: 'Starter', features: [
+      { code: 'feature.website', labelFr: 'Site du coach', allowed: true, gift: true, giftEndsAt: '2027-03-31T23:00:00Z' },
+      { code: 'feature.branding', labelFr: 'Couleurs', allowed: true, gift: true, giftEndsAt: null },
+      { code: 'feature.contact_form', labelFr: 'Formulaire de contact', allowed: true, gift: false },
+      { code: 'feature.team', labelFr: 'Équipe', allowed: false, gift: true },
+    ] });
+
+    expect(c.giftedFeatures.map((g) => g.feature)).toEqual(['Site du coach', 'Couleurs']);
+    expect(c.giftedFeatures[0].until).toContain('2027');
+    expect(c.giftedFeatures[0].until).toContain('31');
+    expect(c.giftedFeatures[1].until).toBe('');
+    expect(create(active).giftedFeatures).toEqual([]);
+  });
+
   it('fills the usage bar with the active clients out of the plan limit', () => {
     expect(create(active).usagePercent).toBe(35);
     expect(create({ ...active, activeClients: 30 }).usagePercent).toBe(100);
