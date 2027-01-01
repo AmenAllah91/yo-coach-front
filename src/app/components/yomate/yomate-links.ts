@@ -84,6 +84,8 @@ export const FENKO_GUIDES = [
   'assign-questionnaire', 'edit-questionnaire', 'archive-questionnaire', 'change-client-program', 'stop-client-program',
   'duplicate-program', 'import-program-file', 'create-replacement', 'client-note', 'archive-client', 'group-chat',
   'video-call', 'invite-lead', 'create-offer',
+  // 2027-01-01
+  'share-join-link', 'accept-join-request',
 ];
 
 /** The guide of a link "yocoach:guide/<id>[/<clientId>]", or null. */
