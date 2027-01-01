@@ -59,6 +59,8 @@ const SWITCHED_PATHS: Record<string, FeatureSwitchCode> = {
   '/theme': 'feature.branding',
   '/grow/contact-form': 'feature.contact_form',
 };
+/** The administrators: their menu is the « Admin » one, never a client's (2027-01-01). */
+const ADMIN_ROLES = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
 
 @Component({
   selector: 'app-sidebar',
@@ -148,7 +150,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       ? 'COACH_TEAM_ROLE_ASSISTANT'
       : this.roles.includes('ROLE_COACH')
       ? 'COACH'
-      : this.roles.includes('ROLE_ADMIN')
+      : this.roles.some((role) => ADMIN_ROLES.includes(role))
         ? 'ADMIN'
         : 'CLIENT';
 
@@ -168,7 +170,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         });
     }
     if (this.userRoleKey === 'CLIENT') this.loadCoach();
-    this.clientMenu = this.roles.includes('ROLE_CLIENT') && !this.roles.includes('ROLE_COACH') && !this.inTeamSpace;
+    this.clientMenu = SidebarComponent.menuRoles(this.roles).includes('ROLE_CLIENT') && !this.inTeamSpace;
     if (this.clientMenu) {
       this.clientTheme.ensureLoaded();
       this.clientTheme.theme$
@@ -439,13 +441,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.activeSubItem = matchedSub;
   }
 
+  /**
+   * Some coach and admin accounts also carry ROLE_CLIENT. A coach, or an administrator (2027-01-01: the admin saw
+   * « Mon plan », « Séances », « Tâches »… and the client's white menu), takes precedence, like the home page does.
+   */
+  static menuRoles(roles: string[]): string[] {
+    const ownMenu = roles.includes('ROLE_COACH') || roles.some((role) => ADMIN_ROLES.includes(role));
+    return ownMenu ? roles.filter((role) => role !== 'ROLE_CLIENT') : roles;
+  }
+
   async initializeSidebar() {
-    // Some coach accounts also carry ROLE_CLIENT. In the rest of the app a
-    // coach takes precedence, so the sidebar must follow the same rule instead
-    // of rendering both the client and coach navigation blocks.
-    const effectiveRoles = this.roles.includes('ROLE_COACH')
-      ? this.roles.filter((role) => role !== 'ROLE_CLIENT')
-      : this.roles;
+    const effectiveRoles = SidebarComponent.menuRoles(this.roles);
 
     // Work on fresh objects because role filtering also filters submenus.
     // Mutating the shared ROUTES constant can leak one user's menu into a
