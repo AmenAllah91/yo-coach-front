@@ -19,6 +19,7 @@ import { DeleteDialogComponent } from 'app/shared/components/delete-dialog/delet
 import { YoMateMarkComponent } from './yomate-mark.component';
 import { FILE_ACCEPT, FileReadError, MAX_FILES, MAX_FILE_BYTES, fileKindOf, readFileForFenko } from './yomate-files';
 import { FenkoBlock, FenkoGuideLink, FenkoPageLink, fenkoBlocks } from './yomate-links';
+import { FenkoVoiceRecorder, VOICE_MAX_SECONDS, VoiceStartError, voiceClock, voiceSupported, withHeard } from './yomate-voice';
 import { ShowMeService } from '../show-me/show-me.service';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import type { ShowMeGuide } from '../show-me/show-me.model';
@@ -196,6 +197,17 @@ export class YoMateChatComponent implements OnDestroy {
   readonly pickAccept = PICK_ACCEPT;
   sending = false;
   error = '';
+  /**
+   * 2027-01-02 (the user: « on laisse la possibilité d'écrire et on donne aussi la possibilité de faire un vocal »):
+   * the microphone. {@link recording}: the coach speaks; {@link hearing}: the recording is being written down; the
+   * text then goes in the box, to read before sending.
+   */
+  private readonly voiceRecorder = new FenkoVoiceRecorder();
+  private readonly voiceHere = voiceSupported();
+  recording = false;
+  hearing = false;
+  voiceElapsed = 0;
+  private voiceTimer: ReturnType<typeof setInterval> | null = null;
   /** The coach's message shown at once, while it is sent. */
   outgoing: YoMateTurn | null = null;
   /** 2026-12-27: the error is « no credits left »: a button opens the packs under it. */
@@ -465,7 +477,117 @@ export class YoMateChatComponent implements OnDestroy {
 
   get canSend(): boolean {
     return this.usable && !this.waiting && !this.agreeing && !this.conversation?.full && !this.noCredits
+      && !this.recording && !this.hearing
       && (!!this.text.trim() || this.photos.length > 0 || this.files.length > 0);
+  }
+
+  // ------------------------------------------------------------------ voice (2027-01-02)
+
+  /** The microphone is shown: the server writes voices down, this browser records, the coach can send a message. */
+  get voiceOn(): boolean {
+    return this.voiceHere && !!this.status?.voice && this.usable && !this.noCredits && !this.conversation?.full;
+  }
+
+  get voiceMax(): number {
+    return this.status?.voiceSeconds || VOICE_MAX_SECONDS;
+  }
+
+  get voiceClock(): string {
+    return voiceClock(this.voiceElapsed);
+  }
+
+  get voiceMaxClock(): string {
+    return voiceClock(this.voiceMax);
+  }
+
+  async startVoice(): Promise<void> {
+    if (!this.voiceOn || this.recording || this.hearing || this.waiting) return;
+    this.error = '';
+    this.errorOffersPacks = false;
+    try {
+      await this.voiceRecorder.start();
+    } catch (e) {
+      const problem = e instanceof VoiceStartError ? e.problem : 'OTHER';
+      this.error = this.translate.instant(problem === 'DENIED' ? 'YOMATE.VOICE_DENIED'
+        : problem === 'NONE' ? 'YOMATE.VOICE_NO_MIC' : 'YOMATE.VOICE_ERROR');
+      return;
+    }
+    this.recording = true;
+    this.voiceElapsed = 0;
+    this.voiceTimer = setInterval(() => {
+      this.voiceElapsed = this.voiceRecorder.elapsed;
+      if (this.voiceElapsed >= this.voiceMax) void this.finishVoice(); // 2 minutes: stopped and written down
+    }, 250);
+  }
+
+  /** « Terminer »: the recording is written down and the text goes in the box. */
+  async finishVoice(): Promise<void> {
+    if (!this.recording) return;
+    this.stopVoiceTimer();
+    this.recording = false;
+    this.hearing = true;
+    const take = await this.voiceRecorder.stop();
+    if (!take || take.seconds < 1 || take.blob.size < 800) {
+      this.hearing = false;
+      this.error = this.translate.instant('YOMATE.VOICE_SHORT');
+      return;
+    }
+    try {
+      const heard = await firstValueFrom(this.yomate.hear(take.blob, Math.min(take.seconds, this.voiceMax)));
+      const said = (heard?.text ?? '').trim();
+      if (!said) {
+        this.error = this.translate.instant('YOMATE.VOICE_NOTHING');
+      } else {
+        this.text = withHeard(this.text, said, this.maxText);
+        this.lookForGuides(this.text);
+        setTimeout(() => {
+          const box = this.box?.nativeElement;
+          if (!box) return;
+          box.focus();
+          box.setSelectionRange(box.value.length, box.value.length);
+        }, 0);
+      }
+    } catch (e) {
+      this.error = this.voiceMessageOf(e);
+    } finally {
+      this.hearing = false;
+    }
+  }
+
+  /** « Annuler »: nothing is sent, the microphone is let go. */
+  cancelVoice(): void {
+    this.stopVoiceTimer();
+    this.voiceRecorder.cancel();
+    this.recording = false;
+    this.voiceElapsed = 0;
+  }
+
+  private stopVoiceTimer(): void {
+    if (this.voiceTimer) clearInterval(this.voiceTimer);
+    this.voiceTimer = null;
+  }
+
+  private voiceMessageOf(e: any): string {
+    switch (e?.error?.code) {
+      case 'YOMATE_VOICE_TOO_LONG':
+        return this.translate.instant('YOMATE.VOICE_TOO_LONG', { max: this.voiceMaxClock });
+      case 'YOMATE_VOICE_EMPTY':
+        return this.translate.instant('YOMATE.VOICE_SHORT');
+      case 'YOMATE_VOICE_TOO_FAST':
+        return this.translate.instant('YOMATE.VOICE_TOO_FAST');
+      case 'YOMATE_VOICE_DAY_LIMIT':
+        return this.translate.instant('YOMATE.VOICE_DAY_LIMIT');
+      case 'YOMATE_VOICE_OFF':
+        this.loadStatus();
+        return this.translate.instant('YOMATE.VOICE_OFF');
+      case 'YOMATE_VOICE_FORMAT':
+      case 'YOMATE_VOICE_FAILED':
+        return this.translate.instant('YOMATE.VOICE_FAILED');
+      case 'YOMATE_READ_ONLY':
+        return this.translate.instant('YOMATE.LOCK_READ_ONLY');
+      default:
+        return this.messageOf(e);
+    }
   }
 
   toggle(): void {
@@ -473,6 +595,7 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   close(): void {
+    this.cancelVoice();
     this.yomate.open.set(false);
     this.yomate.showPacks.set(false);
   }
@@ -1440,6 +1563,7 @@ export class YoMateChatComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelVoice();
     this.stopPolling();
     if (this.warmTimer) clearTimeout(this.warmTimer);
     if (this.searchTimer) clearTimeout(this.searchTimer);
