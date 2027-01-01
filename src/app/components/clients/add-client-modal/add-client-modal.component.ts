@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { JoinLink, JoinRequestService } from '../../../service/join-request.service';
 import { INVITE_FIRST_NAME_MAX, hasTyping, normalizeFirstName } from './add-client-modal.rules';
 import { isInvitedCoach } from '../../../models/coach-subscription-state.model';
+import * as QRCode from 'qrcode';
 
 /**
  * Two ways to add clients. "By email": one client at a time, with an optional first name; the link is created for that
@@ -44,6 +45,9 @@ export class AddClientModalComponent implements OnChanges {
   joinLinkError = false;
   joinLinkCopied = false;
   joinLinkBusy = false;
+  /** 2027-01-01: QR code of the sign-up link, for coaches in a gym (the client scans it on the spot). */
+  showQr = false;
+  qrDataUrl = '';
   email = '';
   /** Optional (2026-12-09): « Bonjour Julie » in the email, the name in « Invitations envoyées ». */
   firstName = '';
@@ -114,6 +118,49 @@ export class AddClientModalComponent implements OnChanges {
   setMode(mode: 'email' | 'link'): void {
     this.mode = mode;
     this.joinLinkCopied = false;
+    this.hideQr();
+  }
+
+  toggleQr(): void {
+    if (this.showQr) { this.hideQr(); return; }
+    if (!this.joinLink?.active || this.joinLinkLocked) return;
+    this.showQr = true;
+    this.drawQr();
+    // Brought into view: on a small screen the code opens below the buttons.
+    setTimeout(() => document.getElementById('acm-qr')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+  }
+
+  /** Drawn again after « Générer un nouveau lien »: the old code stops working with the old link. */
+  private drawQr(): void {
+    const url = this.joinLinkUrl;
+    this.qrDataUrl = '';
+    if (!url) return;
+    QRCode.toDataURL(url, { width: 480, margin: 2, errorCorrectionLevel: 'M' })
+      .then((data) => { if (this.showQr && url === this.joinLinkUrl) this.qrDataUrl = data; })
+      .catch(() => { this.qrDataUrl = ''; });
+  }
+
+  private hideQr(): void {
+    this.showQr = false;
+    this.qrDataUrl = '';
+  }
+
+  /** A sheet to print and put up in the gym: title, big code, how to scan. */
+  printQr(): void {
+    if (!this.qrDataUrl) return;
+    const win = window.open('', '_blank', 'width=520,height=700');
+    if (!win) return;
+    const title = escapeHtml(this.translate.instant('JOIN.QR_PRINT_TITLE'));
+    const text = escapeHtml(this.translate.instant('JOIN.QR_PRINT_TEXT'));
+    const dir = this.translate.currentLang === 'ar' ? 'rtl' : 'ltr';
+    win.document.write(`<html dir="${dir}"><head><title>${title}</title></head>`
+      + `<body style="font-family:sans-serif;text-align:center;padding:40px 24px">`
+      + `<h1 style="font-size:30px;margin:0 0 24px">${title}</h1>`
+      + `<img src="${this.qrDataUrl}" style="width:340px;height:340px"/>`
+      + `<p style="font-size:20px;margin:24px 0 0">${text}</p></body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
   }
 
   copyJoinLink(): void {
@@ -153,6 +200,7 @@ export class AddClientModalComponent implements OnChanges {
       next: (link) => {
         this.joinLink = link;
         this.joinLinkBusy = false;
+        if (this.showQr) this.drawQr();
         this.toastService.success(this.translate.instant('JOIN.REGENERATED'));
       },
       error: () => { this.joinLinkBusy = false; },
@@ -163,7 +211,7 @@ export class AddClientModalComponent implements OnChanges {
     if (this.joinLinkBusy || !this.joinLink) return;
     this.joinLinkBusy = true;
     this.joinRequests.setLinkActive(!this.joinLink.active).subscribe({
-      next: (link) => { this.joinLink = link; this.joinLinkBusy = false; },
+      next: (link) => { this.joinLink = link; this.joinLinkBusy = false; if (!link.active) this.hideQr(); },
       error: () => { this.joinLinkBusy = false; },
     });
   }
@@ -249,6 +297,7 @@ export class AddClientModalComponent implements OnChanges {
     this.mode = 'email';
     this.joinLink = null;
     this.joinLinkCopied = false;
+    this.hideQr();
     this.onClose.emit();
   }
 
@@ -326,4 +375,8 @@ export class AddClientModalComponent implements OnChanges {
       this.toastService.error(this.translate.instant('UNABLE_TO_SEND_INVITATION'));
     }
   }
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 }

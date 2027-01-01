@@ -65,7 +65,7 @@ function screenMarkers() {
 }
 
 test('each guide: one id, a theme, its texts in French, English and Arabic', () => {
-  assert.equal(guides.length, 44);
+  assert.equal(guides.length, 46);
   assert.equal(new Set(guides.map((g) => g.id)).size, guides.length, 'one id per guide');
   const themeIds = themes.map((t) => t.id);
   for (const theme of themes) for (const lang of LANGS) assert.ok(theme.title[lang]?.trim(), `${theme.id}: ${lang}`);
@@ -279,6 +279,13 @@ test('the search finds the right guide, in the three languages, without AI', () 
     ['plan a workout in the calendar', 'en', 'plan-session'],
     ['إضافة مساعد إلى فريقي', 'ar', 'add-team-member'],
     ['ساعات عملي', 'ar', 'working-hours'],
+    // 2027-01-01
+    ['partager mon lien d\'inscription', 'fr', 'share-join-link'],
+    ['afficher mon qr code pour la salle', 'fr', 'share-join-link'],
+    ['accepter une demande d\'inscription', 'fr', 'accept-join-request'],
+    ['share my sign-up link', 'en', 'share-join-link'],
+    ['accept a join request', 'en', 'accept-join-request'],
+    ['قبول طلب تسجيل', 'ar', 'accept-join-request'],
   ];
   for (const [question, lang, id] of cases) assert.equal(first(question, lang), id, `${lang}: ${question}`);
   // Nothing for a question that is not a task, nor for « comment ».

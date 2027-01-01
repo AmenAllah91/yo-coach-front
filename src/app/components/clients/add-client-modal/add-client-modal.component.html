@@ -32,23 +32,30 @@
         </p>
       </div>
 
-      <!-- Two ways to add clients -->
+      <!-- Two ways to add clients. 2027-01-01: each choice says at once what differs (e-mail = the client joins at
+           once; link = the coach accepts each request), so the coach is not surprised by the « En attente » tab. -->
       <div class="acm-modes" role="tablist">
         <button type="button" role="tab" class="acm-mode" [class.acm-mode--active]="mode === 'email'"
                 [attr.aria-selected]="mode === 'email'" (click)="setMode('email')">
-          <i-feather name="mail"></i-feather>{{ 'JOIN.MODE_EMAIL' | translate }}
+          <span class="acm-mode__title">
+            <i-feather name="mail"></i-feather>{{ 'JOIN.MODE_EMAIL' | translate }}
+          </span>
+          <span class="acm-mode__hint">{{ 'JOIN.MODE_EMAIL_HINT' | translate }}</span>
         </button>
-        <button type="button" role="tab" class="acm-mode" [class.acm-mode--active]="mode === 'link'"
+        <button data-guide="invite.mode-link" type="button" role="tab" class="acm-mode" [class.acm-mode--active]="mode === 'link'"
                 [attr.aria-selected]="mode === 'link'" (click)="setMode('link')">
-          <i-feather name="link"></i-feather>{{ 'JOIN.MODE_LINK' | translate }}
-          <i-feather *ngIf="joinLinkLocked" name="lock" class="acm-mode-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate"></i-feather>
+          <span class="acm-mode__title">
+            <i-feather name="link"></i-feather>{{ 'JOIN.MODE_LINK' | translate }}
+            <i-feather *ngIf="joinLinkLocked" name="lock" class="acm-mode-lock" [attr.aria-label]="'PLAN_FEATURE_LOCKED' | translate"></i-feather>
+          </span>
+          <span class="acm-mode__hint">{{ 'JOIN.MODE_LINK_HINT' | translate }}</span>
         </button>
       </div>
 
       <ng-container *ngIf="mode === 'email'">
         <!-- Description -->
         <p class="acm-desc">
-          {{ 'INVITE_ONE_CLIENT_EXPLANATION' | translate }}
+          {{ 'JOIN.EMAIL_EXPLANATION' | translate }}
         </p>
 
         <!-- First name (optional): « Bonjour Julie » in the email, and the name in « Invitations envoyées ». -->
@@ -145,10 +152,29 @@
             <li><i-feather name="check-circle"></i-feather>{{ 'JOIN.STEP_APPROVE' | translate }}</li>
           </ul>
 
-          <button class="acm-submit-btn" type="button" *ngIf="joinLink.active && !joinLinkLocked" (click)="shareJoinLink()">
+          <button data-guide="invite.share-link" class="acm-submit-btn" type="button" *ngIf="joinLink.active && !joinLinkLocked" (click)="shareJoinLink()">
             {{ 'JOIN.SHARE_LINK' | translate }}
           </button>
-          <button class="acm-submit-btn" type="button" *ngIf="!joinLink.active && !joinLinkLocked" (click)="toggleJoinLink()" [disabled]="joinLinkBusy">
+          <!-- 2027-01-01: QR code of the same link, for coaches in a gym: the client scans it with their phone's camera. -->
+          <button data-guide="invite.qr" class="acm-qr-toggle" type="button" *ngIf="joinLink.active && !joinLinkLocked" (click)="toggleQr()"
+                  [attr.aria-expanded]="showQr" aria-controls="acm-qr">
+            <i-feather name="grid"></i-feather>{{ (showQr ? 'JOIN.QR_HIDE' : 'JOIN.QR_SHOW') | translate }}
+          </button>
+          <div class="acm-qr" id="acm-qr" *ngIf="showQr && joinLink.active && !joinLinkLocked">
+            <div class="acm-qr__code">
+              <img *ngIf="qrDataUrl" [src]="qrDataUrl" [alt]="'JOIN.QR_ALT' | translate" />
+            </div>
+            <p class="acm-qr__hint">{{ 'JOIN.QR_HINT' | translate }}</p>
+            <div class="acm-qr__actions" *ngIf="qrDataUrl">
+              <a class="acm-resend-btn" [href]="qrDataUrl" download="qr-code-inscription.png">
+                <i-feather name="download"></i-feather>{{ 'JOIN.QR_DOWNLOAD' | translate }}
+              </a>
+              <button type="button" class="acm-resend-btn" (click)="printQr()">
+                <i-feather name="printer"></i-feather>{{ 'JOIN.QR_PRINT' | translate }}
+              </button>
+            </div>
+          </div>
+          <button data-guide="invite.turn-on" class="acm-submit-btn" type="button" *ngIf="!joinLink.active && !joinLinkLocked" (click)="toggleJoinLink()" [disabled]="joinLinkBusy">
             {{ 'JOIN.TURN_ON' | translate }}
           </button>
 
