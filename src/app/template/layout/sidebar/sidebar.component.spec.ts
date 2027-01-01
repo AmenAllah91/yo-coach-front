@@ -168,3 +168,29 @@ describe('SidebarComponent in a team space (TEAM-10)', () => {
     expect(workout.submenu.length).toBeGreaterThan(0);
   });
 });
+
+describe('SidebarComponent for an admin account that is also a client (2027-01-01)', () => {
+  const menuTitles = (roles: string[]): string[] => {
+    const routes = ROUTES.map((item) => ({ ...item, submenu: item.submenu?.map((sub) => ({ ...sub })) ?? [] }));
+    return SidebarComponent.prototype.filterSidebarItemsByRoles
+      .call(SidebarComponent.prototype, routes, SidebarComponent.menuRoles(roles))
+      .map((item: any) => item.title);
+  };
+
+  it('drops the client entries for an administrator or a coach, keeps them for a client', () => {
+    expect(SidebarComponent.menuRoles(['ROLE_ADMIN', 'ROLE_CLIENT'])).toEqual(['ROLE_ADMIN']);
+    expect(SidebarComponent.menuRoles(['ROLE_SUPER_ADMIN', 'ROLE_CLIENT'])).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(SidebarComponent.menuRoles(['ROLE_COACH', 'ROLE_CLIENT'])).toEqual(['ROLE_COACH']);
+    expect(SidebarComponent.menuRoles(['ROLE_CLIENT'])).toEqual(['ROLE_CLIENT']);
+  });
+
+  it('shows the admin menu without « Mon plan », « Séances », « Tâches », « Progrès »', () => {
+    const titles = menuTitles(['ROLE_ADMIN', 'ROLE_CLIENT', 'offline_access']);
+    expect(titles).toContain('ADMIN');
+    for (const clientOnly of ['SIDEBAR_GROUP_MY_PLAN', 'SIDEBAR_TODAY', 'WORKOUTS', 'TASKS',
+      'SIDEBAR_GROUP_MY_TRACKING', 'SIDEBAR_CLIENT_CHECK_INS', 'SIDEBAR_PROGRESS']) {
+      expect(titles).not.toContain(clientOnly);
+    }
+    expect(menuTitles(['ROLE_CLIENT'])).toContain('SIDEBAR_TODAY');
+  });
+});
