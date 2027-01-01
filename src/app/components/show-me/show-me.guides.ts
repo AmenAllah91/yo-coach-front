@@ -146,15 +146,138 @@ export const SHOW_ME_GUIDES: ShowMeGuide[] = [
         },
       },
     ],
+    // 2027-01-01: the e-mail brings the client in at once; the link (and its QR code) makes a request to accept.
     note: {
-      fr: 'Pas d’e-mail ? Dans la même fenêtre, {JOIN.MODE_LINK} donne un lien à envoyer sur WhatsApp.',
-      en: 'No email? In the same window, {JOIN.MODE_LINK} gives a link to send on WhatsApp.',
-      ar: 'لا يوجد بريد إلكتروني؟ في النافذة نفسها، يمنحك {JOIN.MODE_LINK} رابطًا لإرساله عبر واتساب.',
+      fr: 'Pas d’e-mail ? Dans la même fenêtre, {JOIN.MODE_LINK} donne un lien et un QR code à partager : là, vous acceptez chaque personne.',
+      en: 'No email? In the same window, {JOIN.MODE_LINK} gives a link and a QR code to share: there, you accept each person.',
+      ar: 'لا يوجد بريد إلكتروني؟ في النافذة نفسها، يمنحك {JOIN.MODE_LINK} رابطًا ورمز QR لمشاركتهما: وهنا تقبل كل شخص بنفسك.',
     },
     done: {
-      fr: 'Votre client attend dans l’onglet des invitations jusqu’à ce qu’il rejoigne.',
-      en: 'Your client waits in the invitations tab until they join.',
-      ar: 'يبقى عميلك في تبويب الدعوات إلى أن ينضم.',
+      fr: 'Dès que votre client accepte l’e-mail, il arrive directement dans vos clients actifs. En attendant, il est dans {WAITING_TAB}.',
+      en: 'As soon as your client accepts the email, they go straight to your active clients. Until then, they are in {WAITING_TAB}.',
+      ar: 'بمجرد أن يقبل عميلك البريد الإلكتروني، ينضم مباشرة إلى عملائك النشطين. وإلى ذلك الحين، يبقى في {WAITING_TAB}.',
+    },
+  },
+  // 2027-01-01: the sign-up link and its QR code (for a coach in a gym), then answering the requests it brings.
+  {
+    id: 'share-join-link',
+    theme: 'clients',
+    route: '/clients',
+    pages: ['/coach-dashboard'],
+    ownerOnly: true,
+    plan: 'feature.join_link',
+    words: 'lien inscription partager qr code qrcode scanner scan salle sport whatsapp instagram sms imprimer affiche '
+      + 'sign up link share qr code scan gym print poster رابط التسجيل مشاركه رمز qr مسح صاله رياضه طباعه',
+    title: {
+      fr: 'Partager mon lien d’inscription ou mon QR code',
+      en: 'Share my sign-up link or QR code',
+      ar: 'مشاركة رابط التسجيل أو رمز QR',
+    },
+    steps: [
+      {
+        target: 'clients.invite',
+        click: true,
+        text: { fr: 'Cliquez sur {ADD_CLIENT}.', en: 'Click {ADD_CLIENT}.', ar: 'انقر على {ADD_CLIENT}.' },
+      },
+      {
+        target: 'invite.mode-link',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {JOIN.MODE_LINK} : un seul lien pour tout le monde.',
+          en: 'Click {JOIN.MODE_LINK}: one link for everyone.',
+          ar: 'انقر على {JOIN.MODE_LINK}: رابط واحد للجميع.',
+        },
+      },
+      {
+        target: 'invite.turn-on',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'Votre lien est éteint : cliquez sur {JOIN.TURN_ON}.',
+          en: 'Your link is off: click {JOIN.TURN_ON}.',
+          ar: 'رابطك متوقف: انقر على {JOIN.TURN_ON}.',
+        },
+      },
+      {
+        target: 'invite.share-link',
+        text: {
+          fr: 'Cliquez sur {JOIN.SHARE_LINK} pour l’envoyer sur WhatsApp, Instagram ou par SMS.',
+          en: 'Click {JOIN.SHARE_LINK} to send it on WhatsApp, Instagram or by text.',
+          ar: 'انقر على {JOIN.SHARE_LINK} لإرساله عبر واتساب أو إنستغرام أو رسالة نصية.',
+        },
+      },
+      {
+        target: 'invite.qr',
+        click: true,
+        optional: true,
+        text: {
+          fr: 'En salle ? Cliquez sur {JOIN.QR_SHOW} : votre client le scanne avec son téléphone. Vous pouvez aussi l’imprimer.',
+          en: 'In a gym? Click {JOIN.QR_SHOW}: your client scans it with their phone. You can also print it.',
+          ar: 'في الصالة؟ انقر على {JOIN.QR_SHOW}: يمسحه عميلك بهاتفه. ويمكنك أيضًا طباعته.',
+        },
+      },
+    ],
+    done: {
+      fr: 'Chaque personne qui s’inscrit avec votre lien vous envoie une demande : vous l’acceptez ou la refusez sur l’Accueil, ou dans {WAITING_TAB}.',
+      en: 'Each person who signs up with your link sends you a request: you accept or decline it on your Home page, or in {WAITING_TAB}.',
+      ar: 'كل شخص يسجّل عبر رابطك يرسل إليك طلبًا: تقبله أو ترفضه من الصفحة الرئيسية، أو من {WAITING_TAB}.',
+    },
+  },
+  {
+    id: 'accept-join-request',
+    theme: 'clients',
+    route: '/clients',
+    pages: ['/coach-dashboard'],
+    ownerOnly: true,
+    words: 'accepter refuser demande demandes inscription attente valider approuver lien liste attente '
+      + 'accept decline request requests waiting join approve sign up قبول رفض طلب طلبات انتظار تسجيل موافقه',
+    title: {
+      fr: 'Accepter une demande d’inscription',
+      en: 'Accept a join request',
+      ar: 'قبول طلب تسجيل',
+    },
+    steps: [
+      {
+        target: 'clients.waiting',
+        click: true,
+        text: { fr: 'Cliquez sur l’onglet {WAITING_TAB}.', en: 'Click the {WAITING_TAB} tab.', ar: 'انقر على تبويب {WAITING_TAB}.' },
+      },
+      {
+        target: 'clients.requests',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {WAITING_FILTER_RECEIVED}.',
+          en: 'Click {WAITING_FILTER_RECEIVED}.',
+          ar: 'انقر على {WAITING_FILTER_RECEIVED}.',
+        },
+      },
+      {
+        target: 'requests.accept',
+        click: true,
+        text: {
+          fr: 'Cliquez sur {JOIN.ACCEPT} : la personne devient votre client tout de suite. {JOIN.DECLINE} la prévient par e-mail.',
+          en: 'Click {JOIN.ACCEPT}: the person becomes your client at once. {JOIN.DECLINE} tells them by email.',
+          ar: 'انقر على {JOIN.ACCEPT}: يصبح الشخص عميلك فورًا. أما {JOIN.DECLINE} فيُعلمه بالبريد الإلكتروني.',
+        },
+        empty: {
+          text: {
+            fr: 'Personne n’attend votre réponse pour le moment. Les demandes arrivent quand quelqu’un s’inscrit avec votre lien.',
+            en: 'Nobody is waiting for your answer right now. Requests come when someone signs up with your link.',
+            ar: 'لا أحد ينتظر ردّك حاليًا. تصل الطلبات عندما يسجّل شخص ما عبر رابطك.',
+          },
+          guide: 'share-join-link',
+        },
+      },
+    ],
+    note: {
+      fr: 'Plus rapide : quand quelqu’un attend, l’Accueil le montre en haut avec {JOIN.ACCEPT} et {JOIN.DECLINE}.',
+      en: 'Faster: when someone is waiting, your Home page shows them at the top with {JOIN.ACCEPT} and {JOIN.DECLINE}.',
+      ar: 'أسرع: عندما ينتظر شخص ما، تعرضه الصفحة الرئيسية في الأعلى مع {JOIN.ACCEPT} و{JOIN.DECLINE}.',
+    },
+    done: {
+      fr: 'Votre nouveau client est dans vos clients actifs. Sans réponse, une demande se ferme toute seule après 30 jours.',
+      en: 'Your new client is in your active clients. Without an answer, a request closes by itself after 30 days.',
+      ar: 'عميلك الجديد الآن ضمن عملائك النشطين. وبدون ردّ، يُغلق الطلب تلقائيًا بعد 30 يومًا.',
     },
   },
   {

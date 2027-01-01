@@ -524,7 +524,8 @@ describe('« Montre-moi » (guides of the site)', () => {
       await frames(500);
       const root = spots.nativeElement as HTMLElement;
       const tags = Array.from(root.querySelectorAll<HTMLElement>('.sp-tag'));
-      expect(tags.map((tag) => tag.textContent?.trim())).toContain('Inviter un client');
+      // 2027-01-01: « Inviter un client » and « Partager mon lien d'inscription ou mon QR code » both start on « Inviter ».
+      expect(tags.map((tag) => tag.textContent?.trim())).toContain('SHOW_ME.SPOT_MANY');
       const many = tags.find((tag) => tag.textContent?.includes('SPOT_MANY_CLIENT'))!;
       expect(many).toBeTruthy();
       expect(root.querySelector('.sp-menu')).toBeNull();

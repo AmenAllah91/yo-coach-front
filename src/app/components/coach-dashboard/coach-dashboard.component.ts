@@ -34,6 +34,7 @@ import { PaymentsWidgetComponent } from './payments-widget/payments-widget.compo
 import { RecentActivitiesComponent } from './recent-activities/recent-activities.component';
 import { PostCreateAssignComponent } from './post-create-assign/post-create-assign.component';
 import { AiProgramProposalsComponent } from './ai-program-proposals/ai-program-proposals.component';
+import { JoinRequestsCardComponent } from './join-requests-card/join-requests-card.component';
 import { YoMateCardComponent } from '../yomate/yomate-card.component';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { ClientPickerComponent } from './client-picker/client-picker.component';
@@ -58,6 +59,7 @@ const STALE_AFTER_MS = 60_000;
   imports: [
     IfFeatureOnDirective,
     AiProgramProposalsComponent,
+    JoinRequestsCardComponent,
     YoMateCardComponent,
     CommonModule,
     RouterLink,
@@ -95,7 +97,22 @@ export class CoachDashboardComponent implements OnInit {
    * (see showAdherence).
    */
   get alertTypes(): DashboardAlertType[] {
-    return this.showAdherence ? TODO_ALERT_TYPES : TODO_ALERT_TYPES.filter((type) => type !== 'LOW_ADHERENCE');
+    return TODO_ALERT_TYPES.filter((type) => (type !== 'LOW_ADHERENCE' || this.showAdherence)
+      && (type !== 'JOIN_REQUESTS' || !this.joinRequestsCardShown));
+  }
+
+  /**
+   * 2027-01-01: the account owner answers the join requests in their own card, first on the Accueil and never hidden
+   * (no more « Demandes d'inscription » tile in « À traiter » nor switch in « Personnaliser »). An assistant keeps the
+   * tile, as before.
+   */
+  get joinRequestsCardShown(): boolean {
+    return !this.teamSpace.isTeamSpace();
+  }
+
+  /** People waiting for the owner's answer (the card shows them). */
+  get joinRequestsWaiting(): number {
+    return this.joinRequestsCardShown ? this.alertCount('JOIN_REQUESTS') : 0;
   }
   readonly alertIcons = ALERT_ICONS;
 
@@ -315,7 +332,8 @@ export class CoachDashboardComponent implements OnInit {
   }
 
   get allClear(): boolean {
-    return this.summaryStatus === 'ready' && this.visibleAlertTypes.every((type) => this.alertCount(type) === 0);
+    return this.summaryStatus === 'ready' && this.joinRequestsWaiting === 0
+      && this.visibleAlertTypes.every((type) => this.alertCount(type) === 0);
   }
 
   isVisible(widget: DashboardWidgetKey): boolean {
