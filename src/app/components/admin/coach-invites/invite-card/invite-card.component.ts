@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
-  AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, ViewChild,
+  AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges, ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -13,6 +13,8 @@ import { CARD_HEIGHT, CARD_WIDTH, InviteCardTexts, drawInviteCard } from './invi
 /**
  * 2026-12-24: the invitation card of a coach, as a story image. The admin types the first and last name shown on it,
  * can hide the code (to post in a story), then downloads or shares the picture.
+ * 2027-01-01: it also opens for a code already used, so the coach can share it: the code is always hidden then (it no
+ * longer works) and there is no private message (its link leads to a used code).
  */
 @Component({
   selector: 'app-invite-card',
@@ -25,6 +27,8 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) invite!: CoachInvite;
   /** The private message (link + code) to send with the card. */
   @Input() message = '';
+  /** 2027-01-01: the coach's own Founding Coach badge, for a code already used (null: the code's box). */
+  @Input() founding: boolean | null = null;
   @Output() closed = new EventEmitter<void>();
 
   @ViewChild('canvas') canvasRef?: ElementRef<HTMLCanvasElement>;
@@ -38,10 +42,19 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
 
   constructor(private translate: TranslateService, private toast: ToastService) {}
 
-  ngOnChanges(): void {
-    // The name typed when the code was made, without what follows a comma (« Sami, coach salle X » → « Sami »).
-    this.name = (this.invite?.name ?? '').split(',')[0].trim();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['invite']) {
+      // The name typed when the code was made, without what follows a comma (« Sami, coach salle X » → « Sami »).
+      // Only when the invitation changes: the badge read afterwards must not undo a name being typed.
+      this.name = (this.invite?.name ?? '').split(',')[0].trim();
+      this.hideCode = this.used;
+    }
     this.draw();
+  }
+
+  /** 2027-01-01: the coach already signed up with this code: the card is only for their story. */
+  get used(): boolean {
+    return this.invite?.status === 'USED';
   }
 
   ngAfterViewInit(): void {
@@ -91,8 +104,8 @@ export class InviteCardComponent implements OnChanges, AfterViewInit {
     drawInviteCard(ctx, {
       name: this.name,
       code: this.invite.code,
-      founding: !!this.invite.foundingCoach,
-      hideCode: this.hideCode,
+      founding: this.founding ?? !!this.invite.foundingCoach,
+      hideCode: this.hideCode || this.used,
       rtl: document.documentElement.dir === 'rtl' || this.translate.currentLang === 'ar',
       texts: this.texts(),
     }, this.logo);
