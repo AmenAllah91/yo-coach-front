@@ -13,6 +13,7 @@ import { AdminBillingService, SalesPlan } from '../../../service/admin-billing.s
 import { ConfirmDialogService } from '@shared/components/confirm-dialog/confirm-dialog.service';
 import { FoundingBadgeComponent } from '@shared/components/founding-badge/founding-badge.component';
 import { FenkoGiftAdminComponent } from './fenko-gift-admin.component';
+import { CoachFeatureGiftsComponent } from './coach-feature-gifts.component';
 import { CoachActivityComponent } from './coach-activity.component';
 import { seenAgo } from '../../../service/admin-activity.service';
 import { goBackInApp } from '../../../service/back-navigation.service';
@@ -20,7 +21,7 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 
 @Component({
   selector: 'app-admin-coaches', standalone: true,
-  imports: [PaginationComponent, CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent],
+  imports: [PaginationComponent, CommonModule, FormsModule, RouterLink, TranslateModule, FeatherModule, CoachDiagnosticsComponent, CoachOnboardingAnswersComponent, FoundingBadgeComponent, FenkoGiftAdminComponent, CoachActivityComponent, CoachFeatureGiftsComponent],
   templateUrl: './admin-coaches.component.html', styleUrl: './admin-coaches.component.scss'
 })
 export class AdminCoachesComponent implements OnInit {

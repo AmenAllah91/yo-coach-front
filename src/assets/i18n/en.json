@@ -9172,5 +9172,33 @@
     "TITLE": "New program",
     "MYSELF": "Do it myself",
     "WITH_FENKO": "Create with Fenko"
+  },
+  "BILLING_FEATURE_GIFT_UNTIL": "Offered on top of your plan: {{feature}}, until {{until}}.",
+  "BILLING_FEATURE_GIFT_NO_END": "Offered on top of your plan: {{feature}}.",
+  "FEATURE_GIFT": {
+    "TITLE": "Features offered on top",
+    "HINT": "Give this coach one feature without changing their plan, for example the website with the 10-client plan. They keep their plan and its price.",
+    "OFFER": "Offer a feature",
+    "OFFER_CONFIRM": "Offer",
+    "DIALOG_HINT": "The feature is added to their plan. It works while they have a paid plan, a trial or an offered period. If they stop paying, it stops too. At the end it closes at once: nothing is deleted.",
+    "FEATURE": "Feature",
+    "CHOOSE": "Choose a feature",
+    "ALREADY_IN_PLAN": "already in their plan",
+    "UNTIL": "Until {{date}} included",
+    "NO_END": "No end date",
+    "NONE": "No feature offered.",
+    "NO_CUSTOMER": "This coach has no subscription yet: a feature can only be added to a plan.",
+    "REMOVE": "Remove",
+    "REMOVE_CONFIRM": "Remove “{{feature}}” now?",
+    "REMOVE_YES": "Yes, remove",
+    "PAST": "Past offered features ({{count}})",
+    "STATUS_ACTIVE": "Active",
+    "STATUS_IN_PLAN": "Already in their plan",
+    "STATUS_WAITING": "Waiting: no paid plan right now",
+    "STATUS_ENDED": "Ended",
+    "STATUS_REVOKED": "Removed",
+    "LOAD_ERROR": "Unable to load the offered features.",
+    "SAVE_ERROR": "Unable to save. Please try again.",
+    "ALREADY_OFFERED": "This feature is already offered to this coach."
   }
 }

@@ -200,6 +200,10 @@ export interface CoachFeature {
   allowed: boolean;
   /** QUANTITY: allowed in the period (null = no limit). */
   limit?: number | null;
+  /** Features offered on top of the plan (2027-01-02): the coach has it only thanks to a gift of the admin. */
+  gift?: boolean | null;
+  /** End of that gift (first instant without it); null = without end. */
+  giftEndsAt?: string | null;
 }
 
 /**

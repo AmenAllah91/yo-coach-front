@@ -137,6 +137,8 @@ describe('Admin coaches flow', () => {
     // 2026-12-17: « Réponses à l'inscription » is the second tab.
     tabs[1].click(); fixture.detectChanges(); http.expectOne(`${url}/coach-1/onboarding`).flush(null, {status:204,statusText:'No Content'}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_ONBOARDING_NONE');
     tabs[3].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_CYCLE_YEARLY');
+    // 2027-01-02: the subscription tab also shows the features offered on top of the plan.
+    http.expectOne(`${url}/coach-1/feature-gifts`).flush({gifts:[],features:[]}); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('FEATURE_GIFT.TITLE');
     tabs[4].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('6.667 TND'); expect(fixture.nativeElement.textContent).toContain('COACH_INVOICE_PAID');
     tabs[5].click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('8 / 5');
     tabs[6].click();http.expectOne(`${url}/coach-1/subscription/history`).flush([]); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('COACH_EVENT_PAID'); expect(fixture.nativeElement.textContent).toContain('#42');
