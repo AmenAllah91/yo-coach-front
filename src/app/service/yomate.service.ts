@@ -34,6 +34,9 @@ export interface YoMateStatus {
   agreed?: boolean;
   /** 2026-12-30: credits owed after a pack taken back (refunded or disputed); the next pack pays them first. */
   owed?: number;
+  /** 2027-01-02: the coach may speak to Fenko (the microphone is shown), {@link voiceSeconds} at most a recording. */
+  voice?: boolean;
+  voiceSeconds?: number;
 }
 
 export interface YoMatePhoto {
@@ -366,6 +369,17 @@ export class YoMateService {
     );
   }
 
+  /**
+   * 2027-01-02: a voice message written down (free; the message sent after it costs as usual). {@code seconds}: the
+   * length measured here. The text comes back to the box, nothing is sent to Fenko.
+   */
+  hear(sound: Blob, seconds: number): Observable<{ text: string }> {
+    const form = new FormData();
+    form.append('file', sound, voiceName(sound.type));
+    form.append('seconds', String(Math.max(0, Math.round(seconds))));
+    return this.http.post<{ text: string }>(`${this.base}/voice`, form, QUIET);
+  }
+
   /** Credits offered by YoCoach that the coach has not celebrated yet (2026-12-27). */
   newGifts(): Observable<YoMateGift[]> {
     return this.http.get<YoMateGift[]>(`${this.base}/gifts/new`, { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } });
@@ -448,6 +462,14 @@ export class YoMateService {
 }
 
 const QUIET = { headers: { 'X-Skip-Loader': 'true', 'X-Skip-Toast': 'true' } };
+
+/** 2027-01-02: the name a recording is sent under (the server reads the format from the sound itself). */
+export function voiceName(type: string): string {
+  const t = (type || '').toLowerCase();
+  if (t.includes('mp4') || t.includes('m4a') || t.includes('aac')) return 'voice.m4a';
+  if (t.includes('ogg')) return 'voice.ogg';
+  return 'voice.webm';
+}
 
 /** 2026-12-29: what {@link YoMateService.warmUp} asked is used for a minute. */
 const WARM_MS = 60_000;

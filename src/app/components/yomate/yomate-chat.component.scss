@@ -612,6 +612,103 @@
   }
 }
 
+/* 2027-01-02: speaking to Fenko. The bar takes the box's place while the coach speaks, then while it is written down. */
+.ym-voice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid var(--ym-blue);
+  border-radius: 16px;
+  background: var(--ym-soft);
+  box-shadow: 0 0 0 4px rgba(24, 170, 232, 0.14);
+}
+
+.ym-voice-cancel {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ym-muted);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+
+  &:hover { background: rgba(127, 127, 127, 0.12); color: var(--ym-text); }
+  &:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 1px; }
+}
+
+.ym-voice-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ym-text);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ym-voice-max { color: var(--ym-muted); font-size: 12.5px; }
+
+.ym-voice-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: ym-voice-beat 1.2s ease-in-out infinite;
+}
+
+@keyframes ym-voice-beat {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.ym-voice-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yc-btn-night, #0b1220);
+  box-shadow: var(--yc-btn-night-shadow);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid #5cc6ff; outline-offset: 2px; }
+}
+
+.ym-voice-hearing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--ym-muted);
+  font-size: 13.5px;
+}
+
+.ym-voice-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(24, 170, 232, 0.25);
+  border-top-color: var(--ym-blue);
+  border-radius: 50%;
+  animation: ym-voice-turn 0.8s linear infinite;
+}
+
+@keyframes ym-voice-turn {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ym-voice-dot, .ym-voice-spinner { animation: none; }
+}
+
 /* 2026-12-28: the length of the message, from 1,600 characters; orange at the limit or when a paste was cut. */
 .ym-length {
   display: flex;
