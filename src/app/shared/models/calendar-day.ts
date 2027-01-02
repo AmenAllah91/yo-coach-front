@@ -130,6 +130,8 @@ export interface MealReport {
   note: string;
   /** Part of a « modified » meal eaten: « ¼ », « ½ », « ¾ »; '' for the whole meal (or no part given). */
   part: string;
+  /** Names of the foods of a « modified » meal the client did not eat (ticked off one by one, 2027-01-02). */
+  notEaten: string[];
 }
 
 /** « ¼ », « ½ », « ¾ » for the part of a « modified » meal the client ate; '' for all of it or none given. */
@@ -137,6 +139,16 @@ function mealPart(state: string, portion: unknown): string {
   const n = portion === null || portion === undefined || portion === '' ? NaN : Number(portion);
   if (state !== 'MODIFIED' || !Number.isFinite(n) || n <= 0 || n >= 1) return '';
   return n <= 0.25 ? '¼' : n <= 0.5 ? '½' : '¾';
+}
+
+/** Names of the meal's foods the client did not eat, when a « modified » meal was ticked off food by food. */
+function mealNotEaten(state: string, log: any, meal: any): string[] {
+  if (state !== 'MODIFIED' || !Array.isArray(log?.notEatenFoodIds)) return [];
+  const ids = log.notEatenFoodIds.map((id: any) => String(id));
+  return (meal?.foods || [])
+    .filter((food: any) => food?.id != null && ids.includes(String(food.id)))
+    .map((food: any) => String(food?.name || food?.foodRef?.name || '').trim())
+    .filter((name: string) => !!name);
 }
 
 export interface NutritionReport {
@@ -176,11 +188,14 @@ export function nutritionReport(day: any): NutritionReport {
     const id = meal?.id ?? meal?._id;
     const log = logs.find((item) => id != null && String(item?.mealId) === String(id));
     const state = String(log?.status || '').toUpperCase();
+    const notEaten = mealNotEaten(state, log, meal);
     return {
       name: String(meal?.name || '').trim(),
       state: (state === 'AS_PLANNED' || state === 'MODIFIED' || state === 'SKIPPED' ? state : '') as MealState,
       note: String(log?.note || '').trim(),
-      part: mealPart(state, log?.portion),
+      // The foods say what was left out: no « ¾ » as well.
+      part: notEaten.length ? '' : mealPart(state, log?.portion),
+      notEaten,
     };
   });
   return {

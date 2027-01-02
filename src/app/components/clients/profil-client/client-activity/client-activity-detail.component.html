@@ -96,7 +96,7 @@
                 <span *ngIf="meal.plannedOptionId">{{ 'MEAL_OPTIONS.CLIENT_CHOSE' | translate:{ chosen: meal.optionName || ('MEAL_OPTIONS.ANY' | translate), planned: meal.plannedOptionName || ('MEAL_OPTIONS.OPTION' | translate:{ number: 1 }) } }}</span>
               </header>
               <div class="nutrition-meal__content">
-                <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span><small class="nutrition-meal__swapped" *ngIf="replacedLabel(food) as swapped">{{ swapped }}</small></li></ul></div>
+                <div><small>{{ 'ITEMS' | translate }}</small><ul><li *ngFor="let food of mealLog.items || mealLog.foods || meal.foods || []" [class.is-not-eaten]="foodNotEaten(mealLog, food)">{{ food.name }}<span *ngIf="food.quantity"> ({{ food.quantity }} {{ food.unit }})</span><small class="nutrition-meal__swapped" *ngIf="replacedLabel(food) as swapped">{{ swapped }}</small><small class="nutrition-meal__not-eaten" *ngIf="foodNotEaten(mealLog, food)">{{ 'MEAL_FOOD_NOT_EATEN' | translate }}</small></li></ul></div>
                 <div><small><i class="far fa-comment-alt"></i> {{ 'CLIENT_NOTE' | translate }}</small><p [class.is-empty]="!mealLog.note && !mealLog.clientNote">{{ mealLog.note || mealLog.clientNote || ('NO_NOTE' | translate) }}</p>
                   <ng-container *ngIf="mealLog.note || mealLog.clientNote">
                     <ng-container *ngTemplateOutlet="replyButton; context: { date: activity.scheduledDate, text: mealLog.note || mealLog.clientNote, label: mealLabel(meal, mealIndex) }"></ng-container>
