@@ -28,6 +28,8 @@ import { arLocaleOr, enOrAr, intlLocale } from '@shared/i18n/app-lang';
 
 import { displayFullName } from '@shared/models/display-name';
 import { YoMateService } from '../../../service/yomate.service';
+import { SupportService } from '../../../service/support.service';
+import { SupportChatService } from '../../../service/support-chat.service';
 import { canGoBackInApp, goBackInApp } from '../../../service/back-navigation.service';
 /** {@code active}: an active client of the coach (from the contacts list); people added from conversations have none. */
 export interface Client { id: string; name: string; avatar: string; active?: boolean; }
@@ -58,6 +60,9 @@ const CHAT_LIST_SNAPSHOT = new Map<string, { conversations: Conversation[]; cont
 export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
   /** 2026-12-27: tells the floating Fenko button that a writing box is at the bottom (it moves up, small). */
   private readonly fenko = inject(YoMateService);
+  private readonly support = inject(SupportService);
+  /** « Support YoCoach » (2027-01-02): the row pinned on top of a coach's conversations, with the answers not read. */
+  readonly supportChat = inject(SupportChatService);
   onConversationAvatarError(conversation: Conversation): void {
     conversation.avatar = '';
   }
@@ -1218,6 +1223,17 @@ export class ChatComponent implements OnInit, OnChanges, AfterViewChecked, OnDes
 
       this.selectConversation(conversation);
     });
+  }
+
+  /** A coach's own list (not a client's, not « Voir comme mon client »), while nothing is searched. */
+  get showSupportRow(): boolean {
+    return !this.clientPreview && !this.embeddedMode && !this.searchTerm.trim() && this.getCurrentRoles().includes('ROLE_COACH');
+  }
+
+  /** The support window sits where the Messages bubble is: the bubble closes. */
+  openSupport(): void {
+    this.support.open();
+    if (this.panelMode) this.panelClosed.emit();
   }
 
   private getCurrentRoles(): string[] {
