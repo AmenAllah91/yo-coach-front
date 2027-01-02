@@ -1,0 +1,195 @@
+<main class="page-container sd-page">
+  <header class="page-header">
+    <button type="button" class="app-page-back" (click)="back()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+    <div class="header-content">
+      <h1>{{ 'ADMIN_SUPPORT.TITLE' | translate }}</h1>
+      <p>{{ 'ADMIN_SUPPORT.SUBTITLE' | translate }}</p>
+    </div>
+    <div class="header-actions">
+      <span class="sd-online"><span class="sd-dot"></span>{{ 'ADMIN_SUPPORT.YOU_ONLINE' | translate }}</span>
+    </div>
+  </header>
+
+  <div class="sd-layout" [class.sd-layout--open]="selected">
+    <!-- The requests -->
+    <aside class="sd-list">
+      <div class="sd-tabs" role="tablist">
+        @for (t of tabs; track t.value) {
+          <button type="button" role="tab" class="sd-tab" [class.active]="tab === t.value" [attr.aria-selected]="tab === t.value" (click)="setTab(t.value)">
+            {{ t.label | translate }}
+            @if (tabCount(t.value); as n) { <span class="sd-count" [class.sd-count--hot]="t.value === 'waiting'">{{ n }}</span> }
+            @if (t.value === 'in_progress' && counts?.unreadMine) { <span class="sd-unread-dot" [title]="'ADMIN_SUPPORT.UNREAD_MINE' | translate"></span> }
+          </button>
+        }
+      </div>
+
+      @if (listError) { <p class="sd-empty">{{ 'ADMIN_SUPPORT.ERROR_LOAD' | translate }}</p> }
+      @else if (!listLoading && !tickets.length) {
+        <p class="sd-empty">{{ (tab === 'waiting' ? 'ADMIN_SUPPORT.EMPTY_WAITING' : tab === 'in_progress' ? 'ADMIN_SUPPORT.EMPTY_IN_PROGRESS' : 'ADMIN_SUPPORT.EMPTY_CLOSED') | translate }}</p>
+      }
+
+      @for (t of tickets; track t.id) {
+        <button type="button" class="sd-row" [class.active]="selected?.id === t.id" [class.sd-row--mine]="isMine(t)" (click)="openTicket(t.id, false)">
+          <span class="sd-row__top">
+            <strong class="sd-row__name">{{ t.coachName || t.coachEmail || '—' }}</strong>
+            @if (t.status === 'WAITING') {
+              <span class="sd-row__wait" [class.late]="isLate(t)">{{ since(t.waitingSince || t.openedAt) }}</span>
+            } @else if (t.status === 'CLOSED') {
+              <span class="sd-row__when">{{ ratingFace(t.rating) }} {{ t.closedAt | date: 'd MMM' }}</span>
+            } @else if (t.unreadForSupport && isMine(t)) {
+              <span class="sd-badge">{{ t.unreadForSupport }}</span>
+            }
+          </span>
+          <span class="sd-row__subject">{{ t.lastMessagePreview || t.subject }}</span>
+          <span class="sd-row__meta">
+            @if (t.status === 'WAITING') {
+              @if (t.reopenedCount) { <span class="sd-tag sd-tag--warn">{{ 'ADMIN_SUPPORT.REOPENED' | translate }}</span> }
+              {{ 'ADMIN_SUPPORT.WAITING_SINCE' | translate }}
+            } @else if (t.status === 'IN_PROGRESS') {
+              @if (isMine(t)) { <span class="sd-tag sd-tag--mine">{{ 'ADMIN_SUPPORT.MINE' | translate }}</span> }
+              @else { {{ 'ADMIN_SUPPORT.TAKEN_BY' | translate: { name: t.assigneeName || '—' } }} }
+              @if (t.lastFrom === 'COACH') { · {{ 'ADMIN_SUPPORT.COACH_WAITS' | translate }} }
+            } @else {
+              {{ (t.closeReason === 'AUTO' ? 'ADMIN_SUPPORT.CLOSED_AUTO' : 'ADMIN_SUPPORT.CLOSED_BY') | translate: { name: t.assigneeName || '—' } }}
+            }
+          </span>
+        </button>
+      }
+    </aside>
+
+    <!-- The request open -->
+    <section class="sd-detail">
+      @if (!selected) {
+        <div class="sd-placeholder">
+          <i-feather name="life-buoy"></i-feather>
+          <p>{{ 'ADMIN_SUPPORT.PICK_ONE' | translate }}</p>
+        </div>
+      } @else {
+        <header class="sd-detail__head">
+          <button type="button" class="sd-detail__back" (click)="closeDetail()" [attr.aria-label]="'BACK' | translate"><i-feather name="arrow-left"></i-feather></button>
+          <div class="sd-detail__who">
+            <strong>{{ selected.coachName || coach?.email }}</strong>
+            <span class="sd-status" [attr.data-status]="selected.status">
+              @switch (selected.status) {
+                @case ('WAITING') { {{ 'ADMIN_SUPPORT.STATUS_WAITING' | translate }} }
+                @case ('IN_PROGRESS') { {{ (isMine(selected) ? 'ADMIN_SUPPORT.STATUS_MINE' : 'ADMIN_SUPPORT.TAKEN_BY') | translate: { name: selected.assigneeName || '—' } }} }
+                @default { {{ 'ADMIN_SUPPORT.STATUS_CLOSED' | translate }} }
+              }
+            </span>
+          </div>
+          <div class="sd-actions">
+            <button type="button" class="sd-icon-btn sd-card-toggle" (click)="showCard = !showCard" [class.active]="showCard"
+                    [attr.aria-label]="'ADMIN_SUPPORT.COACH_CARD' | translate" [title]="'ADMIN_SUPPORT.COACH_CARD' | translate"><i-feather name="user"></i-feather></button>
+            @if (selected.status === 'WAITING') {
+              <button type="button" class="sd-btn sd-btn--primary" [disabled]="busy" (click)="take()"><i-feather name="user-check"></i-feather>{{ 'ADMIN_SUPPORT.TAKE' | translate }}</button>
+            } @else if (selected.status === 'IN_PROGRESS' && !isMine(selected)) {
+              <button type="button" class="sd-btn" [disabled]="busy" (click)="takeOver()"><i-feather name="user-check"></i-feather>{{ 'ADMIN_SUPPORT.TAKE_OVER' | translate }}</button>
+            } @else if (selected.status === 'IN_PROGRESS') {
+              <div class="sd-menu">
+                <button type="button" class="sd-btn" [disabled]="busy || !otherTeam.length" (click)="handOverOpen = !handOverOpen" [attr.aria-expanded]="handOverOpen">
+                  <i-feather name="repeat"></i-feather>{{ 'ADMIN_SUPPORT.HAND_OVER' | translate }}
+                </button>
+                @if (handOverOpen) {
+                  <div class="sd-menu__list" role="menu">
+                    @for (member of otherTeam; track member.id) {
+                      <button type="button" role="menuitem" (click)="handOver(member)">
+                        @if (member.online) { <span class="sd-dot"></span> } @else { <span class="sd-dot sd-dot--off"></span> }
+                        {{ member.name }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <button type="button" class="sd-btn sd-btn--primary" [disabled]="busy" (click)="finish()"><i-feather name="check-circle"></i-feather>{{ 'ADMIN_SUPPORT.FINISH' | translate }}</button>
+            }
+          </div>
+        </header>
+
+        <div class="sd-detail__body">
+          <div class="sd-thread" #scroller>
+            @if (hasMore) {
+              <button type="button" class="sd-older" [disabled]="loadingOlder" (click)="loadOlder()">{{ (loadingOlder ? 'LOADING' : 'SUPPORT_CHAT.OLDER') | translate }}</button>
+            }
+            @if (threadLoading && !lines.length) { <p class="sd-empty">{{ 'LOADING' | translate }}</p> }
+
+            @for (line of lines; track line.id; let i = $index) {
+              @if (dayLabel(i); as day) { <div class="sd-day"><span>{{ day }}</span></div> }
+              @if (line.type === 'EVENT') {
+                <div class="sd-event" [class.sd-event--other]="!inSelected(line)">{{ eventKey(line) | translate: eventParams(line) }}</div>
+              } @else {
+                <div class="sd-msg" [class.sd-msg--team]="line.authorRole === 'SUPPORT'" [class.sd-msg--other]="!inSelected(line)">
+                  @if (line.authorRole === 'SUPPORT') { <span class="sd-msg__author">{{ line.authorName }}</span> }
+                  <div class="sd-bubble">
+                    @if (line.type === 'IMAGE') {
+                      @if (fileUrlOf(line); as url) {
+                        <a class="sd-picture" [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="line.attachmentName || ''" /></a>
+                      } @else { <span class="sd-picture sd-picture--wait"><i-feather name="image"></i-feather></span> }
+                    } @else if (line.type === 'DOCUMENT') {
+                      <a class="sd-file" [attr.href]="fileUrlOf(line)" target="_blank" rel="noopener">
+                        <i-feather name="file-text"></i-feather><span>{{ line.attachmentName }}</span><small>{{ sizeLabel(line.attachmentSize) }}</small>
+                      </a>
+                    }
+                    @if (line.content) { <p>{{ line.content }}</p> }
+                  </div>
+                  <span class="sd-meta">{{ time(line) }}@if (seen(line)) { · {{ 'SUPPORT_CHAT.SEEN' | translate }} }</span>
+                </div>
+              }
+            }
+            @if (coachTyping) {
+              <p class="sd-typing"><span class="sd-typing__dots"><i></i><i></i><i></i></span>{{ 'SUPPORT_CHAT.TYPING' | translate: { name: selected.coachName || '' } }}</p>
+            }
+          </div>
+
+          <!-- The coach's card -->
+          <aside class="sd-card" [class.sd-card--shown]="showCard">
+            <h3>{{ 'ADMIN_SUPPORT.COACH_CARD' | translate }}</h3>
+            <dl>
+              <dt>{{ 'ADMIN_SUPPORT.EMAIL' | translate }}</dt>
+              <dd>@if (coach?.email) { <a [href]="'mailto:' + coach?.email">{{ coach?.email }}</a> } @else { — }</dd>
+              @if (coach?.phone) { <dt>{{ 'ADMIN_SUPPORT.PHONE' | translate }}</dt><dd>{{ coach?.phone }}</dd> }
+              @if (coach?.timeZone) { <dt>{{ 'ADMIN_SUPPORT.TIME_ZONE' | translate }}</dt><dd>{{ coach?.timeZone }}</dd> }
+              <dt>{{ 'ADMIN_SUPPORT.ACCOUNT' | translate }}</dt>
+              <dd>
+                @if (coach?.banned) { <span class="sd-tag sd-tag--warn">{{ 'ADMIN_SUPPORT.BANNED' | translate }}</span> }
+                @else if (coach?.activated === false) { <span class="sd-tag sd-tag--warn">{{ 'ADMIN_SUPPORT.DISABLED' | translate }}</span> }
+                @else { {{ 'ADMIN_SUPPORT.ACTIVE' | translate }} }
+              </dd>
+              <dt>{{ 'ADMIN_SUPPORT.REQUESTS' | translate }}</dt><dd>{{ coach?.requests ?? 1 }}</dd>
+              @if (selected.page) { <dt>{{ 'ADMIN_SUPPORT.PAGE' | translate }}</dt><dd class="sd-code">{{ selected.page }}</dd> }
+              @if (selected.platform) {
+                <dt>{{ 'ADMIN_SUPPORT.DEVICE' | translate }}</dt>
+                <dd>{{ platformLabel(selected.platform) }}@if (selected.appVersion) { · {{ selected.appVersion }} }@if (selected.language) { · {{ selected.language | uppercase }} }</dd>
+              }
+              @if (selected.previousAssigneeName) { <dt>{{ 'ADMIN_SUPPORT.BEFORE' | translate }}</dt><dd>{{ selected.previousAssigneeName }}</dd> }
+              @if (selected.status === 'CLOSED' && (selected.answer || selected.rating)) {
+                <dt>{{ 'ADMIN_SUPPORT.ANSWER' | translate }}</dt>
+                <dd>{{ (selected.answer === 'RESOLVED' ? 'ADMIN_SUPPORT.ANSWER_YES' : 'ADMIN_SUPPORT.ANSWER_NO') | translate }} {{ ratingFace(selected.rating) }}</dd>
+              }
+            </dl>
+            <a class="sd-link" [routerLink]="['/admin/coaches', selected.coachId]">{{ 'ADMIN_SUPPORT.OPEN_COACH' | translate }} <i-feather name="arrow-right"></i-feather></a>
+          </aside>
+        </div>
+
+        <footer class="sd-foot">
+          @if (error) { <p class="sd-error" role="alert">{{ error | translate }}</p> }
+          @if (!canWrite) {
+            <p class="sd-hint">{{ 'ADMIN_SUPPORT.TAKE_TO_WRITE' | translate: { name: selected.assigneeName || '—' } }}</p>
+          } @else {
+            @if (selected.status !== 'IN_PROGRESS') { <p class="sd-hint">{{ 'ADMIN_SUPPORT.WRITE_TAKES' | translate }}</p> }
+            @if (file) {
+              <div class="sd-chip"><i-feather name="paperclip"></i-feather><span>{{ file.name }}</span>
+                <button type="button" (click)="file = null" [attr.aria-label]="'SUPPORT_CHAT.REMOVE_FILE' | translate"><i-feather name="x"></i-feather></button></div>
+            }
+            <div class="sd-compose">
+              <button type="button" class="sd-icon-btn" (click)="pickFile()" [attr.aria-label]="'SUPPORT_CHAT.ATTACH' | translate" [title]="'SUPPORT_CHAT.ATTACH' | translate"><i-feather name="paperclip"></i-feather></button>
+              <input #fileInput type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" (change)="onFile($event)" />
+              <textarea class="sd-field" rows="2" [maxlength]="max" [(ngModel)]="text" (input)="onInput()" (keydown)="onKeydown($event)"
+                        [placeholder]="'ADMIN_SUPPORT.PLACEHOLDER' | translate: { name: selected.coachName || '' }"></textarea>
+              <button type="button" class="sd-send" [class.active]="canSend" [disabled]="!canSend" (click)="send()" [attr.aria-label]="'SUPPORT.SEND' | translate"><i-feather name="send"></i-feather></button>
+            </div>
+          }
+        </footer>
+      }
+    </section>
+  </div>
+</main>

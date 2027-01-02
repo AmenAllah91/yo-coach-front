@@ -4,6 +4,7 @@ import { coachingAccessGuard } from './config/guard/coaching-access.guard';
 
 import { CanActivateFn, Route } from '@angular/router';
 import { adminGuard, coachDiagnosticsGuard, staffGuard } from './config/guard/admin.guard';
+import { openSupportGuard } from './config/guard/support.guard';
 import { homeRedirectGuard } from './config/guard/default-redirect.guard';
 import { MainLayoutComponent } from './template/layout/app-layout/main-layout/main-layout.component';
 
@@ -94,6 +95,10 @@ export const APP_ROUTE: Route[] = [
       // Messages audit 2026-12-25 (G5): « Signaler » from the apps, handled within 24 hours.
       {path:'admin/chat-reports',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/chat-reports/admin-chat-reports.component').then(m=>m.AdminChatReportsComponent)},
       {path:'admin/feedback',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/app-feedback/admin-app-feedback.component').then(m=>m.AdminAppFeedbackComponent)},
+      // « Support YoCoach » (2027-01-02): the coaches' requests, taken and answered live by administrators and Support.
+      {path:'admin/support',canActivate:[staffGuard('ROLE_SUPPORT')],loadComponent:()=>import('./components/admin/support-desk/admin-support-desk.component').then(m=>m.AdminSupportDeskComponent)},
+      // The link of the e-mail « L'équipe YoCoach vous a répondu »: the support window opens (no page of its own).
+      { path: 'support', canActivate: [openSupportGuard], children: [] },
       // « Montre-moi » (2026-12-29): the figures of the guides, administrators only (as the server).
       {path:'admin/guides',canActivate:[adminGuard],loadComponent:()=>import('./components/admin/show-me/admin-show-me.component').then(m=>m.AdminShowMeComponent)},
       {

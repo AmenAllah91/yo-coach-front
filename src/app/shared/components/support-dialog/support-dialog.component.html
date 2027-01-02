@@ -1,4 +1,4 @@
-<div class="sd-overlay" *ngIf="isOpen" (click)="onBackdropClick()">
+<div class="sd-overlay" *ngIf="isOpen && !chatInstead" (click)="onBackdropClick()">
   <div class="sd-modal" [class.sd-modal--client]="forClient" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="sd-title">
     <div class="sd-header">
       <h2 class="sd-title" id="sd-title">{{ 'SUPPORT.TITLE' | translate }}</h2>
