@@ -5113,7 +5113,7 @@
     "LOAD_ERROR_TEXT": "تحقق من اتصالك وحاول مرة أخرى.",
     "RETRY": "إعادة المحاولة",
     "BUSINESS_TITLE": "أخبرنا عن نشاطك في التدريب",
-    "BUSINESS_SUBTITLE": "ساعدنا على فهم طريقة تدريبك اليوم وما تريد تحقيقه مع YoCoach.",
+    "BUSINESS_SUBTITLE": "ثلاثة أسئلة سريعة لتكييف YoCoach مع طريقة تدريبك.",
     "BUSINESS_OPTIONAL": "هذه الأسئلة اختيارية: يمكنك تخطيها.",
     "OTHER": "أخرى",
     "OTHER_PLACEHOLDER": "يرجى التحديد",
@@ -5224,7 +5224,7 @@
       "YES": "نعم",
       "NO": "لا"
     },
-    "OF_8_ANSWERED": "من 8 تمت الإجابة عنها"
+    "ANSWERED_OF_TOTAL": "من {{total}} تمت الإجابة عنها"
   },
   "COACH_SECTION_OVERVIEW": "نظرة عامة",
   "COACH_SECTION_SUBSCRIPTION": "الاشتراك",

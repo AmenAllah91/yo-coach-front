@@ -39,4 +39,10 @@ describe('Coach sign-up answers (admin)', () => {
     expect(rows[0].answers).toEqual(['COACH_ONBOARDING.ROLE.GYM_OWNER']);
     expect(rows[5].answers).toEqual(['COACH_ONBOARDING.CHALLENGE.TIME_MANAGEMENT']);
   });
+
+  it('a coach who signed up after 2027-01-02: only the 3 questions still asked, a retired one only when answered', () => {
+    const after = { ...state, hasLaptop: '', managementTools: [], biggestChallenge: '', biggestChallenges: [], businessGoals: [], targetClientsRange: '' };
+    expect(answerRows(after).map((r) => r.question)).toEqual(['COACH_ONBOARDING.QUESTIONS.ROLE', 'COACH_ONBOARDING.QUESTIONS.MODE', 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS']);
+    expect(answerRows({ ...after, businessGoals: ['SAVE_TIME'] }).map((r) => r.question)).toContain('COACH_ONBOARDING.QUESTIONS.GOALS');
+  });
 });
