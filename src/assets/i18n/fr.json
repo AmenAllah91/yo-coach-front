@@ -5147,8 +5147,6 @@
     "UNITS_SUBTITLE": "Choisissez les unités utilisées dans YoCoach. Vous pourrez les modifier plus tard dans les paramètres.",
     "WEIGHT": "Poids",
     "WEIGHT_HELP": "Pour le poids corporel et les exercices",
-    "DISTANCE": "Distance",
-    "DISTANCE_HELP": "Pour la course et le cardio",
     "MEASUREMENTS": "Mensurations",
     "MEASUREMENTS_HELP": "Pour les mensurations corporelles",
     "UNITS_HINT": "Les unités peuvent être préremplies selon votre pays, mais restent toujours modifiables.",
