@@ -3,7 +3,6 @@
     <button class="app-page-back" type="button" [attr.aria-label]="'BACK' | translate" (click)="goBack()"><i-feather name="arrow-left"></i-feather></button>
     <div class="header-content">
       <h1>{{ 'WEBSITE_LEADS' | translate }}</h1>
-      <p>{{ 'LEADS_PAGE_SUBTITLE' | translate }}</p>
     </div>
     <div class="page-header-actions">
       <button class="leads-button leads-button--primary" type="button" (click)="openInviteModal()">
@@ -13,146 +12,143 @@
     </div>
   </header>
 
-  <!-- Status counters double as the status filter. -->
-  <div class="status-tabs" role="tablist" [attr.aria-label]="'LEADS_STATUS' | translate">
-    <button
-      *ngFor="let filter of statusFilters"
-      type="button"
-      role="tab"
-      class="status-tab status-tab--{{ filter.tone }}"
-      [class.is-active]="status === filter.value"
-      [attr.aria-selected]="status === filter.value"
-      (click)="setStatus(filter.value)"
-    >
-      <span class="status-tab__label"><span class="status-dot"></span>{{ filter.label | translate }}</span>
-      <strong class="status-tab__count">{{ countFor(filter.value) ?? '–' }}</strong>
-    </button>
-  </div>
-
+  <!-- One band: the status tabs (with their counts), the search and, when both exist, the source. -->
   <div class="leads-toolbar">
-    <label class="search-field">
-      <i-feather name="search"></i-feather>
-      <input
-        type="search"
-        [placeholder]="'SEARCH_LEADS_HINT' | translate"
-        [(ngModel)]="searchTerm"
-        (ngModelChange)="onSearchChange()"
-      />
-    </label>
-    <div class="segmented" role="group" [attr.aria-label]="'SOURCE' | translate">
+    <div class="status-tabs" role="tablist" [attr.aria-label]="'LEADS_STATUS' | translate">
       <button
-        *ngFor="let filter of sourceFilters"
+        *ngFor="let filter of statusFilters"
         type="button"
-        [class.is-active]="source === filter.value"
-        [attr.aria-pressed]="source === filter.value"
-        (click)="setSource(filter.value)"
-      >{{ filter.label | translate }}</button>
+        role="tab"
+        class="status-tab status-tab--{{ filter.tone }}"
+        [class.is-active]="status === filter.value"
+        [attr.aria-selected]="status === filter.value"
+        (click)="setStatus(filter.value)"
+      >
+        <span>{{ filter.label | translate }}</span>
+        <span class="status-tab__count" [class.is-hot]="filter.value === 'NEW' && (countFor(filter.value) || 0) > 0">{{ countFor(filter.value) ?? '–' }}</span>
+      </button>
     </div>
-  </div>
 
-  <div class="leads-feedback leads-feedback--success" *ngIf="actionMessage" role="status">
-    <i-feather name="check-circle"></i-feather><span>{{ actionMessage }}</span>
-  </div>
-  <div class="leads-feedback leads-feedback--error" *ngIf="actionError" role="alert">
-    <i-feather name="alert-circle"></i-feather><span>{{ actionError }}</span>
-    <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="actionError = ''"><i-feather name="x"></i-feather></button>
+    <div class="leads-toolbar__right">
+      <label class="search-field" [title]="'SEARCH_LEADS_HINT' | translate">
+        <i-feather name="search"></i-feather>
+        <input
+          type="search"
+          [placeholder]="'LEADS_SEARCH_PLACEHOLDER' | translate"
+          [attr.aria-label]="'SEARCH_LEADS_HINT' | translate"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()"
+        />
+      </label>
+      <div class="segmented" *ngIf="showSourceFilter" role="group" [attr.aria-label]="'SOURCE' | translate">
+        <button
+          *ngFor="let filter of sourceFilters"
+          type="button"
+          [class.is-active]="source === filter.value"
+          [attr.aria-pressed]="source === filter.value"
+          (click)="setSource(filter.value)"
+        >{{ filter.label | translate }}</button>
+      </div>
+    </div>
   </div>
 
   <div class="lead-list" [class.is-loading]="loading && leads.length">
     <!-- First load: placeholders instead of an empty page. -->
-    <ng-container *ngIf="loading && !leads.length">
-      <div class="lead-card lead-card--skeleton" *ngFor="let _ of [1, 2, 3]">
-        <span class="skeleton skeleton--avatar"></span>
-        <div class="skeleton-lines"><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+    <div class="lead-group" *ngIf="loading && !leads.length">
+      <div class="lead-panel">
+        <div class="lead-row lead-row--skeleton" *ngFor="let _ of [1, 2, 3, 4]">
+          <span class="skeleton skeleton--avatar"></span>
+          <div class="skeleton-lines"><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        </div>
       </div>
-    </ng-container>
+    </div>
 
-    <article
-      class="lead-card"
-      *ngFor="let lead of leads; trackBy: trackById"
-      [id]="'lead-' + lead.id"
-      [class.is-highlighted]="highlightedLeadId === lead.id"
-      [class.is-declined]="statusOf(lead) === 'DECLINED'"
-    >
-      <div class="lead-avatar lead-avatar--{{ statusOf(lead) | lowercase }}" aria-hidden="true">{{ initials(lead) }}</div>
-
-      <div class="lead-main">
-        <div class="lead-head">
-          <div class="lead-identity">
-            <h2>{{ getLeadFullName(lead) }}</h2>
-            <span class="chip chip--{{ statusOf(lead) | lowercase }}">{{ ('LEAD_STATUS_' + statusOf(lead)) | translate }}</span>
-            <span class="chip chip--source">
-              <i-feather [name]="lead.sourceType === 'CONTACT_FORM' ? 'mail' : 'globe'"></i-feather>
-              {{ sourceLabel(lead) | translate }}
-            </span>
-          </div>
-          <time class="lead-time" [attr.datetime]="lead.createdAt" [title]="formatDate(lead.createdAt)">{{ getElapsedTime(lead.createdAt) }}</time>
-        </div>
-
-        <div class="lead-contacts">
-          <a *ngIf="lead.email" class="contact-link" [href]="mailUrl(lead)"><i-feather name="mail"></i-feather><span>{{ lead.email }}</span></a>
-          <a *ngIf="lead.phone" class="contact-link" [href]="telUrl(lead.phone)"><i-feather name="phone"></i-feather><span>{{ lead.phone }}</span></a>
-          <span *ngIf="!lead.email && !lead.phone" class="contact-missing">{{ 'LEAD_NO_CONTACT' | translate }}</span>
-        </div>
-
-        <!-- The answers the coach chose to see here, then the whole application. -->
-        <div class="lead-answers" *ngIf="highlights(lead).length">
-          <span class="answer-chip" *ngFor="let answer of highlights(lead)" [title]="answer.label">
-            <small dir="auto">{{ answer.label }}</small><strong dir="auto">{{ answerText(answer) }}</strong>
-          </span>
-        </div>
-
-        <div class="lead-message" *ngIf="lead.message">
-          <p [class.is-clamped]="isLongMessage(lead) && !expandedIds.has(lead.id)">{{ lead.message }}</p>
-          <button *ngIf="isLongMessage(lead)" type="button" class="text-button" (click)="toggleMessage(lead.id)">
-            {{ (expandedIds.has(lead.id) ? 'SHOW_LESS' : 'SHOW_MORE') | translate }}
-          </button>
-        </div>
-
-        <button *ngIf="lead.answers?.length" type="button" class="application-link" (click)="openApplication(lead)">
-          <i-feather name="clipboard"></i-feather>{{ 'LEAD_SEE_APPLICATION' | translate:{ n: lead.answers!.length } }}<i-feather name="chevron-right" class="flip-rtl"></i-feather>
-        </button>
-      </div>
-
-      <div class="lead-actions">
-        <button
-          *ngIf="statusOf(lead) !== 'INVITED'"
-          data-guide="leads.invite"
-          class="leads-button leads-button--primary leads-button--compact"
-          type="button"
-          [disabled]="!lead.email || !!processingLeadId"
-          [title]="lead.email ? '' : ('LEAD_INVITE_NEEDS_EMAIL' | translate)"
-          (click)="invite(lead)"
+    <section class="lead-group" *ngFor="let group of groups; trackBy: trackByGroup">
+      <h2 class="lead-group__title">{{ group.label | translate }}</h2>
+      <div class="lead-panel">
+        <article
+          class="lead-row"
+          *ngFor="let lead of group.leads; trackBy: trackById"
+          [id]="'lead-' + lead.id"
+          [class.is-new]="statusOf(lead) === 'NEW'"
+          [class.is-declined]="statusOf(lead) === 'DECLINED'"
+          [class.is-highlighted]="highlightedLeadId === lead.id"
         >
-          <i-feather [name]="processingLeadId === lead.id ? 'loader' : 'send'" [class.spin]="processingLeadId === lead.id"></i-feather>
-          {{ (processingLeadId === lead.id ? 'SENDING' : 'LEAD_INVITE_AS_CLIENT') | translate }}
-        </button>
-        <span *ngIf="statusOf(lead) === 'INVITED'" class="invited-note"><i-feather name="check"></i-feather>{{ 'INVITATION_SENT' | translate }}</span>
+          <div class="lead-avatar lead-avatar--{{ statusOf(lead) | lowercase }}" aria-hidden="true">{{ initials(lead) }}</div>
 
-        <a *ngIf="whatsappUrl(lead.phone) as whatsapp" class="icon-action" [href]="whatsapp" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'WHATSAPP' | translate" [title]="'WHATSAPP' | translate">
-          <i-feather name="message-circle"></i-feather>
-        </a>
+          <div class="lead-main">
+            <div class="lead-line">
+              <!-- The name opens the lead; its click area covers the whole line. -->
+              <button type="button" class="lead-row__open" [attr.aria-label]="('LEAD_OPEN' | translate) + ' : ' + getLeadFullName(lead)" (click)="openLead(lead)">
+                <span class="lead-name">{{ getLeadFullName(lead) }}</span>
+              </button>
+              <span class="chip chip--{{ statusOf(lead) | lowercase }}">{{ ('LEAD_STATUS_' + statusOf(lead)) | translate }}</span>
+            </div>
 
-        <div class="lead-menu">
-          <button class="icon-action" type="button" [attr.aria-label]="'ACTIONS' | translate" [attr.aria-expanded]="openMenuId === lead.id" (click)="toggleMenu(lead.id, $event)">
-            <i-feather name="more-horizontal"></i-feather>
-          </button>
-          <div class="lead-menu__panel" *ngIf="openMenuId === lead.id" role="menu">
-            <a *ngIf="lead.email" role="menuitem" [href]="mailUrl(lead)"><i-feather name="mail"></i-feather>{{ 'SEND_EMAIL' | translate }}</a>
-            <a *ngIf="lead.phone" role="menuitem" [href]="telUrl(lead.phone)"><i-feather name="phone-call"></i-feather>{{ 'LEAD_CALL' | translate }}</a>
-            <button *ngIf="lead.email" role="menuitem" type="button" (click)="copy(lead.email, 'EMAIL_COPIED')"><i-feather name="copy"></i-feather>{{ 'COPY_EMAIL' | translate }}</button>
-            <button *ngIf="lead.phone" role="menuitem" type="button" (click)="copy(lead.phone, 'PHONE_COPIED')"><i-feather name="copy"></i-feather>{{ 'COPY_PHONE' | translate }}</button>
-            <hr />
-            <button *ngIf="statusOf(lead) !== 'DECLINED'" role="menuitem" type="button" class="is-danger" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'DECLINED')">
-              <i-feather name="x-circle"></i-feather>{{ 'LEAD_DECLINE' | translate }}
-            </button>
-            <button *ngIf="statusOf(lead) !== 'NEW'" role="menuitem" type="button" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'NEW')">
-              <i-feather name="rotate-ccw"></i-feather>{{ 'LEAD_MARK_NEW' | translate }}
-            </button>
+            <p class="lead-contact" *ngIf="contactLine(lead) as contact; else noContact" dir="auto">{{ contact }}</p>
+            <ng-template #noContact><p class="lead-contact lead-contact--missing">{{ 'LEAD_NO_CONTACT' | translate }}</p></ng-template>
+
+            <p class="lead-message" *ngIf="lead.message" dir="auto">{{ lead.message }}</p>
+
+            <!-- On a phone this line slides sideways, above the click area: a tap still opens the lead. -->
+            <div class="lead-answers" *ngIf="highlights(lead).length" (click)="openLead(lead)">
+              <span class="answer-chip" *ngFor="let answer of highlights(lead)" [title]="answer.label + ' : ' + answerText(answer)">
+                <small dir="auto">{{ answer.label }}</small><strong dir="auto">{{ answerText(answer) }}</strong>
+              </span>
+            </div>
           </div>
-        </div>
+
+          <div class="lead-side">
+            <div class="lead-meta">
+              <span class="lead-meta__source" [title]="sourceLabel(lead) | translate">
+                <i-feather [name]="lead.sourceType === 'CONTACT_FORM' ? 'mail' : 'globe'"></i-feather>{{ sourceLabel(lead) | translate }}
+              </span>
+              <span class="lead-meta__answers" *ngIf="lead.answers?.length"><i-feather name="clipboard"></i-feather>{{ answersCount(lead) }}</span>
+              <time [attr.datetime]="lead.createdAt" [title]="formatDate(lead.createdAt)">{{ getElapsedTime(lead.createdAt) }}</time>
+            </div>
+
+            <div class="lead-actions">
+              <button
+                *ngIf="statusOf(lead) !== 'INVITED'"
+                data-guide="leads.invite"
+                class="leads-button leads-button--soft leads-button--compact"
+                type="button"
+                [disabled]="!lead.email || !!processingLeadId"
+                [title]="lead.email ? '' : ('LEAD_INVITE_NEEDS_EMAIL' | translate)"
+                (click)="invite(lead)"
+              >
+                <i-feather [name]="processingLeadId === lead.id ? 'loader' : 'send'" [class.spin]="processingLeadId === lead.id"></i-feather>
+                {{ (processingLeadId === lead.id ? 'SENDING' : 'LEAD_INVITE_AS_CLIENT') | translate }}
+              </button>
+              <span *ngIf="statusOf(lead) === 'INVITED'" class="invited-note"><i-feather name="check"></i-feather>{{ 'INVITATION_SENT' | translate }}</span>
+
+              <a *ngIf="whatsappUrl(lead.phone) as whatsapp" class="icon-action icon-action--whatsapp" [href]="whatsapp" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'WHATSAPP' | translate" [title]="'WHATSAPP' | translate">
+                <i-feather name="message-circle"></i-feather>
+              </a>
+
+              <div class="lead-menu">
+                <button class="icon-action" type="button" [attr.aria-label]="'ACTIONS' | translate" [attr.aria-expanded]="openMenuId === lead.id" (click)="toggleMenu(lead.id, $event)">
+                  <i-feather name="more-horizontal"></i-feather>
+                </button>
+                <div class="lead-menu__panel" *ngIf="openMenuId === lead.id" role="menu">
+                  <a *ngIf="lead.email" role="menuitem" [href]="mailUrl(lead)"><i-feather name="mail"></i-feather>{{ 'SEND_EMAIL' | translate }}</a>
+                  <a *ngIf="lead.phone" role="menuitem" [href]="telUrl(lead.phone)"><i-feather name="phone-call"></i-feather>{{ 'LEAD_CALL' | translate }}</a>
+                  <button *ngIf="lead.email" role="menuitem" type="button" (click)="copy(lead.email, 'EMAIL_COPIED')"><i-feather name="copy"></i-feather>{{ 'COPY_EMAIL' | translate }}</button>
+                  <button *ngIf="lead.phone" role="menuitem" type="button" (click)="copy(lead.phone, 'PHONE_COPIED')"><i-feather name="copy"></i-feather>{{ 'COPY_PHONE' | translate }}</button>
+                  <hr *ngIf="lead.email || lead.phone" />
+                  <button *ngIf="statusOf(lead) !== 'DECLINED'" role="menuitem" type="button" class="is-danger" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'DECLINED')">
+                    <i-feather name="x-circle"></i-feather>{{ 'LEAD_DECLINE' | translate }}
+                  </button>
+                  <button *ngIf="statusOf(lead) !== 'NEW'" role="menuitem" type="button" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'NEW')">
+                    <i-feather name="rotate-ccw"></i-feather>{{ 'LEAD_MARK_NEW' | translate }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
-    </article>
+    </section>
 
     <div class="leads-empty" *ngIf="!loading && !leads.length" [attr.data-guide-empty]="loadError || hasFilters ? null : 'leads.invite'">
       <div class="leads-empty__icon"><i-feather [name]="loadError ? 'wifi-off' : (hasFilters ? 'search' : 'inbox')"></i-feather></div>
@@ -178,42 +174,134 @@
   <app-pagination [page]="page" [totalPages]="totalPages" [disabled]="loading" (pageChange)="goToPage($event)"></app-pagination>
 </section>
 
-<!-- All the answers of one lead, on the side. -->
-<div class="app-drawer" *ngIf="openedLead as lead" role="dialog" aria-modal="true" [attr.aria-label]="'LEAD_APPLICATION' | translate">
-  <div class="app-drawer__backdrop" (click)="closeApplication()"></div>
-  <aside class="app-drawer__panel">
-    <header class="app-drawer__head">
-      <div class="lead-avatar lead-avatar--{{ statusOf(lead) | lowercase }}" aria-hidden="true">{{ initials(lead) }}</div>
-      <div class="app-drawer__who">
-        <h2>{{ getLeadFullName(lead) }}</h2>
-        <time [attr.datetime]="lead.createdAt">{{ formatDate(lead.createdAt) }}</time>
+<!-- One lead in a window: who, how to reach them, their message and their application. -->
+<div class="lead-dialog" *ngIf="openedLead as lead" (mousedown)="backdropPressed = $event.target === $event.currentTarget" (click)="onBackdropClick($event)">
+  <div
+    #leadDialog
+    class="lead-dialog__panel"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    aria-labelledby="lead-dialog-title"
+  >
+    <header class="lead-dialog__head">
+      <div class="lead-avatar lead-avatar--lg lead-avatar--{{ statusOf(lead) | lowercase }}" aria-hidden="true">{{ initials(lead) }}</div>
+      <div class="lead-dialog__who">
+        <div class="lead-dialog__name">
+          <h2 id="lead-dialog-title" dir="auto">{{ getLeadFullName(lead) }}</h2>
+          <span class="chip chip--{{ statusOf(lead) | lowercase }}">{{ ('LEAD_STATUS_' + statusOf(lead)) | translate }}</span>
+        </div>
+        <p class="lead-dialog__meta">
+          <i-feather [name]="lead.sourceType === 'CONTACT_FORM' ? 'mail' : 'globe'"></i-feather>
+          <span>{{ sourceLabel(lead) | translate }}</span>
+          <span aria-hidden="true">·</span>
+          <time [attr.datetime]="lead.createdAt">{{ 'LEAD_RECEIVED_ON' | translate:{ date: formatDate(lead.createdAt) } }}</time>
+        </p>
       </div>
-      <button type="button" class="icon-action" (click)="closeApplication()" [attr.aria-label]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+      <div class="lead-dialog__tools">
+        <div class="lead-dialog__nav" *ngIf="leads.length > 1">
+          <button type="button" class="icon-action" [disabled]="openedIndex <= 0" (click)="openSibling(-1)" [attr.aria-label]="'LEAD_PREVIOUS' | translate" [title]="'LEAD_PREVIOUS' | translate">
+            <i-feather name="chevron-left" class="flip-rtl"></i-feather>
+          </button>
+          <span class="lead-dialog__position">{{ 'LEAD_POSITION' | translate:{ i: openedIndex + 1, n: leads.length } }}</span>
+          <button type="button" class="icon-action" [disabled]="openedIndex >= leads.length - 1" (click)="openSibling(1)" [attr.aria-label]="'LEAD_NEXT' | translate" [title]="'LEAD_NEXT' | translate">
+            <i-feather name="chevron-right" class="flip-rtl"></i-feather>
+          </button>
+        </div>
+        <button type="button" class="icon-action" (click)="closeLead()" [attr.aria-label]="'CLOSE' | translate" [title]="'CLOSE' | translate"><i-feather name="x"></i-feather></button>
+      </div>
     </header>
 
-    <div class="app-drawer__contacts">
-      <a *ngIf="lead.email" class="contact-link" [href]="mailUrl(lead)"><i-feather name="mail"></i-feather><span>{{ lead.email }}</span></a>
-      <a *ngIf="lead.phone" class="contact-link" [href]="telUrl(lead.phone)"><i-feather name="phone"></i-feather><span>{{ lead.phone }}</span></a>
-      <a *ngIf="whatsappUrl(lead.phone) as whatsapp" class="contact-link" [href]="whatsapp" target="_blank" rel="noopener noreferrer"><i-feather name="message-circle"></i-feather><span>{{ 'WHATSAPP' | translate }}</span></a>
+    <div class="lead-dialog__body">
+      <!-- How to reach them: each way with its own buttons. -->
+      <section class="lead-section">
+        <h3 class="lead-section__title">{{ 'LEAD_CONTACT_DETAILS' | translate }}</h3>
+        <div class="contact-rows">
+          <div class="contact-row" *ngIf="lead.email">
+            <span class="contact-row__icon"><i-feather name="mail"></i-feather></span>
+            <div class="contact-row__value">
+              <small>{{ 'EMAIL' | translate }}</small>
+              <a [href]="mailUrl(lead)" dir="ltr">{{ lead.email }}</a>
+            </div>
+            <div class="contact-row__actions">
+              <button type="button" class="leads-button leads-button--ghost leads-button--compact" (click)="copy(lead.email, 'EMAIL_COPIED')"><i-feather name="copy"></i-feather>{{ 'LEAD_COPY' | translate }}</button>
+              <a class="leads-button leads-button--compact" [href]="mailUrl(lead)"><i-feather name="send"></i-feather>{{ 'LEAD_WRITE' | translate }}</a>
+            </div>
+          </div>
+          <div class="contact-row" *ngIf="lead.phone">
+            <span class="contact-row__icon"><i-feather name="phone"></i-feather></span>
+            <div class="contact-row__value">
+              <small>{{ 'PHONE' | translate }}</small>
+              <a [href]="telUrl(lead.phone)" dir="ltr">{{ lead.phone }}</a>
+            </div>
+            <div class="contact-row__actions">
+              <button type="button" class="leads-button leads-button--ghost leads-button--compact" (click)="copy(lead.phone, 'PHONE_COPIED')"><i-feather name="copy"></i-feather>{{ 'LEAD_COPY' | translate }}</button>
+              <a class="leads-button leads-button--compact" [href]="telUrl(lead.phone)"><i-feather name="phone-call"></i-feather>{{ 'LEAD_CALL' | translate }}</a>
+              <a *ngIf="whatsappUrl(lead.phone) as whatsapp" class="leads-button leads-button--compact leads-button--whatsapp" [href]="whatsapp" target="_blank" rel="noopener noreferrer"><i-feather name="message-circle"></i-feather>{{ 'WHATSAPP' | translate }}</a>
+            </div>
+          </div>
+          <p class="contact-missing" *ngIf="!lead.email && !lead.phone">{{ 'LEAD_NO_CONTACT' | translate }}</p>
+        </div>
+      </section>
+
+      <section class="lead-section" *ngIf="lead.message">
+        <h3 class="lead-section__title">{{ 'MESSAGE' | translate }}</h3>
+        <blockquote class="lead-dialog__message" dir="auto">{{ lead.message }}</blockquote>
+      </section>
+
+      <section class="lead-section" *ngIf="lead.answers?.length">
+        <h3 class="lead-section__title">{{ 'LEAD_APPLICATION' | translate }} <span class="lead-section__count">{{ lead.answers!.length }}</span></h3>
+        <dl class="answer-grid">
+          <div class="answer-card" *ngFor="let answer of lead.answers" [class.answer-card--wide]="isWideAnswer(answer)" [class.is-highlight]="answer.highlight">
+            <dt dir="auto">{{ answer.label }}</dt>
+            <dd [ngSwitch]="answer.type">
+              <span *ngSwitchCase="'YES_NO'" class="yes-no" [class.yes-no--yes]="answer.values?.[0] === 'YES'">
+                <i-feather [name]="answer.values?.[0] === 'YES' ? 'check' : 'minus'"></i-feather>{{ answerText(answer) }}
+              </span>
+              <span *ngSwitchCase="'SCALE'" class="scale">
+                <strong>{{ answerText(answer) }}</strong>
+                <span class="scale__bar" aria-hidden="true"><span [style.width.%]="scalePercent(answer)"></span></span>
+              </span>
+              <span *ngSwitchCase="'MULTIPLE_CHOICE'" class="choice-list">
+                <span class="choice" *ngFor="let value of answer.values" dir="auto">{{ value }}</span>
+              </span>
+              <span *ngSwitchDefault class="answer-text" dir="auto">{{ answerText(answer) }}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
 
-    <h3 class="app-drawer__title">{{ 'LEAD_APPLICATION' | translate }}</h3>
-    <dl class="answers">
-      <div class="answer" *ngFor="let answer of lead.answers">
-        <dt dir="auto">{{ answer.label }}</dt>
-        <dd dir="auto">{{ answerText(answer) }}</dd>
-      </div>
-    </dl>
-
-    <footer class="app-drawer__foot">
-      <button *ngIf="statusOf(lead) !== 'INVITED'" class="leads-button leads-button--primary" type="button"
-              [disabled]="!lead.email || !!processingLeadId" (click)="invite(lead)">
-        <i-feather [name]="processingLeadId === lead.id ? 'loader' : 'send'" [class.spin]="processingLeadId === lead.id"></i-feather>
-        {{ (processingLeadId === lead.id ? 'SENDING' : 'LEAD_INVITE_AS_CLIENT') | translate }}
+    <footer class="lead-dialog__foot">
+      <button *ngIf="statusOf(lead) !== 'DECLINED'" type="button" class="leads-button leads-button--ghost leads-button--decline" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'DECLINED')">
+        <i-feather name="x-circle"></i-feather>{{ 'LEAD_DECLINE' | translate }}
       </button>
-      <span *ngIf="statusOf(lead) === 'INVITED'" class="invited-note"><i-feather name="check"></i-feather>{{ 'INVITATION_SENT' | translate }}</span>
+      <button *ngIf="statusOf(lead) !== 'NEW'" type="button" class="leads-button leads-button--ghost" [disabled]="!!processingLeadId" (click)="setLeadStatus(lead, 'NEW')">
+        <i-feather name="rotate-ccw"></i-feather>{{ 'LEAD_MARK_NEW' | translate }}
+      </button>
+
+      <div class="lead-dialog__main-action">
+        <p class="lead-dialog__hint" *ngIf="statusOf(lead) !== 'INVITED' && !lead.email">{{ 'LEAD_INVITE_NEEDS_EMAIL' | translate }}</p>
+        <button *ngIf="statusOf(lead) !== 'INVITED'" class="leads-button leads-button--primary" type="button"
+                [disabled]="!lead.email || !!processingLeadId" (click)="invite(lead)">
+          <i-feather [name]="processingLeadId === lead.id ? 'loader' : 'send'" [class.spin]="processingLeadId === lead.id"></i-feather>
+          {{ (processingLeadId === lead.id ? 'SENDING' : 'LEAD_INVITE_AS_CLIENT') | translate }}
+        </button>
+        <span *ngIf="statusOf(lead) === 'INVITED'" class="invited-note"><i-feather name="check-circle"></i-feather>{{ 'INVITATION_SENT' | translate }}</span>
+      </div>
     </footer>
-  </aside>
+  </div>
+</div>
+
+<!-- Feedback stays in view, above the window too. -->
+<div class="leads-toasts" aria-live="polite">
+  <div class="leads-toast leads-toast--success" *ngIf="actionMessage" role="status">
+    <i-feather name="check-circle"></i-feather><span>{{ actionMessage }}</span>
+  </div>
+  <div class="leads-toast leads-toast--error" *ngIf="actionError" role="alert">
+    <i-feather name="alert-circle"></i-feather><span>{{ actionError }}</span>
+    <button type="button" [attr.aria-label]="'CLOSE' | translate" (click)="actionError = ''"><i-feather name="x"></i-feather></button>
+  </div>
 </div>
 
 <app-add-client-modal
