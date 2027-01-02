@@ -14,7 +14,7 @@ pipeline {
         SERVICE_NAME = 'yo-coach-front'
         USER_CREDENTIALS= credentials('jenkins-docker')
         VPS_USER = credentials('integration-vps')
-        VPS_IP = '54.38.35.221'
+        VPS_IP = '37.59.125.138'
     }
 
     stages {
@@ -39,7 +39,7 @@ pipeline {
                   allowAnyHosts: true
                 ], command: """
                   set -eu
-                  cd workspace-yocoach
+                  cd workspace-integration/workspace-yocoach
                   # Keep the shared project and skip interpolation of backend secrets.
                   front_config=\$(python3 - '${SERVICE_NAME}' <<'PY'
 import sys

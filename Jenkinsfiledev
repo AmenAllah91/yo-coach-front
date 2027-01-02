@@ -14,7 +14,7 @@ pipeline {
         SERVICE_NAME = 'yocoach-front-dev'
         USER_CREDENTIALS= credentials('jenkins-docker')
         VPS_USER = credentials('integration-vps')
-        VPS_IP = '54.38.35.221'
+        VPS_IP = '37.59.125.138'
     }
 
     stages {
