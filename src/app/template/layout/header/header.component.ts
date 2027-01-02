@@ -35,6 +35,7 @@ import { TeamSpaceService } from '../../../service/team-space.service';
 import { arabicNotificationMessage, arabicNotificationTitle } from '@shared/i18n/notification-ar';
 import { FeatureSwitchService } from 'app/service/feature-switch.service';
 import { SupportService } from 'app/service/support.service';
+import { SupportChatService, isSupportLink } from 'app/service/support-chat.service';
 import { AppFeedbackService } from 'app/service/app-feedback.service';
 import { clientLinkTarget, programNotificationTarget } from './program-notification-target';
 import { notificationTargetSpace, shownInSpace, unreadBySpace, withoutTeamOwner } from 'app/service/team-notifications';
@@ -147,6 +148,8 @@ this.translate.use(lang);}
 
   /** « ? » (2026-12-20): the same two windows as the account menu at the bottom of the side menu. */
   private readonly support = inject(SupportService);
+  /** « Support YoCoach » (2027-01-02): the team's answers not read yet (a count on the « ? »). */
+  readonly supportChat = inject(SupportChatService);
   private readonly appFeedback = inject(AppFeedbackService);
   /** 2026-12-27: Fenko opens from its round in the top bar (it used to float bottom right, over the pages). */
   readonly fenko = inject(YoMateService);
@@ -168,6 +171,7 @@ this.translate.use(lang);}
   }
 
   openSupport(): void {
+    this.chatPanelRef?.instance.close();
     this.support.open();
   }
 
@@ -347,6 +351,8 @@ this.translate.use(lang);}
     if (this.chatPanelOpen) {
       return;
     }
+    // The support window sits at the same place (bottom right): one at a time.
+    this.support.close();
     this.openChatPanel();
   }
 
@@ -588,6 +594,14 @@ this.translate.use(lang);}
       seen = this.notificationService.markNotificationsAsSeen([item.id]);
       item.seen = true;
       this.syncMessageNotifications();
+    }
+
+    // « Support YoCoach » (2027-01-02): the team's answer opens the support window where the coach is (the thread is
+    // the account's own, in any space).
+    if (isSupportLink(item.redirectUrl)) {
+      seen?.subscribe();
+      this.openSupport();
+      return;
     }
 
     // Équipe 2026-12-29 (audit 10): a notification of another space opens that space first (the app loads again in it),

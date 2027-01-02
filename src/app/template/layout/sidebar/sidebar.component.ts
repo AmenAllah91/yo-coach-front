@@ -11,7 +11,8 @@ import { ROUTES } from './sidebar-items';
 import { TeamModule, TeamSpaceService } from '../../../service/team-space.service';
 import { teamPageOpen } from '@config/guard/team-space.guard';
 import { filter } from 'rxjs/operators';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, interval, takeUntil } from 'rxjs';
+import { AdminSupportService } from 'app/service/admin-support.service';
 import { UsersService } from 'app/service/users.service';
 import { ChatService } from 'app/service/chat.service';
 import { DocumentService } from 'app/service/document.service';
@@ -36,6 +37,8 @@ export const PAY_INVOICE_PATH = '/billing/pay';
 const WEBSITE_PATH = '/websites/create';
 /** The coach's check-in templates (menu « Check-ins › Templates »). */
 const CHECKINS_PATH = '/forms';
+const SUPPORT_DESK_PATH = '/admin/support';
+
 /** The coach's check-in answers (menu « Check-ins › Client answers »): its badge counts the answers to read. */
 const CHECKIN_ANSWERS_PATH = '/forms/manage-checkins';
 const BRANDING_PATHS = ['/theme', WEBSITE_PATH];
@@ -162,6 +165,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           }
         });
     }
+    if (['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_SUPPORT'].some((role) => this.roles.includes(role))) this.followSupportBadge();
     if (this.userRoleKey === 'CLIENT') this.loadCoach();
     this.clientMenu = SidebarComponent.menuRoles(this.roles).includes('ROLE_CLIENT') && !this.inTeamSpace;
     if (this.clientMenu) {
@@ -197,6 +201,23 @@ export class SidebarComponent implements OnInit, OnDestroy {
       group.badge = entry.badge;
     });
     this.checkinInbox.refresh(true);
+  }
+
+  /**
+   * Admin › Support (2027-01-02): the requests nobody took yet. Read every minute (the Support page itself follows
+   * them live); the page's own changes come at once through the same counts.
+   */
+  private readonly adminSupport = inject(AdminSupportService);
+
+  private followSupportBadge(): void {
+    this.adminSupport.counts$.pipe(takeUntil(this.destroy$)).subscribe((counts) => {
+      const entry = this.sidebarItems.find((item) => item.path === SUPPORT_DESK_PATH);
+      if (!entry) return;
+      const n = counts?.waiting ?? 0;
+      entry.badge = n > 0 ? (n > 99 ? '99+' : String(n)) : '';
+    });
+    this.adminSupport.refreshCounts();
+    interval(60_000).pipe(takeUntil(this.destroy$)).subscribe(() => this.adminSupport.refreshCounts());
   }
 
   /** The client's coach: the one-to-one conversation of the chat (a client has a single coach). */

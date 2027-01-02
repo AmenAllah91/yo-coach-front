@@ -13,6 +13,7 @@ import { SubscriptionBannerComponent } from 'app/components/subscription-banner/
 import { TeamReadOnlyBannerComponent } from 'app/components/team/team-read-only-banner.component';
 import { AnnouncementBannerComponent } from 'app/components/announcement-banner/announcement-banner.component';
 import { SupportDialogComponent } from '@shared/components/support-dialog/support-dialog.component';
+import { SupportChatComponent } from '@shared/components/support-chat/support-chat.component';
 import { FeedbackDialogComponent } from '@shared/components/feedback-dialog/feedback-dialog.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { FoundingWelcomeComponent } from '@shared/components/founding-welcome/founding-welcome.component';
@@ -45,6 +46,7 @@ import { TeamRightsWatchService } from 'app/service/team-rights-watch.service';
     AnnouncementBannerComponent,
     ConfirmDialogComponent,
     SupportDialogComponent,
+    SupportChatComponent,
     FeedbackDialogComponent,
     PostCreateAssignComponent,
     FoundingWelcomeComponent,

@@ -36,6 +36,20 @@
     </div>
 
     <div class="chat-list">
+      <!-- « Support YoCoach » (2027-01-02): the coach's conversation with the YoCoach team, always on top. -->
+      <button *ngIf="showSupportRow" type="button" class="chat-item chat-item--support" [class.chat-item--unread]="supportChat.unread() > 0" (click)="openSupport()">
+        <div class="chat-item__avatar">
+          <span class="chat-avatar chat-avatar--support"><img src="assets/logo/yocoach-logo-yo.svg" alt="" /></span>
+          <span class="chat-item__unread-dot" *ngIf="supportChat.unread() > 0"></span>
+        </div>
+        <div class="chat-item__body">
+          <div class="chat-item__top">
+            <span class="chat-item__name">{{ 'SUPPORT_CHAT.TITLE' | translate }}</span>
+            <span class="chat-item__support-count" *ngIf="supportChat.unread() > 0">{{ supportChat.unread() }}</span>
+          </div>
+          <div class="chat-item__preview">{{ 'SUPPORT_CHAT.ROW_SUBTITLE' | translate }}</div>
+        </div>
+      </button>
       <div data-guide="chat.conversation"
         *ngFor="let conv of filteredConversations()"
         class="chat-item"
