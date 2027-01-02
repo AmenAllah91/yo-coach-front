@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { FeatherModule } from 'angular-feather';
@@ -90,5 +91,23 @@ describe('ActivityListComponent detail', () => {
     expect(ctrl.preventDefault).not.toHaveBeenCalled();
     expect(checkIn.preventDefault).not.toHaveBeenCalled();
     expect(component.detail).toBeNull();
+  });
+
+  it('opens the profile only from the client\'s name or photo (2027-01-02)', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const onName = document.createElement('strong');
+    onName.className = 'client-name to-profile';
+    const event = click({ target: onName });
+    component.openRow(event, row(activity()));
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/clients/profil-client', 'c1']);
+    expect(component.detail).toBeNull();
+    expect(cache.load).not.toHaveBeenCalled();
+
+    // The rest of the row opens the day over the feed.
+    navigate.calls.reset();
+    component.openRow(click({ target: document.createElement('span') }), row(activity()));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.detail?.workout?.id).toBe('day1');
   });
 });
