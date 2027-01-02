@@ -5235,7 +5235,7 @@
       "YES": "Yes",
       "NO": "No"
     },
-    "OF_8_ANSWERED": "of 8 answered"
+    "ANSWERED_OF_TOTAL": "of {{total}} answered"
   },
   "COACH_SECTION_OVERVIEW": "Overview",
   "COACH_SECTION_SUBSCRIPTION": "Subscription",

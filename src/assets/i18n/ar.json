@@ -5227,7 +5227,7 @@
       "YES": "نعم",
       "NO": "لا"
     },
-    "OF_8_ANSWERED": "من 8 تمت الإجابة عنها"
+    "ANSWERED_OF_TOTAL": "من {{total}} تمت الإجابة عنها"
   },
   "COACH_SECTION_OVERVIEW": "نظرة عامة",
   "COACH_SECTION_SUBSCRIPTION": "الاشتراك",

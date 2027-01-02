@@ -39,4 +39,10 @@ describe('Coach sign-up answers (admin)', () => {
     expect(rows[0].answers).toEqual(['COACH_ONBOARDING.ROLE.GYM_OWNER']);
     expect(rows[5].answers).toEqual(['COACH_ONBOARDING.CHALLENGE.TIME_MANAGEMENT']);
   });
+
+  it('no « laptop » row for a coach who signed up after the question was removed (2027-01-02)', () => {
+    const rows = answerRows({ ...state, hasLaptop: '' });
+    expect(rows.map((r) => r.question)).not.toContain('COACH_ONBOARDING.QUESTIONS.LAPTOP');
+    expect(rows.length).toBe(7);
+  });
 });
