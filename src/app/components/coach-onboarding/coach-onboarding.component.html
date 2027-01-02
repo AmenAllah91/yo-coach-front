@@ -21,29 +21,8 @@
           <button *ngFor="let option of coachingModes" type="button" class="choice-card" [class.selected]="isSelected('coachingModes', option.value)" (click)="toggleMulti('coachingModes', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
         </div></section>
 
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS' | translate }}</h2><div class="choice-grid ranges">
+        <section class="question last-question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS' | translate }}</h2><div class="choice-grid ranges">
           <button *ngFor="let option of activeClientRanges" type="button" class="choice-card" [class.selected]="isSelected('activeClientsRange', option.value)" (click)="select('activeClientsRange', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
-        </div></section>
-
-        <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.MANAGEMENT_HEADING' | translate }}</h2></div>
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.MANAGEMENT' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ALL' | translate }}</p><div class="choice-grid">
-          <button *ngFor="let option of managementTools" type="button" class="choice-card" [class.selected]="isSelected('managementTools', option.value)" (click)="toggleMulti('managementTools', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
-        </div>
-          <div *ngIf="isSelected('managementTools','COACHING_SOFTWARE')" class="nested-field"><label for="coachingSoftware">{{ 'COACH_ONBOARDING.SOFTWARE_QUESTION' | translate }}</label><input id="coachingSoftware" class="field-control" formControlName="coachingSoftware" autocomplete="off" [placeholder]="'COACH_ONBOARDING.SOFTWARE_PLACEHOLDER' | translate" /></div>
-          <div *ngIf="isSelected('managementTools','OTHER')" class="nested-field"><label>{{ 'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate }}</label><input class="field-control" formControlName="managementOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></div>
-        </section>
-
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.CHALLENGE' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ONE_OR_MORE' | translate }}</p><div class="choice-grid">
-          <button *ngFor="let option of challenges" type="button" class="choice-card" [class.selected]="isSelected('biggestChallenges', option.value)" (click)="toggleMulti('biggestChallenges', option.value)"><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
-        </div><input *ngIf="isSelected('biggestChallenges','OTHER')" class="field-control nested" formControlName="biggestChallengeOther" [placeholder]="'COACH_ONBOARDING.OTHER_PLACEHOLDER' | translate" /></section>
-
-        <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.GOALS_HEADING' | translate }}</h2></div>
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.GOALS' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ALL' | translate }}</p><div class="choice-grid">
-          <button *ngFor="let option of goalOptions" type="button" class="choice-card" [class.selected]="isSelected('businessGoals', option.value)" (click)="toggleMulti('businessGoals', option.value)"><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
-        </div></section>
-
-        <section class="question last-question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.TARGET_CLIENTS' | translate }}</h2><div class="choice-grid ranges">
-          <button *ngFor="let option of targetClientRanges" type="button" class="choice-card" [class.selected]="isSelected('targetClientsRange', option.value)" (click)="select('targetClientsRange', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
         </div></section>
       </form>
 

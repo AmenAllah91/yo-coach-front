@@ -46,15 +46,18 @@ export function answerRows(s: CoachOnboardingState): AnswerRow[] {
   const challenges = many(s.biggestChallenges, s.biggestChallenge);
   const tools = s.managementTools || [];
   const otherTools = [tools.includes('COACHING_SOFTWARE') ? s.coachingSoftware : '', tools.includes('OTHER') ? s.managementOther : ''].filter(Boolean).join(' · ');
-  return [
-    { question: 'COACH_ONBOARDING.QUESTIONS.ROLE', answers: keys('ROLE', roles.map(roleKey)), other: roles.includes('OTHER') ? s.coachRoleOther : '' },
-    { question: 'COACH_ONBOARDING.QUESTIONS.MODE', answers: keys('MODE', many(s.coachingModes, s.coachingMode).map(modeKey)) },
-    { question: 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS', answers: keys('CLIENT_RANGE', s.activeClientsRange ? [s.activeClientsRange] : []) },
-    // « Do you have a laptop? » is no longer asked (2027-01-02): shown only for a coach who answered it before.
-    ...(s.hasLaptop ? [{ question: 'COACH_ONBOARDING.QUESTIONS.LAPTOP', answers: keys('LAPTOP', [s.hasLaptop]) }] : []),
+  // The questions no longer asked since 2027-01-02 (too many questions): shown only for a coach who answered them before.
+  const retired: AnswerRow[] = [
+    { question: 'COACH_ONBOARDING.QUESTIONS.LAPTOP', answers: keys('LAPTOP', s.hasLaptop ? [s.hasLaptop] : []) },
     { question: 'COACH_ONBOARDING.QUESTIONS.MANAGEMENT', answers: keys('TOOLS', tools.map(toolKey)), other: otherTools },
     { question: 'COACH_ONBOARDING.QUESTIONS.CHALLENGE', answers: keys('CHALLENGE', challenges), other: challenges.includes('OTHER') ? s.biggestChallengeOther : '' },
     { question: 'COACH_ONBOARDING.QUESTIONS.GOALS', answers: keys('GOAL', s.businessGoals || []) },
     { question: 'COACH_ONBOARDING.QUESTIONS.TARGET_CLIENTS', answers: keys('TARGET_RANGE', s.targetClientsRange ? [s.targetClientsRange] : []) },
+  ];
+  return [
+    { question: 'COACH_ONBOARDING.QUESTIONS.ROLE', answers: keys('ROLE', roles.map(roleKey)), other: roles.includes('OTHER') ? s.coachRoleOther : '' },
+    { question: 'COACH_ONBOARDING.QUESTIONS.MODE', answers: keys('MODE', many(s.coachingModes, s.coachingMode).map(modeKey)) },
+    { question: 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS', answers: keys('CLIENT_RANGE', s.activeClientsRange ? [s.activeClientsRange] : []) },
+    ...retired.filter((row) => row.answers.length || row.other),
   ];
 }

@@ -40,9 +40,9 @@ describe('Coach sign-up answers (admin)', () => {
     expect(rows[5].answers).toEqual(['COACH_ONBOARDING.CHALLENGE.TIME_MANAGEMENT']);
   });
 
-  it('no « laptop » row for a coach who signed up after the question was removed (2027-01-02)', () => {
-    const rows = answerRows({ ...state, hasLaptop: '' });
-    expect(rows.map((r) => r.question)).not.toContain('COACH_ONBOARDING.QUESTIONS.LAPTOP');
-    expect(rows.length).toBe(7);
+  it('a coach who signed up after 2027-01-02: only the 3 questions still asked, a retired one only when answered', () => {
+    const after = { ...state, hasLaptop: '', managementTools: [], biggestChallenge: '', biggestChallenges: [], businessGoals: [], targetClientsRange: '' };
+    expect(answerRows(after).map((r) => r.question)).toEqual(['COACH_ONBOARDING.QUESTIONS.ROLE', 'COACH_ONBOARDING.QUESTIONS.MODE', 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS']);
+    expect(answerRows({ ...after, businessGoals: ['SAVE_TIME'] }).map((r) => r.question)).toContain('COACH_ONBOARDING.QUESTIONS.GOALS');
   });
 });
