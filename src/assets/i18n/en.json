@@ -1849,6 +1849,8 @@
   "PROGRAM_TRACKING_WORKOUTS": "Workouts",
   "PROGRAM_TRACKING_NUTRITION": "Nutrition",
   "MEAL_PHOTO_SENT": "Photo sent",
+  "MEAL_FOOD_NOT_EATEN": "Not eaten",
+  "MEAL_NOT_EATEN_LIST": "Not eaten: {{foods}}",
   "MEAL_PHOTO": "Meal photo",
   "NO_ACTIVITY": "No activity",
   "COMPLETION_MODE": "Completion mode",
