@@ -25,10 +25,6 @@
           <button *ngFor="let option of activeClientRanges" type="button" class="choice-card" [class.selected]="isSelected('activeClientsRange', option.value)" (click)="select('activeClientsRange', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
         </div></section>
 
-        <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.LAPTOP' | translate }}</h2><div class="choice-grid ranges">
-          <button *ngFor="let option of laptopAnswers" type="button" class="choice-card" [class.selected]="isSelected('hasLaptop', option.value)" (click)="select('hasLaptop', option.value)"><span>{{ option.label | translate }}</span><i class="radio"></i></button>
-        </div></section>
-
         <div class="section-heading"><h2>{{ 'COACH_ONBOARDING.MANAGEMENT_HEADING' | translate }}</h2></div>
         <section class="question"><h2>{{ 'COACH_ONBOARDING.QUESTIONS.MANAGEMENT' | translate }}</h2><p class="field-help">{{ 'COACH_ONBOARDING.SELECT_ALL' | translate }}</p><div class="choice-grid">
           <button *ngFor="let option of managementTools" type="button" class="choice-card" [class.selected]="isSelected('managementTools', option.value)" (click)="toggleMulti('managementTools', option.value)"><span *ngIf="option.icon" class="option-icon"><i class="bi" [ngClass]="option.icon"></i></span><span>{{ option.label | translate }}</span><i class="checkbox">✓</i></button>
@@ -69,7 +65,7 @@
     </main>
 
     <footer class="onboarding-footer">
-      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.OF_8_ANSWERED' | translate }}</strong><span>{{ 'COACH_ONBOARDING.OPTIONAL' | translate }}</span></div>
+      <button *ngIf="activeStepIndex > 0" type="button" class="secondary-btn" [disabled]="saving" (click)="back()"><span class="dir-arrow" aria-hidden="true">←</span> {{ 'COACH_ONBOARDING.BACK' | translate }}</button><div *ngIf="activeStepIndex === 0" class="answer-status"><strong>{{ answeredBusinessQuestions }} {{ 'COACH_ONBOARDING.ANSWERED_OF_TOTAL' | translate: { total: businessQuestionCount } }}</strong><span>{{ 'COACH_ONBOARDING.OPTIONAL' | translate }}</span></div>
       <!-- 2026-12-09: no « progress saved automatically » line: each step is saved by this button only. -->
       <button type="button" class="primary-btn" [disabled]="saving || currentForm.invalid" (click)="continue()">{{ saving ? ('COACH_ONBOARDING.SAVING' | translate) : ((skipsBusinessQuestions ? 'COACH_ONBOARDING.SKIP' : 'COACH_ONBOARDING.CONTINUE') | translate) }} <span class="dir-arrow" aria-hidden="true">→</span></button>
     </footer>

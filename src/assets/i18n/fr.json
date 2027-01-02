@@ -5232,7 +5232,7 @@
       "YES": "Oui",
       "NO": "Non"
     },
-    "OF_8_ANSWERED": "réponses sur 8"
+    "ANSWERED_OF_TOTAL": "réponses sur {{total}}"
   },
   "COACH_SECTION_OVERVIEW": "Overview",
   "COACH_SECTION_SUBSCRIPTION": "Abonnement",

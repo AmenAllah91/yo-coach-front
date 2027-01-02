@@ -50,7 +50,8 @@ export function answerRows(s: CoachOnboardingState): AnswerRow[] {
     { question: 'COACH_ONBOARDING.QUESTIONS.ROLE', answers: keys('ROLE', roles.map(roleKey)), other: roles.includes('OTHER') ? s.coachRoleOther : '' },
     { question: 'COACH_ONBOARDING.QUESTIONS.MODE', answers: keys('MODE', many(s.coachingModes, s.coachingMode).map(modeKey)) },
     { question: 'COACH_ONBOARDING.QUESTIONS.ACTIVE_CLIENTS', answers: keys('CLIENT_RANGE', s.activeClientsRange ? [s.activeClientsRange] : []) },
-    { question: 'COACH_ONBOARDING.QUESTIONS.LAPTOP', answers: keys('LAPTOP', s.hasLaptop ? [s.hasLaptop] : []) },
+    // « Do you have a laptop? » is no longer asked (2027-01-02): shown only for a coach who answered it before.
+    ...(s.hasLaptop ? [{ question: 'COACH_ONBOARDING.QUESTIONS.LAPTOP', answers: keys('LAPTOP', [s.hasLaptop]) }] : []),
     { question: 'COACH_ONBOARDING.QUESTIONS.MANAGEMENT', answers: keys('TOOLS', tools.map(toolKey)), other: otherTools },
     { question: 'COACH_ONBOARDING.QUESTIONS.CHALLENGE', answers: keys('CHALLENGE', challenges), other: challenges.includes('OTHER') ? s.biggestChallengeOther : '' },
     { question: 'COACH_ONBOARDING.QUESTIONS.GOALS', answers: keys('GOAL', s.businessGoals || []) },
